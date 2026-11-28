@@ -849,11 +849,13 @@ rule, with `$!.no-bit-alternative 0` when no option got past its opening field.
 Construction answers the capture list of the first option that builds from the
 object. Fields are checked before building, and an option missing a field does
 not apply, so the reason reported is the first refusal of an option that had
-every field, else the first missing field. Membership, binding validation and
-`.#` (the option count) are unchanged, and a repeated choice is rebuilt from its
-repeated options. Inside a layout it is the ordinary cursor-based choice, and a
-one-option choice is that option. Schemas of blobs, or of blobs mixed with
-layouts, stay enumerations.
+every field. When no option had every field, it is the missing field of the
+first option whose literal fields (such as an opcode) the object does not
+contradict, else the first option's missing field. Membership, binding
+validation and `.#` (the option count) are unchanged, and a repeated choice is
+rebuilt from its repeated options. Inside a layout it is the ordinary
+cursor-based choice, and a one-option choice is that option. Schemas of blobs,
+or of blobs mixed with layouts, stay enumerations.
 
 ## Context
 
