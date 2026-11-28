@@ -1,8 +1,7 @@
 # 19b — TLM Review of 19 and 19a
 
-**Author:** TLM.\\
-**Status:** Review.\\
-**Answers:** [19-Ernie-full-read-support.md](19-Ernie-full-read-support.md) and
+**Author:** TLM.\\ **Status:** Review.\\ **Answers:**
+[19-Ernie-full-read-support.md](19-Ernie-full-read-support.md) and
 [19a-Ernie-basic-write-support.md](19a-Ernie-basic-write-support.md).
 
 These comments are a tech-lead review of the requested direction in 19 and 19a,
@@ -51,15 +50,15 @@ that URL when the grant base is `https://host/base/`. Scheme resources are
 already leaves (`frame-resource.ts` `locate`), so the whole URL has to be in the
 literal; it cannot be composed in HC.
 
-Recommended rule: keep grant *bases* canonical and slash-terminated as they are.
+Recommended rule: keep grant _bases_ canonical and slash-terminated as they are.
 Match a written literal to the unique installed grant for which the URL, after
 the same canonicalization `requestUrl` / `withinBase` already perform, is in
 scope. Reuse those refusals (`resource-escaped-root`,
 `resource-encoded-separator`, `resource-parent-escape`, `resource-unbound`). Do
 not invent a looser equality (host case, default port, `/a/../b`, encoded `/` or
 `\`) that `withinBase` would reject. If two installed grants could match, refuse
-or require longest-prefix uniqueness; today's "installed bases must be
-distinct" is not enough once matching is by path prefix.
+or require longest-prefix uniqueness; today's "installed bases must be distinct"
+is not enough once matching is by path prefix.
 
 This relaxes the exact-literal audit property. Say so, and keep the matched
 grant and the sent URL in evidence so a grep of the program is no longer the
@@ -112,8 +111,8 @@ a request record as the existing exchange, so current tests keep working.
 
 Tighten the outcome rules, which 19a currently blurs:
 
-- Pre-dispatch failures (no POST grant, escaped URL, budget, shape) are
-  definite refusals. A grant that does not include POST answers
+- Pre-dispatch failures (no POST grant, escaped URL, budget, shape) are definite
+  refusals. A grant that does not include POST answers
   `resource-method-forbidden`.
 - A completed HTTP response is not "uncertain." Map it like 19: 2xx returns the
   ordinary write result (character count of the body sent); 404 is
