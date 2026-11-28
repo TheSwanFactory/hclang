@@ -12,4 +12,5 @@ changes.
 Attribution follows Ernie's requested naming scheme. GitHub comments share one
 account; filenames distinguish their actual design/review authors. The original
 a20 path remains a landing page. Issue #277 tracks the shipped MVP; #570 tracks
-the extension. Design decisions belong in these records.
+the shipped extension; #581 tracks full HTTP support. Design decisions belong in
+these records.
