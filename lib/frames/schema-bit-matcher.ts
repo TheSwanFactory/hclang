@@ -335,9 +335,135 @@ class AlternativeBitLayout implements BitLayout {
     return none;
   }
 
+  /** The options, for a top-level choice that matches each one whole. */
+  public layouts(): readonly BitLayout[] {
+    return this.options;
+  }
+
   public format(): string {
     return `<${this.options.map((option) => option.format()).join(", ")}>`;
   }
+}
+
+/**
+ * A schema of bit layouts applied on its own (`<Register, Immediate>`), such
+ * as an instruction decoder (#312). Each option is tried in order against the
+ * whole input, as if applied alone, and the first that matches answers its
+ * captures; so the choice admits exactly the blobs its enumeration did. When
+ * none matches, the reason follows the nested rule: the first failure after
+ * an option's opening field, else `$!.no-bit-alternative 0`. Construction
+ * answers the capture list of the first option that builds from the object.
+ * Nested in a layout, it is the ordinary cursor-based choice.
+ */
+class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
+  public readonly terminal: boolean;
+
+  public constructor(private readonly choice: AlternativeBitLayout) {
+    this.terminal = choice.terminal;
+  }
+
+  public match(_schema: FrameList, value: Frame, _origin: Frame): MatchResult {
+    if (!(value instanceof FrameBlob)) return bitInputInvalid(value);
+    let reason: Frame | undefined;
+    for (const option of this.choice.layouts()) {
+      // A choice option, such as `C` in `<C>`, is applied alone too, so its
+      // own options are each matched against the whole input.
+      const result = option instanceof ChoiceBitSchemaMatcher
+        ? option.match(_schema, value, _origin)
+        : matchWhole(option, value, "");
+      if (result.matched) return result;
+      if (openingMismatches.get(result.error) !== 0) reason ??= result.error;
+    }
+    if (reason) return matchFailure(reason);
+    const none = Frame.error("$!.no-bit-alternative 0");
+    openingMismatches.set(none, 0);
+    return matchFailure(none);
+  }
+
+  public matchAt(
+    value: FrameBlob,
+    offset: number,
+    scope: CaptureScope,
+    label: string,
+  ): BitStep {
+    return this.choice.matchAt(value, offset, scope, label);
+  }
+
+  /**
+   * An option missing one of its fields does not apply and is not built, so
+   * the reason is the first refusal of an option that had every field; when
+   * no option had every field, it is the first option's missing field.
+   */
+  public construct(value: Frame): Frame {
+    const refusals: Frame[] = [];
+    let missing: Frame | undefined;
+    for (const option of this.choice.layouts()) {
+      const absent = missingField(option, value);
+      if (absent) {
+        missing ??= absent;
+        continue;
+      }
+      const built = option instanceof BitSequenceSchemaMatcher ||
+          option instanceof RepetitionBitLayout ||
+          option instanceof ChoiceBitSchemaMatcher
+        ? option.construct(value)
+        : Frame.error(`$!.unsupported-bit-construct ${option.format()}`);
+      if (!built.is.error) return built;
+      refusals.push(built);
+    }
+    return (refusals[0] ?? missing) as Frame;
+  }
+
+  public layouts(): readonly BitLayout[] {
+    return this.choice.layouts();
+  }
+
+  public format(): string {
+    return this.choice.format();
+  }
+}
+
+/**
+ * The refusal for the first field `value` lacks, checked before building so
+ * an earlier width or literal refusal cannot hide it. A choice lacks a field
+ * only when every option does. Other layouts name no fields.
+ */
+function missingField(layout: BitLayout, value: Frame): Frame | undefined {
+  if (layout instanceof BitSequenceSchemaMatcher) {
+    const name = layout.fieldNames().find((field) =>
+      !value.resolve_here(field, Frame.nil)
+    );
+    return name === undefined
+      ? undefined
+      : Frame.error(`$!.property-missing .${name}`);
+  }
+  if (!(layout instanceof ChoiceBitSchemaMatcher)) return undefined;
+  const absent = layout.layouts().map((option) => missingField(option, value));
+  return absent.every((field) => field !== undefined) ? absent[0] : undefined;
+}
+
+/**
+ * The top-level choice a schema's evaluated candidates denote: every candidate
+ * a schema already compiled to a bit layout. A schema of blobs, or one mixing
+ * blobs and layouts, stays an enumeration outside a bit layout.
+ */
+export function compileBitChoice(
+  candidates: Frame[],
+): SchemaMatcher | undefined {
+  if (candidates.length === 0) return undefined;
+  const options: BitLayout[] = [];
+  for (const candidate of candidates) {
+    const schema = candidate.referent();
+    const matcher = schema.isSchema() ? schema.compiledMatcher() : undefined;
+    if (!matcher || !isBitLayout(matcher)) return undefined;
+    options.push(matcher);
+  }
+  return new ChoiceBitSchemaMatcher(new AlternativeBitLayout(options));
+}
+
+/** Whether a schema's matcher is a top-level choice, sized by its options. */
+export function isBitChoice(matcher: SchemaMatcher): boolean {
+  return matcher instanceof ChoiceBitSchemaMatcher;
 }
 
 /**
@@ -460,6 +586,11 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
       : width;
   }
 
+  /** The capture names, in layout order. */
+  public fieldNames(): string[] {
+    return this.captures.map((capture) => capture.name);
+  }
+
   public construct(value: Frame): Frame {
     const evidence = new FrameArray([]);
     const parts: Frame[] = [];
@@ -553,6 +684,11 @@ function layoutOfSchema(
 ): BitLayout | undefined {
   if (!schema.isSchema() || path.has(schema)) return undefined;
   const matcher = schema.compiledMatcher();
+  // A one-option choice, such as `<X>`, is that option inside a layout.
+  if (matcher instanceof ChoiceBitSchemaMatcher) {
+    const options = matcher.layouts();
+    return options.length === 1 ? options[0] : matcher;
+  }
   if (isBitLayout(matcher)) return matcher;
   if (!(matcher instanceof EnumerationSchemaMatcher)) return undefined;
   const candidates = schema.asArray().map((candidate) => candidate.referent());
