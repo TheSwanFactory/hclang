@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.61.2 2026-11-27
+## v0.61.2 2026-11-28
 
 - **A schema of bit layouts parses and constructs as their choice (#312).**
   Applied on its own, `<X, Y>` tries each layout against the whole blob and
