@@ -12,23 +12,33 @@ Implement basic HTTP writing through the existing HC resource contract:
 Writer | resource
 ```
 
-An HC program writes to a resource. The harness implements the HTTP POST. No new HC syntax, HTTP request record, or caller-selected method or header is required.
+An HC program writes to a resource. The harness implements the HTTP POST. No new
+HC syntax, HTTP request record, or caller-selected method or header is required.
 
 ## Scope
 
-- Send the writer's content as the HTTP POST request body using the existing resource write contract.
+- Send the writer's content as the HTTP POST request body using the existing
+  resource write contract.
 - Reuse the URL, authentication and authority mechanisms from record 19.
-- Route ordinary resource writing to the authorized POST operation rather than requiring the REST-specific request-record exchange.
-- Keep content encoding, content type and other transport details in the harness.
-- Preserve grant limits, worker-held credentials and intent/completion evidence for effects. A failed response after dispatch can leave the effect uncertain; do not retry automatically.
-- Return the existing write result or refusal according to the ordinary resource contract.
+- Route ordinary resource writing to the authorized POST operation rather than
+  requiring the REST-specific request-record exchange.
+- Keep content encoding, content type and other transport details in the
+  harness.
+- Preserve grant limits, worker-held credentials and intent/completion evidence
+  for effects. A failed response after dispatch can leave the effect uncertain;
+  do not retry automatically.
+- Return the existing write result or refusal according to the ordinary resource
+  contract.
 
 ## Acceptance
 
 - The pipe form performs an authorized POST with the writer's content.
 - The same HC expression works with simulated and live transports.
 - A resource that does not grant POST refuses the write.
-- The program need not mention HTTP methods, credentials, headers or a request-record protocol.
+- The program need not mention HTTP methods, credentials, headers or a
+  request-record protocol.
 - Tests cover body delivery, authorization, refusal and uncertain outcomes.
 
-This is basic POST support only. Other write methods, response-exchange semantics and changes to the legacy REST-specific exchange interface are outside this deliverable pending separate decisions.
+This is basic POST support only. Other write methods, response-exchange
+semantics and changes to the legacy REST-specific exchange interface are outside
+this deliverable pending separate decisions.
