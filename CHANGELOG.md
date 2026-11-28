@@ -12,7 +12,7 @@
   layout whose literal fields, such as an opcode, the object matches. An `addi`
   encoding without `.rd` reduced into `RISC-V` answered
   `$!.property-missing .funct7`, a field of the `Register` format; it now
-  answers `$!.property-missing .rd`.
+  answers `$!.property-missing .rd` (#585).
 
 ## v0.61.2 2026-11-28
 
