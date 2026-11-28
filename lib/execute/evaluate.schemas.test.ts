@@ -598,6 +598,22 @@ describe("evaluate: schemas", () => {
       expect(answer("<L, X> 0xa1")).toEqual("[.op 0xa; .w 0b0001;]");
     });
 
+    // Review of #584: a choice option is applied alone, so its own options
+    // are matched whole too, as the wrapping enumeration did on master.
+    it("matches a choice option's options against the whole input", () => {
+      const wide = ".V <X, L>; ";
+      expect(answer(wide + "[0xa12 ~ V, 0xa12 ~ <V>]")).toEqual("[<>, <>]");
+      expect(answer(wide + "<V> 0xa12")).toEqual(
+        "[.op 0xa; .w 0b00010010;]",
+      );
+      expect(answer(wide + ".v <V> 0xa12; [v]")).toEqual("[0xa12]");
+      // A nested choice none of whose options opened did not apply either.
+      expect(answer("<C, L> 0xc1")).toEqual("$!.no-bit-alternative 0");
+      expect(answer(".Z <[.op <0xc>; .z <8@Bit>;]>; <C, Z> 0xc1")).toEqual(
+        "$!.insufficient-bits .z 4",
+      );
+    });
+
     it("reports the first failure past an option's opening field", () => {
       expect(answer("C 0xa")).toEqual("$!.insufficient-bits .w 4");
       expect(answer("C 0xc3")).toEqual("$!.no-bit-alternative 0");
@@ -641,6 +657,16 @@ describe("evaluate: schemas", () => {
         "$!.bit-literal-mismatch .op 0",
       );
       expect(answer("C | [.z 1;]")).toEqual("$!.property-missing .op");
+      // Review of #584: fields are checked before building, so X's opcode
+      // refusal cannot hide that X lacks .w while Y has every field.
+      expect(answer("C | [.op 0xb; .h 0b11;]")).toEqual("$!.bit-width 4");
+      expect(answer("C | [.op 0xb;]")).toEqual("$!.property-missing .w");
+      expect(answer("<C, L> | [.op 0xb;]")).toEqual(
+        "$!.property-missing .w",
+      );
+      expect(answer("<C, L> | [.op 0xa; .w 0b0001; .h 0b1;]")).toEqual(
+        "[0xa, 0b0001]",
+      );
       expect(answer("<<[.op <0xb>;]>, C> | [.op 0xa; .w 0b0001;]"))
         .toEqual("[0xa, 0b0001]");
       expect(answer(".R <[C]>; <R> | [.op 0xa;]")).toEqual(

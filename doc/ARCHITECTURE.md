@@ -842,14 +842,15 @@ nested choices and repetitions, and top-level repetitions, with
 
 Outside a bit layout, a schema whose evaluated candidates are all compiled bit
 layouts is a top-level choice (#312), such as `<Register, Immediate>`. It tries
-each option against the whole input, as if that option were applied alone, so it
-admits exactly the blobs its enumeration admitted, and answers the first match's
-captures. Failures follow the nested rule, with `$!.no-bit-alternative 0` when
-no option got past its opening field. Construction answers the capture list of
-the first option that builds from the object; an option missing a field does not
-apply, so the reason reported is the first refusal of an option that had every
-field, else the first missing field. Membership, binding validation and `.#`
-(the option count) are unchanged, and a repeated choice is rebuilt from its
+each option against the whole input, as if that option were applied alone (a
+choice option's own options too), so it admits exactly the blobs its enumeration
+admitted, and answers the first match's captures. Failures follow the nested
+rule, with `$!.no-bit-alternative 0` when no option got past its opening field.
+Construction answers the capture list of the first option that builds from the
+object. Fields are checked before building, and an option missing a field does
+not apply, so the reason reported is the first refusal of an option that had
+every field, else the first missing field. Membership, binding validation and
+`.#` (the option count) are unchanged, and a repeated choice is rebuilt from its
 repeated options. Inside a layout it is the ordinary cursor-based choice, and a
 one-option choice is that option. Schemas of blobs, or of blobs mixed with
 layouts, stay enumerations.

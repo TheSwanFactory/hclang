@@ -366,11 +366,18 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
     if (!(value instanceof FrameBlob)) return bitInputInvalid(value);
     let reason: Frame | undefined;
     for (const option of this.choice.layouts()) {
-      const result = matchWhole(option, value, "");
+      // A choice option, such as `C` in `<C>`, is applied alone too, so its
+      // own options are each matched against the whole input.
+      const result = option instanceof ChoiceBitSchemaMatcher
+        ? option.match(_schema, value, _origin)
+        : matchWhole(option, value, "");
       if (result.matched) return result;
       if (openingMismatches.get(result.error) !== 0) reason ??= result.error;
     }
-    return matchFailure(reason ?? Frame.error("$!.no-bit-alternative 0"));
+    if (reason) return matchFailure(reason);
+    const none = Frame.error("$!.no-bit-alternative 0");
+    openingMismatches.set(none, 0);
+    return matchFailure(none);
   }
 
   public matchAt(
@@ -383,13 +390,19 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
   }
 
   /**
-   * An option missing one of its fields does not apply, so the reason is the
-   * first refusal of an option that had every field; a construction no option
-   * attempts names the first option's missing field.
+   * An option missing one of its fields does not apply and is not built, so
+   * the reason is the first refusal of an option that had every field; when
+   * no option had every field, it is the first option's missing field.
    */
   public construct(value: Frame): Frame {
     const refusals: Frame[] = [];
+    let missing: Frame | undefined;
     for (const option of this.choice.layouts()) {
+      const absent = missingField(option, value);
+      if (absent) {
+        missing ??= absent;
+        continue;
+      }
       const built = option instanceof BitSequenceSchemaMatcher ||
           option instanceof RepetitionBitLayout ||
           option instanceof ChoiceBitSchemaMatcher
@@ -398,8 +411,7 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
       if (!built.is.error) return built;
       refusals.push(built);
     }
-    return refusals.find((refusal) => !missingFields.has(refusal)) ??
-      refusals[0];
+    return (refusals[0] ?? missing) as Frame;
   }
 
   public layouts(): readonly BitLayout[] {
@@ -411,8 +423,24 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
   }
 }
 
-/** Construction refusals for a field the object lacks. */
-const missingFields = new WeakSet<Frame>();
+/**
+ * The refusal for the first field `value` lacks, checked before building so
+ * an earlier width or literal refusal cannot hide it. A choice lacks a field
+ * only when every option does. Other layouts name no fields.
+ */
+function missingField(layout: BitLayout, value: Frame): Frame | undefined {
+  if (layout instanceof BitSequenceSchemaMatcher) {
+    const name = layout.fieldNames().find((field) =>
+      !value.resolve_here(field, Frame.nil)
+    );
+    return name === undefined
+      ? undefined
+      : Frame.error(`$!.property-missing .${name}`);
+  }
+  if (!(layout instanceof ChoiceBitSchemaMatcher)) return undefined;
+  const absent = layout.layouts().map((option) => missingField(option, value));
+  return absent.every((field) => field !== undefined) ? absent[0] : undefined;
+}
 
 /**
  * The top-level choice a schema's evaluated candidates denote: every candidate
@@ -558,16 +586,17 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
       : width;
   }
 
+  /** The capture names, in layout order. */
+  public fieldNames(): string[] {
+    return this.captures.map((capture) => capture.name);
+  }
+
   public construct(value: Frame): Frame {
     const evidence = new FrameArray([]);
     const parts: Frame[] = [];
     for (const capture of this.captures) {
       const binding = value.resolve_here(capture.name, Frame.nil);
-      if (!binding) {
-        const missing = Frame.error(`$!.property-missing .${capture.name}`);
-        missingFields.add(missing);
-        return missing;
-      }
+      if (!binding) return Frame.error(`$!.property-missing .${capture.name}`);
       const part = binding.value;
       if (part.is.error) return part;
       if (capture.layout && !(capture.layout instanceof LiteralBitLayout)) {
