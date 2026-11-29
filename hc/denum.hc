@@ -23,15 +23,15 @@ coordinates natively. Its own operations are the class below.
     .apply_ {.s (_.##);
       (is-count s) ? {
         @loads (((loads.#) = 0) ? {[s]} : {add-at [loads, count %% (loads.#), s]});
-        @count (count + 1); _^^
+        @count (count + 1);
       } : {s}};
     .scale_ {.k _;
-      (is-count k) ? {@loads (loads & {_ * k}); _^^} : {$!!.invalid-scale}};
+      (is-count k) ? {@loads (loads & {_ * k});} : {$!!.invalid-scale}};
     # deposit_ [at, k] adds k to load at, without advancing C. #
     .deposit_ {.a _;
       (((is-array a) ? {(a.#) = 2}) ? {is-count (a .1)}) ? {
         ((is-count (a .0)) ? {(loads.#) .> (a .0)}) ? {
-          @loads (add-at [loads, a .0, a .1]); _^^^
+          @loads (add-at [loads, a .0, a .1]);
         } : {$!!.invalid-arity}
       } : {$!!.invalid-denum}};
     # / ways keeps C and spreads the Size evenly over ways loads, larger last. #
