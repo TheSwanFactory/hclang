@@ -241,6 +241,9 @@ export class RestGrant {
     let request = prepared.request;
     let stub = prepared.stub;
     let result = this.transport.send(request, stub);
+    // Every hop shares the first request's timeout, as in the live worker;
+    // a transport reports how long each send took.
+    let remaining = request.timeoutMs - (result.ok ? result.elapsedMs ?? 0 : 0);
     for (let hops = 0; request.follow && result.ok; hops++) {
       const next = redirectTarget(
         request.url,
@@ -254,10 +257,14 @@ export class RestGrant {
       stub = { ...stub, at: new Date(this.authority.now()).toISOString() };
       if (!next.ok) return this.refuse({ ...stub, url: null }, next.reason);
       stub = { ...stub, url: next.url };
+      if (remaining <= 0) {
+        return this.refuse(stub, "resource-transport timeout");
+      }
       const hop = this.authority.prepareHop(next.url);
       if (!hop.ok) return this.refuse(stub, hop.reason);
-      request = { ...request, url: next.url };
+      request = { ...request, url: next.url, timeoutMs: remaining };
       result = this.transport.send(request, stub);
+      remaining -= result.ok ? result.elapsedMs ?? 0 : 0;
     }
     return result;
   }

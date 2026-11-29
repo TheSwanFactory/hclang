@@ -488,6 +488,49 @@ describe("REST resource", () => {
       expect(read("loop")).toEqual("resource-status 302");
       expect(simulator.calls.length - before).toEqual(6);
     });
+    it("shares one timeout across hops, refusing a hop once it is spent", () => {
+      const evidence = new MemoryEvidence();
+      const simulator = new RestSimulator(BASE, {
+        "a": { status: 302, headers: { location: "b" }, delayMs: 60 },
+        "b": { status: 302, headers: { location: "c" }, delayMs: 60 },
+        "c": { status: 200, headers: TEXT, body: "c", delayMs: 10 },
+        "slow": { status: 302, headers: { location: "c" }, delayMs: 100 },
+      }, evidence);
+      const grant = new RestGrant({
+        base: BASE,
+        requests: 20,
+        responseBytes: 100,
+        timeoutMs: 100,
+        lifetimeMs: 1_000,
+      }, simulator);
+      const read = (path: string) =>
+        new RestHandler([grant]).read({
+          scheme: "https",
+          authority: "api.github.com",
+          path: `${ROOT}${path}`,
+        });
+      // Each hop fits in 100 ms, but a then b take 120 ms together.
+      expect(read("a")).toEqual({
+        ok: false,
+        reason: "resource-transport timeout",
+      });
+      expect(simulator.calls.map((call) => call.url)).toEqual([
+        `${BASE}a`,
+        `${BASE}b`,
+      ]);
+      // A first response that spends the whole timeout sends no hop.
+      expect(read("slow")).toEqual({
+        ok: false,
+        reason: "resource-transport timeout",
+      });
+      expect(simulator.calls.at(-1)?.url).toEqual(`${BASE}slow`);
+      expect(evidence.records.at(-1)).toMatchObject({
+        url: `${BASE}c`,
+        outcome: "refused",
+        refusal: "resource-transport timeout",
+      });
+      expect(grant.requestsSent()).toEqual(3);
+    });
     it("spends a request per hop and stops at the budget", () => {
       const { read, simulator, grant } = setup(2);
       expect(read("permanent")).toEqual("resource-budget requests");

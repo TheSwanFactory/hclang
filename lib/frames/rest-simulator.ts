@@ -138,6 +138,7 @@ export class RestSimulator implements RestTransport {
       headers: fixture.headers ?? {},
       body,
       bytes: raw,
+      elapsedMs: fixture.delayMs ?? 0,
     };
   }
   public record(evidence: RestEvidence): boolean {

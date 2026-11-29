@@ -578,6 +578,8 @@ export type RestTransportResult =
     readonly body: string;
     /** The body as received. */
     readonly bytes: Uint8Array;
+    /** How long the send took, when the transport simulates time. */
+    readonly elapsedMs?: number;
   }
   | RestRefusal;
 /**

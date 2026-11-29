@@ -622,6 +622,15 @@ function installWorker(
         );
         return;
       }
+      // A spent deadline ends the read before the hop spends or sends.
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        writeAnswer(
+          message.shared,
+          record({ ...stub, at, url: next.url }, "resource-transport timeout"),
+        );
+        return;
+      }
       const hop = authority.prepareHop(next.url);
       if (!hop.ok) {
         writeAnswer(
@@ -630,12 +639,7 @@ function installWorker(
         );
         return;
       }
-      // A spent deadline leaves one millisecond, so the hop times out.
-      current = {
-        ...current,
-        url: next.url,
-        timeoutMs: Math.max(1, deadline - Date.now()),
-      };
+      current = { ...current, url: next.url, timeoutMs: remaining };
       received = await receive(current, grant);
       appended = appendEvidence(held.evidence, {
         ...stub,
