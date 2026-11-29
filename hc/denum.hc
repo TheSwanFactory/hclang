@@ -19,7 +19,7 @@ coordinates natively. Its own operations are the class below.
     .loads e;
     .# {count};
     .## {loads.##};
-    # Applying a Frame deposits its Size on load C mod arity and advances C. #
+    # Applying a Frame deposits its Size on load C mod arity and advances C.
     .apply_ {.s (_.##);
       (is-count s) ? {
         @loads (((loads.#) = 0) ? {[s]} : {add-at [loads, count %% (loads.#), s]});
@@ -27,17 +27,18 @@ coordinates natively. Its own operations are the class below.
       } : {s}};
     .scale_ {.k _;
       (is-count k) ? {@loads (loads & {_ * k});} : {$!!.invalid-scale}};
-    # deposit_ [at, k] adds k to load at, without advancing C. #
+    # deposit_ [at, k] adds k to load at, without advancing C.
     .deposit_ {.a _;
       (((is-array a) ? {(a.#) = 2}) ? {is-count (a .1)}) ? {
         ((is-count (a .0)) ? {(loads.#) .> (a .0)}) ? {
           @loads (add-at [loads, a .0, a .1]);
         } : {$!!.invalid-arity}
       } : {$!!.invalid-denum}};
-    # / ways keeps C and spreads the Size evenly over ways loads, larger last. #
-    ./ {.ways _; .refusal ([] / ways); # the native divide refuses a bad arity #
+    # / ways keeps C and spreads the Size as evenly as it can over ways
+    # loads, the larger loads last. The native [] / ways refuses a bad arity.
+    ./ {.ways _; .refusal ([] / ways);
       (is-array refusal) ? {Denum [count, spread [loads.##, ways]]} : {refusal}};
-    # The ratios are unary observations, and nil while C is zero. #
+    # The ratios are unary observations, and nil while C is zero.
     .size-ratio {.u ((_ = ()) ? {1} : {0});
       (count .> 0) ? {(u = 1) ? {(loads.##) / count} : {$!!.unary-observation}}};
     .residual-ratio {.u ((_ = ()) ? {1} : {0});
