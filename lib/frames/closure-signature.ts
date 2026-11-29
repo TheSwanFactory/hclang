@@ -54,40 +54,43 @@ export class ClosureSignature {
   }
 
   /**
-   * A copy of `argument` carrying every declared name, or the refusal that
-   * lists what the call left missing or supplied beyond the names.
+   * The names this signature supplies for a call, declared in a fresh frame
+   * that becomes the call's own, or the refusal that lists what the call left
+   * missing or passed beyond the names.
    *
-   * The argument is read as a call reads it, through `getOwn`: a value held
-   * under a name arrives as a handle, and its properties are its target's.
+   * The argument is never copied or written: a name it carries is read from
+   * it, and only the names it did not give are declared here. It is read as a
+   * call reads it, through `getOwn`, because a value held under a name arrives
+   * as a handle whose properties are its target's.
    */
-  public prepare(argument: Frame): Frame {
-    const subject = argument.referent();
-    const prepared = subject.copy();
+  public supply(argument: Frame): Frame {
+    const local = new Frame();
     const open = this.names.filter((name) =>
-      prepared.getOwn(name.key).is.missing
+      argument.getOwn(name.key).is.missing
     );
     const single = this.names.length === 1;
     const supplied = single
       ? ClosureSignature.wholeArgument(argument)
-      : ClosureSignature.positions(argument, subject);
+      : ClosureSignature.positions(argument);
     supplied.slice(0, open.length).forEach((value, index) =>
-      prepared.set(open[index].key, value)
+      local.set(open[index].key, value)
     );
 
+    const missing: string[] = [];
     for (const name of open.slice(supplied.length)) {
-      if (name.fallback) prepared.set(name.key, name.fallback);
+      if (name.fallback) local.set(name.key, name.fallback);
+      else missing.push(name.key);
     }
     // Whatever else the signature holds, such as a name's schema, rides along.
     for (const [key, value] of this.written.meta_pairs()) {
-      if (prepared.getOwn(key).is.missing) prepared.set(key, value);
+      const given = !argument.getOwn(key).is.missing ||
+        !local.get_here(key).is.missing;
+      if (!given) local.set(key, value);
     }
 
-    const missing = this.names
-      .map((name) => name.key)
-      .filter((key) => prepared.getOwn(key).is.missing);
     const unexpected = single ? [] : supplied.slice(open.length);
-    if (missing.length === 0 && unexpected.length === 0) return prepared;
-    return ClosureSignature.refusal(subject, missing, unexpected);
+    if (missing.length === 0 && unexpected.length === 0) return local;
+    return ClosureSignature.refusal(argument.referent(), missing, unexpected);
   }
 
   /**
@@ -105,8 +108,8 @@ export class ClosureSignature {
    * What a several-name signature fills its open names from, in order: the
    * elements of a group or an array. A value that is not a list has none.
    */
-  private static positions(argument: Frame, subject: Frame): Frame[] {
-    return isList(subject) ? argument.elements() : [];
+  private static positions(argument: Frame): Frame[] {
+    return isList(argument.referent()) ? argument.elements() : [];
   }
 
   private static refusal(

@@ -234,6 +234,10 @@ export class EvaluationScope {
    * for a mutable view by spelling the name with the effect marker (`x_`). A
    * plain name also arrives as a handle, but an immutable one, and it grants no
    * write: `f x` must not change `x`.
+   *
+   * `local` is the call's own frame when the caller has already declared into
+   * it, as a `^` signature does with the names it supplies. Those names are
+   * found ahead of the argument and never written to it.
    */
   public static call(
     argument: Frame,
@@ -241,8 +245,8 @@ export class EvaluationScope {
     closure?: Frame,
     enclosing?: EvaluationScope,
     receiverState?: ReceiverState,
+    local: Frame = new Frame(),
   ): EvaluationScope {
-    const local = new Frame();
     const writable = argument instanceof FrameHandle && argument.isMutable();
     const target = writable ? argument.unwrap() : local;
     const targetRole: WriteTargetRole = writable ? "handle" : "statement";

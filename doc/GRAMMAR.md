@@ -528,8 +528,10 @@ So an array meant as one argument among several is wrapped or named:
 `len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience; there
 is no way to skip one, and a name past a default is reached by naming it.
 
-The body's `_` is a copy of the argument that also carries the names. `^^` after
-the body declares the schema the result must conform to.
+The names a signature supplies are declared in the call's own frame, as if the
+body began `.n _;`. The body's `_` is the argument exactly as it was passed, so
+a write through `_` reaches a mutable argument. `^^` after the body declares the
+schema the result must conform to.
 
 ### Method Calls
 

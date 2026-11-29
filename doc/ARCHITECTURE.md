@@ -914,8 +914,11 @@ that argument whole, and a signature with several names fills them, in written
 order, from the elements of a group or an array, refusing an element left over.
 It asks whether a name was given through `getOwn`, as the call itself reads its
 argument, so an argument held under a name, which arrives as a handle, supplies
-its target's properties and elements. The names are set on a copy of the
-argument, never on what the caller passed.
+its target's properties and elements. The names it supplies are declared in a
+fresh frame that `EvaluationScope.call` takes as the call's own, found ahead of
+the argument. The argument is never copied or written, so the body's `_` is what
+the caller passed and a write through it reaches a mutable argument (spec
+a21/09).
 
 A call reads its explicit argument through `Frame.getOwn`: the argument's own
 properties and its declared parents, never its lexical scope, so the scope that

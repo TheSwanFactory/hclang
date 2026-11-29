@@ -27,6 +27,10 @@
   `.spread (.s, .ways) ^ {…}` takes `spread [10, 3]` and `spread (.ways 3, 10)`.
   A default takes a position like any other name. These calls were refused
   before.
+- **A signature no longer copies the argument.** The names it supplies are
+  declared in the call's own frame, so `_` in the body is exactly what the
+  caller passed: it no longer shows the defaults, and a write through `_`
+  reaches a mutable argument.
 - **`^` records every signature it is given.** It kept only a parenthesised
   group of two or more names. An array, `[.a, .b] ^ {…}`, and a single name,
   `(.n) ^ {…}`, were silently dropped, so nothing was required of the caller.

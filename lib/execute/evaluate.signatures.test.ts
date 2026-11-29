@@ -58,6 +58,30 @@ describe("evaluate: closure signatures", () => {
     });
   });
 
+  describe("the argument reaches the body as it was passed", () => {
+    it("shows `_` without the names the signature supplied", () => {
+      expect(answer(".show (.n) ^ {_};", "show 5")).toBe("5");
+      expect(answer(".show (.a, .b 2) ^ {_};", "show [1]")).toBe("[1]");
+    });
+
+    it("lands a write through `_` on a mutable argument", () => {
+      const cell = ".Y_ [.a 1; .b 2; .n 0; .set_ {@n _;}];";
+      expect(answer(cell, ".poke (.a, .b) ^ {_.set_ 9;};", "poke Y_;", "Y_.n"))
+        .toBe("9");
+      expect(answer(cell, ".poke (.t) ^ {_.set_ 9;};", "poke Y_;", "Y_.n"))
+        .toBe("9");
+    });
+
+    it("keeps the supplied names out of a mutable argument", () => {
+      expect(answer(
+        ".Y_ [10, 3];",
+        ".spread (.s, .ways) ^ {[s, ways]};",
+        "spread Y_;",
+        "Y_",
+      )).toBe("[10, 3]");
+    });
+  });
+
   describe("several names name the elements", () => {
     const spread = ".spread (.s, .ways) ^ {[s, ways]};";
 

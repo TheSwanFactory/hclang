@@ -192,6 +192,7 @@ export class FrameLazy extends FrameExpr {
     argument: Frame,
     parameter: Frame = Frame.nil,
     receiverState?: ReceiverState,
+    local?: Frame,
   ): EvaluationScope {
     return EvaluationScope.call(
       argument,
@@ -199,6 +200,7 @@ export class FrameLazy extends FrameExpr {
       this,
       this.capturedScope(),
       receiverState,
+      local,
     );
   }
 
@@ -302,18 +304,17 @@ export class FrameLazy extends FrameExpr {
       return codified;
     }
 
-    const prepared = this.prepareArgument(argument);
-    if (prepared.is.error) return prepared;
-    return this.scopeForCall(prepared, parameter, receiverState);
+    // The signature declares the names it supplies into the call's own frame.
+    // The argument reaches the body as it was passed, so `_` is the caller's
+    // value and a write through it lands there (spec a21/09).
+    const local = this.signature?.supply(argument);
+    if (local?.is.error) return local;
+    return this.scopeForCall(argument, parameter, receiverState, local);
   }
 
   private legacyCapture(): EvaluationScope | undefined {
     return this.up && !this.up.is.missing
       ? EvaluationScope.root(this.up)
       : undefined;
-  }
-
-  private prepareArgument(argument: Frame): Frame {
-    return this.signature ? this.signature.prepare(argument) : argument;
   }
 }
