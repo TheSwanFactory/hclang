@@ -76,14 +76,16 @@ authentication and binary representation are those of
     elsewhere carries pending state and does not POST. Two separate `|`
     expressions are two writes (20b).
 
-## Open
-
-1. **Mixed bodies.** What a `|` body does when a text writer also yields
-   bytestrings: encode text as UTF-8 and concatenate, or refuse the mix. This is
-   unresolved.
-2. **Other blobs.** Whether a `0x…` or `0b…` blob element is refused as body
-   content or converted to bytes. A blob need not be byte-aligned. This is
-   unresolved.
+12. **A mixed body is joined.** When a `|` writer yields both text and
+    bytestrings, text elements are encoded as UTF-8 and joined with the bytes in
+    source order into one body. The grant's text content type applies. The
+    result is the body's byte count, since a character count would not describe
+    the bytes.
+13. **A blob element is converted to bytes.** A `0x…` or `0b…` element
+    contributes its bits as bytes, most significant bit first, so `0x00ff` sends
+    the two bytes `00 ff`. Leading zero bits are kept, as in the blob's width. A
+    blob whose width is not a multiple of 8 is refused with
+    `resource-request-shape` and zero sends, rather than padded at either end.
 
 ## Acceptance
 
@@ -98,3 +100,7 @@ authentication and binary representation are those of
 - Add: a refusal-valued element in an ordinary non-resource fold keeps today's
   result (decision 1).
 - Add: a bytestring writer sends its bytes unchanged and answers its byte count.
+- Add: a writer yielding `“hé”` then `\2\ab` sends the bytes `68 c3 a9 61 62`
+  and answers 5.
+- Add: a `0x00ff` element sends `00 ff`, and a `0xabc` element (12 bits) is
+  refused with zero sends.

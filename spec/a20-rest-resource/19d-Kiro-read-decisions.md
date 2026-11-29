@@ -71,7 +71,11 @@ deferred (decision 5). Code references were checked against `b42f4c67`.
    as `\5\Hello`. The bytes are unchanged from wire to HC on both the worker and
    simulator transports. Simulator fixtures gain a way to carry a byte body. A
    response with no `content-type`, which today reads as text, now reads as a
-   bytestring.
+   bytestring. This is HTTP's standard default:
+   [RFC 9110 §8.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.3) lets
+   a recipient either assume `application/octet-stream` or examine the data, and
+   warns that examining it ("MIME sniffing") risks wrong conclusions and
+   security problems. The worker does not sniff.
 8. **OAuth refresh runs in the worker, and acquisition runs at setup.** The
    worker stores, refreshes and rotates tokens, which never appear in HC, in
    evidence values or in the main isolate. The first login happens through a
