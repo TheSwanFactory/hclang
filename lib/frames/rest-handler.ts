@@ -427,8 +427,8 @@ export class RestHandler implements SchemeHandler {
    * A completed `|` or `||` fold is one `POST` of its whole content to the
    * URL the literal names (a20 record 20d). The grant is selected as for a
    * read, the grant sets the content type, and no redirect is followed. A 2xx
-   * answers the characters sent, a 404 `resource-absent`, any other status
-   * `resource-status <code>`.
+   * answers the characters sent (the bytes, for a binary body), a 404
+   * `resource-absent`, any other status `resource-status <code>`.
    */
   public fold(reference: ReferenceParts, body: FoldBody): HandlerWrite {
     const target = readTarget(literalOf(reference));
@@ -436,20 +436,24 @@ export class RestHandler implements SchemeHandler {
     const grant = this.grantContaining(target.url);
     if (grant === undefined) return this.grants[0].refuseUnbound();
     if (!body.ok) return grant.exchange(body) as RestRefusal;
-    const text = body.mode === "text" ? body.text : new URLSearchParams(
-      body.fields.map(([name, value]): [string, string] => [name, value]),
-    ).toString();
-    const type = body.mode === "text"
-      ? grant.policy.textType
-      : grant.policy.formType;
+    const text = body.mode === "text"
+      ? body.text
+      : body.mode === "form"
+      ? new URLSearchParams(
+        body.fields.map(([name, value]): [string, string] => [name, value]),
+      ).toString()
+      : undefined;
     const answered = grant.exchange({
       ok: true,
       request: {
         target: target.url,
         method: "POST",
-        body: text,
+        ...(body.mode === "bytes" ? { bodyBytes: body.bytes } : { body: text }),
         query: [],
-        headers: [["content-type", type]],
+        headers: [[
+          "content-type",
+          body.mode === "form" ? grant.policy.formType : grant.policy.textType,
+        ]],
       },
     });
     if (!answered.ok) return answered;
@@ -458,7 +462,11 @@ export class RestHandler implements SchemeHandler {
     if (status < 200 || status > 299) {
       return { ok: false, reason: `resource-status ${status}` };
     }
-    return { ok: true, count: [...text].length };
+    // Text counts characters; a binary body counts bytes (20d decision 6).
+    return {
+      ok: true,
+      count: body.mode === "bytes" ? body.bytes.length : [...text!].length,
+    };
   }
   /**
    * The effective byte budget of the grant a fold into the literal selects:

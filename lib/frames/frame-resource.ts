@@ -22,6 +22,8 @@
  * @module
  */
 import { Frame } from "./frame.ts";
+import { FrameBlob } from "./frame-blob.ts";
+import { FrameBytes } from "./frame-bytes.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameList } from "./frame-list.ts";
 import { FrameString } from "./frame-string.ts";
@@ -43,6 +45,23 @@ import {
 
 /** The reference a root binding prints and normalizes as itself. */
 const ROOT_REFERENCE = ".";
+const encoder = new TextEncoder();
+/**
+ * A blob's bits as bytes, most significant first, padded with zero bits at
+ * the end to a whole byte (20d decision 13): `0x00ff` is `00 ff`, `0xabc` is
+ * `ab c0`, `0b1` is `80`.
+ */
+const blobBytes = (blob: FrameBlob): Uint8Array => {
+  const width = blob.bitLength();
+  const pad = (8 - width % 8) % 8;
+  let value = blob.unsignedValue() << BigInt(pad);
+  const bytes = new Uint8Array((width + pad) / 8);
+  for (let index = bytes.length - 1; index >= 0; index--) {
+    bytes[index] = Number(value & 0xffn);
+    value >>= 8n;
+  }
+  return bytes;
+};
 /** A `|` fold whose source held something that is not body content. */
 const textRefusal: FoldBody = { ok: false, reason: "resource-request-shape" };
 /** A `||` fold whose source held something that is not a form field. */
@@ -52,7 +71,6 @@ const budgetRefusal: FoldBody = {
   ok: false,
   reason: "resource-budget request-size",
 };
-const encoder = new TextEncoder();
 
 /**
  * Where a reference landed, decided before any access could happen.
@@ -137,25 +155,56 @@ export class FrameResource extends FrameURI implements ResourceBinding {
    * and handed to the handler once. This is 20d decision 1's completion
    * session, scoped to completion-aware resources (a handler with `fold`):
    * the operator hands over the whole source when it is exhausted, and no
-   * end note travels through the stream or reaches any other receiver. An error element cannot be body content,
-   * so it ends the fold with its refusal and nothing is sent.
+   * end note travels through the stream or reaches any other receiver. A
+   * source with bytestrings or blobs is binary instead: text is encoded as
+   * UTF-8 and joined with the bytes in source order (20d decisions 9, 12 and
+   * 13). An error element cannot be body content, so it ends the fold with
+   * its refusal and nothing is sent.
    */
   public foldText(values: readonly Frame[]): Frame {
     const limit = this.foldLimit();
     let text = "";
     let size = 0;
+    const parts: Uint8Array[] = [];
+    let binary = false;
+    const flushText = () => {
+      if (text !== "") parts.push(encoder.encode(text));
+      text = "";
+    };
     for (const value of values) {
       if (value.is.error) return this.completeFold(textRefusal);
-      const part = hasCharacterContent(value)
-        ? value.characterContent()
+      // A name, alias or argument holding a value is that value.
+      const item = value.referent();
+      if (item instanceof FrameBlob || item instanceof FrameBytes) {
+        // Counted before it is copied, a blob's padding included, so a large
+        // source is refused before it is accumulated (20d decision 6).
+        size += item instanceof FrameBytes
+          ? Number(item.nativeSize())
+          : Math.ceil(item.bitLength() / 8);
+        if (size > limit) return this.completeFold(budgetRefusal);
+        flushText();
+        binary = true;
+        parts.push(item instanceof FrameBytes ? item.bytes() : blobBytes(item));
+        continue;
+      }
+      const part = hasCharacterContent(item)
+        ? item.characterContent()
         : value.toString();
-      // Refused as soon as the body would pass the grant's byte budget, so a
-      // large source is never accumulated first (20d decision 6).
       size += encoder.encode(part).length;
       if (size > limit) return this.completeFold(budgetRefusal);
       text += part;
     }
-    return this.completeFold({ ok: true, mode: "text", text });
+    if (!binary) return this.completeFold({ ok: true, mode: "text", text });
+    flushText();
+    const bytes = new Uint8Array(
+      parts.reduce((sum, part) => sum + part.length, 0),
+    );
+    let offset = 0;
+    for (const part of parts) {
+      bytes.set(part, offset);
+      offset += part.length;
+    }
+    return this.completeFold({ ok: true, mode: "bytes", bytes });
   }
   /**
    * Completes a `||` fold into this resource: named properties become form

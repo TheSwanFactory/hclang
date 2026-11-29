@@ -29,15 +29,18 @@ interface Received {
   readonly path: string;
   readonly headers: Record<string, string>;
   readonly body?: string;
+  readonly bytes?: number[];
 }
 const SERVER = `
 const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
   async (request) => {
     const url = new URL(request.url);
-    const text = request.method === "POST" ? await request.text() : undefined;
+    const raw = request.method === "POST"
+      ? new Uint8Array(await request.arrayBuffer()) : undefined;
     self.postMessage({ kind: "request", method: request.method,
       path: url.pathname + url.search,
-      headers: Object.fromEntries(request.headers.entries()), body: text });
+      headers: Object.fromEntries(request.headers.entries()),
+      body: raw && new TextDecoder().decode(raw), bytes: raw && [...raw] });
     const json = { "content-type": "application/json; charset=utf-8" };
     switch (url.pathname) {
       case "/api/issues/277":
@@ -344,6 +347,7 @@ describe("live REST transport over loopback", () => {
       expect(write(`“x” | '${base}moved'`)).toEqual(
         `$!.resource-status 302 '${base}moved'`,
       );
+      expect(write(`[\\2\\a\u00ff, 0xabc] | '${base}notes'`)).toEqual("4");
       await settle();
       expect(received.map((each) => [each.method, each.path, each.body]))
         .toEqual([
@@ -351,14 +355,17 @@ describe("live REST transport over loopback", () => {
           ["POST", "/api/notes", "k=v"],
           ["POST", "/api/slow-500", "x"],
           ["POST", "/api/moved", "x"],
+          ["POST", "/api/notes", "a\uFFFD\uFFFD\uFFFD"],
         ]);
+      expect(received.at(-1)!.bytes).toEqual([0x61, 0xff, 0xab, 0xc0]);
       expect(received.map((each) => each.headers["content-type"])).toEqual([
         "text/plain; charset=utf-8",
         "application/x-www-form-urlencoded",
         "text/plain; charset=utf-8",
         "text/plain; charset=utf-8",
+        "text/plain; charset=utf-8",
       ]);
-      const records = evidence().slice(-8);
+      const records = evidence().slice(-10, -2);
       expect(records.map((each) => [each.phase, each.status])).toEqual([
         ["intent", null],
         ["completion", 201],

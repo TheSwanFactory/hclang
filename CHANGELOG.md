@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.7 2026-11-28
+
+- **A REST write fold sends bytestrings and blobs as bytes (#589).** In
+  `Writer | resource`, a `\nn\` bytestring contributes its bytes, a `0x…` or
+  `0b…` blob its bits as bytes, padded with zero bits at the end to a whole byte
+  (`0xabc` sends `ab c0`), and text is encoded as UTF-8 and joined with them in
+  source order. A binary body answers its byte count. A blob writer is written
+  as the one blob it is, so `0x00ff | resource` sends `00 ff`.
+
 ## v0.62.6 2026-11-28
 
 - **Folding into a REST resource sends one POST (#589).**
