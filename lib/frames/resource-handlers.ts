@@ -53,6 +53,19 @@ export type HandlerWrite =
 export type HandlerExchange =
   | { readonly ok: true; readonly response: Frame }
   | Refusal;
+/**
+ * The whole content of a completed write fold (a20 record 20d, decision 1):
+ * `|` gives text, `||` gives named fields in order. A fold whose content could
+ * not be accumulated arrives as its refusal, so the handler still records it.
+ */
+export type FoldBody =
+  | { readonly ok: true; readonly mode: "text"; readonly text: string }
+  | {
+    readonly ok: true;
+    readonly mode: "form";
+    readonly fields: readonly (readonly [string, string])[];
+  }
+  | Refusal;
 /** One scheme's implementation, held by a harness and never by a program. */
 export interface SchemeHandler {
   /** This entry's identity, for a harness or a test, never for a program. */
@@ -71,6 +84,15 @@ export interface SchemeHandler {
    * reached through application.
    */
   exchange?(reference: ReferenceParts, request: Frame): HandlerExchange;
+  /**
+   * Receives a completed write fold, once, after its source is exhausted.
+   *
+   * Optional. A handler that has it is a completion-aware receiver: `|` and
+   * `||` into it accumulate the whole source and hand it here, instead of
+   * applying the resource to each element. Ordinary calls, maps and standalone
+   * application never reach it.
+   */
+  fold?(reference: ReferenceParts, body: FoldBody): HandlerWrite;
 }
 
 /** The character elements a text-backed handler answers. */

@@ -145,6 +145,11 @@ export const ReduceElements = (
       );
     }
   }
+  // A completion-aware receiver takes the whole stream once (a20 record 20d).
+  const writer = receiver.referent();
+  if (writer instanceof FrameResource && writer.writesOnCompletion()) {
+    return writer.foldText(source.elements());
+  }
   return source.reduce(receiver, receiverState);
 };
 
@@ -165,4 +170,16 @@ export const ReduceMembers = (
   source: Frame,
   receiver: Frame,
   receiverState?: ReceiverState,
-): Frame => Frame.reduceInto(members(source), receiver, receiverState);
+): Frame => {
+  // A completion-aware receiver takes the named members once as a form, and
+  // refuses indexed ones rather than dropping them (a20 record 20d).
+  const writer = receiver.referent();
+  if (writer instanceof FrameResource && writer.writesOnCompletion()) {
+    const owner = source.referent();
+    return writer.foldForm(
+      owner.visibleKeys().map((key) => [key, owner.get_here(key)] as const),
+      source.elements(),
+    );
+  }
+  return Frame.reduceInto(members(source), receiver, receiverState);
+};

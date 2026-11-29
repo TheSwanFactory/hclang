@@ -23,11 +23,16 @@
  */
 import { Frame } from "./frame.ts";
 import { FrameCount } from "./frame-count.ts";
+import { FrameList } from "./frame-list.ts";
 import { FrameString } from "./frame-string.ts";
 import { FrameURI } from "./frame-uri.ts";
 import { hasCharacterContent } from "./frame-text.ts";
 import type { ResourceBinding } from "./resource-binding.ts";
-import { ResourceHandlers, type SchemeHandler } from "./resource-handlers.ts";
+import {
+  type FoldBody,
+  ResourceHandlers,
+  type SchemeHandler,
+} from "./resource-handlers.ts";
 import type { ResourceStore } from "./resource-store.ts";
 import {
   decomposeReference,
@@ -38,6 +43,10 @@ import {
 
 /** The reference a root binding prints and normalizes as itself. */
 const ROOT_REFERENCE = ".";
+/** A `|` fold whose source held something that is not body content. */
+const textRefusal: FoldBody = { ok: false, reason: "resource-request-shape" };
+/** A `||` fold whose source held something that is not a form field. */
+const formRefusal: FoldBody = { ok: false, reason: "resource-request-shape" };
 
 /**
  * Where a reference landed, decided before any access could happen.
@@ -109,6 +118,63 @@ export class FrameResource extends FrameURI implements ResourceBinding {
     );
   }
 
+  /**
+   * Whether `|` and `||` into this resource accumulate their whole source and
+   * write it once (a20 record 20d): true for a scheme whose handler has `fold`.
+   */
+  public writesOnCompletion(): boolean {
+    return this.placement.kind === "scheme" &&
+      this.placement.handler.fold !== undefined;
+  }
+  /**
+   * Completes a `|` fold into this resource: the elements are joined as text
+   * and handed to the handler once. An error element cannot be body content,
+   * so it ends the fold with its refusal and nothing is sent.
+   */
+  public foldText(values: readonly Frame[]): Frame {
+    let text = "";
+    for (const value of values) {
+      if (value.is.error) return this.completeFold(textRefusal);
+      text += hasCharacterContent(value)
+        ? value.characterContent()
+        : value.toString();
+    }
+    return this.completeFold({ ok: true, mode: "text", text });
+  }
+  /**
+   * Completes a `||` fold into this resource: named properties become form
+   * fields in order. An indexed member, an error or an aggregate value cannot
+   * be a field, so it ends the fold with its refusal and nothing is sent.
+   */
+  public foldForm(
+    properties: readonly (readonly [string, Frame])[],
+    elements: readonly Frame[],
+  ): Frame {
+    if (elements.length > 0) return this.completeFold(formRefusal);
+    const fields: [string, string][] = [];
+    for (const [name, value] of properties) {
+      if (value.is.error || value.referent() instanceof FrameList) {
+        return this.completeFold(formRefusal);
+      }
+      fields.push([
+        name,
+        hasCharacterContent(value)
+          ? value.characterContent()
+          : value.toString(),
+      ]);
+    }
+    return this.completeFold({ ok: true, mode: "form", fields });
+  }
+  private completeFold(body: FoldBody): Frame {
+    const placement = this.placement;
+    if (placement.kind !== "scheme" || !placement.handler.fold) {
+      return this.storeRefusal("resource-request-shape");
+    }
+    const written = placement.handler.fold(placement.parts, body);
+    return written.ok
+      ? FrameCount.for(written.count.toString())
+      : this.storeRefusal(written.reason);
+  }
   /** A resource is a value, and evaluating one performs no access. */
   public override in(): Frame {
     return this;

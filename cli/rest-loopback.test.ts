@@ -28,14 +28,16 @@ interface Received {
   readonly method: string;
   readonly path: string;
   readonly headers: Record<string, string>;
+  readonly body?: string;
 }
 const SERVER = `
 const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
   async (request) => {
     const url = new URL(request.url);
+    const text = request.method === "POST" ? await request.text() : undefined;
     self.postMessage({ kind: "request", method: request.method,
       path: url.pathname + url.search,
-      headers: Object.fromEntries(request.headers.entries()) });
+      headers: Object.fromEntries(request.headers.entries()), body: text });
     const json = { "content-type": "application/json; charset=utf-8" };
     switch (url.pathname) {
       case "/api/issues/277":
@@ -60,6 +62,14 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
           await new Promise((resolve) => setTimeout(resolve, 2000));
           controller.close();
         } }), { status: 302, headers: { location: "issues/277" } });
+      case "/api/notes":
+        return new Response("created", { status: 201 });
+      case "/api/slow-500":
+        return new Response(new ReadableStream({ async start(controller) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          controller.enqueue(new TextEncoder().encode("late"));
+          controller.close();
+        } }), { status: 500 });
       case "/api/no-location":
         return new Response("", { status: 302 });
       case "/api/loop":
@@ -307,6 +317,61 @@ describe("live REST transport over loopback", () => {
       "/api/slow-hop",
       "/api/slow",
     ]);
+  });
+  it("sends a write fold as one POST and decides it by status (20d)", async () => {
+    await reset();
+    const writes = loadRestConfig(
+      configFile([grant({ methods: ["GET", "POST"], requestBytes: 100 })]),
+      "/nonexistent-root",
+    );
+    try {
+      const write = (source: string): string => {
+        const answer = evaluate(source, {
+          [RESOURCE_ROOT_KEY]: FrameResource.root(
+            new MemoryStore(),
+            ResourceHandlers.of(writes.handlers),
+          ),
+        }).asArray().at(-1);
+        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+      };
+      expect(write(`[“a”, “b”] | '${base}notes'`)).toEqual("2");
+      expect(write(`[.k “v”] || '${base}notes'`)).toEqual("3");
+      const started = Date.now();
+      expect(write(`“x” | '${base}slow-500'`)).toEqual(
+        `$!.resource-status 500 '${base}slow-500'`,
+      );
+      expect(Date.now() - started).toBeLessThan(1500);
+      expect(write(`“x” | '${base}moved'`)).toEqual(
+        `$!.resource-status 302 '${base}moved'`,
+      );
+      await settle();
+      expect(received.map((each) => [each.method, each.path, each.body]))
+        .toEqual([
+          ["POST", "/api/notes", "ab"],
+          ["POST", "/api/notes", "k=v"],
+          ["POST", "/api/slow-500", "x"],
+          ["POST", "/api/moved", "x"],
+        ]);
+      expect(received.map((each) => each.headers["content-type"])).toEqual([
+        "text/plain; charset=utf-8",
+        "application/x-www-form-urlencoded",
+        "text/plain; charset=utf-8",
+        "text/plain; charset=utf-8",
+      ]);
+      const records = evidence().slice(-8);
+      expect(records.map((each) => [each.phase, each.status])).toEqual([
+        ["intent", null],
+        ["completion", 201],
+        ["intent", null],
+        ["completion", 201],
+        ["intent", null],
+        ["completion", 500],
+        ["intent", null],
+        ["completion", 302],
+      ]);
+    } finally {
+      writes.close();
+    }
   });
   it("replaces invalid UTF-8 rather than failing", () => {
     expect(run(`(api [.path “bytes”]).body`)).toEqual("“a\uFFFDb”");

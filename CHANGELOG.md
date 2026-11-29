@@ -5,6 +5,20 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.6 2026-11-28
+
+- **Folding into a REST resource sends one POST (#589).**
+  `“a note” | 'https://…/notes'` accumulates the whole source and sends it once
+  as a text body, and `[.a “1”] || 'https://…/notes'` sends named properties as
+  a form; an indexed member, an error or an aggregate value is refused and
+  nothing is sent. The grant must allow `POST`, and it sets the content type
+  (`textType`, `formType`). A 2xx answers the characters sent, a 404
+  `$!.resource-absent`, any other status `$!.resource-status <code>`, decided
+  from the status without waiting for the body. No redirect is followed and
+  nothing is retried. Maps and plain application never write.
+- **Migration:** a `|` or `||` into a REST resource used to apply it to each
+  element, answering `$!.resource-request-shape`; it now writes.
+
 ## v0.62.5 2026-11-28
 
 - **REST credentials support AWS Signature Version 4 (#588).** A `sigv4`

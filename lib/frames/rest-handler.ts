@@ -31,6 +31,7 @@ import { FrameCount } from "./frame-count.ts";
 import { FrameString } from "./frame-string.ts";
 import {
   characterElements,
+  type FoldBody,
   type HandlerExchange,
   type HandlerRead,
   type HandlerWrite,
@@ -421,6 +422,43 @@ export class RestHandler implements SchemeHandler {
     return answered.ok
       ? { ok: true, response: responseRecord(answered.response) }
       : answered;
+  }
+  /**
+   * A completed `|` or `||` fold is one `POST` of its whole content to the
+   * URL the literal names (a20 record 20d). The grant is selected as for a
+   * read, the grant sets the content type, and no redirect is followed. A 2xx
+   * answers the characters sent, a 404 `resource-absent`, any other status
+   * `resource-status <code>`.
+   */
+  public fold(reference: ReferenceParts, body: FoldBody): HandlerWrite {
+    const target = readTarget(literalOf(reference));
+    if (!target.ok) return this.grants[0].refuseUnbound(target.reason);
+    const grant = this.grantContaining(target.url);
+    if (grant === undefined) return this.grants[0].refuseUnbound();
+    if (!body.ok) return grant.exchange(body) as RestRefusal;
+    const text = body.mode === "text" ? body.text : new URLSearchParams(
+      body.fields.map(([name, value]): [string, string] => [name, value]),
+    ).toString();
+    const type = body.mode === "text"
+      ? grant.policy.textType
+      : grant.policy.formType;
+    const answered = grant.exchange({
+      ok: true,
+      request: {
+        target: target.url,
+        method: "POST",
+        body: text,
+        query: [],
+        headers: [["content-type", type]],
+      },
+    });
+    if (!answered.ok) return answered;
+    const status = answered.response.status;
+    if (status === 404) return { ok: false, reason: "resource-absent" };
+    if (status < 200 || status > 299) {
+      return { ok: false, reason: `resource-status ${status}` };
+    }
+    return { ok: true, count: [...text].length };
   }
   /** Store-style writing is not a REST verb; request-record application sends. */
   public write(reference: ReferenceParts, _content: string): HandlerWrite {

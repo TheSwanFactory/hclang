@@ -1,5 +1,6 @@
 /** Pure REST authorization and shared ancestor state, used by worker and simulator. @module */
 import {
+  isRestEffect,
   readTarget,
   requestHeaders,
   requestUrl,
@@ -228,7 +229,11 @@ export class RestAuthority {
       ok: true,
       stub,
       request: {
-        ...(raw.target === undefined ? {} : { follow: true }),
+        ...(raw.target === undefined
+          ? {}
+          : isRestEffect(method)
+          ? { discardBody: true }
+          : { follow: true }),
         url: url.url,
         method,
         body: raw.body,
