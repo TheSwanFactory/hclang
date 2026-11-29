@@ -14,7 +14,8 @@
   and evidence records URLs before it is added. A `query` credential's name is
   reserved: a request that sends it answers `$!.resource-query-forbidden`, and a
   redirect that echoes it has it stripped. A `cookie` credential seeds a
-  worker-held jar that keeps `set-cookie` responses for the run.
+  worker-held jar that keeps `set-cookie` responses for the run, scoped by
+  Domain, Path, expiry and Secure as RFC 6265 scopes them.
 
 ## v0.62.2 2026-11-28
 
