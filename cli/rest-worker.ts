@@ -1,5 +1,11 @@
 /** Worker-owned REST authority and synchronous host bridge. @module */
 import { CookieJar } from "./rest-cookies.ts";
+import { Keychain } from "./rest-keychain.ts";
+import {
+  ensureAccess,
+  type OAuthClient,
+  type OAuthState,
+} from "./rest-oauth.ts";
 import { RestAuthority } from "../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
@@ -38,7 +44,8 @@ export interface RestWorkerDefinition {
  * `bearer` and `basic` send `authorization` (`basic` takes `user:password`);
  * `x-api-key` sends that header; `header` and `query` send the value under the
  * harness-chosen `name`; `cookie` seeds the root's cookie jar, which the
- * worker then keeps from `set-cookie` responses.
+ * worker then keeps from `set-cookie` responses; `oauth` takes a refresh token
+ * and sends `authorization: Bearer` with access tokens the worker renews.
  */
 export type RestCredentialScheme =
   | "bearer"
@@ -46,7 +53,8 @@ export type RestCredentialScheme =
   | "basic"
   | "header"
   | "query"
-  | "cookie";
+  | "cookie"
+  | "oauth";
 /** The schemes whose credential needs a harness-chosen `name`. */
 export const NAMED_SCHEMES: readonly RestCredentialScheme[] = [
   "header",
@@ -59,6 +67,13 @@ export interface RestWorkerOptions {
   readonly credentialScheme?: RestCredentialScheme;
   /** The header or query name a `header` or `query` credential uses. */
   readonly credentialName?: string;
+  /** The token endpoint and client an `oauth` credential refreshes with. */
+  readonly oauth?: OAuthClient;
+  /**
+   * The OS keychain an `oauth` refresh token is read from at startup, ahead
+   * of the environment, and written back to when the provider rotates it.
+   */
+  readonly keychain?: { readonly account: string; readonly command: string };
 }
 interface WorkerGrant {
   readonly policy: RestGrantPolicy;
@@ -68,6 +83,8 @@ interface WorkerGrant {
   readonly credentialName?: string;
   /** The root's cookies, scoped as RFC 6265 scopes them, held only here. */
   readonly jar: CookieJar;
+  /** The root's OAuth tokens, held only in this worker. */
+  readonly oauth?: OAuthState;
 }
 /**
  * The allowlisted response headers, with any credential a server echoed
@@ -103,6 +120,31 @@ function releasedHeaders(
   return released;
 }
 /**
+ * Renews an access token, and files a refresh token the provider rotated in
+ * the keychain, so it survives restarts. A keychain that refuses the write
+ * leaves the rotated token in memory for this run.
+ */
+async function renewAccess(
+  state: OAuthState,
+  keychain: Keychain | undefined,
+  timeoutMs: number,
+): Promise<boolean> {
+  const before = state.refresh;
+  const renewed = await ensureAccess(state, timeoutMs);
+  if (
+    renewed && keychain && state.refresh !== before &&
+    !(await keychain.write(state.refresh))
+  ) {
+    // Never the token: only that the rotated one could not be kept, since
+    // the keychain's copy is now stale and a restart would read it first.
+    console.error(
+      "hc REST: the keychain refused a rotated OAuth refresh token; run " +
+        "--oauth-login again before the next run.",
+    );
+  }
+  return renewed;
+}
+/**
  * The URL and headers one request is sent with, the credential added. HC's
  * headers come first, so a credential header always wins, and none of these
  * values reach evidence: it records the URL before this runs.
@@ -134,6 +176,9 @@ function credentialed(
         }=${encodeURIComponent(token)}`;
         break;
       case "cookie":
+        break;
+      case "oauth":
+        headers.authorization = `Bearer ${grant.oauth!.access}`;
         break;
       default:
         headers.authorization = `Bearer ${token}`;
@@ -207,7 +252,7 @@ const Worker = (globalThis as unknown as {
         net: string[];
         read: boolean;
         write: string[];
-        run: boolean;
+        run: boolean | string[];
         ffi: boolean;
       };
     };
@@ -233,10 +278,15 @@ export class LiveTransport implements RestTransport {
           deno: {
             permissions: {
               env: options.credentialEnv ? [options.credentialEnv] : [],
-              net: [new URL(policy.base).host],
+              net: [
+                new URL(policy.base).host,
+                ...(options.oauth
+                  ? [new URL(options.oauth.tokenUrl).host]
+                  : []),
+              ],
               read: false,
               write: [evidence],
-              run: false,
+              run: options.keychain ? [options.keychain.command] : false,
               ffi: false,
             },
           },
@@ -548,15 +598,28 @@ function installWorker(
     });
     return { ok: false, reason: appended ? reason : "resource-evidence" };
   };
+  let keychain: Keychain | undefined;
+  let initialized: Promise<void> = Promise.resolve();
   scope.onmessage = async (event: WorkerEvent<Message>) => {
     const message = event.data;
     if (message.kind === "init") {
       if (held!) return;
+      let release!: () => void;
+      initialized = new Promise((resolve) => release = resolve);
       let token: string | undefined;
-      if (message.options?.credentialEnv) {
+      if (message.options?.keychain) {
+        keychain = new Keychain(
+          message.options.keychain.account,
+          message.options.keychain.command,
+        );
+        token = await keychain.read();
+      }
+      if (message.options?.credentialEnv && token === undefined) {
         try {
           token = Deno.env.get(message.options.credentialEnv);
         } catch { /* unavailable */ }
+      }
+      if (message.options?.credentialEnv) {
         available = token !== undefined && token !== "";
       }
       held = {
@@ -566,6 +629,15 @@ function installWorker(
         credentialScheme: message.options?.credentialScheme,
         credentialName: message.options?.credentialName,
         jar: new CookieJar(),
+        ...(token !== undefined && message.options?.oauth
+          ? {
+            oauth: {
+              client: message.options.oauth,
+              refresh: token,
+              expiresAt: 0,
+            },
+          }
+          : {}),
       };
       if (token !== undefined && held.credentialScheme === "cookie") {
         held.jar.seed(held.policy.base, token);
@@ -586,8 +658,11 @@ function installWorker(
         );
         if (definition.installed) installed.add(definition.id);
       }
+      release();
       return;
     }
+    // Every later message waits for startup, which may read the keychain.
+    await initialized;
     if (message.kind === "ready") {
       writeAnswer(message.shared, { ok: true, recorded: true, available });
       return;
@@ -667,7 +742,34 @@ function installWorker(
       writeAnswer(message.shared, record(prepared.stub, prepared.reason));
       return;
     }
-    const request = prepared.request;
+    // One deadline covers the refresh, the request and every hop, and the
+    // main isolate waits for it plus its margin.
+    const deadline = Date.now() + prepared.request.timeoutMs;
+    // An access token is renewed once, before anything is recorded or sent,
+    // so a refused refresh is a definite refusal, even for an effect; the
+    // send itself never refreshes.
+    if (
+      held.oauth &&
+      !(await renewAccess(held.oauth, keychain, deadline - Date.now()))
+    ) {
+      writeAnswer(
+        message.shared,
+        record(prepared.stub, "resource-credential-refused"),
+      );
+      return;
+    }
+    // A refresh that spent the deadline leaves nothing to send with, so the
+    // request is refused before any intent is recorded.
+    // Read once, so the guard and the send agree on the time left.
+    const left = deadline - Date.now();
+    if (left <= 0) {
+      writeAnswer(
+        message.shared,
+        record(prepared.stub, "resource-transport timeout"),
+      );
+      return;
+    }
+    const request = { ...prepared.request, timeoutMs: left };
     const effect = isRestEffect(request.method ?? "GET");
     const requestId = message.requestId;
     if (effect && (!requestId || typeof requestId !== "string")) {
@@ -703,7 +805,6 @@ function installWorker(
       return;
     }
     const grant = { ...held, policy: authority.policy };
-    const deadline = Date.now() + request.timeoutMs;
     let received = await receive(request, grant);
     let appended = appendEvidence(held.evidence, {
       ...stub,
@@ -761,6 +862,23 @@ function installWorker(
         );
         return;
       }
+      // A read hop has no intent record, so a token that went stale on the
+      // way is renewed here, before the hop spends or sends.
+      if (held.oauth && !(await renewAccess(held.oauth, keychain, remaining))) {
+        writeAnswer(
+          message.shared,
+          record({ ...stub, at, url }, "resource-credential-refused"),
+        );
+        return;
+      }
+      const hopLeft = deadline - Date.now();
+      if (hopLeft <= 0) {
+        writeAnswer(
+          message.shared,
+          record({ ...stub, at, url }, "resource-transport timeout"),
+        );
+        return;
+      }
       const hop = authority.prepareHop(url);
       if (!hop.ok) {
         writeAnswer(
@@ -769,7 +887,11 @@ function installWorker(
         );
         return;
       }
-      current = { ...current, url, timeoutMs: remaining };
+      current = {
+        ...current,
+        url,
+        timeoutMs: hopLeft,
+      };
       received = await receive(current, grant);
       appended = appendEvidence(held.evidence, {
         ...stub,

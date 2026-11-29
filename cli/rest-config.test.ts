@@ -7,11 +7,13 @@ import {
   loadRestConfig,
   type NetPermission,
   netPermissionError,
+  oauthLogin,
   readRestConfig,
   SENTINEL_HOST,
 } from "./rest-config.ts";
 import { getEval, getOptions, main } from "./hc.ts";
 import { FrameArray } from "../lib/frames.ts";
+import type { Keychain } from "./rest-keychain.ts";
 const BASE = "https://api.github.com/repos/TheSwanFactory/hclang/";
 const exact: NetPermission = (host) =>
   host === "api.github.com" ? "granted" : "prompt";
@@ -266,6 +268,31 @@ describe("REST config validation boundaries", () => {
         { scheme: "query", name: "a&b" },
         { scheme: "query", name: 1 },
         { scheme: "header", name: "accept" },
+        { scheme: "bearer", tokenUrl: "https://a.example/t" },
+        { scheme: "oauth", clientId: "c" },
+        { scheme: "oauth", tokenUrl: "http://a.example/t", clientId: "c" },
+        { scheme: "oauth", tokenUrl: "not a url", clientId: "c" },
+        { scheme: "oauth", tokenUrl: "https://a.example/t" },
+        { scheme: "oauth", tokenUrl: "https://a.example/t", clientId: "" },
+        {
+          scheme: "oauth",
+          tokenUrl: "https://a.example/t",
+          clientId: "c",
+          deviceUrl: "ftp://a.example/d",
+        },
+        {
+          scheme: "oauth",
+          tokenUrl: "https://a.example/t",
+          clientId: "c",
+          scope: 1,
+        },
+        {
+          scheme: "oauth",
+          tokenUrl: "https://a.example/t",
+          clientId: "c",
+          keychain: "yes",
+        },
+        { scheme: "bearer", keychain: true },
         { create: 1 },
         { permissions: 1 },
       ].map((change) => ({
@@ -291,6 +318,13 @@ describe("REST config validation boundaries", () => {
         { scheme: "cookie" },
         { scheme: "header", name: "X-Token" },
         { scheme: "query", name: "api_key" },
+        {
+          scheme: "oauth",
+          tokenUrl: "http://127.0.0.1:9/token",
+          deviceUrl: "https://auth.example.com/device",
+          clientId: "public",
+          scope: "read",
+        },
       ]
     ) {
       const { file, directory } = graph({
@@ -324,6 +358,69 @@ describe("REST config validation boundaries", () => {
       } finally {
         Deno.removeSync(directory, { recursive: true });
       }
+    }
+  });
+  it("logs an oauth root in with the device grant, and only an oauth root", async () => {
+    const credential = {
+      env: "HC_TEST_OAUTH",
+      scheme: "oauth",
+      tokenUrl: "https://auth.example.com/token",
+      deviceUrl: "https://auth.example.com/device",
+      clientId: "public",
+      create: "https://example.com/app",
+      permissions: "read",
+    };
+    const { file, directory } = graph({
+      grants: [
+        grant({ id: "r", credential }),
+        grant({
+          id: "plain",
+          base: "https://other.example.com/",
+        }),
+        { id: "c", attenuates: "r", path: "x/" },
+      ],
+      install: ["c"],
+    });
+    const answers = [
+      { device_code: "d", user_code: "U", verification_uri: "https://v" },
+      { refresh_token: "fake-refresh" },
+    ];
+    const fetcher = () =>
+      Promise.resolve(new Response(JSON.stringify(answers.shift())));
+    const io = { prompt: () => {}, sleep: () => Promise.resolve() };
+    try {
+      expect(await oauthLogin(file, "r", io, fetcher)).toEqual(
+        "HC_TEST_OAUTH=fake-refresh",
+      );
+      const stored: string[] = [];
+      const keychain = {
+        write: (token: string) => Promise.resolve(stored.push(token) > 0),
+      } as unknown as Keychain;
+      const { file: keyed, directory: keyedDirectory } = graph({
+        grants: [
+          grant({ id: "k", credential: { ...credential, keychain: true } }),
+        ],
+        install: ["k"],
+      });
+      answers.push(
+        { device_code: "d", user_code: "U", verification_uri: "https://v" },
+        { refresh_token: "fake-keyed" },
+      );
+      try {
+        expect(await oauthLogin(keyed, "k", io, fetcher, keychain)).toContain(
+          "Stored the HC_TEST_OAUTH refresh token in the keychain",
+        );
+        expect(stored).toEqual(["fake-keyed"]);
+      } finally {
+        Deno.removeSync(keyedDirectory, { recursive: true });
+      }
+      for (const id of ["plain", "c", "missing"]) {
+        await expect(oauthLogin(file, id, io, fetcher)).rejects.toThrow(
+          "not a root with an oauth credential",
+        );
+      }
+    } finally {
+      Deno.removeSync(directory, { recursive: true });
     }
   });
   it("can install an empty selection without initializing any root", () => {

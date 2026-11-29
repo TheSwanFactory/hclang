@@ -26,6 +26,17 @@ import {
   type RestNarrowing,
 } from "../lib/frames/rest-authority.ts";
 import {
+  Keychain,
+  KEYCHAIN_SERVICE,
+  keychainCommand,
+} from "./rest-keychain.ts";
+import {
+  deviceLogin,
+  type DeviceLoginIO,
+  type Fetch,
+  type OAuthClient,
+} from "./rest-oauth.ts";
+import {
   LiveTransport,
   NAMED_SCHEMES,
   type RestCredentialScheme,
@@ -107,6 +118,20 @@ const readJson = (file: string): unknown => {
     throw new Error(`--rest: cannot read ${file}: ${error}`);
   }
 };
+/** The OAuth client an `oauth` credential declares, else undefined. */
+export const oauthClient = (
+  credential: RestCredential | undefined,
+): OAuthClient | undefined =>
+  credential?.scheme === "oauth"
+    ? {
+      tokenUrl: credential.tokenUrl!,
+      clientId: credential.clientId!,
+      ...(credential.deviceUrl === undefined
+        ? {}
+        : { deviceUrl: credential.deviceUrl }),
+      ...(credential.scope === undefined ? {} : { scope: credential.scope }),
+    }
+    : undefined;
 /** Every credential scheme a root may declare. */
 const CREDENTIAL_SCHEMES: readonly RestCredentialScheme[] = [
   "bearer",
@@ -115,7 +140,22 @@ const CREDENTIAL_SCHEMES: readonly RestCredentialScheme[] = [
   "header",
   "query",
   "cookie",
+  "oauth",
 ];
+/** The fields only an `oauth` credential declares. */
+const OAUTH_KEYS = ["tokenUrl", "deviceUrl", "clientId", "scope", "keychain"];
+/** A token or device endpoint: https, or http on loopback. */
+const oauthEndpoint = (value: unknown): boolean => {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ||
+      (url.protocol === "http:" &&
+        ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname));
+  } catch {
+    return false;
+  }
+};
 /**
  * Whether a `header` credential may use this name: a header token that is not
  * one only the runtime may set (`host`, `cookie`, `proxy-*`).
@@ -130,6 +170,16 @@ export interface RestCredential {
   readonly scheme: RestCredentialScheme;
   /** The header or query name, for the `header` and `query` schemes. */
   readonly name?: string;
+  /** The `oauth` scheme's token endpoint. */
+  readonly tokenUrl?: string;
+  /** The `oauth` scheme's device endpoint, for `--oauth-login`. */
+  readonly deviceUrl?: string;
+  /** The `oauth` scheme's public client id. */
+  readonly clientId?: string;
+  /** The `oauth` scheme's login scope. */
+  readonly scope?: string;
+  /** Whether an `oauth` refresh token lives in the OS keychain. */
+  readonly keychain?: boolean;
   readonly create: string;
   readonly permissions: string;
 }
@@ -259,8 +309,25 @@ export function readRestConfig(file: string): RestConfig {
         );
         if (
           Object.keys(value).some((key) =>
-            !["env", "scheme", "name", "create", "permissions"].includes(key)
+            ![
+              "env",
+              "scheme",
+              "name",
+              "create",
+              "permissions",
+              ...(value.scheme === "oauth" ? OAUTH_KEYS : []),
+            ].includes(key)
           ) ||
+          (value.scheme === "oauth" &&
+            (!oauthEndpoint(value.tokenUrl) ||
+              typeof value.clientId !== "string" || value.clientId === "" ||
+              (value.deviceUrl !== undefined &&
+                !oauthEndpoint(value.deviceUrl)) ||
+              (value.scope !== undefined &&
+                typeof value.scope !== "string") ||
+              (value.keychain !== undefined &&
+                (typeof value.keychain !== "boolean" ||
+                  (value.keychain && keychainCommand() === undefined))))) ||
           typeof value.env !== "string" ||
           !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.env) ||
           CLI_ENVIRONMENT.includes(value.env.toUpperCase()) ||
@@ -314,6 +381,44 @@ export function readRestConfig(file: string): RestConfig {
     bases.add(definition.policy.base);
   }
   return { definitions: [...checked.values()], install: install as string[] };
+}
+/**
+ * The `--oauth-login <id>` setup command: acquires a refresh token for an
+ * `oauth` root with the device grant and answers the `ENV=token` line to put
+ * in a gitignored `.env`. It runs before, never during, an evaluation, and
+ * needs net permission for the root's device and token hosts only.
+ *
+ * @param file The `--rest` config.
+ * @param id The root grant whose credential to log in.
+ * @param io Where the prompt goes and how polling waits.
+ * @param fetcher The `fetch` to use, for a test.
+ */
+export async function oauthLogin(
+  file: string,
+  id: string,
+  io: DeviceLoginIO,
+  fetcher?: Fetch,
+  keychain?: Keychain,
+): Promise<string> {
+  const definition = readRestConfig(file).definitions.find((each) =>
+    each.id === id
+  );
+  const client = oauthClient(definition?.credential);
+  if (definition === undefined || client === undefined) {
+    throw new Error(
+      `--oauth-login: ${id} is not a root with an oauth credential`,
+    );
+  }
+  const refresh = await deviceLogin(client, io, fetcher);
+  const env = definition.credential!.env;
+  if (definition.credential!.keychain) {
+    const store = keychain ?? new Keychain(env, keychainCommand()!);
+    if (!(await store.write(refresh))) {
+      throw new Error("--oauth-login: the keychain refused the token");
+    }
+    return `Stored the ${env} refresh token in the keychain (${KEYCHAIN_SERVICE}).`;
+  }
+  return `${env}=${refresh}`;
 }
 /** Human-facing diagnostics only. A denied env inspection does not imply absence. */
 export function describeRestConfig(
@@ -411,6 +516,15 @@ export function loadRestConfig(
           credentialEnv: entry.credential?.env,
           credentialScheme: entry.credential?.scheme,
           credentialName: entry.credential?.name,
+          oauth: oauthClient(entry.credential),
+          ...(entry.credential?.keychain
+            ? {
+              keychain: {
+                account: entry.credential.env,
+                command: keychainCommand()!,
+              },
+            }
+            : {}),
           definitions: selected.filter((node) => node.root === entry.id).map((
             node,
           ) => ({

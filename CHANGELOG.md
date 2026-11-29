@@ -5,6 +5,18 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.4 2026-11-28
+
+- **REST credentials support OAuth (#588).** An `oauth` credential takes a
+  refresh token, and the worker exchanges it at `tokenUrl` for access tokens it
+  renews before they expire, sending `Authorization: Bearer`. Tokens never reach
+  HC or evidence. A refused refresh answers `$!.resource-credential-refused`
+  without sending the request. `hc --rest <file> --oauth-login <id>` acquires
+  the refresh token once, before any run, with the device grant (RFC 8628). With
+  `"keychain": true` the refresh token lives in the macOS or Linux keychain,
+  which the worker updates when the provider rotates it, so rotation survives
+  restarts.
+
 ## v0.62.3 2026-11-28
 
 - **REST credentials support Basic, a named header, a query parameter and
