@@ -5,8 +5,10 @@ name: Deno CI
 on:
   push:
     branches: ["master"]
+  # Every pull request, whatever its base, so each layer of a stacked PR gets
+  # build and test. A pull request run's ref is refs/pull/N/merge, so the
+  # release and extension detection below answer changed=false for it.
   pull_request:
-    branches: ["master"]
   workflow_dispatch:
     inputs:
       release:
