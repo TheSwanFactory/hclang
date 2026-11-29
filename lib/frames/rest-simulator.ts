@@ -29,6 +29,8 @@ export interface RestFixture {
   readonly status: number;
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** A binary body, as byte values; it replaces `body` when present. */
+  readonly bytes?: readonly number[];
   /** How long the response takes; past the timeout it never arrives. */
   readonly delayMs?: number;
 }
@@ -115,8 +117,11 @@ export class RestSimulator implements RestTransport {
     if ((fixture.delayMs ?? 0) > request.timeoutMs) {
       return this.sent(stub, null, 0, "resource-transport timeout");
     }
-    const body = fixture.body ?? "";
-    const bytes = encoder.encode(body).length;
+    const raw = fixture.bytes === undefined
+      ? encoder.encode(fixture.body ?? "")
+      : Uint8Array.from(fixture.bytes);
+    const body = new TextDecoder().decode(raw);
+    const bytes = raw.length;
     if (bytes > request.responseBytes) {
       return this.sent(
         stub,
@@ -132,6 +137,7 @@ export class RestSimulator implements RestTransport {
       status: fixture.status,
       headers: fixture.headers ?? {},
       body,
+      bytes: raw,
     };
   }
   public record(evidence: RestEvidence): boolean {
@@ -180,7 +186,7 @@ export class RestSimulator implements RestTransport {
     }
     if (!appended) return { ok: false, reason: "resource-evidence" };
     return refusal === null
-      ? { ok: true, status: 0, headers: {}, body: "" }
+      ? { ok: true, status: 0, headers: {}, body: "", bytes: new Uint8Array() }
       : { ok: false, reason: refusal };
   }
   /** Appends a refusal this transport decided before sending. */

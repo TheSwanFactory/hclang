@@ -3,6 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 import {
   DEFAULT_REQUEST_HEADERS,
   isForbiddenRequestHeader,
+  isTextType,
   namesGrant,
   readTarget,
   requestHeaders,
@@ -10,6 +11,7 @@ import {
   responseHeaders,
   restGrantPolicy,
   type RestGrantSpec,
+  textCharset,
   withinBase,
 } from "../frames.ts";
 const BASE = "https://api.github.com/repos/TheSwanFactory/hclang/";
@@ -198,6 +200,56 @@ describe("readTarget", () => {
         ["https://exa mple.com/", "resource-unbound"],
       ]
     ) expect(readTarget(literal)).toEqual(no(reason));
+  });
+});
+describe("isTextType", () => {
+  it("reads text, JSON and declared UTF-8 as text", () => {
+    for (
+      const type of [
+        "text/plain",
+        "TEXT/HTML; charset=utf-8",
+        "application/json",
+        "application/vnd.github+json",
+        "image/svg+xml; charset=UTF-8",
+        'application/xml; charset="utf-8"',
+        "text/csv; charset=us-ascii",
+        "text/plain; format=flowed",
+        "application/octet-stream; profile=x; charset=utf-8",
+        'application/octet-stream; note="a;charset=latin1"; charset=utf-8',
+        'text/plain; note="say \\"hi\\"; x"',
+        'text/plain; note="unterminated\\',
+        "text/plain;   spaced = flowed ",
+      ]
+    ) expect(isTextType(type), type).toEqual(true);
+  });
+  it("names the declared charset to translate from, UTF-8 by default", () => {
+    for (
+      const [type, charset] of [
+        ["text/plain", "utf-8"],
+        ["application/json", "utf-8"],
+        ["text/plain; charset=ISO-8859-1", "iso-8859-1"],
+        ["application/json; charset=utf-16le", "utf-16le"],
+        ["image/png; charset=Shift_JIS", "shift_jis"],
+        ['text/plain; note="a;charset=utf-8"; charset=latin1', "latin1"],
+      ]
+    ) expect(textCharset(type), type).toEqual(charset);
+    expect(textCharset("text/plain; charset=bogus")).toBeUndefined();
+    expect(textCharset("image/png")).toBeUndefined();
+  });
+  it("reads everything else, and no type, as binary", () => {
+    for (
+      const type of [
+        undefined,
+        "",
+        "application/octet-stream",
+        "image/png",
+        "text/plain; charset=x-not-a-charset",
+        'text/plain; note="a;charset=utf-8"; charset=bogus',
+        "image/png; ; charset",
+        "application/jsonx",
+        "application/xml",
+      ]
+    ) expect(isTextType(type), String(type)).toEqual(false);
   });
 });
 describe("withinBase", () => {

@@ -243,7 +243,13 @@ describe("REST authority boundary regressions", () => {
       record: () => true,
       authorize: () => {
         calls++;
-        return { ok: true, status: 200, body: "ok", headers: {} };
+        return {
+          ok: true,
+          status: 200,
+          body: "ok",
+          bytes: new TextEncoder().encode("ok"),
+          headers: {},
+        };
       },
       requestsSent: () => calls,
       revoke: (id) => {

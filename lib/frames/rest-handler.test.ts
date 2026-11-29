@@ -23,6 +23,7 @@ import type { ReferenceParts } from "./resource-reference.ts";
 import { evaluate } from "../execute/evaluate.ts";
 const BASE = "https://api.github.com/repos/TheSwanFactory/hclang/";
 const JSON_TYPE = "application/json; charset=utf-8";
+const TEXT = { "content-type": "text/plain" };
 const FIXTURES: Record<string, RestFixture> = {
   "": { status: 200, headers: { "content-type": JSON_TYPE }, body: "{}" },
   "issues/277": {
@@ -42,6 +43,7 @@ const FIXTURES: Record<string, RestFixture> = {
   "broken": { status: 500, body: "boom" },
   "slow": { status: 200, body: "late", delayMs: 5_000 },
   "large": { status: 200, body: "x".repeat(200) },
+  "logo": { status: 200, bytes: [0x89, 0x50, 0x4e, 0x47] },
 };
 /** Counts every application that reaches the table entry, by verb. */
 class CountingHandler implements SchemeHandler {
@@ -190,8 +192,8 @@ describe("REST resource", () => {
           lifetimeMs: 1_000,
         },
         new RestSimulator(BASE, {
-          "issues": { status: 200, body: "all" },
-          "issues?state=open": { status: 200, body: "open" },
+          "issues": { status: 200, headers: TEXT, body: "all" },
+          "issues?state=open": { status: 200, headers: TEXT, body: "open" },
         }, evidence),
       );
       const handler = new RestHandler([grant]);
@@ -204,6 +206,114 @@ describe("REST resource", () => {
       expect(text(handler.read({ ...parts, path, query: "state=x" })))
         .toEqual("“a”“l”“l”");
     });
+    it("reads a text body as characters and any other as a bytestring", () => {
+      const grant = new RestGrant(
+        {
+          base: BASE,
+          requests: 20,
+          responseBytes: 100,
+          timeoutMs: 100,
+          lifetimeMs: 1_000,
+        },
+        new RestSimulator(BASE, {
+          "text": { status: 200, headers: TEXT, body: "hé" },
+          "json": {
+            status: 200,
+            headers: { "content-type": "application/problem+json" },
+            body: "{}",
+          },
+          "declared": {
+            status: 200,
+            headers: { "content-type": "image/svg; charset=UTF-8" },
+            body: "<s/>",
+          },
+          "latin": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=iso-8859-1" },
+            bytes: [0x68, 0xe9],
+          },
+          "ascii": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=us-ascii" },
+            bytes: [0x68, 0xc3, 0xa9],
+          },
+          "ansi": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=ANSI_X3.4-1968" },
+            bytes: [0x68, 0xe9],
+          },
+          "c1": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=iso-8859-1" },
+            bytes: [0x80],
+          },
+          "plain-ascii": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=us-ascii" },
+            body: "hi",
+          },
+          "sjis": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=shift_jis" },
+            bytes: [0x82, 0xa0],
+          },
+          "bad-sjis": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=shift_jis" },
+            bytes: [0x82],
+          },
+          "unknown": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=bogus" },
+            bytes: [0x41],
+          },
+          "octets": {
+            status: 200,
+            headers: { "content-type": "application/octet-stream" },
+            bytes: [0x00, 0xff, 0x41],
+          },
+          "untyped": { status: 200, bytes: [0x41, 0x42] },
+          "invalid": { status: 200, headers: TEXT, bytes: [0x61, 0xff] },
+          "empty": { status: 200 },
+          "empty-text": { status: 204, headers: TEXT },
+        }),
+      );
+      const handler = new RestHandler([grant]);
+      const read = (name: string) => {
+        const answer = handler.read({
+          scheme: "https",
+          authority: "api.github.com",
+          path: `/repos/TheSwanFactory/hclang/${name}`,
+        });
+        return answer.ok ? answer.elements.map(String) : answer.reason;
+      };
+      expect(read("text")).toEqual(["“h”", "“é”"]);
+      expect(read("json")).toEqual(["“{”", "“}”"]);
+      expect(read("declared")).toEqual(["“<”", "“s”", "“/”", "“>”"]);
+      // A declared charset is translated to UTF-8 characters.
+      expect(read("latin")).toEqual(["“h”", "“é”"]);
+      expect(read("sjis")).toEqual(["“あ”"]);
+      expect(read("bad-sjis")).toEqual("resource-text-invalid");
+      // us-ascii is enforced, not read as UTF-8.
+      expect(read("ascii")).toEqual("resource-text-invalid");
+      expect(read("ansi")).toEqual("resource-text-invalid");
+      // The Encoding Standard reads latin-1 labels as windows-1252.
+      expect(read("c1")).toEqual(["“€”"]);
+      expect(read("plain-ascii")).toEqual(["“h”", "“i”"]);
+      // A charset no decoder knows leaves the body binary.
+      expect(read("unknown")).toEqual(["\\1\\A"]);
+      expect(read("octets")).toEqual(["\\3\\\u0000\u00ffA"]);
+      expect(read("untyped")).toEqual(["\\2\\AB"]);
+      expect(read("invalid")).toEqual("resource-text-invalid");
+      expect(read("empty")).toEqual([]);
+      expect(read("empty-text")).toEqual([]);
+    });
+    it("hands an HC reader one bytestring holding every byte", () => {
+      const { run } = harness();
+      expect(run(`('${BASE}logo' | []).#`)).toEqual("1");
+      expect(run(`('${BASE}logo' | []).0.##`)).toEqual("4");
+      expect(run(`('${BASE}logo' | []).0 = \\4\\\u0089PNG`)).toEqual("<>");
+    });
     it("selects the installed grant with the longest base", () => {
       const issues = `${BASE}issues/`;
       const spec = {
@@ -213,10 +323,10 @@ describe("REST resource", () => {
         lifetimeMs: 1_000,
       };
       const outer = new RestSimulator(BASE, {
-        "issues/1": { status: 200, body: "o" },
+        "issues/1": { status: 200, headers: TEXT, body: "o" },
       });
       const inner = new RestSimulator(issues, {
-        "1": { status: 200, body: "i" },
+        "1": { status: 200, headers: TEXT, body: "i" },
       });
       const handler = new RestHandler([
         new RestGrant({ base: BASE, ...spec }, outer),

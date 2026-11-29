@@ -222,6 +222,7 @@ export class LiveTransport implements RestTransport {
       status: answer.meta.status,
       headers: answer.meta.headers,
       body: new TextDecoder("utf-8", { fatal: false }).decode(answer.body),
+      bytes: answer.body,
     };
   }
   private call(

@@ -422,6 +422,89 @@ export interface RestRequest {
 export type RestInput =
   | { readonly ok: true; readonly request: RestRequest }
   | RestRefusal;
+/**
+ * The charset a response body is decoded from, or undefined when the body is
+ * binary and read as one `\nn\` bytestring (a20 record 19d, decision 7).
+ *
+ * Any type that declares a charset the WHATWG Encoding Standard can decode
+ * (`utf-8`, `iso-8859-1`, `shift_jis`, …) is text in that charset, and is
+ * translated to UTF-8 characters, whatever the type: the declared charset
+ * wins, so `image/png; charset=shift_jis` is text. The Encoding Standard
+ * decodes `iso-8859-1`, `latin1` and `us-ascii` as windows-1252, so bytes
+ * 0x80–0x9f become `€`, `‚`, … rather than C1 controls. `text/*` and JSON
+ * types (`application/json`, `…+json`) without a charset are UTF-8. A charset
+ * no decoder knows leaves the body binary, and so does no `content-type`:
+ * RFC 9110 §8.3 lets a recipient assume `application/octet-stream`, and
+ * nothing is sniffed.
+ *
+ * @param contentType The response's `content-type`, if it sent one.
+ * @returns The charset label, lower-cased, or undefined for binary.
+ */
+export function textCharset(
+  contentType: string | undefined,
+): string | undefined {
+  if (contentType === undefined) return undefined;
+  const { type, parameters } = parseMediaType(contentType);
+  const charset = parameters.get("charset")?.trim().toLowerCase();
+  if (charset !== undefined) {
+    try {
+      new TextDecoder(charset);
+      return charset;
+    } catch {
+      return undefined;
+    }
+  }
+  return type.startsWith("text/") || type === "application/json" ||
+      (type.startsWith("application/") && type.endsWith("+json"))
+    ? "utf-8"
+    : undefined;
+}
+/** Whether a response body is text rather than binary (`textCharset`). */
+export const isTextType = (contentType: string | undefined): boolean =>
+  textCharset(contentType) !== undefined;
+/**
+ * A media type's essence and parameters (RFC 9110 §5.6.6, §8.3.1). A
+ * parameter value may be a quoted string, whose `;` and `=` are text and whose
+ * `\` escapes the next character, so a quoted extension cannot be read as a
+ * `charset`. The first occurrence of a parameter name wins.
+ *
+ * @param value A `content-type` value.
+ */
+export function parseMediaType(value: string): {
+  readonly type: string;
+  readonly parameters: ReadonlyMap<string, string>;
+} {
+  const end = value.indexOf(";");
+  const type = (end < 0 ? value : value.slice(0, end)).trim().toLowerCase();
+  const parameters = new Map<string, string>();
+  let at = end < 0 ? value.length : end + 1;
+  while (at < value.length) {
+    const equals = value.indexOf("=", at);
+    const semicolon = value.indexOf(";", at);
+    if (equals < 0 || (semicolon >= 0 && semicolon < equals)) {
+      at = semicolon < 0 ? value.length : semicolon + 1;
+      continue;
+    }
+    const name = value.slice(at, equals).trim().toLowerCase();
+    let parameter = "";
+    let next = equals + 1;
+    while (next < value.length && value[next] === " ") next++;
+    if (value[next] === '"') {
+      for (next++; next < value.length && value[next] !== '"'; next++) {
+        if (value[next] === "\\") next++;
+        parameter += value[next] ?? "";
+      }
+      const close = value.indexOf(";", next);
+      at = close < 0 ? value.length : close + 1;
+    } else {
+      const close = value.indexOf(";", next);
+      parameter = value.slice(next, close < 0 ? value.length : close).trim();
+      at = close < 0 ? value.length : close + 1;
+    }
+    if (name !== "" && !parameters.has(name)) parameters.set(name, parameter);
+  }
+  return { type, parameters };
+}
 /** Whether a method needs an intent and completion record. */
 export const isRestEffect = (method: string): boolean =>
   method !== "GET" && method !== "HEAD";
@@ -445,7 +528,10 @@ export type RestTransportResult =
     readonly ok: true;
     readonly status: number;
     readonly headers: Readonly<Record<string, string>>;
+    /** The body decoded as UTF-8 with replacement, for a response record. */
     readonly body: string;
+    /** The body as received. */
+    readonly bytes: Uint8Array;
   }
   | RestRefusal;
 /**

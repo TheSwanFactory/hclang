@@ -60,6 +60,23 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
         return new Response("", { headers: { link: "x".repeat(70000) } });
       case "/api/bytes":
         return new Response(new Uint8Array([0x61, 0xff, 0x62]));
+      case "/api/gz-text":
+      case "/api/gz-bin": {
+        const raw = url.pathname.endsWith("text")
+          ? new TextEncoder().encode("zipped é")
+          : new Uint8Array([0, 1, 2, 255]);
+        const zipped = await new Response(new Blob([raw]).stream()
+          .pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+        return new Response(zipped, { headers: { "content-encoding": "gzip",
+          "content-type": url.pathname.endsWith("text")
+            ? "text/plain; charset=utf-8" : "application/octet-stream" } });
+      }
+      case "/api/latin":
+        return new Response(new Uint8Array([0x68, 0xe9]),
+          { headers: { "content-type": "text/plain; charset=iso-8859-1" } });
+      case "/api/bad-text":
+        return new Response(new Uint8Array([0x61, 0xff]),
+          { headers: { "content-type": "text/plain; charset=utf-8" } });
       default:
         return new Response('{"message":"Not Found"}', { status: 404, headers: json });
     }
@@ -181,6 +198,24 @@ describe("live REST transport over loopback", () => {
       [null, null, "resource-parent-escape"],
       [null, null, "resource-encoded-separator"],
     ]);
+  });
+  it("reads binary as one bytestring and refuses invalid text (19d)", async () => {
+    await reset();
+    expect(run(`('${base}bytes' | []).#`)).toEqual("1");
+    expect(run(`('${base}bytes' | []).0.##`)).toEqual("3");
+    expect(run(`('${base}bytes' | []).0 = \\3\\a\u00ffb`)).toEqual("<>");
+    expect(run(`'${base}bad-text' | “”`)).toEqual(
+      `$!.resource-text-invalid '${base}bad-text'`,
+    );
+    // A declared charset is translated to UTF-8.
+    expect(run(`'${base}latin' | “”`)).toEqual("“hé”");
+    // fetch decompresses a content-encoding, so the read, and the evidence's
+    // byte count, see the decoded representation.
+    expect(run(`'${base}gz-text' | “”`)).toEqual("“zipped é”");
+    expect(run(`('${base}gz-bin' | []).0 = \\4\\\u0000\u0001\u0002\u00ff`))
+      .toEqual("<>");
+    const counted = evidence().slice(-2).map((each) => each.responseBytes);
+    expect(counted).toEqual([9, 4]);
   });
   it("sends the query and allowed headers", async () => {
     await reset();

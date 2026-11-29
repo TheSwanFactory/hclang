@@ -12,6 +12,16 @@ containing the URL, so that grant's budgets apply. Host case and an explicit
 default port name the same origin. A dot segment, an encoded `.`, `/` or `\`, or
 userinfo in the literal is refused before anything is sent. A 404 answers
 `$!.resource-absent`, and any other non-2xx answers `$!.resource-status <code>`.
+A text body (`text/*` or a JSON type, or any type declaring a charset the
+Encoding Standard can decode) is translated from its charset, UTF-8 by default,
+and read as characters; bytes its charset cannot decode, or non-ASCII bytes
+under `us-ascii`, answer `$!.resource-text-invalid`. A body sent with a
+`content-encoding` such as gzip is read, and counted against `responseBytes`,
+after it is decompressed. The declared charset wins whatever the type, so
+`image/png; charset=shift_jis` is text, and the Encoding Standard decodes
+`iso-8859-1`, `latin1` and `us-ascii` as windows-1252 (bytes 0x80–0x9f become
+`€`, `‚`, …). Any other body, including one with no `content-type` (RFC 9110
+§8.3), is read as one `\nn\` bytestring holding the bytes as received.
 [Record 19d](../spec/a20-rest-resource/19d-Kiro-read-decisions.md) has the
 design.
 
