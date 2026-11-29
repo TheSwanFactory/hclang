@@ -760,17 +760,16 @@ function installWorker(
     }
     // A refresh that spent the deadline leaves nothing to send with, so the
     // request is refused before any intent is recorded.
-    if (deadline - Date.now() <= 0) {
+    // Read once, so the guard and the send agree on the time left.
+    const left = deadline - Date.now();
+    if (left <= 0) {
       writeAnswer(
         message.shared,
         record(prepared.stub, "resource-transport timeout"),
       );
       return;
     }
-    const request = {
-      ...prepared.request,
-      timeoutMs: deadline - Date.now(),
-    };
+    const request = { ...prepared.request, timeoutMs: left };
     const effect = isRestEffect(request.method ?? "GET");
     const requestId = message.requestId;
     if (effect && (!requestId || typeof requestId !== "string")) {
@@ -872,7 +871,8 @@ function installWorker(
         );
         return;
       }
-      if (deadline - Date.now() <= 0) {
+      const hopLeft = deadline - Date.now();
+      if (hopLeft <= 0) {
         writeAnswer(
           message.shared,
           record({ ...stub, at, url }, "resource-transport timeout"),
@@ -890,7 +890,7 @@ function installWorker(
       current = {
         ...current,
         url,
-        timeoutMs: Math.max(1, deadline - Date.now()),
+        timeoutMs: hopLeft,
       };
       received = await receive(current, grant);
       appended = appendEvidence(held.evidence, {
