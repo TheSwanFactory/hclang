@@ -39,10 +39,10 @@ coordinates natively. Its own operations are the class below.
     ./ {.ways _; .refusal ([] / ways);
       (is-array refusal) ? {Denum [count, spread [loads.##, ways]]} : {refusal}};
     # The ratios are unary observations, and nil while C is zero.
-    .size-ratio {.u ((_ = ()) ? {1} : {0});
-      (count .> 0) ? {(u = 1) ? {(loads.##) / count} : {$!!.unary-observation}}};
-    .residual-ratio {.u ((_ = ()) ? {1} : {0});
-      (count .> 0) ? {(u = 1) ? {(alternating-sum loads) / count} : {$!!.unary-observation}}};
+    .size-ratio {.unary (_ = ());
+      (count .> 0) ? {unary ? {(loads.##) / count} : {$!!.unary-observation}}};
+    .residual-ratio {.unary (_ = ());
+      (count .> 0) ? {unary ? {(alternating-sum loads) / count} : {$!!.unary-observation}}};
     .toText {“Denum(” count “,” loads “)”}
   ]};
 
@@ -50,7 +50,7 @@ coordinates natively. Its own operations are the class below.
 `Denum [C, loads]` and `Denum [loads]`, which counts one, construct a Denum.
 The loads must be whole, and an empty load list only counts zero.
 ```
-.denum-args {((is-array _) ? {.a __; ((a.#) = 1) ? {[1, a .0]} : {a}}) : {[]}};
+.denum-args {.a _; ((is-array a) ? {((a.#) = 1) ? {[1, a .0]} : {a}}) : {[]}};
 .valid-denum {.c (_ .0); .e (_ .1);
   ((is-count c) ? {is-array e}) ? {(all-counts e) ? {(c = 0) : {(e.#) .> 0}}}};
 .Denum {.args (denum-args _);

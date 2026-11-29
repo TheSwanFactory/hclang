@@ -700,25 +700,33 @@ describe("evaluate: schemas", () => {
   });
 
   describe("edge cases", () => {
-    it("leaves a declaration applied to nil unbound", () => {
-      // Applying nil to a pending declaration answers the declaration
-      // unchanged, so the schema installs and no value binds.
+    it("binds a declaration applied to nil under the void schema", () => {
+      // A pending declaration takes nil as its value (spec a21/03), so the
+      // schema installs and the name binds to nil.
       const result = evaluate(".x <()> ()");
-      expect(result.toString()).toEqual("[.x.<> <()>; .x]");
+      expect(result.toString()).toEqual("[.x.<> <()>; .x ();]");
+      expect(result.meta.x).toBe(frame.Frame.nil);
+    });
+
+    it("binds a plain declaration applied to nil", () => {
+      // Pins doc/LANGUAGE.md "Nil (False)": `.nil ()` binds `nil` to nil.
+      const result = evaluate(".nil ()");
+      expect(result.toString()).toEqual("[.nil ();]");
+      expect(result.meta.nil).toBe(frame.Frame.nil);
+    });
+
+    it("refuses nil where the schema does not admit it", () => {
+      // Nil is a value a schema judges like any other, so a miss is a type
+      // error and no longer a declaration left silently unbound.
+      const result = evaluate(".x <1> ()");
+      expect(result.toString()).toContain("$!.type-error .x <1> ()");
       expect(result.meta.x).toBeUndefined();
     });
 
-    it("leaves a plain declaration applied to nil unbound", () => {
-      // Pins doc/LANGUAGE.md "Nil (False)": `.nil ()` answers `.nil`.
-      const result = evaluate(".nil ()");
-      expect(result.toString()).toEqual("[.nil]");
-      expect(result.meta.nil).toBeUndefined();
-    });
-
-    it("leaves a nil-valued declaration unbound under the void schema", () => {
-      // Same rule as the `.x` case; kept for the old HLIR "void" intent.
-      const result = evaluate(".void <()> ()");
-      expect(result.toString()).toEqual("[.void.<> <()>; .void]");
+    it("refuses a value under the void schema", () => {
+      // The old HLIR "void" intent: only nil fits `<()>`.
+      const result = evaluate(".void <()> 1");
+      expect(result.toString()).toContain("$!.type-error .void <()> 1");
       expect(result.meta.void).toBeUndefined();
     });
 

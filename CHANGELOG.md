@@ -5,6 +5,20 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.8 2026-11-29
+
+- **A name can be bound to nil.** `.x ()` and `@x ()` bind `x` to nil, where
+  they used to leave the declaration unfinished. A test result can be named,
+  `.ok (a = b); ok ? {…}`, and a closure that names its argument, `{.a _; a}`,
+  answers nil for a nil or false argument instead of reading an outer `a`. A
+  field bound to nil prints as `.x ();`, adds no element, and streams as
+  `[.x, ()]`. A schema judges nil like any value: `.x <()> ()` binds and
+  `.x <1> ()` is a type error.
+- **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
+  hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
+- **`hc/denum.hc` is rewritten for readability**, with the same behavior. Its
+  helper `redistribution` is now `spread`.
+
 ## v0.62.7 2026-11-28
 
 - **A REST write fold sends bytestrings and blobs as bytes (#589).** In

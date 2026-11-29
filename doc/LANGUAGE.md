@@ -420,11 +420,11 @@ The result of evaluating the empty expression is conventionally called nil.
     ; ()
     # ()
 
-Applying nil to a declaration leaves the declaration unchanged, so it binds
-nothing and `nil` stays unbound.
+A declaration takes nil as its value, so a name can be bound to nil. Such a name
+answers nil; it is not a missing name.
 
     ; .nil ()
-    # .nil
+    # .nil ()
 
 This is also used as boolean `false` (but not zero).
 

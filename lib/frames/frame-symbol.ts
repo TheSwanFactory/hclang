@@ -8,7 +8,7 @@ import { FrameArray } from "./frame-array.ts";
 import type { FrameSchema } from "./frame-schema.ts";
 import { FrameType } from "./frame-type.ts";
 import { FrameLazy } from "./frame-lazy.ts";
-import { BoundMethod } from "./bound-method.ts";
+import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { methodEffect, touchesIdentity } from "./effect-marker.ts";
 import { FrameCurry } from "../ops/frame-curry.ts";
 import { isFrameMatcher } from "./frame-match.ts";
@@ -474,6 +474,25 @@ export class FrameSymbol extends FrameAtom {
       key: slot.key,
       value: schema,
     });
+  }
+
+  /**
+   * A pending declaration takes nil as its value, so `.x ()` and `@x ()` bind
+   * the name to nil (spec a21/03). Nil applied to most receivers leaves them
+   * as they were, because `Frame.call` asks the argument and nil answers the
+   * receiver. A declaration decides for itself instead, as a closure does
+   * when it is called with nil. Only nil itself is taken: a comment is void
+   * too, and `.x #note#` is still a declaration waiting for its value.
+   */
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Frame {
+    if (argument === Frame.nil && this.isPendingDeclaration()) {
+      return this.apply(argument, parameter);
+    }
+    return super.call(argument, parameter, receiverState);
   }
 
   public override called_by(context: Frame): Frame {

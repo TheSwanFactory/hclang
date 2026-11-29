@@ -332,6 +332,17 @@ declaration takes every address that way, an operator's included, so `.k .+`
 binds `k` to `.+` (#566). Every other receiver reads the member, `o .x`, as
 before.
 
+A pending declaration also takes nil as its value (v0.62.8,
+[`a21/03`](../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()` and
+`@x ()` bind `x` to nil, so a test result can be named and a nil argument named
+in a closure hides an outer name of the same spelling. Nil applied to any other
+receiver but a closure still answers the receiver, because `Frame.call` asks the
+argument and nil answers what it was applied to. The declaration decides on its
+own side, in `FrameSymbol.call`, as `FrameLazy.call` does for a closure, so
+nil's rule has no exception written into it. Only `Frame.nil` is taken: a
+comment is void without being nil, and leaves the declaration pending. A name
+bound to nil is not a missing name, and a schema judges nil like any value.
+
 ## Errors and Catch
 
 Failure labels `!`, `>` and `-` on a `FrameNote` carry `is.error`, while test

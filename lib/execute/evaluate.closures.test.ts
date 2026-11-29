@@ -3,7 +3,14 @@ import { describe, it } from "@std/testing/bdd";
 import { evaluate } from "./evaluate.ts";
 import { make_context } from "./hc-eval.ts";
 import * as frame from "../frames.ts";
-import { firstEntryLastText, lastText } from "../test-helpers.test.ts";
+import {
+  firstEntryLastText,
+  lastTermOfLast,
+  lastText,
+} from "../test-helpers.test.ts";
+
+/** The text of the last statement's answer. */
+const answer = (source: string): string => lastTermOfLast(source).toString();
 
 describe("evaluate: closures with arguments", () => {
   describe("write target", () => {
@@ -103,6 +110,31 @@ describe("evaluate: closures with arguments", () => {
         expect(evaluate(source).at(0).asArray().at(-1)?.toString())
           .toEqual(expected);
       }
+    });
+
+    it("names a nil argument instead of reading an outer name (a21/03)", () => {
+      // A false or empty argument once left `a` undeclared, so the body read
+      // the caller's `a`.
+      expect(answer(".a 5; .f {.a _; a}; f (1 = 2)"))
+        .toBe("()");
+      expect(answer(".a 5; .f {.a _; a}; f ()"))
+        .toBe("()");
+      expect(answer(".a 5; .f {.a _; a}; f 7"))
+        .toBe("7");
+    });
+
+    it("names a test result, so a branch can read it later (a21/03)", () => {
+      expect(answer(".ok (1 = 2); ok ? {1} : {0}"))
+        .toBe("0");
+      expect(answer(".ok (1 = 1); ok ? {1} : {0}"))
+        .toBe("1");
+    });
+
+    it("writes nil through @, and a schema still judges it (a21/03)", () => {
+      expect(answer(".o_ [.x 1; .clear_ {@x ();}]; o_.clear_ (); o_.x"))
+        .toBe("()");
+      expect(evaluate(".x <1, 2> 1; @x ()").toString())
+        .toContain("$!.type-error .x <1, 2> ()");
     });
 
     it("binds a captured argument per call without cross-talk", () => {
