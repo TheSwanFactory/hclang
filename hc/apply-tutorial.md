@@ -71,6 +71,39 @@ A closure is called, with the argument in the underscore
 # “hi bob”
 ```
 
+### Conditionals
+
+`?` and `:` are operators, and each applies its right operand to nil. Nil calls
+a closure and leaves any other value as it is, so a branch may be written either
+way
+
+```css
+; 5 ? 3 : 1
+# 3
+; () ? {3} : {1}
+# 1
+```
+
+`?` answers its branch when the left side is not nil, and `:` answers its branch
+only when the left side is nil. So `:` tests whatever `?` answered, and a
+then-branch that answers nil falls through
+
+```css
+; 5 ? {()} : {1}
+# 1
+```
+
+A branch written as a closure is a closure like any other. Its own underscore is
+the nil it was called with, so the enclosing closure's argument is one
+underscore further out
+
+```css
+; {(_ .> 1) ? {_}} 5
+# ()
+; {(_ .> 1) ? {__ * 2}} 5
+# 10
+```
+
 ### Resources
 
 A resource writes, and answers the number of characters written

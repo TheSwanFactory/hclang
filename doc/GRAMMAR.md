@@ -256,8 +256,21 @@ The dotted spellings dispatch exactly as the bare ones, on every receiver
 ### Logical Operators
 
 - **Not**: `!`
-- **Conditional (if)**: `?` (evaluates argument if truthy)
-- **Else**: `:` (evaluates argument if falsy)
+- **Conditional (and then)**: `?` evaluates its right operand when the left is
+  not nil, and answers nil otherwise
+- **Else (or else)**: `:` evaluates its right operand when the left is nil, and
+  answers the left otherwise
+
+Both are ordinary operators, not special forms, and each evaluates its right
+operand by applying it to nil. Nil calls a closure and leaves any other value as
+it is, so a branch may be a closure or a plain value: `5 ? 3 : 1` and
+`5 ? {3} : {1}` both answer `3`. A branch written as a closure is a closure like
+any other: its own `_` is that nil, the enclosing argument is `__`, and each `^`
+of `_^` counts it (see [Special Identifiers](#special-identifiers)).
+
+`c ? {x} : {y}` is the two operators in a row, so `:` tests what `?` answered,
+not `c`. It matches a ternary only while `x` does not answer nil:
+`5 ? {()} : {1}` answers `1`.
 
 ### Functional Operators
 

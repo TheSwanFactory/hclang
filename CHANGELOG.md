@@ -16,6 +16,10 @@
   `.x <1> ()` is a type error.
 - **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
   hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
+- **The conditional docs are corrected.** `doc/LANGUAGE.md` showed `1 : {2 + 2}`
+  answering nil; it answers `1`, because `:` is "or else". The tutorial gains a
+  Conditionals section, and `doc/GRAMMAR.md` says why a branch may be a plain
+  value: `?` and `:` apply their right operand to nil.
 - **`hc/denum.hc` is rewritten for readability**, with the same behavior. Its
   helper `redistribution` is now `spread`.
 

@@ -1,8 +1,8 @@
 # Ruling on Question 3, and Where the Documentation Fell Short
 
 **Author:** Claude, recording Ernie's ruling of 2026-11-29\
-**Status:** Question 3 ruled; no language change. The documentation fixes below
-are proposed, not made.\
+**Status:** Question 3 ruled; no language change. Fixes 1 to 3 below are made,
+and fix 4 is issue #600; see [Outcome](#outcome).\
 **Answers:** [01](01-Claude-design-questions.md), question 3, and
 [05](05-Claude-conditionals-apply-nil.md).
 
@@ -67,3 +67,18 @@ them.
    first `? {__}`: a branch is a closure, or a plain value, called with nil.
 4. Separately, decide whether `doc/LANGUAGE.md` should run as a testdoc or be
    marked as the 2017 draft it is. It holds 57 examples that nothing checks.
+
+## Outcome
+
+Ernie approved all four on 2026-11-29.
+
+1. `doc/LANGUAGE.md`: the four examples are corrected, the `:` paragraph says a
+   value that is not nil answers itself, and the note on nil names the
+   declaration as well as the closure.
+2. `doc/GRAMMAR.md` "Logical Operators" states the three facts.
+3. `hc/apply-tutorial.md` has a "Conditionals" section, and `hc/apply.hc` pins
+   its claims under "A branch is applied to nil".
+4. Issue #600 covers running both documents as testdocs and publishing them.
+   Writing it up turned up one more fact: the CLI already runs a markdown file
+   as a testdoc (`cli/runfile.ts`, #174), and `hc/apply-tutorial.md` passes 55
+   of 55 that way, but `test:doc` collects only `hc/*.hc`, so CI runs none.

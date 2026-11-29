@@ -132,6 +132,31 @@ special case of one aggregate spliced n times: `3 [1, 2]` is
 ; (3 [1, 2]) = ([0, 1, 2] &| {[1, 2]})
 # <>
 ```
+## A branch is applied to nil
+
+**Decision.** `?` and `:` are operators, not special forms, and each evaluates
+its right operand by applying it to nil (spec a21/05). Nil calls a closure and
+leaves any other value as it is, so a branch need not be a closure. Applying the
+tested value instead would be applied to a plain branch
+```
+; 5 ? 3 : 1
+# 3
+; () ? {3} : {1}
+# 1
+; 5 ? [7] : 1
+# [7]
+```
+`:` tests whatever `?` answered, so a then-branch that answers nil falls
+through (spec a21/06). A branch written as a closure has its own underscore,
+which is that nil, and the enclosing argument is one underscore further out
+```
+; 5 ? {()} : {1}
+# 1
+; {(_ .> 1) ? {_}} 5
+# ()
+; {(_ .> 1) ? {__ * 2}} 5
+# 10
+```
 ## A name applies like the value it names
 
 **Decision.** Naming a receiver does not change what applying it answers, so a
