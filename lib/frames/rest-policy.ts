@@ -431,10 +431,11 @@ export type RestInput =
  * translated to UTF-8 characters, whatever the type: the declared charset
  * wins, so `image/png; charset=shift_jis` is text. The Encoding Standard
  * decodes `iso-8859-1`, `latin1` and `us-ascii` as windows-1252, so bytes
- * 0x80–0x9f become `€`, `‚`, … rather than C1 controls. `text/*` and JSON types (`application/json`,
- * `…+json`) without a charset are UTF-8. A charset no decoder knows leaves the
- * body binary, and so does no `content-type`: RFC 9110 §8.3 lets a recipient
- * assume `application/octet-stream`, and nothing is sniffed.
+ * 0x80–0x9f become `€`, `‚`, … rather than C1 controls. `text/*` and JSON
+ * types (`application/json`, `…+json`) without a charset are UTF-8. A charset
+ * no decoder knows leaves the body binary, and so does no `content-type`:
+ * RFC 9110 §8.3 lets a recipient assume `application/octet-stream`, and
+ * nothing is sniffed.
  *
  * @param contentType The response's `content-type`, if it sent one.
  * @returns The charset label, lower-cased, or undefined for binary.
