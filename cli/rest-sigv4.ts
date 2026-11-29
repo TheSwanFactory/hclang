@@ -89,13 +89,30 @@ const canonicalUri = (pathname: string, service: string): string =>
     ? pathname
     : pathname.split("/").map((segment) => uriEncode(segment)).join("/");
 
-/** The canonical query: names and values encoded, sorted by name then value. */
-const canonicalQuery = (search: URLSearchParams): string =>
-  [...search].map(([name, value]) => [uriEncode(name), uriEncode(value)])
-    .sort(([a, x], [b, y]) =>
-      a < b ? -1 : a > b ? 1 : x < y ? -1 : x > y ? 1 : 0
-    )
-    .map(([name, value]) => `${name}=${value}`).join("&");
+/**
+ * The canonical query, from the raw query string as sent: each name and value
+ * is percent-decoded (a literal `+` stays a plus, signed as `%2B`, since SigV4
+ * query encoding is not form decoding), encoded again strictly, and sorted by
+ * name then value. A name without `=` has an empty value.
+ */
+const canonicalQuery = (raw: string): string =>
+  (raw === "" ? [] : raw.split("&")).map((pair) => {
+    const equals = pair.indexOf("=");
+    const name = equals < 0 ? pair : pair.slice(0, equals);
+    const value = equals < 0 ? "" : pair.slice(equals + 1);
+    return [uriEncode(percentDecode(name)), uriEncode(percentDecode(value))];
+  }).sort(([a, x], [b, y]) =>
+    a < b ? -1 : a > b ? 1 : x < y ? -1 : x > y ? 1 : 0
+  ).map(([name, value]) => `${name}=${value}`).join("&");
+
+/** Percent-decodes, leaving a malformed escape as written. */
+const percentDecode = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
 
 /** `YYYYMMDDTHHMMSSZ`, the form `x-amz-date` takes. */
 export const amzDate = (at: Date): string =>
@@ -129,7 +146,7 @@ export async function signV4(
   const canonicalRequest = [
     request.method,
     canonicalUri(url.pathname, scope.service),
-    canonicalQuery(url.searchParams),
+    canonicalQuery(url.search.slice(1)),
     names.map((name) => `${name}:${headers.get(name)}\n`).join(""),
     signedHeaders,
     payloadHash,

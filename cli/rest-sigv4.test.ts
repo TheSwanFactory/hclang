@@ -14,6 +14,8 @@ const KEY = {
   secretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
 };
 const EMPTY = new Uint8Array();
+const EMPTY_HASH =
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 const signature = (authorization: string) =>
   authorization.split("Signature=")[1];
 
@@ -63,6 +65,44 @@ describe("signV4", () => {
         "https://example.amazonaws.com/?Param2=value2&Param1=value1",
       ),
     ).toBe("b97d918cfa904a5beff61c982a1b6f458b799221646efd99d3219ec94cdf2500");
+  });
+  it("matches AWS's own signer (Smithy) on queries and paths", async () => {
+    // Expected values from @smithy/signature-v4 5 with the same key and date.
+    const sign = (service: string, url: string) =>
+      signV4(
+        {
+          method: "GET",
+          url,
+          headers: { "x-amz-date": "20150830T123600Z" },
+          body: EMPTY,
+        },
+        KEY,
+        { region: "us-east-1", service },
+        EMPTY_HASH,
+      ).then(signature);
+    const host = "https://example.amazonaws.com";
+    const plus =
+      "e6944a72739df54de065943a2df52b1b1fa41d9c64bfe314bdc6d9730bbcfb13";
+    expect(await sign("service", `${host}/?q=a+b`)).toBe(plus);
+    expect(await sign("service", `${host}/?q=a%2Bb`)).toBe(plus);
+    expect(await sign("service", `${host}/?q=a%20b`)).toBe(
+      "87ff43fc767921116dce7f8d6f2b33a53470d1f0784a931ee9319fdc2d81e9e2",
+    );
+    expect(await sign("service", `${host}/?a=2&a=1&b=`)).toBe(
+      "f383c4671be74a01fb11ec1826e111c4906c4582552077e9d509b83b1131e459",
+    );
+    const empty =
+      "d8ed1d72bf01ac6d90c79a82e5606421fb1c625c28f61ad451fbe8ddb8a8ce7f";
+    expect(await sign("service", `${host}/?e=`)).toBe(empty);
+    expect(await sign("service", `${host}/?e`)).toBe(empty);
+    // A literal with a space, a plus and non-ASCII, as the URL sends it.
+    const key = `${host}/my key+plus/été`;
+    expect(await sign("s3", key)).toBe(
+      "56342c83573897775a7274ec7350e064b2eecedbe98edb1cee20fb14dad268e4",
+    );
+    expect(await sign("execute-api", key)).toBe(
+      "b5eb107ea989326bf131ef259e48f56766b867fc8f10f1206bb985d5307e83a5",
+    );
   });
   it("needs x-amz-date", async () => {
     await expect(
