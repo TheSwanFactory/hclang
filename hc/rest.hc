@@ -43,8 +43,8 @@ response like any other, and so is a redirect, which is never followed
 ```
 A read through the enumerable protocol is a `GET` of the URL the literal
 names. Its path and query are sent as written, and a fragment is stripped
-rather than sent. A text body (`text/*`, a JSON type, or a declared
-`charset=utf-8`) is read as characters and must be valid UTF-8; any other
+rather than sent. A text body (`text/*`, a JSON type, or any decodable declared
+charset) is translated to UTF-8 characters and must decode; any other
 body is one `\nn\` bytestring. There, and only there, a 404 is
 `$!.resource-absent`, and any other status outside 2xx is
 `$!.resource-status` with its code

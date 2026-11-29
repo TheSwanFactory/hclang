@@ -232,6 +232,31 @@ describe("REST resource", () => {
             headers: { "content-type": "text/plain; charset=iso-8859-1" },
             bytes: [0x68, 0xe9],
           },
+          "ascii": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=us-ascii" },
+            bytes: [0x68, 0xc3, 0xa9],
+          },
+          "plain-ascii": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=us-ascii" },
+            body: "hi",
+          },
+          "sjis": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=shift_jis" },
+            bytes: [0x82, 0xa0],
+          },
+          "bad-sjis": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=shift_jis" },
+            bytes: [0x82],
+          },
+          "unknown": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=bogus" },
+            bytes: [0x41],
+          },
           "octets": {
             status: 200,
             headers: { "content-type": "application/octet-stream" },
@@ -255,7 +280,15 @@ describe("REST resource", () => {
       expect(read("text")).toEqual(["“h”", "“é”"]);
       expect(read("json")).toEqual(["“{”", "“}”"]);
       expect(read("declared")).toEqual(["“<”", "“s”", "“/”", "“>”"]);
-      expect(read("latin")).toEqual(["\\2\\h\u00e9"]);
+      // A declared charset is translated to UTF-8 characters.
+      expect(read("latin")).toEqual(["“h”", "“é”"]);
+      expect(read("sjis")).toEqual(["“あ”"]);
+      expect(read("bad-sjis")).toEqual("resource-text-invalid");
+      // us-ascii is enforced, not read as UTF-8.
+      expect(read("ascii")).toEqual("resource-text-invalid");
+      expect(read("plain-ascii")).toEqual(["“h”", "“i”"]);
+      // A charset no decoder knows leaves the body binary.
+      expect(read("unknown")).toEqual(["\\1\\A"]);
       expect(read("octets")).toEqual(["\\3\\\u0000\u00ffA"]);
       expect(read("untyped")).toEqual(["\\2\\AB"]);
       expect(read("invalid")).toEqual("resource-text-invalid");

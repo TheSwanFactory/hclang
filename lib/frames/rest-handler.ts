@@ -43,7 +43,6 @@ import {
 } from "./rest-authority.ts";
 import type { ReferenceParts } from "./resource-reference.ts";
 import {
-  isTextType,
   namesGrant,
   readTarget,
   responseHeaders,
@@ -57,6 +56,7 @@ import {
   type RestRequest,
   type RestTransport,
   type RestTransportResult,
+  textCharset,
   withinBase,
 } from "./rest-policy.ts";
 /** The keys a request record may hold. */
@@ -260,20 +260,31 @@ export class RestGrant {
 /**
  * A read's 2xx body as elements (a20 record 19d, decisions 6 and 7).
  *
- * A text body is read as characters, and one that is not valid UTF-8 answers
- * `resource-text-invalid` rather than a replacement character. Any other body
- * is one `\nn\` bytestring holding the bytes as received. An empty body is an
+ * A text body is decoded from its declared charset (UTF-8 by default) and read
+ * as characters. Bytes its charset cannot decode, or any byte above 0x7f under
+ * `us-ascii`, answer `resource-text-invalid` rather than a replacement
+ * character. Any other body is one `\nn\` bytestring. An empty body is an
  * empty read either way.
+ *
+ * The bytes are the representation `fetch` hands over, so a body sent with a
+ * `content-encoding` such as gzip is read, and counted against
+ * `responseBytes`, after it is decompressed.
  */
 function bodyElements(response: RestResponse): HandlerRead {
   const bytes = response.bytes;
   if (bytes.length === 0) return { ok: true, elements: [] };
-  if (!isTextType(response.headers["content-type"])) {
+  const charset = textCharset(response.headers["content-type"]);
+  if (charset === undefined) {
     return { ok: true, elements: [new FrameBytes([...bytes])] };
+  }
+  if (
+    ["us-ascii", "ascii"].includes(charset) && bytes.some((byte) => byte > 0x7f)
+  ) {
+    return { ok: false, reason: "resource-text-invalid" };
   }
   let text: string;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    text = new TextDecoder(charset, { fatal: true }).decode(bytes);
   } catch {
     return { ok: false, reason: "resource-text-invalid" };
   }

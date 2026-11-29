@@ -11,6 +11,7 @@ import {
   responseHeaders,
   restGrantPolicy,
   type RestGrantSpec,
+  textCharset,
   withinBase,
 } from "../frames.ts";
 const BASE = "https://api.github.com/repos/TheSwanFactory/hclang/";
@@ -221,6 +222,20 @@ describe("isTextType", () => {
       ]
     ) expect(isTextType(type), type).toEqual(true);
   });
+  it("names the declared charset to translate from, UTF-8 by default", () => {
+    for (
+      const [type, charset] of [
+        ["text/plain", "utf-8"],
+        ["application/json", "utf-8"],
+        ["text/plain; charset=ISO-8859-1", "iso-8859-1"],
+        ["application/json; charset=utf-16le", "utf-16le"],
+        ["image/png; charset=Shift_JIS", "shift_jis"],
+        ['text/plain; note="a;charset=utf-8"; charset=latin1', "latin1"],
+      ]
+    ) expect(textCharset(type), type).toEqual(charset);
+    expect(textCharset("text/plain; charset=bogus")).toBeUndefined();
+    expect(textCharset("image/png")).toBeUndefined();
+  });
   it("reads everything else, and no type, as binary", () => {
     for (
       const type of [
@@ -228,10 +243,8 @@ describe("isTextType", () => {
         "",
         "application/octet-stream",
         "image/png",
-        "text/plain; charset=iso-8859-1",
-        "application/json; charset=utf-16",
-        "application/json; q=1; charset=latin1",
-        'text/plain; note="a;charset=utf-8"; charset=latin1',
+        "text/plain; charset=x-not-a-charset",
+        'text/plain; note="a;charset=utf-8"; charset=bogus',
         "image/png; ; charset",
         "application/jsonx",
         "application/xml",

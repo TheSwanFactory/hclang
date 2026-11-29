@@ -111,6 +111,7 @@ export {
   type RestRefusal,
   type RestTransport,
   type RestTransportResult,
+  textCharset,
   withinBase,
 } from "./frames/rest-policy.ts";
 export {

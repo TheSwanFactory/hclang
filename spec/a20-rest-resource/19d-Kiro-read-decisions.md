@@ -75,7 +75,12 @@ deferred (decision 5). Code references were checked against `b42f4c67`.
    [RFC 9110 §8.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.3) lets
    a recipient either assume `application/octet-stream` or examine the data, and
    warns that examining it ("MIME sniffing") risks wrong conclusions and
-   security problems. The worker does not sniff.
+   security problems. The worker does not sniff. **Amended (Ernie, review of
+   #591):** a declared charset other than UTF-8 is translated to UTF-8
+   characters with the Encoding Standard decoder for that label, rather than
+   treated as binary; `us-ascii` is enforced as ASCII. A charset no decoder
+   knows leaves the body binary. Bytes are the representation after `fetch`
+   decodes any `content-encoding`.
 8. **OAuth refresh runs in the worker, and acquisition runs at setup.** The
    worker stores, refreshes and rotates tokens, which never appear in HC, in
    evidence values or in the main isolate. The first login happens through a

@@ -423,28 +423,41 @@ export type RestInput =
   | { readonly ok: true; readonly request: RestRequest }
   | RestRefusal;
 /**
- * Whether a response body is text, read as characters, rather than binary,
- * read as one `\nn\` bytestring (a20 record 19d, decision 7).
+ * The charset a response body is decoded from, or undefined when the body is
+ * binary and read as one `\nn\` bytestring (a20 record 19d, decision 7).
  *
- * `text/*` and JSON types (`application/json`, `…+json`) are text, and so is
- * any type that declares `charset=utf-8` (or its subset `us-ascii`). A type
- * that declares another charset is binary, because it cannot be read as UTF-8,
- * and so is a body with no `content-type`: RFC 9110 §8.3 lets a recipient
+ * Any type that declares a charset the WHATWG Encoding Standard can decode
+ * (`utf-8`, `iso-8859-1`, `shift_jis`, …) is text in that charset, and is
+ * translated to UTF-8 characters. `text/*` and JSON types (`application/json`,
+ * `…+json`) without a charset are UTF-8. A charset no decoder knows leaves the
+ * body binary, and so does no `content-type`: RFC 9110 §8.3 lets a recipient
  * assume `application/octet-stream`, and nothing is sniffed.
  *
  * @param contentType The response's `content-type`, if it sent one.
+ * @returns The charset label, lower-cased, or undefined for binary.
  */
-export function isTextType(contentType: string | undefined): boolean {
-  if (contentType === undefined) return false;
+export function textCharset(
+  contentType: string | undefined,
+): string | undefined {
+  if (contentType === undefined) return undefined;
   const { type, parameters } = parseMediaType(contentType);
-  const charset = parameters.get("charset");
+  const charset = parameters.get("charset")?.trim().toLowerCase();
   if (charset !== undefined) {
-    return charset.toLowerCase() === "utf-8" ||
-      charset.toLowerCase() === "us-ascii";
+    try {
+      new TextDecoder(charset);
+      return charset;
+    } catch {
+      return undefined;
+    }
   }
   return type.startsWith("text/") || type === "application/json" ||
-    (type.startsWith("application/") && type.endsWith("+json"));
+      (type.startsWith("application/") && type.endsWith("+json"))
+    ? "utf-8"
+    : undefined;
 }
+/** Whether a response body is text rather than binary (`textCharset`). */
+export const isTextType = (contentType: string | undefined): boolean =>
+  textCharset(contentType) !== undefined;
 /**
  * A media type's essence and parameters (RFC 9110 §5.6.6, §8.3.1). A
  * parameter value may be a quoted string, whose `;` and `=` are text and whose
