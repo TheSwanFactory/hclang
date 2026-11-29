@@ -185,7 +185,15 @@ export class RestAuthority {
     const raw = input.request;
     if (
       Object.keys(raw).some((key) =>
-        !["target", "path", "query", "headers", "method", "body"].includes(key)
+        ![
+          "target",
+          "path",
+          "query",
+          "headers",
+          "method",
+          "body",
+          "bodyBytes",
+        ].includes(key)
       ) ||
       typeof method !== "string" ||
       (raw.target !== undefined &&
@@ -193,6 +201,8 @@ export class RestAuthority {
           !Array.isArray(raw.query) || raw.query.length > 0)) ||
       (raw.path !== undefined && typeof raw.path !== "string") ||
       (raw.body !== undefined && typeof raw.body !== "string") ||
+      (raw.bodyBytes !== undefined &&
+        (!(raw.bodyBytes instanceof Uint8Array) || raw.body !== undefined)) ||
       ![raw.query, raw.headers].every((pairs) =>
         Array.isArray(pairs) &&
         pairs.every((pair) =>
@@ -215,8 +225,12 @@ export class RestAuthority {
     if (sendsReservedQuery(url.url, reserved)) {
       return refuse("resource-query-forbidden");
     }
-    const size = new TextEncoder().encode(raw.body ?? "").length;
-    if (raw.body !== undefined && !["POST", "PUT", "PATCH"].includes(method)) {
+    const size = raw.bodyBytes?.length ??
+      new TextEncoder().encode(raw.body ?? "").length;
+    if (
+      (raw.body !== undefined || raw.bodyBytes !== undefined) &&
+      !["POST", "PUT", "PATCH"].includes(method)
+    ) {
       return refuse("resource-request-shape");
     }
     for (const grant of chain) {
@@ -250,6 +264,7 @@ export class RestAuthority {
         url: url.url,
         method,
         body: raw.body,
+        ...(raw.bodyBytes === undefined ? {} : { bodyBytes: raw.bodyBytes }),
         headers: checked.headers,
         timeoutMs: Math.min(...chain.map((grant) => grant.policy.timeoutMs)),
         responseBytes: Math.min(

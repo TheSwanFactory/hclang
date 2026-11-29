@@ -60,6 +60,7 @@ export type HandlerExchange =
  */
 export type FoldBody =
   | { readonly ok: true; readonly mode: "text"; readonly text: string }
+  | { readonly ok: true; readonly mode: "bytes"; readonly bytes: Uint8Array }
   | {
     readonly ok: true;
     readonly mode: "form";

@@ -542,14 +542,16 @@ async function receive(
           method: request.method ?? "GET",
           url: sent.url,
           headers: sent.headers,
-          body: encoder.encode(request.body ?? ""),
+          body: request.bodyBytes ?? encoder.encode(request.body ?? ""),
         },
         grant.sigv4.key,
         grant.sigv4.scope,
       );
     const response = await fetch(sent.url, {
       method: request.method ?? "GET",
-      body: request.body,
+      body: request.bodyBytes === undefined
+        ? request.body
+        : new Uint8Array(request.bodyBytes),
       headers,
       redirect: "manual",
       signal: controller.signal,
@@ -835,7 +837,11 @@ function installWorker(
       ...prepared.stub,
       ...(ancestry.length ? { ancestry } : {}),
       ...(effect
-        ? { requestId, requestBytes: encoder.encode(request.body ?? "").length }
+        ? {
+          requestId,
+          requestBytes: request.bodyBytes?.length ??
+            encoder.encode(request.body ?? "").length,
+        }
         : {}),
     };
     if (

@@ -58,6 +58,8 @@ export interface RestCall {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** A binary body, as sent. */
+  readonly bodyBytes?: Uint8Array;
 }
 const encoder = new TextEncoder();
 /** Answers a grant's requests from fixtures. */
@@ -93,7 +95,8 @@ export class RestSimulator implements RestTransport {
       ? {
         ...stub,
         requestId: crypto.randomUUID(),
-        requestBytes: encoder.encode(request.body ?? "").length,
+        requestBytes: request.bodyBytes?.length ??
+          encoder.encode(request.body ?? "").length,
       }
       : stub;
     if (
@@ -113,6 +116,9 @@ export class RestSimulator implements RestTransport {
       url: request.url,
       headers: request.headers,
       ...(request.body === undefined ? {} : { body: request.body }),
+      ...(request.bodyBytes === undefined
+        ? {}
+        : { bodyBytes: request.bodyBytes }),
     });
     const fixture = this.fixtureFor(request.url);
     if ((fixture.delayMs ?? 0) > request.timeoutMs) {

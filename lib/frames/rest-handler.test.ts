@@ -685,6 +685,56 @@ describe("REST resource", () => {
         Array(4).fill(["intent", "completion"]).flat(),
       );
     });
+    it("sends bytestrings, blobs and mixed bodies as bytes (20d 9, 12, 13)", () => {
+      const { run, simulator, evidence } = writer();
+      const sent = () => [...simulator.calls.at(-1)!.bodyBytes!];
+      expect(run(`\\3\\a\u00ffb | notes`)).toEqual("3");
+      expect(sent()).toEqual([0x61, 0xff, 0x62]);
+      expect(run(`[“hé”, \\2\\ab] | notes`)).toEqual("5");
+      expect(sent()).toEqual([0x68, 0xc3, 0xa9, 0x61, 0x62]);
+      expect(run(`[0x00ff] | notes`)).toEqual("2");
+      expect(sent()).toEqual([0x00, 0xff]);
+      expect(run(`0x00ff | notes`)).toEqual("2");
+      expect(sent()).toEqual([0x00, 0xff]);
+      expect(run(`[0xabc] | notes`)).toEqual("2");
+      expect(sent()).toEqual([0xab, 0xc0]);
+      expect(run(`[0xab, 0xc] | notes`)).toEqual("2");
+      expect(sent()).toEqual([0xab, 0xc0]);
+      expect(run(`[0xa, 0xb] | notes`)).toEqual("2");
+      expect(sent()).toEqual([0xa0, 0xb0]);
+      expect(run(`[0b1] | notes`)).toEqual("1");
+      expect(sent()).toEqual([0x80]);
+      expect(run(`[0b1, “x”, 0b1] | notes`)).toEqual("3");
+      expect(sent()).toEqual([0x80, 0x78, 0x80]);
+      expect(simulator.calls.every((call) => call.body === undefined))
+        .toEqual(true);
+      expect(simulator.calls.map((call) => call.headers)).toEqual(
+        Array(9).fill(TEXT_TYPE),
+      );
+      expect(
+        evidence.records.filter((record) => record.phase === "intent")
+          .map((record) => record.requestBytes),
+      ).toEqual([3, 5, 2, 2, 2, 2, 2, 1, 3]);
+    });
+    it("sends a named, aliased or argument bytestring or blob as its bytes", () => {
+      const { run, simulator } = writer();
+      const sent = () => [...simulator.calls.at(-1)!.bodyBytes!];
+      expect(run(`.b \\2\\ab; .c b; [c, “!”] | notes`)).toEqual("3");
+      expect(sent()).toEqual([0x61, 0x62, 0x21]);
+      expect(run(`.x 0xabc; [x] | notes`)).toEqual("2");
+      expect(sent()).toEqual([0xab, 0xc0]);
+      expect(run(`.f {[_, 0x0f] | notes}; f \\1\\z`)).toEqual("2");
+      expect(sent()).toEqual([0x7a, 0x0f]);
+    });
+    it("counts binary parts, padding included, against the budget first", () => {
+      const { run, simulator } = writer({ requestBytes: 2 });
+      const refused = refusal("resource-budget request-size", `${BASE}notes`);
+      expect(run(`[0xab, 0xc] | notes`)).toEqual("2");
+      // 0xabc pads to two bytes, so one more byte passes the budget.
+      expect(run(`[0xabc, \\1\\z] | notes`)).toEqual(refused);
+      expect(run(`[\\2\\ab, “c”] | notes`)).toEqual(refused);
+      expect(simulator.calls).toHaveLength(1);
+    });
     it("sends a double pipe's named members as one form", () => {
       const { run, simulator } = writer();
       expect(run(`[.a “1”, .b “x y”, .n 3] || notes`)).toEqual("13");

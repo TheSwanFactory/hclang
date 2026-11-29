@@ -521,6 +521,8 @@ export interface RestRequest {
   readonly headers: readonly (readonly [string, string])[];
   readonly method?: string;
   readonly body?: string;
+  /** A binary body, from a write fold only; never with `body`. */
+  readonly bodyBytes?: Uint8Array;
 }
 /** Request parsing result. */
 export type RestInput =
@@ -659,6 +661,8 @@ export const isRestEffect = (method: string): boolean =>
 
 /** A verified request as a transport receives it. */
 export interface RestOutgoing {
+  /** A binary body, sent as is; never with `body`. */
+  readonly bodyBytes?: Uint8Array;
   /** Whether redirects are followed: true for a pipe read's target only. */
   readonly follow?: boolean;
   /**
