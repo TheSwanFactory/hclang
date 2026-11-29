@@ -293,6 +293,11 @@ describe("REST config validation boundaries", () => {
           keychain: "yes",
         },
         { scheme: "bearer", keychain: true },
+        { scheme: "sigv4" },
+        { scheme: "sigv4", region: "us-east-1" },
+        { scheme: "sigv4", region: "US East", service: "s3" },
+        { scheme: "sigv4", region: "us-east-1", service: 3 },
+        { scheme: "bearer", region: "us-east-1" },
         { create: 1 },
         { permissions: 1 },
       ].map((change) => ({
@@ -325,6 +330,7 @@ describe("REST config validation boundaries", () => {
           clientId: "public",
           scope: "read",
         },
+        { scheme: "sigv4", region: "us-east-1", service: "execute-api" },
       ]
     ) {
       const { file, directory } = graph({

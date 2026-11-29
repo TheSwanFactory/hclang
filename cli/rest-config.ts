@@ -141,9 +141,14 @@ const CREDENTIAL_SCHEMES: readonly RestCredentialScheme[] = [
   "query",
   "cookie",
   "oauth",
+  "sigv4",
 ];
 /** The fields only an `oauth` credential declares. */
 const OAUTH_KEYS = ["tokenUrl", "deviceUrl", "clientId", "scope", "keychain"];
+/** The fields only a `sigv4` credential declares. */
+const SIGV4_KEYS = ["region", "service"];
+/** A SigV4 region or service name. */
+const SIGV4_NAME = /^[a-z0-9-]+$/;
 /** A token or device endpoint: https, or http on loopback. */
 const oauthEndpoint = (value: unknown): boolean => {
   if (typeof value !== "string") return false;
@@ -180,6 +185,10 @@ export interface RestCredential {
   readonly scope?: string;
   /** Whether an `oauth` refresh token lives in the OS keychain. */
   readonly keychain?: boolean;
+  /** The `sigv4` scheme's region. */
+  readonly region?: string;
+  /** The `sigv4` scheme's service. */
+  readonly service?: string;
   readonly create: string;
   readonly permissions: string;
 }
@@ -316,8 +325,14 @@ export function readRestConfig(file: string): RestConfig {
               "create",
               "permissions",
               ...(value.scheme === "oauth" ? OAUTH_KEYS : []),
+              ...(value.scheme === "sigv4" ? SIGV4_KEYS : []),
             ].includes(key)
           ) ||
+          (value.scheme === "sigv4" &&
+            (typeof value.region !== "string" ||
+              !SIGV4_NAME.test(value.region) ||
+              typeof value.service !== "string" ||
+              !SIGV4_NAME.test(value.service))) ||
           (value.scheme === "oauth" &&
             (!oauthEndpoint(value.tokenUrl) ||
               typeof value.clientId !== "string" || value.clientId === "" ||
@@ -522,6 +537,14 @@ export function loadRestConfig(
               keychain: {
                 account: entry.credential.env,
                 command: keychainCommand()!,
+              },
+            }
+            : {}),
+          ...(entry.credential?.scheme === "sigv4"
+            ? {
+              sigv4: {
+                region: entry.credential.region!,
+                service: entry.credential.service!,
               },
             }
             : {}),
