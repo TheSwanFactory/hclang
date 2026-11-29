@@ -213,12 +213,6 @@ complete at a colon with or without intervening space.
   written in is the method's receiver: `_^` from the body, `_^^` from a block
   one level in. So an inherited method or a functional copy reads its own
   fields, which a bare name cannot do when the argument has the same field.
-- **Iterator parameter**: `.` (dot by itself) reads the parameter supplied to
-  the current call: the element index for `|`, property key for `&&`, or running
-  accumulator for `&`, as in `[1, 2, 3] & { . + _ }`. Repeat the dot to walk
-  exact enclosing call levels: `..` is the enclosing call's parameter, `...` the
-  next one, and so on. A level without a parameter reports `$!.name-missing`;
-  bare `.` has no separate `this` meaning.
 
 A method reads its own and its inherited properties by plain name, so there is
 no reader spelled `^`: `^.property` is not a super reference.
@@ -559,8 +553,6 @@ parent_.helper_ 10
   regardless of how the closure was invoked; in a method, the receiver stands in
   for the aggregate the method was written in)
 - **Declared parent**: `.^ base` (inheritance, read by plain name)
-- **Iterator parameter**: `.` is the current call's index, key, or accumulator;
-  repeat the dot for exact enclosing call levels (`..`, `...`, and so on)
 - **File/module scope**: `$`; read a top-level property with `$.property`
 - **Host namespace**: `$$`; read a host-supplied property with `$$.property`.
   Host bindings are not part of bare-name lookup and cannot be replaced by HC
@@ -629,7 +621,6 @@ parent_.helper_ 10
 - All: `<>`
 - Anonymous: `_`
 - Enclosing scope: `_^`
-- Iterator parameter: `.`
 - File/module scope: `$`
 - Host namespace: `$$`
 
@@ -652,13 +643,13 @@ parent_.helper_ 10
 .mag {(x * x) + (y * y)}
 
 # Conditional expression
-(1 > 5) ? 100 : 10
+(1 .> 5) ? 100 : 10
 
 # Map operation
-[1, 2, 3] | {_ + 1}
+[1, 2, 3] & {_ + 1}
 
-# Reduce operation
-[1, 2, 3] & {. + _}
+# Reduce operation: a number multiplies, so this answers 6
+[1, 2, 3] | 1
 
 # Class definition: a closure returning a fresh aggregate
 .my-class {
@@ -688,7 +679,6 @@ my-instance.setProperty_ 42
 4. **No keywords**: There are no reserved words; everything is an identifier or
    operator
 5. **Context matters**: The same character can mean different things:
-   - `.` alone = current call parameter; repeated dots walk enclosing calls
    - `.name` = property setter
    - `2.+` = method call on number
 6. **Operators are properties**: Math operators are just syntactic sugar for

@@ -44,6 +44,10 @@
   answering nil; it answers `1`, because `:` is "or else". The tutorial gains a
   Conditionals section, and `doc/GRAMMAR.md` says why a branch may be a plain
   value: `?` and `:` apply their right operand to nil.
+- **`doc/GRAMMAR.md` no longer documents the dot parameter.** Iteration stopped
+  supplying `.` in v0.15.0, so no program can read it; a key arrives as `_ .0`
+  of a `&&` or `||` tuple. Its map and reduce examples, which predated that
+  swap, are corrected.
 - **`hc/denum.hc` is rewritten for readability**, with the same behavior. Its
   helper `redistribution` is now `spread`, and its helpers declare their
   arguments with signatures.
