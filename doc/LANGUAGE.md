@@ -572,6 +572,12 @@ parent or reach overridden ones.
 
 #### TODO: This `.`
 
+`.` was planned as the local context and never implemented. It was later given
+to a call's parameter, which iteration stopped supplying in v0.15.0, so today
+`.` answers `$!.name-missing` in every program. In a method, `_^` is the
+receiver. What `.` should mean is open in
+[#601](https://github.com/TheSwanFactory/hclang/issues/601).
+
 #### TODO: @Reference
 
 #### Classes

@@ -102,9 +102,12 @@ export class FrameName extends FrameAtom implements ISourced {
   /** Resolves parameter reads or declarations through their named roles. */
   public override in(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
-    // A run of dots is the call-parameter ladder: `.` reads this call's index,
-    // key, or accumulator, `..` reads the enclosing call's, and so on. A miss
-    // is a read error; source syntax never turns an empty name into a setter.
+    // A run of dots is the call-parameter ladder: `.` reads this call's
+    // parameter, `..` the enclosing call's, and so on. A miss is a read error;
+    // source syntax never turns an empty name into a setter.
+    // TODO(#601): no operator has supplied a parameter since v0.15.0, so in a
+    // program every level misses. Decide whether `.` becomes the local context
+    // or this ladder is removed.
     if (/^\.*$/.test(this.source)) {
       const target = scope.parameterAt(this.source.length + 1);
       if (target) return target;
