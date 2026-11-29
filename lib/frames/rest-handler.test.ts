@@ -598,6 +598,32 @@ describe("REST resource", () => {
       ]);
       expect(JSON.stringify(evidence.records)).not.toContain("echoed");
     });
+    it("keeps an echoed reserved value out of the hop-ceiling record", () => {
+      const evidence = new MemoryEvidence();
+      const simulator = new RestSimulator(BASE, {
+        "loop": moved(302, `${BASE}loop?api_key=echoed&a=1`),
+      }, evidence);
+      const grant = new RestGrant({
+        base: BASE,
+        requests: 10,
+        responseBytes: 100,
+        timeoutMs: 100,
+        lifetimeMs: 1_000,
+        reservedQuery: ["api_key"],
+      }, simulator);
+      expect(
+        new RestHandler([grant]).read({
+          scheme: "https",
+          authority: "api.github.com",
+          path: `${ROOT}loop`,
+        }),
+      ).toEqual({ ok: false, reason: "resource-status 302" });
+      expect(evidence.records.at(-1)).toMatchObject({
+        url: `${BASE}loop?a=1`,
+        refusal: "resource-status 302",
+      });
+      expect(JSON.stringify(evidence.records)).not.toContain("echoed");
+    });
     it("leaves request-record application unfollowed", () => {
       const { run } = harness();
       expect(run(`(api [.path “moved”]).status`)).toEqual("301");

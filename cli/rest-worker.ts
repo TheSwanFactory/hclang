@@ -729,7 +729,13 @@ function installWorker(
         writeAnswer(
           message.shared,
           record(
-            { ...stub, at, url: next.ok ? next.url : null },
+            {
+              ...stub,
+              at,
+              url: next.ok
+                ? withoutReservedQuery(next.url, authority.policy.reservedQuery)
+                : null,
+            },
             `resource-status ${received.status}`,
           ),
         );

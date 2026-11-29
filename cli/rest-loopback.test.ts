@@ -1060,6 +1060,9 @@ Deno.test({
           headers.append("set-cookie","session=gone; Max-Age=0; Path=/");
           return new Response("in",{headers});
         }
+        if(url.pathname.endsWith("/loop")){
+          return new Response("",{status:302,headers:{location:"/query/loop?"+url.search.slice(1)}});
+        }
         if(url.pathname.endsWith("/echo")){
           const key=url.searchParams.get("api_key")??"";
           return new Response("",{status:302,
@@ -1107,7 +1110,7 @@ Deno.test({
           id,
           base: `http://127.0.0.1:${port}/${id}/`,
           methods: ["GET"],
-          requests: 10,
+          requests: 30,
           responseBytes: 100,
           timeoutMs: 1000,
           lifetimeMs: 60000,
@@ -1153,6 +1156,10 @@ Deno.test({
       expect(echoed("location")).toEqual("“/query/plain?q=2”");
       expect(echoed("link")).toEqual('“</query/echo?q=2>; rel="self"”');
       expect(echoed("etag")).toEqual('“"[redacted]"”');
+      // The sixth hop's location echoes the key; the ceiling record omits it.
+      expect(run(`'${at("query", "loop")}' | “”`)).toEqual(
+        `$!.resource-status 302 '${at("query", "loop")}'`,
+      );
       expect(run(`'${at("cookie", "login")}' | “”`)).toEqual("“in”");
       expect(run(`'${at("cookie", "x")}' | “”`)).toEqual("“ok”");
       await settled();
@@ -1168,6 +1175,7 @@ Deno.test({
         "/query/echo?q=2&api_key=fake-query-secret",
         "/query/plain?q=2&api_key=fake-query-secret",
         ...Array(3).fill("/query/echo?q=2&api_key=fake-query-secret"),
+        ...Array(6).fill("/query/loop?api_key=fake-query-secret"),
         "/cookie/login",
         "/cookie/x",
       ]);
@@ -1176,8 +1184,8 @@ Deno.test({
         token: "fake-header-secret",
         authorization: null,
       });
-      expect(seen[8].cookie).toEqual("session=fake-cookie-secret");
-      expect(seen[9].cookie).toEqual("fresh=1");
+      expect(seen[14].cookie).toEqual("session=fake-cookie-secret");
+      expect(seen[15].cookie).toEqual("fresh=1");
       const evidence = Deno.readTextFileSync(`${temp}/evidence.jsonl`);
       for (const value of Object.values(secrets)) {
         expect(evidence).not.toContain(value);

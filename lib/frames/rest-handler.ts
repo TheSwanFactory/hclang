@@ -257,7 +257,15 @@ export class RestGrant {
       stub = { ...stub, at: new Date(this.authority.now()).toISOString() };
       if (hops === MAX_REDIRECTS) {
         return this.refuse(
-          { ...stub, url: next.ok ? next.url : null },
+          {
+            ...stub,
+            url: next.ok
+              ? withoutReservedQuery(
+                next.url,
+                this.authority.policy.reservedQuery,
+              )
+              : null,
+          },
           `resource-status ${result.status}`,
         );
       }
