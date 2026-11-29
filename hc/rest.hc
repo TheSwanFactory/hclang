@@ -8,10 +8,10 @@ two grant tables. `test:doc` installs fixtures from
 corpus against `cli/rest/github-live.json`, without a credential. Direct live
 launches require `--unstable-worker-options` and `--no-prompt`, also for public
 grants. The shipped `hc:rest` task supplies those flags.
-A REST resource is a handler table entry, reached by writing its base URI as
-a resource literal. The harness holds grants, each with a base. A literal must
-equal a grant's base exactly, trailing slash included, so the program is the
-manifest: its external surface is the set of `'https://…'` literals it writes
+A REST resource is a handler table entry, reached by writing a URI as a
+resource literal. The harness holds grants, each with a base. To apply a
+request record, a literal must equal a grant's base exactly, trailing slash
+included. A read names its whole target instead (a20 record 19d)
 ```
 ; .api 'https://api.github.com/repos/TheSwanFactory/hclang/';
 ```
@@ -41,17 +41,27 @@ response like any other, and so is a redirect, which is never followed
 ; (api [.path “issues/999999999”]).status
 # 404
 ```
-A read through the enumerable protocol is a `GET` of the base, answered as
-characters. There, and only there, a 404 is `$!.resource-absent`, and any
-other status outside 2xx is `$!.resource-status` with its code
+A read through the enumerable protocol is a `GET` of the URL the literal
+names, answered as characters. Its path and query are sent as written, and a
+fragment is stripped rather than sent. There, and only there, a 404 is `$!.resource-absent`,
+and any other status outside 2xx is `$!.resource-status` with its code
 ```
 ; 'https://api.github.com/repos/TheSwanFactory/hclang-absent-277/' | “”
 # $!.resource-absent 'https://api.github.com/repos/TheSwanFactory/hclang-absent-277/'
+; 'https://api.github.com/repos/TheSwanFactory/hclang-absent-277/issues?state=open' | “”
+# $!.resource-absent 'https://api.github.com/repos/TheSwanFactory/hclang-absent-277/issues?state=open'
 ```
-Identity is the URI. A literal that names no grant answers
-`$!.resource-unbound`, whether it is another origin or a sub-path of a grant.
-The relative path travels in the request, never in the literal, and writing
-the same literal twice yields the same grant twice, not new authority
+A read goes through the installed grant with the longest base that contains
+it, so its budgets apply. Issue 277 is under both the repository grant and
+the issues grant, and the issues grant allows sixteen response bytes
+```
+; 'https://api.github.com/repos/TheSwanFactory/hclang/issues/277' | “”
+# $!.resource-budget response-size 'https://api.github.com/repos/TheSwanFactory/hclang/issues/277'
+```
+A literal that no grant contains answers `$!.resource-unbound`. For a
+request record, so does a sub-path of a grant: the relative path travels in
+the request, never in the literal. Writing the same literal twice yields the
+same grant twice, not new authority
 ```
 ; 'https://example.com/' [.path “x”]
 # $!.resource-unbound 'https://example.com/'
@@ -60,13 +70,22 @@ the same literal twice yields the same grant twice, not new authority
 ; 'https://api.github.com/repos/TheSwanFactory/' | “”
 # $!.resource-unbound 'https://api.github.com/repos/TheSwanFactory/'
 ```
-The base is spelled exactly, so a grep for it finds every use. A spelling that
-only normalizes to it names no grant
+For a request record the base is spelled exactly, so a spelling that only
+normalizes to it names no grant. A read canonicalizes the origin instead, so
+host case and an explicit default port read the same resource. A read's
+spelling is checked before it is parsed: a dot segment, an encoded separator
+or userinfo is refused rather than resolved, so no spelling widens a grant
 ```
-; 'https://API.github.com/repos/TheSwanFactory/hclang/' | “”
+; 'https://API.github.com/repos/TheSwanFactory/hclang/' [.path “”]
 # $!.resource-unbound 'https://API.github.com/repos/TheSwanFactory/hclang/'
+; 'https://API.github.com:443/repos/TheSwanFactory/hclang-absent-277/' | “”
+# $!.resource-absent 'https://API.github.com:443/repos/TheSwanFactory/hclang-absent-277/'
 ; 'https://api.github.com/repos/TheSwanFactory/hclang/x/../' | “”
-# $!.resource-unbound 'https://api.github.com/repos/TheSwanFactory/hclang/x/../'
+# $!.resource-parent-escape 'https://api.github.com/repos/TheSwanFactory/hclang/x/../'
+; 'https://api.github.com/repos/TheSwanFactory/hclang/a%2Fb' | “”
+# $!.resource-encoded-separator 'https://api.github.com/repos/TheSwanFactory/hclang/a%2Fb'
+; 'https://user@api.github.com/repos/TheSwanFactory/hclang/' | “”
+# $!.resource-escaped-root 'https://user@api.github.com/repos/TheSwanFactory/hclang/'
 ```
 The path cannot leave the base. Every refusal of the root-relative path rule
 applies unchanged, and a path that names a scheme, an authority, a query or a

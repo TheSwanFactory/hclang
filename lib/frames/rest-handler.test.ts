@@ -146,8 +146,101 @@ describe("REST resource", () => {
   });
   describe("reading", () => {
     it("is a GET of the base, answered as characters", () => {
-      const { run } = harness();
+      const { run, simulator } = harness();
       expect(run(`api | “”`)).toEqual("“{}”");
+      expect(simulator.calls).toEqual([
+        { method: "GET", url: BASE, headers: {} },
+      ]);
+    });
+    it("sends the path and query the literal names (19d)", () => {
+      const { run, simulator, evidence } = harness();
+      expect(run(`'${BASE}issues/277' | “”`)).toEqual(
+        '“{"number":277}”',
+      );
+      run(`'${BASE}issues?state=open&state=closed&a=%20b' | “”`);
+      run(`'${BASE}issues/' | “”`);
+      run(`'${BASE.slice(0, -1)}' | “”`);
+      expect(simulator.calls.map((call) => call.url)).toEqual([
+        `${BASE}issues/277`,
+        `${BASE}issues?state=open&state=closed&a=%20b`,
+        `${BASE}issues/`,
+        BASE.slice(0, -1),
+      ]);
+      expect(evidence.records.map((record) => [record.grant, record.url]))
+        .toEqual(simulator.calls.map((call) => [BASE, call.url]));
+    });
+    it("strips the fragment and reads host case and :443 as one origin", () => {
+      const { run, simulator } = harness();
+      const upper = "https://API.github.com:443/repos/TheSwanFactory/hclang/";
+      expect(run(`'${upper}issues/277#top' | “”`)).toEqual(
+        '“{"number":277}”',
+      );
+      expect(simulator.calls.map((call) => call.url)).toEqual([
+        `${BASE}issues/277`,
+      ]);
+    });
+    it("answers a fixture keyed by its query", () => {
+      const evidence = new MemoryEvidence();
+      const grant = new RestGrant(
+        {
+          base: BASE,
+          requests: 5,
+          responseBytes: 100,
+          timeoutMs: 100,
+          lifetimeMs: 1_000,
+        },
+        new RestSimulator(BASE, {
+          "issues": { status: 200, body: "all" },
+          "issues?state=open": { status: 200, body: "open" },
+        }, evidence),
+      );
+      const handler = new RestHandler([grant]);
+      const parts = { scheme: "https", authority: "api.github.com" };
+      const path = "/repos/TheSwanFactory/hclang/issues";
+      const text = (read: HandlerRead) =>
+        read.ok ? read.elements.map(String).join("") : read.reason;
+      expect(text(handler.read({ ...parts, path, query: "state=open" })))
+        .toEqual("“o”“p”“e”“n”");
+      expect(text(handler.read({ ...parts, path, query: "state=x" })))
+        .toEqual("“a”“l”“l”");
+    });
+    it("selects the installed grant with the longest base", () => {
+      const issues = `${BASE}issues/`;
+      const spec = {
+        requests: 5,
+        responseBytes: 100,
+        timeoutMs: 100,
+        lifetimeMs: 1_000,
+      };
+      const outer = new RestSimulator(BASE, {
+        "issues/1": { status: 200, body: "o" },
+      });
+      const inner = new RestSimulator(issues, {
+        "1": { status: 200, body: "i" },
+      });
+      const handler = new RestHandler([
+        new RestGrant({ base: BASE, ...spec }, outer),
+        new RestGrant({ base: issues, ...spec }, inner),
+      ]);
+      const parts = { scheme: "https", authority: "api.github.com" };
+      expect(handler.read({ ...parts, path: "/repos/TheSwanFactory/hclang/x" }))
+        .toEqual({ ok: false, reason: "resource-absent" });
+      const inside = handler.read({
+        ...parts,
+        path: "/repos/TheSwanFactory/hclang/issues/1",
+      });
+      expect(inside.ok && inside.elements.map(String)).toEqual(["“i”"]);
+      expect(
+        handler.read({ ...parts, path: "/repos/TheSwanFactory/hclang/issues" }),
+      )
+        .toEqual({ ok: false, reason: "resource-absent" });
+      expect(outer.calls.map((call) => call.url)).toEqual([
+        `${BASE}x`,
+      ]);
+      expect(inner.calls.map((call) => call.url)).toEqual([
+        `${issues}1`,
+        issues.slice(0, -1),
+      ]);
     });
     it("answers resource-absent for 404 and resource-status otherwise", () => {
       const fixtures = { "": { status: 500 } };
@@ -197,11 +290,39 @@ describe("REST resource", () => {
         expect(run(`'${literal}' [.path “x”]`)).toEqual(
           refusal("resource-unbound", literal),
         );
+      }
+      for (
+        const literal of [
+          "https://evil.example/",
+          "https://api.github.com/repos/TheSwanFactory/",
+          "https://api.github.com/repos/TheSwanFactory/hclang-other/",
+        ]
+      ) {
         expect(run(`'${literal}' | “”`)).toEqual(
           refusal("resource-unbound", literal),
         );
       }
       expect(simulator.calls).toEqual([]);
+    });
+    it("cannot widen a read by spelling its literal (19d)", () => {
+      const { run, simulator, evidence } = harness();
+      for (
+        const [literal, reason] of [
+          [`https://user@api.github.com/repos/x/`, "resource-escaped-root"],
+          [`${BASE}x/../../hclang-other/`, "resource-parent-escape"],
+          [`${BASE}x/..`, "resource-parent-escape"],
+          [`${BASE}./issues`, "resource-parent-escape"],
+          [`${BASE}%2e%2e/x`, "resource-encoded-separator"],
+          [`${BASE}a%2Fb`, "resource-encoded-separator"],
+          [`${BASE}a%5cb`, "resource-encoded-separator"],
+          [`${BASE}a%zz`, "resource-invalid-encoding"],
+        ]
+      ) {
+        expect(run(`'${literal}' | “”`)).toEqual(refusal(reason, literal));
+      }
+      expect(simulator.calls).toEqual([]);
+      expect(evidence.records.every((record) => record.grant === null))
+        .toEqual(true);
     });
     it("cannot escape the path scope", () => {
       const { run, simulator } = harness();

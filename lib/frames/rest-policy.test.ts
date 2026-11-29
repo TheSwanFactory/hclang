@@ -4,6 +4,7 @@ import {
   DEFAULT_REQUEST_HEADERS,
   isForbiddenRequestHeader,
   namesGrant,
+  readTarget,
   requestHeaders,
   requestUrl,
   responseHeaders,
@@ -147,6 +148,53 @@ describe("requestUrl", () => {
     );
     expect(reasons("x?y=1")).toEqual("resource-part-unsupported");
     expect(reasons("x#y")).toEqual("resource-part-unsupported");
+  });
+});
+describe("readTarget", () => {
+  const ok = (url: string) => ({ ok: true, url });
+  const no = (reason: string) => ({ ok: false, reason });
+  it("keeps the path, slash and query as written, and drops the fragment", () => {
+    expect(readTarget(`${BASE}issues/277`)).toEqual(ok(`${BASE}issues/277`));
+    expect(readTarget(`${BASE}issues/`)).toEqual(ok(`${BASE}issues/`));
+    expect(readTarget(BASE.slice(0, -1))).toEqual(ok(BASE.slice(0, -1)));
+    expect(readTarget(`${BASE}x?b=2&a=1&b=3&c=%20`)).toEqual(
+      ok(`${BASE}x?b=2&a=1&b=3&c=%20`),
+    );
+    expect(readTarget(`${BASE}x#frag`)).toEqual(ok(`${BASE}x`));
+    expect(readTarget(`${BASE}x?q#`)).toEqual(ok(`${BASE}x?q`));
+    expect(readTarget("https://api.github.com")).toEqual(
+      ok("https://api.github.com/"),
+    );
+  });
+  it("canonicalizes host case and an explicit default port", () => {
+    expect(readTarget("https://API.GitHub.com:443/repos/x")).toEqual(
+      ok("https://api.github.com/repos/x"),
+    );
+    expect(readTarget("http://127.0.0.1:80/x")).toEqual(
+      ok("http://127.0.0.1/x"),
+    );
+  });
+  it("refuses traversal, separators and credentials before parsing", () => {
+    for (
+      const [literal, reason] of [
+        [`${BASE}../x`, "resource-parent-escape"],
+        [`${BASE}x/..`, "resource-parent-escape"],
+        [`${BASE}./x`, "resource-parent-escape"],
+        [`${BASE}x/.`, "resource-parent-escape"],
+        [`${BASE}%2e%2e/x`, "resource-encoded-separator"],
+        [`${BASE}a%2fb`, "resource-encoded-separator"],
+        [`${BASE}a%5Cb`, "resource-encoded-separator"],
+        [`${BASE}a\\b`, "resource-alternate-separator"],
+        [`${BASE}a%zz`, "resource-invalid-encoding"],
+        [`${BASE}a\u0001`, "resource-control-character"],
+        [`${BASE}a?x=\u0001`, "resource-control-character"],
+        ["https://user:pw@api.github.com/x", "resource-escaped-root"],
+        ["https://user@api.github.com/x", "resource-escaped-root"],
+        ["https:no-authority", "resource-unbound"],
+        ["//api.github.com/x", "resource-unbound"],
+        ["https://exa mple.com/", "resource-unbound"],
+      ]
+    ) expect(readTarget(literal)).toEqual(no(reason));
   });
 });
 describe("withinBase", () => {

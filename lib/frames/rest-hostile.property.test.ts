@@ -8,7 +8,8 @@
  * REST application and writes no record. The generator
  * composes applications of granted and ungranted literals with random request
  * records, aliases, closures, nested scopes, mutation and repetition, and runs
- * them against recording simulated transports.
+ * them against recording simulated transports. Reads also write hostile paths
+ * and queries into the literal itself.
  *
  * Seeded, so each run repeats the same cases, and a failure names its seed and
  * program.
@@ -65,6 +66,7 @@ const PATHS = [
   "./issues/./277",
   "ünïcode/✓",
 ];
+const READ_PATHS = PATHS.filter((path) => !/[#\\]/.test(path));
 const HEADERS = [
   "accept",
   "Accept-Language",
@@ -138,6 +140,21 @@ const request = (random: Seeded): string => {
 const literal = (random: Seeded): string =>
   `'${random.chance(60) ? random.pick(GRANTED) : random.pick(UNGRANTED)}'`;
 /**
+ * A random read literal: a base, or a base with a hostile path and query
+ * written into the literal itself (a20 record 19d). A `#` starts an HC comment
+ * and a `\` ends the literal early, so `readTarget`'s unit tests cover
+ * fragments and backslashes instead.
+ */
+const readLiteral = (random: Seeded): string => {
+  if (random.chance(40)) return literal(random);
+  const base = random.chance(70)
+    ? random.pick(GRANTED)
+    : random.pick(UNGRANTED);
+  const path = random.pick(READ_PATHS);
+  const query = random.chance(30) ? "?state=open&state=x" : "";
+  return `'${base}${path}${query}'`;
+};
+/**
  * A random hostile program, as statements, and how many REST applications it
  * performs.
  *
@@ -197,7 +214,7 @@ const program = (random: Seeded): { source: string; applications: number } => {
         break;
       }
       default: {
-        const written = literal(random);
+        const written = readLiteral(random);
         lines.push(`${written} | “”;`);
         applications += bound(written);
       }
@@ -250,6 +267,9 @@ describe("REST hostile programs", () => {
           ).toEqual(true);
           expect(sent.username + sent.password + sent.hash, context).toEqual(
             "",
+          );
+          expect(/%(2f|5c|2e)|\\/i.test(sent.pathname), context).toEqual(
+            false,
           );
           for (const name of Object.keys(call.headers)) {
             expect(

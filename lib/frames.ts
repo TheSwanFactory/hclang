@@ -95,6 +95,7 @@ export {
   DEFAULT_RESPONSE_HEADERS,
   isForbiddenRequestHeader,
   namesGrant,
+  readTarget,
   requestHeaders,
   requestUrl,
   responseHeaders,

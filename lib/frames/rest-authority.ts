@@ -1,5 +1,6 @@
 /** Pure REST authorization and shared ancestor state, used by worker and simulator. @module */
 import {
+  readTarget,
   requestHeaders,
   requestUrl,
   type RestEvidenceStub,
@@ -58,6 +59,25 @@ export function attenuateRestPolicy(
   });
 }
 
+/**
+ * A read target, re-checked where the request is decided. A target is already
+ * canonical when it arrives, so one that `readTarget` would rewrite is a
+ * forged input rather than a spelling to fix, and is refused. The chain's
+ * `withinBase` checks then confine it.
+ */
+function canonicalTarget(
+  target: string,
+): { readonly ok: true; readonly url: string } | {
+  readonly ok: false;
+  readonly reason: string;
+} {
+  const checked = readTarget(target);
+  if (!checked.ok) return checked;
+  return checked.url === target
+    ? checked
+    : { ok: false, reason: "resource-request-shape" };
+}
+
 /** A decision includes the evidence stub even when refused. */
 export type RestPrepared =
   | {
@@ -114,9 +134,12 @@ export class RestAuthority {
     const raw = input.request;
     if (
       Object.keys(raw).some((key) =>
-        !["path", "query", "headers", "method", "body"].includes(key)
+        !["target", "path", "query", "headers", "method", "body"].includes(key)
       ) ||
       typeof method !== "string" ||
+      (raw.target !== undefined &&
+        (typeof raw.target !== "string" || raw.path !== undefined ||
+          !Array.isArray(raw.query) || raw.query.length > 0)) ||
       (raw.path !== undefined && typeof raw.path !== "string") ||
       (raw.body !== undefined && typeof raw.body !== "string") ||
       ![raw.query, raw.headers].every((pairs) =>
@@ -129,7 +152,9 @@ export class RestAuthority {
     ) {
       return refuse("resource-request-shape");
     }
-    const url = requestUrl(this.policy.base, raw.path, raw.query);
+    const url = raw.target === undefined
+      ? requestUrl(this.policy.base, raw.path, raw.query)
+      : canonicalTarget(raw.target);
     if (!url.ok) return refuse(url.reason);
     stub = { ...stub, url: url.url };
     const size = new TextEncoder().encode(raw.body ?? "").length;

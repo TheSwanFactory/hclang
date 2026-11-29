@@ -42,7 +42,10 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
           "set-cookie": "session=secret", "x-internal": "hidden",
           etag: "W/\\"277\\"" } });
       case "/api":
+      case "/api/":
         return new Response('{"api":true}', { headers: json });
+      case "/api/search":
+        return new Response(url.search, { headers: { "content-type": "text/plain" } });
       case "/api/moved":
         return new Response("", { status: 302,
           headers: { location: "http://127.0.0.1:" + server.addr.port + "/outside" } });
@@ -142,10 +145,39 @@ describe("live REST transport over loopback", () => {
       ["GET", "/api/issues/277"],
       ["GET", "/api/issues/277"],
       ["GET", "/api/issues/277"],
-      ["GET", "/api"],
+      ["GET", "/api/"],
     ]);
     expect(received.every((each) => each.headers.authorization === undefined))
       .toEqual(true);
+  });
+  it("reads the path and query a literal names, as written (19d)", async () => {
+    await reset();
+    const unslashed = base.slice(0, -1);
+    expect(run(`'${base}search?b=2&a=1&b=3#frag' | “”`)).toEqual(
+      "“?b=2&a=1&b=3”",
+    );
+    expect(run(`'${unslashed}' | “”`)).toEqual('“{"api":true}”');
+    expect(run(`'${base}issues/277' | “”`)).toEqual('“{"number":277}”');
+    expect(run(`'${base}x/../../outside' | “”`)).toEqual(
+      `$!.resource-parent-escape '${base}x/../../outside'`,
+    );
+    expect(run(`'${base}a%2fb' | “”`)).toEqual(
+      `$!.resource-encoded-separator '${base}a%2fb'`,
+    );
+    await settle();
+    expect(received.map((each) => [each.method, each.path])).toEqual([
+      ["GET", "/api/search?b=2&a=1&b=3"],
+      ["GET", "/api"],
+      ["GET", "/api/issues/277"],
+    ]);
+    const sent = evidence().slice(-5);
+    expect(sent.map((each) => [each.grant, each.url, each.refusal])).toEqual([
+      [base, `${base}search?b=2&a=1&b=3`, null],
+      [base, unslashed, null],
+      [base, `${base}issues/277`, null],
+      [null, null, "resource-parent-escape"],
+      [null, null, "resource-encoded-separator"],
+    ]);
   });
   it("sends the query and allowed headers", async () => {
     await reset();
