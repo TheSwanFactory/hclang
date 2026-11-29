@@ -6,6 +6,7 @@ import {
   isTextType,
   namesGrant,
   readTarget,
+  redirectTarget,
   requestHeaders,
   requestUrl,
   responseHeaders,
@@ -200,6 +201,36 @@ describe("readTarget", () => {
         ["https://exa mple.com/", "resource-unbound"],
       ]
     ) expect(readTarget(literal)).toEqual(no(reason));
+  });
+});
+describe("redirectTarget", () => {
+  const from = `${BASE}a/b`;
+  it("resolves the location of a followed status against the current URL", () => {
+    for (const status of [301, 302, 303, 307, 308]) {
+      expect(redirectTarget(from, status, "../c?x=1#f")).toEqual({
+        ok: true,
+        url: `${BASE}c?x=1`,
+      });
+    }
+  });
+  it("is no redirect for any other status", () => {
+    for (const status of [200, 300, 304, 305, 404]) {
+      expect(redirectTarget(from, status, `${BASE}c`)).toBeUndefined();
+    }
+  });
+  it("answers the status for a missing or unresolvable location", () => {
+    for (const location of [undefined, "", "http://["]) {
+      expect(redirectTarget(from, 302, location)).toEqual({
+        ok: false,
+        reason: "resource-status 302",
+      });
+    }
+  });
+  it("checks the resolved location like a literal", () => {
+    expect(redirectTarget(from, 302, "https://u@api.github.com/x")).toEqual({
+      ok: false,
+      reason: "resource-escaped-root",
+    });
   });
 });
 describe("isTextType", () => {

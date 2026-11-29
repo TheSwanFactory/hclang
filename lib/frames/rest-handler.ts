@@ -43,8 +43,10 @@ import {
 } from "./rest-authority.ts";
 import type { ReferenceParts } from "./resource-reference.ts";
 import {
+  MAX_REDIRECTS,
   namesGrant,
   readTarget,
+  redirectTarget,
   responseHeaders,
   REST_METHOD,
   type RestEvidenceStub,
@@ -227,10 +229,37 @@ export class RestGrant {
       },
     };
   }
+  /**
+   * One authorized request, then, for a read, each redirect it is sent: a hop
+   * is checked against the whole chain and spends a request before it is
+   * sent, and a refused hop is recorded and answered. After `MAX_REDIRECTS`
+   * hops the last redirect status is the answer.
+   */
   private localExchange(input: RestInput): RestTransportResult {
     const prepared = this.authority.prepare(input);
     if (!prepared.ok) return this.refuse(prepared.stub, prepared.reason);
-    return this.transport.send(prepared.request, prepared.stub);
+    let request = prepared.request;
+    let stub = prepared.stub;
+    let result = this.transport.send(request, stub);
+    for (let hops = 0; request.follow && result.ok; hops++) {
+      const next = redirectTarget(
+        request.url,
+        result.status,
+        result.headers.location,
+      );
+      if (next === undefined) break;
+      if (hops === MAX_REDIRECTS) {
+        return { ok: false, reason: `resource-status ${result.status}` };
+      }
+      stub = { ...stub, at: new Date(this.authority.now()).toISOString() };
+      if (!next.ok) return this.refuse({ ...stub, url: null }, next.reason);
+      stub = { ...stub, url: next.url };
+      const hop = this.authority.prepareHop(next.url);
+      if (!hop.ok) return this.refuse(stub, hop.reason);
+      request = { ...request, url: next.url };
+      result = this.transport.send(request, stub);
+    }
+    return result;
   }
   /**
    * Records a refusal decided before any grant was selected, through this

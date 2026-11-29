@@ -49,6 +49,15 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
       case "/api/moved":
         return new Response("", { status: 302,
           headers: { location: "http://127.0.0.1:" + server.addr.port + "/outside" } });
+      case "/api/hop":
+        return new Response("", { status: 307, headers: { location: "issues/277" } });
+      case "/api/no-location":
+        return new Response("", { status: 302 });
+      case "/api/loop":
+        return new Response("", { status: 302, headers: { location: "/api/loop" } });
+      case "/api/slow-hop":
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return new Response("", { status: 302, headers: { location: "/api/slow" } });
       case "/api/large":
         return new Response("x".repeat(100000));
       case "/api/slow":
@@ -237,6 +246,47 @@ describe("live REST transport over loopback", () => {
     expect(run(`(api [.path “broken”]).status`)).toEqual("500");
     await settle();
     expect(received.some((each) => each.path === "/outside")).toEqual(false);
+  });
+  it("follows a read's redirects inside the grant only (19d)", async () => {
+    await reset();
+    expect(run(`'${base}hop' | “”`)).toEqual('“{"number":277}”');
+    expect(run(`'${base}moved' | “”`)).toEqual(
+      `$!.resource-escaped-root '${base}moved'`,
+    );
+    expect(run(`'${base}loop' | “”`)).toEqual(
+      `$!.resource-status 302 '${base}loop'`,
+    );
+    expect(run(`'${base}no-location' | “”`)).toEqual(
+      `$!.resource-status 302 '${base}no-location'`,
+    );
+    await settle();
+    expect(received.map((each) => each.path)).toEqual([
+      "/api/hop",
+      "/api/issues/277",
+      "/api/moved",
+      ...Array(6).fill("/api/loop"),
+      "/api/no-location",
+    ]);
+    const records = evidence().slice(-12, -2);
+    expect(records.map((each) => [each.url, each.status, each.refusal]))
+      .toEqual([
+        [`${base}hop`, 307, null],
+        [`${base}issues/277`, 200, null],
+        [`${base}moved`, 302, null],
+        [`http://127.0.0.1:${port}/outside`, null, "resource-escaped-root"],
+        ...Array(6).fill([`${base}loop`, 302, null]),
+      ]);
+  });
+  it("shares one deadline across a read's hops", async () => {
+    await reset();
+    expect(run(`'${base}slow-hop' | “”`)).toEqual(
+      `$!.resource-transport timeout '${base}slow-hop'`,
+    );
+    await settle();
+    expect(received.map((each) => each.path)).toEqual([
+      "/api/slow-hop",
+      "/api/slow",
+    ]);
   });
   it("replaces invalid UTF-8 rather than failing", () => {
     expect(run(`(api [.path “bytes”]).body`)).toEqual("“a\uFFFDb”");

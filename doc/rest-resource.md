@@ -21,7 +21,12 @@ after it is decompressed. The declared charset wins whatever the type, so
 `image/png; charset=shift_jis` is text, and the Encoding Standard decodes
 `iso-8859-1`, `latin1` and `us-ascii` as windows-1252 (bytes 0x80–0x9f become
 `€`, `‚`, …). Any other body, including one with no `content-type` (RFC 9110
-§8.3), is read as one `\nn\` bytestring holding the bytes as received.
+§8.3), is read as one `\nn\` bytestring holding the bytes as received. A read
+follows `301`, `302`, `303`, `307` and `308` redirects, keeping its `GET`, up to
+five hops. Each hop must stay inside the grant and its ancestors, spends a
+request, and shares the first request's timeout; a hop outside answers
+`$!.resource-escaped-root` and is not sent. A redirect with no usable
+`location`, or a sixth, answers `$!.resource-status <code>`.
 [Record 19d](../spec/a20-rest-resource/19d-Kiro-read-decisions.md) has the
 design.
 
@@ -33,9 +38,10 @@ api [.path “123”, .method “PATCH”, .headers [.content-type “applicatio
 ```
 
 The response contains `.status`, allowlisted `.headers`, and a UTF-8 `.body`.
-HTTP error statuses are data. Redirects are never followed. An omitted method
-means GET; string bodies are allowed only for POST, PUT and PATCH. The harness
-bounds methods, body bytes, response bytes, request count, timeout and lifetime.
+HTTP error statuses are data, and application never follows a redirect. An
+omitted method means GET; string bodies are allowed only for POST, PUT and
+PATCH. The harness bounds methods, body bytes, response bytes, request count,
+timeout and lifetime.
 
 ## Definitions and installation
 

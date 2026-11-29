@@ -36,7 +36,8 @@ decoded as UTF-8. Parsing the body is the receiver's job
 # “application/json; charset=utf-8”
 ```
 Any status is ordinary data rather than a refusal, so a missing issue is a
-response like any other, and so is a redirect, which is never followed
+response like any other, and so is a redirect, which application never
+follows
 ```
 ; (api [.path “issues/999999999”]).status
 # 404
@@ -45,7 +46,8 @@ A read through the enumerable protocol is a `GET` of the URL the literal
 names. Its path and query are sent as written, and a fragment is stripped
 rather than sent. A text body (`text/*`, a JSON type, or any decodable declared
 charset) is translated to UTF-8 characters and must decode; any other
-body is one `\nn\` bytestring. There, and only there, a 404 is
+body is one `\nn\` bytestring. A redirect is followed inside the grant,
+up to five hops. There, and only there, a 404 is
 `$!.resource-absent`, and any other status outside 2xx is
 `$!.resource-status` with its code
 ```

@@ -386,6 +386,139 @@ describe("REST resource", () => {
         .toEqual({ ok: false, reason: "resource-absent" });
     });
   });
+  describe("redirects (19d decision 4)", () => {
+    const ROOT = "/repos/TheSwanFactory/hclang/";
+    const moved = (status: number, location?: string): RestFixture => ({
+      status,
+      headers: location === undefined ? {} : { location },
+    });
+    const setup = (requests = 20) => {
+      const evidence = new MemoryEvidence();
+      const simulator = new RestSimulator(BASE, {
+        "issues/277": { status: 200, headers: TEXT, body: "277" },
+        "same": moved(302, `${ROOT}issues/277`),
+        "relative/x": moved(301, "../issues/277"),
+        "see-other": moved(303, `${BASE}issues/277`),
+        "temporary": moved(307, "same"),
+        "permanent": moved(308, `${BASE}temporary`),
+        "outside": moved(302, "https://evil.example/stolen"),
+        "parent": moved(302, "/repos/TheSwanFactory/"),
+        "userinfo": moved(302, `https://u@api.github.com${ROOT}issues/277`),
+        "encoded": moved(302, `${ROOT}a%2Fb`),
+        "none": moved(302),
+        "invalid": moved(302, "http://["),
+        "loop": moved(302, "loop"),
+        "not-modified": moved(304, `${ROOT}issues/277`),
+        "issues/r": moved(302, `${ROOT}pulls/1`),
+        "pulls/1": { status: 200, headers: TEXT, body: "pull" },
+      }, evidence);
+      const spec = {
+        base: BASE,
+        requests,
+        responseBytes: 100,
+        timeoutMs: 100,
+        lifetimeMs: 1_000,
+      };
+      const grant = new RestGrant(spec, simulator);
+      const handler = new RestHandler([grant]);
+      const read = (path: string) => {
+        const answer = handler.read({
+          scheme: "https",
+          authority: "api.github.com",
+          path: `${ROOT}${path}`,
+        });
+        return answer.ok ? answer.elements.map(String).join("") : answer.reason;
+      };
+      return { evidence, simulator, grant, read };
+    };
+    it("follows each redirect status inside the grant, keeping GET", () => {
+      const { read, simulator, evidence } = setup();
+      for (
+        const path of [
+          "same",
+          "relative/x",
+          "see-other",
+          "temporary",
+          "permanent",
+        ]
+      ) expect(read(path), path).toEqual("“2”“7”“7”");
+      expect(simulator.calls.every((call) => call.method === "GET"))
+        .toEqual(true);
+      expect(simulator.calls.slice(-4).map((call) => call.url)).toEqual([
+        `${BASE}permanent`,
+        `${BASE}temporary`,
+        `${BASE}same`,
+        `${BASE}issues/277`,
+      ]);
+      expect(evidence.records.every((record) => record.outcome === "sent"))
+        .toEqual(true);
+      expect(evidence.records.length).toEqual(simulator.calls.length);
+    });
+    it("refuses a hop that leaves the grant, and sends it nothing", () => {
+      const { read, simulator, evidence } = setup();
+      expect(read("outside")).toEqual("resource-escaped-root");
+      expect(read("parent")).toEqual("resource-escaped-root");
+      expect(read("userinfo")).toEqual("resource-escaped-root");
+      expect(read("encoded")).toEqual("resource-encoded-separator");
+      expect(simulator.calls.map((call) => call.url)).toEqual([
+        `${BASE}outside`,
+        `${BASE}parent`,
+        `${BASE}userinfo`,
+        `${BASE}encoded`,
+      ]);
+      expect(
+        evidence.records.filter((record) => record.outcome === "refused")
+          .map((record) => [record.url, record.refusal]),
+      ).toEqual([
+        ["https://evil.example/stolen", "resource-escaped-root"],
+        [
+          "https://api.github.com/repos/TheSwanFactory/",
+          "resource-escaped-root",
+        ],
+        [null, "resource-escaped-root"],
+        [null, "resource-encoded-separator"],
+      ]);
+    });
+    it("answers the status for a missing or invalid location, or a loop", () => {
+      const { read, simulator } = setup();
+      expect(read("none")).toEqual("resource-status 302");
+      expect(read("invalid")).toEqual("resource-status 302");
+      expect(read("not-modified")).toEqual("resource-status 304");
+      const before = simulator.calls.length;
+      expect(read("loop")).toEqual("resource-status 302");
+      expect(simulator.calls.length - before).toEqual(6);
+    });
+    it("spends a request per hop and stops at the budget", () => {
+      const { read, simulator, grant } = setup(2);
+      expect(read("permanent")).toEqual("resource-budget requests");
+      expect(simulator.calls.length).toEqual(2);
+      expect(grant.requestsSent()).toEqual(2);
+    });
+    it("keeps a hop inside an attenuated child's narrower base", () => {
+      const { simulator } = setup();
+      const parent = new RestGrant({
+        base: BASE,
+        requests: 20,
+        responseBytes: 100,
+        timeoutMs: 100,
+        lifetimeMs: 1_000,
+      }, simulator);
+      const child = parent.attenuate({ path: "issues/" });
+      const answer = new RestHandler([child]).read({
+        scheme: "https",
+        authority: "api.github.com",
+        path: `${ROOT}issues/r`,
+      });
+      expect(answer).toEqual({ ok: false, reason: "resource-escaped-root" });
+      expect(simulator.calls.map((call) => call.url)).toEqual([
+        `${BASE}issues/r`,
+      ]);
+    });
+    it("leaves request-record application unfollowed", () => {
+      const { run } = harness();
+      expect(run(`(api [.path “moved”]).status`)).toEqual("301");
+    });
+  });
   describe("adversarial attempts fail closed", () => {
     it("cannot reach another origin or a sub-path by writing a literal", () => {
       const { run, simulator } = harness();
