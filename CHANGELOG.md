@@ -5,6 +5,22 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.0 2026-11-28
+
+- **A REST read sends the URL its literal names (#588).**
+  `'https://…/base/issues/277?state=open' | “”` is a `GET` of that path and
+  query, sent as written, where only a grant's exact base used to read. The read
+  goes through the installed grant with the longest base containing the URL, so
+  that grant's budgets apply. A fragment is stripped, and host case or an
+  explicit `:443` names the same origin. A dot segment, an encoded `.`, `/` or
+  `\`, a malformed escape or userinfo in the literal is refused before anything
+  is sent. Applying a request record still needs the exact base literal.
+- **Migration:** reading a grant's base literal now sends the base with its
+  trailing slash (`GET /base/`), not without it. A read of a sub-path, or of a
+  host-case or `:443` spelling, used to answer `$!.resource-unbound` and now
+  reads; a read of a spelling with a dot segment now answers
+  `$!.resource-parent-escape`.
+
 ## v0.61.3 2026-11-28
 
 - **Constructing a bit-layout choice names the right missing field.** When every

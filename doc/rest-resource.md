@@ -1,6 +1,21 @@
 # REST Grants
 
-HC reaches a REST grant by its exact base URI and applies a request record:
+HC reads a REST resource by piping the URL it names into a reader:
+
+```hc
+'https://api.example.com/issues/123?fields=title' | “”
+```
+
+The read is a `GET` of that URL, with its path and query sent as written and any
+fragment stripped. It goes through the installed grant with the longest base
+containing the URL, so that grant's budgets apply. Host case and an explicit
+default port name the same origin. A dot segment, an encoded `.`, `/` or `\`, or
+userinfo in the literal is refused before anything is sent. A 404 answers
+`$!.resource-absent`, and any other non-2xx answers `$!.resource-status <code>`.
+[Record 19d](../spec/a20-rest-resource/19d-Kiro-read-decisions.md) has the
+design.
+
+HC applies a request record to a REST grant by its exact base URI:
 
 ```hc
 .api 'https://api.example.com/issues/'

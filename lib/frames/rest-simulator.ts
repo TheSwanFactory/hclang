@@ -111,7 +111,7 @@ export class RestSimulator implements RestTransport {
       headers: request.headers,
       ...(request.body === undefined ? {} : { body: request.body }),
     });
-    const fixture = this.fixtures.get(this.pathOf(request.url)) ?? NOT_FOUND;
+    const fixture = this.fixtureFor(request.url);
     if ((fixture.delayMs ?? 0) > request.timeoutMs) {
       return this.sent(stub, null, 0, "resource-transport timeout");
     }
@@ -136,6 +136,16 @@ export class RestSimulator implements RestTransport {
   }
   public record(evidence: RestEvidence): boolean {
     return this.evidence.append(evidence);
+  }
+  /**
+   * The fixture for a URL: one keyed by its path and query as sent
+   * (`issues?state=open`) when there is one, else the path's, else 404.
+   */
+  private fixtureFor(url: string): RestFixture {
+    const path = this.pathOf(url);
+    const search = new URL(url).search;
+    return (search === "" ? undefined : this.fixtures.get(path + search)) ??
+      this.fixtures.get(path) ?? NOT_FOUND;
   }
   /** The decoded path below the base that a fixture is keyed by. */
   private pathOf(url: string): string {

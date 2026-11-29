@@ -159,6 +159,51 @@ describe("REST attenuation and effects", () => {
   });
 });
 
+describe("REST read targets (19d)", () => {
+  const target = (url: string, extra = {}): RestInput => ({
+    ok: true,
+    request: { target: url, query: [], headers: [], ...extra },
+  });
+  it("sends a canonical target inside the chain", () => {
+    const root = new RestAuthority(policy());
+    const sent = root.prepare(target(`${BASE}issues?state=open`));
+    expect(sent.ok && sent.request.url).toEqual(`${BASE}issues?state=open`);
+    expect(sent.stub.url).toEqual(`${BASE}issues?state=open`);
+  });
+  it("refuses a target outside a child's narrower base", () => {
+    const root = new RestAuthority(policy());
+    const child = new RestAuthority(
+      attenuateRestPolicy(root.policy, { path: "issues/" }),
+      Date.now,
+      "child",
+      root,
+    );
+    expect(child.prepare(target(`${BASE}pulls/1`))).toMatchObject({
+      ok: false,
+      reason: "resource-escaped-root",
+    });
+    expect(root.sent).toBe(0);
+  });
+  it("refuses a forged target: non-canonical, traversing, or with parts", () => {
+    const root = new RestAuthority(policy());
+    for (
+      const [input, reason] of [
+        [target("https://API.example.com/api/x"), "resource-request-shape"],
+        [target(`${BASE}x#frag`), "resource-request-shape"],
+        [target(`${BASE}x/../../y`), "resource-parent-escape"],
+        [target(`${BASE}x`, { path: "y" }), "resource-request-shape"],
+        [
+          target(`${BASE}x`, { query: [["a", "b"]] }),
+          "resource-request-shape",
+        ],
+        [target("https://other.example/api/x"), "resource-escaped-root"],
+      ] as const
+    ) {
+      expect(root.prepare(input)).toMatchObject({ ok: false, reason });
+    }
+    expect(root.sent).toBe(0);
+  });
+});
 describe("REST authority boundary regressions", () => {
   it("rejects escaped attenuation and supports same-base empty-method children", () => {
     expect(() => attenuateRestPolicy(policy(), { path: "../" })).toThrow(

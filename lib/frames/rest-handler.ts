@@ -2,10 +2,13 @@
  * The REST resource: grants, and the `https` handler table entry that holds
  * them.
  *
- * A program reaches a grant only by writing its base as a resource literal,
- * `'https://api.github.com/repos/TheSwanFactory/hclang/'`, and applying that
- * resource to a request record. The record is read here, checked by the pure
- * policy in `rest-policy.ts`, and only then handed to the grant's transport.
+ * A program reaches a grant only by writing a resource literal. Applying the
+ * literal of a grant's exact base,
+ * `'https://api.github.com/repos/TheSwanFactory/hclang/'`, to a request record
+ * sends that request; the record is read here, checked by the pure policy in
+ * `rest-policy.ts`, and only then handed to the grant's transport. Reading a
+ * literal sends a `GET` of the URL it names, through the installed grant with
+ * the longest base containing it.
  * The answer is an ordinary record of strings and a Count, so no authority
  * ever comes back out.
  *
@@ -40,6 +43,7 @@ import {
 import type { ReferenceParts } from "./resource-reference.ts";
 import {
   namesGrant,
+  readTarget,
   responseHeaders,
   REST_METHOD,
   type RestEvidenceStub,
@@ -51,6 +55,7 @@ import {
   type RestRequest,
   type RestTransport,
   type RestTransportResult,
+  withinBase,
 } from "./rest-policy.ts";
 /** The keys a request record may hold. */
 const REQUEST_KEYS = new Set(["path", "query", "headers", "method", "body"]);
@@ -223,13 +228,18 @@ export class RestGrant {
     if (!prepared.ok) return this.refuse(prepared.stub, prepared.reason);
     return this.transport.send(prepared.request, prepared.stub);
   }
-  public refuseUnbound(): RestRefusal {
+  /**
+   * Records a refusal decided before any grant was selected, through this
+   * grant's evidence channel: `resource-unbound` by default, or the reason a
+   * read literal's spelling was refused.
+   */
+  public refuseUnbound(reason = "resource-unbound"): RestRefusal {
     return this.refuse({
       grant: null,
       at: new Date().toISOString(),
       method: REST_METHOD,
       url: null,
-    }, "resource-unbound");
+    }, reason);
   }
   private refuse(stub: RestEvidenceStub, reason: string): RestRefusal {
     return this.transport.record({
@@ -253,10 +263,11 @@ const literalOf = (parts: ReferenceParts): string =>
 /**
  * The handler table entry that holds a harness's REST grants.
  *
- * A literal must equal a grant's base exactly; any other literal under the
- * scheme, another origin or a sub-path of a grant alike, answers
- * `resource-unbound`. That refusal has no grant of its own, so its evidence
- * goes through the first grant's channel, which is the table's.
+ * Application and writing need a literal equal to a grant's base; any other
+ * literal under the scheme, another origin or a sub-path of a grant alike,
+ * answers `resource-unbound`. A read needs a grant whose base contains the
+ * URL. A refusal with no grant of its own goes through the first grant's
+ * evidence channel, which is the table's.
  */
 export class RestHandler implements SchemeHandler {
   private readonly grants: readonly RestGrant[];
@@ -279,17 +290,21 @@ export class RestHandler implements SchemeHandler {
     return this.grants;
   }
   /**
-   * A read is a `GET` of the base, answered as characters.
+   * A read is a `GET` of the URL the literal names, answered as characters.
    *
+   * The literal's path and query are sent as written, and it selects the
+   * installed grant with the longest base that contains it (a20 record 19d).
    * A 404 answers `resource-absent`, and any other status outside 2xx answers
    * `resource-status <code>`.
    */
   public read(reference: ReferenceParts): HandlerRead {
-    const grant = this.grantFor(reference);
-    if (!grant.ok) return grant;
-    const answered = grant.grant.exchange({
+    const target = readTarget(literalOf(reference));
+    if (!target.ok) return this.grants[0].refuseUnbound(target.reason);
+    const grant = this.grantContaining(target.url);
+    if (grant === undefined) return this.grants[0].refuseUnbound();
+    const answered = grant.exchange({
       ok: true,
-      request: { query: [], headers: [] },
+      request: { target: target.url, query: [], headers: [] },
     });
     if (!answered.ok) return answered;
     const status = answered.response.status;
@@ -314,7 +329,25 @@ export class RestHandler implements SchemeHandler {
     if (!grant.ok) return grant;
     return grant.grant.exchange(shape) as RestRefusal;
   }
-  /** The grant a literal names, or the recorded `resource-unbound`. */
+  /**
+   * The installed grant with the longest base containing a canonical URL.
+   * Installed bases are distinct, so the longest is unique.
+   */
+  private grantContaining(url: string): RestGrant | undefined {
+    let found: RestGrant | undefined;
+    for (const grant of this.grants) {
+      if (
+        withinBase(grant.base, url) &&
+        (found === undefined || grant.base.length > found.base.length)
+      ) found = grant;
+    }
+    return found;
+  }
+  /**
+   * The grant a literal names exactly, or the recorded `resource-unbound`.
+   * Application and writing keep exact identity; only a read selects by
+   * containment.
+   */
   private grantFor(
     reference: ReferenceParts,
   ): { readonly ok: true; readonly grant: RestGrant } | RestRefusal {

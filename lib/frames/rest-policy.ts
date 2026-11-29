@@ -12,7 +12,11 @@
  *
  * @module
  */
-import { normalizeReference } from "./resource-reference.ts";
+import {
+  decomposeReference,
+  normalizeReference,
+  normalizeReferencePath,
+} from "./resource-reference.ts";
 /** A refusal, naming its reason in the `$!.…` vocabulary without the sigil. */
 export type RestRefusal = { readonly ok: false; readonly reason: string };
 /** The default request method. */
@@ -195,9 +199,10 @@ function allowlist(
   return Object.freeze([...names].sort());
 }
 /**
- * Whether a written resource literal names this grant.
+ * Whether a written resource literal names this grant, for application.
  *
- * Identity is the URI, spelled exactly: the literal as the program wrote it
+ * A read selects its grant by containment instead (`readTarget`, then
+ * `withinBase`). For application, identity is the URI, spelled exactly: the literal as the program wrote it
  * must equal the canonical base, trailing slash included. A spelling that only
  * normalizes to the base (`'https://API.github.com:443/…/'`, `'…/x/../'`) is
  * not the grant, so a grep for the base finds every use of it and the program
@@ -292,6 +297,63 @@ export function requestUrl(
     : { ok: false, reason: "resource-escaped-root" };
 }
 /**
+ * The URL a read sends for a literal, checked as written (a20 record 19d).
+ *
+ * A read sends the target the literal names, path and query included, rather
+ * than rebuilding it from parts. The spelling is checked before `URL` parsing
+ * can erase it: a dot segment (`.` or `..`), a backslash, an encoded `.`, `/`
+ * or `\`, a malformed escape (in the path or the query) and a control
+ * character are each refused with the
+ * root-relative path rule's reason, so no traversal is resolved on the way to
+ * a grant. Userinfo is a credential and is refused as `resource-escaped-root`.
+ * The fragment is stripped and never sent. What remains is the canonical URL,
+ * so host case and an explicit default port name the same origin and send the
+ * same request.
+ *
+ * Grant-independent: the caller selects a grant with `withinBase`, and the live
+ * worker runs this again on the canonical URL before it sends.
+ *
+ * @param literal The resource literal as the program wrote it.
+ * @returns The canonical URL to send, or the refusal.
+ */
+export function readTarget(
+  literal: string,
+): { readonly ok: true; readonly url: string } | RestRefusal {
+  const hash = literal.indexOf("#");
+  const written = hash < 0 ? literal : literal.slice(0, hash);
+  const parts = decomposeReference(written);
+  if (parts.scheme === undefined || parts.authority === undefined) {
+    return { ok: false, reason: "resource-unbound" };
+  }
+  if (parts.authority.includes("@")) {
+    return { ok: false, reason: "resource-escaped-root" };
+  }
+  const path = parts.path ?? "";
+  if (path.split("/").some((segment) => segment === "." || segment === "..")) {
+    return { ok: false, reason: "resource-parent-escape" };
+  }
+  const checked = normalizeReferencePath(path);
+  if (!checked.ok) return checked;
+  const query = parts.query ?? "";
+  // deno-lint-ignore no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(query)) {
+    return { ok: false, reason: "resource-control-character" };
+  }
+  // `URL` keeps a malformed escape in a query as written, so it would reach
+  // the server; refuse it, as the path rule does, without reserializing.
+  if (/%(?![0-9A-Fa-f]{2})/.test(query)) {
+    return { ok: false, reason: "resource-invalid-encoding" };
+  }
+  let url: URL;
+  try {
+    url = new URL(written);
+  } catch {
+    return { ok: false, reason: "resource-unbound" };
+  }
+  url.hash = "";
+  return { ok: true, url: url.href };
+}
+/**
  * Checks the headers a program asked to send, case-folding their names.
  *
  * A name outside the grant's allowlist, any forbidden name, a name written
@@ -345,6 +407,11 @@ export function responseHeaders(
 }
 /** Parsed request data, containing no authority or transport limits. */
 export interface RestRequest {
+  /**
+   * A read's whole target, the canonical URL from `readTarget`. Only a pipe
+   * read sets it, never a request record, and then path and query are absent.
+   */
+  readonly target?: string;
   readonly path?: string;
   readonly query: readonly (readonly [string, string])[];
   readonly headers: readonly (readonly [string, string])[];
