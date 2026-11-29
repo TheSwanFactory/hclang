@@ -60,6 +60,9 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
         return new Response("", { headers: { link: "x".repeat(70000) } });
       case "/api/bytes":
         return new Response(new Uint8Array([0x61, 0xff, 0x62]));
+      case "/api/bad-text":
+        return new Response(new Uint8Array([0x61, 0xff]),
+          { headers: { "content-type": "text/plain; charset=utf-8" } });
       default:
         return new Response('{"message":"Not Found"}', { status: 404, headers: json });
     }
@@ -181,6 +184,15 @@ describe("live REST transport over loopback", () => {
       [null, null, "resource-parent-escape"],
       [null, null, "resource-encoded-separator"],
     ]);
+  });
+  it("reads binary as one bytestring and refuses invalid text (19d)", async () => {
+    await reset();
+    expect(run(`('${base}bytes' | []).#`)).toEqual("1");
+    expect(run(`('${base}bytes' | []).0.##`)).toEqual("3");
+    expect(run(`('${base}bytes' | []).0 = \\3\\a\u00ffb`)).toEqual("<>");
+    expect(run(`'${base}bad-text' | “”`)).toEqual(
+      `$!.resource-text-invalid '${base}bad-text'`,
+    );
   });
   it("sends the query and allowed headers", async () => {
     await reset();

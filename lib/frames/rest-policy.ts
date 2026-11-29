@@ -422,6 +422,32 @@ export interface RestRequest {
 export type RestInput =
   | { readonly ok: true; readonly request: RestRequest }
   | RestRefusal;
+/**
+ * Whether a response body is text, read as characters, rather than binary,
+ * read as one `\nn\` bytestring (a20 record 19d, decision 7).
+ *
+ * `text/*` and JSON types (`application/json`, `…+json`) are text, and so is
+ * any type that declares `charset=utf-8` (or its subset `us-ascii`). A type
+ * that declares another charset is binary, because it cannot be read as UTF-8,
+ * and so is a body with no `content-type`: RFC 9110 §8.3 lets a recipient
+ * assume `application/octet-stream`, and nothing is sniffed.
+ *
+ * @param contentType The response's `content-type`, if it sent one.
+ */
+export function isTextType(contentType: string | undefined): boolean {
+  if (contentType === undefined) return false;
+  const [essence, ...parameters] = contentType.split(";");
+  const type = essence.trim().toLowerCase();
+  for (const parameter of parameters) {
+    const equals = parameter.indexOf("=");
+    if (parameter.slice(0, equals).trim().toLowerCase() !== "charset") continue;
+    const charset = parameter.slice(equals + 1).trim().replace(/^"(.*)"$/, "$1")
+      .toLowerCase();
+    return charset === "utf-8" || charset === "us-ascii";
+  }
+  return type.startsWith("text/") || type === "application/json" ||
+    (type.startsWith("application/") && type.endsWith("+json"));
+}
 /** Whether a method needs an intent and completion record. */
 export const isRestEffect = (method: string): boolean =>
   method !== "GET" && method !== "HEAD";
@@ -445,7 +471,10 @@ export type RestTransportResult =
     readonly ok: true;
     readonly status: number;
     readonly headers: Readonly<Record<string, string>>;
+    /** The body decoded as UTF-8 with replacement, for a response record. */
     readonly body: string;
+    /** The body as received. */
+    readonly bytes: Uint8Array;
   }
   | RestRefusal;
 /**

@@ -26,6 +26,7 @@
 import "./frame-lazy.ts";
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
+import { FrameBytes } from "./frame-bytes.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameString } from "./frame-string.ts";
 import {
@@ -42,6 +43,7 @@ import {
 } from "./rest-authority.ts";
 import type { ReferenceParts } from "./resource-reference.ts";
 import {
+  isTextType,
   namesGrant,
   readTarget,
   responseHeaders,
@@ -65,6 +67,8 @@ export interface RestResponse {
   readonly status: number;
   readonly headers: Readonly<Record<string, string>>;
   readonly body: string;
+  /** The body as received. */
+  readonly bytes: Uint8Array;
 }
 /** A grant's answer to one request. */
 export type RestOutcome =
@@ -253,6 +257,28 @@ export class RestGrant {
       : { ok: false, reason: "resource-evidence" };
   }
 }
+/**
+ * A read's 2xx body as elements (a20 record 19d, decisions 6 and 7).
+ *
+ * A text body is read as characters, and one that is not valid UTF-8 answers
+ * `resource-text-invalid` rather than a replacement character. Any other body
+ * is one `\nn\` bytestring holding the bytes as received. An empty body is an
+ * empty read either way.
+ */
+function bodyElements(response: RestResponse): HandlerRead {
+  const bytes = response.bytes;
+  if (bytes.length === 0) return { ok: true, elements: [] };
+  if (!isTextType(response.headers["content-type"])) {
+    return { ok: true, elements: [new FrameBytes([...bytes])] };
+  }
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return { ok: false, reason: "resource-text-invalid" };
+  }
+  return { ok: true, elements: characterElements(text) };
+}
 /** The literal a decomposed reference was written as. */
 const literalOf = (parts: ReferenceParts): string =>
   `${parts.scheme ?? ""}:` +
@@ -290,7 +316,8 @@ export class RestHandler implements SchemeHandler {
     return this.grants;
   }
   /**
-   * A read is a `GET` of the URL the literal names, answered as characters.
+   * A read is a `GET` of the URL the literal names, answered as characters
+   * for a text body and as one `\nn\` bytestring otherwise.
    *
    * The literal's path and query are sent as written, and it selects the
    * installed grant with the longest base that contains it (a20 record 19d).
@@ -312,7 +339,7 @@ export class RestHandler implements SchemeHandler {
     if (status < 200 || status > 299) {
       return { ok: false, reason: `resource-status ${status}` };
     }
-    return { ok: true, elements: characterElements(answered.response.body) };
+    return bodyElements(answered.response);
   }
   /** Application is one policy-checked request, answered as a response record. */
   public exchange(reference: ReferenceParts, request: Frame): HandlerExchange {

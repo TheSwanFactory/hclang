@@ -5,6 +5,18 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.1 2026-11-28
+
+- **A REST read answers text as characters and anything else as a bytestring
+  (#588).** A body whose `content-type` is `text/*`, a JSON type, or declares
+  `charset=utf-8` is read as characters, and one that is not valid UTF-8 answers
+  `$!.resource-text-invalid` instead of replacement characters. Any other body,
+  including one with no `content-type`, is read as one `\nn\` bytestring holding
+  the bytes as received. An empty body is an empty read.
+- **Migration:** a read of a body with no `content-type`, or with a non-UTF-8
+  charset, used to answer characters and now answers a bytestring. Simulator
+  fixtures can give a binary body as `bytes`, a list of byte values.
+
 ## v0.62.0 2026-11-28
 
 - **A REST read sends the URL its literal names (#588).**

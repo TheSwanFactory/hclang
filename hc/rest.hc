@@ -42,9 +42,12 @@ response like any other, and so is a redirect, which is never followed
 # 404
 ```
 A read through the enumerable protocol is a `GET` of the URL the literal
-names, answered as characters. Its path and query are sent as written, and a
-fragment is stripped rather than sent. There, and only there, a 404 is `$!.resource-absent`,
-and any other status outside 2xx is `$!.resource-status` with its code
+names. Its path and query are sent as written, and a fragment is stripped
+rather than sent. A text body (`text/*`, a JSON type, or a declared
+`charset=utf-8`) is read as characters and must be valid UTF-8; any other
+body is one `\nn\` bytestring. There, and only there, a 404 is
+`$!.resource-absent`, and any other status outside 2xx is
+`$!.resource-status` with its code
 ```
 ; 'https://api.github.com/repos/TheSwanFactory/hclang-absent-277/' | “”
 # $!.resource-absent 'https://api.github.com/repos/TheSwanFactory/hclang-absent-277/'

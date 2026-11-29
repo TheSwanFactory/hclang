@@ -94,6 +94,7 @@ export {
   DEFAULT_REQUEST_HEADERS,
   DEFAULT_RESPONSE_HEADERS,
   isForbiddenRequestHeader,
+  isTextType,
   namesGrant,
   readTarget,
   requestHeaders,

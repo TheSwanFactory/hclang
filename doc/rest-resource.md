@@ -12,6 +12,10 @@ containing the URL, so that grant's budgets apply. Host case and an explicit
 default port name the same origin. A dot segment, an encoded `.`, `/` or `\`, or
 userinfo in the literal is refused before anything is sent. A 404 answers
 `$!.resource-absent`, and any other non-2xx answers `$!.resource-status <code>`.
+A text body (`text/*`, a JSON type, or any type declaring `charset=utf-8`) is
+read as characters, and one that is not valid UTF-8 answers
+`$!.resource-text-invalid`. Any other body, including one with no `content-type`
+(RFC 9110 §8.3), is read as one `\nn\` bytestring holding the bytes as received.
 [Record 19d](../spec/a20-rest-resource/19d-Kiro-read-decisions.md) has the
 design.
 

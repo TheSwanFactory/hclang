@@ -3,6 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 import {
   DEFAULT_REQUEST_HEADERS,
   isForbiddenRequestHeader,
+  isTextType,
   namesGrant,
   readTarget,
   requestHeaders,
@@ -198,6 +199,38 @@ describe("readTarget", () => {
         ["https://exa mple.com/", "resource-unbound"],
       ]
     ) expect(readTarget(literal)).toEqual(no(reason));
+  });
+});
+describe("isTextType", () => {
+  it("reads text, JSON and declared UTF-8 as text", () => {
+    for (
+      const type of [
+        "text/plain",
+        "TEXT/HTML; charset=utf-8",
+        "application/json",
+        "application/vnd.github+json",
+        "image/svg+xml; charset=UTF-8",
+        'application/xml; charset="utf-8"',
+        "text/csv; charset=us-ascii",
+        "text/plain; format=flowed",
+        "application/octet-stream; profile=x; charset=utf-8",
+      ]
+    ) expect(isTextType(type), type).toEqual(true);
+  });
+  it("reads everything else, and no type, as binary", () => {
+    for (
+      const type of [
+        undefined,
+        "",
+        "application/octet-stream",
+        "image/png",
+        "text/plain; charset=iso-8859-1",
+        "application/json; charset=utf-16",
+        "application/json; q=1; charset=latin1",
+        "application/jsonx",
+        "application/xml",
+      ]
+    ) expect(isTextType(type), String(type)).toEqual(false);
   });
 });
 describe("withinBase", () => {
