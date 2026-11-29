@@ -84,8 +84,9 @@ authentication and binary representation are those of
 13. **A blob element is converted to bytes.** A `0x…` or `0b…` element
     contributes its bits as bytes, most significant bit first, so `0x00ff` sends
     the two bytes `00 ff`. Leading zero bits are kept, as in the blob's width. A
-    blob whose width is not a multiple of 8 is refused with
-    `resource-request-shape` and zero sends, rather than padded at either end.
+    blob whose width is not a multiple of 8 is padded at the end with zero bits
+    to the next whole byte, so `0xabc` (12 bits) sends `ab c0` and `0b1` sends
+    `80`. The budget and the result count the padded bytes.
 
 ## Acceptance
 
@@ -102,5 +103,5 @@ authentication and binary representation are those of
 - Add: a bytestring writer sends its bytes unchanged and answers its byte count.
 - Add: a writer yielding `“hé”` then `\2\ab` sends the bytes `68 c3 a9 61 62`
   and answers 5.
-- Add: a `0x00ff` element sends `00 ff`, and a `0xabc` element (12 bits) is
-  refused with zero sends.
+- Add: a `0x00ff` element sends `00 ff`, a `0xabc` element (12 bits) sends
+  `ab c0`, and `0b1` sends `80`.
