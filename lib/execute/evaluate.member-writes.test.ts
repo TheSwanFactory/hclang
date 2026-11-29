@@ -1,0 +1,212 @@
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
+import { evaluate } from "./evaluate.ts";
+import { FrameResource } from "../frames/frame-resource.ts";
+import { MemoryStore } from "../frames/resource-store.ts";
+import { RESOURCE_ROOT_KEY } from "../frames/resource-binding.ts";
+import { lastResultText as answer } from "../test-helpers.test.ts";
+
+/** A declaration through a path writes a member (spec a21/14). */
+describe("evaluate: member writes", () => {
+  const shelf = ".shelf_ [.label 1; 10, 20];";
+
+  describe("what the path writes", () => {
+    it("replaces an element and leaves the name bound as it was", () => {
+      expect(answer(shelf, ".shelf_.1 5;", "shelf_")).toBe("[.label 1; 10, 5]");
+      expect(answer(shelf, ".shelf_.0 5;", "shelf_")).toBe("[.label 1; 5, 20]");
+    });
+
+    it("replaces a property", () => {
+      expect(answer(shelf, ".shelf_.label 7;", "shelf_")).toBe(
+        "[.label 7; 10, 20]",
+      );
+    });
+
+    it("means the same with or without a space", () => {
+      expect(answer(shelf, ".shelf_ .1 5;", "shelf_")).toBe(
+        "[.label 1; 10, 5]",
+      );
+      expect(answer(shelf, ".shelf_ .label 7;", "shelf_.label")).toBe("7");
+    });
+
+    it("answers the value it wrote", () => {
+      expect(answer(shelf, ".shelf_.1 5")).toBe("5");
+      expect(answer(shelf, ".shelf_.owner 3")).toBe("3");
+      expect(answer(shelf, "[.shelf_.owner 3; 2]")).toBe("[(3); 2]");
+    });
+
+    it("writes the identity every name of it reads", () => {
+      expect(answer(shelf, ".other shelf_; .shelf_.label 9;", "other.label"))
+        .toBe("9");
+    });
+
+    it("unwraps a named value, so the member holds the value itself", () => {
+      expect(answer(shelf, ".y_ [1]; .shelf_.0 y_; .y_.0 5;", "shelf_")).toBe(
+        "[.label 1; [5], 20]",
+      );
+    });
+
+    it("binds a member to nil", () => {
+      expect(answer(shelf, ".shelf_.label ();", "shelf_")).toBe(
+        "[.label (); 10, 20]",
+      );
+    });
+
+    it("declares a parent", () => {
+      expect(answer(
+        ".a [.k 1]; .b [.k 2]; .x_ [.^ a; 5];",
+        "[.x_.^ b, x_.k]",
+      )).toBe("[[.k 2;], 2]");
+      expect(answer(".b [.k 2]; .x_ [5];", "[.x_.^ b, x_.k]")).toBe(
+        "[[.k 2;], 2]",
+      );
+    });
+  });
+
+  describe("a member that is not there yet", () => {
+    it("declares a missing property", () => {
+      expect(answer(shelf, ".shelf_.owner 3;", "shelf_")).toBe(
+        "[.label 1; .owner 3; 10, 20]",
+      );
+    });
+
+    it("appends at the position one past the last element", () => {
+      expect(answer(shelf, ".shelf_.2 5;", "shelf_")).toBe(
+        "[.label 1; 10, 20, 5]",
+      );
+      expect(answer(".empty_ [];", ".empty_.0 5;", "empty_")).toBe("[5]");
+    });
+
+    it("refuses a position further out and writes nothing", () => {
+      expect(answer(shelf, "[.shelf_.3 5, shelf_]")).toBe(
+        "[$!.bounds-exceeded .3, [.label 1; 10, 20]]",
+      );
+    });
+  });
+
+  describe("authority", () => {
+    it("refuses an unmarked name", () => {
+      expect(answer(".fixed [10, 20];", "[.fixed.1 5, fixed]")).toBe(
+        "[$!.not-mutable .fixed, [10, 20]]",
+      );
+    });
+
+    it("takes its authority from the last name before the member", () => {
+      const nest = ".outer [.inner_ [.n 1]; .plain [.n 1]];";
+      expect(answer(nest, "[.outer.inner_.n 5, outer.inner_.n]")).toBe(
+        "[5, 5]",
+      );
+      expect(answer(nest, "[.outer.plain.n 5, outer.plain.n]")).toBe(
+        "[$!.not-mutable .plain, 1]",
+      );
+    });
+
+    it("reads an element as a method call does, without authority", () => {
+      expect(answer(".rows_ [[.n 1]];", "[.rows_.0.n 5, rows_]")).toBe(
+        "[$!.not-mutable .0, [[.n 1;]]]",
+      );
+    });
+
+    it("writes through a constant mutable name, whose binding stays", () => {
+      expect(answer(".Shelf_ [10, 20];", ".Shelf_.1 5;", "Shelf_")).toBe(
+        "[10, 5]",
+      );
+    });
+
+    it("keeps a constant member constant", () => {
+      expect(answer(".x_ [.Kind 1];", "[.x_.Kind 2, x_.Kind]")).toBe(
+        "[$error{$is-constant .Kind}, 1]",
+      );
+    });
+
+    it("grades visibility from where the write is written", () => {
+      const hidden = ".x_ [.__p 1; ._q 2];";
+      expect(answer(hidden, ".x_.__p 5")).toBe("$!.is-private .p");
+      expect(answer(hidden, ".x_._q 5")).toBe("$!.is-protected .q");
+    });
+
+    it("checks the member's schema", () => {
+      const typed = ".x_ [.n <1, 2>; .n 1];";
+      expect(answer(typed, ".x_.n 3")).toBe("$!.type-error .n <1, 2> 3");
+      expect(answer(typed, ".x_.n 2;", "x_.n")).toBe("2");
+    });
+  });
+
+  describe("a path that names no aggregate", () => {
+    it("misses a name that is not bound", () => {
+      expect(answer(".nowhere.n 5")).toContain("$!.name-missing");
+    });
+
+    it("refuses a name that holds no aggregate", () => {
+      expect(answer(".n_ 3;", ".n_.x 1")).toBe("$!.not-an-aggregate .n_");
+    });
+
+    it("answers the member's setter while no value has arrived", () => {
+      expect(answer(shelf, ".shelf_.label")).toBe(".label");
+    });
+  });
+
+  describe("inside a body", () => {
+    it("writes a name the closure reads", () => {
+      expect(answer(".x_ [10, 20]; .f {.x_.0 _;};", "f 7;", "x_")).toBe(
+        "[7, 20]",
+      );
+    });
+
+    it("lands on the copy during a functional update", () => {
+      const bag = ".Bag [.items_ [1, 2]; .first_ {.items_.0 _;}]; .bag Bag;";
+      expect(answer(bag, "[(bag.first_ 9).items_, bag.items_]")).toBe(
+        "[[9, 2], [1, 2]]",
+      );
+    });
+
+    it("writes the receiver's member through a mutable handle", () => {
+      const bag = ".bag_ [.items_ [1, 2]; .first_ {.items_.0 _;}];";
+      expect(answer(bag, "bag_.first_ 9;", "bag_.items_")).toBe("[9, 2]");
+    });
+
+    it("meets the copy-on-write boundary at a shared parent's member", () => {
+      const source = ".base_ [.items_ [1]]; " +
+        ".derived [.^ base_; .put_ {.items_.0 _;}];";
+      expect(answer(source, "[derived.put_ 9]")).toBe(
+        "[($!.copy-on-write-boundary .0);]",
+      );
+      expect(answer(source, "derived.put_ 9;", "base_.items_")).toBe("[1]");
+    });
+
+    it("refuses a resumed walk's write into its closure's scope", () => {
+      expect(answer(
+        ".x_ [1]; .f {(.x_.0 9)};",
+        "[(f & {_}) | (), x_]",
+      )).toBe("[$!.resumed-write .x_, [1]]");
+    });
+
+    it("refuses a write through an import's view of its caller", () => {
+      const store = new MemoryStore();
+      store.write("m.hc", ".poke {.k_.0 2};");
+      const result = evaluate(".k_ [1]; M <- './m.hc';\n[M.poke (), k_]", {
+        [RESOURCE_ROOT_KEY]: FrameResource.root(store),
+      });
+      expect(result.at(-1).toString()).toBe("[$!.read-only-scope .k_, [1]]");
+    });
+  });
+
+  describe("an address as a value", () => {
+    it("is stored when it is written in parentheses", () => {
+      expect(answer(".o [.x 5]; .k (.x);", "[k, o k]")).toBe("[.x, 5]");
+      expect(answer(".plus (.+);", "2 plus 3")).toBe("5");
+    });
+
+    it("is a member of the name when it is not", () => {
+      expect(answer(".plus .+")).toContain("$!.name-missing");
+    });
+
+    it("leaves an element key at the head comparing as a key", () => {
+      expect(answer(".1 .< .2")).toBe("<>");
+    });
+
+    it("reads a reserved observer after a declaration as before", () => {
+      expect(answer(".k .<>;", "k")).toBe(".<>");
+    });
+  });
+});

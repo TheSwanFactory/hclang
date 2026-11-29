@@ -38,6 +38,20 @@
   `.args [.s 10; .ways 3];
   spread args` reported both names missing, because
   the signature did not look through the handle a name answers.
+- **A declaration through a path writes a member.** `.shelf_.1 5` replaces
+  element 1 of what `shelf_` holds, `.shelf_.label “b”` replaces a property, and
+  `shelf_` stays bound as it was. A member that is not there yet is declared,
+  and the position one past the last element appends. The write needs the
+  authority a mutating method reached by the same path would have, so the last
+  name before the member carries the trailing underscore: `.fixed.1 5` is
+  `$!.not-mutable .fixed`. Inside a functional update it lands on the copy.
+  Spacing does not matter, so `.shelf_ .1 5` is the same write.
+- **Breaking: a dot name after a declaration is its member, not its value.**
+  `.k .x` used to bind `k` to the address `.x`, and `.k .x 2` did so and then
+  answered `2` (#566). Write the address in parentheses to keep it as a value:
+  `.k (.x)`, `.plus (.+)`. A single-name signature is written `.f (.n) ^ {…}`.
+  Without the parentheses these now read `k`, `plus` and `f` as names to write
+  through, and report `$!.name-missing` when they are not bound.
 - **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
   hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
 - **Migration:** a call that names every argument and also passes an element,

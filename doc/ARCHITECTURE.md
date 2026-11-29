@@ -326,11 +326,29 @@ A nested closure's enclosing declarations are recorded when its outer closure
 walks past it, or when the outer's call binds it (`noteEnclosing`, from
 `FrameLazy.bind`), keyed by the body's first term, which a bound copy shares.
 The address `.x` written in a program is a name too: `FrameSymbol.called_by`
-hands it to a pending declaration as a value, so `.k .x` keeps a key, and to
+hands it to a pending declaration as a value, so `.k (.x)` keeps a key, and to
 text without that member as its spelling, so `“” .x` is `“.x”`. A pending
-declaration takes every address that way, an operator's included, so `.k .+`
+declaration takes every address that way, an operator's included, so `.k (.+)`
 binds `k` to `.+` (#566). Every other receiver reads the member, `o .x`, as
 before.
+
+The parentheses are what make the address a value. A dot name written directly
+after a pending declaration extends it into a path instead (v0.62.8,
+[`a21/14`](../spec/a21-hc-ergonomics/14-Claude-member-writes.md)): `.k .x v`
+writes member `x` of what `k` holds and leaves `k` bound. `FrameExpr`'s term
+fold sees the name as syntax, before it is evaluated, and asks the pending
+declaration for `FrameSymbol.memberSetter`, which is the one owner of the rule.
+The setter reads its path as `k.x` is read and holds the handle that read
+answered. It asks for authority only when a value arrives (`memberTarget`), so a
+longer path merely reads through the steps before its last: the last name before
+the member must carry the effect marker, exactly as for a mutating method
+reached by that path, and a functional update forks the target through
+`FrameHandle.copyOnWriteTarget`. An element key writes through
+`FrameArray.writeElement`, a tracked commit that replaces the element or appends
+at the position one past the end. A name commits through the declaration path it
+always used, with visibility graded from the scope the write was written in. The
+footprint walk reads the same form (`memberWriteEnd` in `access-footprint.ts`)
+and counts the holder as written.
 
 A pending declaration also takes nil as its value (v0.62.8,
 [`a21/03`](../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()` and
@@ -708,23 +726,23 @@ by `touchesIdentity`, and resolves it against the scope the call would run in
 lookup's own traversal (`FrameSymbol.lookupIn`) under a lookup probe, which
 records every frame it consults and writes nothing. A write can land only
 through a marked key, so a marked name handed on whole, a marked method reached
-with authority, a marked local declaration, the owner of an `@name`, and the
-members under marked keys of a writable identity are the potential writes; every
-resolved referent and everything reachable from it is a potential read. The walk
-carries the authority the path holds: an unmarked name hands out an immutable
-handle, through which a mutating method is a functional update, while a marked
-name or an element index hands out the identity itself (so `h.inner_.set_ 9`
-through immutable `h` writes the shared inner identity, as the runtime does).
-Inside a functional update every write forks or meets
-`$!.copy-on-write-boundary`, so nothing reached there counts as written. A
-closure handed in as the argument is walked where it was written, since the body
-may call it, and so is every callback an arrow registered on an identity the
-event may write (`effectSubscribersOf`), since a committed write invokes it. A
-name the walk cannot resolve, an import, a resource, or a `BoundMethod` reached
-as a value makes the footprint _opaque_. The walk over-approximates and refuses
-rather than guesses; it is not an alias analysis, and a closure it reaches only
-through a value, an element of an aggregate it reads or of a data argument, is
-not walked.
+with authority, a marked local declaration, the owner of an `@name`, the holder
+of a `.name.member value` write, and the members under marked keys of a writable
+identity are the potential writes; every resolved referent and everything
+reachable from it is a potential read. The walk carries the authority the path
+holds: an unmarked name hands out an immutable handle, through which a mutating
+method is a functional update, while a marked name or an element index hands out
+the identity itself (so `h.inner_.set_ 9` through immutable `h` writes the
+shared inner identity, as the runtime does). Inside a functional update every
+write forks or meets `$!.copy-on-write-boundary`, so nothing reached there
+counts as written. A closure handed in as the argument is walked where it was
+written, since the body may call it, and so is every callback an arrow
+registered on an identity the event may write (`effectSubscribersOf`), since a
+committed write invokes it. A name the walk cannot resolve, an import, a
+resource, or a `BoundMethod` reached as a value makes the footprint _opaque_.
+The walk over-approximates and refuses rather than guesses; it is not an alias
+analysis, and a closure it reaches only through a value, an element of an
+aggregate it reads or of a data argument, is not walked.
 
 `dispatch(events, policy)` steps events statement by statement
 (`FrameExpr.stepBody`): the statement is the finest effect boundary a body

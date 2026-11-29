@@ -4,7 +4,12 @@ import { FrameExpr, FrameScoped } from "./frame-expr.ts";
 import { FrameGroup } from "./frame-group.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
-import { FrameSymbol, type NameScope } from "./frame-symbol.ts";
+import {
+  FrameSymbol,
+  headsMemberPath,
+  type NameScope,
+  namesMember,
+} from "./frame-symbol.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import type { EvaluationScope } from "./evaluation-scope.ts";
 import { touchesIdentity } from "./effect-marker.ts";
@@ -36,8 +41,9 @@ import {
  *   operand of every arrow, the referent of every marked name it meets, the
  *   receiver of a
  *   mutating method reached through a mutable handle, the owner of every
- *   `@name` alias write, and, through a marked key, each identity held under
- *   a marked key of a writable identity. A local declaration spelled with
+ *   `@name` alias write, what a `.name.member value` write reads its member
+ *   through, and, through a marked key, each identity held under a marked
+ *   key of a writable identity. A local declaration spelled with
  *   the marker, `.b_ x`, mints a mutable handle on whatever `x` denotes, so
  *   that referent is writable too.
  * - **reads**: identities the event may observe. Every resolved referent is
@@ -373,7 +379,10 @@ function walkStatement(walk: Walk, term: Frame, site: Site): void {
     ? term.asArray()
     : [term];
   const head = items[0] === undefined ? undefined : plainAtom(items[0]);
-  if (items.length >= 2 && head?.isName() && isDeclaration(head.source)) {
+  if (
+    items.length >= 2 && head?.isName() && isDeclaration(head.source) &&
+    memberWriteEnd(items) === 0
+  ) {
     const referents = walkPath(walk, items.slice(1), site);
     const mutable = touchesIdentity(head.source);
     if (mutable) {
@@ -391,6 +400,24 @@ function walkStatement(walk: Walk, term: Frame, site: Site): void {
 
 const isDeclaration = (source: string): boolean =>
   !/^\.*$/.test(source) && source !== "^";
+
+/**
+ * Where the member path that opens `terms` ends: the index of the member a
+ * `.name.member value` statement writes, or 0 when the terms open no such
+ * path. It asks what the evaluator asks (`FrameSymbol.takesMember`): a
+ * declaration at the head, then one dot name or more.
+ */
+function memberWriteEnd(terms: readonly Frame[]): number {
+  const head = terms[0] === undefined ? undefined : plainAtom(terms[0]);
+  if (!head?.isName() || !headsMemberPath(head.source)) return 0;
+  let end = 0;
+  while (end + 1 < terms.length) {
+    const next = plainAtom(terms[end + 1]);
+    if (!next.isName() || !namesMember(next.source)) break;
+    end++;
+  }
+  return end;
+}
 
 const stripMarker = (key: string): string =>
   touchesIdentity(key) ? key.slice(0, -1) : key;
@@ -427,6 +454,11 @@ function walkPath(
   site: Site,
 ): Referents | undefined {
   const cursor: PathCursor = { current: fresh, refused: false };
+  // A member write, `.name.member value`, reads its path as `name.…` is read
+  // and writes what holds the member, which is what the path denotes just
+  // before its last name. That holder is handed on whole, so a marked one is
+  // counted as written. The member itself is replaced, not read.
+  const written = memberWriteEnd(terms);
   for (let index = 0; index < terms.length; index++) {
     const term = plainAtom(terms[index]);
     const next = terms[index + 1] === undefined
@@ -436,8 +468,14 @@ function walkPath(
     // reads a member through it, that member's own spelling decides what is
     // handed out next; otherwise the handle is used or handed on whole, so
     // the referent may be written.
-    const handedOn = !(next !== undefined && next.isName());
-    if (term.is.operator === true) {
+    const handedOn = index < written
+      ? index === written - 1
+      : !(next !== undefined && next.isName());
+    if (written > 0 && index === 0 && term.isName()) {
+      stepSymbol(walk, cursor, new FrameSymbol(term.source), site, handedOn);
+    } else if (written > 0 && index === written) {
+      if (cursor.current !== undefined) cursor.current = fresh;
+    } else if (term.is.operator === true) {
       stepOperator(walk, cursor, term);
     } else if (term.isName()) {
       stepName(walk, cursor, term.source, site, handedOn);

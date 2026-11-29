@@ -221,16 +221,18 @@ another, named or computed
 # [1, 2, 3, 4]
 ```
 A name declared with an address holds that address, whatever it spells (#566).
-`.k .x` keeps the key `.x`, and the dotted spelling of an operator is kept the
-same way rather than applied to the pending `.k`. The name then applies as the
-operator does, and the rest of the statement goes on exactly as after `.x`
+The address is written in parentheses, which make it a value: `.k (.x)` keeps
+the key `.x`, and the dotted spelling of an operator is kept the same way. The
+name then applies as the operator does. Without the parentheses a dot name
+after a declaration is a member of the name, `.name.member value`
+([`a21/14`](../spec/a21-hc-ergonomics/14-Claude-member-writes.md)).
 ```
-; .plus .+; .times .*; .mod .%%; .count .#; .less .<;
+; .plus (.+); .times (.*); .mod (.%%); .count (.#); .less (.<);
 ; [plus, times, mod, less, count = (.#)]
 # [.+, .*, .%%, .<, <>]
 ; [2 plus 3, 2 times 3, 7 mod 3, [1, 2, 3] count, 3 less 2]
 # [5, 6, 1, 3, ()]
-; [.k .x 2; .j .* 2]
+; [.k (.x) 2; .j (.*) 2]
 # [.k .x; .j .*; (2); 2]
 ```
 ## There is no closure form of reduce

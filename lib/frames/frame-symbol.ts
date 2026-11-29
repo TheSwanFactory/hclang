@@ -13,7 +13,11 @@ import { methodEffect, touchesIdentity } from "./effect-marker.ts";
 import { FrameCurry } from "../ops/frame-curry.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import { type Context, NilContext } from "./context.ts";
-import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import {
+  type EvaluationInput,
+  EvaluationScope,
+  isResumedLookup,
+} from "./evaluation-scope.ts";
 import { activeLookupProbe } from "./reference-tracking.ts";
 import {
   completeAtEnd,
@@ -117,6 +121,34 @@ export const declaredBinding = (answer: Frame): FrameBinding | undefined =>
  */
 type DeclarationSlot = { key: string; bound?: Frame };
 
+/**
+ * What a member setter writes through (spec a21/14): the handle its path was
+ * read by, the name that read it, and the frame the write is made on behalf
+ * of, which grades visibility.
+ */
+type MemberPath = {
+  readonly holder: FrameHandle;
+  /** The name the holder was read by, which carries the authority. */
+  readonly via: string;
+  readonly origin: Frame;
+};
+
+/**
+ * Whether a dot name can extend a declaration's path. A run of dots is the
+ * parameter ladder and the schema observers `.<>` and `.<^>` are reserved, so
+ * none of them names a member.
+ */
+export const namesMember = (source: string): boolean =>
+  !/^\.*$/.test(source) && source !== "<>" && source !== "<^>";
+
+/**
+ * Whether the dot name `source` at the head of an expression can start a
+ * member path. An element key cannot: it is never declared, so `.1 .< .2`
+ * compares two keys.
+ */
+export const headsMemberPath = (source: string): boolean =>
+  namesMember(source) && !Frame.isIndexKey(source);
+
 /** One successful read of a bare name, before it is projected. */
 export interface NameRead {
   /** The value lookup answered, an error included. */
@@ -207,6 +239,9 @@ export class FrameSymbol extends FrameAtom {
   }
 
   protected static symbols: { [key: string]: FrameSymbol } = {};
+
+  /** Set on a member setter: what `.name.member` writes through. */
+  private member?: MemberPath;
 
   constructor(protected data: string, meta: Context = NilContext) {
     super(meta);
@@ -373,7 +408,10 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override apply(argument: Frame, _parameter: Frame): Frame {
-    const out = this.get(Frame.kOUT);
+    const out = this.member
+      ? this.memberTarget(this.member)
+      : this.get(Frame.kOUT);
+    if (this.member && out.is.error === true) return out;
     if (argument instanceof FrameHandle) {
       argument = argument.unwrap();
     }
@@ -387,7 +425,12 @@ export class FrameSymbol extends FrameAtom {
     // so the value cannot be well-formed at all. A schema mismatch, a constant,
     // or a visibility grade refuses one write to a slot that was fine, and
     // leaves a well-formed value with that write undone.
+    //
+    // A member setter is the exception, `.xs_.1 5`: its path already names
+    // the aggregate, so the key addresses that aggregate's element and the
+    // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
+      if (this.member) return this.writeElement(out, argument);
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -397,7 +440,7 @@ export class FrameSymbol extends FrameAtom {
       const previous = out.hasDeclaredParent() ? out.parent : Frame.missing;
       const refused = out.setParent(argument);
       if (refused) return refused;
-      return previous.is.missing
+      return previous.is.missing && !this.member
         ? new FrameLiteral(() => `.^ ${argument.toString()}`)
         : argument;
     }
@@ -422,7 +465,9 @@ export class FrameSymbol extends FrameAtom {
 
     out.set(slot.key, argument);
     const binding = { target: out, key: slot.key, value: argument };
-    if (prior.previous.is.missing) {
+    // A member write declares nothing in the frame it was written in, so it
+    // answers its value as a redeclaration does, new member or not.
+    if (prior.previous.is.missing && !this.member) {
       return new FrameLiteral(
         () => `.${this.data} ${argument.toString()}`,
         binding,
@@ -441,7 +486,7 @@ export class FrameSymbol extends FrameAtom {
    * @returns The slot, or the error the binding resolves to.
    */
   private declarationSlot(out: Frame): DeclarationSlot | Frame {
-    const binding = out.resolve_here(this.data, out);
+    const binding = out.resolve_here(this.data, this.member?.origin ?? out);
     if (binding?.value.is.error) return binding.value;
     return { key: binding?.key ?? this.data, bound: binding?.value };
   }
@@ -456,11 +501,101 @@ export class FrameSymbol extends FrameAtom {
     out: Frame,
     slot: DeclarationSlot,
   ): { previous: Frame } | Frame {
-    const previous = slot.bound ?? out.get_here(this.data, out);
+    const previous = slot.bound ??
+      out.get_here(this.data, this.member?.origin ?? out);
     if (!previous.is.missing && this.isConstant(slot.key)) {
       return Frame.error(`$error{$is-constant .${this.data}}`);
     }
     return { previous };
+  }
+
+  /**
+   * Replaces the element this member setter addresses, or appends when the
+   * position is one past the last element.
+   *
+   * @returns The value written, or `$!.bounds-exceeded` further out.
+   */
+  private writeElement(out: Frame, value: Frame): Frame {
+    const written = out instanceof FrameArray &&
+      out.writeElement(Number(this.data), value);
+    return written ? value : Frame.error(`$!.bounds-exceeded .${this.data}`);
+  }
+
+  /**
+   * Whether the dot name `source` written after this pending declaration
+   * extends its path, `.name.member`, rather than being a value for it.
+   *
+   * An element key at the head of a statement can never be declared, so it
+   * takes no member: `.1 .< .2` compares two keys. As a member it addresses
+   * an element, which has members of its own.
+   */
+  public takesMember(source: string): boolean {
+    return this.isPendingDeclaration() && namesMember(source) &&
+      (this.member !== undefined || this.elementPosition() === undefined);
+  }
+
+  /**
+   * The setter of `member` on what this pending declaration's path holds, so
+   * `.name.member value` writes that member and leaves `name` bound as it was
+   * (spec a21/14).
+   *
+   * The path is read as `name.member` is read. Nothing is authorized or
+   * copied here: a longer path only reads through this step, so the setter
+   * asks for its authority when a value arrives (`memberTarget`).
+   *
+   * @returns The member's setter, or the failure the path read answered.
+   */
+  public memberSetter(member: string, scope: EvaluationScope): Frame {
+    const held = this.pathRead(scope);
+    if (held.is.error === true || held.isFailedResult()) return held;
+    if (!(held instanceof FrameHandle)) {
+      return Frame.error(`$!.not-an-aggregate .${this.data}`);
+    }
+    const setter = FrameSymbol.for(member).setter(held.unwrap());
+    setter.member = {
+      holder: held,
+      via: this.data,
+      origin: scope.accessOrigin(),
+    };
+    return setter;
+  }
+
+  /**
+   * The aggregate a member setter may write, or the refusal.
+   *
+   * The write needs the authority a mutating method reached by the same path
+   * would have: the last name before the member must carry the effect marker.
+   * A functional update forks what the write lands on, as it does for a
+   * method (`FrameHandle.copyOnWriteTarget`).
+   */
+  private memberTarget(path: MemberPath): Frame {
+    if (!path.holder.isMutable()) {
+      // A marked name read without authority was read through a scope that
+      // withholds it, as a named import's view of its caller does (#441).
+      return Frame.error(
+        touchesIdentity(path.via)
+          ? `$!.read-only-scope .${path.via}`
+          : `$!.not-mutable .${path.via}`,
+      );
+    }
+    return path.holder.copyOnWriteTarget() ??
+      Frame.error(`$!.copy-on-write-boundary .${this.data}`);
+  }
+
+  /** What this pending declaration's path holds now, read as a name is. */
+  private pathRead(scope: EvaluationScope): Frame {
+    if (this.member) {
+      return FrameSymbol.for(this.data).setter(scope.writeTarget)
+        .called_by(this.member.holder);
+    }
+    const name = new FrameSymbol(this.data);
+    const read = name.lookupIn(scope);
+    if (read === undefined || read.value.is.error) return name.in(scope);
+    // A resumed walk reads its closure's scope and never writes it (a17).
+    if (isResumedLookup(read.context)) {
+      return Frame.error(`$!.resumed-write .${this.data}`);
+    }
+    return name.projectRead(read.value, read.context, read.origin, scope);
   }
 
   public setter(out: Frame): FrameSymbol {

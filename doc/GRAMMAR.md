@@ -427,6 +427,41 @@ object .property
 numbers .min
 ```
 
+### Member Writes
+
+A dot name after a declaration extends it into a path, so the declaration writes
+that member of what the name holds and leaves the name bound as it was. Spacing
+does not matter: `.name.member value` and `.name .member value` are the same.
+
+```hc
+.shelf_ [.label “a”; 10, 20];
+.shelf_.1 5
+# 5
+.shelf_.label “b”
+# “b”
+shelf_
+# [.label “b”; 10, 5]
+```
+
+A member that is not there yet is declared, and the position one past the last
+element appends. A position further out is `$!.bounds-exceeded`.
+
+The write needs the authority a mutating method reached by the same path would
+have: the last name before the member carries the trailing underscore. So
+`.fixed.1 5` is `$!.not-mutable .fixed`, while `.outer.inner_.n 5` writes
+through an unmarked `outer`. An element is read without authority, so
+`.rows_.0.n 5` is `$!.not-mutable .0`. A name that holds no aggregate is
+`$!.not-an-aggregate`. The member's own rules still apply: its schema, its
+visibility, and its constancy. A constant name such as `Shelf_` still writes its
+members, because the write rebinds nothing.
+
+Inside a mutating method reached through an immutable handle the write lands on
+the copy the call answers, as the method's other writes do. A method writes its
+own receiver's members with `@name value`; a path names something else.
+
+An address in parentheses is a value, not a member, so a name can still hold
+one: `.plus (.+)` binds `plus` to `.+`, and `.k (.x)` keeps the key `.x`.
+
 ### Function Application
 
 ```grammar

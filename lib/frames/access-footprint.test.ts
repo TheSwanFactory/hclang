@@ -41,6 +41,12 @@ const PROGRAM = `
 .counter 0;
 .rebind {@x_ y_};
 .via-arg {(_ .0).set_ 7};
+.member-write {.x_.n 9};
+.inner-write {.x_.inner_.k 9};
+.spaced-write {.y_ .n 9};
+.plain-write {.z.n 9};
+.local-write {.w_ y_; .w_.n 9};
+.unknown-write {.nowhere_.n 9};
 `;
 
 /** A program, its identities, and names read as a statement would read them. */
@@ -176,6 +182,68 @@ describe("potential footprint: what a body's names may touch", () => {
   it("is opaque for a target that has no code to walk", () => {
     const fp = potentialFootprint(FrameCount.for("1"));
     expect(isOpaque(fp)).toBe(true);
+  });
+});
+
+describe("potential footprint: a member write (spec a21/14)", () => {
+  /** One sequential run of `key`: what it answered and what it wrote. */
+  const ran = (key: string) => {
+    const { read, name, scope } = program();
+    const outcome =
+      dispatch([{ label: key, target: read(key) }], "sequential").outcomes[0];
+    return {
+      result: outcome.result.toString(),
+      wrote: names(new Set(outcome.actual.sharedWrites()), name),
+      scope,
+    };
+  };
+
+  it("writes what holds the member, when a marked name reads it", () => {
+    const { footprint, name } = program();
+    const fp = footprint("member-write");
+    expect(names(fp.writes, name)).toEqual(["x", "x.inner"]);
+    expect(isOpaque(fp)).toBe(false);
+    expect(ran("member-write").wrote).toEqual(["x"]);
+    expect(names(footprint("spaced-write").writes, name)).toEqual(["y"]);
+    expect(ran("spaced-write").wrote).toEqual(["y"]);
+  });
+
+  it("writes only the last holder of a longer path", () => {
+    const { footprint, name } = program();
+    expect(names(footprint("inner-write").writes, name)).toEqual(["x.inner"]);
+    expect(names(footprint("inner-write").reads, name)).toContain("x");
+    expect(ran("inner-write").wrote).toEqual(["x.inner"]);
+  });
+
+  it("writes nothing through an unmarked name, which the write refuses", () => {
+    const { footprint, name } = program();
+    const fp = footprint("plain-write");
+    expect(names(fp.writes, name)).toEqual([]);
+    expect(names(fp.reads, name)).toContain("x");
+    const outcome = ran("plain-write");
+    expect(outcome.result).toEqual("$!.not-mutable .z");
+    expect(outcome.wrote).toEqual([]);
+  });
+
+  it("writes the referent of a marked local", () => {
+    const { footprint, name } = program();
+    expect(names(footprint("local-write").writes, name)).toEqual(["y"]);
+    expect(ran("local-write").wrote).toEqual(["y"]);
+  });
+
+  it("is opaque when the head of the path does not resolve", () => {
+    const { footprint } = program();
+    expect(footprint("unknown-write").unresolved).toEqual(["nowhere_"]);
+  });
+
+  it("admits the write under a footprint certificate", () => {
+    const { read, scope } = program();
+    const outcome = dispatch(
+      [{ label: "member-write", target: read("member-write") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.toString()).toEqual("9");
+    expect(scope.get_here("x_").get_here("n").toString()).toEqual("9");
   });
 });
 

@@ -32,6 +32,11 @@ rather than answering the question again somewhere else.
   which names a `^` signature declares and how a call's argument supplies them.
   `FrameLazy` only holds one and asks it
   ([Context](../../doc/ARCHITECTURE.md#context)).
+- **Member writes:** `FrameSymbol.memberSetter` decides what
+  `.name.member value` writes and with what authority. `FrameExpr` only
+  recognizes the form, and the footprint walk must recognize exactly the same
+  form (`memberWriteEnd`), or a certified event's write is refused
+  ([Walking a Closure](../../doc/ARCHITECTURE.md#walking-a-closure)).
 - **Resource refusals:** `resource-reference.ts` decides every reference
   refusal, and it stays free of `Frame`; the stores decide their own refusals
   ([Resources](../../doc/ARCHITECTURE.md#resources)).

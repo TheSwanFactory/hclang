@@ -368,11 +368,11 @@ describe("FrameSymbol", () => {
     });
 
     it("takes no address, so a dotted operator reaches it", () => {
-      // A named declaration stores the address that follows it (#566); an
-      // element key can never be declared, so `.1 .< .2` is a comparison.
+      // A named declaration stores an address handed to it as a value (#566);
+      // an element key can never be declared, so `.1 .< .2` is a comparison.
       expect(evaluate(".1 .< .2").toString()).toBe("[<>]");
       expect(evaluate(".1 .+ 2").toString()).toBe("[.3]");
-      expect(evaluate(".k .+; k").at(-1).toString()).toContain(".+");
+      expect(evaluate(".k (.+); k").at(-1).toString()).toContain(".+");
     });
   });
 

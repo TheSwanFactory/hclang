@@ -13,11 +13,16 @@ describe("evaluate: closure signatures", () => {
       expect(answer(".f [.a, .b] ^ {a + b};", "f (.a 1)")).toBe(refusal);
     });
 
-    it("records a single name, which parentheses do not wrap", () => {
+    it("records a single name, written in parentheses", () => {
       expect(answer(".f (.n) ^ {n + n};", "f (.m 5)")).toBe(
         "$!invalid-argument-list (.m 5, $!missing-required-argument .n;)",
       );
-      expect(answer(".f .n ^ {n + n};", "f 5")).toBe("10");
+      expect(answer(".f (.n) ^ {n + n};", "f 5")).toBe("10");
+    });
+
+    it("reads a bare name after the declaration as its member (a21/14)", () => {
+      // `.f .n` is the path to member `n` of `f`, and no `f` is bound yet.
+      expect(answer(".f .n ^ {n + n}")).toContain("$!.name-missing");
     });
 
     it("records a single name with a default", () => {

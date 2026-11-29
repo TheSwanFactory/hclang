@@ -40,6 +40,66 @@ prove that constructor state does not leak between repeated instances.`
 ; constant_.Value
 # 1
 
+`A declaration through a path writes a member of what the name holds and leaves
+the name bound as it was: .name.member value. It replaces an element or a
+property, and it needs the authority a mutating method reached by the same path
+would have, so the last name before the member carries the trailing underscore.`
+; .shelf_ [.label “a”; 10, 20];
+; .shelf_.1 5
+# 5
+; .shelf_.label “b”
+# “b”
+; shelf_
+# [.label “b”; 10, 5]
+
+`A member that is not there yet is declared, and the position one past the last
+element appends. A position further out is refused.`
+; .shelf_.owner “me”
+# “me”
+; .shelf_.2 7
+# 7
+; shelf_
+# [.label “b”; .owner “me”; 10, 5, 7]
+; .shelf_.9 1
+# $!.bounds-exceeded .9
+
+`An unmarked name grants no write, and a name that holds no aggregate has no
+members to write.`
+; .fixed [10, 20];
+; .fixed.1 5
+# $!.not-mutable .fixed
+; fixed
+# [10, 20]
+; .scalar_ 3;
+; .scalar_.x 1
+# $!.not-an-aggregate .scalar_
+
+`The authority is the last name's alone: a marked member is written through an
+unmarked name, as its mutating methods would be, and an unmarked member is not.`
+; .outer [.inner_ [.n 1]; .plain [.n 1]];
+; .outer.inner_.n 5
+# 5
+; outer.inner_.n
+# 5
+; .outer.plain.n 5
+# $!.not-mutable .plain
+
+`Constancy belongs to the binding, and a member write rebinds nothing, so a
+constant mutable name still writes its members. A constant member refuses.`
+; .Rack_ [.Kind 1; 10];
+; .Rack_.0 5
+# 5
+; .Rack_.Kind 2
+# $error{$is-constant .Kind}
+
+`Inside a functional update the write lands on the copy, as a method's would.`
+; .Bag [.items_ [1, 2]; .first_ {.items_.0 _;}];
+; .bag Bag;
+; (bag.first_ 9).items_
+# [9, 2]
+; bag.items_
+# [1, 2]
+
 `A mutating method reached through an immutable handle is a functional update:
 the call evaluates to the new value, and the original is untouched at any depth.`
 ; .pair [.inner_ [.n 1; .set-n_ {@n _;}]; .bump_ {inner_.set-n_ _}];

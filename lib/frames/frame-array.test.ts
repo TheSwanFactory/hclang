@@ -370,6 +370,28 @@ describe("FrameArray", () => {
     expect(expr_result.toString()).toContain("prefix--suffix");
   });
 
+  describe("writeElement (spec a21/14)", () => {
+    const fresh = (): FrameArray => answer("[.k 1; 10, 20]") as FrameArray;
+
+    it("replaces the element at a position, counting elements only", () => {
+      const array = fresh();
+      expect(array.writeElement(1, FrameCount.for("5"))).toBe(true);
+      expect(array.toString()).toEqual("[.k 1; 10, 5]");
+    });
+
+    it("appends at the position one past the last element", () => {
+      const array = fresh();
+      expect(array.writeElement(2, FrameCount.for("5"))).toBe(true);
+      expect(array.toString()).toEqual("[.k 1; 10, 20, 5]");
+    });
+
+    it("writes nothing further out", () => {
+      const array = fresh();
+      expect(array.writeElement(3, FrameCount.for("5"))).toBe(false);
+      expect(array.toString()).toEqual("[.k 1; 10, 20]");
+    });
+  });
+
   describe("instanceCopy", () => {
     it("holds its own declaration echoes, so it renders and iterates alike", () => {
       const original = evaluate("[.v 1; 5]").at(-1);
