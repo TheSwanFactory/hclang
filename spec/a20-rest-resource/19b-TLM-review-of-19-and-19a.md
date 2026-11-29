@@ -1,7 +1,8 @@
 # 19b — TLM Review of 19
 
-**Author:** TLM.\\ **Status:** Review.\\ **Answers:**
-[19-Ernie-full-read-support.md](19-Ernie-full-read-support.md).
+**Author:** TLM.\
+**Status:** Review.\
+**Answers:** [19-Ernie-full-read-support.md](19-Ernie-full-read-support.md).
 
 This record accepts 19's Scope and Acceptance as written and comments only on
 how to deliver that full read support. Record 19a (basic POST writing) is out of

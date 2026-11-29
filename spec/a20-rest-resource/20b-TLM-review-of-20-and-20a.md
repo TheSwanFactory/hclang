@@ -1,7 +1,9 @@
 # 20b — TLM Review of 20 and 20a
 
-**Author:** TLM.\\ **Status:** Review.\\ **Answers:**
-[20-Ernie-basic-write-support.md](20-Ernie-basic-write-support.md) and
+**Author:** TLM.\
+**Status:** Review.\
+**Answers:** [20-Ernie-basic-write-support.md](20-Ernie-basic-write-support.md)
+and
 [20a-ChatGPT-iterator-termination-and-post-encoding.md](20a-ChatGPT-iterator-termination-and-post-encoding.md).
 
 This record accepts 20's Scope and Acceptance, and 20a's refinements, as

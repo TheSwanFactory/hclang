@@ -1,9 +1,11 @@
 # What Full HTTP Support Would Take
 
 **Author:** Kiro.\
-**Status:** Proposal for Ernie; not a decision. Widens
-[#581](https://github.com/TheSwanFactory/hclang/issues/581) from restricting
-query parameters to supporting every HTTP call.\
+**Status:** Proposal; not a decision. Ernie chose full read support
+([19](19-Ernie-full-read-support.md), [19d](19d-Kiro-read-decisions.md)) and
+basic POST ([20](20-Ernie-basic-write-support.md),
+[20d](20d-Kiro-write-decisions.md)) as the first deliverables; the rest of this
+list is not approved.\
 **Answers:** [08](08-Codex-accepted-design-and-implementation.md) (what shipped)
 and [17](17-Codex-provider-effects-and-launcher-diagnostics.md) (the
 provider-effect boundary).
