@@ -302,7 +302,8 @@ export function requestUrl(
  * A read sends the target the literal names, path and query included, rather
  * than rebuilding it from parts. The spelling is checked before `URL` parsing
  * can erase it: a dot segment (`.` or `..`), a backslash, an encoded `.`, `/`
- * or `\`, a malformed escape and a control character are each refused with the
+ * or `\`, a malformed escape (in the path or the query) and a control
+ * character are each refused with the
  * root-relative path rule's reason, so no traversal is resolved on the way to
  * a grant. Userinfo is a credential and is refused as `resource-escaped-root`.
  * The fragment is stripped and never sent. What remains is the canonical URL,
@@ -333,9 +334,15 @@ export function readTarget(
   }
   const checked = normalizeReferencePath(path);
   if (!checked.ok) return checked;
+  const query = parts.query ?? "";
   // deno-lint-ignore no-control-regex
-  if (/[\u0000-\u001f\u007f]/.test(parts.query ?? "")) {
+  if (/[\u0000-\u001f\u007f]/.test(query)) {
     return { ok: false, reason: "resource-control-character" };
+  }
+  // `URL` keeps a malformed escape in a query as written, so it would reach
+  // the server; refuse it, as the path rule does, without reserializing.
+  if (/%(?![0-9A-Fa-f]{2})/.test(query)) {
+    return { ok: false, reason: "resource-invalid-encoding" };
   }
   let url: URL;
   try {

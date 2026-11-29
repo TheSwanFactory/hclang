@@ -164,13 +164,16 @@ describe("live REST transport over loopback", () => {
     expect(run(`'${base}a%2fb' | “”`)).toEqual(
       `$!.resource-encoded-separator '${base}a%2fb'`,
     );
+    expect(run(`'${base}search?q=%zz' | “”`)).toEqual(
+      `$!.resource-invalid-encoding '${base}search?q=%zz'`,
+    );
     await settle();
     expect(received.map((each) => [each.method, each.path])).toEqual([
       ["GET", "/api/search?b=2&a=1&b=3"],
       ["GET", "/api"],
       ["GET", "/api/issues/277"],
     ]);
-    const sent = evidence().slice(-5);
+    const sent = evidence().slice(-6, -1);
     expect(sent.map((each) => [each.grant, each.url, each.refusal])).toEqual([
       [base, `${base}search?b=2&a=1&b=3`, null],
       [base, unslashed, null],
