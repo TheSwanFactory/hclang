@@ -60,6 +60,7 @@ import {
   type RestTransportResult,
   textCharset,
   withinBase,
+  withoutReservedQuery,
 } from "./rest-policy.ts";
 /** The keys a request record may hold. */
 const REQUEST_KEYS = new Set(["path", "query", "headers", "method", "body"]);
@@ -256,18 +257,30 @@ export class RestGrant {
       stub = { ...stub, at: new Date(this.authority.now()).toISOString() };
       if (hops === MAX_REDIRECTS) {
         return this.refuse(
-          { ...stub, url: next.ok ? next.url : null },
+          {
+            ...stub,
+            url: next.ok
+              ? withoutReservedQuery(
+                next.url,
+                this.authority.policy.reservedQuery,
+              )
+              : null,
+          },
           `resource-status ${result.status}`,
         );
       }
       if (!next.ok) return this.refuse({ ...stub, url: null }, next.reason);
-      stub = { ...stub, url: next.url };
+      const url = withoutReservedQuery(
+        next.url,
+        this.authority.policy.reservedQuery,
+      );
+      stub = { ...stub, url };
       if (remaining <= 0) {
         return this.refuse(stub, "resource-transport timeout");
       }
-      const hop = this.authority.prepareHop(next.url);
+      const hop = this.authority.prepareHop(url);
       if (!hop.ok) return this.refuse(stub, hop.reason);
-      request = { ...request, url: next.url, timeoutMs: remaining };
+      request = { ...request, url, timeoutMs: remaining };
       result = this.transport.send(request, stub);
       remaining -= result.ok ? result.elapsedMs ?? 0 : 0;
     }

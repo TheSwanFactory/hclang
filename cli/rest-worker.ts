@@ -1,4 +1,5 @@
 /** Worker-owned REST authority and synchronous host bridge. @module */
+import { CookieJar } from "./rest-cookies.ts";
 import { RestAuthority } from "../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
@@ -14,6 +15,7 @@ import {
   type RestTransport,
   type RestTransportResult,
   withinBase,
+  withoutReservedQuery,
 } from "../lib/frames/rest-policy.ts";
 const WORKER_NAME = "hc-rest-transport";
 const HEADER_BYTES = 12;
@@ -30,19 +32,116 @@ export interface RestWorkerDefinition {
   readonly parent?: string;
   readonly installed: boolean;
 }
-/** Fixed credential encodings supported by the trusted harness. */
-export type RestCredentialScheme = "bearer" | "x-api-key";
+/**
+ * Credential encodings supported by the trusted harness (a20 record 19d).
+ *
+ * `bearer` and `basic` send `authorization` (`basic` takes `user:password`);
+ * `x-api-key` sends that header; `header` and `query` send the value under the
+ * harness-chosen `name`; `cookie` seeds the root's cookie jar, which the
+ * worker then keeps from `set-cookie` responses.
+ */
+export type RestCredentialScheme =
+  | "bearer"
+  | "x-api-key"
+  | "basic"
+  | "header"
+  | "query"
+  | "cookie";
+/** The schemes whose credential needs a harness-chosen `name`. */
+export const NAMED_SCHEMES: readonly RestCredentialScheme[] = [
+  "header",
+  "query",
+];
 /** Worker initialization supplied by the harness, never by HC. */
 export interface RestWorkerOptions {
   readonly definitions: readonly RestWorkerDefinition[];
   readonly credentialEnv?: string;
   readonly credentialScheme?: RestCredentialScheme;
+  /** The header or query name a `header` or `query` credential uses. */
+  readonly credentialName?: string;
 }
 interface WorkerGrant {
   readonly policy: RestGrantPolicy;
   readonly evidence: string;
   readonly token?: string;
   readonly credentialScheme?: RestCredentialScheme;
+  readonly credentialName?: string;
+  /** The root's cookies, scoped as RFC 6265 scopes them, held only here. */
+  readonly jar: CookieJar;
+}
+/**
+ * The allowlisted response headers, with any credential a server echoed
+ * removed before they leave the worker: reserved query names are stripped
+ * from `location`, `content-location` and each `link` target, and the
+ * credential value itself is redacted wherever else it appears. A response
+ * body can still reflect a credential; the guarantee covers headers.
+ */
+function releasedHeaders(
+  grant: WorkerGrant,
+  headers: Headers,
+): Record<string, string> {
+  const released = responseHeaders(grant.policy, headers.entries());
+  const reserved = grant.policy.reservedQuery;
+  const token = grant.token;
+  for (const [name, value] of Object.entries(released)) {
+    let clean = value;
+    if (name === "location" || name === "content-location") {
+      clean = withoutReservedQuery(clean, reserved);
+    } else if (name === "link") {
+      clean = clean.replace(
+        /<([^>]*)>/g,
+        (_, target: string) => `<${withoutReservedQuery(target, reserved)}>`,
+      );
+    }
+    if (token !== undefined && token !== "") {
+      for (const form of new Set([token, encodeURIComponent(token)])) {
+        clean = clean.split(form).join("[redacted]");
+      }
+    }
+    released[name] = clean;
+  }
+  return released;
+}
+/**
+ * The URL and headers one request is sent with, the credential added. HC's
+ * headers come first, so a credential header always wins, and none of these
+ * values reach evidence: it records the URL before this runs.
+ */
+function credentialed(
+  request: RestOutgoing,
+  grant: WorkerGrant,
+): { readonly url: string; readonly headers: Record<string, string> } {
+  const headers: Record<string, string> = { ...request.headers };
+  let url = request.url;
+  const token = grant.token;
+  if (token !== undefined) {
+    switch (grant.credentialScheme) {
+      case "x-api-key":
+        headers["x-api-key"] = token;
+        break;
+      case "basic":
+        headers.authorization = `Basic ${
+          btoa(String.fromCharCode(...encoder.encode(token)))
+        }`;
+        break;
+      case "header":
+        headers[grant.credentialName!.toLowerCase()] = token;
+        break;
+      case "query":
+        // Appended to the raw query, so no other pair is re-encoded.
+        url += `${url.includes("?") ? "&" : "?"}${
+          encodeURIComponent(grant.credentialName!)
+        }=${encodeURIComponent(token)}`;
+        break;
+      case "cookie":
+        break;
+      default:
+        headers.authorization = `Bearer ${token}`;
+    }
+  }
+  const cookie = grant.jar.header(request.url);
+  if (cookie !== undefined) headers.cookie = cookie;
+  return { url, headers };
 }
 type Message =
   | {
@@ -362,21 +461,18 @@ async function receive(
   let status: number | null = null;
   let total = 0;
   try {
-    const response = await fetch(request.url, {
+    const sent = credentialed(request, grant);
+    const response = await fetch(sent.url, {
       method: request.method ?? "GET",
       body: request.body,
-      headers: {
-        ...request.headers,
-        ...(grant.token
-          ? grant.credentialScheme === "x-api-key"
-            ? { "x-api-key": grant.token }
-            : { authorization: `Bearer ${grant.token}` }
-          : {}),
-      },
+      headers: sent.headers,
       redirect: "manual",
       signal: controller.signal,
     });
     status = response.status;
+    if (grant.credentialScheme === "cookie") {
+      grant.jar.keep(request.url, response.headers.getSetCookie());
+    }
     // A redirect a read will follow is decided by its location, so its body
     // is not read: a large or slow one cannot block a valid hop.
     if (
@@ -418,7 +514,7 @@ async function receive(
     return {
       ok: true,
       status,
-      headers: responseHeaders(grant.policy, response.headers.entries()),
+      headers: releasedHeaders(grant, response.headers),
       body,
       bytes: total,
     };
@@ -468,7 +564,12 @@ function installWorker(
         evidence: message.evidence,
         token,
         credentialScheme: message.options?.credentialScheme,
+        credentialName: message.options?.credentialName,
+        jar: new CookieJar(),
       };
+      if (token !== undefined && held.credentialScheme === "cookie") {
+        held.jar.seed(held.policy.base, token);
+      }
       legacy = message.options === undefined;
       const definitions = message.options?.definitions ??
         [{ id: held.policy.base, policy: held.policy, installed: true }];
@@ -628,7 +729,13 @@ function installWorker(
         writeAnswer(
           message.shared,
           record(
-            { ...stub, at, url: next.ok ? next.url : null },
+            {
+              ...stub,
+              at,
+              url: next.ok
+                ? withoutReservedQuery(next.url, authority.policy.reservedQuery)
+                : null,
+            },
             `resource-status ${received.status}`,
           ),
         );
@@ -641,29 +748,33 @@ function installWorker(
         );
         return;
       }
+      const url = withoutReservedQuery(
+        next.url,
+        authority.policy.reservedQuery,
+      );
       // A spent deadline ends the read before the hop spends or sends.
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
         writeAnswer(
           message.shared,
-          record({ ...stub, at, url: next.url }, "resource-transport timeout"),
+          record({ ...stub, at, url }, "resource-transport timeout"),
         );
         return;
       }
-      const hop = authority.prepareHop(next.url);
+      const hop = authority.prepareHop(url);
       if (!hop.ok) {
         writeAnswer(
           message.shared,
-          record({ ...stub, at, url: next.url }, hop.reason),
+          record({ ...stub, at, url }, hop.reason),
         );
         return;
       }
-      current = { ...current, url: next.url, timeoutMs: remaining };
+      current = { ...current, url, timeoutMs: remaining };
       received = await receive(current, grant);
       appended = appendEvidence(held.evidence, {
         ...stub,
         at,
-        url: next.url,
+        url,
         outcome: "sent",
         status: received.status,
         responseBytes: received.bytes,

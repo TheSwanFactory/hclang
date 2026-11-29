@@ -255,7 +255,17 @@ describe("REST config validation boundaries", () => {
         { env: "tf_build" },
         { env: "invalid-name" },
         { env: 1 },
-        { scheme: "basic" },
+        { scheme: "digest" },
+        { scheme: "header" },
+        { scheme: "query" },
+        { scheme: "bearer", name: "x" },
+        { scheme: "header", name: "host" },
+        { scheme: "header", name: "Cookie" },
+        { scheme: "header", name: "proxy-x" },
+        { scheme: "header", name: "bad name" },
+        { scheme: "query", name: "a&b" },
+        { scheme: "query", name: 1 },
+        { scheme: "header", name: "accept" },
         { create: 1 },
         { permissions: 1 },
       ].map((change) => ({
@@ -269,6 +279,48 @@ describe("REST config validation boundaries", () => {
       const { file, directory } = graph(config);
       try {
         expect(() => readRestConfig(file), JSON.stringify(config)).toThrow();
+      } finally {
+        Deno.removeSync(directory, { recursive: true });
+      }
+    }
+  });
+  it("accepts every 19d credential scheme and reserves a query credential", () => {
+    for (
+      const credential of [
+        { scheme: "basic" },
+        { scheme: "cookie" },
+        { scheme: "header", name: "X-Token" },
+        { scheme: "query", name: "api_key" },
+      ]
+    ) {
+      const { file, directory } = graph({
+        grants: [
+          grant({
+            id: "r",
+            credential: {
+              env: "HC_TEST_VALID",
+              create: "https://example.com/token",
+              permissions: "read",
+              ...credential,
+            },
+          }),
+          { id: "c", attenuates: "r", path: "x/" },
+        ],
+        install: ["c"],
+      });
+      try {
+        const config = readRestConfig(file);
+        const reserved = credential.scheme === "query" ? ["api_key"] : [];
+        expect(
+          config.definitions.map((each) => each.policy.reservedQuery),
+          credential.scheme,
+        ).toEqual([reserved, reserved]);
+        expect(describeRestConfig(config, new Map([["r", false]])))
+          .toContain(
+            `scheme: ${credential.scheme}${
+              "name" in credential ? ` (${credential.name})` : ""
+            }`,
+          );
       } finally {
         Deno.removeSync(directory, { recursive: true });
       }

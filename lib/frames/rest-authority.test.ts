@@ -204,6 +204,61 @@ describe("REST read targets (19d)", () => {
     expect(root.sent).toBe(0);
   });
 });
+describe("REST reserved credential query names (19d)", () => {
+  it("refuses a request sending one, from any grant in the chain", () => {
+    const root = new RestAuthority(
+      restGrantPolicy({
+        base: BASE,
+        requests: 3,
+        responseBytes: 100,
+        timeoutMs: 1000,
+        lifetimeMs: 10000,
+        reservedQuery: ["api_key"],
+      }),
+    );
+    const childPolicy = attenuateRestPolicy(root.policy, { path: "x/" });
+    expect(childPolicy.reservedQuery).toEqual(["api_key"]);
+    const child = new RestAuthority(childPolicy, Date.now, "c", root);
+    expect(
+      child.prepare({
+        ok: true,
+        request: { path: "1", query: [["Api_Key", "mine"]], headers: [] },
+      }),
+    ).toMatchObject({ ok: false, reason: "resource-query-forbidden" });
+    expect(
+      child.prepare({
+        ok: true,
+        request: { target: `${BASE}x/1?api_key=mine`, query: [], headers: [] },
+      }),
+    ).toMatchObject({ ok: false, reason: "resource-query-forbidden" });
+    expect(root.sent).toBe(0);
+    expect(child.prepare(input("x/1")).ok).toBe(true);
+  });
+  it("keeps a refused reserved value out of evidence", () => {
+    const evidence = new MemoryEvidence();
+    const grant = new RestGrant({
+      base: BASE,
+      requests: 3,
+      responseBytes: 100,
+      timeoutMs: 1000,
+      lifetimeMs: 10000,
+      reservedQuery: ["api_key"],
+    }, new RestSimulator(BASE, {}, evidence));
+    expect(
+      grant.exchange({
+        ok: true,
+        request: {
+          target: `${BASE}x?a=%20&api_key=mine`,
+          query: [],
+          headers: [],
+        },
+      }),
+    ).toEqual({ ok: false, reason: "resource-query-forbidden" });
+    expect(evidence.records.map((record) => record.url)).toEqual([
+      `${BASE}x?a=%20`,
+    ]);
+  });
+});
 describe("REST redirect hops (19d)", () => {
   it("checks each hop against the chain and spends a request", () => {
     let now = 0;
