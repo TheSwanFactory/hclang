@@ -22,13 +22,46 @@ export type KeychainRunner = (
   stdin?: string,
 ) => Promise<{ readonly code: number; readonly stdout: string }>;
 
+/** The slice of `Deno.Command` this module uses. */
+interface ChildCommand {
+  spawn(): {
+    readonly stdin: WritableStream<Uint8Array>;
+    output(): Promise<{ readonly code: number; readonly stdout: Uint8Array }>;
+  };
+}
+/**
+ * `Deno.Command`, read from the global so the npm build's Node typings, which
+ * lack it, still type-check this module.
+ */
+const commandConstructor = (): new (
+  command: string,
+  options: {
+    args: string[];
+    stdin: "null" | "piped";
+    stdout: "piped";
+    stderr: "null";
+  },
+) => ChildCommand =>
+  (globalThis as unknown as {
+    Deno: {
+      Command: new (
+        command: string,
+        options: {
+          args: string[];
+          stdin: "null" | "piped";
+          stdout: "piped";
+          stderr: "null";
+        },
+      ) => ChildCommand;
+    };
+  }).Deno.Command;
 /** Runs a command with `Deno.Command`, feeding it standard input. */
 export async function denoRunner(
   command: string,
   args: readonly string[],
   stdin?: string,
 ): Promise<{ readonly code: number; readonly stdout: string }> {
-  const child = new Deno.Command(command, {
+  const child = new (commandConstructor())(command, {
     args: [...args],
     stdin: stdin === undefined ? "null" : "piped",
     stdout: "piped",
