@@ -237,6 +237,16 @@ describe("REST resource", () => {
             headers: { "content-type": "text/plain; charset=us-ascii" },
             bytes: [0x68, 0xc3, 0xa9],
           },
+          "ansi": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=ANSI_X3.4-1968" },
+            bytes: [0x68, 0xe9],
+          },
+          "c1": {
+            status: 200,
+            headers: { "content-type": "text/plain; charset=iso-8859-1" },
+            bytes: [0x80],
+          },
           "plain-ascii": {
             status: 200,
             headers: { "content-type": "text/plain; charset=us-ascii" },
@@ -286,6 +296,9 @@ describe("REST resource", () => {
       expect(read("bad-sjis")).toEqual("resource-text-invalid");
       // us-ascii is enforced, not read as UTF-8.
       expect(read("ascii")).toEqual("resource-text-invalid");
+      expect(read("ansi")).toEqual("resource-text-invalid");
+      // The Encoding Standard reads latin-1 labels as windows-1252.
+      expect(read("c1")).toEqual(["“€”"]);
       expect(read("plain-ascii")).toEqual(["“h”", "“i”"]);
       // A charset no decoder knows leaves the body binary.
       expect(read("unknown")).toEqual(["\\1\\A"]);

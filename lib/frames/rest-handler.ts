@@ -258,6 +258,15 @@ export class RestGrant {
   }
 }
 /**
+ * The Encoding Standard's labels for US-ASCII. It decodes them all as
+ * windows-1252, so a body declaring one is checked for bytes above 0x7f first.
+ */
+const ASCII_LABELS: ReadonlySet<string> = new Set([
+  "ansi_x3.4-1968",
+  "ascii",
+  "us-ascii",
+]);
+/**
  * A read's 2xx body as elements (a20 record 19d, decisions 6 and 7).
  *
  * A text body is decoded from its declared charset (UTF-8 by default) and read
@@ -277,9 +286,7 @@ function bodyElements(response: RestResponse): HandlerRead {
   if (charset === undefined) {
     return { ok: true, elements: [new FrameBytes([...bytes])] };
   }
-  if (
-    ["us-ascii", "ascii"].includes(charset) && bytes.some((byte) => byte > 0x7f)
-  ) {
+  if (ASCII_LABELS.has(charset) && bytes.some((byte) => byte > 0x7f)) {
     return { ok: false, reason: "resource-text-invalid" };
   }
   let text: string;

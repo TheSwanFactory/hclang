@@ -80,7 +80,10 @@ deferred (decision 5). Code references were checked against `b42f4c67`.
    characters with the Encoding Standard decoder for that label, rather than
    treated as binary; `us-ascii` is enforced as ASCII. A charset no decoder
    knows leaves the body binary. Bytes are the representation after `fetch`
-   decodes any `content-encoding`.
+   decodes any `content-encoding`. The declared charset wins whatever the media
+   type, and the Encoding Standard decodes `iso-8859-1`, `latin1` and `us-ascii`
+   as windows-1252, so 0x80–0x9f are `€`, `‚`, … rather than C1 controls; every
+   US-ASCII label is checked for bytes above 0x7f first.
 8. **OAuth refresh runs in the worker, and acquisition runs at setup.** The
    worker stores, refreshes and rotates tokens, which never appear in HC, in
    evidence values or in the main isolate. The first login happens through a

@@ -428,7 +428,10 @@ export type RestInput =
  *
  * Any type that declares a charset the WHATWG Encoding Standard can decode
  * (`utf-8`, `iso-8859-1`, `shift_jis`, …) is text in that charset, and is
- * translated to UTF-8 characters. `text/*` and JSON types (`application/json`,
+ * translated to UTF-8 characters, whatever the type: the declared charset
+ * wins, so `image/png; charset=shift_jis` is text. The Encoding Standard
+ * decodes `iso-8859-1`, `latin1` and `us-ascii` as windows-1252, so bytes
+ * 0x80–0x9f become `€`, `‚`, … rather than C1 controls. `text/*` and JSON types (`application/json`,
  * `…+json`) without a charset are UTF-8. A charset no decoder knows leaves the
  * body binary, and so does no `content-type`: RFC 9110 §8.3 lets a recipient
  * assume `application/octet-stream`, and nothing is sniffed.
