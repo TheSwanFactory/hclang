@@ -53,6 +53,11 @@
   whatever a dot name can, so `.plus @+`, `.count @#` and `.k @1` keep an
   operator, a size and an element key. `@nowhere` alone is no longer an error;
   `@nowhere 5` still is.
+- **A method can replace one of its receiver's elements.** In a mutating method
+  `@0 5` replaces element 0: in place through a mutable handle, and on the copy
+  the call answers through an immutable one. It answered `$!.name-missing`
+  before. An alias never creates, so a position past the last element is still
+  `$!.name-missing`.
 - **Breaking: a dot name after a declaration is its member, not its value.**
   `.k .x` used to bind `k` to the address `.x`, and `.k .x 2` did so and then
   answered `2` (#566). A setter handed a setter now composes, and parentheses

@@ -769,6 +769,19 @@ function walkAlias(
   site: Site,
 ): Referents | undefined {
   if (site.locals.has(key)) return site.locals.get(key) ?? fresh;
+  if (Frame.isIndexKey(key)) {
+    // `@0` stands for the receiver's own element, never for a binding found
+    // by lookup, so it writes or reads the receiver and nothing else. With
+    // no receiver it stands for nothing and the write is refused unrun.
+    if (site.receiver) {
+      if (site.receiverMutable && !site.isolated) {
+        walk.writeBinding(site.receiver);
+      } else {
+        walk.readBinding(site.receiver);
+      }
+    }
+    return fresh;
+  }
   if (site.receiver) {
     const onReceiver = resolveAlias(walk, key, [site.receiver]);
     if (onReceiver) {

@@ -263,4 +263,54 @@ describe("evaluate: member writes", () => {
       expect(answer("{@a-b @# @%% @0}")).toBe("{ @a-b @# @%% @0 }");
     });
   });
+
+  describe("an alias of an element key (spec a21/16)", () => {
+    const row =
+      ".row_ [.first_ {@0 _;}; .last_ {@1 _;}; .peek {@0 _}; 10, 20];";
+
+    it("replaces the receiver's element in a mutating method", () => {
+      expect(answer(row, "row_.first_ 5;", "row_ & {_}")).toBe("[5, 20]");
+      expect(answer(row, "row_.last_ 5;", "row_ & {_}")).toBe("[10, 5]");
+    });
+
+    it("writes the copy a functional update answers", () => {
+      expect(answer(
+        row,
+        ".fixed row_; .next (fixed.first_ 5);",
+        "[fixed & {_}, next & {_}]",
+      )).toBe("[[10, 20], [5, 20]]");
+    });
+
+    it("reads the element back in the same method", () => {
+      expect(answer(
+        ".tally_ [.bump_ {@0 ((_^ .0) + 1);}; 10];",
+        "tally_.bump_ (); tally_.bump_ ();",
+        "tally_ & {_}",
+      )).toBe("[12]");
+    });
+
+    it("needs a mutating method", () => {
+      expect(answer(row, "[row_.peek 5]")).toBe(
+        "[$!.method-not-mutating @0]",
+      );
+    });
+
+    it("never creates an element, so a position past the end is no name", () => {
+      const grow = ".row_ [.grow_ {@2 _}; 10, 20];";
+      expect(answer(grow, "[row_.grow_ 5, row_ & {_}]")).toBe(
+        "[$!.name-missing “2”;, [10, 20]]",
+      );
+    });
+
+    it("stands for nothing where there is no receiver or no elements", () => {
+      expect(answer("[@0 5]")).toBe("[$!.name-missing “0”;]");
+      expect(answer(".c_ [.s_ {@0 _}; .n 1];", "[c_.s_ 5]")).toBe(
+        "[$!.name-missing “0”;]",
+      );
+    });
+
+    it("is still stored as a key when it is only named", () => {
+      expect(answer(".k @1;", "[10, 20, 30] k")).toBe("20");
+    });
+  });
 });

@@ -362,6 +362,14 @@ only named reads no frame and fails nothing, which is what lets `.k @x` store a
 key that is bound nowhere. `FrameAlias` lexes whatever a dot name can spell: an
 identifier, an element key or an operator run, `#` included.
 
+An alias of an element key, `@0`, stands for the receiver's own element
+([`a21/16`](../spec/a21-hc-ergonomics/16-Claude-forced-by-the-rulings.md)).
+`FrameAlias.elementSetter` applies the gates of every receiver write, the
+mutating method and the copy-on-write graph, and answers
+`FrameSymbol.elementSetter`, which replaces the element through
+`FrameArray.writeElement`. It finds nothing where no element is, so it never
+appends.
+
 The footprint walk reads the same forms. `memberWriteEnd` in
 `access-footprint.ts` finds a setter followed by setters, through a group of one
 term, and counts the holder as written. An alias counts as a write only when a

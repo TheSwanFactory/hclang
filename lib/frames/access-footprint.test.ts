@@ -26,6 +26,7 @@ import { readName } from "../test-helpers.test.ts";
 const PROGRAM = `
 .x_ [.n 5; .set_ {@n _;}; .get {n}; .inner_ [.k 0; .bump_ {@k (k + 1);}]];
 .y_ [.n 10; .set_ {@n _;}];
+.row_ [.first_ {@0 _;}; .peek {@0 _}; 1, 2];
 .z x_;
 .incr-x {.a x_.n; x_.set_ (a + 1);};
 .incr-y {.a y_.n; y_.set_ (a + 1);};
@@ -212,6 +213,37 @@ describe("potential footprint: an alias that is only named (spec a21/15)", () =>
     expect(certified("alias-read")).toEqual("10");
     expect(isOpaque(footprint("key-read"))).toBe(false);
     expect(certified("key-read")).toEqual("10");
+  });
+});
+
+describe("potential footprint: an alias of the receiver's element (spec a21/16)", () => {
+  it("writes the receiver through a mutating method and a mutable handle", () => {
+    const { read, scope } = program();
+    const row = scope.get_here("row_");
+    const target = read("row_").get("first_");
+    const fp = potentialFootprint(target, FrameCount.for("9"));
+    expect(fp.writes.has(row)).toBe(true);
+    expect(isOpaque(fp)).toBe(false);
+    const outcome = dispatch(
+      [{ label: "first", target, argument: FrameCount.for("9") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.is.error).not.toBe(true);
+    expect((row as FrameArray).elements().map(String)).toEqual(["9", "2"]);
+  });
+
+  it("writes nothing where the method may not write", () => {
+    const { read, scope } = program();
+    const row = scope.get_here("row_");
+    const target = read("row_").get("peek");
+    const fp = potentialFootprint(target, FrameCount.for("9"));
+    expect(fp.writes.has(row)).toBe(false);
+    expect(isOpaque(fp)).toBe(false);
+    const outcome = dispatch(
+      [{ label: "peek", target, argument: FrameCount.for("9") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.toString()).toEqual("$!.method-not-mutating @0");
   });
 });
 

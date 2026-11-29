@@ -488,6 +488,9 @@ o @x
   whether or not an `x` is bound, and `.plus @+` keeps an operator. The stored
   name carries no write authority.
 - **Applied by a receiver, it reads that member**, as `.x` does.
+- **An element key stands for the receiver's element.** In a mutating method
+  `@0 5` replaces element 0 of the receiver. A position with no element is
+  `$!.name-missing`, since an alias never creates.
 
 An alias is resolved when it is given a value and not before, so naming
 something that is not bound is not an error.

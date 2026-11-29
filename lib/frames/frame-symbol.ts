@@ -246,6 +246,13 @@ export class FrameSymbol extends FrameAtom {
   private member?: MemberPath;
 
   /**
+   * Set on the setter an alias answers for an element key, `@0`: the
+   * aggregate whose element it replaces. The alias has already established
+   * the authority to write it.
+   */
+  private elementOf?: FrameArray;
+
+  /**
    * The scope a setter was written in. A setter that takes another setter
    * reads its own name there, to find what the member belongs to.
    */
@@ -418,7 +425,7 @@ export class FrameSymbol extends FrameAtom {
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const out = this.member
       ? this.memberTarget(this.member)
-      : this.get(Frame.kOUT);
+      : this.elementOf ?? this.get(Frame.kOUT);
     if (this.member && out.is.error === true) return out;
     if (argument instanceof FrameHandle) {
       argument = argument.unwrap();
@@ -438,7 +445,9 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
-      if (this.member) return this.writeElement(out, argument);
+      if (this.member || this.elementOf) {
+        return this.writeElement(out, argument);
+      }
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -607,6 +616,16 @@ export class FrameSymbol extends FrameAtom {
       return Frame.error(`$!.resumed-write .${this.data}`);
     }
     return name.projectRead(read.value, read.context, read.origin, scope);
+  }
+
+  /**
+   * The setter that replaces the element of `target` this key addresses, for
+   * a caller that has already established the authority to write `target`.
+   */
+  public elementSetter(target: FrameArray): FrameSymbol {
+    const setter = this.setter(target);
+    setter.elementOf = target;
+    return setter;
   }
 
   /**

@@ -1,6 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { FrameNote } from "./frame-note.ts";
+import { FrameArray } from "./frame-array.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import { FrameOperator, FrameSymbol } from "./frame-symbol.ts";
@@ -132,6 +133,7 @@ export class FrameAlias extends FrameAtom {
     const key = this.data.toString();
     const receiverState = scope.receiverState;
     const receiver = receiverState?.receiver;
+    if (Frame.isIndexKey(key)) return this.elementSetter(key, receiverState);
     const origin = receiver ?? scope.closure ??
       scope.lookupFrames().find((context) => context instanceof FrameLazy) ??
       scope.argument;
@@ -179,6 +181,31 @@ export class FrameAlias extends FrameAtom {
       }
     }
     return FrameNote.key(key, this);
+  }
+
+  /**
+   * The setter of the receiver's element `@0` stands for (spec a21/16).
+   *
+   * Only an aggregate has elements, and only a method has a receiver, so
+   * anywhere else the key stands for nothing. An alias never creates, so a
+   * position with no element stands for nothing either. Replacing one is a
+   * write to object state, with the gates every receiver write has.
+   */
+  private elementSetter(key: string, state?: ReceiverState): Frame {
+    const receiver = state?.receiver.referent();
+    if (
+      !(receiver instanceof FrameArray) ||
+      Number(key) >= receiver.elements().length
+    ) {
+      return FrameNote.key(key, this);
+    }
+    if (!authorizedReceiverWriteTarget(state)) {
+      return Frame.error(`$!.method-not-mutating @${key}`);
+    }
+    if (state?.copyOnWrite && !state.copyOnWrite.has(receiver)) {
+      return Frame.error(`$!.copy-on-write-boundary .${key}`);
+    }
+    return FrameSymbol.for(key).elementSetter(receiver);
   }
 
   public override resolvesInScope(): boolean {
