@@ -199,3 +199,13 @@ change with it.
    the copy is for.
 4. **Language questions, in the order they would pay back here:** L1 (unblocks
    F4, and stands on its own), L5, L3, L4, L2, L6.
+
+## Corrections
+
+Three statements above went in unchecked. Measured afterward:
+
+- **The size on `master`.** The class was about 55 lines on `master`, not 65. It
+  is 50 now.
+- **R6.** A printed Denum is 927 characters, not about 1,300.
+- **R4.** "Which is how an error propagates" is my reading of `: {s}`, not
+  something I tested.
