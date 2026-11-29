@@ -3,7 +3,8 @@
  * token the provider rotates survives restarts (a20 record 19d, decision 8,
  * as amended on #595).
  *
- * macOS uses `security` and Linux uses `secret-tool` (libsecret). A secret is
+ * macOS uses `/usr/bin/security` and Linux `/usr/bin/secret-tool`
+ * (libsecret), by absolute path so nothing earlier on PATH receives a token. A secret is
  * always passed on standard input, never as an argument a process listing
  * could show. Items are a generic password with service `hclang-rest` and the
  * credential's environment name as the account. Only the transport worker and
@@ -27,6 +28,7 @@ interface ChildCommand {
   spawn(): {
     readonly stdin: WritableStream<Uint8Array>;
     output(): Promise<{ readonly code: number; readonly stdout: Uint8Array }>;
+    kill(signal: string): void;
   };
 }
 /**
@@ -60,6 +62,7 @@ export async function denoRunner(
   command: string,
   args: readonly string[],
   stdin?: string,
+  timeoutMs: number = KEYCHAIN_TIMEOUT_MS,
 ): Promise<{ readonly code: number; readonly stdout: string }> {
   const child = new (commandConstructor())(command, {
     args: [...args],
@@ -72,8 +75,18 @@ export async function denoRunner(
     await writer.write(new TextEncoder().encode(stdin));
     await writer.close();
   }
-  const { code, stdout } = await child.output();
-  return { code, stdout: new TextDecoder().decode(stdout) };
+  // A child waiting on an unlock prompt is killed, so the worker never wedges.
+  const timer = setTimeout(() => {
+    try {
+      child.kill("SIGKILL");
+    } catch { /* already exited */ }
+  }, timeoutMs);
+  try {
+    const { code, stdout } = await child.output();
+    return { code, stdout: new TextDecoder().decode(stdout) };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** The keychain command for a platform, or undefined where none is known. */
@@ -83,8 +96,19 @@ export const keychainCommand = (
   os === "darwin"
     ? "/usr/bin/security"
     : os === "linux"
-    ? "secret-tool"
+    ? "/usr/bin/secret-tool"
     : undefined;
+
+/** How long one keychain command may take, e.g. waiting on an unlock prompt. */
+export const KEYCHAIN_TIMEOUT_MS = 5_000;
+
+/**
+ * A token the keychain may store: printable ASCII with no whitespace, quote
+ * or backslash, which covers OAuth's VSCHAR refresh tokens in practice and
+ * leaves nothing for `security -i`'s tokenizer to interpret.
+ */
+export const storableToken = (token: string): boolean =>
+  /^[\x21\x23-\x5b\x5d-\x7e]+$/.test(token);
 
 /** A double-quoted argument for `security -i`'s command line. */
 const quoted = (value: string): string =>
@@ -130,7 +154,7 @@ export class Keychain {
 
   /** Stores a token, replacing any; answers whether it was stored. */
   public async write(token: string): Promise<boolean> {
-    if (/[\r\n]/.test(token)) return false;
+    if (!storableToken(token)) return false;
     try {
       const { code } = this.macOS
         ? await this.run(

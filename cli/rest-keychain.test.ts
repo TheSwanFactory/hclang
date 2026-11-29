@@ -1,6 +1,7 @@
 import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 import {
+  denoRunner,
   Keychain,
   KEYCHAIN_SERVICE,
   keychainCommand,
@@ -19,10 +20,24 @@ const recording = (answers: { code: number; stdout?: string }[] = []) => {
   return { calls, run };
 };
 
+describe("denoRunner", () => {
+  it("kills a command that outlives its timeout", async () => {
+    const started = Date.now();
+    const { code } = await denoRunner("sleep", ["10"], undefined, 100);
+    expect(code).not.toBe(0);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+  it("feeds standard input and reads standard output", async () => {
+    expect(await denoRunner("cat", [], "piped")).toEqual({
+      code: 0,
+      stdout: "piped",
+    });
+  });
+});
 describe("Keychain", () => {
   it("names the platform's keychain command", () => {
     expect(keychainCommand("darwin")).toBe("/usr/bin/security");
-    expect(keychainCommand("linux")).toBe("secret-tool");
+    expect(keychainCommand("linux")).toBe("/usr/bin/secret-tool");
     expect(keychainCommand("windows")).toBeUndefined();
   });
   it("reads and writes a macOS generic password, the secret on stdin", async () => {
@@ -32,7 +47,7 @@ describe("Keychain", () => {
     ]);
     const keychain = new Keychain("HC_OAUTH", "/usr/bin/security", run);
     expect(await keychain.read()).toBe("fake-refresh");
-    expect(await keychain.write('fa"ke\\token')).toBe(true);
+    expect(await keychain.write("fake.Refresh-_~+/=1")).toBe(true);
     expect(calls[0]).toEqual({
       command: "/usr/bin/security",
       args: [
@@ -47,13 +62,18 @@ describe("Keychain", () => {
     });
     expect(calls[1].args).toEqual(["-i"]);
     expect(calls[1].stdin).toBe(
-      `add-generic-password -U -s "hclang-rest" -a "HC_OAUTH" -w "fa\\"ke\\\\token"\n`,
+      `add-generic-password -U -s "hclang-rest" -a "HC_OAUTH" -w "fake.Refresh-_~+/=1"\n`,
     );
-    expect(calls.flatMap((call) => call.args).join(" ")).not.toContain("fa");
+    expect(calls.flatMap((call) => call.args).join(" ")).not.toContain("fake");
+    // A quote, backslash or whitespace never reaches the command line.
+    for (const token of ['a"b', "a\\b", "a b", "a\tb", "a\nb", ""]) {
+      expect(await keychain.write(token), JSON.stringify(token)).toBe(false);
+    }
+    expect(calls).toHaveLength(2);
   });
   it("reads and writes a libsecret item, the secret on stdin", async () => {
     const { calls, run } = recording([{ code: 0, stdout: "r" }, { code: 0 }]);
-    const keychain = new Keychain("HC_OAUTH", "secret-tool", run);
+    const keychain = new Keychain("HC_OAUTH", "/usr/bin/secret-tool", run);
     expect(await keychain.read()).toBe("r");
     expect(await keychain.write("new")).toBe(true);
     expect(calls[0].args).toEqual([
@@ -80,7 +100,7 @@ describe("Keychain", () => {
     const keychain = new Keychain("A", "/usr/bin/security", missing.run);
     expect(await keychain.read()).toBeUndefined();
     expect(await keychain.read()).toBeUndefined();
-    expect(await keychain.write("a\nb")).toBe(false);
+    expect(await keychain.write("a b")).toBe(false);
     const failing = new Keychain(
       "A",
       "secret-tool",

@@ -131,8 +131,16 @@ async function renewAccess(
 ): Promise<boolean> {
   const before = state.refresh;
   const renewed = await ensureAccess(state, timeoutMs);
-  if (renewed && keychain && state.refresh !== before) {
-    await keychain.write(state.refresh);
+  if (
+    renewed && keychain && state.refresh !== before &&
+    !(await keychain.write(state.refresh))
+  ) {
+    // Never the token: only that the rotated one could not be kept, since
+    // the keychain's copy is now stale and a restart would read it first.
+    console.error(
+      "hc REST: the keychain refused a rotated OAuth refresh token; run " +
+        "--oauth-login again before the next run.",
+    );
   }
   return renewed;
 }
@@ -750,9 +758,18 @@ function installWorker(
       );
       return;
     }
+    // A refresh that spent the deadline leaves nothing to send with, so the
+    // request is refused before any intent is recorded.
+    if (deadline - Date.now() <= 0) {
+      writeAnswer(
+        message.shared,
+        record(prepared.stub, "resource-transport timeout"),
+      );
+      return;
+    }
     const request = {
       ...prepared.request,
-      timeoutMs: Math.max(1, deadline - Date.now()),
+      timeoutMs: deadline - Date.now(),
     };
     const effect = isRestEffect(request.method ?? "GET");
     const requestId = message.requestId;
@@ -852,6 +869,13 @@ function installWorker(
         writeAnswer(
           message.shared,
           record({ ...stub, at, url }, "resource-credential-refused"),
+        );
+        return;
+      }
+      if (deadline - Date.now() <= 0) {
+        writeAnswer(
+          message.shared,
+          record({ ...stub, at, url }, "resource-transport timeout"),
         );
         return;
       }
