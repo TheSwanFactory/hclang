@@ -392,17 +392,16 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
   /**
    * An option missing one of its fields does not apply and is not built, so
    * the reason is the first refusal of an option that had every field; when
-   * no option had every field, it is the first option's missing field.
+   * no option had every field, it is the missing field of the first option
+   * whose literal fields the object does not contradict.
    */
   public construct(value: Frame): Frame {
     const refusals: Frame[] = [];
-    let missing: Frame | undefined;
+    const missing: (Frame | undefined)[] = [];
     for (const option of this.choice.layouts()) {
       const absent = missingField(option, value);
-      if (absent) {
-        missing ??= absent;
-        continue;
-      }
+      missing.push(absent);
+      if (absent) continue;
       const built = option instanceof BitSequenceSchemaMatcher ||
           option instanceof RepetitionBitLayout ||
           option instanceof ChoiceBitSchemaMatcher
@@ -411,7 +410,8 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
       if (!built.is.error) return built;
       refusals.push(built);
     }
-    return (refusals[0] ?? missing) as Frame;
+    return refusals[0] ??
+      preferredMissing(this.choice.layouts(), missing, value);
   }
 
   public layouts(): readonly BitLayout[] {
@@ -438,8 +438,36 @@ function missingField(layout: BitLayout, value: Frame): Frame | undefined {
       : Frame.error(`$!.property-missing .${name}`);
   }
   if (!(layout instanceof ChoiceBitSchemaMatcher)) return undefined;
-  const absent = layout.layouts().map((option) => missingField(option, value));
-  return absent.every((field) => field !== undefined) ? absent[0] : undefined;
+  const options = layout.layouts();
+  const absent = options.map((option) => missingField(option, value));
+  return absent.every((field) => field !== undefined)
+    ? preferredMissing(options, absent, value)
+    : undefined;
+}
+
+/**
+ * When every option lacks a field, the one to name belongs to the option the
+ * object was meant for: the first whose literal fields, such as an opcode, the
+ * object does not contradict. `RISC-V | […]` with an `addi` opcode and no `.rd`
+ * names `.rd` (from `Immediate`), not `Register`'s `.funct7`. If every option
+ * is contradicted, the first option's missing field is named.
+ */
+function preferredMissing(
+  options: readonly BitLayout[],
+  missing: readonly (Frame | undefined)[],
+  value: Frame,
+): Frame {
+  const index = options.findIndex((option) => !contradicts(option, value));
+  return (missing[index] ?? missing[0]) as Frame;
+}
+
+/** Whether a literal field the object binds differs from the option's. */
+function contradicts(layout: BitLayout, value: Frame): boolean {
+  if (layout instanceof BitSequenceSchemaMatcher) {
+    return layout.contradicts(value);
+  }
+  return layout instanceof ChoiceBitSchemaMatcher &&
+    layout.layouts().every((option) => contradicts(option, value));
 }
 
 /**
@@ -589,6 +617,15 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
   /** The capture names, in layout order. */
   public fieldNames(): string[] {
     return this.captures.map((capture) => capture.name);
+  }
+
+  /** Whether `value` binds a literal field to a blob the literal refuses. */
+  public contradicts(value: Frame): boolean {
+    return this.captures.some((capture) => {
+      if (!(capture.layout instanceof LiteralBitLayout)) return false;
+      const part = value.resolve_here(capture.name, Frame.nil)?.value;
+      return part instanceof FrameBlob && !capture.layout.matches(part);
+    });
   }
 
   public construct(value: Frame): Frame {

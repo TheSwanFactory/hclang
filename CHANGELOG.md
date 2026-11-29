@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.61.3 2026-11-28
+
+- **Constructing a bit-layout choice names the right missing field.** When every
+  layout lacks a field, the error now names the field missing from the first
+  layout whose literal fields, such as an opcode, the object matches. An `addi`
+  encoding without `.rd` reduced into `RISC-V` answered
+  `$!.property-missing .funct7`, a field of the `Register` format; it now
+  answers `$!.property-missing .rd` (#585).
+
 ## v0.61.2 2026-11-28
 
 - **A schema of bit layouts parses and constructs as their choice (#312).**

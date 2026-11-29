@@ -660,10 +660,27 @@ describe("evaluate: schemas", () => {
       // Review of #584: fields are checked before building, so X's opcode
       // refusal cannot hide that X lacks .w while Y has every field.
       expect(answer("C | [.op 0xb; .h 0b11;]")).toEqual("$!.bit-width 4");
-      expect(answer("C | [.op 0xb;]")).toEqual("$!.property-missing .w");
+      // When every option lacks a field, the one named belongs to the first
+      // option whose literal fields the object does not contradict: .op 0xb
+      // picks Y, so Y's .h is named rather than X's .w.
+      expect(answer("C | [.op 0xb;]")).toEqual("$!.property-missing .h");
       expect(answer("<C, L> | [.op 0xb;]")).toEqual(
+        "$!.property-missing .h",
+      );
+      expect(answer("<X, Y> | [.op 0xa;]")).toEqual(
         "$!.property-missing .w",
       );
+      // L has every field, so its refusal still wins over Y's missing field.
+      expect(answer("<L, Y> | [.op 0xb; .w 0b1;]")).toEqual(
+        "$!.bit-literal-mismatch .op 0",
+      );
+      // A choice is contradicted only when each of its options is.
+      expect(answer("<<X, L>, Y> | [.op 0xb;]")).toEqual(
+        "$!.property-missing .h",
+      );
+      // An opcode no option admits falls back to the first option's field.
+      expect(answer("C | [.op 0xc;]")).toEqual("$!.property-missing .w");
+      expect(answer("C | [.op 5;]")).toEqual("$!.property-missing .w");
       expect(answer("<C, L> | [.op 0xa; .w 0b0001; .h 0b1;]")).toEqual(
         "[0xa, 0b0001]",
       );
