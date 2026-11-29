@@ -629,6 +629,176 @@ describe("REST resource", () => {
       expect(run(`(api [.path “moved”]).status`)).toEqual("301");
     });
   });
+  describe("write folds (20d)", () => {
+    const writer = (overrides: Partial<RestGrantSpec> = {}) => {
+      const evidence = new MemoryEvidence();
+      const simulator = new RestSimulator(BASE, {
+        "notes": { status: 201, headers: TEXT, body: "created" },
+        "broken": { status: 500, body: "boom" },
+        "moved": {
+          status: 301,
+          headers: { location: `${BASE}notes` },
+        },
+        "slow": { status: 201, delayMs: 5_000 },
+      }, evidence);
+      const grant = new RestGrant({
+        base: BASE,
+        methods: ["GET", "POST"],
+        requests: 20,
+        requestBytes: 100,
+        responseBytes: 100,
+        timeoutMs: 1_000,
+        lifetimeMs: 60_000,
+        ...overrides,
+      }, simulator);
+      const root = FrameResource.root(
+        new MemoryStore(),
+        ResourceHandlers.of({ https: new RestHandler([grant]) }),
+      );
+      const run = (source: string): string => {
+        const answer = evaluate(`.notes '${BASE}notes'; ${source}`, {
+          [RESOURCE_ROOT_KEY]: root,
+        }).asArray().at(-1);
+        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+      };
+      return { evidence, simulator, run };
+    };
+    const TEXT_TYPE = { "content-type": "text/plain; charset=utf-8" };
+    it("sends one POST of a single pipe's whole text", () => {
+      const { run, simulator, evidence } = writer();
+      expect(run(`“hello” | notes`)).toEqual("5");
+      expect(run(`[“a”, “b”, “c”] | notes`)).toEqual("3");
+      expect(run(`“é” | notes`)).toEqual("1");
+      expect(run(`“” | notes`)).toEqual("0");
+      expect(simulator.calls).toEqual([
+        ["hello"],
+        ["abc"],
+        ["é"],
+        [""],
+      ].map(([body]) => ({
+        method: "POST",
+        url: `${BASE}notes`,
+        headers: TEXT_TYPE,
+        body,
+      })));
+      expect(evidence.records.map((record) => record.phase)).toEqual(
+        Array(4).fill(["intent", "completion"]).flat(),
+      );
+    });
+    it("sends a double pipe's named members as one form", () => {
+      const { run, simulator } = writer();
+      expect(run(`[.a “1”, .b “x y”, .n 3] || notes`)).toEqual("13");
+      expect(simulator.calls).toEqual([{
+        method: "POST",
+        url: `${BASE}notes`,
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: "a=1&b=x+y&n=3",
+      }]);
+    });
+    it("uses the grant's content type for each mode", () => {
+      const { run, simulator } = writer({
+        textType: "application/json",
+        formType: "application/x-www-form-urlencoded; charset=utf-8",
+      });
+      run(`“{}” | notes`);
+      run(`[.a “1”] || notes`);
+      expect(simulator.calls.map((call) => call.headers)).toEqual([
+        { "content-type": "application/json" },
+        {
+          "content-type": "application/x-www-form-urlencoded; charset=utf-8",
+        },
+      ]);
+    });
+    it("refuses what is not content, or not allowed, and sends nothing", () => {
+      const { run, simulator, evidence } = writer({ requestBytes: 4 });
+      const refused = (reason: string) => refusal(reason, `${BASE}notes`);
+      expect(run(`[.a “1”, “x”] || notes`)).toEqual(
+        refused("resource-request-shape"),
+      );
+      expect(run(`[.a [1, 2]] || notes`)).toEqual(
+        refused("resource-request-shape"),
+      );
+      expect(run(`“hello” | notes`)).toEqual(
+        refused("resource-budget request-size"),
+      );
+      expect(simulator.calls).toEqual([]);
+      expect(evidence.records.map((record) => record.refusal)).toEqual([
+        "resource-request-shape",
+        "resource-request-shape",
+        "resource-budget request-size",
+      ]);
+      const reader = writer({ methods: ["GET"] });
+      expect(reader.run(`“x” | notes`)).toEqual(
+        refused("resource-method-forbidden"),
+      );
+      // A GET-only grant has no body budget, so its refusal names the method.
+      expect(reader.run(`“a note” | notes`)).toEqual(
+        refused("resource-method-forbidden"),
+      );
+      expect(reader.simulator.calls).toEqual([]);
+    });
+    it("refuses a body over the budget while it accumulates, and sends nothing", () => {
+      const { run, simulator, evidence } = writer({ requestBytes: 4 });
+      const refused = refusal("resource-budget request-size", `${BASE}notes`);
+      expect(run(`[“ab”, “cd”, “e”] | notes`)).toEqual(refused);
+      expect(run(`[.a “1”, .b “2”] || notes`)).toEqual(refused);
+      expect(run(`“abcd” | notes`)).toEqual("4");
+      expect(run(`[.a “12”] || notes`)).toEqual("4");
+      expect(simulator.calls.map((call) => call.body)).toEqual([
+        "abcd",
+        "a=12",
+      ]);
+      expect(
+        evidence.records.filter((record) => record.outcome === "refused")
+          .map((record) => record.refusal),
+      ).toEqual(Array(2).fill("resource-budget request-size"));
+    });
+    it("writes through a name or alias, and refuses an error midstream", () => {
+      const { run, simulator } = writer();
+      expect(run(`.n notes; .m n; [“a”, “b”] | m`)).toEqual("2");
+      expect(run(`[“a”, 1 / 0, “b”] | notes`)).toEqual(
+        refusal("resource-request-shape", `${BASE}notes`),
+      );
+      expect(simulator.calls.map((call) => call.body)).toEqual(["ab"]);
+    });
+    it("answers the status of a completed reply, and follows no redirect", () => {
+      const { run, simulator } = writer();
+      expect(run(`“x” | '${BASE}missing'`)).toEqual(
+        refusal("resource-absent", `${BASE}missing`),
+      );
+      expect(run(`“x” | '${BASE}broken'`)).toEqual(
+        refusal("resource-status 500", `${BASE}broken`),
+      );
+      expect(run(`“x” | '${BASE}moved'`)).toEqual(
+        refusal("resource-status 301", `${BASE}moved`),
+      );
+      expect(simulator.calls.map((call) => call.url)).toEqual([
+        `${BASE}missing`,
+        `${BASE}broken`,
+        `${BASE}moved`,
+      ]);
+    });
+    it("reports a lost reply as uncertain, without retrying", () => {
+      const { run, simulator } = writer();
+      expect(run(`“x” | '${BASE}slow'`)).toMatch(
+        /^\$!\.resource-effect-uncertain [0-9a-f-]{36} /,
+      );
+      expect(simulator.calls).toHaveLength(1);
+    });
+    it("leaves maps, ordinary folds and application unchanged", () => {
+      const { run, simulator } = writer();
+      expect(run(`“ab” | “”`)).toEqual("“ab”");
+      expect(run(`[“a”, “b”] | []`)).toEqual("[“a”, “b”]");
+      expect(run(`“” | “”`)).toEqual("“”");
+      // A map applies the resource to each element, and so does application:
+      // neither is a fold, so neither sends anything.
+      expect(run(`“ab” & notes`)).toContain("$!.resource-");
+      expect(run(`notes “x”`)).toContain("$!.resource-");
+      expect(simulator.calls).toEqual([]);
+      expect([run(`“a” | notes`), run(`“b” | notes`)]).toEqual(["1", "1"]);
+      expect(simulator.calls).toHaveLength(2);
+    });
+  });
   describe("adversarial attempts fail closed", () => {
     it("cannot reach another origin or a sub-path by writing a literal", () => {
       const { run, simulator } = harness();

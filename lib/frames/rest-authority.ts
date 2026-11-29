@@ -1,5 +1,6 @@
 /** Pure REST authorization and shared ancestor state, used by worker and simulator. @module */
 import {
+  isRestEffect,
   readTarget,
   requestHeaders,
   requestUrl,
@@ -112,6 +113,19 @@ export class RestAuthority {
       parent?.expiresAt ?? Infinity,
       now() + policy.lifetimeMs,
     );
+  }
+  /** Whether every grant along this grant's ancestry allows a method. */
+  public allows(method: string): boolean {
+    if (!this.policy.methods.includes(method)) return false;
+    return this.parent === undefined || this.parent.allows(method);
+  }
+  /** The smallest body byte budget along this grant's ancestry. */
+  public requestBytes(): number {
+    let bytes = this.policy.requestBytes;
+    for (let parent = this.parent; parent; parent = parent.parent) {
+      bytes = Math.min(bytes, parent.policy.requestBytes);
+    }
+    return bytes;
   }
   /**
    * Checks one redirect hop of a read against the entire chain, then spends a
@@ -228,7 +242,11 @@ export class RestAuthority {
       ok: true,
       stub,
       request: {
-        ...(raw.target === undefined ? {} : { follow: true }),
+        ...(raw.target === undefined
+          ? {}
+          : isRestEffect(method)
+          ? { discardBody: true }
+          : { follow: true }),
         url: url.url,
         method,
         body: raw.body,

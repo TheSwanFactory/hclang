@@ -558,11 +558,13 @@ async function receive(
     if (grant.credentialScheme === "cookie") {
       grant.jar.keep(request.url, response.headers.getSetCookie());
     }
-    // A redirect a read will follow is decided by its location, so its body
-    // is not read: a large or slow one cannot block a valid hop.
+    // A fold write is decided by its status (20d), and a redirect a read
+    // will follow by its location, so neither body is read: a slow or large
+    // one can neither turn a clear 500 uncertain nor block a valid hop.
     if (
-      request.follow && REDIRECT_STATUSES.has(status) &&
-      response.headers.has("location")
+      request.discardBody ||
+      (request.follow && REDIRECT_STATUSES.has(status) &&
+        response.headers.has("location"))
     ) {
       await response.body?.cancel();
       return {

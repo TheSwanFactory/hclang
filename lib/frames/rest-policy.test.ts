@@ -282,6 +282,38 @@ describe("reserved credential query names (19d decision 10)", () => {
     );
   });
 });
+describe("write content types (20d decision 10)", () => {
+  it("defaults each mode and refuses a type fetch cannot send", () => {
+    expect([restGrantPolicy(spec()).textType, restGrantPolicy(spec()).formType])
+      .toEqual([
+        "text/plain; charset=utf-8",
+        "application/x-www-form-urlencoded",
+      ]);
+    expect(restGrantPolicy(spec({ textType: "application/json" })).textType)
+      .toEqual("application/json");
+    expect(
+      restGrantPolicy(
+        spec({ formType: "application/x-www-form-urlencoded; charset=utf-8" }),
+      ).formType,
+    ).toEqual("application/x-www-form-urlencoded; charset=utf-8");
+    for (
+      const type of [
+        "multipart/form-data",
+        "application/json",
+        "application/x-www-form-urlencoded; charset=iso-8859-1",
+      ]
+    ) {
+      expect(() => restGrantPolicy(spec({ formType: type }))).toThrow(
+        "x-www-form-urlencoded",
+      );
+    }
+    for (const type of ["", "a\nb", "€", 1]) {
+      expect(() =>
+        restGrantPolicy(spec({ textType: type as unknown as string }))
+      ).toThrow("content type");
+    }
+  });
+});
 describe("isTextType", () => {
   it("reads text, JSON and declared UTF-8 as text", () => {
     for (

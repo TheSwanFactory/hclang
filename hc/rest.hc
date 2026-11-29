@@ -111,10 +111,14 @@ followed by passing it back
 # $!.resource-part-unsupported 'https://api.github.com/repos/TheSwanFactory/hclang/'
 ```
 These grants allow public `GET`s only. An explicit method outside the grant
-answers `$!.resource-method-forbidden`. A body with GET is a shape refusal,
-and so is applying anything but a request record. Unlike a store-backed
-resource, applying a string is not a write
+answers `$!.resource-method-forbidden`, and so does a write fold, which is
+one `POST` of the whole source. A body with GET is a shape refusal, and so is
+applying anything but a request record. Unlike a store-backed resource,
+applying a string is not a write
 ```
+; “a note” | 'https://api.github.com/repos/TheSwanFactory/hclang/notes'
+# $!.resource-method-forbidden 'https://api.github.com/repos/TheSwanFactory/hclang/notes'
+
 ; api [.method “DELETE”]
 # $!.resource-method-forbidden 'https://api.github.com/repos/TheSwanFactory/hclang/'
 ; api [.body “{}”]

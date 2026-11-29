@@ -219,6 +219,8 @@ const ROOT_KEYS = new Set([
   "transport",
   "requestHeaders",
   "responseHeaders",
+  "textType",
+  "formType",
   "credential",
 ]);
 const CHILD_KEYS = new Set([
@@ -233,6 +235,8 @@ const CHILD_KEYS = new Set([
   "lifetimeMs",
   "requestHeaders",
   "responseHeaders",
+  "textType",
+  "formType",
 ]);
 const object = (value: unknown): Record<string, unknown> => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

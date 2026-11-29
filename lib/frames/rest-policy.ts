@@ -79,6 +79,13 @@ export interface RestGrantSpec {
    * from a `query` credential; never from HC.
    */
   readonly reservedQuery?: readonly string[];
+  /** The content type a `|` write sends; `text/plain; charset=utf-8` if unset. */
+  readonly textType?: string;
+  /**
+   * The content type a `||` write sends;
+   * `application/x-www-form-urlencoded` if unset.
+   */
+  readonly formType?: string;
 }
 /** A checked grant: a canonical base, its budgets and its allowlists. */
 export interface RestGrantPolicy {
@@ -93,6 +100,9 @@ export interface RestGrantPolicy {
   readonly responseHeaders: readonly string[];
   /** Reserved credential query names, case-folded. */
   readonly reservedQuery: readonly string[];
+  /** The content types `|` and `||` writes send (a20 record 20d). */
+  readonly textType: string;
+  readonly formType: string;
 }
 /** Hosts a grant may name over plain `http`, because they never leave the machine. */
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -163,6 +173,29 @@ export function restGrantPolicy(spec: RestGrantSpec): RestGrantPolicy {
     !Array.isArray(reserved) ||
     reserved.some((name) => typeof name !== "string" || !QUERY_NAME.test(name))
   ) throw new TypeError(`REST grant reservedQuery is invalid: ${base}`);
+  const form = typeof spec.formType === "string"
+    ? parseMediaType(spec.formType)
+    : undefined;
+  const formCharset = form?.parameters.get("charset")?.toLowerCase();
+  if (
+    form !== undefined &&
+    (form.type !== "application/x-www-form-urlencoded" ||
+      (formCharset !== undefined && formCharset !== "utf-8"))
+  ) {
+    // `||` serializes with URLSearchParams, which always writes UTF-8, so
+    // only that encoding, and no other charset, describes the bytes.
+    throw new TypeError(
+      `REST grant formType must be application/x-www-form-urlencoded, in UTF-8: ${base}`,
+    );
+  }
+  for (const type of [spec.textType, spec.formType]) {
+    if (
+      type !== undefined &&
+      (typeof type !== "string" || type === "" || !SENDABLE_VALUE.test(type))
+    ) {
+      throw new TypeError(`REST grant content type is invalid: ${base}`);
+    }
+  }
   if (!isBudget(spec.requestBytes ?? 0)) {
     throw new TypeError(
       `REST grant requestBytes must be a whole count: ${base}`,
@@ -191,8 +224,12 @@ export function restGrantPolicy(spec: RestGrantSpec): RestGrantPolicy {
     reservedQuery: Object.freeze(
       [...new Set(reserved.map((name) => name.toLowerCase()))].sort(),
     ),
+    textType: spec.textType ?? "text/plain; charset=utf-8",
+    formType: spec.formType ?? "application/x-www-form-urlencoded",
   });
 }
+/** A header value `fetch` can send: printable Latin-1, no control characters. */
+const SENDABLE_VALUE = /^[\u0020-\u007e\u0080-\u00ff]+$/;
 /** A query name a credential may occupy: no separators or spaces. */
 const QUERY_NAME = /^[^\s&=#?%]+$/;
 /**
@@ -624,6 +661,11 @@ export const isRestEffect = (method: string): boolean =>
 export interface RestOutgoing {
   /** Whether redirects are followed: true for a pipe read's target only. */
   readonly follow?: boolean;
+  /**
+   * Whether the response body is discarded once its status arrives: true for
+   * a fold write, whose result is decided by the status alone (20d).
+   */
+  readonly discardBody?: boolean;
   readonly method?: string;
   readonly body?: string;
   /** The URL, already built and re-verified by `requestUrl`. */

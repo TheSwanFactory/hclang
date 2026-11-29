@@ -122,10 +122,11 @@ export class RestSimulator implements RestTransport {
       ? encoder.encode(fixture.body ?? "")
       : Uint8Array.from(fixture.bytes);
     const body = new TextDecoder().decode(raw);
-    // A redirect a read follows is not read, as in the live worker.
-    const skipped = request.follow === true &&
-      REDIRECT_STATUSES.has(fixture.status) &&
-      fixture.headers?.location !== undefined;
+    // A write's body, and a redirect a read follows, are not read, as in the
+    // live worker.
+    const skipped = request.discardBody === true ||
+      (request.follow === true && REDIRECT_STATUSES.has(fixture.status) &&
+        fixture.headers?.location !== undefined);
     const bytes = skipped ? 0 : raw.length;
     if (bytes > request.responseBytes) {
       return this.sent(
