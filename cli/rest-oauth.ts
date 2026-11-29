@@ -124,7 +124,11 @@ export interface DeviceLoginIO {
   prompt(message: string): void;
   /** Waits between polls. */
   sleep(ms: number): Promise<void>;
+  /** The clock the login's deadline is measured on; `Date.now` by default. */
+  now?(): number;
 }
+/** How long one request to a device or token endpoint may take. */
+export const ENDPOINT_TIMEOUT_MS = 30_000;
 
 /**
  * Acquires a refresh token with the device authorization grant (RFC 8628):
@@ -144,14 +148,24 @@ export async function deviceLogin(
   if (client.deviceUrl === undefined) {
     throw new Error("--oauth-login: the credential names no deviceUrl");
   }
-  const device = await postForm(client.deviceUrl, {
-    client_id: client.clientId,
-    ...(client.scope === undefined ? {} : { scope: client.scope }),
-  }, fetcher);
+  const now = io.now ?? Date.now;
+  const bounded = (ms: number) =>
+    AbortSignal.timeout(Math.max(1, Math.min(ms, ENDPOINT_TIMEOUT_MS)));
+  const device = await postForm(
+    client.deviceUrl,
+    {
+      client_id: client.clientId,
+      ...(client.scope === undefined ? {} : { scope: client.scope }),
+    },
+    fetcher,
+    bounded(ENDPOINT_TIMEOUT_MS),
+  );
   const code = device.json.device_code;
   const user = device.json.user_code;
   const uri = device.json.verification_uri_complete ??
     device.json.verification_uri;
+  const interval = device.json.interval ?? 5;
+  const expiresIn = device.json.expires_in ?? 900;
   if (
     device.status !== 200 || typeof code !== "string" ||
     typeof user !== "string" || typeof uri !== "string"
@@ -160,28 +174,37 @@ export async function deviceLogin(
       `--oauth-login: device authorization failed (${device.status})`,
     );
   }
+  if (
+    typeof interval !== "number" || !(interval > 0) ||
+    typeof expiresIn !== "number" || !(expiresIn > 0)
+  ) {
+    throw new Error("--oauth-login: the device answer has an invalid timing");
+  }
   io.prompt(`Open ${uri} and enter the code ${user}.`);
-  let interval = typeof device.json.interval === "number"
-    ? device.json.interval * 1000
-    : 5000;
-  const expiresIn = typeof device.json.expires_in === "number"
-    ? device.json.expires_in
-    : 900;
-  for (let waited = 0; waited < expiresIn * 1000; waited += interval) {
-    await io.sleep(interval);
-    const polled = await postForm(client.tokenUrl, {
-      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-      device_code: code,
-      client_id: client.clientId,
-    }, fetcher);
-    if (typeof polled.json.refresh_token === "string") {
+  // The deadline is real elapsed time, so slow polls count against it too.
+  const deadline = now() + expiresIn * 1000;
+  let wait = interval * 1000;
+  while (now() + wait < deadline) {
+    await io.sleep(wait);
+    const polled = await postForm(
+      client.tokenUrl,
+      {
+        grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+        device_code: code,
+        client_id: client.clientId,
+      },
+      fetcher,
+      bounded(deadline - now()),
+    );
+    const ok = polled.status >= 200 && polled.status <= 299;
+    if (ok && typeof polled.json.refresh_token === "string") {
       return polled.json.refresh_token;
     }
-    if (typeof polled.json.access_token === "string") {
+    if (ok && typeof polled.json.access_token === "string") {
       throw new Error("--oauth-login: the provider issued no refresh token");
     }
     const error = polled.json.error;
-    if (error === "slow_down") interval += 5000;
+    if (error === "slow_down") wait += 5000;
     else if (error !== "authorization_pending") {
       throw new Error(`--oauth-login: login failed (${String(error)})`);
     }

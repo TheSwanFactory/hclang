@@ -26,6 +26,11 @@ import {
   type RestNarrowing,
 } from "../lib/frames/rest-authority.ts";
 import {
+  Keychain,
+  KEYCHAIN_SERVICE,
+  keychainCommand,
+} from "./rest-keychain.ts";
+import {
   deviceLogin,
   type DeviceLoginIO,
   type Fetch,
@@ -138,7 +143,7 @@ const CREDENTIAL_SCHEMES: readonly RestCredentialScheme[] = [
   "oauth",
 ];
 /** The fields only an `oauth` credential declares. */
-const OAUTH_KEYS = ["tokenUrl", "deviceUrl", "clientId", "scope"];
+const OAUTH_KEYS = ["tokenUrl", "deviceUrl", "clientId", "scope", "keychain"];
 /** A token or device endpoint: https, or http on loopback. */
 const oauthEndpoint = (value: unknown): boolean => {
   if (typeof value !== "string") return false;
@@ -173,6 +178,8 @@ export interface RestCredential {
   readonly clientId?: string;
   /** The `oauth` scheme's login scope. */
   readonly scope?: string;
+  /** Whether an `oauth` refresh token lives in the OS keychain. */
+  readonly keychain?: boolean;
   readonly create: string;
   readonly permissions: string;
 }
@@ -317,7 +324,10 @@ export function readRestConfig(file: string): RestConfig {
               (value.deviceUrl !== undefined &&
                 !oauthEndpoint(value.deviceUrl)) ||
               (value.scope !== undefined &&
-                typeof value.scope !== "string"))) ||
+                typeof value.scope !== "string") ||
+              (value.keychain !== undefined &&
+                (typeof value.keychain !== "boolean" ||
+                  (value.keychain && keychainCommand() === undefined))))) ||
           typeof value.env !== "string" ||
           !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.env) ||
           CLI_ENVIRONMENT.includes(value.env.toUpperCase()) ||
@@ -388,6 +398,7 @@ export async function oauthLogin(
   id: string,
   io: DeviceLoginIO,
   fetcher?: Fetch,
+  keychain?: Keychain,
 ): Promise<string> {
   const definition = readRestConfig(file).definitions.find((each) =>
     each.id === id
@@ -399,7 +410,15 @@ export async function oauthLogin(
     );
   }
   const refresh = await deviceLogin(client, io, fetcher);
-  return `${definition.credential!.env}=${refresh}`;
+  const env = definition.credential!.env;
+  if (definition.credential!.keychain) {
+    const store = keychain ?? new Keychain(env, keychainCommand()!);
+    if (!(await store.write(refresh))) {
+      throw new Error("--oauth-login: the keychain refused the token");
+    }
+    return `Stored the ${env} refresh token in the keychain (${KEYCHAIN_SERVICE}).`;
+  }
+  return `${env}=${refresh}`;
 }
 /** Human-facing diagnostics only. A denied env inspection does not imply absence. */
 export function describeRestConfig(
@@ -498,6 +517,14 @@ export function loadRestConfig(
           credentialScheme: entry.credential?.scheme,
           credentialName: entry.credential?.name,
           oauth: oauthClient(entry.credential),
+          ...(entry.credential?.keychain
+            ? {
+              keychain: {
+                account: entry.credential.env,
+                command: keychainCommand()!,
+              },
+            }
+            : {}),
           definitions: selected.filter((node) => node.root === entry.id).map((
             node,
           ) => ({

@@ -1337,3 +1337,117 @@ Deno.test({
     }
   },
 });
+Deno.test({
+  name:
+    "an oauth worker refreshes once per send and keeps a rotated token in the keychain",
+  permissions: {
+    env: ["REST_TEST_KEYCHAIN"],
+    net: ["127.0.0.1"],
+    read: true,
+    write: true,
+    run: true,
+  },
+  async fn(): Promise<void> {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-keychain-" });
+    // The environment's token is stale; the keychain's is current.
+    Deno.env.set("REST_TEST_KEYCHAIN", "fake-env-stale");
+    const store = `${temp}/keychain.txt`;
+    Deno.writeTextFileSync(store, "fake-chain-1\n");
+    // A stand-in for /usr/bin/security that keeps one password in a file.
+    const fake = `${temp}/security`;
+    Deno.writeTextFileSync(
+      fake,
+      `#!/bin/sh
+if [ "$1" = "find-generic-password" ]; then cat '${store}'; exit 0; fi
+if [ "$1" = "-i" ]; then read line
+  echo "$line" | sed -E 's/.* -w "(.*)"$/\\1/' > '${store}'; exit 0; fi
+exit 1
+`,
+    );
+    Deno.chmodSync(fake, 0o755);
+    const seen: Record<string, string | null>[] = [];
+    const server = new Worker(
+      URL.createObjectURL(
+        new Blob(
+          [`
+      let issued=0;
+      const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen(){}},async request=>{
+        const url=new URL(request.url);
+        if(url.pathname==="/token"){
+          const form=new URLSearchParams(await request.text());
+          self.postMessage({kind:"received",path:"/token",refresh:form.get("refresh_token")});
+          issued++;
+          return Response.json({access_token:"fake-access-"+issued,
+            expires_in:5,refresh_token:"fake-chain-"+(issued+1)});
+        }
+        self.postMessage({kind:"received",path:url.pathname,
+          authorization:request.headers.get("authorization")});
+        return new Response("ok",{headers:{"content-type":"text/plain"}});
+      });
+      self.postMessage({kind:"listening",port:server.addr.port});
+    `],
+          { type: "application/javascript" },
+        ),
+      ),
+      { type: "module" },
+    );
+    const port = await new Promise<number>((resolve) => {
+      server.onmessage = (event) => {
+        if (event.data.kind === "listening") resolve(event.data.port);
+        else {
+          const { kind: _kind, ...rest } = event.data;
+          seen.push(rest);
+        }
+      };
+    });
+    const origin = `http://127.0.0.1:${port}`;
+    const policy = restGrantPolicy({
+      base: `${origin}/api/`,
+      requests: 10,
+      responseBytes: 100,
+      timeoutMs: 1000,
+      lifetimeMs: 60_000,
+    });
+    const start = () =>
+      new LiveTransport(policy, `${temp}/evidence.jsonl`, undefined, {
+        definitions: [{ id: "api", policy, installed: true }],
+        credentialEnv: "REST_TEST_KEYCHAIN",
+        credentialScheme: "oauth",
+        oauth: { tokenUrl: `${origin}/token`, clientId: "public" },
+        keychain: { account: "REST_TEST_KEYCHAIN", command: fake },
+      });
+    const read = (live: LiveTransport, path: string) =>
+      live.authorize("api", {
+        ok: true,
+        request: { target: `${origin}/api/${path}`, query: [], headers: [] },
+      });
+    try {
+      const first = start();
+      expect(first.ready()).toBe(true);
+      // expires_in 5 is inside the 30 s skew, so each send refreshes once.
+      expect(read(first, "a")).toMatchObject({ ok: true, status: 200 });
+      expect(read(first, "b")).toMatchObject({ ok: true, status: 200 });
+      first.close();
+      expect(Deno.readTextFileSync(store).trim()).toEqual("fake-chain-3");
+      // A restart reads the rotated token from the keychain, not the stale env.
+      const second = start();
+      expect(read(second, "c")).toMatchObject({ ok: true, status: 200 });
+      second.close();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(seen).toEqual([
+        { path: "/token", refresh: "fake-chain-1" },
+        { path: "/api/a", authorization: "Bearer fake-access-1" },
+        { path: "/token", refresh: "fake-chain-2" },
+        { path: "/api/b", authorization: "Bearer fake-access-2" },
+        { path: "/token", refresh: "fake-chain-3" },
+        { path: "/api/c", authorization: "Bearer fake-access-3" },
+      ]);
+      expect(Deno.readTextFileSync(`${temp}/evidence.jsonl`)).not.toContain(
+        "fake-",
+      );
+    } finally {
+      server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});

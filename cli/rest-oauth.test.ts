@@ -89,15 +89,20 @@ describe("ensureAccess", () => {
 });
 
 describe("deviceLogin", () => {
+  /** A prompt sink and a clock that sleeping advances. */
   const io = () => {
     const prompts: string[] = [];
     const waits: number[] = [];
+    const clock = { at: 0 };
     return {
       prompts,
       waits,
+      clock,
+      now: () => clock.at,
       prompt: (message: string) => prompts.push(message),
       sleep: (ms: number) => {
         waits.push(ms);
+        clock.at += ms;
         return Promise.resolve();
       },
     };
@@ -169,5 +174,42 @@ describe("deviceLogin", () => {
         issuer([]).fetcher,
       ),
     ).rejects.toThrow("deviceUrl");
+  });
+  it("refuses a non-positive timing and a token on a failed response", async () => {
+    for (
+      const timing of [{ interval: 0 }, { interval: -1 }, { expires_in: 0 }]
+    ) {
+      const { fetcher } = issuer([[200, { ...device, ...timing }]]);
+      await expect(deviceLogin(CLIENT, io(), fetcher)).rejects.toThrow(
+        "invalid timing",
+      );
+    }
+    const { fetcher } = issuer([
+      [200, device],
+      [400, { refresh_token: "r", error: "invalid_grant" }],
+    ]);
+    await expect(deviceLogin(CLIENT, io(), fetcher)).rejects.toThrow(
+      "invalid_grant",
+    );
+  });
+  it("counts slow polls against the code's real lifetime", async () => {
+    const shown = io();
+    let polls = 0;
+    const fetcher: Fetch = (url) => {
+      if (url === CLIENT.deviceUrl) {
+        return Promise.resolve(Response.json({ ...device, expires_in: 10 }));
+      }
+      polls++;
+      shown.clock.at += 4000;
+      return Promise.resolve(
+        Response.json({ error: "authorization_pending" }, { status: 400 }),
+      );
+    };
+    await expect(deviceLogin(CLIENT, shown, fetcher)).rejects.toThrow(
+      "expired",
+    );
+    // Two polls of 2 s waits and 4 s requests fill the 10 s, where counting
+    // only the waits would have allowed four.
+    expect(polls).toBe(2);
   });
 });

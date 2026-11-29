@@ -13,6 +13,7 @@ import {
 } from "./rest-config.ts";
 import { getEval, getOptions, main } from "./hc.ts";
 import { FrameArray } from "../lib/frames.ts";
+import type { Keychain } from "./rest-keychain.ts";
 const BASE = "https://api.github.com/repos/TheSwanFactory/hclang/";
 const exact: NetPermission = (host) =>
   host === "api.github.com" ? "granted" : "prompt";
@@ -285,6 +286,13 @@ describe("REST config validation boundaries", () => {
           clientId: "c",
           scope: 1,
         },
+        {
+          scheme: "oauth",
+          tokenUrl: "https://a.example/t",
+          clientId: "c",
+          keychain: "yes",
+        },
+        { scheme: "bearer", keychain: true },
         { create: 1 },
         { permissions: 1 },
       ].map((change) => ({
@@ -384,6 +392,28 @@ describe("REST config validation boundaries", () => {
       expect(await oauthLogin(file, "r", io, fetcher)).toEqual(
         "HC_TEST_OAUTH=fake-refresh",
       );
+      const stored: string[] = [];
+      const keychain = {
+        write: (token: string) => Promise.resolve(stored.push(token) > 0),
+      } as unknown as Keychain;
+      const { file: keyed, directory: keyedDirectory } = graph({
+        grants: [
+          grant({ id: "k", credential: { ...credential, keychain: true } }),
+        ],
+        install: ["k"],
+      });
+      answers.push(
+        { device_code: "d", user_code: "U", verification_uri: "https://v" },
+        { refresh_token: "fake-keyed" },
+      );
+      try {
+        expect(await oauthLogin(keyed, "k", io, fetcher, keychain)).toContain(
+          "Stored the HC_TEST_OAUTH refresh token in the keychain",
+        );
+        expect(stored).toEqual(["fake-keyed"]);
+      } finally {
+        Deno.removeSync(keyedDirectory, { recursive: true });
+      }
       for (const id of ["plain", "c", "missing"]) {
         await expect(oauthLogin(file, id, io, fetcher)).rejects.toThrow(
           "not a root with an oauth credential",

@@ -197,9 +197,13 @@ Credentials support seven encodings, each held only by the worker:
   rules; they never reach HC.
 - `oauth` takes a refresh token and sends `Authorization: Bearer ...` with
   access tokens the worker gets from `tokenUrl` (RFC 6749 §6) for `clientId`,
-  and renews 30 seconds before they expire. A rotated refresh token is kept for
-  the run only. A refused refresh answers `$!.resource-credential-refused`, and
-  the request is not sent.
+  and renews 30 seconds before they expire. With `"keychain": true` the refresh
+  token lives in the OS keychain (macOS `security`, Linux `secret-tool`; service
+  `hclang-rest`, account the credential's env name): the worker reads it there
+  ahead of the env and writes back a token the provider rotates, so rotation
+  survives restarts. That needs `--allow-run=/usr/bin/security` (or
+  `secret-tool`); otherwise a rotated token is kept for the run only. A refused
+  refresh answers `$!.resource-credential-refused`, and the request is not sent.
 
 Evidence records each URL before the worker adds a credential, so no credential
 value appears in it. Before headers leave the worker, reserved query names are
@@ -210,8 +214,9 @@ is logged in once, before any run, with the device grant (RFC 8628):
 `deno run --allow-read --allow-net=<auth host> cli/hc.ts --rest
 <file> --oauth-login <root id>`
 prints where to enter a code, waits for approval, and prints the `ENV=token`
-line for a gitignored `.env`. Its credential also declares `deviceUrl`, and
-optionally `scope`.
+line for a gitignored `.env`. With `"keychain": true` it stores the token in the
+keychain instead. Its credential also declares `deviceUrl`, and optionally
+`scope`.
 
 A credential environment name can be an existing environment identifier such as
 `FATHOM_API_KEY`; an `HC_` prefix is not required. Names inspected by the CLI or
