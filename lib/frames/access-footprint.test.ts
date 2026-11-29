@@ -47,6 +47,10 @@ const PROGRAM = `
 .plain-write {.z.n 9};
 .local-write {.w_ y_; .w_.n 9};
 .unknown-write {.nowhere_.n 9};
+.grouped-write {.y_ (.n) 9};
+.keep-key {.k @nowhere; k};
+.key-read {.k @n; y_ k};
+.alias-read {y_ @n};
 `;
 
 /** A program, its identities, and names read as a statement would read them. */
@@ -185,6 +189,32 @@ describe("potential footprint: what a body's names may touch", () => {
   });
 });
 
+describe("potential footprint: an alias that is only named (spec a21/15)", () => {
+  /** One certified run of `key`: its answer. */
+  const certified = (key: string): string => {
+    const { read } = program();
+    return dispatch([{ label: key, target: read(key) }], "footprint")
+      .outcomes[0].result.toString();
+  };
+
+  it("looks nothing up, so a name that is not bound is not opaque", () => {
+    const { footprint } = program();
+    const fp = footprint("keep-key");
+    expect(isOpaque(fp)).toBe(false);
+    expect(fp.writes.size).toBe(0);
+    expect(certified("keep-key")).toEqual(".nowhere");
+  });
+
+  it("reads a member when the path applies it, by alias or by stored key", () => {
+    const { footprint, name } = program();
+    expect(isOpaque(footprint("alias-read"))).toBe(false);
+    expect(names(footprint("alias-read").reads, name)).toContain("y");
+    expect(certified("alias-read")).toEqual("10");
+    expect(isOpaque(footprint("key-read"))).toBe(false);
+    expect(certified("key-read")).toEqual("10");
+  });
+});
+
 describe("potential footprint: a member write (spec a21/14)", () => {
   /** One sequential run of `key`: what it answered and what it wrote. */
   const ran = (key: string) => {
@@ -234,6 +264,12 @@ describe("potential footprint: a member write (spec a21/14)", () => {
   it("is opaque when the head of the path does not resolve", () => {
     const { footprint } = program();
     expect(footprint("unknown-write").unresolved).toEqual(["nowhere_"]);
+  });
+
+  it("reads a group of one name as that name", () => {
+    const { footprint, name } = program();
+    expect(names(footprint("grouped-write").writes, name)).toEqual(["y"]);
+    expect(ran("grouped-write").wrote).toEqual(["y"]);
   });
 
   it("admits the write under a footprint certificate", () => {

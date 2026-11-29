@@ -32,12 +32,29 @@ describe("FrameAlias", () => {
     expect(frame_alias.toString()).toEqual(`@${key}`);
   });
 
-  it("evaluates to a setter for ancestor", () => {
-    const frame_key = FrameSymbol.for(key);
+  it("evaluates to the name, which is not a setter (spec a21/15)", () => {
     const result = frame_alias.in([child]);
-    expect(result.toString()).toContain(frame_key.toString());
-    const out = result.get(FrameAlias.kOUT);
-    expect(out).toEqual(parent);
+    expect(result).toBeInstanceOf(FrameSymbol);
+    expect(result.toString()).toEqual(`@${key}`);
+    expect((result as FrameSymbol).isPendingDeclaration()).toBe(false);
+    expect(result.is.error).not.toBe(true);
+  });
+
+  it("stands for no binding without failing, until it is given a value", () => {
+    const result = new FrameAlias("absent").in([child]);
+    expect(result.toString()).toEqual("@absent");
+    expect(result.is.error).not.toBe(true);
+    expect(result.call(value_2).toString()).toContain("$!.name-missing");
+    expect(child.get("absent").is.missing).toBe(true);
+  });
+
+  it("is stored by a setter as the bare name, bound or not", () => {
+    const out = new FrameArray([]);
+    const setter = FrameSymbol.for("k").setter(out);
+    setter.call(new FrameAlias("absent").in([child]));
+    expect(out.get_here("k").toString()).toEqual(".absent");
+    setter.call(frame_alias.in([child]));
+    expect(out.get_here("k").toString()).toEqual(`.${key}`);
   });
 
   it("sets properties in ancestor", () => {
@@ -165,7 +182,7 @@ describe("FrameAlias", () => {
     left.up = right;
     right.up = left;
 
-    const result = new FrameAlias("absent").in([left]);
+    const result = new FrameAlias("absent").in([left]).call(value_2);
 
     expect(result.toString()).toContain("$!.name-missing");
   });

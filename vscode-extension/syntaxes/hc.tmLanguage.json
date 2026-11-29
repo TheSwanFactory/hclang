@@ -366,8 +366,8 @@
         },
         {
           "name": "keyword.control.hclang",
-          "match": "@[_a-zA-Z][\\w-]*",
-          "comment": "Controls: @control, @variable"
+          "match": "@(?:[_a-zA-Z0-9][\\w-]*|[-&|?:+/*%=<>!~^#]+)",
+          "comment": "Aliases: @name, @0, @+, @#"
         },
         {
           "name": "constant.other.error.hclang",

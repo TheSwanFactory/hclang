@@ -21,7 +21,7 @@
   its number: `.1 = 1` is nil. These were errors before.
 - **A signature's names can be filled by position.** A closure takes one
   argument, and its `^` signature says how that argument supplies the names.
-  With one name the argument is bound whole: `.double (.n) ^ {n + n}` answers
+  With one name the argument is bound whole: `.double [.n] ^ {n + n}` answers
   `10` for `double 5`. With several names the elements of a group or an array
   fill, in written order, the names not given by name:
   `.spread (.s, .ways) ^ {…}` takes `spread [10, 3]` and `spread (.ways 3, 10)`.
@@ -32,8 +32,8 @@
   caller passed: it no longer shows the defaults, and a write through `_`
   reaches a mutable argument.
 - **`^` records every signature it is given.** It kept only a parenthesised
-  group of two or more names. An array, `[.a, .b] ^ {…}`, and a single name,
-  `(.n) ^ {…}`, were silently dropped, so nothing was required of the caller.
+  group of two or more names. An array, `[.a, .b] ^ {…}` or `[.n] ^ {…}`, was
+  silently dropped, so nothing was required of the caller.
 - **A signature reads an argument held under a name.**
   `.args [.s 10; .ways 3];
   spread args` reported both names missing, because
@@ -46,17 +46,28 @@
   name before the member carries the trailing underscore: `.fixed.1 5` is
   `$!.not-mutable .fixed`. Inside a functional update it lands on the copy.
   Spacing does not matter, so `.shelf_ .1 5` is the same write.
+- **An alias is a name, resolved when it is given a value.** `@x 5` still
+  rewrites the `x` that is bound. Handed to a setter, an alias is stored as the
+  name, whether or not that name is bound: `.o [.x 5]; .k @x; o k` answers `5`.
+  Applied by a receiver it reads the member, `o @x`. An alias now spells
+  whatever a dot name can, so `.plus @+`, `.count @#` and `.k @1` keep an
+  operator, a size and an element key. `@nowhere` alone is no longer an error;
+  `@nowhere 5` still is.
 - **Breaking: a dot name after a declaration is its member, not its value.**
   `.k .x` used to bind `k` to the address `.x`, and `.k .x 2` did so and then
-  answered `2` (#566). Write the address in parentheses to keep it as a value:
-  `.k (.x)`, `.plus (.+)`. A single-name signature is written `.f (.n) ^ {…}`.
-  Without the parentheses these now read `k`, `plus` and `f` as names to write
+  answered `2` (#566). A setter handed a setter now composes, and parentheses
+  only group, so `.k (.x)` composes too. Write an alias to store a name:
+  `.k @x`, `.plus @+`. Without one, `k` and `plus` are read as names to write
   through, and report `$!.name-missing` when they are not bound.
+- **Breaking: a single-name signature is `[.n]` or `@n`.** `.f (.n) ^ {…}` is
+  the same as `.f .n ^ {…}`, which is now the member `n` of `f`. Write
+  `.f [.n] ^ {…}` or `.f @n ^ {…}`. A signature of several names, `(.a, .b)`, is
+  unchanged.
 - **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
   hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
 - **Migration:** a call that names every argument and also passes an element,
   `f (.a 1, .b 2, 7)`, is now `$!invalid-argument-list` with
-  `$!unexpected-argument 7;`. A closure written `(.n) ^ {…}` or `[.a, .b] ^ {…}`
+  `$!unexpected-argument 7;`. A closure written `[.n] ^ {…}` or `[.a, .b] ^ {…}`
   now requires its names, where it used to accept any argument.
 - **The conditional docs are corrected.** `doc/LANGUAGE.md` showed `1 : {2 + 2}`
   answering nil; it answers `1`, because `:` is "or else". The tutorial gains a

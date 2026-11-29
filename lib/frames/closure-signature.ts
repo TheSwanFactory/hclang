@@ -38,8 +38,8 @@ export class ClosureSignature {
 
   /**
    * The signature `written` declares: a group or an array of names, or a
-   * single name, since parentheses around one term are that term. Anything
-   * that declares no name is not a signature.
+   * single name, which arrives as the address an alias stored, `.f @n ^ {…}`.
+   * Anything that declares no name is not a signature.
    */
   public static from(written: Frame): ClosureSignature | undefined {
     const terms = isList(written) ? written.asArray() : [written];

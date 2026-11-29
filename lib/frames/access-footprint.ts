@@ -404,19 +404,29 @@ const isDeclaration = (source: string): boolean =>
 /**
  * Where the member path that opens `terms` ends: the index of the member a
  * `.name.member value` statement writes, or 0 when the terms open no such
- * path. It asks what the evaluator asks (`FrameSymbol.takesMember`): a
- * declaration at the head, then one dot name or more.
+ * path. It asks what the evaluator's dispatch decides (`FrameSymbol.called_by`):
+ * a setter at the head, then one setter or more, each a dot name. A group of
+ * one term is that term, so `.name (.member) value` is the same path.
  */
 function memberWriteEnd(terms: readonly Frame[]): number {
-  const head = terms[0] === undefined ? undefined : plainAtom(terms[0]);
+  const head = terms[0] === undefined ? undefined : pathAtom(terms[0]);
   if (!head?.isName() || !headsMemberPath(head.source)) return 0;
   let end = 0;
   while (end + 1 < terms.length) {
-    const next = plainAtom(terms[end + 1]);
+    const next = pathAtom(terms[end + 1]);
     if (!next.isName() || !namesMember(next.source)) break;
     end++;
   }
   return end;
+}
+
+/** A term of a member path, looking through a group of one term. */
+function pathAtom(term: Frame): Frame {
+  let atom = plainAtom(term);
+  while (atom instanceof FrameGroup && atom.size() === 1) {
+    atom = plainAtom(atom.asArray()[0]);
+  }
+  return atom;
 }
 
 const stripMarker = (key: string): string =>
@@ -460,7 +470,9 @@ function walkPath(
   // counted as written. The member itself is replaced, not read.
   const written = memberWriteEnd(terms);
   for (let index = 0; index < terms.length; index++) {
-    const term = plainAtom(terms[index]);
+    const term = index <= written && written > 0
+      ? pathAtom(terms[index])
+      : plainAtom(terms[index]);
     const next = terms[index + 1] === undefined
       ? undefined
       : plainAtom(terms[index + 1]);
@@ -480,7 +492,14 @@ function walkPath(
     } else if (term.isName()) {
       stepName(walk, cursor, term.source, site, handedOn);
     } else if (term.isClass("FrameAlias")) {
-      stepAlias(walk, cursor, term, site);
+      // An alias writes when it is given a value. Applied by what the path
+      // holds it reads that member, as `.name` does, and handed on as the
+      // last term it is only a name: it looks nothing up (spec a21/15).
+      if (index > 0) {
+        stepName(walk, cursor, term.toString().slice(1), site, handedOn);
+      } else if (next !== undefined) {
+        stepAlias(walk, cursor, term, site);
+      }
     } else if (term instanceof FrameSymbol) {
       stepSymbol(walk, cursor, term, site, handedOn);
     } else if (term instanceof FrameLazy) {

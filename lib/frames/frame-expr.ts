@@ -205,18 +205,6 @@ export class FrameExpr extends FrameList {
       // Later terms are skipped; only a catcher can still handle it.
       if (sum.isError()) continue;
 
-      // A dot name after a pending declaration extends its path, so
-      // `.name.member value` writes the member (spec a21/14). The name is
-      // syntax here and is not evaluated: an address handed on as a value,
-      // `.k (.x)`, is stored as before.
-      if (
-        index > 0 && item.isName() && sum.isSymbol() &&
-        sum.takesMember(item.source)
-      ) {
-        sum = sum.memberSetter(item.source, resumedScope(item, scope));
-        continue;
-      }
-
       let value = item.in(resumedScope(item, scope));
       while (value.is.error === true && isCatcher(terms[index + 1])) {
         value = FrameExpr.handle(value, terms[++index] as FrameExpr, scope);

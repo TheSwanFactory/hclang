@@ -3,7 +3,7 @@ import { FrameAtom } from "./frame-atom.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
-import { FrameSymbol } from "./frame-symbol.ts";
+import { FrameOperator, FrameSymbol } from "./frame-symbol.ts";
 import { NilContext } from "./context.ts";
 import {
   type EvaluationInput,
@@ -13,7 +13,83 @@ import {
 } from "./evaluation-scope.ts";
 import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
 import { authorizedReceiverWriteTarget } from "./bound-method.ts";
-import type { AtomSyntax, ScanResult, SigilStart } from "../scan.ts";
+import {
+  type AtomSyntax,
+  ScanDisposition,
+  type ScanResult,
+  type SigilStart,
+} from "../scan.ts";
+import type { ReceiverState } from "./bound-method.ts";
+
+/**
+ * After `@`, as after a dot, `#` is an operator character, so `@#` names the
+ * Count as `.#` does. Elsewhere `#` opens a comment.
+ */
+const isOperatorChar = (char: string): boolean =>
+  char === Frame.kCOUNT || FrameOperator.Accepts(char);
+
+/**
+ * An alias spells any name a dot can: an identifier, an element key or an
+ * operator run. As for a dot name, the spelling stays one kind, so `@x+1` is
+ * `@x` before an operator, and `@+1` is `@+` before a number.
+ */
+const recognizeAlias = (symbol: Frame, source = ""): ScanResult => {
+  const char = symbol.toString();
+  const identifier = FrameSymbol.SYMBOL_CHAR.test(char);
+  if (!identifier && !isOperatorChar(char)) {
+    return includeOrReserve(char, false, `${FrameAlias.ALIAS_BEGIN}${source}`);
+  }
+  if (source.length === 0) return { disposition: ScanDisposition.Consume };
+  const startsWithOperator = isOperatorChar(source[0]);
+  const continuesIdentifier = char === "-" && !startsWithOperator;
+  const sameKind = (!identifier) === startsWithOperator;
+  return {
+    disposition: continuesIdentifier || sameKind
+      ? ScanDisposition.Consume
+      : ScanDisposition.CompleteRedispatch,
+  };
+};
+
+/**
+ * What `@name` evaluates to: the name, and the binding it stands for where it
+ * was written (spec a21/15).
+ *
+ * An alias is a name, not a setter, and it is resolved when it is used. Given
+ * a value, it finds the binding it stands for and writes it, and a name that
+ * stands for none answers the failure then. Handed to a setter, it is a
+ * value: `.k @x` stores the name, whether or not an `x` is bound. Applied by a
+ * receiver it reads that member, `o @x`. Naming something is not writing it,
+ * so an alias that is never given a value looks nothing up and fails nothing.
+ */
+export class AliasName extends FrameSymbol {
+  /**
+   * Finds the binding's setter, or why the alias stands for none. It runs
+   * when a value arrives, so an alias that is only named reads nothing.
+   */
+  private readonly findSetter: () => Frame;
+
+  constructor(key: string, findSetter: () => Frame) {
+    super(key);
+    this.findSetter = findSetter;
+    this.is.address = true;
+  }
+
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Frame {
+    const setter = this.findSetter();
+    // A failure is the answer as it is: calling it would collect the value.
+    return setter.isFailedResult()
+      ? setter
+      : setter.call(argument, parameter, receiverState);
+  }
+
+  public override string_prefix(): string {
+    return FrameAlias.ALIAS_BEGIN;
+  }
+}
 
 export class FrameAlias extends FrameAtom {
   public static override readonly TAG: string = "FrameAlias";
@@ -25,14 +101,7 @@ export class FrameAlias extends FrameAtom {
   public static readonly SYNTAX: AtomSyntax = {
     NAME: "FrameAlias",
     SIGIL_STARTS: FrameAlias.SIGIL_STARTS,
-    recognize: (symbol: Frame, source = ""): ScanResult => {
-      const char = symbol.toString();
-      return includeOrReserve(
-        char,
-        FrameSymbol.SYMBOL_CHAR.test(char),
-        `${FrameAlias.ALIAS_BEGIN}${source}`,
-      );
-    },
+    recognize: recognizeAlias,
     finish: completeAtEnd,
     fromSource: (source: string): Frame => new FrameAlias(source),
   };
@@ -44,8 +113,22 @@ export class FrameAlias extends FrameAtom {
     this.data = FrameSymbol.for(source);
   }
 
+  /** The alias as a name, with the binding it stands for in this scope. */
   public override in(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
+    // A bare `@` names nothing, so there is no name to keep or to resolve.
+    if (this.data.toString() === "") return FrameNote.key("", this);
+    return new AliasName(
+      this.data.toString(),
+      () => this.bindingSetter(scope),
+    );
+  }
+
+  /**
+   * The setter of the binding this alias stands for in `scope`, or the
+   * failure when it stands for none or may not write the one it found.
+   */
+  private bindingSetter(scope: EvaluationScope): Frame {
     const key = this.data.toString();
     const receiverState = scope.receiverState;
     const receiver = receiverState?.receiver;

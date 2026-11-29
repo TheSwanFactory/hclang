@@ -191,22 +191,76 @@ describe("evaluate: member writes", () => {
     });
   });
 
-  describe("an address as a value", () => {
-    it("is stored when it is written in parentheses", () => {
-      expect(answer(".o [.x 5]; .k (.x);", "[k, o k]")).toBe("[.x, 5]");
-      expect(answer(".plus (.+);", "2 plus 3")).toBe("5");
+  describe("what a setter is handed (spec a21/15)", () => {
+    it("composes with another setter, however the two are grouped", () => {
+      const source = ".x_ [.n 1; 10, 20];";
+      expect(answer(source, ".x_ (.n) 7;", "x_.n")).toBe("7");
+      expect(answer(source, "(.x_ .1) 5;", "x_")).toBe("[.n 1; 10, 5]");
+      expect(answer(source, "(.x_) (.1) 5;", "x_")).toBe("[.n 1; 10, 5]");
     });
 
-    it("is a member of the name when it is not", () => {
+    it("reads a name that is not bound as the head of a path", () => {
       expect(answer(".plus .+")).toContain("$!.name-missing");
+      expect(answer(".k (.x)")).toContain("$!.name-missing");
+    });
+
+    it("stores an alias as the name, bound or not", () => {
+      expect(answer(".o [.x 5]; .k @x;", "[k, o k]")).toBe("[.x, 5]");
+      expect(answer(".x 1; .o [.x 5]; .k @x;", "[k, o k, x]")).toBe(
+        "[.x, 5, 1]",
+      );
+    });
+
+    it("stores an operator, a size and an element key by alias", () => {
+      expect(answer(".plus @+; .mod @%%;", "[2 plus 3, 7 mod 3]")).toBe(
+        "[5, 1]",
+      );
+      expect(answer(".count @#; .less @<;", "[[1, 2, 3] count, 3 less 2]"))
+        .toBe("[3, ()]");
+      expect(answer(".k @1;", "[k + 1, [10, 20, 30] k]")).toBe("[.2, 20]");
+    });
+
+    it("stores a name read from a variable", () => {
+      expect(answer(".k @x; .j k;", "j")).toBe(".x");
     });
 
     it("leaves an element key at the head comparing as a key", () => {
       expect(answer(".1 .< .2")).toBe("<>");
     });
 
-    it("reads a reserved observer after a declaration as before", () => {
+    it("stores a reserved observer, which names no member", () => {
       expect(answer(".k .<>;", "k")).toBe(".<>");
+    });
+  });
+
+  describe("an alias", () => {
+    it("writes the binding it stands for when it is given a value", () => {
+      expect(answer(".x 1; @x 5;", "x")).toBe("5");
+      expect(answer(".x 1; @x ();", "[x, 1]")).toBe("[(), 1]");
+    });
+
+    it("answers its failure only when it is given a value", () => {
+      expect(answer("@nowhere 5")).toContain("$!.name-missing");
+      expect(answer("@nowhere")).toBe("@nowhere");
+      expect(answer("@")).toContain("$!.name-missing");
+    });
+
+    it("reads a member when a receiver applies it", () => {
+      expect(answer(".o [.x 5];", "o @x")).toBe("5");
+    });
+
+    it("may be named in a method that may not write it", () => {
+      const cell = ".c [.n 1; .name {@n}; .poke {@n 2}];";
+      expect(answer(cell, "c.name ()")).toBe("@n");
+      expect(answer(cell, "[c.poke ()]")).toBe(
+        "[$!.method-not-mutating @n]",
+      );
+    });
+
+    it("spells any name a dot can, one kind of spelling at a time", () => {
+      expect(answer("{@x+1}")).toBe("{ @x + 1 }");
+      expect(answer("{@+1}")).toBe("{ @+ 1 }");
+      expect(answer("{@a-b @# @%% @0}")).toBe("{ @a-b @# @%% @0 }");
     });
   });
 });

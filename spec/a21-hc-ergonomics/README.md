@@ -4,7 +4,8 @@
 Record 10 re-audits `hc/denum.hc`; record 11 acts on it and opens the question
 of the Denum's structure; record 12 measures the layout Ernie intended, and
 record 13 the receiver writes it needs. Record 14 ships the write from outside
-the receiver, `.name.member value`.\
+the receiver, `.name.member value`, and record 15 rebuilds it as dispatch, with
+`@` as the alias that stores a name.\
 **Origin:** The readability rewrite of `hc/denum.hc`, which kept its behavior
 fixed and worked around in HC each gap that record 01 lists.
 

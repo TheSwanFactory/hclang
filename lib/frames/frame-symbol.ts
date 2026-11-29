@@ -131,6 +131,8 @@ type MemberPath = {
   /** The name the holder was read by, which carries the authority. */
   readonly via: string;
   readonly origin: Frame;
+  /** The scope the path was written in, which a longer path reads through. */
+  readonly scope: EvaluationScope;
 };
 
 /**
@@ -242,6 +244,12 @@ export class FrameSymbol extends FrameAtom {
 
   /** Set on a member setter: what `.name.member` writes through. */
   private member?: MemberPath;
+
+  /**
+   * The scope a setter was written in. A setter that takes another setter
+   * reads its own name there, to find what the member belongs to.
+   */
+  private writtenIn?: EvaluationScope;
 
   constructor(protected data: string, meta: Context = NilContext) {
     super(meta);
@@ -522,22 +530,22 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
-   * Whether the dot name `source` written after this pending declaration
-   * extends its path, `.name.member`, rather than being a value for it.
+   * Whether this is a setter: a declaration waiting for its value, which
+   * something handed to it can still be stored in or composed with.
    *
-   * An element key at the head of a statement can never be declared, so it
-   * takes no member: `.1 .< .2` compares two keys. As a member it addresses
-   * an element, which has members of its own.
+   * An element key at the head of a statement can never be declared, so it is
+   * not one, and `.1 .< .2` compares two keys. As a member, `.xs_.1`, it
+   * addresses an element and is a setter like any other.
    */
-  public takesMember(source: string): boolean {
-    return this.isPendingDeclaration() && namesMember(source) &&
+  private isSetter(): boolean {
+    return this.isPendingDeclaration() &&
       (this.member !== undefined || this.elementPosition() === undefined);
   }
 
   /**
-   * The setter of `member` on what this pending declaration's path holds, so
+   * The setter of `member` on what this setter's path holds, so
    * `.name.member value` writes that member and leaves `name` bound as it was
-   * (spec a21/14).
+   * (spec a21/15).
    *
    * The path is read as `name.member` is read. Nothing is authorized or
    * copied here: a longer path only reads through this step, so the setter
@@ -545,7 +553,9 @@ export class FrameSymbol extends FrameAtom {
    *
    * @returns The member's setter, or the failure the path read answered.
    */
-  public memberSetter(member: string, scope: EvaluationScope): Frame {
+  private memberSetter(member: string): Frame {
+    const scope = this.member?.scope ?? this.writtenIn ??
+      EvaluationScope.from([this.get(Frame.kOUT)]);
     const held = this.pathRead(scope);
     if (held.is.error === true || held.isFailedResult()) return held;
     if (!(held instanceof FrameHandle)) {
@@ -556,6 +566,7 @@ export class FrameSymbol extends FrameAtom {
       holder: held,
       via: this.data,
       origin: scope.accessOrigin(),
+      scope,
     };
     return setter;
   }
@@ -598,12 +609,17 @@ export class FrameSymbol extends FrameAtom {
     return name.projectRead(read.value, read.context, read.origin, scope);
   }
 
-  public setter(out: Frame): FrameSymbol {
+  /**
+   * The setter of this name in `out`, a declaration waiting for its value.
+   * `scope` is where it was written, when it was written in a program.
+   */
+  public setter(out: Frame, scope?: EvaluationScope): FrameSymbol {
     const meta: Context = {};
     if (!out.is.void) {
       meta[Frame.kOUT] = out;
     }
     const setter = new FrameSymbol(this.data, meta);
+    setter.writtenIn = scope;
     // An evaluated `.name` is in value position, so it prints as the address it
     // is rather than as the lookup its spelling alone would re-read as.
     setter.is.address = true;
@@ -646,19 +662,23 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override called_by(context: Frame): Frame {
-    // A pending declaration stores any address that follows it, so `.k .x`
-    // keeps the key and `o k` reads `o.x` later. An operator is no exception:
-    // `.k .+` binds `k` to `.+` rather than adding `.k` to something (#566).
-    // The stored name is a fresh address, so it carries no write authority
-    // over the scope it was written in.
-    // An element key such as `.1` can never be declared, so it takes no
-    // address either: `.1 .< .2` compares two keys (spec a21).
+    // What a setter does with an address handed to it depends on what the
+    // address is, and on nothing about how the two were written (spec
+    // a21/15). Another setter composes: `.k .x` is the setter of member `x`
+    // of what `k` holds, so `.k .x v` writes it. A name that is not a setter,
+    // which is what an alias `@x` and a name read from a variable answer, is
+    // a value: the setter stores it as a fresh address, which carries no
+    // write authority, so `.k @x` keeps the key and `o k` reads `o.x` later.
+    // An operator's spelling is a name like any other (#566).
+    // An element key at the head, `.1`, is no setter, so it takes neither:
+    // `.1 .< .2` compares two keys (spec a21/07).
     if (
       this.is.address === true && context instanceof FrameSymbol &&
-      context.isPendingDeclaration() &&
-      context.elementPosition() === undefined
+      context.isSetter()
     ) {
-      return context.apply(FrameSymbol.address(this.data), Frame.nil);
+      return this.isPendingDeclaration() && namesMember(this.data)
+        ? context.memberSetter(this.data)
+        : context.apply(FrameSymbol.address(this.data), Frame.nil);
     }
     if (this.is.address === true && this.data === "<>") {
       return FrameType.of(context);

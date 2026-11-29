@@ -220,19 +220,19 @@ another, named or computed
 ; cat [xs, [3, 4]]
 # [1, 2, 3, 4]
 ```
-A name declared with an address holds that address, whatever it spells (#566).
-The address is written in parentheses, which make it a value: `.k (.x)` keeps
-the key `.x`, and the dotted spelling of an operator is kept the same way. The
-name then applies as the operator does. Without the parentheses a dot name
-after a declaration is a member of the name, `.name.member value`
-([`a21/14`](../spec/a21-hc-ergonomics/14-Claude-member-writes.md)).
+A name declared with an alias holds that name, whatever it spells (#566).
+`.k @x` keeps the key `.x`, whether or not an `x` is bound, and the spelling of
+an operator is kept the same way. The name then applies as the operator does.
+A dot name after a declaration is not a value but a member of the name,
+`.name.member value`
+([`a21/15`](../spec/a21-hc-ergonomics/15-Claude-setters-compose-aliases-name.md)).
 ```
-; .plus (.+); .times (.*); .mod (.%%); .count (.#); .less (.<);
+; .plus @+; .times @*; .mod @%%; .count @#; .less @<;
 ; [plus, times, mod, less, count = (.#)]
 # [.+, .*, .%%, .<, <>]
 ; [2 plus 3, 2 times 3, 7 mod 3, [1, 2, 3] count, 3 less 2]
 # [5, 6, 1, 3, ()]
-; [.k (.x) 2; .j (.*) 2]
+; [.k @x 2; .j @* 2]
 # [.k .x; .j .*; (2); 2]
 ```
 ## There is no closure form of reduce

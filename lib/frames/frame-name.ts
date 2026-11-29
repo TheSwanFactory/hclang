@@ -131,7 +131,7 @@ export class FrameName extends FrameAtom implements ISourced {
       }
       return this.data.setter(target);
     }
-    return this.data.setter(scope.writeTarget);
+    return this.data.setter(scope.writeTarget, scope);
   }
 
   public override string_prefix(): string {

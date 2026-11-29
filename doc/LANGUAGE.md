@@ -304,7 +304,7 @@ which can be:
 
 - `.Names`
 - `Values`
-- `@Controls`
+- `@Aliases`
 - `$` (the current file or module namespace)
 - `$$` (the explicit host namespace)
 - `$#` (the current catch handler's observation; see
@@ -578,7 +578,16 @@ to a call's parameter, which iteration stopped supplying in v0.15.0, so today
 receiver. What `.` should mean is open in
 [#601](https://github.com/TheSwanFactory/hclang/issues/601).
 
-#### TODO: @Reference
+#### Aliases
+
+`@name` is an alias: a name that stands for a binding that already exists. Given
+a value it writes that binding where it lives, so `@total 5` rewrites `total`
+and never creates it. A method writes its own receiver's properties this way.
+
+An alias is a name and not a setter, so a setter stores it: `.k @x` makes `k`
+hold the name `x`, and `o k` then reads `o.x`. It is resolved only when it is
+given a value, so the `x` need not be bound where the alias is written. See
+[Aliases](GRAMMAR.md#aliases).
 
 #### Classes
 
