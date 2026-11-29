@@ -296,7 +296,13 @@ describe("write content types (20d decision 10)", () => {
         spec({ formType: "application/x-www-form-urlencoded; charset=utf-8" }),
       ).formType,
     ).toEqual("application/x-www-form-urlencoded; charset=utf-8");
-    for (const type of ["multipart/form-data", "application/json"]) {
+    for (
+      const type of [
+        "multipart/form-data",
+        "application/json",
+        "application/x-www-form-urlencoded; charset=iso-8859-1",
+      ]
+    ) {
       expect(() => restGrantPolicy(spec({ formType: type }))).toThrow(
         "x-www-form-urlencoded",
       );

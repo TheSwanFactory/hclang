@@ -173,13 +173,19 @@ export function restGrantPolicy(spec: RestGrantSpec): RestGrantPolicy {
     !Array.isArray(reserved) ||
     reserved.some((name) => typeof name !== "string" || !QUERY_NAME.test(name))
   ) throw new TypeError(`REST grant reservedQuery is invalid: ${base}`);
+  const form = typeof spec.formType === "string"
+    ? parseMediaType(spec.formType)
+    : undefined;
+  const formCharset = form?.parameters.get("charset")?.toLowerCase();
   if (
-    spec.formType !== undefined && typeof spec.formType === "string" &&
-    parseMediaType(spec.formType).type !== "application/x-www-form-urlencoded"
+    form !== undefined &&
+    (form.type !== "application/x-www-form-urlencoded" ||
+      (formCharset !== undefined && formCharset !== "utf-8"))
   ) {
-    // `||` serializes with URLSearchParams, so only that encoding is honest.
+    // `||` serializes with URLSearchParams, which always writes UTF-8, so
+    // only that encoding, and no other charset, describes the bytes.
     throw new TypeError(
-      `REST grant formType must be application/x-www-form-urlencoded: ${base}`,
+      `REST grant formType must be application/x-www-form-urlencoded, in UTF-8: ${base}`,
     );
   }
   for (const type of [spec.textType, spec.formType]) {

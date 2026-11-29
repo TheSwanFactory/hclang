@@ -146,6 +146,9 @@ export const ReduceElements = (
     }
   }
   // A completion-aware receiver takes the whole stream once (a20 record 20d).
+  // HC's sources are finite: an aggregate, or a resource whose read is
+  // already buffered within its grant's budget, so `elements()` is bounded
+  // and the fold's byte budget then stops accumulation at the limit.
   const writer = receiver.referent();
   if (writer instanceof FrameResource && writer.writesOnCompletion()) {
     return writer.foldText(source.elements());
