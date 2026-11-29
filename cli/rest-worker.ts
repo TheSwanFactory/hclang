@@ -6,6 +6,12 @@ import {
   type OAuthClient,
   type OAuthState,
 } from "./rest-oauth.ts";
+import {
+  parseSigV4Key,
+  sigV4Headers,
+  type SigV4Key,
+  type SigV4Scope,
+} from "./rest-sigv4.ts";
 import { RestAuthority } from "../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
@@ -45,7 +51,8 @@ export interface RestWorkerDefinition {
  * `x-api-key` sends that header; `header` and `query` send the value under the
  * harness-chosen `name`; `cookie` seeds the root's cookie jar, which the
  * worker then keeps from `set-cookie` responses; `oauth` takes a refresh token
- * and sends `authorization: Bearer` with access tokens the worker renews.
+ * and sends `authorization: Bearer` with access tokens the worker renews;
+ * `sigv4` takes `ACCESS_KEY_ID:SECRET[:SESSION_TOKEN]` and signs each request.
  */
 export type RestCredentialScheme =
   | "bearer"
@@ -54,7 +61,8 @@ export type RestCredentialScheme =
   | "header"
   | "query"
   | "cookie"
-  | "oauth";
+  | "oauth"
+  | "sigv4";
 /** The schemes whose credential needs a harness-chosen `name`. */
 export const NAMED_SCHEMES: readonly RestCredentialScheme[] = [
   "header",
@@ -74,6 +82,8 @@ export interface RestWorkerOptions {
    * of the environment, and written back to when the provider rotates it.
    */
   readonly keychain?: { readonly account: string; readonly command: string };
+  /** The region and service a `sigv4` credential signs for. */
+  readonly sigv4?: SigV4Scope;
 }
 interface WorkerGrant {
   readonly policy: RestGrantPolicy;
@@ -85,6 +95,8 @@ interface WorkerGrant {
   readonly jar: CookieJar;
   /** The root's OAuth tokens, held only in this worker. */
   readonly oauth?: OAuthState;
+  /** The root's SigV4 key and scope, held only in this worker. */
+  readonly sigv4?: { readonly key: SigV4Key; readonly scope: SigV4Scope };
 }
 /**
  * The allowlisted response headers, with any credential a server echoed
@@ -99,7 +111,15 @@ function releasedHeaders(
 ): Record<string, string> {
   const released = responseHeaders(grant.policy, headers.entries());
   const reserved = grant.policy.reservedQuery;
-  const token = grant.token;
+  // Every secret the worker holds or sends: the configured credential, OAuth
+  // access and refresh tokens, and SigV4's secret key and session token.
+  const secrets = [
+    grant.token,
+    grant.oauth?.access,
+    grant.oauth?.refresh,
+    grant.sigv4?.key.secretAccessKey,
+    grant.sigv4?.key.sessionToken,
+  ].filter((secret): secret is string => secret !== undefined && secret !== "");
   for (const [name, value] of Object.entries(released)) {
     let clean = value;
     if (name === "location" || name === "content-location") {
@@ -110,8 +130,8 @@ function releasedHeaders(
         (_, target: string) => `<${withoutReservedQuery(target, reserved)}>`,
       );
     }
-    if (token !== undefined && token !== "") {
-      for (const form of new Set([token, encodeURIComponent(token)])) {
+    for (const secret of secrets) {
+      for (const form of new Set([secret, encodeURIComponent(secret)])) {
         clean = clean.split(form).join("[redacted]");
       }
     }
@@ -179,6 +199,8 @@ function credentialed(
         break;
       case "oauth":
         headers.authorization = `Bearer ${grant.oauth!.access}`;
+        break;
+      case "sigv4":
         break;
       default:
         headers.authorization = `Bearer ${token}`;
@@ -512,10 +534,23 @@ async function receive(
   let total = 0;
   try {
     const sent = credentialed(request, grant);
+    // SigV4 signs the request exactly as sent, so it runs last, per hop.
+    const headers = grant.sigv4 === undefined
+      ? sent.headers
+      : await sigV4Headers(
+        {
+          method: request.method ?? "GET",
+          url: sent.url,
+          headers: sent.headers,
+          body: encoder.encode(request.body ?? ""),
+        },
+        grant.sigv4.key,
+        grant.sigv4.scope,
+      );
     const response = await fetch(sent.url, {
       method: request.method ?? "GET",
       body: request.body,
-      headers: sent.headers,
+      headers,
       redirect: "manual",
       signal: controller.signal,
     });
@@ -620,7 +655,9 @@ function installWorker(
         } catch { /* unavailable */ }
       }
       if (message.options?.credentialEnv) {
-        available = token !== undefined && token !== "";
+        available = token !== undefined && token !== "" &&
+          (message.options.credentialScheme !== "sigv4" ||
+            parseSigV4Key(token) !== undefined);
       }
       held = {
         policy: message.policy,
@@ -629,6 +666,15 @@ function installWorker(
         credentialScheme: message.options?.credentialScheme,
         credentialName: message.options?.credentialName,
         jar: new CookieJar(),
+        ...(token !== undefined && message.options?.sigv4 &&
+            parseSigV4Key(token)
+          ? {
+            sigv4: {
+              key: parseSigV4Key(token)!,
+              scope: message.options.sigv4,
+            },
+          }
+          : {}),
         ...(token !== undefined && message.options?.oauth
           ? {
             oauth: {

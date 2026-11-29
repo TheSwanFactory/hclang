@@ -5,6 +5,14 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.5 2026-11-28
+
+- **REST credentials support AWS Signature Version 4 (#588).** A `sigv4`
+  credential takes `ACCESS_KEY_ID:SECRET_ACCESS_KEY[:SESSION_TOKEN]` and
+  declares a `region` and `service`. The worker signs each request it sends,
+  every redirect hop included, over the final method, path, query, headers and
+  body hash. Keys never reach HC or evidence.
+
 ## v0.62.4 2026-11-28
 
 - **REST credentials support OAuth (#588).** An `oauth` credential takes a

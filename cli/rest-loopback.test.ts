@@ -22,6 +22,7 @@ import { attenuateRestPolicy } from "../lib/frames/rest-authority.ts";
 import { restGrantPolicy } from "../lib/frames/rest-policy.ts";
 import { loadRestConfig, type RestInstall } from "./rest-config.ts";
 import { LiveTransport } from "./rest-worker.ts";
+import { sha256Hex, signV4 } from "./rest-sigv4.ts";
 /** One request the loopback server received. */
 interface Received {
   readonly method: string;
@@ -1234,7 +1235,8 @@ Deno.test({
         }
         self.postMessage({kind:"received",path:url.pathname,
           authorization:request.headers.get("authorization")});
-        return new Response("ok",{headers:{"content-type":"text/plain"}});
+        return new Response("ok",{headers:{"content-type":"text/plain",
+          etag:'"'+(request.headers.get("authorization")??"")+'"'}});
       });
       self.postMessage({kind:"listening",port:server.addr.port});
     `],
@@ -1303,6 +1305,11 @@ Deno.test({
       expect(run(`'${origin}/bad/a' | “”`)).toEqual(
         `$!.resource-credential-refused '${origin}/bad/a'`,
       );
+      // A server echoing the access token in a released header gets it
+      // redacted before the header leaves the worker.
+      expect(run(`('${origin}/good/' [.path “d”]).headers.etag`)).toEqual(
+        '“"Bearer [redacted]"”',
+      );
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(seen).toEqual([
         {
@@ -1326,6 +1333,7 @@ Deno.test({
           refresh: "fake-revoked",
           client: "public-client",
         },
+        { path: "/good/d", authorization: "Bearer fake-access-2" },
       ]);
       const evidence = Deno.readTextFileSync(`${temp}/evidence.jsonl`);
       expect(evidence).not.toContain("fake-");
@@ -1446,6 +1454,136 @@ exit 1
         "fake-",
       );
     } finally {
+      server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});
+Deno.test({
+  name: "sigv4 signs each request and hop as sent (19d decision 9)",
+  permissions: {
+    env: ["REST_TEST_SIGV4"],
+    net: ["127.0.0.1"],
+    read: true,
+    write: true,
+  },
+  async fn(): Promise<void> {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-sigv4-" });
+    Deno.env.set("REST_TEST_SIGV4", "AKIDEXAMPLE:fake-sigv4-secret:fake-token");
+    const seen: {
+      method: string;
+      url: string;
+      headers: Record<string, string>;
+    }[] = [];
+    const server = new Worker(
+      URL.createObjectURL(
+        new Blob(
+          [`
+      const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen(){}},request=>{
+        const url=new URL(request.url);
+        self.postMessage({kind:"received",method:request.method,url:request.url,
+          headers:Object.fromEntries(request.headers.entries())});
+        if(url.pathname.endsWith("/hop")){
+          return new Response("",{status:302,headers:{location:"done?b=2&a=1"}});
+        }
+        return new Response("ok",{headers:{"content-type":"text/plain"}});
+      });
+      self.postMessage({kind:"listening",port:server.addr.port});
+    `],
+          { type: "application/javascript" },
+        ),
+      ),
+      { type: "module" },
+    );
+    const port = await new Promise<number>((resolve) => {
+      server.onmessage = (event) => {
+        if (event.data.kind === "listening") resolve(event.data.port);
+        else seen.push(event.data);
+      };
+    });
+    const base = `http://127.0.0.1:${port}/aws/`;
+    const file = `${temp}/grants.json`;
+    Deno.writeTextFileSync(
+      file,
+      JSON.stringify({
+        grants: [{
+          id: "aws",
+          base,
+          methods: ["GET"],
+          requests: 10,
+          responseBytes: 100,
+          timeoutMs: 1000,
+          lifetimeMs: 60000,
+          transport: "live",
+          evidence: "evidence.jsonl",
+          credential: {
+            env: "REST_TEST_SIGV4",
+            scheme: "sigv4",
+            region: "us-east-1",
+            service: "execute-api",
+            create: "https://example.com/iam",
+            permissions: "read",
+          },
+        }],
+        install: ["aws"],
+      }),
+    );
+    let install: RestInstall | undefined;
+    try {
+      install = loadRestConfig(file, "/nonexistent-root");
+      const root = FrameResource.root(
+        new MemoryStore(),
+        ResourceHandlers.of(install.handlers),
+      );
+      const answer = evaluate(`'${base}hop?x=1' | “”`, {
+        [RESOURCE_ROOT_KEY]: root,
+      }).asArray().at(-1)?.asArray().at(-1);
+      expect(answer?.toString()).toEqual("“ok”");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(
+        seen.map((each) =>
+          new URL(each.url).pathname + new URL(each.url).search
+        ),
+      )
+        .toEqual(["/aws/hop?x=1", "/aws/done?b=2&a=1"]);
+      const key = {
+        accessKeyId: "AKIDEXAMPLE",
+        secretAccessKey: "fake-sigv4-secret",
+        sessionToken: "fake-token",
+      };
+      const signatures = new Set<string>();
+      for (const request of seen) {
+        const signed = request.headers["authorization"];
+        const names = signed.split("SignedHeaders=")[1].split(",")[0]
+          .split(";").filter((name) => name !== "host");
+        const headers = Object.fromEntries(
+          names.map((name) => [name, request.headers[name]]),
+        );
+        expect(headers["x-amz-security-token"]).toEqual("fake-token");
+        expect(headers["x-amz-content-sha256"]).toEqual(
+          await sha256Hex(new Uint8Array()),
+        );
+        expect(
+          await signV4(
+            {
+              method: request.method,
+              url: request.url,
+              headers,
+              body: new Uint8Array(),
+            },
+            key,
+            { region: "us-east-1", service: "execute-api" },
+            headers["x-amz-content-sha256"],
+          ),
+        ).toEqual(signed);
+        signatures.add(signed);
+      }
+      expect(signatures.size).toEqual(2);
+      const evidence = Deno.readTextFileSync(`${temp}/evidence.jsonl`);
+      expect(evidence).not.toContain("fake-");
+      expect(evidence).not.toContain("AKIDEXAMPLE");
+    } finally {
+      install?.close();
       server.terminate();
       Deno.removeSync(temp, { recursive: true });
     }

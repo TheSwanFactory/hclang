@@ -180,7 +180,7 @@ without discriminating evidence the runner does not treat it as a safe skip.
 
 ## Existing API keys and Fathom
 
-Credentials support seven encodings, each held only by the worker:
+Credentials support eight encodings, each held only by the worker:
 
 - `bearer` sends `Authorization: Bearer ...`.
 - `basic` sends `Authorization: Basic ...` from a `user:password` value.
@@ -207,6 +207,10 @@ Credentials support seven encodings, each held only by the worker:
   backslashes; a rotated token outside that set is kept for the run, with a
   stderr note to run `--oauth-login` again. A refused refresh answers
   `$!.resource-credential-refused`, and the request is not sent.
+- `sigv4` takes `ACCESS_KEY_ID:SECRET_ACCESS_KEY[:SESSION_TOKEN]` and signs each
+  request with AWS Signature Version 4 for the credential's `region` and
+  `service`, over the method, path, query, headers and body hash actually sent,
+  redirect hops included.
 
 Evidence records each URL before the worker adds a credential, so no credential
 value appears in it. Before headers leave the worker, reserved query names are
