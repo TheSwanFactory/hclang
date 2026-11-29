@@ -202,8 +202,11 @@ Credentials support seven encodings, each held only by the worker:
   `hclang-rest`, account the credential's env name): the worker reads it there
   ahead of the env and writes back a token the provider rotates, so rotation
   survives restarts. That needs `--allow-run=/usr/bin/security` (or
-  `secret-tool`); otherwise a rotated token is kept for the run only. A refused
-  refresh answers `$!.resource-credential-refused`, and the request is not sent.
+  `secret-tool`); otherwise a rotated token is kept for the run only. The
+  keychain stores only tokens of printable ASCII without whitespace, quotes or
+  backslashes; a rotated token outside that set is kept for the run, with a
+  stderr note to run `--oauth-login` again. A refused refresh answers
+  `$!.resource-credential-refused`, and the request is not sent.
 
 Evidence records each URL before the worker adds a credential, so no credential
 value appears in it. Before headers leave the worker, reserved query names are
