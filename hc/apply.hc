@@ -476,6 +476,36 @@ The complete view has no inverse. Folding tuples back does not rebuild the
 value, because applying a pair to a frame does not merge it. Reconstruction is a
 job for parsed syntax, not for iteration.
 
+## A key has a position
+
+**Decision.** An element key is an address, not a number, and stays one: `.1 = 1`
+is nil. But it has a position, so arithmetic moves it (spec a21/07). A key plus
+a Count is the key that many places on, which is how a number becomes a key; a
+key minus a key is their distance as a number; and keys order by position. That
+is what lets a computed position read an element, and lets a tuple map change
+one
+```
+; .n 2;
+; [10, 20, 30] (.0 + n)
+# 30
+; [.0 + 2, .3 - 1, .2 - .0, .0 - .2]
+# [.2, .2, 2, -2]
+; [10, 20, 30] && {(_ .0) - .0}
+# [0, 1, 2]
+; .at (.0 + 1);
+; [10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}
+# [10, 25, 30]
+; [.1 .< .2, .2 .< .1, .1 .<= .1, .1 = 1]
+# [<>, (), <>, ()]
+```
+A position past the end is the bounds error any key gives, and a key cannot move
+below the first
+```
+; [10, 20, 30] (.0 + 7)
+# $!.bounds-exceeded “[0..3].7”;
+; .1 - 3
+# $!.bounds-exceeded .1 - 3
+```
 ## The one refusal the surface depends on
 
 `.0` already addresses the first element, so a `.0` property would be a second

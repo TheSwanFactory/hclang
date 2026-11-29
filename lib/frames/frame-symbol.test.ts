@@ -355,6 +355,27 @@ describe("FrameSymbol", () => {
     });
   });
 
+  describe("element keys (spec a21/07)", () => {
+    it("makes the key of a position and reads the position back", () => {
+      const key = FrameSymbol.elementKey(3n);
+      expect(key.toString()).toBe(".3");
+      expect(key.elementPosition()).toBe(3n);
+    });
+
+    it("answers no position for a named address or a lookup", () => {
+      expect(FrameSymbol.address("a").elementPosition()).toBeUndefined();
+      expect(FrameSymbol.for("3").elementPosition()).toBeUndefined();
+    });
+
+    it("takes no address, so a dotted operator reaches it", () => {
+      // A named declaration stores the address that follows it (#566); an
+      // element key can never be declared, so `.1 .< .2` is a comparison.
+      expect(evaluate(".1 .< .2").toString()).toBe("[<>]");
+      expect(evaluate(".1 .+ 2").toString()).toBe("[.3]");
+      expect(evaluate(".k .+; k").at(-1).toString()).toContain(".+");
+    });
+  });
+
   describe("a pending declaration takes nil (spec a21/03)", () => {
     it("binds the name to nil instead of staying pending", () => {
       const out = new frame.FrameArray([]);

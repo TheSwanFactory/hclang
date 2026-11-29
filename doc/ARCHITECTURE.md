@@ -343,6 +343,18 @@ nil's rule has no exception written into it. Only `Frame.nil` is taken: a
 comment is void without being nil, and leaves the declaration pending. A name
 bound to nil is not a missing name, and a schema judges nil like any value.
 
+An element key has a position (v0.62.8,
+[`a21/07`](../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
+`FrameSymbol.elementPosition` is the one place that says whether a symbol is an
+element key, and `FrameSymbol.elementKey` the one that makes one. `Add`,
+`Subtract` and the ordering operators in `lib/ops/math.ts` ask it before their
+numeric rule, so `.0 + n` is the key of position `n`, `.2 - .0` is `2` and
+`.1 .< .2` holds, while `+` on numbers and frames is unchanged. A key is still
+not a number: equality does not cross, and a key against a number does not
+order. Because an element key can never be declared, it is not a pending
+declaration for the address rule above, so the dotted operator in `.1 .< .2`
+reaches it instead of being stored.
+
 ## Errors and Catch
 
 Failure labels `!`, `>` and `-` on a `FrameNote` carry `is.error`, while test

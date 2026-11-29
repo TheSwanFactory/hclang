@@ -296,6 +296,29 @@ because it is a symbol you can apply it to read the member it names
 # [20, 40]
 ```
 
+A key is an address, not a number, but it has a position, and arithmetic moves
+it. A key plus a number is the key that many places on, so `.0 + n` is how a
+number becomes a key, and a key minus `.0` is its position as a number
+
+```css
+; .n 2;
+; [10, 20, 30] (.0 + n)
+# 30
+; [10, 20, 30] && {(_ .0) - .0}
+# [0, 1, 2]
+```
+
+That makes changing one element a tuple map: name the key and the value, and
+answer a new value where the key matches. Keys also order by position
+
+```css
+; .at (.0 + 1);
+; [10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}
+# [10, 25, 30]
+; [.1 .< .2, .2 .< .1]
+# [<>, ()]
+```
+
 `.0` already addresses the first element, so declaring it as a property is
 refused rather than taking an address twice. The literal answers that refusal:
 a key colliding with the aggregate's own addressing leaves nothing well-formed to

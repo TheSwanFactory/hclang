@@ -243,14 +243,24 @@ All mathematical operators can use optional `.` prefix:
 The dotted spellings dispatch exactly as the bare ones, on every receiver
 (`xs .* 2` is `xs * 2`).
 
+**Key arithmetic.** An element key such as `.1` is an address, not a number, but
+it has a position. A key plus a Count is the key that many places on, so
+`.0 + n` promotes a number to the key of position `n`, and `xs (.0 + n)` reads a
+computed position. A key minus a key is the distance between them as a number
+(`.2 - .0` is `2`, `.0 - .2` is `-2`), and a key minus a Count is the key that
+many places back, refused with `$!.bounds-exceeded` below `.0`. The key is the
+left operand; `n + .0` is not key arithmetic. A key never equals its number:
+`.1 = 1` is nil.
+
 ### Comparison Operators
 
 - **Equality**: `=` (comparison only, never assignment)
 - **Ordering**: `.<`, `.<=`, `.>`, `.>=` (dotted, since bare `<` and `>` delimit
   schemas) answer `<>` when the comparison holds and nil when it does not. Two
-  numbers order by value and two strings by Unicode code point, a proper prefix
-  first. Any other pair is `$!.numeric-domain <op> <LeftClass> <RightClass>`, so
-  `1.< “a”` is `$!.numeric-domain < FrameCount FrameString`
+  numbers order by value, two strings by Unicode code point, a proper prefix
+  first, and two element keys by position (`.1 .< .2`). Any other pair is
+  `$!.numeric-domain <op> <LeftClass> <RightClass>`, so `1.< “a”` is
+  `$!.numeric-domain < FrameCount FrameString`
 - **Member of**: `~` (predicate/membership test)
 
 ### Logical Operators

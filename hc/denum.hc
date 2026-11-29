@@ -8,8 +8,8 @@ coordinates natively. Its own operations are the class below.
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
 .all-counts {(_ &| {.x _; (is-count x) ? {[]} : {[x]}}).# = 0};
-.add-at {.e (_ .0); .at (_ .1); .k (_ .2);
-  (e | [.out []; .apply_ {.v _; @out (out (((out.#) = at) ? {v + k} : {v}));}]) .out};
+.add-at {.e (_ .0); .at (.0 + (_ .1)); .k (_ .2);
+  e && {.key (_ .0); .v (_ .1); (key = at) ? {v + k} : {v}}};
 .alternating-sum {(_ | [.sum 0; .sign 1; .apply_ {@sum (sum + (sign * _)); @sign (0 - sign);}]) .sum};
 .spread {.s (_ .0); .ways (_ .1); .r (s %% ways); .q (((s - r) / ways).##);
   ((ways - r) [q]) | (r [(q + 1)])};

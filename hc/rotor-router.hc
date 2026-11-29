@@ -32,9 +32,8 @@ is retired; this class relies on the native FOIST observer.
 .router-instance {.cs _; [
     .channels cs;
     .apply_ {.x _; .cs (_^ .channels); .n ((cs & {_.#}).##);
-      .at (n %% (cs.#)); .item [x];
-      .cursor [.index 0; .target at; .item item; .out []; .apply_ {.v _; .i (_^ .index); .t (_^ .target); .it (_^ .item); .o (_^ .out); @out (o ((i = t) ? {it | v} : {v})); @index (i + 1);}];
-      @channels ((cs | cursor) .out);};
+      .at (.0 + (n %% (cs.#))); .item [x];
+      @channels (cs && {.key (_ .0); .ch (_ .1); (key = at) ? {item | ch} : {ch}});};
     .# {((_^ .channels) &| {_}).#};
     .## {((_^ .channels) & {channel-load _}).##};
     ./ {.ways _; ((_^^ .history) (_^ .channels)) / ways};

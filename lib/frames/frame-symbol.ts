@@ -191,6 +191,21 @@ export class FrameSymbol extends FrameAtom {
     return symbol;
   }
 
+  /** The key that addresses the element at `position`, `.3` for 3. */
+  public static elementKey(position: bigint): FrameSymbol {
+    return FrameSymbol.address(position.toString());
+  }
+
+  /**
+   * The position an element key addresses, 3 for `.3`, or undefined when this
+   * symbol is not an element key.
+   */
+  public elementPosition(): bigint | undefined {
+    return this.is.address === true && /^\d+$/.test(this.data)
+      ? BigInt(this.data)
+      : undefined;
+  }
+
   protected static symbols: { [key: string]: FrameSymbol } = {};
 
   constructor(protected data: string, meta: Context = NilContext) {
@@ -501,9 +516,12 @@ export class FrameSymbol extends FrameAtom {
     // `.k .+` binds `k` to `.+` rather than adding `.k` to something (#566).
     // The stored name is a fresh address, so it carries no write authority
     // over the scope it was written in.
+    // An element key such as `.1` can never be declared, so it takes no
+    // address either: `.1 .< .2` compares two keys (spec a21).
     if (
       this.is.address === true && context instanceof FrameSymbol &&
-      context.isPendingDeclaration()
+      context.isPendingDeclaration() &&
+      context.elementPosition() === undefined
     ) {
       return context.apply(FrameSymbol.address(this.data), Frame.nil);
     }

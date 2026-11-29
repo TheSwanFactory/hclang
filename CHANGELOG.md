@@ -14,6 +14,11 @@
   field bound to nil prints as `.x ();`, adds no element, and streams as
   `[.x, ()]`. A schema judges nil like any value: `.x <()> ()` binds and
   `.x <1> ()` is a type error.
+- **An element key has a position.** `.0 + n` is the key of position `n`, so a
+  computed position reads an element, `xs (.0 + n)`, and a tuple map can change
+  one. `.2 - .0` is `2`, so `xs && {(_ .0) - .0}` answers the positions as
+  numbers, and keys order with `.<`, `.<=`, `.>` and `.>=`. A key is still not
+  its number: `.1 = 1` is nil. These were errors before.
 - **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
   hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
 - **The conditional docs are corrected.** `doc/LANGUAGE.md` showed `1 : {2 + 2}`

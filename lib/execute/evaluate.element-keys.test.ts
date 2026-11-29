@@ -1,0 +1,44 @@
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
+import { lastResultText as answer } from "../test-helpers.test.ts";
+
+/** Key arithmetic in programs (spec a21/07). */
+describe("evaluate: element keys", () => {
+  it("promotes a number to a key, so a computed position reads", () => {
+    expect(answer(".n 2;", "[10, 20, 30] (.0 + n)")).toBe("30");
+    expect(answer(".k (.0 + 1);", "[10, 20, 30] k")).toBe("20");
+    expect(answer(".k .1;", "k + 1")).toBe(".2");
+  });
+
+  it("answers the usual bounds error past the end", () => {
+    expect(answer("[10, 20, 30] (.0 + 7)")).toContain("$!.bounds-exceeded");
+  });
+
+  it("turns a key stream into numeric positions", () => {
+    expect(answer("[10, 20, 30] && {(_ .0) - .0}")).toBe("[0, 1, 2]");
+  });
+
+  it("updates one element in a tuple map", () => {
+    expect(
+      answer(
+        ".at (.0 + 1);",
+        "[10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}",
+      ),
+    ).toBe("[10, 25, 30]");
+  });
+
+  it("filters by position with an ordering", () => {
+    expect(answer("[5, 6, 7] && {((_ .0) .>= .1) ? {__ .1}}"))
+      .toBe("[(), 6, 7]");
+  });
+
+  it("keeps a key distinct from its number", () => {
+    expect(answer("[.1 = 1, .1 = .1]")).toBe("[(), <>]");
+    expect(answer(".k .1;", "k .< 2")).toContain("$!.numeric-domain");
+  });
+
+  it("leaves numbers and frames adding as before", () => {
+    expect(answer("1 + 2")).toBe("3");
+    expect(answer("[1, 2] + [3]")).toBe("[1, 2, 3]");
+  });
+});
