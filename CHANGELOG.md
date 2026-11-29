@@ -5,6 +5,17 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.3 2026-11-28
+
+- **REST credentials support Basic, a named header, a query parameter and
+  cookies (#588).** A root's `credential.scheme` can now be `basic` (a
+  `user:password` value), `header` or `query` (with a `name`), or `cookie`,
+  besides `bearer` and `x-api-key`. The worker holds each one; HC never sees it,
+  and evidence records URLs before it is added. A `query` credential's name is
+  reserved: a request that sends it answers `$!.resource-query-forbidden`, and a
+  redirect that echoes it has it stripped. A `cookie` credential seeds a
+  worker-held jar that keeps `set-cookie` responses for the run.
+
 ## v0.62.2 2026-11-28
 
 - **A REST read follows redirects inside its grant (#588).** A `301`, `302`,

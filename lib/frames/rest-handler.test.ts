@@ -571,6 +571,33 @@ describe("REST resource", () => {
         `${BASE}issues/r`,
       ]);
     });
+    it("strips a reserved credential name a location echoes", () => {
+      const evidence = new MemoryEvidence();
+      const simulator = new RestSimulator(BASE, {
+        "echo": moved(302, `${BASE}plain?a=1&api_key=echoed`),
+        "plain": { status: 200, headers: TEXT, body: "p" },
+      }, evidence);
+      const grant = new RestGrant({
+        base: BASE,
+        requests: 5,
+        responseBytes: 100,
+        timeoutMs: 100,
+        lifetimeMs: 1_000,
+        reservedQuery: ["api_key"],
+      }, simulator);
+      expect(
+        new RestHandler([grant]).read({
+          scheme: "https",
+          authority: "api.github.com",
+          path: `${ROOT}echo`,
+        }),
+      ).toMatchObject({ ok: true });
+      expect(simulator.calls.map((call) => call.url)).toEqual([
+        `${BASE}echo`,
+        `${BASE}plain?a=1`,
+      ]);
+      expect(JSON.stringify(evidence.records)).not.toContain("echoed");
+    });
     it("leaves request-record application unfollowed", () => {
       const { run } = harness();
       expect(run(`(api [.path “moved”]).status`)).toEqual("301");

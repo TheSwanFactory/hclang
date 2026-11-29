@@ -25,7 +25,11 @@ import {
   attenuateRestPolicy,
   type RestNarrowing,
 } from "../lib/frames/rest-authority.ts";
-import { LiveTransport, type RestCredentialScheme } from "./rest-worker.ts";
+import {
+  LiveTransport,
+  NAMED_SCHEMES,
+  type RestCredentialScheme,
+} from "./rest-worker.ts";
 /** A host no grant names; net permission for it means the flag is too broad. */
 export const SENTINEL_HOST = "example.invalid";
 /** How the CLI asks about net permission; a test substitutes its own. */
@@ -103,10 +107,29 @@ const readJson = (file: string): unknown => {
     throw new Error(`--rest: cannot read ${file}: ${error}`);
   }
 };
+/** Every credential scheme a root may declare. */
+const CREDENTIAL_SCHEMES: readonly RestCredentialScheme[] = [
+  "bearer",
+  "x-api-key",
+  "basic",
+  "header",
+  "query",
+  "cookie",
+];
+/**
+ * Whether a `header` credential may use this name: a header token that is not
+ * one only the runtime may set (`host`, `cookie`, `proxy-*`).
+ */
+const credentialHeader = (name: unknown): boolean =>
+  typeof name === "string" && /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) &&
+  !["host", "cookie"].includes(name.toLowerCase()) &&
+  !name.toLowerCase().startsWith("proxy-");
 /** A root's human-facing credential declaration; never holds a value. */
 export interface RestCredential {
   readonly env: string;
   readonly scheme: RestCredentialScheme;
+  /** The header or query name, for the `header` and `query` schemes. */
+  readonly name?: string;
   readonly create: string;
   readonly permissions: string;
 }
@@ -222,7 +245,6 @@ export function readRestConfig(file: string): RestConfig {
         policy: attenuateRestPolicy(parent.policy, narrow as RestNarrowing),
       };
     } else {
-      const policy = restGrantPolicy(fields as unknown as RestGrantSpec);
       if (typeof fields.transport !== "string" || !fields.transport) {
         throw new Error(`--rest: grant ${id} must name a transport`);
       }
@@ -232,14 +254,22 @@ export function readRestConfig(file: string): RestConfig {
       let credential: RestCredential | undefined;
       if (fields.credential !== undefined) {
         const value = object(fields.credential);
+        const named = NAMED_SCHEMES.includes(
+          value.scheme as RestCredentialScheme,
+        );
         if (
           Object.keys(value).some((key) =>
-            !["env", "scheme", "create", "permissions"].includes(key)
+            !["env", "scheme", "name", "create", "permissions"].includes(key)
           ) ||
           typeof value.env !== "string" ||
           !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.env) ||
           CLI_ENVIRONMENT.includes(value.env.toUpperCase()) ||
-          !["bearer", "x-api-key"].includes(value.scheme as string) ||
+          !CREDENTIAL_SCHEMES.includes(value.scheme as RestCredentialScheme) ||
+          (named !== (value.name !== undefined)) ||
+          (value.scheme === "header" && !credentialHeader(value.name)) ||
+          (value.scheme === "query" &&
+            (typeof value.name !== "string" ||
+              !/^[^\s&=#?%]+$/.test(value.name))) ||
           typeof value.create !== "string" ||
           typeof value.permissions !== "string"
         ) {
@@ -248,6 +278,18 @@ export function readRestConfig(file: string): RestConfig {
           );
         }
         credential = value as unknown as RestCredential;
+      }
+      const policy = restGrantPolicy({
+        ...(fields as unknown as RestGrantSpec),
+        reservedQuery: credential?.scheme === "query" ? [credential.name!] : [],
+      });
+      if (
+        credential?.scheme === "header" &&
+        policy.requestHeaders.includes(credential.name!.toLowerCase())
+      ) {
+        throw new Error(
+          `--rest: grant ${id} lets HC set its credential header`,
+        );
       }
       definition = {
         id,
@@ -311,7 +353,9 @@ export function describeRestConfig(
       }
       lines.push(
         `  ${credential.env}: ${status}`,
-        `  scheme: ${credential.scheme}`,
+        `  scheme: ${credential.scheme}${
+          credential.name === undefined ? "" : ` (${credential.name})`
+        }`,
         `  create: ${credential.create}`,
         `  permissions: ${credential.permissions}`,
         `  export ${credential.env} with a token or key from the create link, or put it in a gitignored .env.`,
@@ -366,6 +410,7 @@ export function loadRestConfig(
         const sender = new LiveTransport(entry.policy, evidence, undefined, {
           credentialEnv: entry.credential?.env,
           credentialScheme: entry.credential?.scheme,
+          credentialName: entry.credential?.name,
           definitions: selected.filter((node) => node.root === entry.id).map((
             node,
           ) => ({

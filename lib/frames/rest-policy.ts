@@ -73,6 +73,12 @@ export interface RestGrantSpec {
   readonly requestHeaders?: readonly string[];
   /** Response headers this grant adds to the default allowlist. */
   readonly responseHeaders?: readonly string[];
+  /**
+   * Query names that carry the grant's credential, which the worker adds and
+   * a program may not send (a20 record 19d, decision 10). Set by the harness
+   * from a `query` credential; never from HC.
+   */
+  readonly reservedQuery?: readonly string[];
 }
 /** A checked grant: a canonical base, its budgets and its allowlists. */
 export interface RestGrantPolicy {
@@ -85,6 +91,8 @@ export interface RestGrantPolicy {
   readonly lifetimeMs: number;
   readonly requestHeaders: readonly string[];
   readonly responseHeaders: readonly string[];
+  /** Reserved credential query names, case-folded. */
+  readonly reservedQuery: readonly string[];
 }
 /** Hosts a grant may name over plain `http`, because they never leave the machine. */
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -150,6 +158,11 @@ export function restGrantPolicy(spec: RestGrantSpec): RestGrantPolicy {
       !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(method)
     )
   ) throw new TypeError(`REST grant methods are invalid: ${base}`);
+  const reserved = spec.reservedQuery ?? [];
+  if (
+    !Array.isArray(reserved) ||
+    reserved.some((name) => typeof name !== "string" || !QUERY_NAME.test(name))
+  ) throw new TypeError(`REST grant reservedQuery is invalid: ${base}`);
   if (!isBudget(spec.requestBytes ?? 0)) {
     throw new TypeError(
       `REST grant requestBytes must be a whole count: ${base}`,
@@ -175,7 +188,49 @@ export function restGrantPolicy(spec: RestGrantSpec): RestGrantPolicy {
       base,
       false,
     ),
+    reservedQuery: Object.freeze(
+      [...new Set(reserved.map((name) => name.toLowerCase()))].sort(),
+    ),
   });
+}
+/** A query name a credential may occupy: no separators or spaces. */
+const QUERY_NAME = /^[^\s&=#?%]+$/;
+/**
+ * Whether a URL sends any of the reserved credential query names. Names are
+ * compared decoded and case-folded, so `API_KEY` and `api%5Fkey` are caught.
+ *
+ * @param url A canonical URL.
+ * @param reserved Reserved names, case-folded.
+ */
+export function sendsReservedQuery(
+  url: string,
+  reserved: readonly string[],
+): boolean {
+  if (reserved.length === 0) return false;
+  for (const name of new URL(url).searchParams.keys()) {
+    if (reserved.includes(name.toLowerCase())) return true;
+  }
+  return false;
+}
+/**
+ * A URL with the reserved credential query names removed, for a redirect hop
+ * whose `location` echoed the credential back: evidence never records it, and
+ * the worker adds the credential again when it sends.
+ *
+ * @param url A canonical URL.
+ * @param reserved Reserved names, case-folded.
+ */
+export function withoutReservedQuery(
+  url: string,
+  reserved: readonly string[],
+): string {
+  if (!sendsReservedQuery(url, reserved)) return url;
+  const parsed = new URL(url);
+  const kept = [...parsed.searchParams].filter(([name]) =>
+    !reserved.includes(name.toLowerCase())
+  );
+  parsed.search = new URLSearchParams(kept).toString();
+  return parsed.href;
 }
 /** The default allowlist plus a grant's additions, case-folded and checked. */
 function allowlist(

@@ -112,8 +112,10 @@ export {
   type RestRefusal,
   type RestTransport,
   type RestTransportResult,
+  sendsReservedQuery,
   textCharset,
   withinBase,
+  withoutReservedQuery,
 } from "./frames/rest-policy.ts";
 export {
   readRequest,

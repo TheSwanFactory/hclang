@@ -9,6 +9,7 @@ import {
   type RestGrantSpec,
   type RestInput,
   type RestOutgoing,
+  sendsReservedQuery,
   withinBase,
 } from "./rest-policy.ts";
 
@@ -50,6 +51,10 @@ export function attenuateRestPolicy(
       parent.responseHeaders.filter((name) =>
         requested.responseHeaders.includes(name)
       ),
+    ),
+    reservedQuery: Object.freeze(
+      [...new Set([...parent.reservedQuery, ...requested.reservedQuery])]
+        .sort(),
     ),
     requests: minimum("requests"),
     requestBytes: minimum("requestBytes"),
@@ -188,6 +193,11 @@ export class RestAuthority {
       : canonicalTarget(raw.target);
     if (!url.ok) return refuse(url.reason);
     stub = { ...stub, url: url.url };
+    if (
+      chain.some((grant) =>
+        sendsReservedQuery(url.url, grant.policy.reservedQuery)
+      )
+    ) return refuse("resource-query-forbidden");
     const size = new TextEncoder().encode(raw.body ?? "").length;
     if (raw.body !== undefined && !["POST", "PUT", "PATCH"].includes(method)) {
       return refuse("resource-request-shape");

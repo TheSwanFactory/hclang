@@ -12,8 +12,10 @@ import {
   responseHeaders,
   restGrantPolicy,
   type RestGrantSpec,
+  sendsReservedQuery,
   textCharset,
   withinBase,
+  withoutReservedQuery,
 } from "../frames.ts";
 const BASE = "https://api.github.com/repos/TheSwanFactory/hclang/";
 const spec = (overrides: Partial<RestGrantSpec> = {}): RestGrantSpec => ({
@@ -231,6 +233,40 @@ describe("redirectTarget", () => {
       ok: false,
       reason: "resource-escaped-root",
     });
+  });
+});
+describe("reserved credential query names (19d decision 10)", () => {
+  it("case-folds and freezes them, and refuses a malformed name", () => {
+    expect(
+      restGrantPolicy(spec({ reservedQuery: ["Api_Key", "api_key"] }))
+        .reservedQuery,
+    ).toEqual(["api_key"]);
+    expect(restGrantPolicy(spec()).reservedQuery).toEqual([]);
+    for (const name of ["", "a&b", "a=b", "a b", "a%5F", 1]) {
+      expect(() =>
+        restGrantPolicy(
+          spec({ reservedQuery: [name] as unknown as string[] }),
+        )
+      ).toThrow("reservedQuery");
+    }
+  });
+  it("finds a reserved name decoded and in any case", () => {
+    const reserved = ["api_key"];
+    expect(sendsReservedQuery(`${BASE}x?a=1`, reserved)).toEqual(false);
+    expect(sendsReservedQuery(`${BASE}x?API_KEY=1`, reserved)).toEqual(true);
+    expect(sendsReservedQuery(`${BASE}x?api%5Fkey=1`, reserved)).toEqual(true);
+    expect(sendsReservedQuery(`${BASE}x?api_key=1`, [])).toEqual(false);
+  });
+  it("strips a reserved name and keeps the rest of the query", () => {
+    const reserved = ["api_key"];
+    expect(withoutReservedQuery(`${BASE}x?a=1&API_KEY=s&b=2`, reserved))
+      .toEqual(`${BASE}x?a=1&b=2`);
+    expect(withoutReservedQuery(`${BASE}x?api_key=s`, reserved)).toEqual(
+      `${BASE}x`,
+    );
+    expect(withoutReservedQuery(`${BASE}x?a=1`, reserved)).toEqual(
+      `${BASE}x?a=1`,
+    );
   });
 });
 describe("isTextType", () => {

@@ -14,6 +14,7 @@ import {
   type RestTransport,
   type RestTransportResult,
   withinBase,
+  withoutReservedQuery,
 } from "../lib/frames/rest-policy.ts";
 const WORKER_NAME = "hc-rest-transport";
 const HEADER_BYTES = 12;
@@ -30,19 +31,117 @@ export interface RestWorkerDefinition {
   readonly parent?: string;
   readonly installed: boolean;
 }
-/** Fixed credential encodings supported by the trusted harness. */
-export type RestCredentialScheme = "bearer" | "x-api-key";
+/**
+ * Credential encodings supported by the trusted harness (a20 record 19d).
+ *
+ * `bearer` and `basic` send `authorization` (`basic` takes `user:password`);
+ * `x-api-key` sends that header; `header` and `query` send the value under the
+ * harness-chosen `name`; `cookie` seeds the root's cookie jar, which the
+ * worker then keeps from `set-cookie` responses.
+ */
+export type RestCredentialScheme =
+  | "bearer"
+  | "x-api-key"
+  | "basic"
+  | "header"
+  | "query"
+  | "cookie";
+/** The schemes whose credential needs a harness-chosen `name`. */
+export const NAMED_SCHEMES: readonly RestCredentialScheme[] = [
+  "header",
+  "query",
+];
 /** Worker initialization supplied by the harness, never by HC. */
 export interface RestWorkerOptions {
   readonly definitions: readonly RestWorkerDefinition[];
   readonly credentialEnv?: string;
   readonly credentialScheme?: RestCredentialScheme;
+  /** The header or query name a `header` or `query` credential uses. */
+  readonly credentialName?: string;
 }
 interface WorkerGrant {
   readonly policy: RestGrantPolicy;
   readonly evidence: string;
   readonly token?: string;
   readonly credentialScheme?: RestCredentialScheme;
+  readonly credentialName?: string;
+  /** The root's cookies, by name, held only in this worker. */
+  readonly jar: Map<string, string>;
+}
+/**
+ * The URL and headers one request is sent with, the credential added. HC's
+ * headers come first, so a credential header always wins, and none of these
+ * values reach evidence: it records the URL before this runs.
+ */
+function credentialed(
+  request: RestOutgoing,
+  grant: WorkerGrant,
+): { readonly url: string; readonly headers: Record<string, string> } {
+  const headers: Record<string, string> = { ...request.headers };
+  let url = request.url;
+  const token = grant.token;
+  if (token !== undefined) {
+    switch (grant.credentialScheme) {
+      case "x-api-key":
+        headers["x-api-key"] = token;
+        break;
+      case "basic":
+        headers.authorization = `Basic ${
+          btoa(String.fromCharCode(...encoder.encode(token)))
+        }`;
+        break;
+      case "header":
+        headers[grant.credentialName!.toLowerCase()] = token;
+        break;
+      case "query": {
+        const parsed = new URL(url);
+        parsed.searchParams.set(grant.credentialName!, token);
+        url = parsed.href;
+        break;
+      }
+      case "cookie":
+        break;
+      default:
+        headers.authorization = `Bearer ${token}`;
+    }
+  }
+  if (grant.jar.size > 0) {
+    headers.cookie = [...grant.jar].map(([name, value]) => `${name}=${value}`)
+      .join("; ");
+  }
+  return { url, headers };
+}
+/** Parses `name=value` pairs from a `cookie` header value into a jar. */
+function seedJar(jar: Map<string, string>, cookies: string): void {
+  for (const pair of cookies.split(";")) {
+    const equals = pair.indexOf("=");
+    if (equals > 0) {
+      jar.set(pair.slice(0, equals).trim(), pair.slice(equals + 1).trim());
+    }
+  }
+}
+/**
+ * Keeps each `set-cookie` in the root's jar, or drops it when it expires the
+ * cookie. Every request a grant sends stays on its origin, so Domain and Path
+ * need no matching here.
+ */
+function keepCookies(jar: Map<string, string>, setCookies: string[]): void {
+  for (const line of setCookies) {
+    const [pair, ...attributes] = line.split(";");
+    const equals = pair.indexOf("=");
+    if (equals <= 0) continue;
+    const name = pair.slice(0, equals).trim();
+    const value = pair.slice(equals + 1).trim();
+    const expired = attributes.some((attribute) => {
+      const [key, setting = ""] = attribute.split("=").map((part) =>
+        part.trim()
+      );
+      return (key.toLowerCase() === "max-age" && Number(setting) <= 0) ||
+        (key.toLowerCase() === "expires" && Date.parse(setting) <= Date.now());
+    });
+    if (expired) jar.delete(name);
+    else jar.set(name, value);
+  }
 }
 type Message =
   | {
@@ -362,21 +461,18 @@ async function receive(
   let status: number | null = null;
   let total = 0;
   try {
-    const response = await fetch(request.url, {
+    const sent = credentialed(request, grant);
+    const response = await fetch(sent.url, {
       method: request.method ?? "GET",
       body: request.body,
-      headers: {
-        ...request.headers,
-        ...(grant.token
-          ? grant.credentialScheme === "x-api-key"
-            ? { "x-api-key": grant.token }
-            : { authorization: `Bearer ${grant.token}` }
-          : {}),
-      },
+      headers: sent.headers,
       redirect: "manual",
       signal: controller.signal,
     });
     status = response.status;
+    if (grant.credentialScheme === "cookie") {
+      keepCookies(grant.jar, response.headers.getSetCookie());
+    }
     // A redirect a read will follow is decided by its location, so its body
     // is not read: a large or slow one cannot block a valid hop.
     if (
@@ -468,7 +564,12 @@ function installWorker(
         evidence: message.evidence,
         token,
         credentialScheme: message.options?.credentialScheme,
+        credentialName: message.options?.credentialName,
+        jar: new Map(),
       };
+      if (token !== undefined && held.credentialScheme === "cookie") {
+        seedJar(held.jar, token);
+      }
       legacy = message.options === undefined;
       const definitions = message.options?.definitions ??
         [{ id: held.policy.base, policy: held.policy, installed: true }];
@@ -641,29 +742,33 @@ function installWorker(
         );
         return;
       }
+      const url = withoutReservedQuery(
+        next.url,
+        authority.policy.reservedQuery,
+      );
       // A spent deadline ends the read before the hop spends or sends.
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
         writeAnswer(
           message.shared,
-          record({ ...stub, at, url: next.url }, "resource-transport timeout"),
+          record({ ...stub, at, url }, "resource-transport timeout"),
         );
         return;
       }
-      const hop = authority.prepareHop(next.url);
+      const hop = authority.prepareHop(url);
       if (!hop.ok) {
         writeAnswer(
           message.shared,
-          record({ ...stub, at, url: next.url }, hop.reason),
+          record({ ...stub, at, url }, hop.reason),
         );
         return;
       }
-      current = { ...current, url: next.url, timeoutMs: remaining };
+      current = { ...current, url, timeoutMs: remaining };
       received = await receive(current, grant);
       appended = appendEvidence(held.evidence, {
         ...stub,
         at,
-        url: next.url,
+        url,
         outcome: "sent",
         status: received.status,
         responseBytes: received.bytes,

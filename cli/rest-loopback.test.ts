@@ -1018,3 +1018,162 @@ Deno.test({
     }
   },
 });
+Deno.test({
+  name:
+    "basic, header, query and cookie credentials stay worker-only (19d decision 10)",
+  permissions: {
+    env: [
+      "REST_TEST_BASIC",
+      "REST_TEST_HEADER",
+      "REST_TEST_QUERY",
+      "REST_TEST_COOKIE",
+    ],
+    net: ["127.0.0.1"],
+    read: true,
+    write: true,
+  },
+  async fn(): Promise<void> {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-schemes-" });
+    const secrets = {
+      REST_TEST_BASIC: "user:pässword",
+      REST_TEST_HEADER: "fake-header-secret",
+      REST_TEST_QUERY: "fake-query-secret",
+      REST_TEST_COOKIE: "session=fake-cookie-secret",
+    };
+    for (const [name, value] of Object.entries(secrets)) {
+      Deno.env.set(name, value);
+    }
+    const seen: Record<string, string | null>[] = [];
+    const server = new Worker(
+      URL.createObjectURL(
+        new Blob(
+          [`
+      const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen(){}},request=>{
+        const url=new URL(request.url);
+        self.postMessage({kind:"received",path:url.pathname+url.search,
+          authorization:request.headers.get("authorization"),
+          token:request.headers.get("x-token"),
+          cookie:request.headers.get("cookie")});
+        if(url.pathname.endsWith("/login")){
+          const headers=new Headers({"content-type":"text/plain"});
+          headers.append("set-cookie","fresh=1; Path=/; HttpOnly");
+          headers.append("set-cookie","session=gone; Max-Age=0");
+          return new Response("in",{headers});
+        }
+        if(url.pathname.endsWith("/echo")){
+          return new Response("",{status:302,
+            headers:{location:url.pathname.replace("echo","plain")+url.search}});
+        }
+        return new Response("ok",{headers:{"content-type":"text/plain"}});
+      });
+      self.postMessage({kind:"listening",port:server.addr.port});
+    `],
+          { type: "application/javascript" },
+        ),
+      ),
+      { type: "module" },
+    );
+    const port = await new Promise<number>((resolve) => {
+      server.onmessage = (event) => {
+        if (event.data.kind === "listening") resolve(event.data.port);
+        else seen.push(event.data);
+      };
+    });
+    const credential = (
+      env: string,
+      scheme: string,
+      name?: string,
+    ) => ({
+      env,
+      scheme,
+      ...(name === undefined ? {} : { name }),
+      create: "https://example.com/key",
+      permissions: "read",
+    });
+    const roots = [
+      ["basic", credential("REST_TEST_BASIC", "basic")],
+      ["header", credential("REST_TEST_HEADER", "header", "X-Token")],
+      ["query", credential("REST_TEST_QUERY", "query", "api_key")],
+      ["cookie", credential("REST_TEST_COOKIE", "cookie")],
+    ] as const;
+    const file = `${temp}/grants.json`;
+    Deno.writeTextFileSync(
+      file,
+      JSON.stringify({
+        grants: roots.map(([id, value]) => ({
+          id,
+          base: `http://127.0.0.1:${port}/${id}/`,
+          methods: ["GET"],
+          requests: 10,
+          responseBytes: 100,
+          timeoutMs: 1000,
+          lifetimeMs: 60000,
+          transport: "live",
+          evidence: "evidence.jsonl",
+          credential: value,
+        })),
+        install: roots.map(([id]) => id),
+      }),
+    );
+    let install: RestInstall | undefined;
+    const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
+    try {
+      install = loadRestConfig(file, "/nonexistent-root");
+      const root = FrameResource.root(
+        new MemoryStore(),
+        ResourceHandlers.of(install.handlers),
+      );
+      const run = (source: string): string => {
+        const answer = evaluate(source, { [RESOURCE_ROOT_KEY]: root })
+          .asArray().at(-1);
+        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+      };
+      const at = (id: string, path: string) =>
+        `http://127.0.0.1:${port}/${id}/${path}`;
+      expect(run(`'${at("basic", "x")}' | “”`)).toEqual("“ok”");
+      expect(run(`'${at("header", "x")}' | “”`)).toEqual("“ok”");
+      expect(run(`'${at("query", "x?q=1")}' | “”`)).toEqual("“ok”");
+      expect(run(`'${at("query", "echo?q=2")}' | “”`)).toEqual("“ok”");
+      expect(run(`'${at("query", "x?API_KEY=mine")}' | “”`)).toEqual(
+        `$!.resource-query-forbidden '${at("query", "x?API_KEY=mine")}'`,
+      );
+      expect(run(`'${at("query", "x?api%5Fkey=mine")}' | “”`)).toEqual(
+        `$!.resource-query-forbidden '${at("query", "x?api%5Fkey=mine")}'`,
+      );
+      expect(run(`'${at("cookie", "login")}' | “”`)).toEqual("“in”");
+      expect(run(`'${at("cookie", "x")}' | “”`)).toEqual("“ok”");
+      await settled();
+      const basic = `Basic ${
+        btoa(String.fromCharCode(
+          ...new TextEncoder().encode("user:pässword"),
+        ))
+      }`;
+      expect(seen.map((each) => each.path)).toEqual([
+        "/basic/x",
+        "/header/x",
+        "/query/x?q=1&api_key=fake-query-secret",
+        "/query/echo?q=2&api_key=fake-query-secret",
+        "/query/plain?q=2&api_key=fake-query-secret",
+        "/cookie/login",
+        "/cookie/x",
+      ]);
+      expect(seen[0].authorization).toEqual(basic);
+      expect(seen[1]).toMatchObject({
+        token: "fake-header-secret",
+        authorization: null,
+      });
+      expect(seen[5].cookie).toEqual("session=fake-cookie-secret");
+      expect(seen[6].cookie).toEqual("fresh=1");
+      const evidence = Deno.readTextFileSync(`${temp}/evidence.jsonl`);
+      for (const value of Object.values(secrets)) {
+        expect(evidence).not.toContain(value);
+      }
+      expect(evidence).not.toContain("fake-");
+      expect(evidence).toContain(`${at("query", "plain?q=2")}"`);
+    } finally {
+      install?.close();
+      server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});

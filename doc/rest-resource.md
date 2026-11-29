@@ -180,11 +180,23 @@ without discriminating evidence the runner does not treat it as a safe skip.
 
 ## Existing API keys and Fathom
 
-Credentials support two fixed encodings: `bearer` sends
-`Authorization: Bearer ...`; `x-api-key` sends `X-Api-Key: ...`. The worker
-selects and injects that header after authorization. HC cannot supply either
-header, even if a grant tries adding it to its request-header list. Arbitrary
-credential header names, refresh and OAuth flows remain out of scope.
+Credentials support six encodings, each held only by the worker:
+
+- `bearer` sends `Authorization: Bearer ...`.
+- `basic` sends `Authorization: Basic ...` from a `user:password` value.
+- `x-api-key` sends `X-Api-Key: ...`.
+- `header` sends the value under the header given as `name`, which must not be
+  on the grant's request allowlist, `host`, `cookie` or `proxy-*`.
+- `query` adds the value as the query parameter given as `name`. That name is
+  reserved: a request that sends it, in any case or spelling, answers
+  `$!.resource-query-forbidden`, and a redirect that echoes it back has it
+  removed before evidence records the hop.
+- `cookie` seeds the root's cookie jar from a `name=value; ...` value. The
+  worker keeps `set-cookie` responses in that jar for the run and sends them on
+  later requests; they never reach HC.
+
+Evidence records each URL before the worker adds a credential, so no credential
+value appears in it. Refresh and OAuth flows remain out of scope.
 
 A credential environment name can be an existing environment identifier such as
 `FATHOM_API_KEY`; an `HC_` prefix is not required. Names inspected by the CLI or
