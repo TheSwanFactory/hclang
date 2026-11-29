@@ -95,6 +95,13 @@ describe("signV4", () => {
       "d8ed1d72bf01ac6d90c79a82e5606421fb1c625c28f61ad451fbe8ddb8a8ce7f";
     expect(await sign("service", `${host}/?e=`)).toBe(empty);
     expect(await sign("service", `${host}/?e`)).toBe(empty);
+    // Non-UTF-8 octets sign as the octets, not as an escaped "%".
+    expect(await sign("service", `${host}/?a=%FF`)).toBe(
+      await sign("service", `${host}/?a=%ff`),
+    );
+    expect(await sign("service", `${host}/?a=%FF`)).not.toBe(
+      await sign("service", `${host}/?a=%25FF`),
+    );
     // A literal with a space, a plus and non-ASCII, as the URL sends it.
     const key = `${host}/my key+plus/été`;
     expect(await sign("s3", key)).toBe(

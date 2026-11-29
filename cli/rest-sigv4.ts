@@ -91,27 +91,47 @@ const canonicalUri = (pathname: string, service: string): string =>
 
 /**
  * The canonical query, from the raw query string as sent: each name and value
- * is percent-decoded (a literal `+` stays a plus, signed as `%2B`, since SigV4
- * query encoding is not form decoding), encoded again strictly, and sorted by
- * name then value. A name without `=` has an empty value.
+ * is decoded to octets escape by escape (a literal `+` stays a plus, signed as
+ * `%2B`, since SigV4 query encoding is not form decoding), encoded again
+ * strictly, and sorted by name then value. A name without `=` has an empty
+ * value.
  */
 const canonicalQuery = (raw: string): string =>
   (raw === "" ? [] : raw.split("&")).map((pair) => {
     const equals = pair.indexOf("=");
     const name = equals < 0 ? pair : pair.slice(0, equals);
     const value = equals < 0 ? "" : pair.slice(equals + 1);
-    return [uriEncode(percentDecode(name)), uriEncode(percentDecode(value))];
+    return [canonicalComponent(name), canonicalComponent(value)];
   }).sort(([a, x], [b, y]) =>
     a < b ? -1 : a > b ? 1 : x < y ? -1 : x > y ? 1 : 0
   ).map(([name, value]) => `${name}=${value}`).join("&");
 
-/** Percent-decodes, leaving a malformed escape as written. */
-const percentDecode = (value: string): string => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
+/**
+ * One query component as SigV4 encodes it. Each `%XX` escape is the octet it
+ * names, even one that is not UTF-8 (`%FF`), and any other character is its
+ * UTF-8 octets; every octet but the unreserved `A-Za-z0-9-_.~` is then
+ * written `%XX`, upper case. A `%` that starts no escape is a literal `%`.
+ */
+const canonicalComponent = (raw: string): string => {
+  let out = "";
+  const octet = (byte: number) => {
+    const char = String.fromCharCode(byte);
+    out += /[A-Za-z0-9\-_.~]/.test(char)
+      ? char
+      : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+  };
+  for (let at = 0; at < raw.length;) {
+    if (raw[at] === "%" && /^[0-9A-Fa-f]{2}$/.test(raw.slice(at + 1, at + 3))) {
+      octet(Number.parseInt(raw.slice(at + 1, at + 3), 16));
+      at += 3;
+      continue;
+    }
+    const point = raw.codePointAt(at)!;
+    const char = String.fromCodePoint(point);
+    for (const byte of encoder.encode(char)) octet(byte);
+    at += char.length;
   }
+  return out;
 };
 
 /** `YYYYMMDDTHHMMSSZ`, the form `x-amz-date` takes. */
