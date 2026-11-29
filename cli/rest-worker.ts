@@ -3,6 +3,7 @@ import { RestAuthority } from "../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
   MAX_REDIRECTS,
+  REDIRECT_STATUSES,
   redirectTarget,
   responseHeaders,
   type RestEvidence,
@@ -376,6 +377,21 @@ async function receive(
       signal: controller.signal,
     });
     status = response.status;
+    // A redirect a read will follow is decided by its location, so its body
+    // is not read: a large or slow one cannot block a valid hop.
+    if (
+      request.follow && REDIRECT_STATUSES.has(status) &&
+      response.headers.has("location")
+    ) {
+      await response.body?.cancel();
+      return {
+        ok: true,
+        status,
+        headers: responseHeaders(grant.policy, response.headers.entries()),
+        body: new Uint8Array(),
+        bytes: 0,
+      };
+    }
     const chunks: Uint8Array[] = [];
     const reader = response.body?.getReader();
     while (reader !== undefined) {
@@ -609,10 +625,13 @@ function installWorker(
       if (next === undefined) break;
       const at = new Date().toISOString();
       if (hops === MAX_REDIRECTS) {
-        writeAnswer(message.shared, {
-          ok: false,
-          reason: `resource-status ${received.status}`,
-        });
+        writeAnswer(
+          message.shared,
+          record(
+            { ...stub, at, url: next.ok ? next.url : null },
+            `resource-status ${received.status}`,
+          ),
+        );
         return;
       }
       if (!next.ok) {

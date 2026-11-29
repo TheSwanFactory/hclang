@@ -409,6 +409,11 @@ describe("REST resource", () => {
         "invalid": moved(302, "http://["),
         "loop": moved(302, "loop"),
         "not-modified": moved(304, `${ROOT}issues/277`),
+        "big": {
+          status: 302,
+          headers: { location: `${ROOT}issues/277` },
+          body: "x".repeat(500),
+        },
         "issues/r": moved(302, `${ROOT}pulls/1`),
         "pulls/1": { status: 200, headers: TEXT, body: "pull" },
       }, evidence);
@@ -480,13 +485,18 @@ describe("REST resource", () => {
       ]);
     });
     it("answers the status for a missing or invalid location, or a loop", () => {
-      const { read, simulator } = setup();
+      const { read, simulator, evidence } = setup();
       expect(read("none")).toEqual("resource-status 302");
       expect(read("invalid")).toEqual("resource-status 302");
       expect(read("not-modified")).toEqual("resource-status 304");
       const before = simulator.calls.length;
       expect(read("loop")).toEqual("resource-status 302");
       expect(simulator.calls.length - before).toEqual(6);
+      expect(evidence.records.at(-1)).toMatchObject({
+        url: `${BASE}loop`,
+        outcome: "refused",
+        refusal: "resource-status 302",
+      });
     });
     it("shares one timeout across hops, refusing a hop once it is spent", () => {
       const evidence = new MemoryEvidence();
@@ -530,6 +540,10 @@ describe("REST resource", () => {
         refusal: "resource-transport timeout",
       });
       expect(grant.requestsSent()).toEqual(3);
+    });
+    it("follows a redirect whose body exceeds the response budget", () => {
+      const { read } = setup();
+      expect(read("big")).toEqual("“2”“7”“7”");
     });
     it("spends a request per hop and stops at the budget", () => {
       const { read, simulator, grant } = setup(2);

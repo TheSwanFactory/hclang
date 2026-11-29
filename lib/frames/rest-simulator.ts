@@ -15,6 +15,7 @@
  */
 import {
   isRestEffect,
+  REDIRECT_STATUSES,
   REST_METHOD,
   type RestEvidence,
   type RestEvidenceSink,
@@ -121,7 +122,11 @@ export class RestSimulator implements RestTransport {
       ? encoder.encode(fixture.body ?? "")
       : Uint8Array.from(fixture.bytes);
     const body = new TextDecoder().decode(raw);
-    const bytes = raw.length;
+    // A redirect a read follows is not read, as in the live worker.
+    const skipped = request.follow === true &&
+      REDIRECT_STATUSES.has(fixture.status) &&
+      fixture.headers?.location !== undefined;
+    const bytes = skipped ? 0 : raw.length;
     if (bytes > request.responseBytes) {
       return this.sent(
         stub,

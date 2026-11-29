@@ -51,6 +51,14 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} },
           headers: { location: "http://127.0.0.1:" + server.addr.port + "/outside" } });
       case "/api/hop":
         return new Response("", { status: 307, headers: { location: "issues/277" } });
+      case "/api/big-hop":
+        return new Response("x".repeat(100000),
+          { status: 302, headers: { location: "issues/277" } });
+      case "/api/slow-body-hop":
+        return new Response(new ReadableStream({ async start(controller) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          controller.close();
+        } }), { status: 302, headers: { location: "issues/277" } });
       case "/api/no-location":
         return new Response("", { status: 302 });
       case "/api/loop":
@@ -267,7 +275,7 @@ describe("live REST transport over loopback", () => {
       ...Array(6).fill("/api/loop"),
       "/api/no-location",
     ]);
-    const records = evidence().slice(-12, -2);
+    const records = evidence().slice(-13);
     expect(records.map((each) => [each.url, each.status, each.refusal]))
       .toEqual([
         [`${base}hop`, 307, null],
@@ -275,7 +283,18 @@ describe("live REST transport over loopback", () => {
         [`${base}moved`, 302, null],
         [`http://127.0.0.1:${port}/outside`, null, "resource-escaped-root"],
         ...Array(6).fill([`${base}loop`, 302, null]),
+        [`${base}loop`, null, "resource-status 302"],
+        [`${base}no-location`, 302, null],
+        [null, null, "resource-status 302"],
       ]);
+  });
+  it("follows a redirect without reading its large or slow body", async () => {
+    await reset();
+    const started = Date.now();
+    expect(run(`'${base}big-hop' | “”`)).toEqual('“{"number":277}”');
+    expect(run(`'${base}slow-body-hop' | “”`)).toEqual('“{"number":277}”');
+    expect(Date.now() - started).toBeLessThan(1500);
+    expect(evidence().at(-1)?.refusal).toBeNull();
   });
   it("shares one deadline across a read's hops", async () => {
     await reset();

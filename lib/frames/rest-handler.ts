@@ -242,7 +242,9 @@ export class RestGrant {
     let stub = prepared.stub;
     let result = this.transport.send(request, stub);
     // Every hop shares the first request's timeout, as in the live worker;
-    // a transport reports how long each send took.
+    // a transport reports how long each send took. Simulated latency counts
+    // against that timeout only: revocation and lifetime read the grant's own
+    // clock, in both transports, so a test moves the lifetime by that clock.
     let remaining = request.timeoutMs - (result.ok ? result.elapsedMs ?? 0 : 0);
     for (let hops = 0; request.follow && result.ok; hops++) {
       const next = redirectTarget(
@@ -251,10 +253,13 @@ export class RestGrant {
         result.headers.location,
       );
       if (next === undefined) break;
-      if (hops === MAX_REDIRECTS) {
-        return { ok: false, reason: `resource-status ${result.status}` };
-      }
       stub = { ...stub, at: new Date(this.authority.now()).toISOString() };
+      if (hops === MAX_REDIRECTS) {
+        return this.refuse(
+          { ...stub, url: next.ok ? next.url : null },
+          `resource-status ${result.status}`,
+        );
+      }
       if (!next.ok) return this.refuse({ ...stub, url: null }, next.reason);
       stub = { ...stub, url: next.url };
       if (remaining <= 0) {
