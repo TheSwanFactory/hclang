@@ -479,6 +479,64 @@ first.getX()
 # 3
 ```
 
+### Closure Signatures
+
+`^` gives a closure a signature: the names of its arguments. A bare name is
+required, and a name written with a value has that value as its default. The
+signature may be a group, an array, or a single name.
+
+```hc
+.join-name (.first “Jane”, .last) ^ {last “, ” first}
+join-name (.first “John”, .last “Doe”)
+# “Doe, John”
+join-name (.last “Doe”)
+# “Doe, Jane”
+join-name (.middle “Q”)
+# $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
+```
+
+A closure takes one argument, and the signature says how that argument supplies
+the names. A name the argument carries as a property is always taken from it,
+and extra properties are allowed.
+
+**One name names the argument.** Whatever was passed is bound whole, so an array
+is not unwrapped and an object or a mutable handle reaches the body under that
+name. Nil is no argument, and a lone declaration such as `(.m 5)` is an argument
+given by name; with either, the name takes its default or is reported missing.
+
+```hc
+.double (.n) ^ {n + n}
+double 5
+# 10
+.size (.xs) ^ {xs.#}
+size [1, 2, 3]
+# 3
+```
+
+**Several names name the elements.** The elements of a group or an array fill,
+in written order, the names the argument did not give by name. A name with a
+default takes a position like any other, so write defaults last. An element left
+over is refused, and a value that is not a list supplies no positions.
+
+```hc
+.spread (.s, .ways) ^ {[s, ways]}
+spread [10, 3]
+# [10, 3]
+spread (.ways 3, 10)
+# [10, 3]
+spread [10]
+# $!invalid-argument-list ($!missing-required-argument .ways;)
+spread [10, 3, 99]
+# $!invalid-argument-list ($!unexpected-argument 99;)
+```
+
+So an array meant as one argument among several is wrapped or named:
+`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience; there
+is no way to skip one, and a name past a default is reached by naming it.
+
+The body's `_` is a copy of the argument that also carries the names. `^^` after
+the body declares the schema the result must conform to.
+
 ### Method Calls
 
 ```grammar

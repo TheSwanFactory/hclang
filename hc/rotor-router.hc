@@ -25,7 +25,7 @@ is retired; this class relies on the native FOIST observer.
     .padded ((even = 1) ? {cs} : {cs & {.ch _; (ch.# = w) ? {ch} : {ch pad}}});
     .flat ((((padded &| {_}) / w) .channels) &| {_});
     (even = 1) ? {flat} : {flat &| {.x _; (x === (_^^^^ .pad)) ? {[]} : {[x]}}}}}};
-.round-robin {.s (_ .0); .ways (_ .1); .q (((s - (s %% ways)) / ways).##);
+.round-robin (.s, .ways) ^ {.q (((s - (s %% ways)) / ways).##);
   [.low q; .short 0; .ok 1;
     .apply_ {.c _; .lo (_^ .low); .seen (_^ .short); .fine (_^ .ok);
       @ok ((((c = (lo + 1)) ? {seen = 0} : {c = lo}) ? {fine = 1}) ? {1} : {0}); @short ((c = lo) ? {1} : {seen});}]};

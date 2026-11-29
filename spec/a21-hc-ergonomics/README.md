@@ -1,6 +1,6 @@
 # HC Ergonomics Design Record
 
-**Status:** Open questions; nothing here is ruled.\
+**Status:** All six questions in record 01 are settled, by records 02 to 08.\
 **Origin:** The readability rewrite of `hc/denum.hc`, which kept its behavior
 fixed and worked around in HC each gap that record 01 lists.
 

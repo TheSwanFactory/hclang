@@ -19,14 +19,34 @@
   one. `.2 - .0` is `2`, so `xs && {(_ .0) - .0}` answers the positions as
   numbers, and keys order with `.<`, `.<=`, `.>` and `.>=`. A key is still not
   its number: `.1 = 1` is nil. These were errors before.
+- **A signature's names can be filled by position.** A closure takes one
+  argument, and its `^` signature says how that argument supplies the names.
+  With one name the argument is bound whole: `.double (.n) ^ {n + n}` answers
+  `10` for `double 5`. With several names the elements of a group or an array
+  fill, in written order, the names not given by name:
+  `.spread (.s, .ways) ^ {…}` takes `spread [10, 3]` and `spread (.ways 3, 10)`.
+  A default takes a position like any other name. These calls were refused
+  before.
+- **`^` records every signature it is given.** It kept only a parenthesised
+  group of two or more names. An array, `[.a, .b] ^ {…}`, and a single name,
+  `(.n) ^ {…}`, were silently dropped, so nothing was required of the caller.
+- **A signature reads an argument held under a name.**
+  `.args [.s 10; .ways 3];
+  spread args` reported both names missing, because
+  the signature did not look through the handle a name answers.
 - **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
   hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
+- **Migration:** a call that names every argument and also passes an element,
+  `f (.a 1, .b 2, 7)`, is now `$!invalid-argument-list` with
+  `$!unexpected-argument 7;`. A closure written `(.n) ^ {…}` or `[.a, .b] ^ {…}`
+  now requires its names, where it used to accept any argument.
 - **The conditional docs are corrected.** `doc/LANGUAGE.md` showed `1 : {2 + 2}`
   answering nil; it answers `1`, because `:` is "or else". The tutorial gains a
   Conditionals section, and `doc/GRAMMAR.md` says why a branch may be a plain
   value: `?` and `:` apply their right operand to nil.
 - **`hc/denum.hc` is rewritten for readability**, with the same behavior. Its
-  helper `redistribution` is now `spread`.
+  helper `redistribution` is now `spread`, and its helpers declare their
+  arguments with signatures.
 
 ## v0.62.7 2026-11-28
 

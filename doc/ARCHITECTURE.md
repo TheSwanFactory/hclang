@@ -904,6 +904,19 @@ answers a copy that records the declaration (`declaredBinding`), and
 `.f f ^^ <…>` rebinds `f`. A bare read such as `g ^^ <…>` declares nothing and
 binds nothing.
 
+`ClosureSignature` (`lib/frames/closure-signature.ts`) owns a `^` signature: the
+names it declares, and how a call's argument supplies them (spec a21/08). `^`
+hands it whatever value the declaration bound, and it reads the names from a
+group, an array or a single name, because parentheses around one term are that
+term and so `(.n)` arrives as the symbol `.n`. A value that declares no name is
+no signature. A closure takes one argument, so a signature with one name binds
+that argument whole, and a signature with several names fills them, in written
+order, from the elements of a group or an array, refusing an element left over.
+It asks whether a name was given through `getOwn`, as the call itself reads its
+argument, so an argument held under a name, which arrives as a handle, supplies
+its target's properties and elements. The names are set on a copy of the
+argument, never on what the caller passed.
+
 A call reads its explicit argument through `Frame.getOwn`: the argument's own
 properties and its declared parents, never its lexical scope, so the scope that
 built an argument cannot bind a closure's names (spec 7, layer 2). A block
