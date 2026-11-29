@@ -7,10 +7,14 @@ coordinates natively. Its own operations are the class below.
 
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
-.all-counts {(_ &| {.x _; (is-count x) ? {[]} : {[x]}}).# = 0};
-.add-at (.e, .i, .k) ^ {.at (.0 + i);
-  e && {.key (_ .0); .v (_ .1); (key = at) ? {v + k} : {v}}};
-.alternating-sum {(_ | [.sum 0; .sign 1; .apply_ {@sum (sum + (sign * _)); @sign (0 - sign);}]) .sum};
+.all-counts {((_ &| {(is-count _) ? [1]}).#) = (_.#)};
+.add-at (.loads, .i, .k) ^ {.at (.0 + i);
+  loads && {.key (_ .0); .v (_ .1); (key = at) ? {v + k} : {v}}};
+```
+`spread` deals a Size as evenly as it can over `ways` loads, the larger loads
+first. `-` and `/` answer an Integer and a load is a Count, so `.##` turns the
+whole quotient back into one.
+```
 .spread (.s, .ways) ^ {.r (s %% ways); .q (((s - r) / ways).##);
   ((ways - r) [q]) | (r [(q + 1)])};
 
@@ -20,41 +24,30 @@ coordinates natively. Its own operations are the class below.
     .# {count};
     .## {loads.##};
     # Applying a Frame deposits its Size on load C mod arity and advances C.
+    # A Size that is not a Count is answered as it is, and nothing changes.
     .apply_ {.s (_.##);
       (is-count s) ? {
         @loads (((loads.#) = 0) ? {[s]} : {add-at [loads, count %% (loads.#), s]});
         @count (count + 1);
       } : {s}};
-    .scale_ {.k _;
-      (is-count k) ? {@loads (loads & {_ * k});} : {$!!.invalid-scale}};
-    # deposit_ [at, k] adds k to load at, without advancing C.
-    .deposit_ {.a _;
-      (((is-array a) ? {(a.#) = 2}) ? {is-count (a .1)}) ? {
-        ((is-count (a .0)) ? {(loads.#) .> (a .0)}) ? {
-          @loads (add-at [loads, a .0, a .1]);
-        } : {$!!.invalid-arity}
-      } : {$!!.invalid-denum}};
-    # / ways keeps C and spreads the Size as evenly as it can over ways
-    # loads, the larger loads last. The native [] / ways refuses a bad arity.
+    # / ways keeps C and spreads the Size over ways loads. The native
+    # [] / ways refuses a bad arity, so its refusal is answered as it is.
     ./ {.ways _; .refusal ([] / ways);
       (is-array refusal) ? {Denum [count, spread [loads.##, ways]]} : {refusal}};
-    # The ratios are unary observations, and nil while C is zero.
-    .size-ratio {.unary (_ = ());
-      (count .> 0) ? {unary ? {(loads.##) / count} : {$!!.unary-observation}}};
-    .residual-ratio {.unary (_ = ());
-      (count .> 0) ? {unary ? {(alternating-sum loads) / count} : {$!!.unary-observation}}};
     .toText {“Denum(” count “,” loads “)”}
   ]};
 
 ```
-`Denum [C, loads]` and `Denum [loads]`, which counts one, construct a Denum.
-The loads must be whole, and an empty load list only counts zero.
+`Denum [C, loads]` constructs a Denum. The loads must be whole, and an empty
+load list only counts zero.
 ```
-.denum-args {.a _; ((is-array a) ? {((a.#) = 1) ? {[1, a .0]} : {a}}) : {[]}};
-.valid-denum (.c, .e) ^ {
-  ((is-count c) ? {is-array e}) ? {(all-counts e) ? {(c = 0) : {(e.#) .> 0}}}};
-.Denum {.args (denum-args _);
-  (((args.#) = 2) ? {valid-denum args}) ? {denum-instance [args .0, (args .1) | []]} : {$!!.invalid-denum}};
+.valid-denum (.count, .loads) ^ {
+  ((is-count count) ? {is-array loads}) ? {
+    (all-counts loads) ? {(count = 0) : {(loads.#) .> 0}}}};
+.Denum {.args _;
+  (((is-array args) ? {(args.#) = 2}) ? {valid-denum args}) ? {
+    denum-instance [args .0, (args .1) | []]
+  } : {$!!.invalid-denum}};
 ```
 
 ## Construction and zero-arity Apply
@@ -82,8 +75,6 @@ The loads must be whole, and an empty load list only counts zero.
 # $!!.invalid-denum
 ; (Denum [1, 2, 3])
 # $!!.invalid-denum
-; “” (Denum [[5, 2]])
-# “Denum(1,[5, 2])”
 ```
 
 ## Raw Denumeration and KD coordinate observation
@@ -120,29 +111,13 @@ The loads must be whole, and an empty load list only counts zero.
 # [1]
 ```
 
-## Retained load transforms and ratio observations
+## Division
 
 ```
-; “” ((Denum [2, [3, 1]]).deposit_ [0, 5])
-# “Denum(2,[8, 1])”
-; “” ((Denum [2, [3, 1]]).scale_ 2)
-# “Denum(2,[6, 2])”
-; (Denum [2, [5, 3]]).size-ratio ()
-# 4
-; (Denum [2, [5, 3]]).residual-ratio ()
-# 1
-; (Denum [3, [5, 3, 4]]).residual-ratio ()
-# 2
-; (Denum [0, []]).size-ratio ()
-# ()
-; (Denum [2, [3, 1]]).size-ratio 5
-# $!!.unary-observation
-; (Denum [2, [3, 1]]).deposit_ [2, 5]
-# $!!.invalid-arity
-; (Denum [2, [3, 1]]).deposit_ [0, -5]
-# $!!.invalid-denum
 ; “” ((Denum [2, [5, 3]]) / 3)
 # “Denum(2,[3, 3, 2])”
+; (Denum [2, [5, 3]]) / 0
+# $!.division-by-zero /
 ```
 ## Records that are not Denums, and raw observations that refuse
 A record that only stores `count` and `loads` fields is not a Denum, even

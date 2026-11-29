@@ -246,7 +246,7 @@ Deno.test("mutating methods return failures without undoing completed writes", (
 Deno.test("bundled refusals are named errors even with colliding caller bindings", async () => {
   const session = new HCLang();
   await session.call(
-    ".unsupported-figure 7; .invalid-denum 8; .invalid-scale 9; .invalid-router 10;",
+    ".unsupported-figure 7; .invalid-denum 8; .invalid-router 10;",
   );
   await session.call(
     "Figures <- './hc/figures.hc'; Denums <- './hc/denum.hc'; Routers <- './hc/rotor-router.hc';",
@@ -279,8 +279,6 @@ Deno.test("bundled refusals are named errors even with colliding caller bindings
     expect(await session.call(`Routers.RotorRouter ${input}`))
       .toBe("$!!.invalid-router");
   }
-  expect(await session.call("(Denums.Denum [2, [0, 0]]).scale_ (0 - 1)"))
-    .toContain("$!!.invalid-scale");
   expect(await session.call("[5, 3].### = (Denums.Denum [2, [5, 3]])"))
     .toBe("<>");
 });

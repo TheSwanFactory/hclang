@@ -298,7 +298,7 @@ interpreter: `$!.division-by-zero`, `$!.name-missing`, `$!.bounds-exceeded`.
 `$!!.reason` constructs a flagged user error without a name lookup. The reason
 matches `[A-Za-z_][A-Za-z0-9_-]*`; a boundary or EOF ends the atom, and a
 following `;` is an ordinary statement terminator. For example,
-`{ $!!.invalid-scale }` is a closure whose call fails, while an untaken branch
+`{ $!!.invalid-denum }` is a closure whose call fails, while an untaken branch
 containing it does not run.
 
 Source code can write `$!.reason` but cannot raise a system error with it.

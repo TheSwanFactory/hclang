@@ -1,7 +1,8 @@
 # HC Ergonomics Design Record
 
 **Status:** All six questions in record 01 are settled, by records 02 to 09.
-Record 10 re-audits `hc/denum.hc` and is open.\
+Record 10 re-audits `hc/denum.hc`; record 11 acts on it and opens the question
+of the Denum's structure.\
 **Origin:** The readability rewrite of `hc/denum.hc`, which kept its behavior
 fixed and worked around in HC each gap that record 01 lists.
 

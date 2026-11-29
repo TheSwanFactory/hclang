@@ -52,9 +52,12 @@
   supplying `.` in v0.15.0, so no program can read it; a key arrives as `_ .0`
   of a `&&` or `||` tuple. Its map and reduce examples, which predated that
   swap, are corrected.
-- **`hc/denum.hc` is rewritten for readability**, with the same behavior. Its
-  helper `redistribution` is now `spread`, and its helpers declare their
-  arguments with signatures.
+- **`hc/denum.hc` is rewritten for readability.** Its helper `redistribution` is
+  now `spread`, and its helpers declare their arguments with signatures.
+- **Breaking: the Denum class loses five members nothing used.** `scale_`,
+  `deposit_`, `size-ratio` and `residual-ratio` are gone, and so is the one-item
+  constructor `Denum [loads]`; write `Denum [1, loads]`. `Denum [C, loads]`,
+  Apply, `/`, the observers and the native operators are unchanged.
 
 ## v0.62.7 2026-11-28
 

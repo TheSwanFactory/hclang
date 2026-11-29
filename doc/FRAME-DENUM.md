@@ -19,10 +19,13 @@ initializes it as `Denum [1, [s]]`. Applying a nonempty Denum routes Size `s` to
 slot `C mod k` and advances Count by one. Apply does not normalize or cancel the
 loads.
 
-The HC class retains its `scale_`, `deposit_`, `size-ratio`, `residual-ratio`,
-and `./` methods as explicit operations; these do not redefine the public `+`,
-`*`, or `&|&` operators. Numeric scalars retain their existing native arithmetic
-so class implementation can use exact Count arithmetic.
+The HC class declares one operation of its own beside Apply: `./`, which keeps
+the Count and spreads the Size as evenly as it can over the given number of
+loads, the larger loads first. It does not redefine the public `+`, `*`, or
+`&|&` operators. The class once also carried `scale_`, `deposit_`, `size-ratio`
+and `residual-ratio`; nothing used them, and v0.62.8 removed them
+(`spec/a21-hc-ergonomics`, record 11). Numeric scalars retain their existing
+native arithmetic so class implementation can use exact Count arithmetic.
 
 ## 2. Raw Denumeration: `.###`
 
