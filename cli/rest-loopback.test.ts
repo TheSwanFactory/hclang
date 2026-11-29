@@ -1061,8 +1061,11 @@ Deno.test({
           return new Response("in",{headers});
         }
         if(url.pathname.endsWith("/echo")){
+          const key=url.searchParams.get("api_key")??"";
           return new Response("",{status:302,
-            headers:{location:url.pathname.replace("echo","plain")+url.search}});
+            headers:{location:url.pathname.replace("echo","plain")+url.search,
+              link:"<"+url.pathname+url.search+'>; rel="self"',
+              etag:'"'+key+'"'}});
         }
         return new Response("ok",{headers:{"content-type":"text/plain"}});
       });
@@ -1140,6 +1143,16 @@ Deno.test({
       expect(run(`'${at("query", "x?api%5Fkey=mine")}' | “”`)).toEqual(
         `$!.resource-query-forbidden '${at("query", "x?api%5Fkey=mine")}'`,
       );
+      // An unfollowed exchange releases headers, cleaned of the credential.
+      const echoed = (name: string) =>
+        run(
+          `('${
+            at("query", "")
+          }' [.path “echo”, .query [.q “2”]]).headers.${name}`,
+        );
+      expect(echoed("location")).toEqual("“/query/plain?q=2”");
+      expect(echoed("link")).toEqual('“</query/echo?q=2>; rel="self"”');
+      expect(echoed("etag")).toEqual('“"[redacted]"”');
       expect(run(`'${at("cookie", "login")}' | “”`)).toEqual("“in”");
       expect(run(`'${at("cookie", "x")}' | “”`)).toEqual("“ok”");
       await settled();
@@ -1154,6 +1167,7 @@ Deno.test({
         "/query/x?q=1&api_key=fake-query-secret",
         "/query/echo?q=2&api_key=fake-query-secret",
         "/query/plain?q=2&api_key=fake-query-secret",
+        ...Array(3).fill("/query/echo?q=2&api_key=fake-query-secret"),
         "/cookie/login",
         "/cookie/x",
       ]);
@@ -1162,8 +1176,8 @@ Deno.test({
         token: "fake-header-secret",
         authorization: null,
       });
-      expect(seen[5].cookie).toEqual("session=fake-cookie-secret");
-      expect(seen[6].cookie).toEqual("fresh=1");
+      expect(seen[8].cookie).toEqual("session=fake-cookie-secret");
+      expect(seen[9].cookie).toEqual("fresh=1");
       const evidence = Deno.readTextFileSync(`${temp}/evidence.jsonl`);
       for (const value of Object.values(secrets)) {
         expect(evidence).not.toContain(value);

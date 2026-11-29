@@ -234,6 +234,30 @@ describe("REST reserved credential query names (19d)", () => {
     expect(root.sent).toBe(0);
     expect(child.prepare(input("x/1")).ok).toBe(true);
   });
+  it("keeps a refused reserved value out of evidence", () => {
+    const evidence = new MemoryEvidence();
+    const grant = new RestGrant({
+      base: BASE,
+      requests: 3,
+      responseBytes: 100,
+      timeoutMs: 1000,
+      lifetimeMs: 10000,
+      reservedQuery: ["api_key"],
+    }, new RestSimulator(BASE, {}, evidence));
+    expect(
+      grant.exchange({
+        ok: true,
+        request: {
+          target: `${BASE}x?a=%20&api_key=mine`,
+          query: [],
+          headers: [],
+        },
+      }),
+    ).toEqual({ ok: false, reason: "resource-query-forbidden" });
+    expect(evidence.records.map((record) => record.url)).toEqual([
+      `${BASE}x?a=%20`,
+    ]);
+  });
 });
 describe("REST redirect hops (19d)", () => {
   it("checks each hop against the chain and spends a request", () => {

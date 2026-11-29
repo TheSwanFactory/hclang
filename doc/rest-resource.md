@@ -197,7 +197,11 @@ Credentials support six encodings, each held only by the worker:
   rules; they never reach HC.
 
 Evidence records each URL before the worker adds a credential, so no credential
-value appears in it. Refresh and OAuth flows remain out of scope.
+value appears in it. Before headers leave the worker, reserved query names are
+stripped from `location`, `content-location` and `link` targets, and the
+credential value is redacted from every other released header. A response body
+can still reflect a credential; that is outside this guarantee. Refresh and
+OAuth flows remain out of scope.
 
 A credential environment name can be an existing environment identifier such as
 `FATHOM_API_KEY`; an `HC_` prefix is not required. Names inspected by the CLI or

@@ -11,6 +11,7 @@ import {
   type RestOutgoing,
   sendsReservedQuery,
   withinBase,
+  withoutReservedQuery,
 } from "./rest-policy.ts";
 
 /** Harness-only narrowing; omitted fields inherit. */
@@ -192,12 +193,14 @@ export class RestAuthority {
       ? requestUrl(this.policy.base, raw.path, raw.query)
       : canonicalTarget(raw.target);
     if (!url.ok) return refuse(url.reason);
-    stub = { ...stub, url: url.url };
-    if (
-      chain.some((grant) =>
-        sendsReservedQuery(url.url, grant.policy.reservedQuery)
-      )
-    ) return refuse("resource-query-forbidden");
+    const reserved = [
+      ...new Set(chain.flatMap((grant) => grant.policy.reservedQuery)),
+    ];
+    // Evidence never holds a value written under a reserved name.
+    stub = { ...stub, url: withoutReservedQuery(url.url, reserved) };
+    if (sendsReservedQuery(url.url, reserved)) {
+      return refuse("resource-query-forbidden");
+    }
     const size = new TextEncoder().encode(raw.body ?? "").length;
     if (raw.body !== undefined && !["POST", "PUT", "PATCH"].includes(method)) {
       return refuse("resource-request-shape");

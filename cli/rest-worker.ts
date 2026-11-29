@@ -70,6 +70,39 @@ interface WorkerGrant {
   readonly jar: CookieJar;
 }
 /**
+ * The allowlisted response headers, with any credential a server echoed
+ * removed before they leave the worker: reserved query names are stripped
+ * from `location`, `content-location` and each `link` target, and the
+ * credential value itself is redacted wherever else it appears. A response
+ * body can still reflect a credential; the guarantee covers headers.
+ */
+function releasedHeaders(
+  grant: WorkerGrant,
+  headers: Headers,
+): Record<string, string> {
+  const released = responseHeaders(grant.policy, headers.entries());
+  const reserved = grant.policy.reservedQuery;
+  const token = grant.token;
+  for (const [name, value] of Object.entries(released)) {
+    let clean = value;
+    if (name === "location" || name === "content-location") {
+      clean = withoutReservedQuery(clean, reserved);
+    } else if (name === "link") {
+      clean = clean.replace(
+        /<([^>]*)>/g,
+        (_, target: string) => `<${withoutReservedQuery(target, reserved)}>`,
+      );
+    }
+    if (token !== undefined && token !== "") {
+      for (const form of new Set([token, encodeURIComponent(token)])) {
+        clean = clean.split(form).join("[redacted]");
+      }
+    }
+    released[name] = clean;
+  }
+  return released;
+}
+/**
  * The URL and headers one request is sent with, the credential added. HC's
  * headers come first, so a credential header always wins, and none of these
  * values reach evidence: it records the URL before this runs.
@@ -94,12 +127,12 @@ function credentialed(
       case "header":
         headers[grant.credentialName!.toLowerCase()] = token;
         break;
-      case "query": {
-        const parsed = new URL(url);
-        parsed.searchParams.set(grant.credentialName!, token);
-        url = parsed.href;
+      case "query":
+        // Appended to the raw query, so no other pair is re-encoded.
+        url += `${url.includes("?") ? "&" : "?"}${
+          encodeURIComponent(grant.credentialName!)
+        }=${encodeURIComponent(token)}`;
         break;
-      }
       case "cookie":
         break;
       default:
@@ -481,7 +514,7 @@ async function receive(
     return {
       ok: true,
       status,
-      headers: responseHeaders(grant.policy, response.headers.entries()),
+      headers: releasedHeaders(grant, response.headers),
       body,
       bytes: total,
     };

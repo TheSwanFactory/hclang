@@ -214,8 +214,9 @@ export function sendsReservedQuery(
 }
 /**
  * A URL with the reserved credential query names removed, for a redirect hop
- * whose `location` echoed the credential back: evidence never records it, and
- * the worker adds the credential again when it sends.
+ * or a refused request whose URL carries one, and for a `location` the worker
+ * releases: evidence and HC never see it, and the worker adds the credential
+ * again when it sends. Works on an absolute or relative URL.
  *
  * @param url A canonical URL.
  * @param reserved Reserved names, case-folded.
@@ -224,13 +225,24 @@ export function withoutReservedQuery(
   url: string,
   reserved: readonly string[],
 ): string {
-  if (!sendsReservedQuery(url, reserved)) return url;
-  const parsed = new URL(url);
-  const kept = [...parsed.searchParams].filter(([name]) =>
-    !reserved.includes(name.toLowerCase())
-  );
-  parsed.search = new URLSearchParams(kept).toString();
-  return parsed.href;
+  if (reserved.length === 0) return url;
+  // Edits the raw query, so every other pair keeps its exact encoding
+  // (`%20`, `+`, `~`) and order, which evidence and SigV4 both depend on.
+  const hash = url.indexOf("#");
+  const fragment = hash < 0 ? "" : url.slice(hash);
+  const head = hash < 0 ? url : url.slice(0, hash);
+  const mark = head.indexOf("?");
+  if (mark < 0) return url;
+  const kept = head.slice(mark + 1).split("&").filter((pair) => {
+    const name = pair.split("=")[0].replace(/\+/g, " ");
+    let decoded = name;
+    try {
+      decoded = decodeURIComponent(name);
+    } catch { /* a malformed name is compared as written */ }
+    return !reserved.includes(decoded.toLowerCase());
+  });
+  return head.slice(0, mark) + (kept.length > 0 ? `?${kept.join("&")}` : "") +
+    fragment;
 }
 /** The default allowlist plus a grant's additions, case-folded and checked. */
 function allowlist(

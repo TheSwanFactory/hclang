@@ -267,6 +267,19 @@ describe("reserved credential query names (19d decision 10)", () => {
     expect(withoutReservedQuery(`${BASE}x?a=1`, reserved)).toEqual(
       `${BASE}x?a=1`,
     );
+    // Only the reserved pairs go; the rest keep their exact encoding and order.
+    expect(
+      withoutReservedQuery(
+        `${BASE}x?a=%20&b=+&api%5Fkey=s&c=~&a=2#f`,
+        reserved,
+      ),
+    ).toEqual(`${BASE}x?a=%20&b=+&c=~&a=2#f`);
+    expect(withoutReservedQuery("/p?x=1&API_KEY=s", reserved)).toEqual(
+      "/p?x=1",
+    );
+    expect(withoutReservedQuery("/p?bad=%zz&api_key=s", reserved)).toEqual(
+      "/p?bad=%zz",
+    );
   });
 });
 describe("isTextType", () => {
