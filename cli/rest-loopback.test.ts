@@ -1199,3 +1199,141 @@ Deno.test({
     }
   },
 });
+Deno.test({
+  name:
+    "oauth credentials refresh in the worker and never reach HC (19d decision 8)",
+  permissions: {
+    env: ["REST_TEST_OAUTH", "REST_TEST_OAUTH_BAD"],
+    net: ["127.0.0.1"],
+    read: true,
+    write: true,
+  },
+  async fn(): Promise<void> {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-oauth-" });
+    Deno.env.set("REST_TEST_OAUTH", "fake-refresh-1");
+    Deno.env.set("REST_TEST_OAUTH_BAD", "fake-revoked");
+    const seen: Record<string, string | null>[] = [];
+    const server = new Worker(
+      URL.createObjectURL(
+        new Blob(
+          [`
+      let issued=0;
+      const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen(){}},async request=>{
+        const url=new URL(request.url);
+        if(url.pathname==="/token"){
+          const form=new URLSearchParams(await request.text());
+          self.postMessage({kind:"received",path:"/token",
+            grant:form.get("grant_type"),refresh:form.get("refresh_token"),
+            client:form.get("client_id")});
+          if(form.get("refresh_token")==="fake-revoked"){
+            return Response.json({error:"invalid_grant"},{status:400});
+          }
+          issued++;
+          return Response.json({access_token:"fake-access-"+issued,
+            expires_in:31,refresh_token:"fake-refresh-"+(issued+1)});
+        }
+        self.postMessage({kind:"received",path:url.pathname,
+          authorization:request.headers.get("authorization")});
+        return new Response("ok",{headers:{"content-type":"text/plain"}});
+      });
+      self.postMessage({kind:"listening",port:server.addr.port});
+    `],
+          { type: "application/javascript" },
+        ),
+      ),
+      { type: "module" },
+    );
+    const port = await new Promise<number>((resolve) => {
+      server.onmessage = (event) => {
+        if (event.data.kind === "listening") resolve(event.data.port);
+        else {
+          const { kind: _kind, ...rest } = event.data;
+          seen.push(rest);
+        }
+      };
+    });
+    const origin = `http://127.0.0.1:${port}`;
+    const root = (id: string, env: string) => ({
+      id,
+      base: `${origin}/${id}/`,
+      methods: ["GET"],
+      requests: 10,
+      responseBytes: 100,
+      timeoutMs: 1000,
+      lifetimeMs: 60000,
+      transport: "live",
+      evidence: "evidence.jsonl",
+      credential: {
+        env,
+        scheme: "oauth",
+        tokenUrl: `${origin}/token`,
+        clientId: "public-client",
+        create: "https://example.com/app",
+        permissions: "read",
+      },
+    });
+    const file = `${temp}/grants.json`;
+    Deno.writeTextFileSync(
+      file,
+      JSON.stringify({
+        grants: [
+          root("good", "REST_TEST_OAUTH"),
+          root("bad", "REST_TEST_OAUTH_BAD"),
+        ],
+        install: ["good", "bad"],
+      }),
+    );
+    let install: RestInstall | undefined;
+    try {
+      install = loadRestConfig(file, "/nonexistent-root");
+      const resources = FrameResource.root(
+        new MemoryStore(),
+        ResourceHandlers.of(install.handlers),
+      );
+      const run = (source: string): string => {
+        const answer = evaluate(source, { [RESOURCE_ROOT_KEY]: resources })
+          .asArray().at(-1);
+        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+      };
+      expect(run(`'${origin}/good/a' | “”`)).toEqual("“ok”");
+      expect(run(`'${origin}/good/b' | “”`)).toEqual("“ok”");
+      // expires_in 31 less the 30 s skew: the token is stale after a second.
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      expect(run(`'${origin}/good/c' | “”`)).toEqual("“ok”");
+      expect(run(`'${origin}/bad/a' | “”`)).toEqual(
+        `$!.resource-credential-refused '${origin}/bad/a'`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(seen).toEqual([
+        {
+          path: "/token",
+          grant: "refresh_token",
+          refresh: "fake-refresh-1",
+          client: "public-client",
+        },
+        { path: "/good/a", authorization: "Bearer fake-access-1" },
+        { path: "/good/b", authorization: "Bearer fake-access-1" },
+        {
+          path: "/token",
+          grant: "refresh_token",
+          refresh: "fake-refresh-2",
+          client: "public-client",
+        },
+        { path: "/good/c", authorization: "Bearer fake-access-2" },
+        {
+          path: "/token",
+          grant: "refresh_token",
+          refresh: "fake-revoked",
+          client: "public-client",
+        },
+      ]);
+      const evidence = Deno.readTextFileSync(`${temp}/evidence.jsonl`);
+      expect(evidence).not.toContain("fake-");
+      expect(evidence).toContain('"refusal":"resource-credential-refused"');
+    } finally {
+      install?.close();
+      server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});

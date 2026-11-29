@@ -1,5 +1,10 @@
 /** Worker-owned REST authority and synchronous host bridge. @module */
 import { CookieJar } from "./rest-cookies.ts";
+import {
+  ensureAccess,
+  type OAuthClient,
+  type OAuthState,
+} from "./rest-oauth.ts";
 import { RestAuthority } from "../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
@@ -38,7 +43,8 @@ export interface RestWorkerDefinition {
  * `bearer` and `basic` send `authorization` (`basic` takes `user:password`);
  * `x-api-key` sends that header; `header` and `query` send the value under the
  * harness-chosen `name`; `cookie` seeds the root's cookie jar, which the
- * worker then keeps from `set-cookie` responses.
+ * worker then keeps from `set-cookie` responses; `oauth` takes a refresh token
+ * and sends `authorization: Bearer` with access tokens the worker renews.
  */
 export type RestCredentialScheme =
   | "bearer"
@@ -46,7 +52,8 @@ export type RestCredentialScheme =
   | "basic"
   | "header"
   | "query"
-  | "cookie";
+  | "cookie"
+  | "oauth";
 /** The schemes whose credential needs a harness-chosen `name`. */
 export const NAMED_SCHEMES: readonly RestCredentialScheme[] = [
   "header",
@@ -59,6 +66,8 @@ export interface RestWorkerOptions {
   readonly credentialScheme?: RestCredentialScheme;
   /** The header or query name a `header` or `query` credential uses. */
   readonly credentialName?: string;
+  /** The token endpoint and client an `oauth` credential refreshes with. */
+  readonly oauth?: OAuthClient;
 }
 interface WorkerGrant {
   readonly policy: RestGrantPolicy;
@@ -68,6 +77,8 @@ interface WorkerGrant {
   readonly credentialName?: string;
   /** The root's cookies, scoped as RFC 6265 scopes them, held only here. */
   readonly jar: CookieJar;
+  /** The root's OAuth tokens, held only in this worker. */
+  readonly oauth?: OAuthState;
 }
 /**
  * The allowlisted response headers, with any credential a server echoed
@@ -134,6 +145,9 @@ function credentialed(
         }=${encodeURIComponent(token)}`;
         break;
       case "cookie":
+        break;
+      case "oauth":
+        headers.authorization = `Bearer ${grant.oauth!.access}`;
         break;
       default:
         headers.authorization = `Bearer ${token}`;
@@ -233,7 +247,12 @@ export class LiveTransport implements RestTransport {
           deno: {
             permissions: {
               env: options.credentialEnv ? [options.credentialEnv] : [],
-              net: [new URL(policy.base).host],
+              net: [
+                new URL(policy.base).host,
+                ...(options.oauth
+                  ? [new URL(options.oauth.tokenUrl).host]
+                  : []),
+              ],
               read: false,
               write: [evidence],
               run: false,
@@ -461,6 +480,17 @@ async function receive(
   let status: number | null = null;
   let total = 0;
   try {
+    if (
+      grant.oauth !== undefined &&
+      !(await ensureAccess(grant.oauth, request.timeoutMs))
+    ) {
+      return {
+        ok: false,
+        reason: "resource-credential-refused",
+        status: null,
+        bytes: 0,
+      };
+    }
     const sent = credentialed(request, grant);
     const response = await fetch(sent.url, {
       method: request.method ?? "GET",
@@ -566,6 +596,15 @@ function installWorker(
         credentialScheme: message.options?.credentialScheme,
         credentialName: message.options?.credentialName,
         jar: new CookieJar(),
+        ...(token !== undefined && message.options?.oauth
+          ? {
+            oauth: {
+              client: message.options.oauth,
+              refresh: token,
+              expiresAt: 0,
+            },
+          }
+          : {}),
       };
       if (token !== undefined && held.credentialScheme === "cookie") {
         held.jar.seed(held.policy.base, token);
@@ -668,6 +707,15 @@ function installWorker(
       return;
     }
     const request = prepared.request;
+    // An access token is renewed before anything is recorded or sent, so a
+    // refused refresh is a definite refusal, even for an effect.
+    if (held.oauth && !(await ensureAccess(held.oauth, request.timeoutMs))) {
+      writeAnswer(
+        message.shared,
+        record(prepared.stub, "resource-credential-refused"),
+      );
+      return;
+    }
     const effect = isRestEffect(request.method ?? "GET");
     const requestId = message.requestId;
     if (effect && (!requestId || typeof requestId !== "string")) {

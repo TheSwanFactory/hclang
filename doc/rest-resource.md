@@ -180,7 +180,7 @@ without discriminating evidence the runner does not treat it as a safe skip.
 
 ## Existing API keys and Fathom
 
-Credentials support six encodings, each held only by the worker:
+Credentials support seven encodings, each held only by the worker:
 
 - `bearer` sends `Authorization: Bearer ...`.
 - `basic` sends `Authorization: Basic ...` from a `user:password` value.
@@ -195,13 +195,23 @@ Credentials support six encodings, each held only by the worker:
   worker keeps `set-cookie` responses in that jar for the run and sends them on
   later requests, scoped by RFC 6265's Domain, Path, Max-Age, Expires and Secure
   rules; they never reach HC.
+- `oauth` takes a refresh token and sends `Authorization: Bearer ...` with
+  access tokens the worker gets from `tokenUrl` (RFC 6749 §6) for `clientId`,
+  and renews 30 seconds before they expire. A rotated refresh token is kept for
+  the run only. A refused refresh answers `$!.resource-credential-refused`, and
+  the request is not sent.
 
 Evidence records each URL before the worker adds a credential, so no credential
 value appears in it. Before headers leave the worker, reserved query names are
 stripped from `location`, `content-location` and `link` targets, and the
 credential value is redacted from every other released header. A response body
-can still reflect a credential; that is outside this guarantee. Refresh and
-OAuth flows remain out of scope.
+can still reflect a credential; that is outside this guarantee. An `oauth` root
+is logged in once, before any run, with the device grant (RFC 8628):
+`deno run --allow-read --allow-net=<auth host> cli/hc.ts --rest
+<file> --oauth-login <root id>`
+prints where to enter a code, waits for approval, and prints the `ENV=token`
+line for a gitignored `.env`. Its credential also declares `deviceUrl`, and
+optionally `scope`.
 
 A credential environment name can be an existing environment identifier such as
 `FATHOM_API_KEY`; an `HC_` prefix is not required. Names inspected by the CLI or

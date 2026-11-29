@@ -9,6 +9,7 @@ import { DenoFileStore } from "./resource-store.ts";
 import {
   describeRestConfig,
   loadRestConfig,
+  oauthLogin,
   readRestConfig,
 } from "./rest-config.ts";
 import { hostHandlers, hostNamespace } from "../lib/execute/host-namespace.ts";
@@ -48,7 +49,7 @@ export function getOptions(args: string[]): ReturnType<typeof parseArgs> {
   return parseArgs(args, {
     alias: aliases,
     boolean: ["help", "interactive", "testdoc", "verbose", "version", "grants"],
-    string: ["evaluate", "rest"],
+    string: ["evaluate", "rest", "oauth-login"],
   });
 }
 
@@ -203,6 +204,23 @@ if (import.meta.main) {
   // under are a derived artifact rather than the bound.
   const env = visibleEnvironment((name) => Deno.env.get(name));
   const options = getOptions(Deno.args);
+  if (options["oauth-login"]) {
+    try {
+      if (!options.rest) {
+        throw new Error("--oauth-login requires --rest <file>");
+      }
+      console.log(
+        await oauthLogin(options.rest, options["oauth-login"], {
+          prompt: (message) => console.error(message),
+          sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        }),
+      );
+      Deno.exit(0);
+    } catch (error) {
+      console.error((error as Error).message);
+      Deno.exit(1);
+    }
+  }
   if (options.grants) {
     try {
       if (!options.rest) throw new Error("--grants requires --rest <file>");
