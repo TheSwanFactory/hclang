@@ -46,6 +46,6 @@ syntax, HTTP request record, or caller-selected method or header is required.
   application as a substitute for reading.
 
 This is the first deliverable. Basic POST writing is the separate follow-on in
-[record 20](20-Ernie-basic-write-support.md). The broader roadmap in 18 is not approved by this record; detailed
-harness configuration and migration of the existing exchange interface remain
-separate decisions.
+[record 20](20-Ernie-basic-write-support.md). The broader roadmap in 18 is not
+approved by this record; detailed harness configuration and migration of the
+existing exchange interface remain separate decisions.
