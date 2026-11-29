@@ -31,31 +31,20 @@ Today `?` calls its branch with nil, never with the value it tested
 (`lib/ops/conditionals.ts`). `:` also calls with nil, but there nil is the
 tested value. So `:` already applies its source, and `?` is the exception.
 
-```css
-5 ? {
-  _
-}
-# ();
-.f {
-  (1 = 1) ? {
-    _
-  }
-}
-f 5
-  # ()
+```hc
+; 5 ? {_}
+# ()
+; .f {(1 = 1) ? {_}}; f 5
+# ()
 ```
 
 Applying the source would make `_` in a then-branch the value that passed the
 test:
 
-```css
-5 ? {
-  _ + 1
-}
-# 6;
-[.a 1] ? {
-  _ .a
-}
+```hc
+; 5 ? {_ + 1}
+# 6
+; [.a 1] ? {_ .a}
 # 1
 ```
 

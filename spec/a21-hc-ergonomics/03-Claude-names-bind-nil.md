@@ -44,14 +44,9 @@ The inconsistency was inside the closure. Its own parameter `_` was bound to nil
 and hid an enclosing `_`, yet `.a _` on the next line did not carry that nil to
 `a`:
 
-```css
-.a 5;
-.f {
-  .a _;
-  a
-}
-f (1 = 2)
-  # 5
+```hc
+; .a 5; .f {.a _; a}; f (1 = 2)
+# 5
 ```
 
 A false argument left `a` undeclared, and the body read the caller's `a`.
@@ -63,30 +58,16 @@ own side, as the closure does: `FrameSymbol.call` applies nil to a pending
 declaration. Nil's rule in `Frame.called_by` is unchanged, so reduce and every
 other nil-skipping path behave as before.
 
-```css
-.x ();
-x
-  # ();
-.ok (1 = 2);
-ok ? {
-  “yes”
-}
-: {
-  “no”
-}
-# “no”;
-.a 5;
-.f {
-  .a _;
-  a
-}
-f (1 = 2)
-  # ();
-[.x (); .y 2]
-  # [.x (); .y 2;];
-[.x (); .y 2] && {
-  _
-}
+```hc
+; .x (); x
+# ()
+; .ok (1 = 2); ok ? {“yes”} : {“no”}
+# “no”
+; .a 5; .f {.a _; a}; f (1 = 2)
+# ()
+; [.x (); .y 2]
+# [.x (); .y 2;]
+; [.x (); .y 2] && {_}
 # [[.x, ()], [.y, 2]]
 ```
 

@@ -16,24 +16,24 @@ the end-of-line comment `#`. The top level reads it the same way as an
 aggregate; the run cited in 01 printed only its last value, which hid the
 missing name.
 
-```css
-[1;
-  # one
-  two #
-  7]
-  # [(1); $!.name-missing “$:Frame.31.two”;, 7]
+```hc
+; [1;
+# one
+two #
+7]
+# [(1); $!.name-missing “$:Frame.31.two”;, 7]
 ```
 
 A note longer than one line is a stack of end-of-line comments, which adds no
 element and leaves the Count alone:
 
-```css
-.o [.a 1;
+```hc
+; .o [.a 1;
   # first line of a note
   # second line of the note
   .b 2;];
-[o.#, o.b]
-  # [0, 2]
+; [o.#, o.b]
+# [0, 2]
 ```
 
 A `##…##` form is not needed, and it could not work anyway: after a dot `#` is
