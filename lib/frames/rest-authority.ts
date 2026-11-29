@@ -114,6 +114,11 @@ export class RestAuthority {
       now() + policy.lifetimeMs,
     );
   }
+  /** Whether every grant along this grant's ancestry allows a method. */
+  public allows(method: string): boolean {
+    if (!this.policy.methods.includes(method)) return false;
+    return this.parent === undefined || this.parent.allows(method);
+  }
   /** The smallest body byte budget along this grant's ancestry. */
   public requestBytes(): number {
     let bytes = this.policy.requestBytes;

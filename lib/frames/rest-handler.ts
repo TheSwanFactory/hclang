@@ -462,13 +462,17 @@ export class RestHandler implements SchemeHandler {
   }
   /**
    * The effective byte budget of the grant a fold into the literal selects:
-   * the smallest `requestBytes` in its ancestry, or undefined when no grant
-   * is selected (the fold is then refused as unbound).
+   * the smallest `requestBytes` in its ancestry. Undefined when no grant is
+   * selected, or when the chain does not allow `POST`, so the fold reaches
+   * the handler and is refused for that reason rather than for its size.
    */
   public foldLimit(reference: ReferenceParts): number | undefined {
     const target = readTarget(literalOf(reference));
     const grant = target.ok ? this.grantContaining(target.url) : undefined;
-    return grant?.authority.requestBytes();
+    if (grant === undefined || !grant.authority.allows("POST")) {
+      return undefined;
+    }
+    return grant.authority.requestBytes();
   }
   /** Store-style writing is not a REST verb; request-record application sends. */
   public write(reference: ReferenceParts, _content: string): HandlerWrite {

@@ -731,6 +731,10 @@ describe("REST resource", () => {
       expect(reader.run(`“x” | notes`)).toEqual(
         refused("resource-method-forbidden"),
       );
+      // A GET-only grant has no body budget, so its refusal names the method.
+      expect(reader.run(`“a note” | notes`)).toEqual(
+        refused("resource-method-forbidden"),
+      );
       expect(reader.simulator.calls).toEqual([]);
     });
     it("refuses a body over the budget while it accumulates, and sends nothing", () => {
