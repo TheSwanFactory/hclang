@@ -436,17 +436,57 @@ export type RestInput =
  */
 export function isTextType(contentType: string | undefined): boolean {
   if (contentType === undefined) return false;
-  const [essence, ...parameters] = contentType.split(";");
-  const type = essence.trim().toLowerCase();
-  for (const parameter of parameters) {
-    const equals = parameter.indexOf("=");
-    if (parameter.slice(0, equals).trim().toLowerCase() !== "charset") continue;
-    const charset = parameter.slice(equals + 1).trim().replace(/^"(.*)"$/, "$1")
-      .toLowerCase();
-    return charset === "utf-8" || charset === "us-ascii";
+  const { type, parameters } = parseMediaType(contentType);
+  const charset = parameters.get("charset");
+  if (charset !== undefined) {
+    return charset.toLowerCase() === "utf-8" ||
+      charset.toLowerCase() === "us-ascii";
   }
   return type.startsWith("text/") || type === "application/json" ||
     (type.startsWith("application/") && type.endsWith("+json"));
+}
+/**
+ * A media type's essence and parameters (RFC 9110 §5.6.6, §8.3.1). A
+ * parameter value may be a quoted string, whose `;` and `=` are text and whose
+ * `\` escapes the next character, so a quoted extension cannot be read as a
+ * `charset`. The first occurrence of a parameter name wins.
+ *
+ * @param value A `content-type` value.
+ */
+export function parseMediaType(value: string): {
+  readonly type: string;
+  readonly parameters: ReadonlyMap<string, string>;
+} {
+  const end = value.indexOf(";");
+  const type = (end < 0 ? value : value.slice(0, end)).trim().toLowerCase();
+  const parameters = new Map<string, string>();
+  let at = end < 0 ? value.length : end + 1;
+  while (at < value.length) {
+    const equals = value.indexOf("=", at);
+    const semicolon = value.indexOf(";", at);
+    if (equals < 0 || (semicolon >= 0 && semicolon < equals)) {
+      at = semicolon < 0 ? value.length : semicolon + 1;
+      continue;
+    }
+    const name = value.slice(at, equals).trim().toLowerCase();
+    let parameter = "";
+    let next = equals + 1;
+    while (next < value.length && value[next] === " ") next++;
+    if (value[next] === '"') {
+      for (next++; next < value.length && value[next] !== '"'; next++) {
+        if (value[next] === "\\") next++;
+        parameter += value[next] ?? "";
+      }
+      const close = value.indexOf(";", next);
+      at = close < 0 ? value.length : close + 1;
+    } else {
+      const close = value.indexOf(";", next);
+      parameter = value.slice(next, close < 0 ? value.length : close).trim();
+      at = close < 0 ? value.length : close + 1;
+    }
+    if (name !== "" && !parameters.has(name)) parameters.set(name, parameter);
+  }
+  return { type, parameters };
 }
 /** Whether a method needs an intent and completion record. */
 export const isRestEffect = (method: string): boolean =>

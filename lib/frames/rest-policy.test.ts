@@ -214,6 +214,10 @@ describe("isTextType", () => {
         "text/csv; charset=us-ascii",
         "text/plain; format=flowed",
         "application/octet-stream; profile=x; charset=utf-8",
+        'application/octet-stream; note="a;charset=latin1"; charset=utf-8',
+        'text/plain; note="say \\"hi\\"; x"',
+        'text/plain; note="unterminated\\',
+        "text/plain;   spaced = flowed ",
       ]
     ) expect(isTextType(type), type).toEqual(true);
   });
@@ -227,6 +231,8 @@ describe("isTextType", () => {
         "text/plain; charset=iso-8859-1",
         "application/json; charset=utf-16",
         "application/json; q=1; charset=latin1",
+        'text/plain; note="a;charset=utf-8"; charset=latin1',
+        "image/png; ; charset",
         "application/jsonx",
         "application/xml",
       ]
