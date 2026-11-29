@@ -580,13 +580,13 @@ receiver. What `.` should mean is open in
 
 #### Aliases
 
-`@name` is an alias: a name that stands for a binding that already exists. Given
-a value it writes that binding where it lives, so `@total 5` rewrites `total`
-and never creates it. A method writes its own receiver's properties this way.
+`@name` is an alias: a name that refers to the `name` defined earlier, and can
+set it. `@total 5` sets `total` and never defines it. A method sets its own
+receiver's members this way.
 
-An alias is a name and not a setter, so a setter stores it: `.k @x` makes `k`
-hold the name `x`, and `o k` then reads `o.x`. It is resolved only when it is
-given a value, so the `x` need not be bound where the alias is written. See
+An alias is also the one name that can hold a name. `@plus .+` makes `plus` hold
+the name `+`, and `@k .x` makes `k` hold the name `x`, so `o k` selects `o.x`. A
+dot name cannot do this, because a name applied to a name is a path. See
 [Aliases](GRAMMAR.md#aliases).
 
 #### Classes

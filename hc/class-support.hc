@@ -100,19 +100,6 @@ constant mutable name still writes its members. A constant member refuses.`
 ; bag.items_
 # [1, 2]
 
-`A method has no name for its receiver, so it writes its own state by alias. An
-alias of an element key replaces that element: in place through a mutable
-handle, and on the copy a functional update answers.`
-; .tally_ [.bump_ {@0 ((_^ .0) + 1);}; 10];
-; tally_.bump_ ();
-; tally_ .0
-# 11
-; .frozen [.set-first_ {@0 _;}; 10, 20];
-; (frozen.set-first_ 5) .0
-# 5
-; frozen .0
-# 10
-
 `A mutating method reached through an immutable handle is a functional update:
 the call evaluates to the new value, and the original is untouched at any depth.`
 ; .pair [.inner_ [.n 1; .set-n_ {@n _;}]; .bump_ {inner_.set-n_ _}];

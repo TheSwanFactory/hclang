@@ -191,37 +191,18 @@ describe("evaluate: member writes", () => {
     });
   });
 
-  describe("what a setter is handed (spec a21/15)", () => {
-    it("composes with another setter, however the two are grouped", () => {
+  describe("a name applied to a name (spec a21/17)", () => {
+    it("is a path, however the two are grouped", () => {
       const source = ".x_ [.n 1; 10, 20];";
       expect(answer(source, ".x_ (.n) 7;", "x_.n")).toBe("7");
       expect(answer(source, "(.x_ .1) 5;", "x_")).toBe("[.n 1; 10, 5]");
       expect(answer(source, "(.x_) (.1) 5;", "x_")).toBe("[.n 1; 10, 5]");
     });
 
-    it("reads a name that is not bound as the head of a path", () => {
+    it("reads a name that is not bound as the head of the path", () => {
       expect(answer(".plus .+")).toContain("$!.name-missing");
       expect(answer(".k (.x)")).toContain("$!.name-missing");
-    });
-
-    it("stores an alias as the name, bound or not", () => {
-      expect(answer(".o [.x 5]; .k @x;", "[k, o k]")).toBe("[.x, 5]");
-      expect(answer(".x 1; .o [.x 5]; .k @x;", "[k, o k, x]")).toBe(
-        "[.x, 5, 1]",
-      );
-    });
-
-    it("stores an operator, a size and an element key by alias", () => {
-      expect(answer(".plus @+; .mod @%%;", "[2 plus 3, 7 mod 3]")).toBe(
-        "[5, 1]",
-      );
-      expect(answer(".count @#; .less @<;", "[[1, 2, 3] count, 3 less 2]"))
-        .toBe("[3, ()]");
-      expect(answer(".k @1;", "[k + 1, [10, 20, 30] k]")).toBe("[.2, 20]");
-    });
-
-    it("stores a name read from a variable", () => {
-      expect(answer(".k @x; .j k;", "j")).toBe(".x");
+      expect(answer(".k @x")).toContain("$!.name-missing");
     });
 
     it("leaves an element key at the head comparing as a key", () => {
@@ -233,84 +214,50 @@ describe("evaluate: member writes", () => {
     });
   });
 
-  describe("an alias", () => {
-    it("writes the binding it stands for when it is given a value", () => {
+  describe("an alias (spec a21/17)", () => {
+    it("sets the name defined earlier when it is applied to a value", () => {
       expect(answer(".x 1; @x 5;", "x")).toBe("5");
       expect(answer(".x 1; @x ();", "[x, 1]")).toBe("[(), 1]");
     });
 
-    it("answers its failure only when it is given a value", () => {
+    it("never defines a name by a value", () => {
       expect(answer("@nowhere 5")).toContain("$!.name-missing");
-      expect(answer("@nowhere")).toBe("@nowhere");
       expect(answer("@")).toContain("$!.name-missing");
     });
 
-    it("reads a member when a receiver applies it", () => {
+    it("holds a name it is applied to, defined earlier or not", () => {
+      expect(answer(".o [.x 5]; @k .x;", "[k, o k]")).toBe("[.x, 5]");
+      expect(answer(".k 1; @k .x;", "k")).toBe(".x");
+    });
+
+    it("holds the name alone, not what that name is bound to", () => {
+      expect(answer(".x 1; .o [.x 5]; @k .x;", "[k, o k, x]")).toBe(
+        "[.x, 5, 1]",
+      );
+    });
+
+    it("holds an operator, a size and an element key", () => {
+      expect(answer("@plus .+; @mod .%%;", "[2 plus 3, 7 mod 3]")).toBe(
+        "[5, 1]",
+      );
+      expect(answer("@count .#; @less .<;", "[[1, 2, 3] count, 3 less 2]"))
+        .toBe("[3, ()]");
+      expect(answer("@k .1;", "[k + 1, [10, 20, 30] k]")).toBe("[.2, 20]");
+    });
+
+    it("lets a name bind the name a value holds", () => {
+      expect(answer("@k .x; .j k;", "j")).toBe(".x");
+    });
+
+    it("selects a member when a value is applied to it", () => {
       expect(answer(".o [.x 5];", "o @x")).toBe("5");
     });
 
-    it("may be named in a method that may not write it", () => {
-      const cell = ".c [.n 1; .name {@n}; .poke {@n 2}];";
-      expect(answer(cell, "c.name ()")).toBe("@n");
+    it("may be written in a method that may not set it", () => {
+      const cell = ".c [.n 1; .poke {@n 2}];";
       expect(answer(cell, "[c.poke ()]")).toBe(
         "[$!.method-not-mutating @n]",
       );
-    });
-
-    it("spells any name a dot can, one kind of spelling at a time", () => {
-      expect(answer("{@x+1}")).toBe("{ @x + 1 }");
-      expect(answer("{@+1}")).toBe("{ @+ 1 }");
-      expect(answer("{@a-b @# @%% @0}")).toBe("{ @a-b @# @%% @0 }");
-    });
-  });
-
-  describe("an alias of an element key (spec a21/16)", () => {
-    const row =
-      ".row_ [.first_ {@0 _;}; .last_ {@1 _;}; .peek {@0 _}; 10, 20];";
-
-    it("replaces the receiver's element in a mutating method", () => {
-      expect(answer(row, "row_.first_ 5;", "row_ & {_}")).toBe("[5, 20]");
-      expect(answer(row, "row_.last_ 5;", "row_ & {_}")).toBe("[10, 5]");
-    });
-
-    it("writes the copy a functional update answers", () => {
-      expect(answer(
-        row,
-        ".fixed row_; .next (fixed.first_ 5);",
-        "[fixed & {_}, next & {_}]",
-      )).toBe("[[10, 20], [5, 20]]");
-    });
-
-    it("reads the element back in the same method", () => {
-      expect(answer(
-        ".tally_ [.bump_ {@0 ((_^ .0) + 1);}; 10];",
-        "tally_.bump_ (); tally_.bump_ ();",
-        "tally_ & {_}",
-      )).toBe("[12]");
-    });
-
-    it("needs a mutating method", () => {
-      expect(answer(row, "[row_.peek 5]")).toBe(
-        "[$!.method-not-mutating @0]",
-      );
-    });
-
-    it("never creates an element, so a position past the end is no name", () => {
-      const grow = ".row_ [.grow_ {@2 _}; 10, 20];";
-      expect(answer(grow, "[row_.grow_ 5, row_ & {_}]")).toBe(
-        "[$!.name-missing “2”;, [10, 20]]",
-      );
-    });
-
-    it("stands for nothing where there is no receiver or no elements", () => {
-      expect(answer("[@0 5]")).toBe("[$!.name-missing “0”;]");
-      expect(answer(".c_ [.s_ {@0 _}; .n 1];", "[c_.s_ 5]")).toBe(
-        "[$!.name-missing “0”;]",
-      );
-    });
-
-    it("is still stored as a key when it is only named", () => {
-      expect(answer(".k @1;", "[10, 20, 30] k")).toBe("20");
     });
   });
 });

@@ -48,13 +48,20 @@ describe("FrameAlias", () => {
     expect(child.get("absent").is.missing).toBe(true);
   });
 
-  it("is stored by a setter as the bare name, bound or not", () => {
-    const out = new FrameArray([]);
-    const setter = FrameSymbol.for("k").setter(out);
-    setter.call(new FrameAlias("absent").in([child]));
-    expect(out.get_here("k").toString()).toEqual(".absent");
-    setter.call(frame_alias.in([child]));
-    expect(out.get_here("k").toString()).toEqual(`.${key}`);
+  it("holds a name it is applied to, defining itself where none exists", () => {
+    const local = new FrameArray([]);
+    const scope = EvaluationScope.root(local);
+    const name = FrameSymbol.for("x").setter(local, scope);
+    new FrameAlias("k").in(scope).call(name);
+    expect(local.get_here("k").toString()).toEqual(".x");
+  });
+
+  it("holds a name in the earlier definition when there is one", () => {
+    const local = new FrameArray([]);
+    local.set("k", value_1);
+    const scope = EvaluationScope.root(local);
+    new FrameAlias("k").in(scope).call(FrameSymbol.for("y").setter(local));
+    expect(local.get_here("k").toString()).toEqual(".y");
   });
 
   it("sets properties in ancestor", () => {

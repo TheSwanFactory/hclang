@@ -7,7 +7,7 @@ describe("evaluate: element keys", () => {
   it("promotes a number to a key, so a computed position reads", () => {
     expect(answer(".n 2;", "[10, 20, 30] (.0 + n)")).toBe("30");
     expect(answer(".k (.0 + 1);", "[10, 20, 30] k")).toBe("20");
-    expect(answer(".k @1;", "k + 1")).toBe(".2");
+    expect(answer("@k .1;", "k + 1")).toBe(".2");
   });
 
   it("answers the usual bounds error past the end", () => {
@@ -34,7 +34,7 @@ describe("evaluate: element keys", () => {
 
   it("keeps a key distinct from its number", () => {
     expect(answer("[.1 = 1, .1 = .1]")).toBe("[(), <>]");
-    expect(answer(".k @1;", "k .< 2")).toContain("$!.numeric-domain");
+    expect(answer("@k .1;", "k .< 2")).toContain("$!.numeric-domain");
   });
 
   it("leaves numbers and frames adding as before", () => {

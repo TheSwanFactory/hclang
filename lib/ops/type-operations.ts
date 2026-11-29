@@ -41,14 +41,16 @@ export const HasType = (source: Frame, type: Frame): Frame => {
  * name already holds keeps its own signature there (#485).
  */
 export const BindType = (source: Frame, body: Frame): Frame => {
-  if (
-    source instanceof FrameLiteral && source.binding &&
-    body instanceof FrameLazy
-  ) {
+  if (!(body instanceof FrameLazy)) return source;
+  if (source instanceof FrameLiteral && source.binding) {
     const { target, key, value } = source.binding;
     target.set(key, body.withSignature(value));
+    return source;
   }
-  return source;
+  // The signature binds to the closure (spec a21/17): `.n^{…}` and
+  // `(.a, .b)^{…}` answer the closure with those argument names, a value a
+  // name can then be bound to.
+  return body.withSignature(source);
 };
 
 /**
@@ -70,8 +72,11 @@ export const BindReturn = (source: Frame, returnType: Frame): Frame => {
   const closure = boundClosure(source);
   if (binding && closure) {
     binding.target.set(binding.key, closure.withReturn(returnType));
+    return source;
   }
-  return source;
+  // A closure no declaration names yet, `.n^{…}^^<…>`: the contract binds to
+  // the closure, as its signature did (spec a21/17).
+  return source instanceof FrameLazy ? source.withReturn(returnType) : source;
 };
 
 /**

@@ -492,11 +492,15 @@ function walkPath(
     } else if (term.isName()) {
       stepName(walk, cursor, term.source, site, handedOn);
     } else if (term.isClass("FrameAlias")) {
-      // An alias writes when it is given a value. Applied by what the path
-      // holds it reads that member, as `.name` does, and handed on as the
-      // last term it is only a name: it looks nothing up (spec a21/15).
+      // An alias sets the name defined earlier when something is applied
+      // to it, and applied by what the path holds it selects that member, as
+      // `.name` does. Applied to a name it holds that name, and when nothing
+      // defined it earlier that declares a local (spec a21/17).
+      const key = term.toString().slice(1);
       if (index > 0) {
-        stepName(walk, cursor, term.toString().slice(1), site, handedOn);
+        stepName(walk, cursor, key, site, handedOn);
+      } else if (next?.isName() && !aliasDefined(walk, key, site)) {
+        site.locals.set(key, fresh);
       } else if (next !== undefined) {
         stepAlias(walk, cursor, term, site);
       }
@@ -762,6 +766,13 @@ function walkName(
   return { frames, mutable };
 }
 
+/** Whether `@name` would find a `name` defined earlier, a local included. */
+function aliasDefined(walk: Walk, key: string, site: Site): boolean {
+  if (site.locals.has(key)) return true;
+  const frames = site.receiver ? [site.receiver, ...site.frames] : site.frames;
+  return resolveAlias(walk, key, frames) !== undefined;
+}
+
 /** `@name`: a write to the receiver's or the lexical owner's binding. */
 function walkAlias(
   walk: Walk,
@@ -769,19 +780,6 @@ function walkAlias(
   site: Site,
 ): Referents | undefined {
   if (site.locals.has(key)) return site.locals.get(key) ?? fresh;
-  if (Frame.isIndexKey(key)) {
-    // `@0` stands for the receiver's own element, never for a binding found
-    // by lookup, so it writes or reads the receiver and nothing else. With
-    // no receiver it stands for nothing and the write is refused unrun.
-    if (site.receiver) {
-      if (site.receiverMutable && !site.isolated) {
-        walk.writeBinding(site.receiver);
-      } else {
-        walk.readBinding(site.receiver);
-      }
-    }
-    return fresh;
-  }
   if (site.receiver) {
     const onReceiver = resolveAlias(walk, key, [site.receiver]);
     if (onReceiver) {

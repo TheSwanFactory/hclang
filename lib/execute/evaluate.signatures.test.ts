@@ -14,10 +14,10 @@ describe("evaluate: closure signatures", () => {
     });
 
     it("records a single name, written in parentheses", () => {
-      expect(answer(".f [.n] ^ {n + n};", "f (.m 5)")).toBe(
+      expect(answer(".f .n^{n + n};", "f (.m 5)")).toBe(
         "$!invalid-argument-list (.m 5, $!missing-required-argument .n;)",
       );
-      expect(answer(".f [.n] ^ {n + n};", "f 5")).toBe("10");
+      expect(answer(".f .n^{n + n};", "f 5")).toBe("10");
     });
 
     it("reads a bare name after the declaration as its member (a21/14)", () => {
@@ -32,40 +32,40 @@ describe("evaluate: closure signatures", () => {
 
   describe("one name names the argument", () => {
     it("binds a lone value", () => {
-      expect(answer(".double [.n] ^ {n + n};", "double 5")).toBe("10");
+      expect(answer(".double .n^{n + n};", "double 5")).toBe("10");
     });
 
     it("binds a whole array, and does not unwrap one of length one", () => {
-      const size = ".size [.xs] ^ {xs.#};";
+      const size = ".size .xs^{xs.#};";
       expect(answer(size, "[size [1, 2, 3], size [7], size []]"))
         .toBe("[3, 1, 0]");
     });
 
     it("still takes the argument by name", () => {
-      expect(answer(".double [.n] ^ {n + n};", "double (.n 5)")).toBe("10");
-      expect(answer(".double [.n] ^ {n + n};", "double [.n 5]")).toBe("10");
+      expect(answer(".double .n^{n + n};", "double (.n 5)")).toBe("10");
+      expect(answer(".double .n^{n + n};", "double [.n 5]")).toBe("10");
     });
 
     it("binds an object, and a mutable one stays mutable", () => {
-      expect(answer(".name-of [.o] ^ {o.name};", "name-of [.name “x”]"))
+      expect(answer(".name-of .o^{o.name};", "name-of [.name “x”]"))
         .toBe("“x”");
       expect(answer(
         ".Y_ [.n 1; .set_ {@n _;}];",
-        ".poke [.t_] ^ {t_.set_ 5;};",
+        ".poke .t_^{t_.set_ 5;};",
         "poke Y_;",
         "Y_.n",
       )).toBe("5");
     });
 
     it("leaves other values of the argument alone", () => {
-      expect(answer(".double [.n] ^ {n + n};", "[double 5, 5]"))
+      expect(answer(".double .n^{n + n};", "[double 5, 5]"))
         .toBe("[10, 5]");
     });
   });
 
   describe("the argument reaches the body as it was passed", () => {
     it("shows `_` without the names the signature supplied", () => {
-      expect(answer(".show [.n] ^ {_};", "show 5")).toBe("5");
+      expect(answer(".show .n^{_};", "show 5")).toBe("5");
       expect(answer(".show (.a, .b 2) ^ {_};", "show [1]")).toBe("[1]");
     });
 
@@ -73,7 +73,7 @@ describe("evaluate: closure signatures", () => {
       const cell = ".Y_ [.a 1; .b 2; .n 0; .set_ {@n _;}];";
       expect(answer(cell, ".poke (.a, .b) ^ {_.set_ 9;};", "poke Y_;", "Y_.n"))
         .toBe("9");
-      expect(answer(cell, ".poke [.t] ^ {_.set_ 9;};", "poke Y_;", "Y_.n"))
+      expect(answer(cell, ".poke .t^{_.set_ 9;};", "poke Y_;", "Y_.n"))
         .toBe("9");
     });
 

@@ -246,13 +246,6 @@ export class FrameSymbol extends FrameAtom {
   private member?: MemberPath;
 
   /**
-   * Set on the setter an alias answers for an element key, `@0`: the
-   * aggregate whose element it replaces. The alias has already established
-   * the authority to write it.
-   */
-  private elementOf?: FrameArray;
-
-  /**
    * The scope a setter was written in. A setter that takes another setter
    * reads its own name there, to find what the member belongs to.
    */
@@ -425,7 +418,7 @@ export class FrameSymbol extends FrameAtom {
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const out = this.member
       ? this.memberTarget(this.member)
-      : this.elementOf ?? this.get(Frame.kOUT);
+      : this.get(Frame.kOUT);
     if (this.member && out.is.error === true) return out;
     if (argument instanceof FrameHandle) {
       argument = argument.unwrap();
@@ -445,9 +438,7 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
-      if (this.member || this.elementOf) {
-        return this.writeElement(out, argument);
-      }
+      if (this.member) return this.writeElement(out, argument);
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -554,7 +545,7 @@ export class FrameSymbol extends FrameAtom {
   /**
    * The setter of `member` on what this setter's path holds, so
    * `.name.member value` writes that member and leaves `name` bound as it was
-   * (spec a21/15).
+   * (spec a21/17).
    *
    * The path is read as `name.member` is read. Nothing is authorized or
    * copied here: a longer path only reads through this step, so the setter
@@ -619,16 +610,6 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
-   * The setter that replaces the element of `target` this key addresses, for
-   * a caller that has already established the authority to write `target`.
-   */
-  public elementSetter(target: FrameArray): FrameSymbol {
-    const setter = this.setter(target);
-    setter.elementOf = target;
-    return setter;
-  }
-
-  /**
    * The setter of this name in `out`, a declaration waiting for its value.
    * `scope` is where it was written, when it was written in a program.
    */
@@ -681,21 +662,20 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override called_by(context: Frame): Frame {
-    // What a setter does with an address handed to it depends on what the
-    // address is, and on nothing about how the two were written (spec
-    // a21/15). Another setter composes: `.k .x` is the setter of member `x`
-    // of what `k` holds, so `.k .x v` writes it. A name that is not a setter,
-    // which is what an alias `@x` and a name read from a variable answer, is
-    // a value: the setter stores it as a fresh address, which carries no
-    // write authority, so `.k @x` keeps the key and `o k` reads `o.x` later.
-    // An operator's spelling is a name like any other (#566).
-    // An element key at the head, `.1`, is no setter, so it takes neither:
+    // `foo` is a value and `.foo` is a name, and this is where a name is
+    // applied to another name (spec a21/17). Nothing here depends on how the
+    // two were written. A name applied to a name written in the program,
+    // `.x` or `@x`, is a path: `.k .x` is member `x` of what `k` holds, so
+    // `.k .x v` binds it. A name that a value holds, as `k` does after
+    // `@k .x`, is a value, so the name binds it: `.j k`. It is bound as a
+    // fresh address, which carries no authority to bind anything itself.
+    // An element key at the head, `.1`, is never bound, so it takes neither:
     // `.1 .< .2` compares two keys (spec a21/07).
     if (
       this.is.address === true && context instanceof FrameSymbol &&
       context.isSetter()
     ) {
-      return this.isPendingDeclaration() && namesMember(this.data)
+      return this.isWrittenName() && namesMember(this.data)
         ? context.memberSetter(this.data)
         : context.apply(FrameSymbol.address(this.data), Frame.nil);
     }
@@ -741,6 +721,14 @@ export class FrameSymbol extends FrameAtom {
       }
     }
     return super.equals(other);
+  }
+
+  /**
+   * Whether this is a name as a program writes one, `.k` or `@k`, and not a
+   * name some value holds. A name applied to a name is a path.
+   */
+  protected isWrittenName(): boolean {
+    return this.isPendingDeclaration();
   }
 
   /** Whether this is a declaration still waiting for its value, `.k`. */

@@ -220,20 +220,19 @@ another, named or computed
 ; cat [xs, [3, 4]]
 # [1, 2, 3, 4]
 ```
-A name declared with an alias holds that name, whatever it spells (#566).
-`.k @x` keeps the key `.x`, whether or not an `x` is bound, and the spelling of
-an operator is kept the same way. The name then applies as the operator does.
-A dot name after a declaration is not a value but a member of the name,
-`.name.member value`
-([`a21/15`](../spec/a21-hc-ergonomics/15-Claude-setters-compose-aliases-name.md)).
+An alias holds a name, whatever that name spells (#566). `@k .x` makes `k` hold
+the name `.x`, and an operator's name is held the same way. The alias then
+applies as the operator does. A dot name cannot hold one: a name applied to a
+name is a path, `.name.member value`
+([`a21/17`](../spec/a21-hc-ergonomics/17-Claude-names-and-values.md)).
 ```
-; .plus @+; .times @*; .mod @%%; .count @#; .less @<;
+; @plus .+; @times .*; @mod .%%; @count .#; @less .<;
 ; [plus, times, mod, less, count = (.#)]
 # [.+, .*, .%%, .<, <>]
 ; [2 plus 3, 2 times 3, 7 mod 3, [1, 2, 3] count, 3 less 2]
 # [5, 6, 1, 3, ()]
-; [.k @x 2; .j @* 2]
-# [.k .x; .j .*; (2); 2]
+; [@k .x; @j .*; k, j]
+# [.k .x; .j .*; .x, .*]
 ```
 ## There is no closure form of reduce
 

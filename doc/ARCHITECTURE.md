@@ -325,56 +325,45 @@ it (`spec/a16`): its names keep their bindings, and its own declarations shadow.
 A nested closure's enclosing declarations are recorded when its outer closure
 walks past it, or when the outer's call binds it (`noteEnclosing`, from
 `FrameLazy.bind`), keyed by the body's first term, which a bound copy shares.
-The address `.x` written in a program is a name too, and what it does is decided
-by dispatch alone, in `FrameSymbol.called_by`, from what the two values are
-(v0.62.8,
-[`a21/15`](../spec/a21-hc-ergonomics/15-Claude-setters-compose-aliases-name.md)).
-No rule in the term fold looks at how they were written, and parentheses only
-group.
+There are two kinds of thing, fixed by how they are written: `foo` is a value
+and `.foo` is a name (v0.62.8,
+[`a21/17`](../spec/a21-hc-ergonomics/17-Claude-names-and-values.md)). What
+happens when one is applied to the other is decided by dispatch alone, in
+`FrameSymbol.called_by`. No rule in the term fold looks at how terms were
+written, and parentheses only group.
 
-- **A setter handed a setter composes.** `.k` and `.x` each evaluate to a
-  setter, a declaration waiting for its value, so `.k .x` is the setter of
-  member `x` of what `k` holds, and `.k .x v` writes it and leaves `k` bound.
-- **A setter handed a name that is not a setter stores it.** An alias `@x`
-  evaluates to an `AliasName`, and a name read from a variable is a plain
-  address; neither waits for a value. So `.k @x` keeps the key, `.k @+` keeps an
-  operator (#566), and `o k` reads `o.x` later. The stored name is a fresh
-  address with no write authority.
-- **Any other receiver reads the member,** `o .x` and `o @x` alike, and text
-  without that member takes the spelling, so `“” .x` is `“.x”`.
+- **A name applied to a value binds.** `.foo 5`.
+- **A value applied to a name selects a member.** `o .foo`, and `o @foo` alike.
+  Text without that member takes the spelling, so `“” .x` is `“.x”`.
+- **A name applied to a name is a path.** `.k .x` is the name of member `x` of
+  what `k` holds, so `.k .x v` binds that member and leaves `k` bound.
+- **A name that a value holds is a value.** `k`, after `@k .x`, evaluates to the
+  name it holds, which a name can bind: `.j k`. It carries no authority to bind
+  anything itself.
 
-`FrameSymbol.memberSetter` owns the member write. A setter records the scope it
-was written in (`FrameName.in` passes it), and reads its own name there as `k.x`
-is read, holding the handle that read answered. It asks for authority only when
-a value arrives (`memberTarget`), so a longer path merely reads through the
-steps before its last: the last name before the member must carry the effect
-marker, exactly as for a mutating method reached by that path, and a functional
-update forks the target through `FrameHandle.copyOnWriteTarget`. An element key
-writes through `FrameArray.writeElement`, a tracked commit that replaces the
-element or appends at the position one past the end. A name commits through the
-declaration path it always used, with visibility graded from the scope the write
-was written in.
+`FrameSymbol.memberSetter` owns the path. A name records the scope it was
+written in (`FrameName.in` passes it), and reads its own first name there as
+`k.x` is read, holding the handle that read answered. It asks for authority only
+when a value arrives (`memberTarget`), so a longer path merely reads through the
+steps before its last. A functional update forks the target through
+`FrameHandle.copyOnWriteTarget`. An element key binds through
+`FrameArray.writeElement`, a tracked commit that replaces the element or appends
+at the position one past the end. Any other name commits through the declaration
+path it always used, with visibility graded from the scope the path was written
+in.
 
-An alias is resolved when it is used. `FrameAlias.in` answers an `AliasName`
-holding a thunk; only `AliasName.call`, which runs when a value arrives, looks
-the binding up and answers its setter's write or its failure. An alias that is
-only named reads no frame and fails nothing, which is what lets `.k @x` store a
-key that is bound nowhere. `FrameAlias` lexes whatever a dot name can spell: an
-identifier, an element key or an operator run, `#` included.
-
-An alias of an element key, `@0`, stands for the receiver's own element
-([`a21/16`](../spec/a21-hc-ergonomics/16-Claude-forced-by-the-rulings.md)).
-`FrameAlias.elementSetter` applies the gates of every receiver write, the
-mutating method and the copy-on-write graph, and answers
-`FrameSymbol.elementSetter`, which replaces the element through
-`FrameArray.writeElement`. It finds nothing where no element is, so it never
-appends.
+An alias `@name` is a name that refers to the `name` defined earlier.
+`FrameAlias.in` answers an `AliasName`, which looks that definition up only when
+something is applied to it. Applied to a value it sets the earlier definition
+and never makes one. Applied to a name it holds that name, which is the one
+thing a dot name cannot do; since nothing else can, it defines itself in the
+scope it was written in when no earlier definition exists. `@plus .+` is how a
+name comes to hold an operator's name (#566).
 
 The footprint walk reads the same forms. `memberWriteEnd` in
-`access-footprint.ts` finds a setter followed by setters, through a group of one
-term, and counts the holder as written. An alias counts as a write only when a
-term follows it at the head of a path; applied by the path it is a member read,
-and as a last term it touches nothing.
+`access-footprint.ts` finds a name followed by names, through a group of one
+term, and counts what holds the member as written. An alias applied to a name
+that nothing defined earlier declares a local.
 
 A pending declaration also takes nil as its value (v0.62.8,
 [`a21/03`](../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()` and
@@ -951,19 +940,21 @@ binds nothing.
 `ClosureSignature` (`lib/frames/closure-signature.ts`) owns a `^` signature: the
 names it declares, and how a call's argument supplies them (spec a21/08). `^`
 hands it whatever value the declaration bound, and it reads the names from a
-group, an array or a single name. A single name arrives as the address an alias
-stored, `.f @n ^ {…}`, or in an array of one, `[.n]`; a bare `.n` or `(.n)`
-after the declaration never reaches `^`, because a setter handed a setter
-composes into a member path. A value that declares no name is no signature. A
-closure takes one argument, so a signature with one name binds that argument
-whole, and a signature with several names fills them, in written order, from the
-elements of a group or an array, refusing an element left over. It asks whether
-a name was given through `getOwn`, as the call itself reads its argument, so an
-argument held under a name, which arrives as a handle, supplies its target's
-properties and elements. The names it supplies are declared in a fresh frame
-that `EvaluationScope.call` takes as the call's own, found ahead of the
-argument. The argument is never copied or written, so the body's `_` is what the
-caller passed and a write through it reaches a mutable argument (spec a21/09).
+group, an array or a single name. The signature binds to the closure: `BindType`
+answers the closure with those names when its left operand is a signature, so
+`.double .n^{n + n}`, which groups as `.double (.n ^ {…})`, binds `double` to a
+value. The older spaced form `.f (.a, .b) ^ {…}` binds `f` to the group first,
+and `^` then rebinds it, which is kept. A value that declares no name is no
+signature. A closure takes one argument, so a signature with one name binds that
+argument whole, and a signature with several names fills them, in written order,
+from the elements of a group or an array, refusing an element left over. It asks
+whether a name was given through `getOwn`, as the call itself reads its
+argument, so an argument held under a name, which arrives as a handle, supplies
+its target's properties and elements. The names it supplies are declared in a
+fresh frame that `EvaluationScope.call` takes as the call's own, found ahead of
+the argument. The argument is never copied or written, so the body's `_` is what
+the caller passed and a write through it reaches a mutable argument (spec
+a21/09).
 
 A call reads its explicit argument through `Frame.getOwn`: the argument's own
 properties and its declared parents, never its lexical scope, so the scope that

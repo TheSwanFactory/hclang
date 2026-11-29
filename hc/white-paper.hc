@@ -677,7 +677,7 @@ The return type is usually inferred, but can be specified explicitly using a
 trailing `^^`. The result a successful call exposes must conform to that schema,
 and a result that does not is refused rather than returned:
 ```
-; .small [.x] ^ {x} ^^ <1, 2, 3>;
+; .small .x^{x} ^^ <1, 2, 3>;
 ; small (.x 2)
 # 2
 ; small (.x 9)
@@ -692,7 +692,7 @@ being declared, so no other name that holds the closure sees the change. Here
 `.tight tight` redeclares `tight` with a narrower contract, while `loose` and
 `earlier`, bound before, keep the closures they were given:
 ```
-; .loose [.x] ^ {x};
+; .loose .x^{x};
 ; .tight loose ^^ <1, 2, 3>;
 ; .earlier tight;
 ; .tight tight ^^ <1>;

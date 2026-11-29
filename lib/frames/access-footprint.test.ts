@@ -26,7 +26,6 @@ import { readName } from "../test-helpers.test.ts";
 const PROGRAM = `
 .x_ [.n 5; .set_ {@n _;}; .get {n}; .inner_ [.k 0; .bump_ {@k (k + 1);}]];
 .y_ [.n 10; .set_ {@n _;}];
-.row_ [.first_ {@0 _;}; .peek {@0 _}; 1, 2];
 .z x_;
 .incr-x {.a x_.n; x_.set_ (a + 1);};
 .incr-y {.a y_.n; y_.set_ (a + 1);};
@@ -49,8 +48,8 @@ const PROGRAM = `
 .local-write {.w_ y_; .w_.n 9};
 .unknown-write {.nowhere_.n 9};
 .grouped-write {.y_ (.n) 9};
-.keep-key {.k @nowhere; k};
-.key-read {.k @n; y_ k};
+.keep-key {@k .nowhere; k};
+.key-read {@k .n; y_ k};
 .alias-read {y_ @n};
 `;
 
@@ -190,7 +189,7 @@ describe("potential footprint: what a body's names may touch", () => {
   });
 });
 
-describe("potential footprint: an alias that is only named (spec a21/15)", () => {
+describe("potential footprint: an alias that holds a name (spec a21/17)", () => {
   /** One certified run of `key`: its answer. */
   const certified = (key: string): string => {
     const { read } = program();
@@ -198,7 +197,7 @@ describe("potential footprint: an alias that is only named (spec a21/15)", () =>
       .outcomes[0].result.toString();
   };
 
-  it("looks nothing up, so a name that is not bound is not opaque", () => {
+  it("declares a local when nothing defined it earlier, and is not opaque", () => {
     const { footprint } = program();
     const fp = footprint("keep-key");
     expect(isOpaque(fp)).toBe(false);
@@ -206,44 +205,13 @@ describe("potential footprint: an alias that is only named (spec a21/15)", () =>
     expect(certified("keep-key")).toEqual(".nowhere");
   });
 
-  it("reads a member when the path applies it, by alias or by stored key", () => {
+  it("selects a member when the path applies it, by alias or by held name", () => {
     const { footprint, name } = program();
     expect(isOpaque(footprint("alias-read"))).toBe(false);
     expect(names(footprint("alias-read").reads, name)).toContain("y");
     expect(certified("alias-read")).toEqual("10");
     expect(isOpaque(footprint("key-read"))).toBe(false);
     expect(certified("key-read")).toEqual("10");
-  });
-});
-
-describe("potential footprint: an alias of the receiver's element (spec a21/16)", () => {
-  it("writes the receiver through a mutating method and a mutable handle", () => {
-    const { read, scope } = program();
-    const row = scope.get_here("row_");
-    const target = read("row_").get("first_");
-    const fp = potentialFootprint(target, FrameCount.for("9"));
-    expect(fp.writes.has(row)).toBe(true);
-    expect(isOpaque(fp)).toBe(false);
-    const outcome = dispatch(
-      [{ label: "first", target, argument: FrameCount.for("9") }],
-      "footprint",
-    ).outcomes[0];
-    expect(outcome.result.is.error).not.toBe(true);
-    expect((row as FrameArray).elements().map(String)).toEqual(["9", "2"]);
-  });
-
-  it("writes nothing where the method may not write", () => {
-    const { read, scope } = program();
-    const row = scope.get_here("row_");
-    const target = read("row_").get("peek");
-    const fp = potentialFootprint(target, FrameCount.for("9"));
-    expect(fp.writes.has(row)).toBe(false);
-    expect(isOpaque(fp)).toBe(false);
-    const outcome = dispatch(
-      [{ label: "peek", target, argument: FrameCount.for("9") }],
-      "footprint",
-    ).outcomes[0];
-    expect(outcome.result.toString()).toEqual("$!.method-not-mutating @0");
   });
 });
 

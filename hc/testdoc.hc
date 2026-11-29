@@ -123,12 +123,12 @@ Test types
 ; join-name (.middle “Q”)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```## A signature with one name names the whole argument```
-; .double [.n] ^ {n + n};
+; .double .n^{n + n};
 ; double 5
 # 10
 ; double (.n 5)
 # 10
-; .size [.xs] ^ {xs.#};
+; .size .xs^{xs.#};
 ; [size [1, 2, 3], size [7]]
 # [3, 1]
 ; double (.m 5)

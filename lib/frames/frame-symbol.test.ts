@@ -368,12 +368,11 @@ describe("FrameSymbol", () => {
     });
 
     it("takes no address, so a dotted operator reaches it", () => {
-      // A setter stores a name handed to it as a value, an operator's
-      // included (#566); an element key at the head is no setter, so
-      // `.1 .< .2` is a comparison.
+      // An alias holds a name, an operator's included (#566); an element key
+      // at the head takes no member, so `.1 .< .2` is a comparison.
       expect(evaluate(".1 .< .2").toString()).toBe("[<>]");
       expect(evaluate(".1 .+ 2").toString()).toBe("[.3]");
-      expect(evaluate(".k @+; k").at(-1).toString()).toContain(".+");
+      expect(evaluate("@k .+; k").at(-1).toString()).toContain(".+");
     });
   });
 

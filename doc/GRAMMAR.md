@@ -137,8 +137,8 @@ binding itself is `$$.root`.
 
 - **Names** (setters): `.property` (leading dot)
 - **Values**: `variable` (no prefix)
-- **Aliases**: `@name` (leading `@`), a name that stands for an existing
-  binding. It spells whatever a dot name can: `@total`, `@0`, `@+`, `@#`
+- **Aliases**: `@name` (leading `@`), a name that refers to the `name` defined
+  earlier, and the one kind of name that can hold a name
 - **Scope anchors**: `$.property` reads the current file/module namespace;
   `$$.property` reads the host-supplied namespace. A bare `$` or `$$` is the
   corresponding namespace reference. Dollar-family forms must begin at a token
@@ -460,13 +460,21 @@ Inside a mutating method reached through an immutable handle the write lands on
 the copy the call answers, as the method's other writes do. A method writes its
 own receiver's members with `@name value`; a path names something else.
 
-Parentheses only group, so `.name (.member) value` is the same write. Nothing
-here is decided by how the terms are written: `.name` and `.member` each
-evaluate to a setter, and a setter handed a setter composes with it.
+Parentheses only group, so `.name (.member) value` is the same write.
+
+There are two kinds of thing, fixed by how they are written: `foo` is a value
+and `.foo` is a name. Everything else is one applied to the other:
+
+| Applied        | Written  | Meaning         |
+| -------------- | -------- | --------------- |
+| name to value  | `.foo 5` | bind            |
+| value to name  | `o .foo` | select a member |
+| name to name   | `.a .b`  | a path          |
+| value to value | `f 5`    | call            |
 
 ### Aliases
 
-`@name` is a name, not a setter. What it does depends on what it meets:
+`@name` is a name too. It refers to the `name` defined earlier, and can set it:
 
 ```hc
 .total 1;
@@ -474,26 +482,25 @@ evaluate to a setter, and a setter handed a setter composes with it.
 # 5
 total
 # 5
-.o [.x 5]; .k @x;
-o k
+```
+
+Applied to a value it never defines a name: `@nowhere 5` is `$!.name-missing`.
+In a method it sets the receiver's member, which needs a mutating method.
+
+An alias is also the one name that can hold a name. A dot name cannot, because a
+name applied to a name is a path. Since nothing else can do it, an alias applied
+to a name may define itself:
+
+```hc
+@plus .+;
+2 plus 3
 # 5
-o @x
+.o [.x 5]; @k .x;
+o k
 # 5
 ```
 
-- **Given a value, it writes the binding it stands for**, where that binding
-  lives. It never creates one: `@nowhere 5` is `$!.name-missing`. In a method it
-  writes the receiver, which needs a mutating method.
-- **Handed to a setter, it is stored as the name.** `.k @x` keeps the key `.x`
-  whether or not an `x` is bound, and `.plus @+` keeps an operator. The stored
-  name carries no write authority.
-- **Applied by a receiver, it reads that member**, as `.x` does.
-- **An element key stands for the receiver's element.** In a mutating method
-  `@0 5` replaces element 0 of the receiver. A position with no element is
-  `$!.name-missing`, since an alias never creates.
-
-An alias is resolved when it is given a value and not before, so naming
-something that is not bound is not an error.
+`k` holds the name `x`, not what any `x` is bound to.
 
 ### Function Application
 
@@ -545,9 +552,10 @@ first.getX()
 
 `^` gives a closure a signature: the names of its arguments. A bare name is
 required, and a name written with a value has that value as its default. The
-signature is a group or an array of names. One name alone is written as an
-array, `[.n]`, or as an alias, `@n`: a bare `.n` after the declaration would be
-its member.
+signature binds to the closure, and the result is a value, so a name can then be
+bound to it. Written tight, the two group before the declaration:
+`.double .n^{n + n}` is `.double (.n ^ {n + n})`. The signature is one name, a
+group or an array.
 
 ```hc
 .join-name (.first “Jane”, .last) ^ {last “, ” first}
@@ -569,10 +577,10 @@ name. Nil is no argument, and a lone declaration such as `(.m 5)` is an argument
 given by name; with either, the name takes its default or is reported missing.
 
 ```hc
-.double [.n] ^ {n + n}
+.double .n^{n + n}
 double 5
 # 10
-.size [.xs] ^ {xs.#}
+.size .xs^{xs.#}
 size [1, 2, 3]
 # 3
 ```
@@ -682,7 +690,7 @@ parent_.helper_ 10
 ### Identifiers by Category
 
 - Names (setters): `\.\w+[:_]?`
-- Aliases: `@` followed by an identifier or an operator run
+- Aliases: `@\w+`
 - File/host anchors: `\$` and `\$\$` (normally followed by property syntax)
 - Diagnostic notes: `\$(?:!|\+|-|~|=|<>|>).*;`
 - Values: `\w+[:_]?`
