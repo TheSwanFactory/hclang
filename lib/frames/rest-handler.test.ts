@@ -733,6 +733,30 @@ describe("REST resource", () => {
       );
       expect(reader.simulator.calls).toEqual([]);
     });
+    it("refuses a body over the budget while it accumulates, and sends nothing", () => {
+      const { run, simulator, evidence } = writer({ requestBytes: 4 });
+      const refused = refusal("resource-budget request-size", `${BASE}notes`);
+      expect(run(`[“ab”, “cd”, “e”] | notes`)).toEqual(refused);
+      expect(run(`[.a “1”, .b “2”] || notes`)).toEqual(refused);
+      expect(run(`“abcd” | notes`)).toEqual("4");
+      expect(run(`[.a “12”] || notes`)).toEqual("4");
+      expect(simulator.calls.map((call) => call.body)).toEqual([
+        "abcd",
+        "a=12",
+      ]);
+      expect(
+        evidence.records.filter((record) => record.outcome === "refused")
+          .map((record) => record.refusal),
+      ).toEqual(Array(2).fill("resource-budget request-size"));
+    });
+    it("writes through a name or alias, and refuses an error midstream", () => {
+      const { run, simulator } = writer();
+      expect(run(`.n notes; .m n; [“a”, “b”] | m`)).toEqual("2");
+      expect(run(`[“a”, 1 / 0, “b”] | notes`)).toEqual(
+        refusal("resource-request-shape", `${BASE}notes`),
+      );
+      expect(simulator.calls.map((call) => call.body)).toEqual(["ab"]);
+    });
     it("answers the status of a completed reply, and follows no redirect", () => {
       const { run, simulator } = writer();
       expect(run(`“x” | '${BASE}missing'`)).toEqual(

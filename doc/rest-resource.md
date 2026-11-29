@@ -41,12 +41,13 @@ A completed `|` or `||` is one `POST` of the whole source to the URL the literal
 names, through the grant selected as for a read; the grant must allow `POST`.
 `|` sends text with the grant's `textType` (default
 `text/plain; charset=utf-8`). `||` sends named properties, in order, as a form
-with the grant's `formType` (default `application/x-www-form-urlencoded`); an
-indexed member, an error or an aggregate value is refused rather than dropped.
-An empty source sends an empty body. Nothing is sent per element, and maps (`&`,
-`&&`) and plain application never write. The result is decided by the status
-alone: a 2xx answers the number of characters sent, a 404 `$!.resource-absent`,
-any other status `$!.resource-status <code>`, and a lost reply
+with the grant's `formType` (default `application/x-www-form-urlencoded`), the
+only encoding `formType` may name; an indexed member, an error or an aggregate
+value is refused rather than dropped. An empty source sends an empty body.
+Nothing is sent per element, and maps (`&`, `&&`) and plain application never
+write. The result is decided by the status alone: a 2xx answers the number of
+characters sent, a 404 `$!.resource-absent`, any other status
+`$!.resource-status <code>`, and a lost reply
 `$!.resource-effect-uncertain <requestId>`. No redirect is followed and nothing
 is retried. [Record 20d](../spec/a20-rest-resource/20d-Kiro-write-decisions.md)
 has the design.

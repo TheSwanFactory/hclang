@@ -93,6 +93,11 @@ export interface SchemeHandler {
    * application never reach it.
    */
   fold?(reference: ReferenceParts, body: FoldBody): HandlerWrite;
+  /**
+   * The most body bytes a fold into the reference may send, so a source
+   * that would exceed it is refused while it is accumulated. Optional.
+   */
+  foldLimit?(reference: ReferenceParts): number | undefined;
 }
 
 /** The character elements a text-backed handler answers. */

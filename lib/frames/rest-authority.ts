@@ -114,6 +114,14 @@ export class RestAuthority {
       now() + policy.lifetimeMs,
     );
   }
+  /** The smallest body byte budget along this grant's ancestry. */
+  public requestBytes(): number {
+    let bytes = this.policy.requestBytes;
+    for (let parent = this.parent; parent; parent = parent.parent) {
+      bytes = Math.min(bytes, parent.policy.requestBytes);
+    }
+    return bytes;
+  }
   /**
    * Checks one redirect hop of a read against the entire chain, then spends a
    * request from every counter. The hop must stay inside every grant's base,

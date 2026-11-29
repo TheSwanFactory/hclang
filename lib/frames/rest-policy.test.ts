@@ -291,9 +291,19 @@ describe("write content types (20d decision 10)", () => {
       ]);
     expect(restGrantPolicy(spec({ textType: "application/json" })).textType)
       .toEqual("application/json");
+    expect(
+      restGrantPolicy(
+        spec({ formType: "application/x-www-form-urlencoded; charset=utf-8" }),
+      ).formType,
+    ).toEqual("application/x-www-form-urlencoded; charset=utf-8");
+    for (const type of ["multipart/form-data", "application/json"]) {
+      expect(() => restGrantPolicy(spec({ formType: type }))).toThrow(
+        "x-www-form-urlencoded",
+      );
+    }
     for (const type of ["", "a\nb", "€", 1]) {
       expect(() =>
-        restGrantPolicy(spec({ formType: type as unknown as string }))
+        restGrantPolicy(spec({ textType: type as unknown as string }))
       ).toThrow("content type");
     }
   });
