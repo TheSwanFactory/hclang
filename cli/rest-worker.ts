@@ -1,4 +1,5 @@
 /** Worker-owned REST authority and synchronous host bridge. @module */
+import { CookieJar } from "./rest-cookies.ts";
 import { RestAuthority } from "../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
@@ -65,8 +66,8 @@ interface WorkerGrant {
   readonly token?: string;
   readonly credentialScheme?: RestCredentialScheme;
   readonly credentialName?: string;
-  /** The root's cookies, by name, held only in this worker. */
-  readonly jar: Map<string, string>;
+  /** The root's cookies, scoped as RFC 6265 scopes them, held only here. */
+  readonly jar: CookieJar;
 }
 /**
  * The URL and headers one request is sent with, the credential added. HC's
@@ -105,43 +106,9 @@ function credentialed(
         headers.authorization = `Bearer ${token}`;
     }
   }
-  if (grant.jar.size > 0) {
-    headers.cookie = [...grant.jar].map(([name, value]) => `${name}=${value}`)
-      .join("; ");
-  }
+  const cookie = grant.jar.header(request.url);
+  if (cookie !== undefined) headers.cookie = cookie;
   return { url, headers };
-}
-/** Parses `name=value` pairs from a `cookie` header value into a jar. */
-function seedJar(jar: Map<string, string>, cookies: string): void {
-  for (const pair of cookies.split(";")) {
-    const equals = pair.indexOf("=");
-    if (equals > 0) {
-      jar.set(pair.slice(0, equals).trim(), pair.slice(equals + 1).trim());
-    }
-  }
-}
-/**
- * Keeps each `set-cookie` in the root's jar, or drops it when it expires the
- * cookie. Every request a grant sends stays on its origin, so Domain and Path
- * need no matching here.
- */
-function keepCookies(jar: Map<string, string>, setCookies: string[]): void {
-  for (const line of setCookies) {
-    const [pair, ...attributes] = line.split(";");
-    const equals = pair.indexOf("=");
-    if (equals <= 0) continue;
-    const name = pair.slice(0, equals).trim();
-    const value = pair.slice(equals + 1).trim();
-    const expired = attributes.some((attribute) => {
-      const [key, setting = ""] = attribute.split("=").map((part) =>
-        part.trim()
-      );
-      return (key.toLowerCase() === "max-age" && Number(setting) <= 0) ||
-        (key.toLowerCase() === "expires" && Date.parse(setting) <= Date.now());
-    });
-    if (expired) jar.delete(name);
-    else jar.set(name, value);
-  }
 }
 type Message =
   | {
@@ -471,7 +438,7 @@ async function receive(
     });
     status = response.status;
     if (grant.credentialScheme === "cookie") {
-      keepCookies(grant.jar, response.headers.getSetCookie());
+      grant.jar.keep(request.url, response.headers.getSetCookie());
     }
     // A redirect a read will follow is decided by its location, so its body
     // is not read: a large or slow one cannot block a valid hop.
@@ -565,10 +532,10 @@ function installWorker(
         token,
         credentialScheme: message.options?.credentialScheme,
         credentialName: message.options?.credentialName,
-        jar: new Map(),
+        jar: new CookieJar(),
       };
       if (token !== undefined && held.credentialScheme === "cookie") {
-        seedJar(held.jar, token);
+        held.jar.seed(held.policy.base, token);
       }
       legacy = message.options === undefined;
       const definitions = message.options?.definitions ??

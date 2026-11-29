@@ -193,7 +193,8 @@ Credentials support six encodings, each held only by the worker:
   removed before evidence records the hop.
 - `cookie` seeds the root's cookie jar from a `name=value; ...` value. The
   worker keeps `set-cookie` responses in that jar for the run and sends them on
-  later requests; they never reach HC.
+  later requests, scoped by RFC 6265's Domain, Path, Max-Age, Expires and Secure
+  rules; they never reach HC.
 
 Evidence records each URL before the worker adds a credential, so no credential
 value appears in it. Refresh and OAuth flows remain out of scope.

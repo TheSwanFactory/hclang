@@ -1057,7 +1057,7 @@ Deno.test({
         if(url.pathname.endsWith("/login")){
           const headers=new Headers({"content-type":"text/plain"});
           headers.append("set-cookie","fresh=1; Path=/; HttpOnly");
-          headers.append("set-cookie","session=gone; Max-Age=0");
+          headers.append("set-cookie","session=gone; Max-Age=0; Path=/");
           return new Response("in",{headers});
         }
         if(url.pathname.endsWith("/echo")){
