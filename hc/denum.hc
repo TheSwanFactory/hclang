@@ -1,74 +1,59 @@
 #!/usr/bin/env hc
 ```
-Denum — FOIST 19a constructive state and arithmetic
-
-A Denum is a nonnegative counting state (C, loads), with Count separate from
-the ordered raw loads and their KD rank. The third hash returns this raw Denum;
-the fourth hash reads power-of-two-completed antipodal signed coordinates.
-The empty start is Denum(0,[]). A zero-arity Apply initializes one load.
-
-A Denum's native application deposits the applied Frame's Size at
-C modulo arity and advances C. Other public operators now follow FOIST 19a:
-+ is Flop, * is Cart, &|& is KD multiplication, and unary - is half-rotation.
-Scalar numeric arithmetic inside these methods remains native.
+A Denum is a nonnegative counting state: a Count C and ordered whole loads
+(FOIST 19a). The third hash answers one, and the fourth hash reads its KD
+coordinates natively. Its own operations are the class below.
 ```
 
-```
-The class lives entirely in HC and is embedded by the native evaluator
-through the Denum prologue. These definitions remain user-visible and
-the following testdoc witnesses replace the superseded v0.53.1 examples.
-```
-.redistribution {.s (_ .0); .ways (_ .1); .r (s %% ways); .q (((s - r) / ways).##);
+.is-count {_ ~ (0.<>)};
+.is-array {_ ~ ([].<>)};
+.all-counts {(_ &| {.x _; (is-count x) ? {[]} : {[x]}}).# = 0};
+.add-at {.e (_ .0); .at (_ .1); .k (_ .2);
+  (e | [.out []; .apply_ {.v _; @out (out (((out.#) = at) ? {v + k} : {v}));}]) .out};
+.alternating-sum {(_ | [.sum 0; .sign 1; .apply_ {@sum (sum + (sign * _)); @sign (0 - sign);}]) .sum};
+.spread {.s (_ .0); .ways (_ .1); .r (s %% ways); .q (((s - r) / ways).##);
   ((ways - r) [q]) | (r [(q + 1)])};
+
 .denum-instance {.c (_ .0); .e (_ .1); [
     .count c;
     .loads e;
-    .# {_^.count};
-    .## {(_^ .loads).##};
-    .apply_ {.s (_ .##); .c (_^ .count); .e (_^ .loads);
-      .at (((e.#) = 0) ? {0} : {c %% (e.#)}); .cursor [.index 0; .target at; .amount s; .out []; .apply_ {.v _; .i (_^ .index); .t (_^ .target); .a (_^ .amount); .o (_^ .out); @out (o ((i = t) ? {v + a} : {v})); @index (i + 1);}];
-      (s ~ (0.<>)) ? {
-        ((e.#) = 0) ? {
-          @loads [s]; @count (c + 1); _^^
-        } : {
-          @loads ((e | cursor) .out); @count (c + 1); _^^
-        }
+    .# {count};
+    .## {loads.##};
+    # Applying a Frame deposits its Size on load C mod arity and advances C. #
+    .apply_ {.s (_.##);
+      (is-count s) ? {
+        @loads (((loads.#) = 0) ? {[s]} : {add-at [loads, count %% (loads.#), s]});
+        @count (count + 1); _^^
       } : {s}};
-    .scale_ {.k _; .e (_^ .loads);
-      (k ~ (0.<>)) ? {@loads (e & {_ * k}); _^^} : {$!!.invalid-scale}};
-    .deposit_ {.a _; .e (_^ .loads);
-      .ok (((a ~ ([].<>)) ? {((a.#) = 2) ? {(a .1) ~ (0.<>)}}) ? {1} : {0});
-      .at ((ok = 1) ? {a .0} : {0}); .k ((ok = 1) ? {a .1} : {0});
-      .ix (((ok = 1) ? {(at ~ (0.<>)) ? {(e.#) .> at}}) ? {1} : {0});
-      .cursor [.index 0; .target at; .amount k; .out []; .apply_ {.v _; .i (_^ .index); .t (_^ .target); .a (_^ .amount); .o (_^ .out); @out (o ((i = t) ? {v + a} : {v})); @index (i + 1);}];
-      (ix = 1) ? {@loads ((e | cursor) .out); _^^} : {(ok = 1) ? {$!!.invalid-arity} : {$!!.invalid-denum}}};
-    ./ {.ways _; .c (_^ .count); .s (_^ .##); .v ([] / ways);
-      (v ~ ([].<>)) ? {(_^^^ .Denum) [c, ((_^^^ .redistribution) [s, ways])]} : {v}};
-    .size-ratio {.c (_^ .count); .s (_^ .##); .u ((_ = ()) ? {1} : {0});
-      (c .> 0) ? {(u = 1) ? {s / c} : {$!!.unary-observation}}};
-    .residual-ratio {.c (_^ .count); .e (_^ .loads); .u ((_ = ()) ? {1} : {0});
-      (c .> 0) ? {
-        (u = 1) ? {
-          .cursor [.sum 0; .parity 0; .apply_ {.v _; .s (_^ .sum); .p (_^ .parity);
-            @sum ((p = 0) ? {s + v} : {s - v});
-            @parity (1 - p); _^^}];
-          .r ((e | cursor) .sum);
-          r / c
-        } : {$!!.unary-observation}
-      }};
-    .toText {“Denum(” (_^ .count) “,” (_^ .loads) “)”}
+    .scale_ {.k _;
+      (is-count k) ? {@loads (loads & {_ * k}); _^^} : {$!!.invalid-scale}};
+    # deposit_ [at, k] adds k to load at, without advancing C. #
+    .deposit_ {.a _;
+      (((is-array a) ? {(a.#) = 2}) ? {is-count (a .1)}) ? {
+        ((is-count (a .0)) ? {(loads.#) .> (a .0)}) ? {
+          @loads (add-at [loads, a .0, a .1]); _^^^
+        } : {$!!.invalid-arity}
+      } : {$!!.invalid-denum}};
+    # / ways keeps C and spreads the Size evenly over ways loads, larger last. #
+    ./ {.ways _; .refusal ([] / ways); # the native divide refuses a bad arity #
+      (is-array refusal) ? {Denum [count, spread [loads.##, ways]]} : {refusal}};
+    # The ratios are unary observations, and nil while C is zero. #
+    .size-ratio {.u ((_ = ()) ? {1} : {0});
+      (count .> 0) ? {(u = 1) ? {(loads.##) / count} : {$!!.unary-observation}}};
+    .residual-ratio {.u ((_ = ()) ? {1} : {0});
+      (count .> 0) ? {(u = 1) ? {(alternating-sum loads) / count} : {$!!.unary-observation}}};
+    .toText {“Denum(” count “,” loads “)”}
   ]};
-.Denum {((_ ~ ([].<>)) ? {(__ .#) ~ <1, 2>}) ? {.a __; .n (a.#);
-  .c ((n = 1) ? {1} : {a .0});
-  .boxed ((n = 2) ? {[a .1]} : {[a .0]});
-  ((c ~ (0.<>)) ? {(boxed .0) ~ ([].<>)}) ? {.e (boxed .0); .k (e.#);
-  ((k = 0) ? {
-    (c = 0) ? {denum-instance [c, (e | [])]} : {$!!.invalid-denum}
-  } : {
-    ((e &| {.x _; (x ~ (0.<>)) ? {[]} : {[x]}}).# = 0) ? {
-      denum-instance [c, (e | [])]
-    } : {$!!.invalid-denum}
-  })} : {$!!.invalid-denum}} : {$!!.invalid-denum}};
+
+```
+`Denum [C, loads]` and `Denum [loads]`, which counts one, construct a Denum.
+The loads must be whole, and an empty load list only counts zero.
+```
+.denum-args {((is-array _) ? {.a __; ((a.#) = 1) ? {[1, a .0]} : {a}}) : {[]}};
+.valid-denum {.c (_ .0); .e (_ .1);
+  ((is-count c) ? {is-array e}) ? {(all-counts e) ? {(c = 0) : {(e.#) .> 0}}}};
+.Denum {.args (denum-args _);
+  (((args.#) = 2) ? {valid-denum args}) ? {denum-instance [args .0, (args .1) | []]} : {$!!.invalid-denum}};
 ```
 
 ## Construction and zero-arity Apply
@@ -92,6 +77,12 @@ the following testdoc witnesses replace the superseded v0.53.1 examples.
 # 4
 ; (Denum [2, []])
 # $!!.invalid-denum
+; (Denum [0, [-1]])
+# $!!.invalid-denum
+; (Denum [1, 2, 3])
+# $!!.invalid-denum
+; “” (Denum [[5, 2]])
+# “Denum(1,[5, 2])”
 ```
 
 ## Raw Denumeration and KD coordinate observation
@@ -139,6 +130,16 @@ the following testdoc witnesses replace the superseded v0.53.1 examples.
 # 4
 ; (Denum [2, [5, 3]]).residual-ratio ()
 # 1
+; (Denum [3, [5, 3, 4]]).residual-ratio ()
+# 2
+; (Denum [0, []]).size-ratio ()
+# ()
+; (Denum [2, [3, 1]]).size-ratio 5
+# $!!.unary-observation
+; (Denum [2, [3, 1]]).deposit_ [2, 5]
+# $!!.invalid-arity
+; (Denum [2, [3, 1]]).deposit_ [0, -5]
+# $!!.invalid-denum
 ; “” ((Denum [2, [5, 3]]) / 3)
 # “Denum(2,[3, 3, 2])”
 ```
