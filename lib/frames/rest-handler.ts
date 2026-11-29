@@ -43,8 +43,10 @@ import {
 } from "./rest-authority.ts";
 import type { ReferenceParts } from "./resource-reference.ts";
 import {
+  MAX_REDIRECTS,
   namesGrant,
   readTarget,
+  redirectTarget,
   responseHeaders,
   REST_METHOD,
   type RestEvidenceStub,
@@ -227,10 +229,49 @@ export class RestGrant {
       },
     };
   }
+  /**
+   * One authorized request, then, for a read, each redirect it is sent: a hop
+   * is checked against the whole chain and spends a request before it is
+   * sent, and a refused hop is recorded and answered. After `MAX_REDIRECTS`
+   * hops the last redirect status is the answer.
+   */
   private localExchange(input: RestInput): RestTransportResult {
     const prepared = this.authority.prepare(input);
     if (!prepared.ok) return this.refuse(prepared.stub, prepared.reason);
-    return this.transport.send(prepared.request, prepared.stub);
+    let request = prepared.request;
+    let stub = prepared.stub;
+    let result = this.transport.send(request, stub);
+    // Every hop shares the first request's timeout, as in the live worker;
+    // a transport reports how long each send took. Simulated latency counts
+    // against that timeout only: revocation and lifetime read the grant's own
+    // clock, in both transports, so a test moves the lifetime by that clock.
+    let remaining = request.timeoutMs - (result.ok ? result.elapsedMs ?? 0 : 0);
+    for (let hops = 0; request.follow && result.ok; hops++) {
+      const next = redirectTarget(
+        request.url,
+        result.status,
+        result.headers.location,
+      );
+      if (next === undefined) break;
+      stub = { ...stub, at: new Date(this.authority.now()).toISOString() };
+      if (hops === MAX_REDIRECTS) {
+        return this.refuse(
+          { ...stub, url: next.ok ? next.url : null },
+          `resource-status ${result.status}`,
+        );
+      }
+      if (!next.ok) return this.refuse({ ...stub, url: null }, next.reason);
+      stub = { ...stub, url: next.url };
+      if (remaining <= 0) {
+        return this.refuse(stub, "resource-transport timeout");
+      }
+      const hop = this.authority.prepareHop(next.url);
+      if (!hop.ok) return this.refuse(stub, hop.reason);
+      request = { ...request, url: next.url, timeoutMs: remaining };
+      result = this.transport.send(request, stub);
+      remaining -= result.ok ? result.elapsedMs ?? 0 : 0;
+    }
+    return result;
   }
   /**
    * Records a refusal decided before any grant was selected, through this

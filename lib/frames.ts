@@ -97,6 +97,7 @@ export {
   isTextType,
   namesGrant,
   readTarget,
+  redirectTarget,
   requestHeaders,
   requestUrl,
   responseHeaders,

@@ -2,6 +2,9 @@
 import { RestAuthority } from "../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
+  MAX_REDIRECTS,
+  REDIRECT_STATUSES,
+  redirectTarget,
   responseHeaders,
   type RestEvidence,
   type RestEvidenceStub,
@@ -374,6 +377,21 @@ async function receive(
       signal: controller.signal,
     });
     status = response.status;
+    // A redirect a read will follow is decided by its location, so its body
+    // is not read: a large or slow one cannot block a valid hop.
+    if (
+      request.follow && REDIRECT_STATUSES.has(status) &&
+      response.headers.has("location")
+    ) {
+      await response.body?.cancel();
+      return {
+        ok: true,
+        status,
+        headers: responseHeaders(grant.policy, response.headers.entries()),
+        body: new Uint8Array(),
+        bytes: 0,
+      };
+    }
     const chunks: Uint8Array[] = [];
     const reader = response.body?.getReader();
     while (reader !== undefined) {
@@ -583,11 +601,10 @@ function installWorker(
       writeAnswer(message.shared, { ok: false, reason: "resource-evidence" });
       return;
     }
-    const received = await receive(request, {
-      ...held,
-      policy: authority.policy,
-    });
-    const appended = appendEvidence(held.evidence, {
+    const grant = { ...held, policy: authority.policy };
+    const deadline = Date.now() + request.timeoutMs;
+    let received = await receive(request, grant);
+    let appended = appendEvidence(held.evidence, {
       ...stub,
       ...(effect ? { phase: "completion" as const } : {}),
       outcome: "sent",
@@ -595,6 +612,64 @@ function installWorker(
       responseBytes: received.bytes,
       refusal: received.ok ? null : received.reason,
     });
+    // A read follows its redirects here, below the HC interface: each hop is
+    // checked against the whole chain and spends a request before it is sent,
+    // and every hop shares the first request's deadline (a20 record 19d).
+    let current = request;
+    for (let hops = 0; current.follow && received.ok && appended; hops++) {
+      const next = redirectTarget(
+        current.url,
+        received.status,
+        received.headers.location,
+      );
+      if (next === undefined) break;
+      const at = new Date().toISOString();
+      if (hops === MAX_REDIRECTS) {
+        writeAnswer(
+          message.shared,
+          record(
+            { ...stub, at, url: next.ok ? next.url : null },
+            `resource-status ${received.status}`,
+          ),
+        );
+        return;
+      }
+      if (!next.ok) {
+        writeAnswer(
+          message.shared,
+          record({ ...stub, at, url: null }, next.reason),
+        );
+        return;
+      }
+      // A spent deadline ends the read before the hop spends or sends.
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        writeAnswer(
+          message.shared,
+          record({ ...stub, at, url: next.url }, "resource-transport timeout"),
+        );
+        return;
+      }
+      const hop = authority.prepareHop(next.url);
+      if (!hop.ok) {
+        writeAnswer(
+          message.shared,
+          record({ ...stub, at, url: next.url }, hop.reason),
+        );
+        return;
+      }
+      current = { ...current, url: next.url, timeoutMs: remaining };
+      received = await receive(current, grant);
+      appended = appendEvidence(held.evidence, {
+        ...stub,
+        at,
+        url: next.url,
+        outcome: "sent",
+        status: received.status,
+        responseBytes: received.bytes,
+        refusal: received.ok ? null : received.reason,
+      });
+    }
     if (effect && (!received.ok || !appended)) {
       writeAnswer(message.shared, {
         ok: false,

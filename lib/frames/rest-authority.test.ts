@@ -204,6 +204,40 @@ describe("REST read targets (19d)", () => {
     expect(root.sent).toBe(0);
   });
 });
+describe("REST redirect hops (19d)", () => {
+  it("checks each hop against the chain and spends a request", () => {
+    let now = 0;
+    const root = new RestAuthority(policy(), () => now);
+    const child = new RestAuthority(
+      attenuateRestPolicy(root.policy, { path: "issues/", requests: 2 }),
+      () => now,
+      "child",
+      root,
+    );
+    expect(child.prepareHop(`${BASE}issues/1`)).toEqual({ ok: true });
+    expect(child.prepareHop(`${BASE}pulls/1`)).toEqual({
+      ok: false,
+      reason: "resource-escaped-root",
+    });
+    expect(child.prepareHop(`${BASE}issues/2`)).toEqual({ ok: true });
+    expect(child.prepareHop(`${BASE}issues/3`)).toEqual({
+      ok: false,
+      reason: "resource-budget requests",
+    });
+    expect([child.sent, root.sent]).toEqual([2, 2]);
+    root.revoked = true;
+    expect(child.prepareHop(`${BASE}issues/1`)).toEqual({
+      ok: false,
+      reason: "resource-revoked",
+    });
+    root.revoked = false;
+    now = 10_001;
+    expect(child.prepareHop(`${BASE}issues/1`)).toEqual({
+      ok: false,
+      reason: "resource-budget lifetime",
+    });
+  });
+});
 describe("REST authority boundary regressions", () => {
   it("rejects escaped attenuation and supports same-base empty-method children", () => {
     expect(() => attenuateRestPolicy(policy(), { path: "../" })).toThrow(

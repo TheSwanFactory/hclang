@@ -107,6 +107,37 @@ export class RestAuthority {
       now() + policy.lifetimeMs,
     );
   }
+  /**
+   * Checks one redirect hop of a read against the entire chain, then spends a
+   * request from every counter. The hop must stay inside every grant's base,
+   * and revocation, lifetime and the request budget apply as for the first
+   * request (a20 record 19d, decision 4).
+   */
+  public prepareHop(url: string):
+    | { readonly ok: true }
+    | { readonly ok: false; readonly reason: string } {
+    const at = this.now();
+    const chain: RestAuthority[] = [this];
+    for (let parent = this.parent; parent; parent = parent.parent) {
+      chain.push(parent);
+    }
+    for (const grant of chain) {
+      if (grant.revoked) return { ok: false, reason: "resource-revoked" };
+      if (at > grant.expiresAt) {
+        return { ok: false, reason: "resource-budget lifetime" };
+      }
+    }
+    for (const grant of chain) {
+      if (!withinBase(grant.policy.base, url)) {
+        return { ok: false, reason: "resource-escaped-root" };
+      }
+      if (grant.sent >= grant.policy.requests) {
+        return { ok: false, reason: "resource-budget requests" };
+      }
+    }
+    for (const grant of chain) grant.sent++;
+    return { ok: true };
+  }
   /** Checks a canonical request against the entire chain, then spends every counter. */
   public prepare(input: RestInput): RestPrepared {
     const at = this.now();
@@ -184,6 +215,7 @@ export class RestAuthority {
       ok: true,
       stub,
       request: {
+        ...(raw.target === undefined ? {} : { follow: true }),
         url: url.url,
         method,
         body: raw.body,

@@ -505,12 +505,58 @@ export function parseMediaType(value: string): {
   }
   return { type, parameters };
 }
+/** The redirect statuses a read follows, keeping its `GET`. */
+export const REDIRECT_STATUSES: ReadonlySet<number> = new Set([
+  301,
+  302,
+  303,
+  307,
+  308,
+]);
+/** How many redirects one read follows before it answers the last status. */
+export const MAX_REDIRECTS = 5;
+/**
+ * Where a read's response redirects it, if anywhere (a20 record 19d,
+ * decision 4).
+ *
+ * A status outside `REDIRECT_STATUSES` is no redirect. A redirect with no
+ * `location`, or one that does not resolve against the current URL, answers
+ * `resource-status <code>` with the status received. A resolved location is
+ * checked by `readTarget` like a literal, so it cannot carry userinfo or an
+ * encoded separator; the caller then checks it against the grant chain before
+ * anything is sent.
+ *
+ * @param current The URL the response came from.
+ * @param status The response status.
+ * @param location The response's `location` header, if any.
+ */
+export function redirectTarget(
+  current: string,
+  status: number,
+  location: string | undefined,
+): { readonly ok: true; readonly url: string } | RestRefusal | undefined {
+  if (!REDIRECT_STATUSES.has(status)) return undefined;
+  const unresolved: RestRefusal = {
+    ok: false,
+    reason: `resource-status ${status}`,
+  };
+  if (location === undefined || location === "") return unresolved;
+  let url: URL;
+  try {
+    url = new URL(location, current);
+  } catch {
+    return unresolved;
+  }
+  return readTarget(url.href);
+}
 /** Whether a method needs an intent and completion record. */
 export const isRestEffect = (method: string): boolean =>
   method !== "GET" && method !== "HEAD";
 
 /** A verified request as a transport receives it. */
 export interface RestOutgoing {
+  /** Whether redirects are followed: true for a pipe read's target only. */
+  readonly follow?: boolean;
   readonly method?: string;
   readonly body?: string;
   /** The URL, already built and re-verified by `requestUrl`. */
@@ -532,6 +578,8 @@ export type RestTransportResult =
     readonly body: string;
     /** The body as received. */
     readonly bytes: Uint8Array;
+    /** How long the send took, when the transport simulates time. */
+    readonly elapsedMs?: number;
   }
   | RestRefusal;
 /**

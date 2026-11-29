@@ -5,6 +5,19 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.62.2 2026-11-28
+
+- **A REST read follows redirects inside its grant (#588).** A `301`, `302`,
+  `303`, `307` or `308` response to `'https://…' | “”` is followed with a `GET`,
+  up to five hops. Each hop is checked against the grant and its ancestors
+  before it is sent, spends a request, and shares the first request's timeout. A
+  hop that leaves the grant answers `$!.resource-escaped-root` and sends nothing
+  to its target; a redirect with no usable `location`, or a sixth, answers
+  `$!.resource-status <code>`. Each hop is recorded in evidence. Applying a
+  request record still never follows a redirect.
+- **Migration:** a read that met a redirect used to answer
+  `$!.resource-status <code>` and now follows it.
+
 ## v0.62.1 2026-11-28
 
 - **A REST read answers text as characters and anything else as a bytestring
