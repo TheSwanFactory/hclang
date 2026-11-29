@@ -111,7 +111,15 @@ function releasedHeaders(
 ): Record<string, string> {
   const released = responseHeaders(grant.policy, headers.entries());
   const reserved = grant.policy.reservedQuery;
-  const token = grant.token;
+  // Every secret the worker holds or sends: the configured credential, OAuth
+  // access and refresh tokens, and SigV4's secret key and session token.
+  const secrets = [
+    grant.token,
+    grant.oauth?.access,
+    grant.oauth?.refresh,
+    grant.sigv4?.key.secretAccessKey,
+    grant.sigv4?.key.sessionToken,
+  ].filter((secret): secret is string => secret !== undefined && secret !== "");
   for (const [name, value] of Object.entries(released)) {
     let clean = value;
     if (name === "location" || name === "content-location") {
@@ -122,8 +130,8 @@ function releasedHeaders(
         (_, target: string) => `<${withoutReservedQuery(target, reserved)}>`,
       );
     }
-    if (token !== undefined && token !== "") {
-      for (const form of new Set([token, encodeURIComponent(token)])) {
+    for (const secret of secrets) {
+      for (const form of new Set([secret, encodeURIComponent(secret)])) {
         clean = clean.split(form).join("[redacted]");
       }
     }

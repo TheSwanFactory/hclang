@@ -1235,7 +1235,8 @@ Deno.test({
         }
         self.postMessage({kind:"received",path:url.pathname,
           authorization:request.headers.get("authorization")});
-        return new Response("ok",{headers:{"content-type":"text/plain"}});
+        return new Response("ok",{headers:{"content-type":"text/plain",
+          etag:'"'+(request.headers.get("authorization")??"")+'"'}});
       });
       self.postMessage({kind:"listening",port:server.addr.port});
     `],
@@ -1304,6 +1305,11 @@ Deno.test({
       expect(run(`'${origin}/bad/a' | “”`)).toEqual(
         `$!.resource-credential-refused '${origin}/bad/a'`,
       );
+      // A server echoing the access token in a released header gets it
+      // redacted before the header leaves the worker.
+      expect(run(`('${origin}/good/' [.path “d”]).headers.etag`)).toEqual(
+        '“"Bearer [redacted]"”',
+      );
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(seen).toEqual([
         {
@@ -1327,6 +1333,7 @@ Deno.test({
           refresh: "fake-revoked",
           client: "public-client",
         },
+        { path: "/good/d", authorization: "Bearer fake-access-2" },
       ]);
       const evidence = Deno.readTextFileSync(`${temp}/evidence.jsonl`);
       expect(evidence).not.toContain("fake-");
