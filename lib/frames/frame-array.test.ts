@@ -16,6 +16,7 @@ import {
   lastResult as answer,
   lastResultText as text,
   lastTermOfLast as last,
+  loadsOf,
 } from "../test-helpers.test.ts";
 
 describe("FrameArray", () => {
@@ -215,8 +216,8 @@ describe("FrameArray", () => {
       ];
       for (const [source, count, loads] of cases) {
         const raw = evaluate(`${source}.###`).at(0);
-        expect(raw.getOwn("count").toString(), source).toEqual(count);
-        expect(raw.getOwn("loads").toString(), source).toEqual(loads);
+        expect(raw.sizeFor("#").toString(), source).toEqual(count);
+        expect(loadsOf(raw).toString(), source).toEqual(loads);
       }
     });
 
@@ -229,15 +230,15 @@ describe("FrameArray", () => {
       ]);
       expect(a.sizeFor("####").toString()).toEqual("[2]");
       expect(b.sizeFor("####").toString()).toEqual("[-2, 1]");
-      expect(a.sizeFor("###").getOwn("loads").toString()).toEqual("[3, 1]");
-      expect(b.sizeFor("###").getOwn("loads").toString()).toEqual("[3, 1, 5]");
+      expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
+      expect(loadsOf(b.sizeFor("###")).toString()).toEqual("[3, 1, 5]");
     });
 
     it("counts repeated shared children per occurrence", () => {
       const child = new FrameArray([new FrameCount(5n)]);
       const host = new FrameArray([child, child, new FrameArray([child])]);
       expect(host.sizeFor("#").toString()).toEqual("3");
-      expect(host.sizeFor("###").getOwn("loads").toString())
+      expect(loadsOf(host.sizeFor("###")).toString())
         .toEqual("[5, 5, 5]");
       expect(host.sizeFor("####").toString()).toEqual("[0, 5]");
     });
@@ -245,7 +246,7 @@ describe("FrameArray", () => {
     it("ignores named metadata when reading immediate loads", () => {
       const a = new FrameArray([new FrameCount(3n), new FrameCount(1n)]);
       a.set("meta", new FrameCount(99n));
-      expect(a.sizeFor("###").getOwn("loads").toString()).toEqual("[3, 1]");
+      expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
     });
 
     it("propagates a cyclic Size error instead of recursively interpreting it", () => {
@@ -368,6 +369,28 @@ describe("FrameArray", () => {
     expect(result.at(0)).toEqual(Frame.nil);
     expect(result.at(1)).toEqual(string);
     expect(expr_result.toString()).toContain("prefix--suffix");
+  });
+
+  describe("writeElement (spec a21/14)", () => {
+    const fresh = (): FrameArray => answer("[.k 1; 10, 20]") as FrameArray;
+
+    it("replaces the element at a position, counting elements only", () => {
+      const array = fresh();
+      expect(array.writeElement(1, FrameCount.for("5"))).toBe(true);
+      expect(array.toString()).toEqual("[.k 1; 10, 5]");
+    });
+
+    it("appends at the position one past the last element", () => {
+      const array = fresh();
+      expect(array.writeElement(2, FrameCount.for("5"))).toBe(true);
+      expect(array.toString()).toEqual("[.k 1; 10, 20, 5]");
+    });
+
+    it("writes nothing further out", () => {
+      const array = fresh();
+      expect(array.writeElement(3, FrameCount.for("5"))).toBe(false);
+      expect(array.toString()).toEqual("[.k 1; 10, 20]");
+    });
   });
 
   describe("instanceCopy", () => {

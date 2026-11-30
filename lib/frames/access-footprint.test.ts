@@ -26,6 +26,12 @@ import { readName } from "../test-helpers.test.ts";
 const PROGRAM = `
 .x_ [.n 5; .set_ {@n _;}; .get {n}; .inner_ [.k 0; .bump_ {@k (k + 1);}]];
 .y_ [.n 10; .set_ {@n _;}];
+.row_ [.first_ {. .0 _;}; .peek {. .0 _}; .deep_ {. .cell .k _;}; .cell [.k 0]; 1, 2];
+.plain_ [.part [.k 0; .bump_ {@k (k + 1);}]];
+.held [.part_ [.k 0; .bump_ {@k (k + 1);}]];
+.poke-plain {plain_.part.bump_ ()};
+.poke-held {held.part_.bump_ ()};
+.computed-write {.plain_ (.0 + 0) 9};
 .z x_;
 .incr-x {.a x_.n; x_.set_ (a + 1);};
 .incr-y {.a y_.n; y_.set_ (a + 1);};
@@ -41,6 +47,16 @@ const PROGRAM = `
 .counter 0;
 .rebind {@x_ y_};
 .via-arg {(_ .0).set_ 7};
+.member-write {.x_.n 9};
+.inner-write {.x_.inner_.k 9};
+.spaced-write {.y_ .n 9};
+.plain-write {.z.n 9};
+.local-write {.w_ y_; .w_.n 9};
+.unknown-write {.nowhere_.n 9};
+.grouped-write {.y_ (.n) 9};
+.keep-key {@k .nowhere; k};
+.key-read {@k .n; y_ k};
+.alias-read {y_ @n};
 `;
 
 /** A program, its identities, and names read as a statement would read them. */
@@ -142,9 +158,13 @@ describe("potential footprint: what a body's names may touch", () => {
   });
 
   it("reads the argument and resolves a path through it at dispatch time", () => {
-    const { footprint, name, scope } = program();
-    const fp = footprint("via-arg", new FrameArray([scope.get_here("z")]));
-    expect(names(fp.writes, name)).toEqual(["x", "x.inner"]);
+    // An element that is a mutable handle carries its own authority. A raw
+    // element has the path's, and an argument's path has none (spec a21/18).
+    const { footprint, name, read, scope } = program();
+    const handed = footprint("via-arg", new FrameArray([read("x_")]));
+    expect(names(handed.writes, name)).toEqual(["x", "x.inner"]);
+    const raw = footprint("via-arg", new FrameArray([scope.get_here("z")]));
+    expect(names(raw.writes, name)).toEqual([]);
   });
 
   it("is opaque when a name does not resolve", () => {
@@ -176,6 +196,145 @@ describe("potential footprint: what a body's names may touch", () => {
   it("is opaque for a target that has no code to walk", () => {
     const fp = potentialFootprint(FrameCount.for("1"));
     expect(isOpaque(fp)).toBe(true);
+  });
+});
+
+describe("potential footprint: an alias that holds a name (spec a21/17)", () => {
+  /** One certified run of `key`: its answer. */
+  const certified = (key: string): string => {
+    const { read } = program();
+    return dispatch([{ label: key, target: read(key) }], "footprint")
+      .outcomes[0].result.toString();
+  };
+
+  it("declares a local when nothing defined it earlier, and is not opaque", () => {
+    const { footprint } = program();
+    const fp = footprint("keep-key");
+    expect(isOpaque(fp)).toBe(false);
+    expect(fp.writes.size).toBe(0);
+    expect(certified("keep-key")).toEqual(".nowhere");
+  });
+
+  it("selects a member when the path applies it, by alias or by held name", () => {
+    const { footprint, name } = program();
+    expect(isOpaque(footprint("alias-read"))).toBe(false);
+    expect(names(footprint("alias-read").reads, name)).toContain("y");
+    expect(certified("alias-read")).toEqual("10");
+    expect(isOpaque(footprint("key-read"))).toBe(false);
+    expect(certified("key-read")).toEqual("10");
+  });
+});
+
+describe("potential footprint: a path that begins with the receiver (spec a21/19)", () => {
+  it("writes the receiver through a mutating method and a mutable handle", () => {
+    const { read, scope } = program();
+    const row = scope.get_here("row_");
+    const target = read("row_").get("first_");
+    const fp = potentialFootprint(target, FrameCount.for("9"));
+    expect(fp.writes.has(row)).toBe(true);
+    expect(isOpaque(fp)).toBe(false);
+    const outcome = dispatch(
+      [{ label: "first", target, argument: FrameCount.for("9") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.is.error).not.toBe(true);
+    expect((row as FrameArray).elements().map(String)).toEqual(["9", "2"]);
+  });
+
+  it("writes a member reached through the receiver", () => {
+    const { read, scope } = program();
+    const cell = scope.get_here("row_").get_here("cell");
+    const target = read("row_").get("deep_");
+    expect(potentialFootprint(target, FrameCount.for("9")).writes.has(cell))
+      .toBe(true);
+    const outcome = dispatch(
+      [{ label: "deep", target, argument: FrameCount.for("9") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.is.error).not.toBe(true);
+    expect(cell.get_here("k").toString()).toEqual("9");
+  });
+
+  it("writes nothing where the method may not write", () => {
+    const { read, scope } = program();
+    const row = scope.get_here("row_");
+    const target = read("row_").get("peek");
+    const fp = potentialFootprint(target, FrameCount.for("9"));
+    expect(fp.writes.has(row)).toBe(false);
+    expect(isOpaque(fp)).toBe(false);
+    const outcome = dispatch(
+      [{ label: "peek", target, argument: FrameCount.for("9") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.toString()).toEqual("$!.method-not-mutating .");
+  });
+});
+
+describe("potential footprint: a member write (spec a21/14)", () => {
+  /** One sequential run of `key`: what it answered and what it wrote. */
+  const ran = (key: string) => {
+    const { read, name, scope } = program();
+    const outcome =
+      dispatch([{ label: key, target: read(key) }], "sequential").outcomes[0];
+    return {
+      result: outcome.result.toString(),
+      wrote: names(new Set(outcome.actual.sharedWrites()), name),
+      scope,
+    };
+  };
+
+  it("writes what holds the member, when a marked name reads it", () => {
+    const { footprint, name } = program();
+    const fp = footprint("member-write");
+    expect(names(fp.writes, name)).toEqual(["x", "x.inner"]);
+    expect(isOpaque(fp)).toBe(false);
+    expect(ran("member-write").wrote).toEqual(["x"]);
+    expect(names(footprint("spaced-write").writes, name)).toEqual(["y"]);
+    expect(ran("spaced-write").wrote).toEqual(["y"]);
+  });
+
+  it("writes only the last holder of a longer path", () => {
+    const { footprint, name } = program();
+    expect(names(footprint("inner-write").writes, name)).toEqual(["x.inner"]);
+    expect(names(footprint("inner-write").reads, name)).toContain("x");
+    expect(ran("inner-write").wrote).toEqual(["x.inner"]);
+  });
+
+  it("writes nothing through an unmarked name, which the write refuses", () => {
+    const { footprint, name } = program();
+    const fp = footprint("plain-write");
+    expect(names(fp.writes, name)).toEqual([]);
+    expect(names(fp.reads, name)).toContain("x");
+    const outcome = ran("plain-write");
+    expect(outcome.result).toEqual("$!.not-mutable .z");
+    expect(outcome.wrote).toEqual([]);
+  });
+
+  it("writes the referent of a marked local", () => {
+    const { footprint, name } = program();
+    expect(names(footprint("local-write").writes, name)).toEqual(["y"]);
+    expect(ran("local-write").wrote).toEqual(["y"]);
+  });
+
+  it("is opaque when the head of the path does not resolve", () => {
+    const { footprint } = program();
+    expect(footprint("unknown-write").unresolved).toEqual(["nowhere_"]);
+  });
+
+  it("reads a group of one name as that name", () => {
+    const { footprint, name } = program();
+    expect(names(footprint("grouped-write").writes, name)).toEqual(["y"]);
+    expect(ran("grouped-write").wrote).toEqual(["y"]);
+  });
+
+  it("admits the write under a footprint certificate", () => {
+    const { read, scope } = program();
+    const outcome = dispatch(
+      [{ label: "member-write", target: read("member-write") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.toString()).toEqual("9");
+    expect(scope.get_here("x_").get_here("n").toString()).toEqual("9");
   });
 });
 
@@ -623,5 +782,33 @@ describe("footprint conflict", () => {
     expect(footprintsConflict(fp([x], []), fp([x], [x]))).toBe(true);
     expect(footprintsConflict(fp([x], [x]), fp([y], [y]))).toBe(false);
     expect(footprintsConflict(fp([x], [x]), fp([x], [x]))).toBe(true);
+  });
+});
+
+describe("potential footprint: the first name of a path (spec a21/18)", () => {
+  it("writes through an unmarked member of a marked name", () => {
+    const { footprint, scope } = program();
+    const part = scope.get_here("plain_").get_here("part");
+    const fp = footprint("poke-plain");
+    expect(fp.writes.has(part)).toBe(true);
+    const target = readName(scope, "poke-plain");
+    const outcome = dispatch(
+      [{ label: "poke", target, argument: Frame.nil }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.is.error).not.toBe(true);
+    expect(part.get_here("k").toString()).toEqual("1");
+  });
+
+  it("writes nothing through a marked member of an unmarked name", () => {
+    const { footprint, scope } = program();
+    const part = scope.get_here("held").get_here("part_");
+    expect(footprint("poke-held").writes.has(part)).toBe(false);
+  });
+
+  it("counts a path through a computed name as a write of its holder", () => {
+    const { footprint, scope } = program();
+    const fp = footprint("computed-write");
+    expect(fp.writes.has(scope.get_here("plain_"))).toBe(true);
   });
 });

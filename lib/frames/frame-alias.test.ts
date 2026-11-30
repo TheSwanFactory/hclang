@@ -32,12 +32,36 @@ describe("FrameAlias", () => {
     expect(frame_alias.toString()).toEqual(`@${key}`);
   });
 
-  it("evaluates to a setter for ancestor", () => {
-    const frame_key = FrameSymbol.for(key);
+  it("evaluates to the name, which is not a setter (spec a21/15)", () => {
     const result = frame_alias.in([child]);
-    expect(result.toString()).toContain(frame_key.toString());
-    const out = result.get(FrameAlias.kOUT);
-    expect(out).toEqual(parent);
+    expect(result).toBeInstanceOf(FrameSymbol);
+    expect(result.toString()).toEqual(`@${key}`);
+    expect((result as FrameSymbol).isPendingDeclaration()).toBe(false);
+    expect(result.is.error).not.toBe(true);
+  });
+
+  it("stands for no binding without failing, until it is given a value", () => {
+    const result = new FrameAlias("absent").in([child]);
+    expect(result.toString()).toEqual("@absent");
+    expect(result.is.error).not.toBe(true);
+    expect(result.call(value_2).toString()).toContain("$!.name-missing");
+    expect(child.get("absent").is.missing).toBe(true);
+  });
+
+  it("holds a name it is applied to, defining itself where none exists", () => {
+    const local = new FrameArray([]);
+    const scope = EvaluationScope.root(local);
+    const name = FrameSymbol.for("x").setter(local, scope);
+    new FrameAlias("k").in(scope).call(name);
+    expect(local.get_here("k").toString()).toEqual(".x");
+  });
+
+  it("holds a name in the earlier definition when there is one", () => {
+    const local = new FrameArray([]);
+    local.set("k", value_1);
+    const scope = EvaluationScope.root(local);
+    new FrameAlias("k").in(scope).call(FrameSymbol.for("y").setter(local));
+    expect(local.get_here("k").toString()).toEqual(".y");
   });
 
   it("sets properties in ancestor", () => {
@@ -165,7 +189,7 @@ describe("FrameAlias", () => {
     left.up = right;
     right.up = left;
 
-    const result = new FrameAlias("absent").in([left]);
+    const result = new FrameAlias("absent").in([left]).call(value_2);
 
     expect(result.toString()).toContain("$!.name-missing");
   });

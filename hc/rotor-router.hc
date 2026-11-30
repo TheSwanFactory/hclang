@@ -25,16 +25,15 @@ is retired; this class relies on the native FOIST observer.
     .padded ((even = 1) ? {cs} : {cs & {.ch _; (ch.# = w) ? {ch} : {ch pad}}});
     .flat ((((padded &| {_}) / w) .channels) &| {_});
     (even = 1) ? {flat} : {flat &| {.x _; (x === (_^^^^ .pad)) ? {[]} : {[x]}}}}}};
-.round-robin {.s (_ .0); .ways (_ .1); .q (((s - (s %% ways)) / ways).##);
+.round-robin (.s, .ways) ^ {.q (((s - (s %% ways)) / ways).##);
   [.low q; .short 0; .ok 1;
     .apply_ {.c _; .lo (_^ .low); .seen (_^ .short); .fine (_^ .ok);
       @ok ((((c = (lo + 1)) ? {seen = 0} : {c = lo}) ? {fine = 1}) ? {1} : {0}); @short ((c = lo) ? {1} : {seen});}]};
 .router-instance {.cs _; [
     .channels cs;
     .apply_ {.x _; .cs (_^ .channels); .n ((cs & {_.#}).##);
-      .at (n %% (cs.#)); .item [x];
-      .cursor [.index 0; .target at; .item item; .out []; .apply_ {.v _; .i (_^ .index); .t (_^ .target); .it (_^ .item); .o (_^ .out); @out (o ((i = t) ? {it | v} : {v})); @index (i + 1);}];
-      @channels ((cs | cursor) .out);};
+      @at (.0 + (n %% (cs.#))); .item [x];
+      @channels (cs && {.key (_ .0); .ch (_ .1); (key = at) ? {item | ch} : {ch}});};
     .# {((_^ .channels) &| {_}).#};
     .## {((_^ .channels) & {channel-load _}).##};
     ./ {.ways _; ((_^^ .history) (_^ .channels)) / ways};

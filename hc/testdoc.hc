@@ -122,6 +122,34 @@ Test types
 # “Doe, Jane”
 ; join-name (.middle “Q”)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
+```## A signature with one name names the whole argument```
+; .double .n^{n + n};
+; double 5
+# 10
+; double (.n 5)
+# 10
+; .size .xs^{xs.#};
+; [size [1, 2, 3], size [7]]
+# [3, 1]
+; double (.m 5)
+# $!invalid-argument-list (.m 5, $!missing-required-argument .n;)
+```## A signature with several names names the argument's elements```
+; .spread (.s, .ways) ^ {[s, ways]};
+; spread [10, 3]
+# [10, 3]
+; spread (.ways 3, 10)
+# [10, 3]
+; .args [10, 3];
+; spread args
+# [10, 3]
+; join-name [“John”, “Doe”]
+# “Doe, John”
+; spread [10]
+# $!invalid-argument-list ($!missing-required-argument .ways;)
+; spread [10, 3, 99]
+# $!invalid-argument-list ($!unexpected-argument 99;)
+; spread 10
+# $!invalid-argument-list ($!missing-required-argument .s;, $!missing-required-argument .ways;)
 ```
 Conditionals
 ```

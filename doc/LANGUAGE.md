@@ -304,7 +304,7 @@ which can be:
 
 - `.Names`
 - `Values`
-- `@Controls`
+- `@Aliases`
 - `$` (the current file or module namespace)
 - `$$` (the explicit host namespace)
 - `$#` (the current catch handler's observation; see
@@ -420,15 +420,15 @@ The result of evaluating the empty expression is conventionally called nil.
     ; ()
     # ()
 
-Applying nil to a declaration leaves the declaration unchanged, so it binds
-nothing and `nil` stays unbound.
+A declaration takes nil as its value, so a name can be bound to nil. Such a name
+answers nil; it is not a missing name.
 
     ; .nil ()
-    # .nil
+    # .nil ()
 
 This is also used as boolean `false` (but not zero).
 
-    ; 1 > 5
+    ; 1 .> 5
     # ()
 
 ### All (True)
@@ -442,7 +442,7 @@ The opposite of the nil expression is the all type, or universal set:
 
 This is also used as boolean `true`.
 
-    ; 1 = 5 # `=` is only use for comparison, never for assignment
+    ; 1 = 1 # `=` is only use for comparison, never for assignment
     # <>
 
 All has the property that every object is a member (`~`), in contrast to nil of
@@ -570,9 +570,32 @@ parent or reach overridden ones.
     ; parent_.y
     # 13
 
-#### TODO: This `.`
+#### This `.`
 
-#### TODO: @Reference
+In a method, `.` is a name: the first name of a path through the receiver. A
+name applied to a name is a path, so `. .x 5` binds the receiver's member `x`,
+`. .0 5` its first element, and a position one past the end appends. The path
+has the authority the call was given, so it needs a mutating method.
+
+    ; .tally_ [.push_ {. (.0 + (_^ .#)) _;}; 10];
+    ; tally_.push_ 7;
+    ; tally_ & {_}
+    # [10, 7]
+
+To read the receiver, use `_^` or a bare member name. Outside a method `.` names
+nothing and answers `$!.name-missing`; what it should mean there, and what `..`
+means, are open in [#601](https://github.com/TheSwanFactory/hclang/issues/601).
+
+#### Aliases
+
+`@name` is an alias: a name that refers to the `name` defined earlier, and can
+set it. `@total 5` sets `total` and never defines it. A method sets its own
+receiver's members this way.
+
+An alias is also the one name that can hold a name. `@plus .+` makes `plus` hold
+the name `+`, and `@k .x` makes `k` hold the name `x`, so `o k` selects `o.x`. A
+dot name cannot do this, because a name applied to a name is a path. See
+[Aliases](GRAMMAR.md#aliases).
 
 #### Classes
 
@@ -758,30 +781,36 @@ different semantics).
 In Homoiconic C, these are not special forms, but simply pre-defined on the root
 object, and overridden by nil (or more precisely, vice-versa).
 
-Most objects evaluate the argument of `?` and return nil for `:`, but nil itself
-does the reverse.
+Most objects evaluate the argument of `?` and answer themselves for `:`. Nil
+does the reverse: it answers nil for `?` and evaluates the argument of `:`. So
+`?` reads as "and then", and `:` as "or else".
 
     ; 1 ? {2 + 2}
     # 4
     ; 1 : {2 + 2}
-    # ()
+    # 1
 
     ; () ? {2 + 2}
     # ()
     ; () : {2 + 2}
     # 4
 
-Which, when the first expression does not return nil, acts like the ternary
-operator:
+Together they act like the ternary operator. A branch need not be a closure:
 
-    ```
-    ; ( 1 > 5 ) ? 100 : 10
-
+    ; ( 1 .> 5 ) ? 100 : 10
     # 10
-    ```
+    ; 5 ? 3 : 1
+    # 3
 
-Note that this implies that applying nil to anything other than a closure has no
-effect.
+That works because each operator applies its right operand to nil. Nil calls a
+closure and has no effect on any other value, except a declaration awaiting its
+value, which it binds.
+
+`:` sees only what `?` answered, so the pair matches the ternary operator only
+while the then-branch does not answer nil. One that does falls through:
+
+    ; 5 ? {()} : {1}
+    # 1
 
 ### Iterators
 

@@ -9,6 +9,7 @@ import {
   type EvaluationInput,
   EvaluationScope,
   Frame,
+  FrameArray,
   FrameCount,
   FrameExpr,
   FrameSymbol,
@@ -86,3 +87,7 @@ export const lastResult = (...lines: string[]): Frame =>
 /** The text of `lastResult`. */
 export const lastResultText = (...lines: string[]): string =>
   evaluate(lines.join("\n")).at(-1).toString();
+
+/** A Denum's loads, which are its own elements, as an array to print. */
+export const loadsOf = (denum: Frame): FrameArray =>
+  new FrameArray([...denum.referent().elements()]);

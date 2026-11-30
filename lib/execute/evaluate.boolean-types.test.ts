@@ -35,12 +35,12 @@ describe("evaluate: boolean and type operations", () => {
 
   describe("closure return contracts `^^` (006.17)", () => {
     it("accepts a return that conforms to the declared output schema", () => {
-      const declaration = ".pick (.x) ^ {x} ^^ <1, 2, 3>; ";
+      const declaration = ".pick .x^{x} ^^ <1, 2, 3>; ";
       expect(result(declaration + "pick (.x 2)")).toContain("2");
     });
 
     it("refuses a return that violates the declared output schema", () => {
-      const declaration = ".pick (.x) ^ {x} ^^ <1, 2, 3>; ";
+      const declaration = ".pick .x^{x} ^^ <1, 2, 3>; ";
       expect(result(declaration + "pick (.x 9)")).toContain(
         "$!.type-error <1, 2, 3> 9",
       );
@@ -54,12 +54,12 @@ describe("evaluate: boolean and type operations", () => {
     });
 
     it("leaves an undeclared closure's implicit behavior unchanged", () => {
-      expect(result(".id (.x) ^ {x}; id (.x 9)")).toContain("9");
+      expect(result(".id .x^{x}; id (.x 9)")).toContain("9");
     });
 
     it("checks the computed result, not the input", () => {
       // `x + x` doubles, so only an even input lands in <2, 4>.
-      const declaration = ".twice (.x) ^ {x + x} ^^ <2, 4>; ";
+      const declaration = ".twice .x^{x + x} ^^ <2, 4>; ";
       expect(result(declaration + "twice (.x 1)")).toContain("2");
       expect(result(declaration + "twice (.x 2)")).toContain("4");
       expect(result(declaration + "twice (.x 3)")).toContain(
@@ -84,7 +84,7 @@ describe("evaluate: boolean and type operations", () => {
     describe("the decision comment's programs", () => {
       it("leaves f and its alias g alone when h refines f with ^^", () => {
         expect(answer(
-          ".f (.x) ^ {x}; .g f; .h f ^^ <1, 2, 3>; " +
+          ".f .x^{x}; .g f; .h f ^^ <1, 2, 3>; " +
             "[f (.x 9), g (.x 9), h (.x 9)]",
         )).toEqual("[9, 9, $!.type-error <1, 2, 3> 9]");
       });
@@ -105,13 +105,13 @@ describe("evaluate: boolean and type operations", () => {
 
       it("rebinds f to a refined copy on .f f ^^, keeping the alias g", () => {
         expect(answer(
-          ".f (.x) ^ {x}; .g f; .f f ^^ <1, 2, 3>; [g (.x 9), f (.x 9)]",
+          ".f .x^{x}; .g f; .f f ^^ <1, 2, 3>; [g (.x 9), f (.x 9)]",
         )).toEqual("[9, $!.type-error <1, 2, 3> 9]");
       });
     });
 
     it("keeps declaration-time ^ and ^^ chains working", () => {
-      expect(answer(".f (.x) ^ {x} ^^ <1, 2>; [f (.x 2), f (.x 3)]"))
+      expect(answer(".f .x^{x} ^^ <1, 2>; [f (.x 2), f (.x 3)]"))
         .toEqual("[2, $!.type-error <1, 2> 3]");
       expect(answer(".f (.x, .y) ^ {x} ^^ <1, 2>; f (.x 1)")).toEqual(
         "$!invalid-argument-list (.x 1, $!missing-required-argument .y;)",
@@ -120,7 +120,7 @@ describe("evaluate: boolean and type operations", () => {
 
     it("lets .f f ^^ narrow an existing contract, keeping the alias's", () => {
       expect(answer(
-        ".f (.x) ^ {x} ^^ <1, 2>; .g f; .f f ^^ <1>; " +
+        ".f .x^{x} ^^ <1, 2>; .g f; .f f ^^ <1>; " +
           "[g (.x 2), f (.x 2), f (.x 1)]",
       )).toEqual("[2, $!.type-error <1> 2, 1]");
     });
@@ -139,11 +139,11 @@ describe("evaluate: boolean and type operations", () => {
 
     it("lets no argument rewrite a closure's body or contracts", () => {
       expect(answer(
-        ".f (.x) ^ {x} ^^ <1, 2>; f (.x 1, .signature (.y), .x_ {9}); " +
+        ".f .x^{x} ^^ <1, 2>; f (.x 1, .signature [.y], .x_ {9}); " +
           "[f (.x 2), f (.x 3), f]",
       )).toEqual("[2, $!.type-error <1, 2> 3, { x }]");
       expect(answer(
-        ".outer {.inner (.x) ^ {x} ^^ <1>; inner}; .i (outer ()); " +
+        ".outer {.inner .x^{x} ^^ <1>; inner}; .i (outer ()); " +
           "i (.x 9, .inner {7}); [i (.x 1), i (.x 9)]",
       )).toEqual("[1, $!.type-error <1> 9]");
     });
@@ -168,7 +168,7 @@ describe("evaluate: boolean and type operations", () => {
     });
 
     it("changes no alias through writes or rebinding of a _ name", () => {
-      const declared = ".f_ (.x) ^ {x} ^^ <1>; .g f_; ";
+      const declared = ".f_ .x^{x} ^^ <1>; .g f_; ";
       const reading = "[g (.x 1), g (.x 7)]";
       expect(answer(declared + "@f_.x 7; " + reading))
         .toEqual("[1, $!.type-error <1> 7]");
@@ -191,7 +191,7 @@ describe("evaluate: boolean and type operations", () => {
 
       it("binds and calls .f_ {x}, with or without a signature", () => {
         expect(answer(".f_ {x}; f_ (.x 3)")).toEqual("3");
-        expect(answer(".f_ (.x) ^ {x}; f_ (.x 4)")).toEqual("4");
+        expect(answer(".f_ .x^{x}; f_ (.x 4)")).toEqual("4");
       });
 
       it("binds and calls .g_ f", () => {

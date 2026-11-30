@@ -28,6 +28,16 @@ rather than answering the question again somewhere else.
   never recurses through the public `get`. The footprint walk reads a bare name
   through `FrameSymbol.lookupIn` under `withLookupProbe`; never copy the
   traversal, and keep lookup free of commits under a probe.
+- **Closure signatures:** `ClosureSignature` in `closure-signature.ts` decides
+  which names a `^` signature declares and how a call's argument supplies them.
+  `FrameLazy` only holds one and asks it
+  ([Context](../../doc/ARCHITECTURE.md#context)).
+- **Names and values:** `foo` is a value and `.foo` is a name, and
+  `FrameSymbol.called_by` decides by dispatch what one applied to the other
+  does: bind, select, path or call. Never decide it in `FrameExpr`'s term fold
+  or from how a term was written, and add no further kind of name. The footprint
+  walk must read the same forms (`memberWriteEnd`), or a certified event's write
+  is refused ([Walking a Closure](../../doc/ARCHITECTURE.md#walking-a-closure)).
 - **Resource refusals:** `resource-reference.ts` decides every reference
   refusal, and it stays free of `Frame`; the stores decide their own refusals
   ([Resources](../../doc/ARCHITECTURE.md#resources)).

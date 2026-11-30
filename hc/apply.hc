@@ -132,6 +132,31 @@ special case of one aggregate spliced n times: `3 [1, 2]` is
 ; (3 [1, 2]) = ([0, 1, 2] &| {[1, 2]})
 # <>
 ```
+## A branch is applied to nil
+
+**Decision.** `?` and `:` are operators, not special forms, and each evaluates
+its right operand by applying it to nil (spec a21/05). Nil calls a closure and
+leaves any other value as it is, so a branch need not be a closure. Applying the
+tested value instead would be applied to a plain branch
+```
+; 5 ? 3 : 1
+# 3
+; () ? {3} : {1}
+# 1
+; 5 ? [7] : 1
+# [7]
+```
+`:` tests whatever `?` answered, so a then-branch that answers nil falls
+through (spec a21/06). A branch written as a closure has its own underscore,
+which is that nil, and the enclosing argument is one underscore further out
+```
+; 5 ? {()} : {1}
+# 1
+; {(_ .> 1) ? {_}} 5
+# ()
+; {(_ .> 1) ? {__ * 2}} 5
+# 10
+```
 ## A name applies like the value it names
 
 **Decision.** Naming a receiver does not change what applying it answers, so a
@@ -195,18 +220,19 @@ another, named or computed
 ; cat [xs, [3, 4]]
 # [1, 2, 3, 4]
 ```
-A name declared with an address holds that address, whatever it spells (#566).
-`.k .x` keeps the key `.x`, and the dotted spelling of an operator is kept the
-same way rather than applied to the pending `.k`. The name then applies as the
-operator does, and the rest of the statement goes on exactly as after `.x`
+An alias holds a name, whatever that name spells (#566). `@k .x` makes `k` hold
+the name `.x`, and an operator's name is held the same way. The alias then
+applies as the operator does. A dot name cannot hold one: a name applied to a
+name is a path, `.name.member value`
+([`a21/17`](../spec/a21-hc-ergonomics/17-Claude-names-and-values.md)).
 ```
-; .plus .+; .times .*; .mod .%%; .count .#; .less .<;
+; @plus .+; @times .*; @mod .%%; @count .#; @less .<;
 ; [plus, times, mod, less, count = (.#)]
 # [.+, .*, .%%, .<, <>]
 ; [2 plus 3, 2 times 3, 7 mod 3, [1, 2, 3] count, 3 less 2]
 # [5, 6, 1, 3, ()]
-; [.k .x 2; .j .* 2]
-# [.k .x; .j .*; (2); 2]
+; [@k .x; @j .*; k, j]
+# [.k .x; .j .*; .x, .*]
 ```
 ## There is no closure form of reduce
 
@@ -451,6 +477,36 @@ The complete view has no inverse. Folding tuples back does not rebuild the
 value, because applying a pair to a frame does not merge it. Reconstruction is a
 job for parsed syntax, not for iteration.
 
+## A key has a position
+
+**Decision.** An element key is an address, not a number, and stays one: `.1 = 1`
+is nil. But it has a position, so arithmetic moves it (spec a21/07). A key plus
+a Count is the key that many places on, which is how a number becomes a key; a
+key minus a key is their distance as a number; and keys order by position. That
+is what lets a computed position read an element, and lets a tuple map change
+one
+```
+; .n 2;
+; [10, 20, 30] (.0 + n)
+# 30
+; [.0 + 2, .3 - 1, .2 - .0, .0 - .2]
+# [.2, .2, 2, -2]
+; [10, 20, 30] && {(_ .0) - .0}
+# [0, 1, 2]
+; @at (.0 + 1);
+; [10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}
+# [10, 25, 30]
+; [.1 .< .2, .2 .< .1, .1 .<= .1, .1 = 1]
+# [<>, (), <>, ()]
+```
+A position past the end is the bounds error any key gives, and a key cannot move
+below the first
+```
+; [10, 20, 30] (.0 + 7)
+# $!.bounds-exceeded “[0..3].7”;
+; .1 - 3
+# $!.bounds-exceeded .1 - 3
+```
 ## The one refusal the surface depends on
 
 `.0` already addresses the first element, so a `.0` property would be a second

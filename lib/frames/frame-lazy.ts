@@ -6,8 +6,7 @@ import {
   noteEnclosing,
   sitesAround,
 } from "./frame-expr.ts";
-import { FrameGroup } from "./frame-group.ts";
-import type { FrameSymbol } from "./frame-symbol.ts";
+import { ClosureSignature } from "./closure-signature.ts";
 import { type Context, NilContext } from "./context.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
@@ -38,7 +37,7 @@ export class FrameLazy extends FrameExpr {
     super(data, meta);
   }
 
-  private signature?: FrameGroup;
+  private signature?: ClosureSignature;
 
   // The optional `^^` output contract, complementary to the `^` input
   // signature above. A declared return schema gates the body's result the way
@@ -70,12 +69,13 @@ export class FrameLazy extends FrameExpr {
   /**
    * A copy of this closure with the `^` input signature. This closure is left
    * as it was, so any other name that holds it keeps its own signature (#485).
+   * A value that declares no name is no signature, and leaves the copy with
+   * the one this closure had.
    */
-  public withSignature(signature: Frame): FrameLazy {
+  public withSignature(written: Frame): FrameLazy {
     const refined = this.boundCopy();
-    if (signature instanceof FrameGroup) {
-      refined.signature = signature;
-    }
+    const signature = ClosureSignature.from(written);
+    if (signature) refined.signature = signature;
     return refined;
   }
 
@@ -192,6 +192,7 @@ export class FrameLazy extends FrameExpr {
     argument: Frame,
     parameter: Frame = Frame.nil,
     receiverState?: ReceiverState,
+    local?: Frame,
   ): EvaluationScope {
     return EvaluationScope.call(
       argument,
@@ -199,6 +200,7 @@ export class FrameLazy extends FrameExpr {
       this,
       this.capturedScope(),
       receiverState,
+      local,
     );
   }
 
@@ -302,41 +304,17 @@ export class FrameLazy extends FrameExpr {
       return codified;
     }
 
-    const prepared = this.prepareArgument(argument);
-    if (prepared.is.error) return prepared;
-    return this.scopeForCall(prepared, parameter, receiverState);
+    // The signature declares the names it supplies into the call's own frame.
+    // The argument reaches the body as it was passed, so `_` is the caller's
+    // value and a write through it lands there (spec a21/09).
+    const local = this.signature?.supply(argument);
+    if (local?.is.error) return local;
+    return this.scopeForCall(argument, parameter, receiverState, local);
   }
 
   private legacyCapture(): EvaluationScope | undefined {
     return this.up && !this.up.is.missing
       ? EvaluationScope.root(this.up)
       : undefined;
-  }
-
-  private prepareArgument(argument: Frame): Frame {
-    if (!this.signature) return argument;
-
-    const prepared = argument.copy();
-    for (const [key, defaultValue] of this.signature.meta_pairs()) {
-      if (prepared.get_here(key).is.missing) {
-        prepared.set(key, defaultValue);
-      }
-    }
-
-    const missing = this.signature.asArray()
-      .filter((item): item is FrameSymbol => item.isSymbol())
-      .map((item) => item.spelling())
-      .filter((key) => prepared.get_here(key).is.missing);
-    if (missing.length === 0) return prepared;
-
-    const supplied = argument.meta_pairs().map(([key, value]) =>
-      `.${key} ${value.toString()}`
-    );
-    const required = missing.map((key) =>
-      `$!missing-required-argument .${key};`
-    );
-    return Frame.error(
-      `$!invalid-argument-list (${[...supplied, ...required].join(", ")})`,
-    );
   }
 }

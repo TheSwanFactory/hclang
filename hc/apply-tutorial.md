@@ -71,6 +71,39 @@ A closure is called, with the argument in the underscore
 # “hi bob”
 ```
 
+### Conditionals
+
+`?` and `:` are operators, and each applies its right operand to nil. Nil calls
+a closure and leaves any other value as it is, so a branch may be written either
+way
+
+```css
+; 5 ? 3 : 1
+# 3
+; () ? {3} : {1}
+# 1
+```
+
+`?` answers its branch when the left side is not nil, and `:` answers its branch
+only when the left side is nil. So `:` tests whatever `?` answered, and a
+then-branch that answers nil falls through
+
+```css
+; 5 ? {()} : {1}
+# 1
+```
+
+A branch written as a closure is a closure like any other. Its own underscore is
+the nil it was called with, so the enclosing closure's argument is one
+underscore further out
+
+```css
+; {(_ .> 1) ? {_}} 5
+# ()
+; {(_ .> 1) ? {__ * 2}} 5
+# 10
+```
+
 ### Resources
 
 A resource writes, and answers the number of characters written
@@ -261,6 +294,29 @@ because it is a symbol you can apply it to read the member it names
 # [.0, .1, .2]
 ; [10, 20] && {_ .1 * 2}
 # [20, 40]
+```
+
+A key is an address, not a number, but it has a position, and arithmetic moves
+it. A key plus a number is the key that many places on, so `.0 + n` is how a
+number becomes a key, and a key minus `.0` is its position as a number
+
+```css
+; .n 2;
+; [10, 20, 30] (.0 + n)
+# 30
+; [10, 20, 30] && {(_ .0) - .0}
+# [0, 1, 2]
+```
+
+That makes changing one element a tuple map: name the key and the value, and
+answer a new value where the key matches. Keys also order by position
+
+```css
+; @at (.0 + 1);
+; [10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}
+# [10, 25, 30]
+; [.1 .< .2, .2 .< .1]
+# [<>, ()]
 ```
 
 `.0` already addresses the first element, so declaring it as a property is

@@ -5,6 +5,110 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.63.0 2026-11-29
+
+- **A name can be bound to nil.** `.x ()` and `@x ()` bind `x` to nil, where
+  they used to leave the declaration unfinished. A test result can be named,
+  `.ok (a = b); ok ? {…}`, and a closure that names its argument, `{.a _; a}`,
+  answers nil for a nil or false argument instead of reading an outer `a`. A
+  field bound to nil prints as `.x ();`, adds no element, and streams as
+  `[.x, ()]`. A schema judges nil like any value: `.x <()> ()` binds and
+  `.x <1> ()` is a type error.
+- **An element key has a position.** `.0 + n` is the key of position `n`, so a
+  computed position reads an element, `xs (.0 + n)`, and a tuple map can change
+  one. `.2 - .0` is `2`, so `xs && {(_ .0) - .0}` answers the positions as
+  numbers, and keys order with `.<`, `.<=`, `.>` and `.>=`. A key is still not
+  its number: `.1 = 1` is nil. These were errors before. A key moves only by a
+  Count, so `.1 + .2` and `.0 + (0 - 1)` are `$!.key-offset`.
+- **A signature's names can be filled by position.** A closure takes one
+  argument, and its `^` signature says how that argument supplies the names.
+  With one name the argument is bound whole: `.double .n^{n + n}` answers `10`
+  for `double 5`. With several names the elements of a group or an array fill,
+  in written order, the names not given by name: `.spread (.s, .ways) ^ {…}`
+  takes `spread [10, 3]` and `spread (.ways 3, 10)`. A default takes a position
+  like any other name. These calls were refused before. A signature that
+  declares a name twice, `(.a, .a)^{…}`, is `$!.duplicate-argument-name .a`.
+- **A signature no longer copies the argument.** The names it supplies are
+  declared in the call's own frame, so `_` in the body is exactly what the
+  caller passed: it no longer shows the defaults, and a write through `_`
+  reaches a mutable argument.
+- **`^` records every signature it is given.** It kept only a parenthesised
+  group of two or more names. An array, `[.a, .b] ^ {…}`, and a single name were
+  silently dropped, so nothing was required of the caller.
+- **A signature reads an argument held under a name.**
+  `.args [.s 10; .ways 3];
+  spread args` reported both names missing, because
+  the signature did not look through the handle a name answers.
+- **A declaration through a path writes a member.** `.shelf_.1 5` replaces
+  element 1 of what `shelf_` holds, `.shelf_.label “b”` replaces a property, and
+  `shelf_` stays bound as it was. A member that is not there yet is declared,
+  and the position one past the last element appends. The first name of the path
+  carries the trailing underscore: `.fixed.1 5` is `$!.not-mutable .fixed`.
+  Inside a functional update it lands on the copy. Spacing does not matter, so
+  `.shelf_ .1 5` is the same write. A path may go through a computed name,
+  `.shelf_ (.0 + i) 5`, because parentheses only group.
+- **Breaking: the first name of a path sets its authority.** Each name used to
+  be graded by its own underscore, so the last one decided. Now
+  `h_.inner.set_ 9` and `.h_.inner.n 9` write in place through an unmarked
+  `inner`, and `h.inner_.set_ 9` is a functional update, with `.h.inner_.n 9`
+  refused as `$!.not-mutable .h`. A handle stored as an element keeps the
+  authority it was stored with.
+- **A size member may hold a value.** `[.# 2; 10, 20, 30].#` answers `2`, and
+  `.##` likewise. Only a method under that name was honoured before; a value was
+  ignored. A method can advance a held Count in place: `. .# ((_^ .#) + 1)`.
+- **A path may end in the parent.** `.d_.^ Base` declares `Base` as the parent
+  of what `d_` holds. A constructor can now collect elements as plain data and
+  name its class afterwards, so the class's Apply does not take them.
+- **Breaking: a Denum is an array of its loads.** A Denum is now
+  `[.^ denum-class; .# C; w0, w1, …]`: its loads are its elements, its Count is
+  the member `#`, and the class in `hc/denum.hc` is its declared parent. It no
+  longer has `count` and `loads` fields, so `d.count` is `d.#` and `d.loads` is
+  `d & {_}`. Its printed form through `“”`, and every operator and observer,
+  answer as before. Applying to a mutable Denum still advances it in place.
+- **`- d` through a name negates a Denum.** A named Denum answered `.- d`
+  unevaluated, because the unary operator did not look through the name.
+- **In a method, `.` begins a path through the receiver.** `. .x 5` binds the
+  receiver's member, `. .0 5` its element, and a position one past the end
+  appends, in place or on the copy a functional update answers. A method that is
+  not mutating answers `$!.method-not-mutating .`. Outside a method `.` still
+  names nothing (#601).
+- **An alias can hold a name.** `@plus .+` makes `plus` hold the name `+`, so
+  `2 plus 3` answers `5`, and `.o [.x 5]; @k .x; o k` answers `5`. Applied to a
+  name, an alias may define itself, since nothing else can hold a name. Applied
+  to a value it still sets the name defined earlier and never defines one:
+  `@x 5`, and `@nowhere 5` is `$!.name-missing`.
+- **A signature binds to the closure.** `.double .n^{n + n}` groups as
+  `.double (.n ^ {n + n})`: `^` answers the closure with that argument name, and
+  `double` is bound to it. `.small .x^{x}^^<1, 2, 3>` adds a return contract the
+  same way. The spaced form `.f (.a, .b) ^ {…}` works as before.
+- **Breaking: a name applied to a name is a path, not a binding.** `.k .x` used
+  to bind `k` to the name `.x` (#566). It is now member `x` of `k`, and
+  parentheses only group, so `.k (.x)` is too. Write `@k .x`, `@plus .+`. A
+  computed name is a name as well: `.at (.0 + i)` is a path, and `@at (.0 + i)`
+  holds it.
+- **Breaking: a single-name signature is written tight.** `.f (.x) ^ {…}` is
+  `.f .x ^ {…}`, and `.f .x` is a path. Write `.f .x^{…}`.
+- **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
+  hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
+- **Migration:** a call that names every argument and also passes an element,
+  `f (.a 1, .b 2, 7)`, is now `$!invalid-argument-list` with
+  `$!unexpected-argument 7;`. A closure written with one name or
+  `[.a, .b] ^ {…}` now requires its names, where it used to accept any argument.
+- **The conditional docs are corrected.** `doc/LANGUAGE.md` showed `1 : {2 + 2}`
+  answering nil; it answers `1`, because `:` is "or else". The tutorial gains a
+  Conditionals section, and `doc/GRAMMAR.md` says why a branch may be a plain
+  value: `?` and `:` apply their right operand to nil.
+- **`doc/GRAMMAR.md` no longer documents the dot parameter.** Iteration stopped
+  supplying `.` in v0.15.0, so no program can read it; a key arrives as `_ .0`
+  of a `&&` or `||` tuple. Its map and reduce examples, which predated that
+  swap, are corrected.
+- **`hc/denum.hc` is rewritten for readability.** Its helper `redistribution` is
+  now `spread`, and its helpers declare their arguments with signatures.
+- **Breaking: the Denum class loses five members nothing used.** `scale_`,
+  `deposit_`, `size-ratio` and `residual-ratio` are gone, and so is the one-item
+  constructor `Denum [loads]`; write `Denum [1, loads]`. `Denum [C, loads]`,
+  Apply, `/`, the observers and the native operators are unchanged.
+
 ## v0.62.7 2026-11-28
 
 - **A REST write fold sends bytestrings and blobs as bytes (#589).** In

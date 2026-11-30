@@ -5,6 +5,7 @@ import { FrameArray } from "../frames/frame-array.ts";
 import { FrameCount } from "../frames/frame-count.ts";
 import { FrameGroup } from "../frames/frame-group.ts";
 import { FrameString } from "../frames/frame-string.ts";
+import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { CartElements, FlopElements } from "./pairings.ts";
 
@@ -83,16 +84,82 @@ const arithmeticOr = (
   fallback: (source: Frame, block: Frame) => Frame,
 ): Frame => arithmetic(source, block, operation, () => fallback(source, block));
 
+/** The operand as an element key, when it is one. */
+const keyOf = (operand: Frame): FrameSymbol | undefined => {
+  const value = operand.referent();
+  return value instanceof FrameSymbol && value.elementPosition() !== undefined
+    ? value
+    : undefined;
+};
+
+/** The position an operand addresses when it is an element key. */
+const positionOf = (operand: Frame): bigint | undefined =>
+  keyOf(operand)?.elementPosition();
+
+/** A whole, nonnegative offset, or undefined for any other operand. */
+const offsetOf = (operand: Frame): bigint | undefined => {
+  const value = operand.referent();
+  return value instanceof FrameCount ? value.data : undefined;
+};
+
+/**
+ * Key arithmetic (spec a21): an element key plus a Count is the key that many
+ * places on, so `.0 + n` promotes a number to the key of position n. Anything
+ * but a Count is `$!.key-offset`.
+ */
+const keyPlus = (source: Frame, block: Frame): Frame | undefined => {
+  const position = positionOf(source);
+  if (position === undefined) return undefined;
+  const offset = offsetOf(block);
+  return offset === undefined
+    ? keyOffsetRefusal(position, "+", block)
+    : keyOf(source)!.keyAt(position + offset);
+};
+
+/**
+ * A key moves only by a Count (spec a21/22). Another key, a negative Integer,
+ * text or anything else is no offset, and is refused by name instead of
+ * falling through to the Flop a non-numeric `+` or `-` means elsewhere. A
+ * failed operand is answered as it is.
+ */
+const keyOffsetRefusal = (
+  position: bigint,
+  operator: string,
+  block: Frame,
+): Frame =>
+  block.referent().is.error === true
+    ? block
+    : Frame.error(`$!.key-offset .${position} ${operator}`);
+
+/**
+ * A key minus a key is the distance between them as a number, and a key minus
+ * a Count is the key that many places back.
+ */
+const keyMinus = (source: Frame, block: Frame): Frame | undefined => {
+  const position = positionOf(source);
+  if (position === undefined) return undefined;
+  const other = positionOf(block);
+  if (other !== undefined) {
+    return new FrameCount(position).subtract(new FrameCount(other));
+  }
+  const offset = offsetOf(block);
+  if (offset === undefined) return keyOffsetRefusal(position, "-", block);
+  return offset > position
+    ? Frame.error(`$!.bounds-exceeded .${position} - ${offset}`)
+    : keyOf(source)!.keyAt(position - offset);
+};
+
 /** Exact numeric arithmetic survives for the core scalar ladder. */
 export const Add = (source: Frame, block: Frame): Frame =>
-  arithmeticOr(source, block, (left, right) => left.add(right), FlopElements);
+  keyPlus(source, block) ??
+    arithmeticOr(source, block, (left, right) => left.add(right), FlopElements);
 
 /** Numeric pairs subtract; otherwise subtraction Flops with a Denum half-turn.
  * The right operand must be a Denum. A numeric left receiver is valid Flop,
  * so 0 - D is not the same as unary -D.
  */
 export const Subtract = (source: Frame, block: Frame): Frame =>
-  arithmeticOr(
+  keyMinus(source, block) ?? arithmeticOr(
     source,
     block,
     (left, right) => left.subtract(right),
@@ -245,8 +312,9 @@ const compareCodePoints = (left: string, right: string): -1 | 0 | 1 => {
 
 /**
  * The ordering operators, `.<` and its kin. Two numbers order on the numeric
- * ladder and two strings by code point (#568); either answers `<>` when the
- * comparison holds and nil when it does not. Any other pair is a
+ * ladder, two strings by code point (#568) and two element keys by position
+ * (spec a21); each answers `<>` when the comparison holds and nil when it
+ * does not. Any other pair is a
  * numeric-domain error (#361), since nil here would read as false.
  */
 const ordering = (
@@ -261,6 +329,12 @@ const ordering = (
         left.characterContent(),
         right.characterContent(),
       );
+      return holds(comparison) ? Frame.all : Frame.nil;
+    }
+    const leftAt = positionOf(left);
+    const rightAt = positionOf(right);
+    if (leftAt !== undefined && rightAt !== undefined) {
+      const comparison = leftAt < rightAt ? -1 : leftAt > rightAt ? 1 : 0;
       return holds(comparison) ? Frame.all : Frame.nil;
     }
     return domainError(operator, left, right);

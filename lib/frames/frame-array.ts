@@ -225,6 +225,29 @@ export class FrameArray extends FrameList {
     return replaced || elementReplaced;
   }
 
+  /**
+   * Writes the element at `position` as one write to this aggregate. The
+   * position one past the last element appends, and a position further out
+   * answers false and writes nothing (spec a21/14).
+   */
+  public writeElement(position: number, value: Frame): boolean {
+    let seen = -1;
+    const index = this.data.findIndex((item) =>
+      this.isElement(item) && ++seen === position
+    );
+    if (index < 0) {
+      if (position !== seen + 1) return false;
+      this.collect(value);
+      return true;
+    }
+    const previous = this.data[index];
+    beforeCommit(this);
+    this.data[index] = value;
+    noteHolding(this, String(index), value, previous);
+    afterCommit(this);
+    return true;
+  }
+
   /** An index key reads the element there; any other key, a binding. */
   protected override lookup_here(key: string, origin: MetaFrame): Frame {
     if (Frame.isIndexKey(key)) {

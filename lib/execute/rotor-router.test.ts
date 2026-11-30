@@ -12,6 +12,7 @@ import {
 } from "../frames.ts";
 import { withHCBundle } from "../bundle/hc-bundle.ts";
 import { evaluate } from "./evaluate.ts";
+import { loadsOf } from "../test-helpers.test.ts";
 
 /**
  * The RotorRouter class of `hc/rotor-router.hc` (011.21), exercised with
@@ -108,20 +109,20 @@ Deno.test("a router's third hash is a raw Denum with channel-sized loads", () =>
   const denum = run("((r0 “hello”) 7).###", {});
   // The Count is the two children routed, not their parity.
   expect(
-    [`${denum.getOwn("count")}`, `${denum.getOwn("loads")}`],
+    [`${denum.sizeFor("#")}`, `${loadsOf(denum)}`],
   ).toEqual(["2", "[5, 7]"]);
   expect(denum.equals(run("[“hello”, 7].###", {}))).toBe(Frame.all);
   // The empty router retains its channel arity as two zero loads, while an
   // empty ordinary Frame has the canonical zero-load Denum.
   expect(run("r0.#", {}).toString()).toEqual("0");
   const routedEmpty = run("r0.###", {});
-  expect(routedEmpty.getOwn("count").toString()).toEqual("0");
-  expect(routedEmpty.getOwn("loads").toString()).toEqual("[0, 0]");
+  expect(routedEmpty.sizeFor("#").toString()).toEqual("0");
+  expect(loadsOf(routedEmpty).toString()).toEqual("[0, 0]");
   const ordinaryEmpty = run("[].###", {});
-  expect(ordinaryEmpty.getOwn("count").toString()).toEqual("0");
-  expect(ordinaryEmpty.getOwn("loads").toString()).toEqual("[]");
+  expect(ordinaryEmpty.sizeFor("#").toString()).toEqual("0");
+  expect(loadsOf(ordinaryEmpty).toString()).toEqual("[]");
   expect(`${run("((r0 5) 7).#", {})}`).toEqual("2");
-  expect(`${run("(((r0 5) 7) 9).###.count", {})}`).toEqual("3");
+  expect(`${run("(((r0 5) 7) 9).###.#", {})}`).toEqual("3");
 });
 
 Deno.test("a router routes to channel C mod k, and only round-robin histories construct (007.25e)", () => {

@@ -21,7 +21,8 @@
  * What stays native is reading a source's Count `#` and each child's Size `##`
  * in a fixed order, with their absence and error rules, checking that the
  * loads are whole, and the KD arithmetic of `.####`, unary `-` and `&|&`
- * (`lib/frames/fourth-hash.ts`). The Denum's own methods are in the HC source.
+ * (`lib/frames/fourth-hash.ts`). The Denum's own methods are in the HC source,
+ * on the class every instance names as its declared parent (spec a21/21).
  *
  * @module
  */

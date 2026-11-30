@@ -109,11 +109,12 @@ describe("evaluate: access and effects", () => {
 
   it("writes an inherited method's alias miss where the method was written", () => {
     // `write_` is written where `x` is 1, and its receiver is read through
-    // `inner`, which binds its own `x`. The read path supplies no name (#400).
+    // `inner_`, which binds its own `x`. The read path supplies no name
+    // (#400), and its first name supplies the authority (spec a21/18).
     const result = evaluate(
       ".x 1; .parent [.write_ {@x _;}]; " +
-        ".inner [.x 5; .child_ [.^ parent]]; " +
-        "inner.child_.write_ 9; [x, inner.x]",
+        ".inner_ [.x 5; .child [.^ parent]]; " +
+        "inner_.child.write_ 9; [x, inner_.x]",
     );
 
     expect(result.at(0).asArray().at(-1)?.toString()).toEqual("[9, 5]");

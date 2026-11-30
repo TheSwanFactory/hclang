@@ -10,11 +10,13 @@ import {
   answerOfLast as read,
   countOf as count,
   denumOf as denum,
+  lastTermOfLast,
+  loadsOf,
 } from "../test-helpers.test.ts";
 
 const rawState = (value: Frame): [string, string[]] => [
-  String(value.referent().getOwn("count")),
-  value.referent().getOwn("loads").referent().elements().map(String),
+  String(value.referent().sizeFor("#")),
+  loadsOf(value.referent()).referent().elements().map(String),
 ];
 
 Deno.test("FOIST 19a: the third hash is raw Denumeration", () => {
@@ -57,14 +59,14 @@ Deno.test("FOIST 19a fourth hash is gauge-invariant and pure", () => {
   const gauge = denum(4n, [6n, 2n, 8n, 1n]);
   expect(raw.sizeFor("####").toString())
     .toEqual(gauge.sizeFor("####").toString());
-  expect(raw.getOwn("loads").toString()).toEqual("[3, 1, 5, 0]");
-  expect(gauge.getOwn("loads").toString()).toEqual("[6, 2, 8, 1]");
+  expect(loadsOf(raw).toString()).toEqual("[3, 1, 5, 0]");
+  expect(loadsOf(gauge).toString()).toEqual("[6, 2, 8, 1]");
 });
 
 Deno.test("FOIST 19a preserves the empty Denum as the raw zero-arity state", () => {
   const empty = denum(0n, []);
-  expect(empty.sizeFor("###").getOwn("count").toString()).toEqual("0");
-  expect(empty.sizeFor("###").getOwn("loads").toString()).toEqual("[]");
+  expect(empty.sizeFor("###").sizeFor("#").toString()).toEqual("0");
+  expect(loadsOf(empty.sizeFor("###")).toString()).toEqual("[]");
   expect(empty.sizeFor("####").toString()).toEqual("[]");
 });
 
@@ -173,4 +175,19 @@ Deno.test("FOIST 19a: the removed suffix observers refuse rather than alias", ()
     expect(d.sizeFor(key)).toBe(Frame.nil);
   }
   expect(read("5 %% 2").toString()).toEqual("1");
+});
+
+Deno.test("a Denum is an array of its loads under its class (spec a21/21)", () => {
+  const last = (source: string): string => lastTermOfLast(source).toString();
+  // The Count is the member `#` and the loads are the elements.
+  expect(read("[3, 1].###").toString()).toEqual("[.# 2; 3, 1]");
+  // Unary `-` looks through a name.
+  expect(last(".d ([3, 1].###); (- d) & {_}")).toEqual("[1, 3]");
+  // An array that declares a Count under another parent is no Denum.
+  expect(last(".K [.x 1]; - [.^ K; .# 2; 3, 1]")).toContain(".- ");
+  // Applying advances a mutable Denum in place, and answers a copy otherwise.
+  expect(last(".d_ ([3, 1].###); d_ 5; [d_.#, d_ & {_}]"))
+    .toEqual("[3, [8, 1]]");
+  expect(last(".f ([3, 1].###); .g (f 5); [f.#, g.#, g & {_}]"))
+    .toEqual("[2, 3, [8, 1]]");
 });

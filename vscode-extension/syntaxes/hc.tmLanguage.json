@@ -367,7 +367,7 @@
         {
           "name": "keyword.control.hclang",
           "match": "@[_a-zA-Z][\\w-]*",
-          "comment": "Controls: @control, @variable"
+          "comment": "Aliases: @name"
         },
         {
           "name": "constant.other.error.hclang",

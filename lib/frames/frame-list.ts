@@ -203,7 +203,7 @@ export class FrameList extends Frame {
   }
 
   /** Whether this term is one of the elements, as `elements()` reads them. */
-  private isElement(term: Frame): boolean {
+  protected isElement(term: Frame): boolean {
     return term.is.statement !== true && !this.holdsAsProperty(term);
   }
 

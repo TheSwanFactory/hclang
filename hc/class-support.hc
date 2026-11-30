@@ -40,6 +40,110 @@ prove that constructor state does not leak between repeated instances.`
 ; constant_.Value
 # 1
 
+`A declaration through a path writes a member of what the name holds and leaves
+the name bound as it was: .name.member value. It replaces an element or a
+property, and it needs the authority a mutating method reached by the same path
+would have: the first name of the path carries the trailing underscore.`
+; .shelf_ [.label “a”; 10, 20];
+; .shelf_.1 5
+# 5
+; .shelf_.label “b”
+# “b”
+; shelf_
+# [.label “b”; 10, 5]
+
+`A member that is not there yet is declared, and the position one past the last
+element appends. A position further out is refused.`
+; .shelf_.owner “me”
+# “me”
+; .shelf_.2 7
+# 7
+; shelf_
+# [.label “b”; .owner “me”; 10, 5, 7]
+; .shelf_.9 1
+# $!.bounds-exceeded .9
+
+`An unmarked name grants no write, and a name that holds no aggregate has no
+members to write.`
+; .fixed [10, 20];
+; .fixed.1 5
+# $!.not-mutable .fixed
+; fixed
+# [10, 20]
+; .scalar_ 3;
+; .scalar_.x 1
+# $!.not-an-aggregate .scalar_
+
+`The authority is the first name's alone. Through a marked name every member
+is written, marked or not, and a method call by the same path writes too.
+Through an unmarked name none is, and a marked member grants nothing.`
+; .outer_ [.plain [.n 1; .set_ {@n _;}]];
+; .outer_.plain.n 5
+# 5
+; outer_.plain.set_ 6;
+; outer_.plain.n
+# 6
+; .held [.inner_ [.n 1; .set_ {@n _;}]];
+; .held.inner_.n 5
+# $!.not-mutable .held
+; held.inner_.set_ 6;
+; held.inner_.n
+# 1
+
+`Parentheses only group, and a name plus a Count is a name, so a path may go
+through a computed name.`
+; .row_ [10, 20, 30]; .i 1;
+; .row_ (.0 + i) 5
+# 5
+; row_
+# [10, 5, 30]
+
+`Constancy belongs to the binding, and a member write rebinds nothing, so a
+constant mutable name still writes its members. A constant member refuses.`
+; .Rack_ [.Kind 1; 10];
+; .Rack_.0 5
+# 5
+; .Rack_.Kind 2
+# $error{$is-constant .Kind}
+
+`Inside a functional update the write lands on the copy, as a method's would.`
+; .Bag [.items_ [1, 2]; .first_ {.items_.0 _;}];
+; .bag Bag;
+; (bag.first_ 9).items_
+# [9, 2]
+; bag.items_
+# [1, 2]
+
+`An aggregate answers its own Count or Size by declaring a member named # or ##.
+The member may hold a value or a method, and a method advances a held Count in
+place through the receiver's path. The elements are untouched either way.`
+; .lap_ [.# 0; .tick_ {. .# ((_^ .#) + 1);}; 10, 20, 30];
+; lap_.#
+# 0
+; lap_.tick_ (); lap_.tick_ ();
+; lap_.#
+# 2
+; lap_ & {_}
+# [10, 20, 30]
+
+`In a method the name . begins a path through the receiver, so a method binds
+its own members and elements as any path does: in place through a mutable
+handle, and on the copy a functional update answers. One past the end appends.`
+; .tally_ [.bump_ {. .0 ((_^ .0) + 1);}; .push_ {. (.0 + (_^ .#)) _;}; 10];
+; tally_.bump_ ();
+; tally_ .0
+# 11
+; tally_.push_ 7;
+; tally_ & {_}
+# [11, 7]
+; .frozen [.set-first_ {. .0 _;}; .peek {. .0 _}; 10, 20];
+; (frozen.set-first_ 5) .0
+# 5
+; frozen .0
+# 10
+; [frozen.peek 5]
+# [$!.method-not-mutating .]
+
 `A mutating method reached through an immutable handle is a functional update:
 the call evaluates to the new value, and the original is untouched at any depth.`
 ; .pair [.inner_ [.n 1; .set-n_ {@n _;}]; .bump_ {inner_.set-n_ _}];

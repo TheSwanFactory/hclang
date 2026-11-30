@@ -78,17 +78,13 @@ function exactCount(frame: Frame): FrameCount | undefined {
 }
 
 /**
- * The stored loads of a Denum instance: its own `loads` list (including
- * the canonical empty list), whose elements are exact Counts, or undefined.
+ * The stored loads of a Denum instance: its own elements (including none),
+ * each an exact Count, or undefined.
  *
- * Only the instance's own field is read (`get_here`), never a declared parent
- * or a method, and the list's elements are read as stored, so nothing runs.
+ * The elements are read as stored, so nothing runs.
  */
-function storedLoads(source: Frame): FrameCount[] | undefined {
-  const value = source.get_here("loads").referent();
-  if (!value.ownsIdentity()) return undefined;
-  const elements = value.elements();
-  const loads = elements.map(exactCount);
+function storedLoads(source: FrameArray): FrameCount[] | undefined {
+  const loads = source.elements().map(exactCount);
   return loads.every((load) => load !== undefined)
     ? loads as FrameCount[]
     : undefined;
@@ -108,25 +104,26 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
 }
 
 /**
- * The intrinsic Denum path (007.25e). A constructed Denum keeps its loads in a
- * field, not as children, so the derived path, which reads the source's Count
- * and each child's Size, cannot rebuild it: `Denum [0, [0, 0]]` would read as
- * `[]` does, yet it is a present state. Rather than let any class declare its
- * own `.###`, the raw Denum observation recognizes an instance of the shipped
- * class itself, and nothing else; `.####` reads its coordinates from that.
+ * The intrinsic Denum path (007.25e, spec a21/21). A constructed Denum is an
+ * array of its loads that declares its Count, with the shipped class as its
+ * declared parent: `[.^ denum-class; .# C; w0, w1, …]`. The derived path,
+ * which reads a source's Count and each child's Size, rebuilds the same Count
+ * and loads, so `.###` needs no recognition. The KD observers and operators
+ * do: `.####`, unary `-` and `&|&` act on a Denum's stored loads, and must not
+ * act on an array that merely looks like one.
  *
- * A source is a Denum exactly when it has a stored Count `count` and a stored
- * list of Counts `loads`, and it is `==` (same value and same type at
- * every node, fields and methods included) to the Denum the shipped constructor
- * builds from them. A Denum stores nothing else (007.40), and the comparison
- * covers its methods too. The answer is then that fresh reconstruction, of
- * the source's own arity, never the source
- * and never anything the source computed. No observer, method or closure of
- * the source runs, so a forged `#`, `##`, `###` or `####` cannot steer it, and
+ * A source is a Denum exactly when it is an array with a declared parent, it
+ * holds a stored Count under `#`, its elements are all Counts, and it is `==`
+ * (same value and same type at every node) to the Denum the shipped
+ * constructor builds from them, with a parent `==` to that Denum's. A Denum
+ * stores nothing else (007.40). The answer is then that fresh
+ * reconstruction, of the source's own arity, never the source and never
+ * anything the source computed. No observer, method or closure of the source
+ * runs, so a forged `#`, `##`, `###` or `####` cannot steer it, and
  * comparison is the language's own typed equality, not a spelling. Anything
- * else, a foreign aggregate, a forged or edited instance, or a reconstruction
- * that fails, is undefined, and the source takes the derived path like every
- * other Frame.
+ * else, a foreign aggregate, an array under another parent, an edited
+ * instance, or a reconstruction that fails, is undefined, and the source
+ * takes the derived path like every other Frame.
  *
  * @param source The observed Frame.
  * @returns A fresh Denum equal to the source, with the state it was built
@@ -152,14 +149,26 @@ function recognizeDenum(source: Frame): DenumState | undefined {
   if (!construct) return undefined;
   const host = source.referent();
   if (!host.ownsIdentity()) return undefined;
-  const count = exactCount(host.get_here("count"));
+  if (!(host instanceof FrameArray) || !host.hasDeclaredParent()) {
+    return undefined;
+  }
+  const count = exactCount(host.get_here(Frame.kCOUNT));
   const loads = storedLoads(host);
   if (!count || !loads) return undefined;
   const candidate = construct(
     new FrameCount(count.data),
     loads.map((load) => new FrameCount(load.data)),
   );
-  return isShippedInstance(host, candidate)
+  // The parent and the stored loads alone are not enough: an instance edited
+  // to carry another member, or to shadow one of the class's methods, has
+  // both. Typed equality against the rebuild refuses it, since it compares
+  // every member and element. The class is the declared parent, which typed
+  // equality does not reach, so the parents are compared too: an array that
+  // merely declares a Count under another parent is no Denum.
+  const rebuilt = candidate.referent();
+  const sameClass = rebuilt.hasDeclaredParent() &&
+    rebuilt.parent.typeEquals(host.parent) === Frame.all;
+  return sameClass && isShippedInstance(host, candidate)
     ? {
       denum: candidate,
       count: count.data as bigint,

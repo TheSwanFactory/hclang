@@ -17,6 +17,7 @@ import {
 } from "../frames.ts";
 import { evaluate } from "../execute/evaluate.ts";
 import { make_context } from "../execute/hc-eval.ts";
+import { loadsOf } from "../test-helpers.test.ts";
 
 /** The value the first statement of `source` evaluates to. */
 const value = (source: string): Frame => evaluate(source).at(0);
@@ -325,8 +326,8 @@ describe("FrameCount", () => {
     it("observes an unsigned Count as a raw Denum, not signed parity", () => {
       for (const n of [0n, 1n, 2n, 3n, 7n, 9007199254740993123456789n]) {
         const raw = count(n).sizeFor("###");
-        expect(raw.getOwn("count").toString()).toEqual(n.toString());
-        expect(raw.getOwn("loads").toString())
+        expect(raw.sizeFor("#").toString()).toEqual(n.toString());
+        expect(loadsOf(raw).toString())
           .toEqual(n === 0n ? "[]" : `[${n}]`);
         expect(count(n).sizeFor("####").toString())
           .toEqual(n === 0n ? "[]" : `[${n}]`);
@@ -337,7 +338,7 @@ describe("FrameCount", () => {
       const value = count(7n);
       expect(value.sizeFor(Frame.kCOUNT)).toBe(value);
       expect(value.sizeFor(Frame.kLEAVES)).toBe(value);
-      expect(value.sizeFor(Frame.kRAW_DENUM).getOwn("loads").toString())
+      expect(loadsOf(value.sizeFor(Frame.kRAW_DENUM)).toString())
         .toEqual("[7]");
       expect(value.sizeFor(Frame.kKD_COORDINATES).toString()).toEqual("[7]");
       for (const key of ["", "unknown", "#####", "#x"]) {

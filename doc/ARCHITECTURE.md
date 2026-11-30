@@ -325,12 +325,77 @@ it (`spec/a16`): its names keep their bindings, and its own declarations shadow.
 A nested closure's enclosing declarations are recorded when its outer closure
 walks past it, or when the outer's call binds it (`noteEnclosing`, from
 `FrameLazy.bind`), keyed by the body's first term, which a bound copy shares.
-The address `.x` written in a program is a name too: `FrameSymbol.called_by`
-hands it to a pending declaration as a value, so `.k .x` keeps a key, and to
-text without that member as its spelling, so `“” .x` is `“.x”`. A pending
-declaration takes every address that way, an operator's included, so `.k .+`
-binds `k` to `.+` (#566). Every other receiver reads the member, `o .x`, as
-before.
+There are two kinds of thing, fixed by how they are written: `foo` is a value
+and `.foo` is a name (v0.63.0,
+[`a21/17`](../spec/a21-hc-ergonomics/17-Claude-names-and-values.md)). What
+happens when one is applied to the other is decided by dispatch alone, in
+`FrameSymbol.called_by`. No rule in the term fold looks at how terms were
+written, and parentheses only group.
+
+- **A name applied to a value binds.** `.foo 5`.
+- **A value applied to a name selects a member.** `o .foo`, and `o @foo` alike.
+  Text without that member takes the spelling, so `“” .x` is `“.x”`.
+- **A name applied to a name is a path.** `.k .x` is the name of member `x` of
+  what `k` holds, so `.k .x v` binds that member and leaves `k` bound.
+- **A name that a value holds is a value.** `k`, after `@k .x`, evaluates to the
+  name it holds, which a name can bind: `.j k`. It carries no authority to bind
+  anything itself.
+
+`FrameSymbol.memberSetter` owns the path. A name records the scope it was
+written in (`FrameName.in` passes it), and reads its own first name there as
+`k.x` is read, holding the handle that read answered. It asks for authority only
+when a value arrives (`memberTarget`), so a longer path merely reads through the
+steps before its last. The first name of a path sets that authority
+([`a21/18`](../spec/a21-hc-ergonomics/18-Claude-first-name-and-computed-names.md)):
+`FrameSymbol.projectRead` grades a name read from a scope by its marker, and
+gives a member read through a handle the handle's own authority, whatever the
+member is called. A handle stored as an element is a value and keeps what it was
+stored with. Key arithmetic on a written name answers a name
+(`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. In a
+method `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name whose
+path goes through the receiver with the authority the call was given
+([`a21/19`](../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
+A functional update forks the target through `FrameHandle.copyOnWriteTarget`. An
+element key binds through `FrameArray.writeElement`, a tracked commit that
+replaces the element or appends at the position one past the end. Any other name
+commits through the declaration path it always used, with visibility graded from
+the scope the path was written in.
+
+An alias `@name` is a name that refers to the `name` defined earlier.
+`FrameAlias.in` answers an `AliasName`, which looks that definition up only when
+something is applied to it. Applied to a value it sets the earlier definition
+and never makes one. Applied to a name it holds that name, which is the one
+thing a dot name cannot do; since nothing else can, it defines itself in the
+scope it was written in when no earlier definition exists. `@plus .+` is how a
+name comes to hold an operator's name (#566).
+
+The footprint walk reads the same forms. `memberWriteEnd` in
+`access-footprint.ts` finds a name followed by names, through a group of one
+term, and counts what holds the member as written. An alias applied to a name
+that nothing defined earlier declares a local.
+
+A pending declaration also takes nil as its value (v0.63.0,
+[`a21/03`](../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()` and
+`@x ()` bind `x` to nil, so a test result can be named and a nil argument named
+in a closure hides an outer name of the same spelling. Nil applied to any other
+receiver but a closure still answers the receiver, because `Frame.call` asks the
+argument and nil answers what it was applied to. The declaration decides on its
+own side, in `FrameSymbol.call`, as `FrameLazy.call` does for a closure, so
+nil's rule has no exception written into it. Only `Frame.nil` is taken: a
+comment is void without being nil, and leaves the declaration pending. A name
+bound to nil is not a missing name, and a schema judges nil like any value.
+
+An element key has a position (v0.63.0,
+[`a21/07`](../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
+`FrameSymbol.elementPosition` is the one place that says whether a symbol is an
+element key, and `FrameSymbol.elementKey` the one that makes one. `Add`,
+`Subtract` and the ordering operators in `lib/ops/math.ts` ask it before their
+numeric rule, so `.0 + n` is the key of position `n`, `.2 - .0` is `2` and
+`.1 .< .2` holds, while `+` on numbers and frames is unchanged. A key is still
+not a number: equality does not cross, and a key against a number does not
+order. Because an element key can never be declared, it is not a pending
+declaration for the address rule above, so the dotted operator in `.1 .< .2`
+reaches it instead of being stored.
 
 ## Errors and Catch
 
@@ -529,23 +594,27 @@ instead of being held.
 
 Observation can be declared the same way (011.20). An aggregate observes its
 elements, so one that keeps state in fields observes as Count 0 and Size 1,
-unless it declares a method named `#` or `##` (`OBSERVATION_KEYS` in
+unless it declares a member named `#` or `##` (`OBSERVATION_KEYS` in
 `lib/frames/declared-protocol.ts`), which `FrameArray.sizeFor` and `nativeSize`
-run immutably in place of the list rule, through the same `methodDeclaredBy`
-lookup in `declared-protocol.ts`. Every declared answer must be a Count, else
-`$!.declared-observation`; a method that observes its own receiver and key
-already being observed is `$!.cyclic-observation`, and nesting past
-`OBSERVATION_DEPTH_LIMIT` (32) is `$!.observation-depth`. The method runs on
-every observation and cannot write its receiver, but may act on other state it
-reaches. `.###` is the raw Denum, built from the Count and each element's Size,
-and `.####` derives from it, so a class that declares `#` and `##` gets both. No
-class declares `.###` or `.####`: a method under either name is an ordinary
-property the observers never run. Because the Count and Sizes cannot rebuild a
-constructed Denum, whose loads are a field, `fourth-hash.ts` recognizes an
-instance of the shipped Denum class intrinsically: a stored Count `count`, a
-stored list of Counts `loads`, and `==` to the Denum the constructor builds from
-them, answering that fresh reconstruction (007.25e). Anything else takes the
-derived path.
+answer in place of the list rule. A member holding a value is the answer; a
+method is run immutably
+([`a21/20`](../spec/a21-hc-ergonomics/20-Claude-a-size-member-holds-a-value.md)).
+Every declared answer must be a Count, else `$!.declared-observation`; a method
+that observes its own receiver and key already being observed is
+`$!.cyclic-observation`, and nesting past `OBSERVATION_DEPTH_LIMIT` (32) is
+`$!.observation-depth`. The method runs on every observation and cannot write
+its receiver, but may act on other state it reaches. `.###` is the raw Denum,
+built from the Count and each element's Size, and `.####` derives from it, so a
+class that declares `#` and `##` gets both. No class declares `.###` or `.####`:
+a method under either name is an ordinary property the observers never run. A
+constructed Denum is an array of its loads that declares its Count, with the
+class in `hc/denum.hc` as its declared parent, `[.^ denum-class; .# C; w0, …]`
+([`a21/21`](../spec/a21-hc-ergonomics/21-Claude-denum-as-parent.md)), so the
+derived path rebuilds it like any Frame. The KD observers and operators act on a
+Denum's stored loads only, so `fourth-hash.ts` still recognizes an instance of
+the shipped class: an array holding a stored Count under `#` and Counts as
+elements, `==` to the Denum the constructor builds from them, under a parent
+`==` to that Denum's (007.25e). Anything else takes the derived path.
 
 The interpreter's own output is not application. The evaluator's output array is
 also the file scope, so a top-level `.apply` lands on it; `Frame.collect` is the
@@ -648,7 +717,9 @@ cannot answer (`spec/a12-reference-tracking-and-event-dispatch.md`):
   `FrameArray`'s data plane, always mutable because an index hands out the
   identity itself; a **parent** holding is the declared-parent edge, keyed `^`,
   never mutable because the edge conveys lookup and no authority of its own. The
-  index is maintained at every commit of a binding: `MetaFrame.set`,
+  grade describes the key alone: what a path may write is set by its first name,
+  so a member under an unmarked key is still written through a marked holder.
+  The index is maintained at every commit of a binding: `MetaFrame.set`,
   `replaceMember` (both planes), `setParent`, `FrameArray.collect`, `reset`,
   every whole assignment of the data plane (`adoptData`), and the copy paths
   that duplicate bindings without `set`. A value stored as a handle is indexed
@@ -684,24 +755,27 @@ by `touchesIdentity`, and resolves it against the scope the call would run in
 (`scopeForCall`) to the identity it denotes now. A bare name is resolved by
 lookup's own traversal (`FrameSymbol.lookupIn`) under a lookup probe, which
 records every frame it consults and writes nothing. A write can land only
-through a marked key, so a marked name handed on whole, a marked method reached
-with authority, a marked local declaration, the owner of an `@name`, and the
-members under marked keys of a writable identity are the potential writes; every
-resolved referent and everything reachable from it is a potential read. The walk
-carries the authority the path holds: an unmarked name hands out an immutable
-handle, through which a mutating method is a functional update, while a marked
-name or an element index hands out the identity itself (so `h.inner_.set_ 9`
-through immutable `h` writes the shared inner identity, as the runtime does).
-Inside a functional update every write forks or meets
-`$!.copy-on-write-boundary`, so nothing reached there counts as written. A
-closure handed in as the argument is walked where it was written, since the body
-may call it, and so is every callback an arrow registered on an identity the
-event may write (`effectSubscribersOf`), since a committed write invokes it. A
-name the walk cannot resolve, an import, a resource, or a `BoundMethod` reached
-as a value makes the footprint _opaque_. The walk over-approximates and refuses
-rather than guesses; it is not an alias analysis, and a closure it reaches only
-through a value, an element of an aggregate it reads or of a data argument, is
-not walked.
+through a path whose first name is marked, so a marked name handed on whole, a
+marked method reached with authority, a marked local declaration, the owner of
+an `@name`, the receiver of a path that begins with `.`, the holder of a
+`.name.member value` write, and every member and element of a writable identity
+are the potential writes; every resolved referent and everything reachable from
+it is a potential read. The walk carries the authority the path holds: an
+unmarked first name hands out an immutable handle, through which a mutating
+method is a functional update, and a marked one hands out the identity itself,
+as does every member read through it (so `h_.inner.set_ 9` writes the inner
+identity and `h.inner_.set_ 9` does not, as the runtime does). An element that
+is itself a mutable handle carries its own authority. A path that ends in a
+computed name counts its holder written whole. Inside a functional update every
+write forks or meets `$!.copy-on-write-boundary`, so nothing reached there
+counts as written. A closure handed in as the argument is walked where it was
+written, since the body may call it, and so is every callback an arrow
+registered on an identity the event may write (`effectSubscribersOf`), since a
+committed write invokes it. A name the walk cannot resolve, an import, a
+resource, or a `BoundMethod` reached as a value makes the footprint _opaque_.
+The walk over-approximates and refuses rather than guesses; it is not an alias
+analysis, and a closure it reaches only through a value, an element of an
+aggregate it reads or of a data argument, is not walked.
 
 `dispatch(events, policy)` steps events statement by statement
 (`FrameExpr.stepBody`): the statement is the finest effect boundary a body
@@ -880,6 +954,25 @@ redeclaration such as `.f f` answers the closure rather than an echo, so it
 answers a copy that records the declaration (`declaredBinding`), and
 `.f f ^^ <…>` rebinds `f`. A bare read such as `g ^^ <…>` declares nothing and
 binds nothing.
+
+`ClosureSignature` (`lib/frames/closure-signature.ts`) owns a `^` signature: the
+names it declares, and how a call's argument supplies them (spec a21/08). `^`
+hands it whatever value the declaration bound, and it reads the names from a
+group, an array or a single name. The signature binds to the closure: `BindType`
+answers the closure with those names when its left operand is a signature, so
+`.double .n^{n + n}`, which groups as `.double (.n ^ {…})`, binds `double` to a
+value. The older spaced form `.f (.a, .b) ^ {…}` binds `f` to the group first,
+and `^` then rebinds it, which is kept. A value that declares no name is no
+signature. A closure takes one argument, so a signature with one name binds that
+argument whole, and a signature with several names fills them, in written order,
+from the elements of a group or an array, refusing an element left over. It asks
+whether a name was given through `getOwn`, as the call itself reads its
+argument, so an argument held under a name, which arrives as a handle, supplies
+its target's properties and elements. The names it supplies are declared in a
+fresh frame that `EvaluationScope.call` takes as the call's own, found ahead of
+the argument. The argument is never copied or written, so the body's `_` is what
+the caller passed and a write through it reaches a mutable argument (spec
+a21/09).
 
 A call reads its explicit argument through `Frame.getOwn`: the argument's own
 properties and its declared parents, never its lexical scope, so the scope that

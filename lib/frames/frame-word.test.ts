@@ -294,24 +294,24 @@ describe("walking a closure (#429)", () => {
 
   describe("a name kept in a variable", () => {
     it("reads the member later, applied by an aggregate", () => {
-      expect(answer(".o [.x 5]; .k .x; o k")).toContain("; 5)");
+      expect(answer(".o [.x 5]; @k .x; o k")).toContain("; 5)");
       expect(answer(".o [.x 5, .y 6]; .ks [.x, .y]; ks & {o _}")).toContain(
         "[5, 6]",
       );
     });
 
     it("prints and compares as the name", () => {
-      expect(answer(".k .x; [k, “” k, k = (.x), k = (.y)]"))
+      expect(answer("@k .x; [k, “” k, k = (.x), k = (.y)]"))
         .toContain("[.x, “.x”, <>, ()]");
       expect(answer("“” .x")).toEqual("“.x”");
     });
 
     it("carries no write authority over the scope it was written in", () => {
-      expect(answer(".k .x; k 7; x")).toContain("$!.name-missing");
+      expect(answer("@k .x; k 7; x")).toContain("$!.name-missing");
     });
 
-    it("keeps an alias as the name only", () => {
-      expect(answer(".x 1; .k (@x); k")).toContain("; .x)");
+    it("holds the name only, whatever that name is bound to", () => {
+      expect(answer(".x 1; @k .x; k")).toContain("; .x)");
     });
   });
 

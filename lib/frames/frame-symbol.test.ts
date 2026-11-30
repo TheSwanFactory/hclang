@@ -354,4 +354,60 @@ describe("FrameSymbol", () => {
       expect(extracted).toEqual(frame_value);
     });
   });
+
+  describe("element keys (spec a21/07)", () => {
+    it("makes the key of a position and reads the position back", () => {
+      const key = FrameSymbol.elementKey(3n);
+      expect(key.toString()).toBe(".3");
+      expect(key.elementPosition()).toBe(3n);
+    });
+
+    it("answers no position for a named address or a lookup", () => {
+      expect(FrameSymbol.address("a").elementPosition()).toBeUndefined();
+      expect(FrameSymbol.for("3").elementPosition()).toBeUndefined();
+    });
+
+    it("takes no address, so a dotted operator reaches it", () => {
+      // An alias holds a name, an operator's included (#566); an element key
+      // at the head takes no member, so `.1 .< .2` is a comparison.
+      expect(evaluate(".1 .< .2").toString()).toBe("[<>]");
+      expect(evaluate(".1 .+ 2").toString()).toBe("[.3]");
+      expect(evaluate("@k .+; k").at(-1).toString()).toContain(".+");
+    });
+  });
+
+  describe("a pending declaration takes nil (spec a21/03)", () => {
+    it("binds the name to nil instead of staying pending", () => {
+      const out = new frame.FrameArray([]);
+      const result = frame_symbol.setter(out).call(frame.Frame.nil);
+      expect(result.toString()).toEqual(`.${symbol} ()`);
+      expect(out.get_here(symbol)).toBe(frame.Frame.nil);
+    });
+
+    it("tells a name bound to nil from a missing name", () => {
+      expect(evaluate(".o [.x ()]; o.x").toString()).toContain("()");
+      expect(evaluate(".o [.y 1]; o.x").toString()).toContain("name-missing");
+    });
+
+    it("leaves a symbol that declares nothing alone", () => {
+      // Without an `out` it is a lookup or an address, and nil applied to it
+      // still answers it, as for any other receiver.
+      expect(frame_symbol.call(frame.Frame.nil)).toBe(frame_symbol);
+    });
+
+    it("does not take a comment for a value", () => {
+      // A comment is void too, but it is not nil.
+      const out = new frame.FrameArray([]);
+      const setter = frame_symbol.setter(out);
+      expect(setter.call(new frame.FrameComment("note"))).toBe(setter);
+      expect(out.get_here(symbol).is.missing).toBe(true);
+    });
+
+    it("prints and streams a nil field, and adds no element", () => {
+      expect(evaluate("[.x (); .y 2]").toString()).toEqual("[[.x (); .y 2;]]");
+      expect(evaluate("[.x (); .y 2].#").toString()).toEqual("[0]");
+      expect(evaluate("[.x (); .y 2] && {_}").toString())
+        .toEqual("[[[.x, ()], [.y, 2]]]");
+    });
+  });
 });

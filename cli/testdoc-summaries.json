@@ -6,8 +6,8 @@
     "unimplemented": 0
   },
   "apply.hc": {
-    "total": 82,
-    "pass": 82,
+    "total": 95,
+    "pass": 95,
     "fail": 0,
     "unimplemented": 0
   },
@@ -30,8 +30,8 @@
     "unimplemented": 0
   },
   "class-support.hc": {
-    "total": 51,
-    "pass": 51,
+    "total": 79,
+    "pass": 79,
     "fail": 0,
     "unimplemented": 0
   },
@@ -42,8 +42,8 @@
     "unimplemented": 0
   },
   "denum.hc": {
-    "total": 31,
-    "pass": 31,
+    "total": 30,
+    "pass": 30,
     "fail": 0,
     "unimplemented": 0
   },
@@ -120,8 +120,8 @@
     "unimplemented": 0
   },
   "testdoc.hc": {
-    "total": 124,
-    "pass": 124,
+    "total": 135,
+    "pass": 135,
     "fail": 0,
     "unimplemented": 0
   },

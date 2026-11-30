@@ -1,0 +1,127 @@
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
+
+import * as frame from "../frames.ts";
+import { ClosureSignature } from "./closure-signature.ts";
+import { lastResult as value } from "../test-helpers.test.ts";
+
+const name = (key: string): frame.FrameSymbol => frame.FrameSymbol.address(key);
+const count = (n: bigint): frame.Frame => new frame.FrameCount(n);
+
+/** The signature of a source expression, which must declare one. */
+const signatureOf = (source: string): ClosureSignature => {
+  const signature = ClosureSignature.from(value(source));
+  if (!signature) throw new Error(`${source} declares no name`);
+  return signature;
+};
+
+describe("ClosureSignature", () => {
+  describe("from", () => {
+    it("reads names from a group, an array or a single name", () => {
+      const names = [name("a"), name("b")];
+      expect(ClosureSignature.from(new frame.FrameGroup(names))).toBeDefined();
+      expect(ClosureSignature.from(new frame.FrameArray(names))).toBeDefined();
+      expect(ClosureSignature.from(name("a"))).toBeDefined();
+    });
+
+    it("reads a lone declaration as one name with a default", () => {
+      const local = signatureOf("(.n 1)").supply(frame.Frame.nil);
+      expect(local.getOwn("n").toString()).toBe("1");
+    });
+
+    it("is no signature when nothing declares a name", () => {
+      expect(ClosureSignature.from(count(5n))).toBeUndefined();
+      expect(ClosureSignature.from(frame.Frame.nil)).toBeUndefined();
+      expect(ClosureSignature.from(new frame.FrameArray([]))).toBeUndefined();
+      expect(ClosureSignature.from(new frame.FrameGroup([count(1n)])))
+        .toBeUndefined();
+    });
+  });
+
+  describe("supply, with one name", () => {
+    const one = ClosureSignature.from(name("n"))!;
+
+    it("binds the whole argument, as it was passed", () => {
+      const five = count(5n);
+      expect(one.supply(five).getOwn("n")).toBe(five);
+      const list = value("[5, 6]");
+      expect(one.supply(list).getOwn("n")).toBe(list);
+    });
+
+    it("declares the name apart from the argument, which it leaves alone", () => {
+      const list = value("[5, 6]");
+      const local = one.supply(list);
+      expect(local).not.toBe(list);
+      expect(list.getOwn("n").is.missing).toBe(true);
+    });
+
+    it("declares nothing when the argument gives the name", () => {
+      const local = one.supply(value("[.n 5]"));
+      expect(local.is.error).not.toBe(true);
+      expect(local.getOwn("n").is.missing).toBe(true);
+    });
+
+    it("takes nothing from nil or from a lone declaration", () => {
+      expect(one.supply(frame.Frame.nil).toString()).toBe(
+        "$!invalid-argument-list ($!missing-required-argument .n;)",
+      );
+      expect(one.supply(value("(.m 5)")).toString()).toBe(
+        "$!invalid-argument-list (.m 5, $!missing-required-argument .n;)",
+      );
+    });
+  });
+
+  describe("supply, with several names", () => {
+    const two = signatureOf("(.s, .ways)");
+    const defaulted = signatureOf("(.a, .b 2, .c)");
+    /** The declared names as text, with `-` for one left to the argument. */
+    const read = (local: frame.Frame, ...keys: string[]): string =>
+      keys.map((key) => local.getOwn(key))
+        .map((found) => found.is.missing ? "-" : found.toString()).join(" ");
+
+    it("fills the names from the elements, in written order", () => {
+      expect(read(two.supply(value("[10, 3]")), "s", "ways")).toBe("10 3");
+      expect(read(two.supply(value("(10, 3)")), "s", "ways")).toBe("10 3");
+    });
+
+    it("fills only the names the argument did not give", () => {
+      const local = two.supply(value("(.ways 3, 10)"));
+      expect(read(local, "s", "ways")).toBe("10 -");
+    });
+
+    it("fills a default in its written place, or leaves it standing", () => {
+      expect(read(defaulted.supply(value("[1, 9, 3]")), "a", "b", "c"))
+        .toBe("1 9 3");
+      expect(read(defaulted.supply(value("(.c 3, 1)")), "a", "b", "c"))
+        .toBe("1 2 -");
+    });
+
+    it("reports the names no position reached", () => {
+      expect(two.supply(value("[10]")).toString()).toBe(
+        "$!invalid-argument-list ($!missing-required-argument .ways;)",
+      );
+    });
+
+    it("refuses positions beyond the names", () => {
+      expect(two.supply(value("[10, 3, 99]")).toString()).toBe(
+        "$!invalid-argument-list ($!unexpected-argument 99;)",
+      );
+      expect(two.supply(value("(.s 1, .ways 2, 7)")).toString()).toBe(
+        "$!invalid-argument-list (.s 1, .ways 2, $!unexpected-argument 7;)",
+      );
+    });
+
+    it("takes no position from a value that is not a list", () => {
+      const refusal = "$!invalid-argument-list " +
+        "($!missing-required-argument .s;, $!missing-required-argument .ways;)";
+      expect(two.supply(count(10n)).toString()).toBe(refusal);
+      expect(two.supply(frame.Frame.nil).toString()).toBe(refusal);
+    });
+
+    it("counts a nil element as a position", () => {
+      const local = two.supply(value("[(), 3]"));
+      expect(local.getOwn("s")).toBe(frame.Frame.nil);
+      expect(local.getOwn("ways").toString()).toBe("3");
+    });
+  });
+});
