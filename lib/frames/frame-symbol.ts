@@ -272,6 +272,12 @@ export class FrameSymbol extends FrameAtom {
   private receiverPath?: ReceiverState;
 
   /**
+   * Set on a name that may only continue a path, `.^` outside an aggregate:
+   * what a value applied to it directly answers.
+   */
+  private refusal?: string;
+
+  /**
    * The scope a setter was written in. A setter that takes another setter
    * reads its own name there, to find what the member belongs to.
    */
@@ -452,6 +458,7 @@ export class FrameSymbol extends FrameAtom {
       : this.get(Frame.kOUT);
     if (this.member && out.is.error === true) return out;
     if (this.receiverPath) return Frame.error("$!.not-declarable .");
+    if (this.refusal) return Frame.error(this.refusal);
     if (argument instanceof FrameHandle) {
       argument = argument.unwrap();
     }
@@ -654,6 +661,21 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
+   * The name `.^` where no aggregate is being built and no method may write
+   * its receiver. A value applied to it is refused with `refusal`, but it is still a name, so a path may end
+   * in it: `.d_.^ base` declares the parent of what `d_` holds (spec a21/21).
+   */
+  public static parentName(
+    out: Frame,
+    scope: EvaluationScope,
+    refusal: string,
+  ): FrameSymbol {
+    const name = FrameSymbol.for("^").setter(out, scope);
+    name.refusal = refusal;
+    return name;
+  }
+
+  /**
    * The name `.` in a method: the first name of a path through the receiver,
    * so `. .x v` binds the receiver's member `x` (spec a21/19). It names no
    * binding of its own, so a value applied to it binds nothing.
@@ -686,6 +708,11 @@ export class FrameSymbol extends FrameAtom {
 
   /** Complete a statement whose declared value is the schema itself. */
   public defineSchema(schema: FrameSchema): Frame {
+    // A name that only continues a path declares nothing, so it has no
+    // schema to define.
+    if (this.refusal || this.receiverPath) {
+      return Frame.error("$!.unsupported-schema-definition");
+    }
     const out = this.get(Frame.kOUT);
     const slot = this.declarationSlot(out);
     if (slot instanceof Frame) return slot;

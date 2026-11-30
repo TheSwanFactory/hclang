@@ -133,7 +133,7 @@ Deno.test("hc/kd.hc kd_multiply answers [] for an empty side, as &|& does", asyn
   const hc = await kd();
   expect(
     await hc.call(
-      "[KD.kd_multiply [[], [3, 1]], ([].### &|& ([3, 1].###)).loads]",
+      "[KD.kd_multiply [[], [3, 1]], ([].### &|& ([3, 1].###)) & {_}]",
     ),
   )
     .toEqual("[[], []]");

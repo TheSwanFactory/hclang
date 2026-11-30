@@ -387,7 +387,7 @@ describe("evaluate: schemas", () => {
           ["1 + 0b101", "[0]"],
           ["“a” + 0b101", "[“a101”]"],
           ["0b101.####", "[[0, 0]]"],
-          ["0b101.###.loads", "[[1, 0, 1]]"],
+          ["0b101.### & {_}", "[[1, 0, 1]]"],
           ["0b101 | 0", "[0]"],
         ]
       ) expect(evaluate(source).toString()).toEqual(expected);

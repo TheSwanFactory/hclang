@@ -606,12 +606,15 @@ that observes its own receiver and key already being observed is
 its receiver, but may act on other state it reaches. `.###` is the raw Denum,
 built from the Count and each element's Size, and `.####` derives from it, so a
 class that declares `#` and `##` gets both. No class declares `.###` or `.####`:
-a method under either name is an ordinary property the observers never run.
-Because the Count and Sizes cannot rebuild a constructed Denum, whose loads are
-a field, `fourth-hash.ts` recognizes an instance of the shipped Denum class
-intrinsically: a stored Count `count`, a stored list of Counts `loads`, and `==`
-to the Denum the constructor builds from them, answering that fresh
-reconstruction (007.25e). Anything else takes the derived path.
+a method under either name is an ordinary property the observers never run. A
+constructed Denum is an array of its loads that declares its Count, with the
+class in `hc/denum.hc` as its declared parent, `[.^ denum-class; .# C; w0, …]`
+([`a21/21`](../spec/a21-hc-ergonomics/21-Claude-denum-as-parent.md)), so the
+derived path rebuilds it like any Frame. The KD observers and operators act on a
+Denum's stored loads only, so `fourth-hash.ts` still recognizes an instance of
+the shipped class: an array holding a stored Count under `#` and Counts as
+elements, `==` to the Denum the constructor builds from them, under a parent
+`==` to that Denum's (007.25e). Anything else takes the derived path.
 
 The interpreter's own output is not application. The evaluator's output array is
 also the file scope, so a top-level `.apply` lands on it; `Frame.collect` is the

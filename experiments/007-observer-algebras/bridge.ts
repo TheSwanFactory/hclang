@@ -64,7 +64,7 @@ export function readBound(denum: Frame): BindResult {
   if (failure) return { ok: false, error: failure };
   const count = wholeOf(denum.sizeFor(Frame.kCOUNT));
   const size = wholeOf(denum.sizeFor(Frame.kLEAVES));
-  const loadFrames = denum.getOwn("loads").referent().elements();
+  const loadFrames = denum.referent().elements();
   const loads = loadFrames.map(wholeOf);
   const residual = loads.every((x) => x !== undefined)
     ? (loads as bigint[]).reduce(
@@ -134,7 +134,7 @@ function denumClassSource(): string {
 function lastValue(source: string): Frame {
   let answer = FrameExpr.answeredValue(evaluate(source).at(-1)).referent();
   while (
-    answer.getOwn("count").is.missing && answer.asArray().length > 1
+    answer.getOwn(Frame.kCOUNT).is.missing && answer.asArray().length > 1
   ) {
     answer = FrameExpr.answeredValue(answer.asArray().at(-1)!).referent();
   }

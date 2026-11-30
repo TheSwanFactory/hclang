@@ -8,8 +8,6 @@ coordinates natively. Its own operations are the class below.
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
 .all-counts {((_ &| {(is-count _) ? [1]}).#) = (_.#)};
-.add-at (.loads, .i, .k) ^ {@at (.0 + i);
-  loads && {.key (_ .0); .v (_ .1); (key = at) ? {v + k} : {v}}};
 ```
 `spread` deals a Size as evenly as it can over `ways` loads, the larger loads
 first. `-` and `/` answer an Integer and a load is a Count, so `.##` turns the
@@ -18,35 +16,40 @@ whole quotient back into one.
 .spread (.s, .ways) ^ {.r (s %% ways); .q (((s - r) / ways).##);
   ((ways - r) [q]) | (r [(q + 1)])};
 
-.denum-instance (.c, .e) ^ {[
-    .count c;
-    .loads e;
-    .# {count};
-    .## {loads.##};
+```
+A Denum is an array of its loads that declares its Count, with the class as its
+parent: `[.^ denum-class; .# C; w0, w1, …]`. The class supplies Apply, `/` and
+the printed form. Nothing is kept in a field, so every observer reads a Denum
+as it reads any Frame.
+```
+.denum-class [
     # Applying a Frame deposits its Size on load C mod arity and advances C.
     # A Size that is not a Count is answered as it is, and nothing changes.
-    .apply_ {.s (_.##);
+    .apply_ {.s (_.##); .count (_^ .#); .loads (_^ & {_}); .k (loads.#);
       (is-count s) ? {
-        @loads (((loads.#) = 0) ? {[s]} : {add-at [loads, count %% (loads.#), s]});
-        @count (count + 1);
+        .i ((k = 0) ? 0 : {count %% k});
+        . (.0 + i) (((k = 0) ? 0 : {loads (.0 + i)}) + s);
+        . .# (count + 1);
       } : {s}};
     # / ways keeps C and spreads the Size over ways loads. The native
     # [] / ways refuses a bad arity, so its refusal is answered as it is.
-    ./ {.ways _; .refusal ([] / ways);
-      (is-array refusal) ? {Denum [count, spread [loads.##, ways]]} : {refusal}};
-    .toText {“Denum(” count “,” loads “)”}
-  ]};
+    ./ {.ways _; .count (_^ .#); .size (_^ .##); .refusal ([] / ways);
+      (is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}};
+    .toText {“Denum(” (_^ .#) “,” (_^ & {_}) “)”}
+  ];
 
 ```
 `Denum [C, loads]` constructs a Denum. The loads must be whole, and an empty
-load list only counts zero.
+load list only counts zero. The loads are collected as plain data and the class
+is named as their parent afterwards, because once it is, applying a load
+deposits it.
 ```
 .valid-denum (.count, .loads) ^ {
   ((is-count count) ? {is-array loads}) ? {
     (all-counts loads) ? {(count = 0) : {(loads.#) .> 0}}}};
 .Denum {.args _;
   (((is-array args) ? {(args.#) = 2}) ? {valid-denum args}) ? {
-    denum-instance [args .0, (args .1) | []]
+    .d_ ((args .1) | [.# (args .0)]); .d_.^ denum-class; d_
   } : {$!!.invalid-denum}};
 ```
 

@@ -472,6 +472,12 @@ Parentheses only group, so `.name (.member) value` is the same write. A name
 plus a Count is a name, so a path may go through a computed one:
 `.xs_ (.0 + i) value` sets element `i`.
 
+A path may end in the parent: `.name_.^ base` declares `base` as the parent of
+what `name_` holds. That is how a constructor collects elements as plain data
+first and names the class afterwards, so the class's own Apply does not take
+them. `.^ base` with no path is still only for an aggregate under construction
+or a mutating method.
+
 There are two kinds of thing, fixed by how they are written: `foo` is a value
 and `.foo` is a name. Everything else is one applied to the other:
 

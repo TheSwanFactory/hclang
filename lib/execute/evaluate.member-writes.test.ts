@@ -338,4 +338,39 @@ describe("evaluate: member writes", () => {
       );
     });
   });
+
+  describe("a path that ends in the parent, `.name.^ base` (spec a21/21)", () => {
+    const base = ".Base [.apply {7}; .kind “base”];";
+
+    it("declares the parent of what the name holds", () => {
+      expect(answer(base, ".d_ [3, 1];", ".d_.^ Base;", "[d_.kind, d_ 5]"))
+        .toBe("[“base”, 7]");
+    });
+
+    it("collects elements before the parent's Apply can take them", () => {
+      expect(answer(
+        base,
+        ".make {.d_ (_ | [.# 9]); .d_.^ Base; d_};",
+        ".x (make [3, 1]);",
+        "[x.#, x & {_}, x 5]",
+      )).toBe("[9, [3, 1], 7]");
+    });
+
+    it("needs a marked first name, like any path", () => {
+      expect(answer(base, ".d [3, 1];", "[.d.^ Base]")).toBe(
+        "[$!.not-mutable .d]",
+      );
+    });
+
+    it("still refuses a value applied to `.^` where nothing is built", () => {
+      expect(answer(base, ".^ Base")).toBe("$!.parent-not-declarable .^");
+      expect(answer(base, ".c [.peek {.^ Base}];", "[c.peek ()]")).toBe(
+        "[$!.method-not-mutating .^]",
+      );
+    });
+
+    it("refuses a cycle, as a parent declaration does", () => {
+      expect(answer(".a_ [.x 1];", ".a_.^ a_")).toContain("$!");
+    });
+  });
 });

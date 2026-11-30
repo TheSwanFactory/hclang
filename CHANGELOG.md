@@ -54,6 +54,17 @@
 - **A size member may hold a value.** `[.# 2; 10, 20, 30].#` answers `2`, and
   `.##` likewise. Only a method under that name was honoured before; a value was
   ignored. A method can advance a held Count in place: `. .# ((_^ .#) + 1)`.
+- **A path may end in the parent.** `.d_.^ Base` declares `Base` as the parent
+  of what `d_` holds. A constructor can now collect elements as plain data and
+  name its class afterwards, so the class's Apply does not take them.
+- **Breaking: a Denum is an array of its loads.** A Denum is now
+  `[.^ denum-class; .# C; w0, w1, …]`: its loads are its elements, its Count is
+  the member `#`, and the class in `hc/denum.hc` is its declared parent. It no
+  longer has `count` and `loads` fields, so `d.count` is `d.#` and `d.loads` is
+  `d & {_}`. Its printed form through `“”`, and every operator and observer,
+  answer as before. Applying to a mutable Denum still advances it in place.
+- **`- d` through a name negates a Denum.** A named Denum answered `.- d`
+  unevaluated, because the unary operator did not look through the name.
 - **In a method, `.` begins a path through the receiver.** `. .x 5` binds the
   receiver's member, `. .0 5` its element, and a position one past the end
   appends, in place or on the copy a functional update answers. A method that is

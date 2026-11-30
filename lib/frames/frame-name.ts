@@ -127,11 +127,19 @@ export class FrameName extends FrameAtom implements ISourced {
       scope.writeTargetRole !== "construction"
     ) {
       if (!scope.receiverState) {
-        return Frame.error(`$!.parent-not-declarable .${this.source}`);
+        return FrameSymbol.parentName(
+          scope.writeTarget,
+          scope,
+          `$!.parent-not-declarable .${this.source}`,
+        );
       }
       const target = authorizedReceiverWriteTarget(scope.receiverState);
       if (!target) {
-        return Frame.error(`$!.method-not-mutating .${this.source}`);
+        return FrameSymbol.parentName(
+          scope.writeTarget,
+          scope,
+          `$!.method-not-mutating .${this.source}`,
+        );
       }
       return this.data.setter(target);
     }

@@ -79,10 +79,11 @@ describe("FrameName", () => {
         new FrameString("ordinary context"),
       ]);
 
-      expect(outsideConstructionOrMethod.is.error).toBe(true);
-      expect(outsideConstructionOrMethod.toString()).toEqual(
-        "$!.parent-not-declarable .^",
-      );
+      // It is still a name, so a path may end in it (spec a21/21); a value
+      // applied to it directly is what is refused.
+      expect(outsideConstructionOrMethod.is.error).not.toBe(true);
+      expect(outsideConstructionOrMethod.call(new FrameArray([])).toString())
+        .toEqual("$!.parent-not-declarable .^");
     });
 
     it("prefers the innermost of several declaration targets", () => {
