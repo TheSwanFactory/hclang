@@ -249,15 +249,19 @@ export class FrameSymbol extends FrameAtom {
   /**
    * The name `position` places from the start, as key arithmetic answers it
    * (spec a21/18). A name written in a program stays one, `.0 + n`, so a name
-   * applied to it is a path. A name some value holds stays a value.
+   * applied to it is a path. A path stays a path through the same holder, so
+   * `.xs_ .0 + n` names element n of `xs_` (spec a21/22). A name some value
+   * holds stays a value.
    */
   public keyAt(position: bigint): FrameSymbol {
     const key = FrameSymbol.elementKey(position);
-    if (!this.isPendingDeclaration() || this.member) return key;
-    return FrameSymbol.for(key.data).setter(
+    if (!this.isPendingDeclaration()) return key;
+    const moved = FrameSymbol.for(key.data).setter(
       this.get_here(Frame.kOUT),
       this.writtenIn,
     );
+    moved.member = this.member;
+    return moved;
   }
 
   protected static symbols: { [key: string]: FrameSymbol } = {};

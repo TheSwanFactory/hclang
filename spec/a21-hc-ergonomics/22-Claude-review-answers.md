@@ -2,10 +2,11 @@
 
 **Author:** Claude, on Ernie's instruction of 2026-11-29 to resolve the PR's
 review comments\
-**Status:** Implemented in v0.63.0. The error name in section 1 is Claude's
-choice and open to a different ruling.\
-**Answers:** the review of PR #599 submitted 2026-11-29, and
-[07](07-Claude-key-arithmetic.md).
+**Status:** Implemented in v0.63.0. The error names in sections 1 and 1b, and
+the choice to refuse in 1b, are Claude's and open to a different ruling.\
+**Answers:** the two reviews of PR #599, of 2026-11-29 and 2026-11-30, and
+[07](07-Claude-key-arithmetic.md), [08](08-Claude-signatures-take-positions.md)
+and [18](18-Claude-first-name-and-computed-names.md).
 
 ## 1. A key moves only by a Count
 
@@ -36,6 +37,47 @@ operator.
 `.0 + “a”` and `.1 + 1.5` used to answer `$!.numeric-key`, and `.1 - “a”`
 answered `$!.flop-domain -`. They are `$!.key-offset` now, so one name covers
 the one rule.
+
+## 1a. A path stays a path when its last name moves
+
+The second review found that `.xs_ .0 + i 5` answered `$!.numeric-key .1` and
+wrote nothing, while the grouped form `.xs_ (.0 + i) 5` wrote. It asked whether
+the grouped form is the only spelling.
+
+It is not. Record 18 says key arithmetic on a name written in a program answers
+a name. `.xs_ .0` is a path, which is a name, so `.xs_ .0 + i` is the path to
+element `i` through the same holder. The code dropped the path there; that was a
+bug, and both spellings now write.
+
+```hc
+; .xs_ [10, 20, 30]; .i 1; .xs_ .0 + i 5; xs_
+# [10, 5, 30]
+```
+
+## 1b. A signature cannot declare a name twice
+
+The second review found that `.f (.a, .a) ^ {a}` silently merged the two names
+into one, so `f [1, 2]` bound the array whole. Record 08 does not say what a
+repeated name means.
+
+The rule, now stated: **`^` refuses a signature that declares a name twice**,
+with `$!.duplicate-argument-name` and the name. Two arguments cannot share a
+name, and neither "two positions" nor "last wins" gives the second one a way to
+be read.
+
+```hc
+; [(.a, .a)^{a}]
+# [$!.duplicate-argument-name .a]
+```
+
+Not covered: a repeated name where both carry a default, `(.a 1, .a 2)^{a}`.
+Inside the group the second `.a 2` rebinds the first before `^` sees it, so the
+signature holds one name. That is how a group behaves, not a signature rule.
+
+The review also suggested replacing `echoedBinding` in `closure-signature.ts`
+with `declaredBinding` from `frame-symbol.ts`. That was not done: the existing
+import is type-only, and a value import would close a cycle (`frame-symbol` →
+`frame-lazy` → `closure-signature` → `frame-symbol`).
 
 ## 2. Tests the review asked for
 

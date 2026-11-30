@@ -471,7 +471,7 @@ nothing. `@name value` still sets a member defined earlier.
 
 Parentheses only group, so `.name (.member) value` is the same write. A name
 plus a Count is a name, so a path may go through a computed one:
-`.xs_ (.0 + i) value` sets element `i`.
+`.xs_ (.0 + i) value` sets element `i`, and so does `.xs_ .0 + i value`.
 
 A path may end in the parent: `.name_.^ base` declares `base` as the parent of
 what `name_` holds. That is how a constructor collects elements as plain data

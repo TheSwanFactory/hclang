@@ -1,6 +1,7 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
+import { ClosureSignature } from "../frames/closure-signature.ts";
 import { declaredBinding, FrameLiteral } from "../frames/frame-symbol.ts";
 import { isFrameMatcher } from "../frames/frame-match.ts";
 import {
@@ -42,6 +43,13 @@ export const HasType = (source: Frame, type: Frame): Frame => {
  */
 export const BindType = (source: Frame, body: Frame): Frame => {
   if (!(body instanceof FrameLazy)) return source;
+  const declared = source instanceof FrameLiteral && source.binding
+    ? source.binding.value
+    : source;
+  const twice = ClosureSignature.duplicateName(declared);
+  if (twice !== undefined) {
+    return Frame.error(`$!.duplicate-argument-name .${twice}`);
+  }
   if (source instanceof FrameLiteral && source.binding) {
     const { target, key, value } = source.binding;
     target.set(key, body.withSignature(value));

@@ -41,6 +41,22 @@ export class ClosureSignature {
    * single name, as in `.n^{…}`. Anything that declares no name is not a
    * signature.
    */
+  /**
+   * The name `written` declares twice, if it does (spec a21/22). Two
+   * arguments cannot share a name, so `^` refuses such a signature.
+   */
+  public static duplicateName(written: Frame): string | undefined {
+    const terms = isList(written) ? written.asArray() : [written];
+    const seen = new Set<string>();
+    for (const term of terms) {
+      const name = declaredName(term);
+      if (!name) continue;
+      if (seen.has(name.key)) return name.key;
+      seen.add(name.key);
+    }
+    return undefined;
+  }
+
   public static from(written: Frame): ClosureSignature | undefined {
     const terms = isList(written) ? written.asArray() : [written];
     const names = new Map<string, SignatureName>();

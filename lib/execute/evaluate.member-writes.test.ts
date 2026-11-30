@@ -120,6 +120,16 @@ describe("evaluate: member writes", () => {
       expect(answer(...setup, ".xs_ (.2 - i) 5;", "xs_")).toBe("[10, 5, 30]");
     });
 
+    it("keeps a path a path when its last name moves by a Count", () => {
+      // `.xs_ .0 + i` is the path to element i, with or without the group.
+      const setup = [".xs_ [10, 20, 30];", ".i 1;"];
+      expect(answer(...setup, ".xs_ .0 + i 5;", "xs_")).toBe("[10, 5, 30]");
+      expect(answer(...setup, ".xs_ .2 - i 5;", "xs_")).toBe("[10, 5, 30]");
+      expect(answer(".fixed [10, 20];", "[.fixed .0 + 1 5]")).toBe(
+        "[$!.not-mutable .fixed]",
+      );
+    });
+
     it("reads a method call's authority from the first name too", () => {
       const cell = "[.n 1; .set_ {@n _;}]";
       expect(answer(`.h_ [.inner ${cell}];`, "h_.inner.set_ 9;", "h_.inner.n"))

@@ -26,7 +26,8 @@
   for `double 5`. With several names the elements of a group or an array fill,
   in written order, the names not given by name: `.spread (.s, .ways) ^ {…}`
   takes `spread [10, 3]` and `spread (.ways 3, 10)`. A default takes a position
-  like any other name. These calls were refused before.
+  like any other name. These calls were refused before. A signature that
+  declares a name twice, `(.a, .a)^{…}`, is `$!.duplicate-argument-name .a`.
 - **A signature no longer copies the argument.** The names it supplies are
   declared in the call's own frame, so `_` in the body is exactly what the
   caller passed: it no longer shows the defaults, and a write through `_`

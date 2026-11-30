@@ -134,6 +134,21 @@ describe("evaluate: closure signatures", () => {
       );
     });
 
+    it("refuses a signature that declares a name twice (spec a21/22)", () => {
+      expect(answer("[(.a, .a)^{a}]")).toBe(
+        "[$!.duplicate-argument-name .a]",
+      );
+      expect(answer("[(.a, .b, .a)^{a}]")).toBe(
+        "[$!.duplicate-argument-name .a]",
+      );
+      expect(answer("[.f (.a, .a) ^ {a}]")).toContain(
+        "$!.duplicate-argument-name .a",
+      );
+      expect(answer("[[.a, .a]^{a}]")).toBe(
+        "[$!.duplicate-argument-name .a]",
+      );
+    });
+
     it("needs an array argument wrapped or named", () => {
       const len = ".len (.xs, .scale 1) ^ {(xs.#) * scale};";
       expect(answer(len, "len [1, 2, 3]")).toBe(
