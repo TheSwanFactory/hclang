@@ -227,5 +227,7 @@ The questions this proposal ended with were answered on 2026-11-29:
   the real `doc/` and fails on a link between pages that lands on no page or
   heading.
 - `LANGUAGE.md` listed `0sBASE64` as a blob form. No such form exists, and
-  `0sAB` crashes the lexer with an uncaught `SyntaxError` from `BigInt`, so the
-  form is gone from the list. The crash is a separate bug.
+  `0sAB` crashed the lexer with an uncaught `SyntaxError` from `BigInt`, so the
+  form is gone from the list. The same change fixed the crash: `0t` and `0s`,
+  which the lexer accepted but no constructor builds, are lexical errors, and so
+  is a base sigil with no digit, such as `0x`, which crashed the same way.

@@ -21,6 +21,11 @@
   `doc/extra/` (#600).
 - **The checked docs are published.** Each release renders them as HTML beside
   the playground, at https://theswanfactory.github.io/hclang/docs/ (#600).
+- **A blob literal that cannot be built is a lexical error.** `0sAB` and `0t1`
+  (base-64 and base-32, which were never implemented) and a base sigil with no
+  digit, such as `0x`, used to crash the interpreter with an uncaught
+  `SyntaxError`. They now fail as lexical errors, `blob base not implemented`
+  and `blob literal needs a digit` (#603).
 
 ## v0.63.0 2026-11-29
 

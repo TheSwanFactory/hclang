@@ -108,7 +108,9 @@ Reading the current instant is a grant rather than a literal. It is spelled
 ### BLOBs (Binary Large Objects)
 
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
-- **Base64**: `0sBASE64` (prefix: `0s`)
+- **Binary, octal and hex**: `0b101`, `0o755`, `0xDEADBEEF`. `0t` and `0s` are
+  reserved for base-32 and base-64 blobs, which are not implemented, so either
+  is a lexical error, as is a sigil with no digit after it (`0x`)
 
 ### Resources
 

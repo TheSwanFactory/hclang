@@ -44,10 +44,32 @@ describe("FrameBlob", () => {
     expect(scan("F", "x0").disposition).toEqual(ScanDisposition.Consume);
   });
 
-  it("accepts the full base64 alphabet", () => {
-    for (const char of ["F", "f", "9", "+", "/", "="]) {
-      expect(scan(char, "sA").disposition).toEqual(ScanDisposition.Consume);
+  it("refuses the base-32 and base-64 sigils, which build no blob", () => {
+    for (const char of ["t", "s"]) {
+      expect(scan(char, "")).toEqual({
+        disposition: ScanDisposition.Error,
+        message: `blob base not implemented: 0${char}`,
+      });
     }
+  });
+
+  it("refuses a base sigil with no digit after it", () => {
+    for (const sigil of ["b", "o", "x"]) {
+      expect(scan(" ", sigil)).toEqual({
+        disposition: ScanDisposition.Error,
+        message: `blob literal needs a digit: 0${sigil}`,
+      });
+      expect(FrameBlob.SYNTAX.finish(sigil)).toEqual({
+        disposition: ScanDisposition.Error,
+        message: `blob literal needs a digit: 0${sigil}`,
+      });
+    }
+    expect(FrameBlob.SYNTAX.finish("x1").disposition).toEqual(
+      ScanDisposition.CompleteRedispatch,
+    );
+    expect(FrameBlob.SYNTAX.finish("12").disposition).toEqual(
+      ScanDisposition.CompleteRedispatch,
+    );
   });
 
   it("scans digits according to the selected base", () => {
@@ -55,8 +77,6 @@ describe("FrameBlob", () => {
       ["b10", "1", "2"],
       ["o7", "7", "8"],
       ["xF", "a", "G"],
-      ["tz", "z", "i"],
-      ["sA", "/", "_"],
     ];
 
     cases.forEach(([source, valid, invalid]) => {

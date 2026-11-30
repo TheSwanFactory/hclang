@@ -345,6 +345,10 @@ human-readable document.
 - `\5\Bytes`
 - `0b101`, `0o755`, `0xDEADBEEF`
 
+`0t` and `0s` are reserved for base-32 and base-64 blobs, which are not
+implemented, so either is a lexical error. So is a sigil with no digit after it,
+such as `0x`.
+
 ```hc
 ; \5\Bytes
 # \5\Bytes

@@ -4,7 +4,12 @@ import type { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { NilContext } from "./context.ts";
 import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
-import type { AtomSyntax, ScanResult, SigilStart } from "../scan.ts";
+import {
+  type AtomSyntax,
+  ScanDisposition,
+  type ScanResult,
+  type SigilStart,
+} from "../scan.ts";
 
 export interface IRegexpMap {
   [key: number]: RegExp;
@@ -23,17 +28,20 @@ export class FrameBlob extends FrameAtom {
     2: /[01]/,
     8: /[0-7]/,
     16: /[0-9a-fA-F]/,
-    32: /[0-9a-hj-np-z]/,
-    64: /[0-9a-zA-Z+/=]/,
   };
 
   public static readonly BLOB_PREFIX: IPrefixMap = {
     2: "b", // 1
     8: "o", // 3
     16: "x", // 4
-    32: "t", // 5
-    64: "s", // 6
   };
+
+  /**
+   * Base sigils reserved for blobs no constructor builds yet: `0t` (base 32)
+   * and `0s` (base 64). They are lexical errors, where they used to lex and
+   * then crash the interpreter on `BigInt`.
+   */
+  public static readonly UNBUILT_PREFIXES: readonly string[] = ["t", "s"];
 
   public static readonly SYNTAX: AtomSyntax = {
     NAME: "FrameBlob",
@@ -45,6 +53,12 @@ export class FrameBlob extends FrameAtom {
       const lexeme = `${FrameBlob.BLOB_START}${source}`;
       // The leading zero admits a base sigil or a decimal digit.
       if (source === "") {
+        if (FrameBlob.UNBUILT_PREFIXES.includes(char)) {
+          return {
+            disposition: ScanDisposition.Error,
+            message: `blob base not implemented: ${lexeme}${char}`,
+          };
+        }
         const prefixes = Object.values(FrameBlob.BLOB_PREFIX);
         return includeOrReserve(
           char,
@@ -55,9 +69,15 @@ export class FrameBlob extends FrameAtom {
 
       const base = FrameBlob.find_base(lexeme);
       const digits = base === 10 ? /\d/ : FrameBlob.BLOB_DIGITS[base];
+      if (!digits.test(char) && FrameBlob.lacksDigits(source)) {
+        return FrameBlob.digitMissing(lexeme);
+      }
       return includeOrReserve(char, digits.test(char), lexeme);
     },
-    finish: completeAtEnd,
+    finish: (source = ""): ScanResult =>
+      FrameBlob.lacksDigits(source)
+        ? FrameBlob.digitMissing(`${FrameBlob.BLOB_START}${source}`)
+        : completeAtEnd(),
     fromSource: (source: string): Frame => {
       const lexeme = `${FrameBlob.BLOB_START}${source}`;
       return /^\d+$/.test(lexeme)
@@ -65,6 +85,19 @@ export class FrameBlob extends FrameAtom {
         : new FrameBlob(lexeme);
     },
   };
+
+  /** Whether the lexeme so far is a base sigil with no digit after it. */
+  private static lacksDigits(source: string): boolean {
+    return Object.values(FrameBlob.BLOB_PREFIX).includes(source);
+  }
+
+  /** The lexical error for a base sigil with no digit, such as `0x`. */
+  private static digitMissing(lexeme: string): ScanResult {
+    return {
+      disposition: ScanDisposition.Error,
+      message: `blob literal needs a digit: ${lexeme}`,
+    };
+  }
 
   public static fix_source(source: string): string {
     if (source === "") {
