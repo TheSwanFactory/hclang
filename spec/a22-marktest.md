@@ -1,6 +1,6 @@
 # Marktests: Markdown Files That Run Their Examples
 
-**Status:** Implemented in v0.62.9, 2026-11-29. Proposed 2026-11-29; the rulings
+**Status:** Implemented in v0.63.1, 2026-11-29. Proposed 2026-11-29; the rulings
 on its questions are at the end.\
 **Issue:** #600.\
 **Builds on:** #174, which made the CLI run a `.md` file as a testdoc.
@@ -175,7 +175,7 @@ The discovery checks fail `test:doc` until every remaining `doc/*.md` has claims
 and no stray ones. So the harness, the moves, the tutorial retag and the claim
 conversions ship together. `LANGUAGE.md` is the large piece.
 
-`hc <file>.md` changes which fences run. It ships as a patch, v0.62.9.
+`hc <file>.md` changes which fences run. It ships as a patch, v0.63.1.
 
 PR #599 edits four of these files, so this change is stacked on it.
 
