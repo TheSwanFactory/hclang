@@ -12,7 +12,7 @@ import {
   type SigV4Key,
   type SigV4Scope,
 } from "./rest-sigv4.ts";
-import { RestAuthority } from "../lib/frames/rest-authority.ts";
+import { RestAuthority } from "../../lib/frames/rest-authority.ts";
 import {
   isRestEffect,
   MAX_REDIRECTS,
@@ -28,7 +28,7 @@ import {
   type RestTransportResult,
   withinBase,
   withoutReservedQuery,
-} from "../lib/frames/rest-policy.ts";
+} from "../../lib/frames/rest-policy.ts";
 const WORKER_NAME = "hc-rest-transport";
 const HEADER_BYTES = 12;
 const META_CAPACITY = 64 * 1024;

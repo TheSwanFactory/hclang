@@ -19,12 +19,12 @@ import {
   RestSimulator,
   type RestTransport,
   type SchemeHandler,
-} from "../lib/frames.ts";
-import { CLI_ENVIRONMENT } from "./env-permissions.ts";
+} from "../../lib/frames.ts";
+import { CLI_ENVIRONMENT } from "../env-permissions.ts";
 import {
   attenuateRestPolicy,
   type RestNarrowing,
-} from "../lib/frames/rest-authority.ts";
+} from "../../lib/frames/rest-authority.ts";
 import {
   Keychain,
   KEYCHAIN_SERVICE,
