@@ -75,9 +75,10 @@ A delimiter earns its keep only when it changes what the delimited text denotes:
 
 ### Iteration
 
-`doc/apply-tutorial.md` teaches iteration and `hc/apply.hc` is its executable
-corpus ([design](doc/extra/ARCHITECTURE.md#iteration)). Before v0.15.0 `|` and
-`&` were assigned the other way around, so older papers and specs read reversed.
+`doc/apply-tutorial.md` teaches iteration and runs its examples, and
+`hc/apply.hc` holds the decisions behind them
+([design](doc/extra/ARCHITECTURE.md#iteration)). Before v0.15.0 `|` and `&` were
+assigned the other way around, so older papers and specs read reversed.
 
 ## Bundled `hc/` Files
 
@@ -121,6 +122,10 @@ of its own, so neither file's code may import.
   and the code is the authority.
 - Record design and its rationale in `doc/extra/ARCHITECTURE.md` or a `spec/`
   file.
+- A Markdown file directly in `doc/` is a marktest (spec a22): `test:doc` runs
+  its `hc` fences, and fails it without a claim, with a claim outside an `hc`
+  fence, or with an error answered outside a claim. Unchecked notes go in
+  `doc/extra/`.
 - Keep README.md in sync with capabilities
 - Document public APIs in JSDoc comments
 

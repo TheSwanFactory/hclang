@@ -5,6 +5,21 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.63.1 2026-11-29
+
+- **Markdown runs only its `hc` fences.** When the CLI runs a `.md` file, only
+  fences tagged `hc` are code. Prose, other fences, indented blocks and
+  backticks inside prose stay prose, where a fence's language used to be
+  evaluated as a name and a long backtick run in prose could fail the file. In
+  `--testdoc` mode an error answered outside a claim fails a Markdown file
+  (#600).
+- **The language guides are checked.** `deno task test:doc` runs every Markdown
+  file directly in `doc/`, and fails one that has no claim in an `hc` fence or a
+  claim outside one. `doc/LANGUAGE.md` was rewritten against the current
+  language and `doc/GRAMMAR.md`'s examples became claims. The iteration tutorial
+  moved to `doc/apply-tutorial.md`, and unchecked design notes moved to
+  `doc/extra/` (#600).
+
 ## v0.63.0 2026-11-29
 
 - **A name can be bound to nil.** `.x ()` and `@x ()` bind `x` to nil, where

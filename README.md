@@ -169,8 +169,11 @@ The root `deno.json` provides several tasks:
 | `deno task test:npm`               | Pack and smoke-test the CLI package through `npx`                   |
 
 `test:doc` automatically discovers every `hc/*.hc` file with an HC shebang and
-an executable `; source` / `# expected` pair. It runs each testdoc in an
-independent session; there is no file list to update. `test:bs` remains a
+an executable `; source` / `# expected` pair, and every Markdown file directly
+in `doc/`. It runs each testdoc in an independent session; there is no file list
+to update. In Markdown only fences tagged `hc` run, and a file there fails
+without a claim, with a claim outside an `hc` fence, or with an error answered
+outside a claim. Unchecked notes live in `doc/extra/`. `test:bs` remains a
 convenient focused command for BitScheme alone.
 
 ### BitScheme
@@ -258,7 +261,7 @@ hclang/
 ├── web/               # hcweb playground and component
 ├── hc/                # Bundled HC programs, modules and testdocs
 ├── scripts/           # Build, release and test scripts
-├── doc/               # Language and design documentation, and papers
+├── doc/               # Checked language guides; design notes and papers in extra/
 ├── spec/              # Design records and specifications
 ├── experiments/       # Experiments, each with its own README
 ├── vscode-extension/  # VS Code syntax highlighting

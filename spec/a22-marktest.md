@@ -1,7 +1,8 @@
 # Marktests: Markdown Files That Run Their Examples
 
-**Status:** Proposed, 2026-11-29.\
-**Issue:** #600 (Refs, not Closes).\
+**Status:** Implemented in v0.62.9, 2026-11-29. Proposed 2026-11-29; the rulings
+on its questions are at the end.\
+**Issue:** #600.\
 **Builds on:** #174, which made the CLI run a `.md` file as a testdoc.
 
 ## The one sentence
@@ -144,12 +145,12 @@ proposed disposition.
 
 | File                               | Fences                                                  | Proposed                                    |
 | ---------------------------------- | ------------------------------------------------------- | ------------------------------------------- |
-| `GRAMMAR.md`                       | 8 `hc` (14 on #599), 4 `grammar`                        | Stays; its `hc` fences become claims (Q2)   |
-| `LANGUAGE.md`                      | 1 `hc`, 57 indented `;` lines                           | Stays or is replaced (Q3)                   |
+| `GRAMMAR.md`                       | 8 `hc` (14 on #599), 4 `grammar`                        | Stays; every `hc` example becomes a claim   |
+| `LANGUAGE.md`                      | 1 `hc`, 57 indented `;` lines                           | Stays, rewritten against the language       |
 | `native-cart-zip.md`               | 1 `hc` with 2 claims                                    | Stays as is                                 |
 | `cart-zip-design-pattern-tests.md` | 4 `hc`, no claims                                       | Stays; its examples get answers             |
-| `rest-resource.md`                 | 3 `hc` (example.com URLs), 2 `bash`, 1 `json`, 1 `text` | Q4                                          |
-| `FRAME-DENUM.md`                   | none                                                    | Q5                                          |
+| `rest-resource.md`                 | 3 `hc` (example.com URLs), 2 `bash`, 1 `json`, 1 `text` | Moves                                       |
+| `FRAME-DENUM.md`                   | none                                                    | Moves                                       |
 | `ARCHITECTURE.md`                  | 1 `text`                                                | Moves                                       |
 | `BitScheme.md`                     | 45 untagged                                             | Moves; `hc/BitScheme.hc` runs in `test:doc` |
 | `no_equal.md`                      | 5 `css`, 2 `c`, 1 `lisp`, 1 `yaml`                      | Moves; its `fmt.exclude` entry follows it   |
@@ -172,37 +173,49 @@ included. Only the paths change; the records' text stays as written.
 
 The discovery checks fail `test:doc` until every remaining `doc/*.md` has claims
 and no stray ones. So the harness, the moves, the tutorial retag and the claim
-conversions ship together. `LANGUAGE.md` is the large piece. If it's rewritten
-later, it moves out of `doc/` until then rather than being exempted.
+conversions ship together. `LANGUAGE.md` is the large piece.
 
-`hc <file>.md` changes which fences run, so this is a minor bump.
+`hc <file>.md` changes which fences run. It ships as a patch, v0.62.9.
 
-PR #599 edits four of these files. Whichever lands second rebases onto the
-other.
+PR #599 edits four of these files, so this change is stacked on it.
 
 Publishing the marktests as HTML beside the playground (issue #600's item 5) is
 separate work. The release job uploads only `web/dist/` to Pages today. A
 follow-up issue would decide how to render them.
 
-## Questions
+## Rulings
 
-1. **Destination folder.** Where do moved files go: one folder such as
-   `doc/notes/`, or the existing subfolders by topic (`doc/spec/`,
-   `doc/wisdom/`, …)?
-2. **`GRAMMAR.md`'s `hc` fences.** They hold `# comment` lines followed by
-   uncommented HC (the fence at line 557 on master has 11 of them). Does every
-   one become a `;` / `#` claim, or only those that show an answer?
-3. **`LANGUAGE.md`.** Is the 2017 draft rewritten against the current language
-   in this change, or moved out and replaced later by a new checked guide?
-4. **`rest-resource.md`.** Its examples read and write `api.example.com`. Do
-   they become claims run against a simulated grants file, the way
-   `test-docs.ts` gives `rest.hc` one, or does the file move?
-5. **`FRAME-DENUM.md`.** It has no fences. Does it gain claims, since it
-   documents a public contract, or move?
-6. **Pinned totals.** `cli/testdoc-summaries.json` pins claim totals for some
-   `.hc` testdocs, so deleted claims are noticed. Do marktests get pins too?
-7. **`hc/apply.hc`.** Once the tutorial runs in CI, does `apply.hc` still repeat
-   its claims? (Issue #600's question 5.)
-8. **Errors outside claims.** Testdoc mode hides errors from non-claim lines, in
-   `.hc` testdocs as well as Markdown. Should a marktest fail when such a line
-   answers an error, or is that a separate issue for both kinds?
+The questions this proposal ended with were answered on 2026-11-29:
+
+1. **Destination folder:** `doc/extra/`.
+2. **`GRAMMAR.md`:** every `hc` example becomes a claim.
+3. **`LANGUAGE.md`:** rewritten against the current language in this change.
+4. **`rest-resource.md`:** moves.
+5. **`FRAME-DENUM.md`:** moves.
+6. **Pinned totals:** none for marktests.
+7. **`hc/apply.hc`:** drops the claims it repeated from the tutorial.
+8. **Errors outside claims:** a marktest fails on one. `.hc` testdocs are
+   unchanged.
+
+## As built
+
+- `cli/runfile.ts` classifies Markdown lines and translates them as proposed.
+  `HCTest.failOnErrors`, which the CLI sets for a `.md` file, fails an error
+  that a line outside a claim answers. An error inside an aggregate is a present
+  value, so `[x, 1]` with `x` missing does not fail.
+- `cli/test-docs.ts` discovers `doc/*.md` and checks each file as described in
+  "Discovery fails loudly".
+- `hc/apply.hc` dropped 47 claims that were exact copies of tutorial claims,
+  from 95 to 48. Where a block lost all its claims, its prose now points at the
+  tutorial.
+- `GRAMMAR.md` runs 41 claims and `LANGUAGE.md` 86. Converting them found stale
+  examples:
+  - `GRAMMAR.md`'s subclass declared the class closure as its parent, so
+    `describe` could not read `property`. It now declares an instance,
+    `.^ (my-class _)`.
+  - `LANGUAGE.md` used `!()` for all (it is `() .!`), showed `.add {2 + 2}`
+    answering `{2 + 2}`, and had class and singleton examples that did not run
+    as written.
+- `LANGUAGE.md` listed `0sBASE64` as a blob form. No such form exists, and
+  `0sAB` crashes the lexer with an uncaught `SyntaxError` from `BigInt`, so the
+  form is gone from the list. The crash is a separate bug.
