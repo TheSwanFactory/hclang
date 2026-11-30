@@ -11,7 +11,7 @@ import {
   loadRestConfig,
   oauthLogin,
   readRestConfig,
-} from "./rest-config.ts";
+} from "./rest/rest-config.ts";
 import { hostHandlers, hostNamespace } from "../lib/execute/host-namespace.ts";
 import {
   type Context,
@@ -66,7 +66,7 @@ export function getOptions(args: string[]): ReturnType<typeof parseArgs> {
  *
  * @param env - An object containing key-value pairs of environment variables.
  * @param out - Optional output sink. Tests inject a capture frame; the CLI uses HCLog.
- * @param rest - Optional `--rest` grants file (`cli/rest-config.ts`).
+ * @param rest - Optional `--rest` grants file (`cli/rest/rest-config.ts`).
  * @returns An instance of `HCEval` configured with the provided environment variables.
  */
 export function getEval(env: StringMap, out?: Frame, rest?: string): HCEval {

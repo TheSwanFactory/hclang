@@ -1,4 +1,4 @@
-import { CLI_ENVIRONMENT } from "./env-permissions.ts";
+import { CLI_ENVIRONMENT } from "../env-permissions.ts";
 import { expect } from "@std/expect";
 import { dirname } from "@std/path";
 import { describe, it } from "@std/testing/bdd";
@@ -11,8 +11,8 @@ import {
   readRestConfig,
   SENTINEL_HOST,
 } from "./rest-config.ts";
-import { getEval, getOptions, main } from "./hc.ts";
-import { FrameArray } from "../lib/frames.ts";
+import { getEval, getOptions, main } from "../hc.ts";
+import { FrameArray } from "../../lib/frames.ts";
 import type { Keychain } from "./rest-keychain.ts";
 const BASE = "https://api.github.com/repos/TheSwanFactory/hclang/";
 const exact: NetPermission = (host) =>
@@ -209,7 +209,7 @@ describe("REST grant definitions and installation", () => {
 
 Deno.test("hc:rest-auth scopes env to CLI dependencies and selected credentials", () => {
   const project = JSON.parse(
-    Deno.readTextFileSync(new URL("../deno.json", import.meta.url)),
+    Deno.readTextFileSync(new URL("../../deno.json", import.meta.url)),
   );
   const task: string = project.tasks["hc:rest-auth"];
   const configured = task.match(/--allow-env=([^ ]+)/)![1].split(",").sort();
@@ -480,7 +480,7 @@ describe("REST config validation boundaries", () => {
       install: ["r"],
     });
     try {
-      const cli = new URL("./hc.ts", import.meta.url).pathname;
+      const cli = new URL("../hc.ts", import.meta.url).pathname;
       const command = async (
         args: string[],
         allowWrite = false,
