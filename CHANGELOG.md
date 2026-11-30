@@ -19,6 +19,8 @@
   language and `doc/GRAMMAR.md`'s examples became claims. The iteration tutorial
   moved to `doc/apply-tutorial.md`, and unchecked design notes moved to
   `doc/extra/` (#600).
+- **The checked docs are published.** Each release renders them as HTML beside
+  the playground, at https://theswanfactory.github.io/hclang/docs/ (#600).
 
 ## v0.63.0 2026-11-29
 

@@ -36,7 +36,9 @@ Visit [The Swan Factory HC playground](https://theswanfactory.github.io/hclang/)
 to try HC directly in your browser with no installation required. For offline
 use, download
 [`hcweb.html` from the latest release](https://github.com/TheSwanFactory/hclang/releases/latest/download/hcweb.html)
-and open it in your browser.
+and open it in your browser. The language guides, whose examples are all
+checked, are published beside it as
+[HC documentation](https://theswanfactory.github.io/hclang/docs/).
 
 ### Use as a Library
 

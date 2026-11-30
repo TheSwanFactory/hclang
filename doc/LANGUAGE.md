@@ -75,10 +75,10 @@ with `.^`; see [Inheritance (Subclassing)](#inheritance-subclassing).
 
 Rather than specify call-by-value or call-by-reference, HC is designed around
 the BitC model for effect typing. Shapiro _et al_ proved it is possible to have
-a [sound _and_ complete](www.cs.jhu.edu/~swaroop/aplas.pdf) systems language if
-you explicitly annotate variables for **constancy** and **mutability** at each
-context boundary. This gives the compiler enough information to know how and
-when to safely copy or share data structures.
+a [sound _and_ complete](https://www.cs.jhu.edu/~swaroop/aplas.pdf) systems
+language if you explicitly annotate variables for **constancy** and
+**mutability** at each context boundary. This gives the compiler enough
+information to know how and when to safely copy or share data structures.
 
 Unfortunately, they could not do that within their Lisp-like syntax. Inspired by
 their work, we have chosen to use the bulk of our "syntax budget" to address

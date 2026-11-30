@@ -179,9 +179,9 @@ conversions ship together. `LANGUAGE.md` is the large piece.
 
 PR #599 edits four of these files, so this change is stacked on it.
 
-Publishing the marktests as HTML beside the playground (issue #600's item 5) is
-separate work. The release job uploads only `web/dist/` to Pages today. A
-follow-up issue would decide how to render them.
+Publishing the marktests as HTML beside the playground (issue #600's item 5) was
+proposed as separate work, and was then folded into the same change (see "As
+built").
 
 ## Rulings
 
@@ -216,6 +216,16 @@ The questions this proposal ended with were answered on 2026-11-29:
   - `LANGUAGE.md` used `!()` for all (it is `() .!`), showed `.add {2 + 2}`
     answering `{2 + 2}`, and had class and singleton examples that did not run
     as written.
+- `deno task build:docs` (`scripts/build-docs.ts`) renders each marktest to
+  `<name>.html` with `@deno/gfm`, GitHub's Markdown style, plus an index page
+  generated from the same files. A link to another marktest stays on the site;
+  any other relative link points at the file on GitHub at the published commit
+  (`GITHUB_SHA`). The release job renders them into `web/dist/docs/` after the
+  artifact tests, which check that `web/dist` holds only the playground, and
+  before the Pages upload. The deploy's smoke test fetches `docs/` and
+  `docs/LANGUAGE.html` and checks the commit in its source link. A test renders
+  the real `doc/` and fails on a link between pages that lands on no page or
+  heading.
 - `LANGUAGE.md` listed `0sBASE64` as a blob form. No such form exists, and
   `0sAB` crashes the lexer with an uncaught `SyntaxError` from `BigInt`, so the
   form is gone from the list. The crash is a separate bug.
