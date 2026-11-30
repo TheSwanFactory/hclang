@@ -193,8 +193,9 @@ complete at a colon with or without intervening space.
   loads are virtually zero-padded to a power-of-two arity, and each coordinate
   is a load of the first half minus its opposite in the second, so `[3, 1].####`
   is `[2]`, `[3, 1, 5].####` is `[-2, 1]` and the empty Denum reads `[]`. An
-  aggregate may declare its own `.#` and `.##` as methods of those names, and
-  `.###` and `.####` follow from them; a method named `###` or `####` is an
+  aggregate may declare its own `.#` and `.##` as members of those names,
+  holding a Count or a method that answers one, so `[.# 2; 10, 20, 30].#` is
+  `2`. `.###` and `.####` follow from them; a member named `###` or `####` is an
   ordinary property. Errors propagate, including cycles and nonfinite
   quantities; incoherent loads are explicit errors. Four hashes form an observer
   name; a fifth continues it as an unbound name. After the dot, `#` is an

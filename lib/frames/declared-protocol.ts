@@ -164,8 +164,8 @@ export function textDeclaredBy(receiver: FrameArray): Frame | undefined {
 /**
  * An aggregate observes its elements, so a class that keeps its state in
  * fields observes as its empty element list: Count 0 and Size 1. One that
- * declares a method named `#` or `##`, on itself or a declared parent,
- * answers that method's result instead, the way one that declares `apply`
+ * declares a member named `#` or `##`, on itself or a declared parent,
+ * answers that member instead: its value, or its result when it is a method, the way one that declares `apply`
  * decides its own application (011.20). Nothing declares one by default, so
  * every other aggregate observes exactly as before.
  *
@@ -190,8 +190,14 @@ export function observationDeclaredBy(
   key: string,
 ): Frame | undefined {
   if (!OBSERVATION_KEYS.includes(key)) return undefined;
-  const method = methodDeclaredBy(receiver, key);
-  if (!method) return undefined;
+  const declared = observationMember(receiver, key);
+  if (!declared) return undefined;
+  // A member holding a value is the answer itself (spec a21/20). What a
+  // member holds does not decide whether it is found.
+  if (!declared.isClass("FrameLazy")) {
+    return countOrRefusal(declared.referent(), key);
+  }
+  const method = declared;
   const active = observing.get(receiver) ?? new Set<string>();
   if (active.has(key)) return Frame.error(`$!.cyclic-observation .${key}`);
   if (observationDepth >= OBSERVATION_DEPTH_LIMIT) {
@@ -213,6 +219,23 @@ export function observationDeclaredBy(
     active.delete(key);
     if (active.size === 0) observing.delete(receiver);
   }
+  return countOrRefusal(answer, key);
+}
+
+/** The member `receiver` or a declared parent holds under a size key. */
+function observationMember(
+  receiver: FrameArray,
+  key: string,
+): Frame | undefined {
+  for (const frame of declaredChain(receiver)) {
+    const local = frame.get_here(key);
+    if (!local.is.missing) return local;
+  }
+  return undefined;
+}
+
+/** A declared observation's answer, which must be a Count. */
+function countOrRefusal(answer: Frame, key: string): Frame {
   const failure = answer.observationError();
   if (failure) return failure;
   const data = (answer as unknown as { data?: unknown }).data;

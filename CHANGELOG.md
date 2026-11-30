@@ -51,6 +51,9 @@
   `inner`, and `h.inner_.set_ 9` is a functional update, with `.h.inner_.n 9`
   refused as `$!.not-mutable .h`. A handle stored as an element keeps the
   authority it was stored with.
+- **A size member may hold a value.** `[.# 2; 10, 20, 30].#` answers `2`, and
+  `.##` likewise. Only a method under that name was honoured before; a value was
+  ignored. A method can advance a held Count in place: `. .# ((_^ .#) + 1)`.
 - **In a method, `.` begins a path through the receiver.** `. .x 5` binds the
   receiver's member, `. .0 5` its element, and a position one past the end
   appends, in place or on the copy a functional update answers. A method that is

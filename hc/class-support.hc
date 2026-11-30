@@ -114,6 +114,18 @@ constant mutable name still writes its members. A constant member refuses.`
 ; bag.items_
 # [1, 2]
 
+`An aggregate answers its own Count or Size by declaring a member named # or ##.
+The member may hold a value or a method, and a method advances a held Count in
+place through the receiver's path. The elements are untouched either way.`
+; .lap_ [.# 0; .tick_ {. .# ((_^ .#) + 1);}; 10, 20, 30];
+; lap_.#
+# 0
+; lap_.tick_ (); lap_.tick_ ();
+; lap_.#
+# 2
+; lap_ & {_}
+# [10, 20, 30]
+
 `In a method the name . begins a path through the receiver, so a method binds
 its own members and elements as any path does: in place through a mutable
 handle, and on the copy a functional update answers. One past the end appends.`

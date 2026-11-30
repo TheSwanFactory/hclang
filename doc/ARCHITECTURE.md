@@ -594,23 +594,24 @@ instead of being held.
 
 Observation can be declared the same way (011.20). An aggregate observes its
 elements, so one that keeps state in fields observes as Count 0 and Size 1,
-unless it declares a method named `#` or `##` (`OBSERVATION_KEYS` in
+unless it declares a member named `#` or `##` (`OBSERVATION_KEYS` in
 `lib/frames/declared-protocol.ts`), which `FrameArray.sizeFor` and `nativeSize`
-run immutably in place of the list rule, through the same `methodDeclaredBy`
-lookup in `declared-protocol.ts`. Every declared answer must be a Count, else
-`$!.declared-observation`; a method that observes its own receiver and key
-already being observed is `$!.cyclic-observation`, and nesting past
-`OBSERVATION_DEPTH_LIMIT` (32) is `$!.observation-depth`. The method runs on
-every observation and cannot write its receiver, but may act on other state it
-reaches. `.###` is the raw Denum, built from the Count and each element's Size,
-and `.####` derives from it, so a class that declares `#` and `##` gets both. No
-class declares `.###` or `.####`: a method under either name is an ordinary
-property the observers never run. Because the Count and Sizes cannot rebuild a
-constructed Denum, whose loads are a field, `fourth-hash.ts` recognizes an
-instance of the shipped Denum class intrinsically: a stored Count `count`, a
-stored list of Counts `loads`, and `==` to the Denum the constructor builds from
-them, answering that fresh reconstruction (007.25e). Anything else takes the
-derived path.
+answer in place of the list rule. A member holding a value is the answer; a
+method is run immutably
+([`a21/20`](../spec/a21-hc-ergonomics/20-Claude-a-size-member-holds-a-value.md)).
+Every declared answer must be a Count, else `$!.declared-observation`; a method
+that observes its own receiver and key already being observed is
+`$!.cyclic-observation`, and nesting past `OBSERVATION_DEPTH_LIMIT` (32) is
+`$!.observation-depth`. The method runs on every observation and cannot write
+its receiver, but may act on other state it reaches. `.###` is the raw Denum,
+built from the Count and each element's Size, and `.####` derives from it, so a
+class that declares `#` and `##` gets both. No class declares `.###` or `.####`:
+a method under either name is an ordinary property the observers never run.
+Because the Count and Sizes cannot rebuild a constructed Denum, whose loads are
+a field, `fourth-hash.ts` recognizes an instance of the shipped Denum class
+intrinsically: a stored Count `count`, a stored list of Counts `loads`, and `==`
+to the Denum the constructor builds from them, answering that fresh
+reconstruction (007.25e). Anything else takes the derived path.
 
 The interpreter's own output is not application. The evaluator's output array is
 also the file scope, so a top-level `.apply` lands on it; `Frame.collect` is the
