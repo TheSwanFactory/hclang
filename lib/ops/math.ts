@@ -104,15 +104,32 @@ const offsetOf = (operand: Frame): bigint | undefined => {
 
 /**
  * Key arithmetic (spec a21): an element key plus a Count is the key that many
- * places on, so `.0 + n` promotes a number to the key of position n.
+ * places on, so `.0 + n` promotes a number to the key of position n. Anything
+ * but a Count is `$!.key-offset`.
  */
 const keyPlus = (source: Frame, block: Frame): Frame | undefined => {
   const position = positionOf(source);
+  if (position === undefined) return undefined;
   const offset = offsetOf(block);
-  return position !== undefined && offset !== undefined
-    ? keyOf(source)!.keyAt(position + offset)
-    : undefined;
+  return offset === undefined
+    ? keyOffsetRefusal(position, "+", block)
+    : keyOf(source)!.keyAt(position + offset);
 };
+
+/**
+ * A key moves only by a Count (spec a21/22). Another key, a negative Integer,
+ * text or anything else is no offset, and is refused by name instead of
+ * falling through to the Flop a non-numeric `+` or `-` means elsewhere. A
+ * failed operand is answered as it is.
+ */
+const keyOffsetRefusal = (
+  position: bigint,
+  operator: string,
+  block: Frame,
+): Frame =>
+  block.referent().is.error === true
+    ? block
+    : Frame.error(`$!.key-offset .${position} ${operator}`);
 
 /**
  * A key minus a key is the distance between them as a number, and a key minus
@@ -126,7 +143,7 @@ const keyMinus = (source: Frame, block: Frame): Frame | undefined => {
     return new FrameCount(position).subtract(new FrameCount(other));
   }
   const offset = offsetOf(block);
-  if (offset === undefined) return undefined;
+  if (offset === undefined) return keyOffsetRefusal(position, "-", block);
   return offset > position
     ? Frame.error(`$!.bounds-exceeded .${position} - ${offset}`)
     : keyOf(source)!.keyAt(position - offset);

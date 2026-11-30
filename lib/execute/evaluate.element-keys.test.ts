@@ -37,6 +37,26 @@ describe("evaluate: element keys", () => {
     expect(answer("@k .1;", "k .< 2")).toContain("$!.numeric-domain");
   });
 
+  it("moves a key only by a Count (spec a21/22)", () => {
+    // Key plus key, and key plus a negative Integer, text or a Real, are no
+    // offset. Backward movement is `key - Count`.
+    expect(answer("[.1 + .2]")).toBe("[$!.key-offset .1 +]");
+    expect(answer("[.0 + (0 - 1), .2 + (0 - 3)]")).toBe(
+      "[$!.key-offset .0 +, $!.key-offset .2 +]",
+    );
+    expect(answer("[.0 + “a”, .1 + 1.5]")).toBe(
+      "[$!.key-offset .0 +, $!.key-offset .1 +]",
+    );
+    expect(answer("[.1 - “a”, .1 - (0 - 1)]")).toBe(
+      "[$!.key-offset .1 -, $!.key-offset .1 -]",
+    );
+    expect(answer("@k .1;", "[k + .2]")).toBe("[$!.key-offset .1 +]");
+  });
+
+  it("answers a failed offset as it is", () => {
+    expect(answer("[.1 + (1 / 0)]")).toContain("$!.division-by-zero");
+  });
+
   it("leaves numbers and frames adding as before", () => {
     expect(answer("1 + 2")).toBe("3");
     expect(answer("[1, 2] + [3]")).toBe("[1, 2, 3]");

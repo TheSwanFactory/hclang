@@ -247,7 +247,8 @@ computed position. A key minus a key is the distance between them as a number
 many places back, refused with `$!.bounds-exceeded` below `.0`. The answer is a
 name when the key was written as one, so `.xs_ (.0 + n) v` is a path and
 `@at (.0 + n)` is how a name holds it. The key is the left operand; `n + .0` is
-not key arithmetic. A key never equals its number: `.1 = 1` is nil.
+not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
+`.1 - “a”` are `$!.key-offset`. A key never equals its number: `.1 = 1` is nil.
 
 ### Comparison Operators
 

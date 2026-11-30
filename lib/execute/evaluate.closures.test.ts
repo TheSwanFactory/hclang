@@ -123,6 +123,13 @@ describe("evaluate: closures with arguments", () => {
         .toBe("7");
     });
 
+    it("rebinds a bound name to nil (a21/03)", () => {
+      // A later `.x` is a declaration and not a read of the bound value, or
+      // `.x ()` would apply 1 to nil and stay 1. The array shows the nil,
+      // which a top-level answer would omit.
+      expect(answer(".x 1; .x (); [x]")).toBe("[()]");
+    });
+
     it("names a test result, so a branch can read it later (a21/03)", () => {
       expect(answer(".ok (1 = 2); ok ? {1} : {0}"))
         .toBe("0");

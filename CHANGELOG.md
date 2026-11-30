@@ -18,7 +18,8 @@
   computed position reads an element, `xs (.0 + n)`, and a tuple map can change
   one. `.2 - .0` is `2`, so `xs && {(_ .0) - .0}` answers the positions as
   numbers, and keys order with `.<`, `.<=`, `.>` and `.>=`. A key is still not
-  its number: `.1 = 1` is nil. These were errors before.
+  its number: `.1 = 1` is nil. These were errors before. A key moves only by a
+  Count, so `.1 + .2` and `.0 + (0 - 1)` are `$!.key-offset`.
 - **A signature's names can be filled by position.** A closure takes one
   argument, and its `^` signature says how that argument supplies the names.
   With one name the argument is bound whole: `.double .n^{n + n}` answers `10`

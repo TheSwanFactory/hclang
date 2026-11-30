@@ -128,6 +128,12 @@ describe("evaluate: closure signatures", () => {
       );
     });
 
+    it("refuses an element passed beside every name (changelog v0.63.0)", () => {
+      expect(answer(".f (.a, .b) ^ {a + b};", "[f (.a 1, .b 2, 7)]")).toBe(
+        "[$!invalid-argument-list (.a 1, .b 2, $!unexpected-argument 7;)]",
+      );
+    });
+
     it("needs an array argument wrapped or named", () => {
       const len = ".len (.xs, .scale 1) ^ {(xs.#) * scale};";
       expect(answer(len, "len [1, 2, 3]")).toBe(
