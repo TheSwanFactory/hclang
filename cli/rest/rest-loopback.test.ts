@@ -16,10 +16,10 @@ import {
   RESOURCE_ROOT_KEY,
   ResourceHandlers,
   type RestEvidence,
-} from "../lib/frames.ts";
-import { evaluate } from "../lib/execute/evaluate.ts";
-import { attenuateRestPolicy } from "../lib/frames/rest-authority.ts";
-import { restGrantPolicy } from "../lib/frames/rest-policy.ts";
+} from "../../lib/frames.ts";
+import { evaluate } from "../../lib/execute/evaluate.ts";
+import { attenuateRestPolicy } from "../../lib/frames/rest-authority.ts";
+import { restGrantPolicy } from "../../lib/frames/rest-policy.ts";
 import { loadRestConfig, type RestInstall } from "./rest-config.ts";
 import { LiveTransport } from "./rest-worker.ts";
 import { sha256Hex, signV4 } from "./rest-sigv4.ts";

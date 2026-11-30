@@ -54,10 +54,11 @@ never as the boundary.
 - **Network is granted only with `--rest` live grants.** `deno task hc:rest`
   adds `--allow-net=api.github.com` and nothing else, and `--rest` refuses to
   start when net permission is missing for a live grant host or granted for the
-  sentinel `example.invalid` (`rest-config.ts`). `rest-worker.ts` is the only
-  file under `cli/` that may mention `fetch(` or `new Worker`
-  (`no-network-path.test.ts`). `rest-loopback.test.ts` needs
-  `--allow-net=127.0.0.1`, so the `test` task ignores it and
+  sentinel `example.invalid` (`rest/rest-config.ts`). The REST sources, their
+  tests, and the grant and fixture JSON all live in `rest/`.
+  `rest/rest-worker.ts` is the only file under `cli/` that may mention `fetch(`
+  or `new Worker` (`no-network-path.test.ts`). `rest/rest-loopback.test.ts`
+  needs `--allow-net=127.0.0.1`, so the `test` task ignores it and
   `deno task test:rest-loopback` runs it.
 - `$$.dispatch` is part of the host surface of **every** program the CLI runs,
   not only `-t` testdocs. It grants no authority: each event is a closure the

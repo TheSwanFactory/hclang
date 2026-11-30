@@ -2,7 +2,7 @@
  * The structural half of the REST invariant: no network path but one.
  *
  * No source under `lib/`, and no source under `cli/` except the live REST
- * worker (`cli/rest-worker.ts`), may mention a network or worker primitive.
+ * worker (`cli/rest/rest-worker.ts`), may mention a network or worker primitive.
  * `lib/` stays permissionless and browser-safe, and the transport stays
  * reachable only from `RestHandler`'s `exchange`, after the policy check.
  * Tests are not shipped source, so they are not scanned.
@@ -12,7 +12,7 @@ import { describe, it } from "@std/testing/bdd";
 import { fromFileUrl, relative } from "@std/path";
 const REPO = fromFileUrl(new URL("../", import.meta.url));
 const SCANNED = ["lib", "cli"];
-const ALLOWED = new Set(["cli/rest-worker.ts"]);
+const ALLOWED = new Set(["cli/rest/rest-worker.ts"]);
 const PRIMITIVES = [
   "fetch(",
   "Deno.connect",
@@ -50,7 +50,7 @@ describe("network paths", () => {
     expect(offenders).toEqual([]);
   });
   it("include the worker, so the scan would see one", () => {
-    const worker = Deno.readTextFileSync(`${REPO}cli/rest-worker.ts`);
+    const worker = Deno.readTextFileSync(`${REPO}cli/rest/rest-worker.ts`);
     expect(worker).toContain("fetch(");
     expect(worker).toContain("new Worker");
   });
