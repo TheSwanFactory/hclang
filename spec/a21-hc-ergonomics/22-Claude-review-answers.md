@@ -99,3 +99,21 @@ corrected here and left as written.
 - **`spec/a19-code-quality`** lists `scale_`, `deposit_` and the ratio methods
   as retained by design. They were removed in this PR (record 11); nothing
   called them.
+
+## 4. The second review's other points
+
+- **A group is not an aggregate a path can write.** `.g_ (10, 20); .g_.1 5` is
+  `$!.not-an-aggregate .g_`, and `g_.1` is a bounds error though `g_.#` is `2`.
+  Whether a group has positional members is a language question nothing so far
+  rules on. It is left open for Ernie and not pinned.
+- **`writeElement` takes a JavaScript number** where key arithmetic is `bigint`.
+  No wrong write can follow: an array is shorter than 2^53, so a key too large
+  to convert exactly is past the end and is `$!.bounds-exceeded` either way.
+  Unchanged.
+- **Why `recognizeDenum` still rebuilds and compares.** A parent check and the
+  stored loads would accept an instance edited to carry another member or to
+  shadow one of the class's methods. The comparison refuses it. The code now
+  says so. Whether to drop the guard is still Ernie's call (record 21).
+- **Two small cleanups are made:** `countOrRefusal` no longer reads `.data`
+  through a cast, and `positions` reads the elements from the same frame it
+  tested.

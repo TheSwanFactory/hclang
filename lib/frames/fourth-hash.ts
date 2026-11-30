@@ -159,9 +159,12 @@ function recognizeDenum(source: Frame): DenumState | undefined {
     new FrameCount(count.data),
     loads.map((load) => new FrameCount(load.data)),
   );
-  // Typed equality compares members and elements. The class is the declared
-  // parent, which it does not reach, so the parents are compared too: an
-  // array that merely declares a Count under another parent is no Denum.
+  // The parent and the stored loads alone are not enough: an instance edited
+  // to carry another member, or to shadow one of the class's methods, has
+  // both. Typed equality against the rebuild refuses it, since it compares
+  // every member and element. The class is the declared parent, which typed
+  // equality does not reach, so the parents are compared too: an array that
+  // merely declares a Count under another parent is no Denum.
   const rebuilt = candidate.referent();
   const sameClass = rebuilt.hasDeclaredParent() &&
     rebuilt.parent.typeEquals(host.parent) === Frame.all;

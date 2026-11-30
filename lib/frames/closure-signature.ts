@@ -125,7 +125,8 @@ export class ClosureSignature {
    * elements of a group or an array. A value that is not a list has none.
    */
   private static positions(argument: Frame): Frame[] {
-    return isList(argument.referent()) ? argument.elements() : [];
+    const list = argument.referent();
+    return isList(list) ? list.elements() : [];
   }
 
   private static refusal(

@@ -238,9 +238,7 @@ function observationMember(
 function countOrRefusal(answer: Frame, key: string): Frame {
   const failure = answer.observationError();
   if (failure) return failure;
-  const data = (answer as unknown as { data?: unknown }).data;
-  const valid = answer instanceof FrameCount;
-  return valid && typeof data === "bigint"
+  return answer instanceof FrameCount && typeof answer.data === "bigint"
     ? answer
     : Frame.error(`$!.declared-observation .${key}`);
 }
