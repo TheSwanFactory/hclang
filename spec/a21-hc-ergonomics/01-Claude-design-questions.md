@@ -37,8 +37,8 @@ regressed that way until `denum-args` tested before binding.
 - (a) A declaration always binds, nil included, and reading the name answers
   nil.
 - (b) Keep the rule, and add a spelling that binds nil explicitly.
-- (c) Keep the rule, and record it in `doc/ARCHITECTURE.md`, where it is not
-  written down today.
+- (c) Keep the rule, and record it in `doc/extra/ARCHITECTURE.md`, where it is
+  not written down today.
 
 **Recommendation.** (a). Before ruling, find any code that relies on a nil
 declaration to remove a name.
@@ -73,7 +73,7 @@ spelling when code moves into or out of a branch.
 - (b) Keep the rule.
 
 **Recommendation.** (a), but it breaks existing code: the filter idiom
-`[1, 2, 3, 4] &| {(_ = 2) ? {__}}` in `hc/apply-tutorial.md` reads the element
+`[1, 2, 3, 4] &| {(_ = 2) ? {__}}` in `doc/apply-tutorial.md` reads the element
 as `__`, and under (a) it would read it as `_`. Every bundled file and test
 would need the same audit.
 

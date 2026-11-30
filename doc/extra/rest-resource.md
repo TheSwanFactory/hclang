@@ -27,7 +27,7 @@ five hops. Each hop must stay inside the grant and its ancestors, spends a
 request, and shares the first request's timeout; a hop outside answers
 `$!.resource-escaped-root` and is not sent. A redirect with no usable
 `location`, or a sixth, answers `$!.resource-status <code>`.
-[Record 19d](../spec/a20-rest-resource/19d-Kiro-read-decisions.md) has the
+[Record 19d](../../spec/a20-rest-resource/19d-Kiro-read-decisions.md) has the
 design.
 
 HC writes to a REST resource by folding into it:
@@ -52,8 +52,9 @@ empty source sends an empty body. Nothing is sent per element, and maps (`&`,
 alone: a 2xx answers the number of characters sent, a 404 `$!.resource-absent`,
 any other status `$!.resource-status <code>`, and a lost reply
 `$!.resource-effect-uncertain <requestId>`. No redirect is followed and nothing
-is retried. [Record 20d](../spec/a20-rest-resource/20d-Kiro-write-decisions.md)
-has the design.
+is retried.
+[Record 20d](../../spec/a20-rest-resource/20d-Kiro-write-decisions.md) has the
+design.
 
 HC applies a request record to a REST grant by its exact base URI:
 
@@ -183,12 +184,13 @@ retired. Evidence append success is an application-level audit guarantee, not a
 promise of disk durability across machine failure.
 
 The
-[accepted design](../spec/a20-rest-resource/08-Codex-accepted-design-and-implementation.md)
-and [numbered discussion](../spec/a20-rest-resource/README.md) record rationale.
+[accepted design](../../spec/a20-rest-resource/08-Codex-accepted-design-and-implementation.md)
+and [numbered discussion](../../spec/a20-rest-resource/README.md) record
+rationale.
 
 The host-only env list is declared in
-[cli/env-permissions.ts](../cli/env-permissions.ts). Color detection probes CI
-variables during module initialization, so those specific names are permitted
+[cli/env-permissions.ts](../../cli/env-permissions.ts). Color detection probes
+CI variables during module initialization, so those specific names are permitted
 alongside visible invocation variables. They remain absent from HC's curated
 environment dictionary.
 

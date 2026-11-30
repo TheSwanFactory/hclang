@@ -32,8 +32,8 @@ The small cleanup, from record 10:
 
 The testdoc goes from 39 claims to 30, with one added for `/ 0`.
 `error-policy.test.ts` loses its `scale_` assertion, `doc/GRAMMAR.md` uses
-`$!!.invalid-denum` as its example of a user error, and `doc/FRAME-DENUM.md` §1
-names the removal.
+`$!!.invalid-denum` as its example of a user error, and
+`doc/extra/FRAME-DENUM.md` §1 names the removal.
 
 ## 2 and 3 have one answer
 

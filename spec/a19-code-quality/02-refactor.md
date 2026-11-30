@@ -652,14 +652,14 @@ The review's third round, 6016130147 at `fed4e7a`, left two threads:
 
 - **Step 14:** `lib/frames/CLAUDE.md` still says "`MetaFrame.get` owns the
   traversal and its cycle guard"; since 4.3 the private `MetaFrame.traverse`
-  does. `doc/ARCHITECTURE.md:516` cites `declaredMethod`, which 2.3 made
+  does. `doc/extra/ARCHITECTURE.md:516` cites `declaredMethod`, which 2.3 made
   `methodDeclaredBy` in `lib/frames/declared-protocol.ts`, and the audit's step
   7 note on `ARCHITECTURE.md:512-528` cites `OBSERVATION_KEYS` at
-  `frame-array.ts:304-307`, which moved there too. `doc/ARCHITECTURE.md:184`
-  names `HCLang.makeHost`, which 4.6 replaced with `hostNamespace` in
-  `lib/execute/host-namespace.ts`. `FrameScoped.call`'s JSDoc
-  (`lib/frames/frame-expr.ts`) lists `.#`, `.##` and `.###`, but the method also
-  sizes `.####`, as it did before this phase.
+  `frame-array.ts:304-307`, which moved there too.
+  `doc/extra/ARCHITECTURE.md:184` names `HCLang.makeHost`, which 4.6 replaced
+  with `hostNamespace` in `lib/execute/host-namespace.ts`. `FrameScoped.call`'s
+  JSDoc (`lib/frames/frame-expr.ts`) lists `.#`, `.##` and `.###`, but the
+  method also sizes `.####`, as it did before this phase.
 - **Step 15:** `experiments/017-classical-cd/run.ts` records the whole text of
   `lib/version.ts` as `libVersion`, so its next run also records `VERSION`'s new
   comment line. Four records in `spec/1-fix-closures/` (07 to 10) link to

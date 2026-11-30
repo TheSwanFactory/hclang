@@ -15,7 +15,7 @@ for code and data.
     `123.456`, rational `1/3`, sequence `1.408.055.1212`, quantity `9.8.m` and
     `9.8.kg.m.s-2`
   - Time literals: `%date%`, `%time%`, `%datetime%`
-  - BLOB literals: raw bytes `\n\content\` and base64 `0sBase64`
+  - BLOB literals: raw bytes `\n\content\`, and binary, octal and hex blobs
   - Scope anchors: `$` (current file/module) and `$$` (host namespace)
   - Effect typing: `CONST`, `variable`, `mutable_`, `method_`
   - Access modifiers: `public`, `_protected`, `__private`
@@ -74,7 +74,7 @@ square 5  # Returns 25
 # Time and data
 %2025-01-01%  # Date literal
 \5\Hello      # Raw bytes
-0sQmFzZTY0    # Base64
+0xDEADBEEF    # Hex blob
 ```
 
 ### Identifiers and Effect Typing

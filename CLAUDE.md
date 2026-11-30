@@ -1,9 +1,10 @@
 # Homoiconic C (HC): rules for this repository
 
 CLAUDE.md files hold policy and procedures that the code cannot tell you. How
-the interpreter is built is in [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md);
-anything the code itself states, such as which files, classes or operators
-exist, should be read from the code, never recorded here.
+the interpreter is built is in
+[doc/extra/ARCHITECTURE.md](doc/extra/ARCHITECTURE.md); anything the code itself
+states, such as which files, classes or operators exist, should be read from the
+code, never recorded here.
 
 ## Development Workflow
 
@@ -74,9 +75,10 @@ A delimiter earns its keep only when it changes what the delimited text denotes:
 
 ### Iteration
 
-`hc/apply-tutorial.md` teaches iteration and `hc/apply.hc` is its executable
-corpus ([design](doc/ARCHITECTURE.md#iteration)). Before v0.15.0 `|` and `&`
-were assigned the other way around, so older papers and specs read reversed.
+`doc/apply-tutorial.md` teaches iteration and runs its examples, and
+`hc/apply.hc` holds the decisions behind them
+([design](doc/extra/ARCHITECTURE.md#iteration)). Before v0.15.0 `|` and `&` were
+assigned the other way around, so older papers and specs read reversed.
 
 ## Bundled `hc/` Files
 
@@ -118,7 +120,12 @@ of its own, so neither file's code may import.
 - CLAUDE.md files hold only policy and non-obvious procedure. Never add file
   indexes, operator lists or other facts the code already states; they go stale,
   and the code is the authority.
-- Record design and its rationale in `doc/ARCHITECTURE.md` or a `spec/` file.
+- Record design and its rationale in `doc/extra/ARCHITECTURE.md` or a `spec/`
+  file.
+- A Markdown file directly in `doc/` is a marktest (spec a22): `test:doc` runs
+  its `hc` fences, and fails it without a claim, with a claim outside an `hc`
+  fence, or with an error answered outside a claim. Unchecked notes go in
+  `doc/extra/`.
 - Keep README.md in sync with capabilities
 - Document public APIs in JSDoc comments
 
@@ -134,7 +141,7 @@ of its own, so neither file's code may import.
 
 ### Adding a Language Feature
 
-1. Read [the pipeline design](doc/ARCHITECTURE.md#pipeline)
+1. Read [the pipeline design](doc/extra/ARCHITECTURE.md#pipeline)
 2. Register source starts with the owning Frame's static `SIGIL_STARTS`
 3. Publish a static `SYNTAX` descriptor with `recognize`, `finish`, and
    `fromSource`, composing the shared rules in `lib/frames/atom-syntax.ts`

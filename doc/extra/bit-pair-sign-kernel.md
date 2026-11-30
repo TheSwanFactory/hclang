@@ -1,7 +1,7 @@
 # BitScheme sign kernels via HC observation and fold
 
 **Status:** Exploratory, executable HC proof-of-concept. The implementation is
-[`hc/cd-bit-kernel.hc`](../hc/cd-bit-kernel.hc), which is both the source and
+[`hc/cd-bit-kernel.hc`](../../hc/cd-bit-kernel.hc), which is both the source and
 the automatically discovered HC testdoc. It adds **no parser grammar, runtime
 intrinsic, or schema side effects**.
 
@@ -89,6 +89,6 @@ fresh testdoc run before their passing status can be claimed.
 - Any assertion that the proposed HLIR is implemented by this testdoc.
 
 This preserves the explicit
-[pure schema-matcher contract](../spec/9-minimal-schema-deconstruction.md) and
-follows current [HC fold semantics](../hc/apply-tutorial.md) while retaining a
+[pure schema-matcher contract](../../spec/9-minimal-schema-deconstruction.md)
+and follows current [HC fold semantics](../apply-tutorial.md) while retaining a
 testable path toward future paired-blob observation evidence.

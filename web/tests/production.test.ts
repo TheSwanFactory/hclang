@@ -56,3 +56,26 @@ Deno.test("production playground loads and evaluates HC", async () => {
     await browser.close();
   }
 });
+
+Deno.test("production serves the checked docs beside the playground", async () => {
+  // The docs are uploaded in the same Pages artifact, so they arrive with it.
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    try {
+      const index = await fetch(new URL("docs/", url));
+      expect(index.status).toBe(200);
+      expect(await index.text()).toContain('href="LANGUAGE.html"');
+      const guide = await fetch(new URL("docs/LANGUAGE.html", url));
+      expect(guide.status).toBe(200);
+      const html = await guide.text();
+      expect(html).toContain("Homoiconic C");
+      if (expectedCommit) {
+        expect(html).toContain(`/blob/${expectedCommit}/doc/LANGUAGE.md`);
+      }
+      return;
+    } catch (error) {
+      if (attempt === 6) throw error;
+      console.log(`Waiting for ${url}docs/ (${attempt}/6): ${error}`);
+      await new Promise((resolve) => setTimeout(resolve, 10_000));
+    }
+  }
+});

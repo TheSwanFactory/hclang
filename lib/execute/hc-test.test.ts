@@ -84,6 +84,22 @@ describe("HCTest", () => {
     });
   });
 
+  it("fails an error outside a claim only when failOnErrors is set", () => {
+    hc_eval.call("missing-name");
+    hc_eval.call(".x missing-name;");
+    expect(test.n.fail).toEqual(0);
+    test.failOnErrors = true;
+    hc_eval.call("missing-name");
+    hc_eval.call(".y missing-name;");
+    hc_eval.call("[missing-name, 1]");
+    hc_eval.call("; .z missing-name;");
+    hc_eval.call("; missing-name");
+    hc_eval.call("# $!.name-missing ...");
+    test.finish();
+    expect(test.n).toEqual({ total: 4, pass: 1, fail: 3, unimplemented: 0 });
+    expect(out.at(0).toString()).toContain("!error outside a claim");
+  });
+
   it("does not require an actual frame from a statement", () => {
     test.set(HCEval.SOURCE, new frame.FrameString("setup;"));
     test.set(HCEval.SOURCE, new frame.FrameString("123"));

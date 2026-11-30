@@ -86,8 +86,8 @@ and testdoc claims of record 14 that pin "the last name decides".
 
 The experiment is not the whole change. The footprint walk grades a path by its
 last key too, so under the new rule it would miss `h_.inner.set_ 9` and a
-certified event would be refused. `doc/ARCHITECTURE.md` and the holder index in
-`reference-tracking.ts` describe the old rule as well.
+certified event would be refused. `doc/extra/ARCHITECTURE.md` and the holder
+index in `reference-tracking.ts` describe the old rule as well.
 
 ### The one choice inside it that is not forced
 

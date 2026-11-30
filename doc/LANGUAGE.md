@@ -2,7 +2,8 @@
 
 ## Coding Without A Language
 
-### Draft 3 • 24-MAR-2017
+This guide began as a draft in March 2017. It is kept current with the
+interpreter: every example in it runs under `deno task test:doc`.
 
 ## Introduction
 
@@ -67,18 +68,17 @@ Frames!
 
 Everything inherits its current scope (like closures). In addition, evaluation
 of lazy expressions (closures) causes the result to inherit their scope,
-allowing them to be used as object factories.
-
-### TODO: Explicit Inheritance (Subclassing)
+allowing them to be used as object factories. A value can also name its parent
+with `.^`; see [Inheritance (Subclassing)](#inheritance-subclassing).
 
 ## Effect Typing
 
 Rather than specify call-by-value or call-by-reference, HC is designed around
 the BitC model for effect typing. Shapiro _et al_ proved it is possible to have
-a [sound _and_ complete](www.cs.jhu.edu/~swaroop/aplas.pdf) systems language if
-you explicitly annotate variables for **constancy** and **mutability** at each
-context boundary. This gives the compiler enough information to know how and
-when to safely copy or share data structures.
+a [sound _and_ complete](https://www.cs.jhu.edu/~swaroop/aplas.pdf) systems
+language if you explicitly annotate variables for **constancy** and
+**mutability** at each context boundary. This gives the compiler enough
+information to know how and when to safely copy or share data structures.
 
 Unfortunately, they could not do that within their Lisp-like syntax. Inspired by
 their work, we have chosen to use the bulk of our "syntax budget" to address
@@ -118,14 +118,13 @@ typical C conventions:
 - `_protected` # not accessible from parent
 - `__private` # not accessible by children
 
-### TODO: Are `_foo` and `foo` the same modifier?
+### Typing
 
-### TODO: Explicit Typing
-
-- Static typing: (the `<` and `>` operators)
-- Endian-ness
-- Bitfields
-- Predicates (the `~` operator)
+- Schemas: `<` and `>` enclose the values a schema admits, and a declaration
+  written through one checks its value
+- Runtime types: `F.<>` is the type of `F`
+- Matching and predicates: the `~` operator (see [All (True)](#all-true))
+- Bit layouts: explored in [`hc/BitScheme.hc`](../hc/BitScheme.hc)
 
 ## The Syntax
 
@@ -191,6 +190,17 @@ _denotes_:
 
 Adjacent strings join by juxtaposition, so `“a” x “b”` is HC's interpolation.
 There are no escape characters in any quote family.
+
+```hc
+; “a” 7 “b”
+# “a7b”
+; "abc"
+# “abc”
+; “a “b” c”
+# “a “b” c”
+; 'https://example.com/x?y=1#z' .path
+# “/x”
+```
 
 Balanced interior quotes are content, so `“a “b” c”` is one string. A `”` with
 no string to close is a lexical error rather than a silent truncation.
@@ -265,6 +275,36 @@ value unchanged: `5 ~ (0 - 1).<>` is `<>`, and `.d <1.5.<>> 3` binds the count
 `3`, so `1 / d` is `1/3`. A type never admits a higher rung, so `2.<>` does not
 match `5 - 3`, whatever its value.
 
+```hc
+; 1 / 3
+# 1/3
+; 1 / 2.0
+# 0.5
+; (0 - 7) %% 2
+# 1
+; 3.14 %% 1
+# 0.14
+; 3 “ab”
+# “ababab”
+; 3 [1, 2]
+# [1, 2, 1, 2, 1, 2]
+; 2 = (5 - 3)
+# <>
+; 2 == (5 - 3)
+# ()
+; 5 ~ (0 - 1).<>
+# <>
+.d <1.5.<>> 3;
+; 1 / d
+# 1/3
+; 9.80.m = 9.8.m
+# <>
+; 9.8.m = 9.8.kg
+# ()
+; 1.408.055.1212
+# 1.408.055.1212
+```
+
 Explicit `0b`, `0o`, and `0x` forms are blobs, not numeric integers.
 
 #### Times
@@ -284,6 +324,15 @@ exact nanoseconds, which is what removes the epoch-and-resolution question
 rather than answering it. `%%` remains Modulo, so there is no empty time
 literal.
 
+```hc
+; %2026-08-21T00:00:00Z% - %2026-08-20%
+# %P1D%
+; %2026-08-21% + %PT1H30M%
+# %2026-08-21T01:30:00Z%
+; 2 %PT1H%
+# %PT2H%
+```
+
 The current instant is not a literal, because reading it is an observation. It
 is a harness grant, spelled `'clock:now'`.
 
@@ -295,7 +344,17 @@ human-readable document.
 
 - `\5\Bytes`
 - `0b101`, `0o755`, `0xDEADBEEF`
-- `0sBASE64`
+
+`0t` and `0s` are reserved for base-32 and base-64 blobs, which are not
+implemented, so either is a lexical error. So is a sigil with no digit after it,
+such as `0x`.
+
+```hc
+; \5\Bytes
+# \5\Bytes
+; 0x00ff.##
+# 16
+```
 
 ## Identifiers
 
@@ -319,10 +378,13 @@ language.
 
 ## Usage Examples
 
-The examples (and the eventual HC interpreter) use `;` for the input prompt and
-`#` for the output prompt. This convention has the nice property that examples
-can be pasted directly into the interpreter. We also use in-line comments
-(`# #`) for multi-line prompts.
+The examples use `;` for the input prompt and `#` for the output prompt, as the
+REPL does, so an example can be pasted directly into the interpreter. Input that
+ends in `;` is a statement: it answers nothing, so no `#` line follows it.
+
+Each example is a claim. They sit in fences tagged `hc`, and
+`deno task test:doc` runs them in order and checks every answer. A name bound in
+one fence is visible in the fences after it.
 
 ## Properties
 
@@ -330,42 +392,62 @@ can be pasted directly into the interpreter. We also use in-line comments
 
 Names (setters) begin with a '.', and set a property with that label.
 
-    ; .p 42;
+```hc
+; .p 42;
+```
 
 Labels by themselves return that value.
 
-    ; p
-    # 42
+```hc
+; p
+# 42
+```
 
 Syntactically, numbers are just special identifiers recognized by the runtime.
 
-    ; 1
-    # 1
+```hc
+; 1
+# 1
+```
 
 ### Dictionary
 
-    ; [.x 1; .y 2;]
-    # [.x 1; .y 2;]
+```hc
+; [.x 1; .y 2;]
+# [.x 1; .y 2;]
+```
 
 ### Array
 
-    ; [1, 2, 3]
-    # [1, 2, 3]
+```hc
+; [1, 2, 3]
+# [1, 2, 3]
+```
 
 ### Composite
 
-    ; [.name "weights"; 85, 110, 165]
-    # [.name "weights"; 85, 110, 165]
+```hc
+; [.name "weights"; 85, 110, 165]
+# [.name “weights”; 85, 110, 165]
+```
 
 ### Internal Reference
 
-    ; .numbers [.min 3; .max 9; min, max]
-    # [.min 3; .max 9; min, max]
+A name inside an aggregate reads a property declared before it in the same
+aggregate.
+
+```hc
+; .numbers [.min 3; .max 9; min, max];
+; numbers
+# [.min 3; .max 9; 3, 9]
+```
 
 ### External Reference
 
-    ; numbers .min
-    # 3
+```hc
+; numbers .min
+# 3
+```
 
 Applying a name to a dict (or any Frame) returns the value of that property. The
 space before `.min` is optional, but emphasizes that property access is just
@@ -377,7 +459,9 @@ A module is HC source read through a resource. `name <- resource` evaluates that
 source in a fresh namespace. It binds the namespace to `name` only once every
 form has succeeded, so a failed import binds nothing.
 
-    ; Figures <- './hc/figures.hc';
+```hc
+; Figures <- './hc/figures.hc';
+```
 
 - **Namespace isolation.** Everything the module declares is reached qualified,
   through `Figures`, and nothing it declares lands in the importing file.
@@ -399,14 +483,18 @@ form has succeeded, so a failed import binds nothing.
 
 ### Binary Operators
 
-    ; [.mean 12; .deviation 3; mean .- deviation, mean .+ deviation]
-    # [.mean 12; .deviation 3; 9, 15]
+```hc
+; [.mean 12; .deviation 3; mean .- deviation, mean .+ deviation]
+# [.mean 12; .deviation 3; 9, 15]
+```
 
 Math operators are just properties on number values (like in Ruby). The '.' can
 be omitted on non-alphanumeric properties (operators), for syntactic sugar.
 
-    ; 2 + 2
-    # 4
+```hc
+; 2 + 2
+# 4
+```
 
 This is why HC looks like a Plist with expressions. And our hypothesis is that
 this is all you need to do programming.
@@ -415,35 +503,46 @@ this is all you need to do programming.
 
 The result of evaluating the empty expression is conventionally called nil.
 
-    ; (1)
-    # 1
-    ; ()
-    # ()
+```hc
+; (1)
+# 1
+; ()
+# ()
+```
 
 A declaration takes nil as its value, so a name can be bound to nil. Such a name
 answers nil; it is not a missing name.
 
-    ; .nil ()
-    # .nil ()
+```hc
+; .nil ()
+# .nil ()
+```
 
 This is also used as boolean `false` (but not zero).
 
-    ; 1 .> 5
-    # ()
+```hc
+; 1 .> 5
+# ()
+```
 
 ### All (True)
 
 The opposite of the nil expression is the all type, or universal set:
 
-    ; <>
-    # <>
-    ; !()
-    ; <>
+```hc
+; <>
+# <>
+; () .!
+# <>
+```
 
-This is also used as boolean `true`.
+This is also used as boolean `true`. `=` is only used for comparison, never for
+assignment.
 
-    ; 1 = 1 # `=` is only use for comparison, never for assignment
-    # <>
+```hc
+; 1 = 1
+# <>
+```
 
 All has the property that every object is a member (`~`), in contrast to nil of
 which nothing is a member:
@@ -492,22 +591,48 @@ on assignment are unchanged. Existing `value ~ schema` expressions retain rich
 matching; ordinary arrays now support immediate membership, so `[] ~ [[]]` is
 true.
 
-    ; 1 ~ <>
-    # <>
-    ; 2 ~ ()
-    ; ()
+```hc
+; 1 ~ <>
+# <>
+; 2 ~ ()
+# ()
+; 5 ~ <{_.< 10}>
+# <>
+; 50 ~ <{_.< 10}>
+# ()
+; <{$!!.too-big}> 5
+# $!!.too-big
+; 101 ~ <0, {_.> 100}>
+# <>
+; “”.<> “Q”
+# “Q”
+; “Q” ~ “”.<>
+# <>
+; .sx <1,2> 1; sx.<^>
+# ((.sx 1); <1, 2>)
+; [] ~ [[]]
+# <>
+; 2 ~~~ [2]
+# <>
+; (1 + 1) ~~ [2]
+# <>
+```
 
 ### Closures
 
 Closures are just lazily evaluated expressions.
 
-    ; .add {2 + 2}
-    # {2 + 2}
+```hc
+; .add {2 + 2}
+# .add { 2 + 2 }
+```
 
 To evaluate them, apply an argument, such as `nil`:
 
-    ; add ()
-    # 4
+```hc
+; add ()
+# 4
+```
 
 ### Arguments
 
@@ -515,60 +640,44 @@ To evaluate them, apply an argument, such as `nil`:
 
 Use `_` as the anonymous argument.
 
-    ; .square {_ * _};
-    ; square 3
-    # 9
+```hc
+; .square {_ * _};
+; square 3
+# 9
+```
 
 #### Argument Lists
 
 When you apply something to a closure, it actually inserts that value above it
 in the hierarchy before it is evaluated.
 
-    ; .mag {(x * x) + (y * y )};
-    ; mag (.x 1; .y 2;)
-    # 5
+```hc
+; .mag {(x * x) + (y * y )};
+; mag (.x 1; .y 2;)
+# 5
+```
 
-Since objects capture the scope where they are created, this may allow closures
-to be called with implicit arguments and access the enclosing scope:
+A closure reads a name it does not bind from the scope where it was written, so
+with `x` and `y` declared outside, `mag` reads them there:
 
-    ; .x 3;
-    ; .y 4;
-    ; mag []
-    # 25
+```hc
+; .x 3;
+; .y 4;
+; mag []
+# 25
+```
 
-TODO: Determine whether this is a bug or a feature. This should not be that
-dangerous, since the effect typing and access rules still limit what the called
-function can do to the calling scope.
+The effect typing and access rules still limit what the called closure can do to
+the scope it reads.
 
 ## Object-Oriented Programming
 
-### Super `^` (not implemented)
+### Super `^`
 
-`.^ base` declares a parent, and inherited properties are read by plain name.
-Expression-position `^` is the BindType operator, not a reader, so the `^.x` and
-`.^.x` forms below are a design sketch rather than working syntax: they neither
-read nor write the parent today. Nothing else gives `^` a second meaning in
-expression position.
-
-The sketch: a `^` property pointing at the parent (defined) context, in contrast
-to the applied (argument) context `_`, letting a child set properties on its
-parent or reach overridden ones.
-
-    ; .parent_ [
-    # # .x 1;
-    # # .helper_ {
-    #   # .x 2;
-    #   # .y x + ^.x;
-    #   # .^.y y + _;
-    #   # }
-    # # ]
-    ; parent_.x
-    # 1
-    ; parent.y
-    # @missing
-    ; parent_.helper_ 10;
-    ; parent_.y
-    # 13
+`.^ base` declares a parent, and inherited properties are read by plain name
+(see [Inheritance (Subclassing)](#inheritance-subclassing)). Expression-position
+`^` is the BindType operator, not a reader, so there is no `^.x` that reads the
+parent and no `.^.x` that writes it.
 
 #### This `.`
 
@@ -577,10 +686,12 @@ name applied to a name is a path, so `. .x 5` binds the receiver's member `x`,
 `. .0 5` its first element, and a position one past the end appends. The path
 has the authority the call was given, so it needs a mutating method.
 
-    ; .tally_ [.push_ {. (.0 + (_^ .#)) _;}; 10];
-    ; tally_.push_ 7;
-    ; tally_ & {_}
-    # [10, 7]
+```hc
+; .tally_ [.push_ {. (.0 + (_^ .#)) _;}; 10];
+; tally_.push_ 7;
+; tally_ & {_}
+# [10, 7]
+```
 
 To read the receiver, use `_^` or a bare member name. Outside a method `.` names
 nothing and answers `$!.name-missing`; what it should mean there, and what `..`
@@ -599,27 +710,26 @@ dot name cannot do this, because a name applied to a name is a path. See
 
 #### Classes
 
-Impressively, these constructs are sufficiently powerful to enables classes and
-factories without any additional syntax or semantics!
+These constructs are powerful enough to give classes and factories without any
+additional syntax or semantics. A class is a closure that answers a fresh
+aggregate:
 
-(In the below examples, we omit the multi-line prompts to reduce visual
-clutter.)
+```hc
+.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
+.my-instance (my-class 3);
+; my-instance.getProperty()
+# 3
+.mutated (my-instance.setProperty_ 42);
+; mutated.getProperty()
+# 42
+; my-instance.getProperty()
+# 3
+```
 
-    ; my-class {
-      ._property _;
-      .getProperty { property }
-      .setProperty_ { @property _; }
-    };
-    ; .my-instance my-class 3;
-    ; my-instance.getProperty()
-    # 3
-    ; .mutated = my-instance.setProperty_ 42;
-    ; mutated.getProperty()
-    # 42
-    ; my-instance.getProperty()
-    # 3
+`my-instance` is an immutable handle, so the mutating method writes the copy it
+answers and leaves `my-instance` as it was.
 
-This may seem to good to be true, but that is the power of choosing the correct
+This may seem too good to be true, but that is the power of choosing the correct
 primitives:
 
 - Data hiding is handled by the implicit access Modifiers
@@ -634,6 +744,12 @@ receives an instance contributes that method's answer, so
 `“at ” (Pair [3, 5])` answer `“at (3, 5)”`. An aggregate without one contributes
 its spelling, which reads back as the same value, and the printer always shows
 that spelling.
+
+```hc
+.Pair {[.X (_ .0); .Y (_ .1); .toText {“(” X “, ” Y “)”}]};
+; “at ” (Pair [3, 5])
+# “at (3, 5)”
+```
 
 For a worked example, see the Figures module, shipped with the package as
 [`hc/figures.hc`](../hc/figures.hc). It is a testdoc of the native observations
@@ -651,11 +767,18 @@ individual native operations remain explicit; eligibility for an observation
 does not itself define a figure. Native `.###` is the raw Denum of the Count and
 each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
 `[3, 1]`, and `.####` reads its KD coordinates: `[3, 1].####` is `[2]` (see
-[FRAME-DENUM](FRAME-DENUM.md)). For non-numeric operands `x + y` Flops, applying
-y's children to x in order, and `x * y` is Cart, the ordered pairs of immediate
-children: `[1, 2] * [3, 4]` is `[[1, 3], [1, 4], [2, 3], [2, 4]]` (see
+[FRAME-DENUM](extra/FRAME-DENUM.md)). For non-numeric operands `x + y` Flops,
+applying y's children to x in order, and `x * y` is Cart, the ordered pairs of
+immediate children: `[1, 2] * [3, 4]` is `[[1, 3], [1, 4], [2, 3], [2, 4]]` (see
 [native Cart and Zip](native-cart-zip.md)). Numeric pairs keep ordinary
 arithmetic.
+
+```hc
+; [3, 1].####
+# [2]
+; [1, 2] * [3, 4]
+# [[1, 3], [1, 4], [2, 3], [2, 4]]
+```
 
 `pure`, `need` and `withness` were removed in v0.37.1. FOIST 19a (v0.54.0)
 retired the signed residual, Figures' `gap` and `spin` and the Star product
@@ -666,7 +789,12 @@ Single-point incidence is `point ~~~ line`. Replace `withness host requested`
 with ordinary iteration:
 
 ```hc
-(requested &| {.f _; (f ~~~ host) ? {[]} : {[f]}}) = []
+.host [1, 2, 3];
+.requested [1, 3];
+; (requested &| {.f _; (f ~~~ host) ? {[]} : {[f]}}) = []
+# <>
+; ([1, 4] &| {.f _; (f ~~~ host) ? {[]} : {[f]}}) = []
+# ()
 ```
 
 This checks that no requested element is absent: empty requests are true,
@@ -729,47 +857,57 @@ FrameAlias is setter syntax and inherits the identity referent; observing an
 alias does not resolve a binding. Schema alternatives are counted without
 descending into their candidate graphs.
 
+```hc
+; “é😀”.##
+# 2
+; <2, 2, [3, 5]>.##
+# 3
+; [5, “hello”].##
+# 10
+; [<1, 2>, 3].##
+# 5
+; [].##
+# 1
+; [0, 0].##
+# 0
+; {4 + 5}.##
+# 10
+```
+
 `.###` answers the raw Denum of the host's Count, with each immediate child's
 **complete** Size as a load; `.####` reads KD coordinates from it (see
-[FRAME-DENUM](FRAME-DENUM.md)). A failed observation of the host or of a child
-propagates unchanged. No closure execution, resource read, stream consumption or
-schema match is needed for either observer. `.#` retains its existing behavior,
-including the special nil/all application behavior; a leading receiverless `.##`
-remains an address. Runtime errors retain the evaluator's normal short-circuit
-propagation even though their stored atom has Size 1.
-
-### TODO: Class variables
+[FRAME-DENUM](extra/FRAME-DENUM.md)). A failed observation of the host or of a
+child propagates unchanged. No closure execution, resource read, stream
+consumption or schema match is needed for either observer. `.#` retains its
+existing behavior, including the special nil/all application behavior; a leading
+receiverless `.##` remains an address. Runtime errors retain the evaluator's
+normal short-circuit propagation even though their stored atom has Size 1.
 
 #### Singletons
 
-As an added bonus, Frame is perhaps unique in that it is trivial to create
-singleton objects simply by using a non-lazy constructor:
+A singleton needs no class: write the aggregate itself instead of a closure that
+builds it.
 
-    ; my-singleton (
-      ._property _;
-      .getProperty { property }
-      .setProperty_ { @property _; }
-    );
-    ;
+```hc
+.my-singleton_ [._property 1; .getProperty {property}; .setProperty_ {@property _;}];
+my-singleton_.setProperty_ 5;
+; my-singleton_.getProperty()
+# 5
+```
 
 #### Inheritance (Subclassing)
 
-Even inheritance is already accounted for, simply by allowing an object to
-specify its parent:
+An object specifies its parent with `.^`, and reads what the parent defines by
+plain name. A subclass is a class whose instances declare an instance of the
+parent class:
 
-    ; my-subclass {
-      .^ my-class
-    };
+```hc
+.my-subclass {[.^ (my-class _); .describe {“has ” (getProperty ())}]};
+; (my-subclass 3).describe()
+# “has 3”
+```
 
-At this time there does not appear to be any natural way to implement multiple
-inheritance (which may be a good thing). However, if you come up with your own
-it would be trivial to use it:
-
-(Fake code, will give an error.)
-
-    ; my-multiclass {
-      .^ multiply-inherit (my-class, my-other-class)
-    };
+`.^` declares one parent, so there is no multiple inheritance.
 
 ## Predefined Operators
 
@@ -785,22 +923,28 @@ Most objects evaluate the argument of `?` and answer themselves for `:`. Nil
 does the reverse: it answers nil for `?` and evaluates the argument of `:`. So
 `?` reads as "and then", and `:` as "or else".
 
-    ; 1 ? {2 + 2}
-    # 4
-    ; 1 : {2 + 2}
-    # 1
+```hc
+; 1 ? {2 + 2}
+# 4
+; 1 : {2 + 2}
+# 1
+```
 
-    ; () ? {2 + 2}
-    # ()
-    ; () : {2 + 2}
-    # 4
+```hc
+; () ? {2 + 2}
+# ()
+; () : {2 + 2}
+# 4
+```
 
 Together they act like the ternary operator. A branch need not be a closure:
 
-    ; ( 1 .> 5 ) ? 100 : 10
-    # 10
-    ; 5 ? 3 : 1
-    # 3
+```hc
+; ( 1 .> 5 ) ? 100 : 10
+# 10
+; 5 ? 3 : 1
+# 3
+```
 
 That works because each operator applies its right operand to nil. Nil calls a
 closure and has no effect on any other value, except a declaration awaiting its
@@ -809,8 +953,10 @@ value, which it binds.
 `:` sees only what `?` answered, so the pair matches the ternary operator only
 while the then-branch does not answer nil. One that does falls through:
 
-    ; 5 ? {()} : {1}
-    # 1
+```hc
+; 5 ? {()} : {1}
+# 1
+```
 
 ### Iterators
 
@@ -819,37 +965,45 @@ operand to the right operand, and differ only in what becomes of each answer.
 
 We use `&` for map: it keeps the answers apart, one per element.
 
-    ; [1, 2, 3] & { _ + 1 }
-    # [2, 3, 4]
+```hc
+; [1, 2, 3] & { _ + 1 }
+# [2, 3, 4]
+```
 
 We use `|` for reduce, in homage to the UNIX pipeline: each answer becomes the
 receiver for the next element. No operator carries a combining rule of its own;
 what the reduce starts from supplies it. An aggregate collects, text joins, and
 a number multiplies:
 
-    ; [1, 2, 3] | []
-    # [1, 2, 3]
-    ; [1, 2, 3] | “”
-    # “123”
-    ; [1, 2, 4] | 1
-    # 8
+```hc
+; [1, 2, 3] | []
+# [1, 2, 3]
+; [1, 2, 3] | “”
+# “123”
+; [1, 2, 4] | 1
+# 8
+```
 
 A class supplies any other rule by declaring a method named `apply` (`apply_`
 when it writes the receiver):
 
-    ; .Summer {[.total _; .apply_ {@total (total + _);}]};
-    ; ([1, 2, 4] | (Summer 0)) .total
-    # 7
+```hc
+; .Summer {[.total _; .apply_ {@total (total + _);}]};
+; ([1, 2, 4] | (Summer 0)) .total
+# 7
+```
 
 `&|` maps and then splices each answer's elements into one fresh array, so it
 concatenates and, with a conditional, filters:
 
-    ; [1, 2, 3] &| { [_, _] }
-    # [1, 1, 2, 2, 3, 3]
+```hc
+; [1, 2, 3] &| { [_, _] }
+# [1, 1, 2, 2, 3, 3]
+```
 
 Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of
 values: the visible properties in declaration order, then the elements by index.
-See `hc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`
+See `doc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`
 were assigned the other way around.)
 
 ## Appendices

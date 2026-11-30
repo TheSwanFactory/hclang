@@ -140,7 +140,7 @@ for speed, and `lib/execute/kd-module.test.ts` checks the module against
 The runtime is wired in `lib/frames/fourth-hash.ts`, `lib/ops.ts`,
 `lib/ops/math.ts`, and `lib/ops/pairings.ts`. The public `&|&` answers an HC
 Denum, with output Count chosen explicitly as the product of the construction
-Counts. See [the updated manual](../../doc/FRAME-DENUM.md).
+Counts. See [the updated manual](../../doc/extra/FRAME-DENUM.md).
 
 ## Merge blockers and completed items
 

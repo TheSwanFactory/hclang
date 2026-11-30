@@ -108,7 +108,9 @@ Reading the current instant is a grant rather than a literal. It is spelled
 ### BLOBs (Binary Large Objects)
 
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
-- **Base64**: `0sBASE64` (prefix: `0s`)
+- **Binary, octal and hex**: `0b101`, `0o755`, `0xDEADBEEF`. `0t` and `0s` are
+  reserved for base-32 and base-64 blobs, which are not implemented, so either
+  is a lexical error, as is a sigil with no digit after it (`0x`)
 
 ### Resources
 
@@ -204,8 +206,8 @@ complete at a colon with or without intervening space.
   `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather than
   `.##%%`. A `.###` immediately followed by a hash comment is therefore read as
   a longer name. The retired `#%` observers (`.#%`, `.##%`, `.###%` and the
-  rest) are unbound names like any other. See `doc/FRAME-DENUM.md` for the Denum
-  class.
+  rest) are unbound names like any other. See `doc/extra/FRAME-DENUM.md` for the
+  Denum class.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
   closure was written, never on how it was invoked. `_`/`__` and `_^`/`_^^` are
@@ -234,7 +236,7 @@ All mathematical operators can use optional `.` prefix:
   `([A, B, C, D, E] ./ 2).channels` is `[[A, C, E], [B, D]]` (007.27). Dividing
   that router again re-deals the same elements, so `(X ./ n) ./ m` is `X ./ m`
   (007.27c). `Denum` and `RotorRouter` declare their own `/`, which
-  redistributes into n channels (`doc/FRAME-DENUM.md`).
+  redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
 The dotted spellings dispatch exactly as the bare ones, on every receiver
 (`xs .* 2` is `xs * 2`).
@@ -332,9 +334,12 @@ handler is not evaluated. On failure the handler is called with an
 is a recovery like any other.
 
 ```hc
-1 / 0 $! {0}                 # 0
-7 $! {0}                     # 7, and the handler never runs
-(1 / 0) $!{()}               # nil
+; 1 / 0 $! {0}
+# 0
+; 7 $! {0}
+# 7
+; (1 / 0) $!{()}
+# ()
 ```
 
 Spacing sets what is guarded:
@@ -345,11 +350,19 @@ Spacing sets what is guarded:
   guards the expression so far.
 
 ```hc
-1 + (1 / 0) $!{0}            # 1: only (1 / 0) is guarded
-1 + (1 / 0) $! {0}           # 0: the whole sum is guarded
-.x (1 / 0) $!{0}; x          # 0: x is bound to the recovered value
-.x (1 / 0) $! {0}; x         # the declaration itself fails, so x is missing
+; 1 + (1 / 0) $!{0}
+# 1
+; 1 + (1 / 0) $! {0}
+# 0
+; .x (1 / 0) $!{0}; x
+# ((.x 0); 0)
+; .y (1 / 0) $! {0}; y
+# ((0); $!.name-missing ...
 ```
+
+The first sum guards only `(1 / 0)` and the second guards the whole sum. The
+tight handler binds `x` to the recovered value. The spaced one guards the
+declaration itself, so the declaration fails and `y` is missing.
 
 Write the tight form in declarations. `x$!` with no space is a lexical error, as
 `x$` is. A tight handler starts with `{`, `(` or `[`; a handler held in a name
@@ -379,9 +392,13 @@ which an outer `$!` can catch. Handlers chain left to right, and each sees the
 error the previous one left:
 
 ```hc
-(1 / 0) $!{$#.!} $!{$#.#}        # “division-by-zero”: the first declines
-(1 / 0) $!{[].nope} $!{$#.#}     # “name-missing”: the first failed
+; (1 / 0) $!{$#.!} $!{$#.#}
+# “division-by-zero”
+; (1 / 0) $!{[].nope} $!{$#.#}
+# “name-missing”
 ```
+
+In the first line the first handler declines, and in the second it fails.
 
 An observation matches a schema of error kinds by namespace and reason, so
 `<$!.bounds-exceeded>` matches an interpreter bounds error and `<$!!.zero>`
@@ -389,7 +406,10 @@ matches the user error `$!!.zero`. To recover to nil only on a match, put nil in
 the else branch, because `:` tests the then-branch's answer:
 
 ```hc
-x $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
+; (1 / 0) $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
+# ()
+; ([] .nope) $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
+# $!.name-missing ...
 ```
 
 An aggregate that collected a failure is not one, so `[(1 / 0), 7] $! {0}` is
@@ -439,11 +459,11 @@ does not matter: `.name.member value` and `.name .member value` are the same.
 
 ```hc
 .shelf_ [.label “a”; 10, 20];
-.shelf_.1 5
+; .shelf_.1 5
 # 5
-.shelf_.label “b”
+; .shelf_.label “b”
 # “b”
-shelf_
+; shelf_
 # [.label “b”; 10, 5]
 ```
 
@@ -495,9 +515,9 @@ and `.foo` is a name. Everything else is one applied to the other:
 
 ```hc
 .total 1;
-@total 5
+; @total 5
 # 5
-total
+; total
 # 5
 ```
 
@@ -510,10 +530,10 @@ to a name may define itself:
 
 ```hc
 @plus .+;
-2 plus 3
+; 2 plus 3
 # 5
 .o [.x 5]; @k .x;
-o k
+; o k
 # 5
 ```
 
@@ -541,9 +561,11 @@ was given. The argument is read-only for the duration of the call:
 
 ```hc
 .f {.x _; x}
-f 3
-# 3 — `x` names the argument here; the argument itself is unchanged
+; f 3
+# 3
 ```
+
+`x` names the argument here, and the argument itself is unchanged.
 
 Those declarations live only for that call. They are visible to later statements
 in the same body, and they are gone once the call returns, because the body's
@@ -551,17 +573,20 @@ value is its last statement rather than the frame it declared into:
 
 ```hc
 .broken {.a 1; .b 2;}
-.o broken()
-# `o` is the last statement, so `o.a` is missing
+.made broken();
+; made.a
+# $!.name-missing ...
 ```
+
+`made` is the last statement, `(.b 2)`, so `made.a` is missing.
 
 To return something with reachable properties, construct and return an
 aggregate. This is the idiom for object factories and classes:
 
 ```hc
 .Point {[.X _; .getX {X}]}
-.first (Point 3)
-first.getX()
+.first (Point 3);
+; first.getX()
 # 3
 ```
 
@@ -576,11 +601,11 @@ group or an array.
 
 ```hc
 .join-name (.first “Jane”, .last) ^ {last “, ” first}
-join-name (.first “John”, .last “Doe”)
+; join-name (.first “John”, .last “Doe”)
 # “Doe, John”
-join-name (.last “Doe”)
+; join-name (.last “Doe”)
 # “Doe, Jane”
-join-name (.middle “Q”)
+; join-name (.middle “Q”)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```
 
@@ -595,10 +620,10 @@ given by name; with either, the name takes its default or is reported missing.
 
 ```hc
 .double .n^{n + n}
-double 5
+; double 5
 # 10
 .size .xs^{xs.#}
-size [1, 2, 3]
+; size [1, 2, 3]
 # 3
 ```
 
@@ -609,13 +634,13 @@ over is refused, and a value that is not a list supplies no positions.
 
 ```hc
 .spread (.s, .ways) ^ {[s, ways]}
-spread [10, 3]
+; spread [10, 3]
 # [10, 3]
-spread (.ways 3, 10)
+; spread (.ways 3, 10)
 # [10, 3]
-spread [10]
+; spread [10]
 # $!invalid-argument-list ($!missing-required-argument .ways;)
-spread [10, 3, 99]
+; spread [10, 3, 99]
 # $!invalid-argument-list ($!unexpected-argument 99;)
 ```
 
@@ -725,44 +750,53 @@ parent_.helper_ 10
 
 ```hc
 # Dictionary with properties
-[.x 1; .y 2;]
+; [.x 1; .y 2;]
+# [.x 1; .y 2;]
 
 # Array with elements
-[1, 2, 3]
+; [1, 2, 3]
+# [1, 2, 3]
 
 # Composite (dictionary + array)
-[.name "weights"; 85, 110, 165]
+; [.name “weights”; 85, 110, 165]
+# [.name “weights”; 85, 110, 165]
 
 # Closure with anonymous argument
-.square {_ * _}
+.square {_ * _};
+; square 3
+# 9
 
 # Closure with named arguments
-.mag {(x * x) + (y * y)}
+.mag {(x * x) + (y * y)};
+; mag (.x 3; .y 4;)
+# 25
 
 # Conditional expression
-(1 .> 5) ? 100 : 10
+; (1 .> 5) ? 100 : 10
+# 10
 
 # Map operation
-[1, 2, 3] & {_ + 1}
+; [1, 2, 3] & {_ + 1}
+# [2, 3, 4]
 
-# Reduce operation: a number multiplies, so this answers 6
-[1, 2, 3] | 1
+# Reduce operation: a number multiplies
+; [1, 2, 3] | 1
+# 6
 
 # Class definition: a closure returning a fresh aggregate
-.my-class {
-  [._property _;
-   .getProperty {property}
-   .setProperty_ {@property _;}]
-}
+.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
 
-# Inheritance, declaring the parent
-.my-subclass {
-  [.^ my-class;
-   .describe {property}]
-}
+# Inheritance, declaring a parent instance
+.my-subclass {[.^ (my-class _); .describe {getProperty()}]};
+; (my-subclass 1).describe()
+# 1
 
 # Method call with mutating method
-my-instance.setProperty_ 42
+.my-instance_ (my-class 7);
+; my-instance_.setProperty_ 42
+# [._property 42; .getProperty { property }; .setProperty_ { @property _; };]
+; my-instance_.getProperty()
+# 42
 ```
 
 ## Notes for Syntax Highlighters

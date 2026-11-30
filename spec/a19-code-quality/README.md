@@ -44,7 +44,7 @@ Measure and report. The audit changes no code.
 6. **Tests.** List modules with no sibling `.test.ts` (36 in `lib/`; CLAUDE.md
    asks for one per file), the slowest tests, and numbers that content changes
    must update by hand, such as the 18 testdoc totals `cli/hc.test.ts` pins.
-7. **Docs and records.** Check `doc/ARCHITECTURE.md`, `README.md` and the
+7. **Docs and records.** Check `doc/extra/ARCHITECTURE.md`, `README.md` and the
    CLAUDE.md files against the code. List spec records with no status line,
    experiments no task runs (only `007-observer-algebras` has tasks), and open
    issues the code may already resolve, such as #481 (the bundle has been
@@ -76,8 +76,8 @@ Act only on approved findings.
 
 Bring docs, records and tooling in line, then measure again.
 
-14. **Docs.** Update `doc/ARCHITECTURE.md` and `README.md` for what moved, and
-    remove facts the code states from the CLAUDE.md files.
+14. **Docs.** Update `doc/extra/ARCHITECTURE.md` and `README.md` for what moved,
+    and remove facts the code states from the CLAUDE.md files.
 15. **Records and experiments.** Add the missing status lines. Chain each
     experiment's tests from `test:all` if they pass and run quickly; otherwise
     mark its README archived at the commit it last ran at (decision 3).

@@ -27,5 +27,5 @@ Each question names a behavior of the current language, shows a reproduction,
 and states what it cost in a real module. Records are numbered in order, and
 each states its author, status and the records it answers. Continue with
 `nn-Ernie-...`, `nn-Claude-...` or another author's name. Rulings belong in
-these records, and the design they settle moves to `doc/ARCHITECTURE.md` when it
-ships.
+these records, and the design they settle moves to `doc/extra/ARCHITECTURE.md`
+when it ships.
