@@ -26,7 +26,7 @@ import { readName } from "../test-helpers.test.ts";
 const PROGRAM = `
 .x_ [.n 5; .set_ {@n _;}; .get {n}; .inner_ [.k 0; .bump_ {@k (k + 1);}]];
 .y_ [.n 10; .set_ {@n _;}];
-.row_ [.first_ {@0 _;}; .peek {@0 _}; 1, 2];
+.row_ [.first_ {. .0 _;}; .peek {. .0 _}; .deep_ {. .cell .k _;}; .cell [.k 0]; 1, 2];
 .plain_ [.part [.k 0; .bump_ {@k (k + 1);}]];
 .held [.part_ [.k 0; .bump_ {@k (k + 1);}]];
 .poke-plain {plain_.part.bump_ ()};
@@ -225,7 +225,7 @@ describe("potential footprint: an alias that holds a name (spec a21/17)", () => 
   });
 });
 
-describe("potential footprint: an alias of the receiver's element (spec a21/18)", () => {
+describe("potential footprint: a path that begins with the receiver (spec a21/19)", () => {
   it("writes the receiver through a mutating method and a mutable handle", () => {
     const { read, scope } = program();
     const row = scope.get_here("row_");
@@ -241,6 +241,20 @@ describe("potential footprint: an alias of the receiver's element (spec a21/18)"
     expect((row as FrameArray).elements().map(String)).toEqual(["9", "2"]);
   });
 
+  it("writes a member reached through the receiver", () => {
+    const { read, scope } = program();
+    const cell = scope.get_here("row_").get_here("cell");
+    const target = read("row_").get("deep_");
+    expect(potentialFootprint(target, FrameCount.for("9")).writes.has(cell))
+      .toBe(true);
+    const outcome = dispatch(
+      [{ label: "deep", target, argument: FrameCount.for("9") }],
+      "footprint",
+    ).outcomes[0];
+    expect(outcome.result.is.error).not.toBe(true);
+    expect(cell.get_here("k").toString()).toEqual("9");
+  });
+
   it("writes nothing where the method may not write", () => {
     const { read, scope } = program();
     const row = scope.get_here("row_");
@@ -252,7 +266,7 @@ describe("potential footprint: an alias of the receiver's element (spec a21/18)"
       [{ label: "peek", target, argument: FrameCount.for("9") }],
       "footprint",
     ).outcomes[0];
-    expect(outcome.result.toString()).toEqual("$!.method-not-mutating @0");
+    expect(outcome.result.toString()).toEqual("$!.method-not-mutating .");
   });
 });
 

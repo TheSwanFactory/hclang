@@ -570,13 +570,21 @@ parent or reach overridden ones.
     ; parent_.y
     # 13
 
-#### TODO: This `.`
+#### This `.`
 
-`.` was planned as the local context and never implemented. It was later given
-to a call's parameter, which iteration stopped supplying in v0.15.0, so today
-`.` answers `$!.name-missing` in every program. In a method, `_^` is the
-receiver. What `.` should mean is open in
-[#601](https://github.com/TheSwanFactory/hclang/issues/601).
+In a method, `.` is a name: the first name of a path through the receiver. A
+name applied to a name is a path, so `. .x 5` binds the receiver's member `x`,
+`. .0 5` its first element, and a position one past the end appends. The path
+has the authority the call was given, so it needs a mutating method.
+
+    ; .tally_ [.push_ {. (.0 + (_^ .#)) _;}; 10];
+    ; tally_.push_ 7;
+    ; tally_ & {_}
+    # [10, 7]
+
+To read the receiver, use `_^` or a bare member name. Outside a method `.` names
+nothing and answers `$!.name-missing`; what it should mean there, and what `..`
+means, are open in [#601](https://github.com/TheSwanFactory/hclang/issues/601).
 
 #### Aliases
 

@@ -11,7 +11,8 @@ states the ruling under all of them, `foo` is a value and `.foo` is a name, and
 corrects records 15 and 16. Record 18 fixes what that ruling already decided:
 the first name of a path sets its authority, a computed name makes a path, and a
 method sets its own element with `@0`. It records, without building, that `.`
-means this and `..` means super.\
+means this and `..` means super. Record 19 builds `.` as the name that begins a
+path through the receiver, which replaces `@0` and lets a method append.\
 **Origin:** The readability rewrite of `hc/denum.hc`, which kept its behavior
 fixed and worked around in HC each gap that record 01 lists.
 

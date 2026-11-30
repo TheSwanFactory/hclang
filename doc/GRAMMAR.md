@@ -459,9 +459,13 @@ visibility, and its constancy. A constant name such as `Shelf_` still writes its
 members, because the write rebinds nothing.
 
 Inside a mutating method reached through an immutable handle the write lands on
-the copy the call answers, as the method's other writes do. A method sets its
-own receiver's members with `@name value`, and its elements with `@0 value`; a
-path names something else.
+the copy the call answers, as the method's other writes do.
+
+In a method, the name `.` begins a path through the receiver, with the authority
+the call was given. So `. .x value` binds the receiver's member, `. .0 value`
+its element, and `. (.0 + (_^ .#)) value` appends. In a method that is not
+mutating it is `$!.method-not-mutating .`, and outside a method `.` names
+nothing. `@name value` still sets a member defined earlier.
 
 Parentheses only group, so `.name (.member) value` is the same write. A name
 plus a Count is a name, so a path may go through a computed one:
@@ -490,9 +494,7 @@ total
 ```
 
 Applied to a value it never defines a name: `@nowhere 5` is `$!.name-missing`.
-In a method it sets the receiver's member, which needs a mutating method. An
-element is defined by its aggregate alone, so `@0` refers to the receiver's
-element 0, and to nothing outside a method or past the last element.
+In a method it sets the receiver's member, which needs a mutating method.
 
 An alias is also the one name that can hold a name. A dot name cannot, because a
 name applied to a name is a path. Since nothing else can do it, an alias applied

@@ -51,10 +51,11 @@
   `inner`, and `h.inner_.set_ 9` is a functional update, with `.h.inner_.n 9`
   refused as `$!.not-mutable .h`. A handle stored as an element keeps the
   authority it was stored with.
-- **A method sets its receiver's element by alias.** `@0 5` in a mutating method
-  sets element 0 of the receiver, in place or on the copy a functional update
-  answers. It never adds an element, and outside a method it is
-  `$!.name-missing`.
+- **In a method, `.` begins a path through the receiver.** `. .x 5` binds the
+  receiver's member, `. .0 5` its element, and a position one past the end
+  appends, in place or on the copy a functional update answers. A method that is
+  not mutating answers `$!.method-not-mutating .`. Outside a method `.` still
+  names nothing (#601).
 - **An alias can hold a name.** `@plus .+` makes `plus` hold the name `+`, so
   `2 plus 3` answers `5`, and `.o [.x 5]; @k .x; o k` answers `5`. Applied to a
   name, an alias may define itself, since nothing else can hold a name. Applied

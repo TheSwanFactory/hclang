@@ -8,7 +8,11 @@ import { FrameArray } from "./frame-array.ts";
 import type { FrameSchema } from "./frame-schema.ts";
 import { FrameType } from "./frame-type.ts";
 import { FrameLazy } from "./frame-lazy.ts";
-import { BoundMethod, type ReceiverState } from "./bound-method.ts";
+import {
+  authorizedReceiverWriteTarget,
+  BoundMethod,
+  type ReceiverState,
+} from "./bound-method.ts";
 import { methodEffect, touchesIdentity } from "./effect-marker.ts";
 import { FrameCurry } from "../ops/frame-curry.ts";
 import { isFrameMatcher } from "./frame-match.ts";
@@ -262,11 +266,10 @@ export class FrameSymbol extends FrameAtom {
   private member?: MemberPath;
 
   /**
-   * Set on what an alias of an element answers, `@0`: the
-   * aggregate whose element it replaces. The alias has already established
-   * the authority to write it.
+   * Set on the name `.` in a method: the receiver a path that begins with it
+   * goes through (spec a21/19).
    */
-  private elementOf?: FrameArray;
+  private receiverPath?: ReceiverState;
 
   /**
    * The scope a setter was written in. A setter that takes another setter
@@ -446,8 +449,9 @@ export class FrameSymbol extends FrameAtom {
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const out = this.member
       ? this.memberTarget(this.member)
-      : this.elementOf ?? this.get(Frame.kOUT);
+      : this.get(Frame.kOUT);
     if (this.member && out.is.error === true) return out;
+    if (this.receiverPath) return Frame.error("$!.not-declarable .");
     if (argument instanceof FrameHandle) {
       argument = argument.unwrap();
     }
@@ -466,9 +470,7 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
-      if (this.member || this.elementOf) {
-        return this.writeElement(out, argument);
-      }
+      if (this.member) return this.writeElement(out, argument);
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -614,6 +616,7 @@ export class FrameSymbol extends FrameAtom {
     if (!path.holder.isMutable()) {
       // A marked name read without authority was read through a scope that
       // withholds it, as a named import's view of its caller does (#441).
+      if (path.head === "") return Frame.error("$!.method-not-mutating .");
       return Frame.error(
         touchesIdentity(path.head)
           ? `$!.read-only-scope .${path.head}`
@@ -626,6 +629,16 @@ export class FrameSymbol extends FrameAtom {
 
   /** What this pending declaration's path holds now, read as a name is. */
   private pathRead(scope: EvaluationScope): Frame {
+    if (this.receiverPath) {
+      // The receiver's authority is what the call was given: the receiver
+      // itself or its functional copy in a mutating method, and none else.
+      const state = this.receiverPath;
+      return new FrameHandle(
+        state.receiver.referent(),
+        authorizedReceiverWriteTarget(state) !== undefined,
+        state.copyOnWrite,
+      );
+    }
     if (this.member) {
       return FrameSymbol.for(this.data).setter(scope.writeTarget)
         .called_by(this.member.holder);
@@ -641,13 +654,17 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
-   * The setter that replaces the element of `target` this key addresses, for
-   * a caller that has already established the authority to write `target`.
+   * The name `.` in a method: the first name of a path through the receiver,
+   * so `. .x v` binds the receiver's member `x` (spec a21/19). It names no
+   * binding of its own, so a value applied to it binds nothing.
    */
-  public elementSetter(target: FrameArray): FrameSymbol {
-    const setter = this.setter(target);
-    setter.elementOf = target;
-    return setter;
+  public static receiverName(
+    state: ReceiverState,
+    scope: EvaluationScope,
+  ): FrameSymbol {
+    const name = FrameSymbol.for("").setter(state.receiver, scope);
+    name.receiverPath = state;
+    return name;
   }
 
   /**

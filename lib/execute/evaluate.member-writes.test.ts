@@ -282,16 +282,30 @@ describe("evaluate: member writes", () => {
     });
   });
 
-  describe("an alias of a receiver's element (spec a21/18)", () => {
-    const row =
-      ".row_ [.first_ {@0 _;}; .last_ {@1 _;}; .peek {@0 _}; 10, 20];";
+  describe("a path that begins with the receiver, `.` (spec a21/19)", () => {
+    const row = ".row_ [.n 1; .first_ {. .0 _;}; .name_ {. .n _;}; " +
+      ".push_ {. (.0 + (_^ .#)) _;}; .peek {. .0 _}; 10, 20];";
 
-    it("sets the receiver's element in a mutating method", () => {
+    it("binds the receiver's member and element in a mutating method", () => {
+      expect(answer(row, "row_.name_ 5;", "row_.n")).toBe("5");
       expect(answer(row, "row_.first_ 5;", "row_ & {_}")).toBe("[5, 20]");
-      expect(answer(row, "row_.last_ 5;", "row_ & {_}")).toBe("[10, 5]");
     });
 
-    it("sets the copy a functional update answers", () => {
+    it("appends one past the end, as any path does", () => {
+      expect(answer(row, "row_.push_ 7; row_.push_ 8;", "row_ & {_}")).toBe(
+        "[10, 20, 7, 8]",
+      );
+      expect(answer(".r_ [.far_ {. .9 _}; 10];", "[r_.far_ 5]")).toBe(
+        "[$!.bounds-exceeded .9]",
+      );
+    });
+
+    it("declares a member the receiver does not have", () => {
+      expect(answer(".r_ [.tag_ {. .label _;}];", "r_.tag_ 5;", "r_.label"))
+        .toBe("5");
+    });
+
+    it("binds the copy a functional update answers", () => {
       expect(answer(
         row,
         ".fixed row_; .next (fixed.first_ 5);",
@@ -299,30 +313,27 @@ describe("evaluate: member writes", () => {
       )).toBe("[[10, 20], [5, 20]]");
     });
 
-    it("reads the element back in the same method", () => {
-      expect(answer(
-        ".tally_ [.bump_ {@0 ((_^ .0) + 1);}; 10];",
-        "tally_.bump_ (); tally_.bump_ ();",
-        "tally_ & {_}",
-      )).toBe("[12]");
-    });
-
     it("needs a mutating method", () => {
       expect(answer(row, "[row_.peek 5]")).toBe(
-        "[$!.method-not-mutating @0]",
+        "[$!.method-not-mutating .]",
       );
     });
 
-    it("never defines an element, so a position past the end is no name", () => {
-      const grow = ".row_ [.grow_ {@2 _}; 10, 20];";
-      expect(answer(grow, "[row_.grow_ 5, row_ & {_}]")).toBe(
-        "[$!.name-missing “2”;, [10, 20]]",
+    it("keeps the member's own rules", () => {
+      expect(answer(".r_ [.K 1; .k_ {. .K _}];", "[r_.k_ 2]")).toBe(
+        "[$error{$is-constant .K}]",
       );
     });
 
-    it("refers to nothing where there is no receiver or no elements", () => {
-      expect(answer("[@0 5]")).toBe("[$!.name-missing “0”;]");
-      expect(answer(".c_ [.s_ {@0 _}; .n 1];", "[c_.s_ 5]")).toBe(
+    it("binds nothing itself, and names nothing outside a method", () => {
+      expect(answer(".r_ [.self_ {. _}];", "[r_.self_ 5]")).toBe(
+        "[$!.not-declarable .]",
+      );
+      expect(answer("[. .x 5]")).toBe("[$!.name-missing “.”;]");
+    });
+
+    it("leaves an alias of an element as no name", () => {
+      expect(answer(".r_ [.s_ {@0 _}; 10];", "[r_.s_ 5]")).toBe(
         "[$!.name-missing “0”;]",
       );
     });

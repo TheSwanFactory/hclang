@@ -351,8 +351,11 @@ steps before its last. The first name of a path sets that authority
 gives a member read through a handle the handle's own authority, whatever the
 member is called. A handle stored as an element is a value and keeps what it was
 stored with. Key arithmetic on a written name answers a name
-(`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. A
-functional update forks the target through `FrameHandle.copyOnWriteTarget`. An
+(`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. In a
+method `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name whose
+path goes through the receiver with the authority the call was given
+([`a21/19`](../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
+A functional update forks the target through `FrameHandle.copyOnWriteTarget`. An
 element key binds through `FrameArray.writeElement`, a tracked commit that
 replaces the element or appends at the position one past the end. Any other name
 commits through the declaration path it always used, with visibility graded from
@@ -750,25 +753,25 @@ lookup's own traversal (`FrameSymbol.lookupIn`) under a lookup probe, which
 records every frame it consults and writes nothing. A write can land only
 through a path whose first name is marked, so a marked name handed on whole, a
 marked method reached with authority, a marked local declaration, the owner of
-an `@name`, the receiver of an `@0`, the holder of a `.name.member value` write,
-and every member and element of a writable identity are the potential writes;
-every resolved referent and everything reachable from it is a potential read.
-The walk carries the authority the path holds: an unmarked first name hands out
-an immutable handle, through which a mutating method is a functional update, and
-a marked one hands out the identity itself, as does every member read through it
-(so `h_.inner.set_ 9` writes the inner identity and `h.inner_.set_ 9` does not,
-as the runtime does). An element that is itself a mutable handle carries its own
-authority. A path that ends in a computed name counts its holder written whole.
-Inside a functional update every write forks or meets
-`$!.copy-on-write-boundary`, so nothing reached there counts as written. A
-closure handed in as the argument is walked where it was written, since the body
-may call it, and so is every callback an arrow registered on an identity the
-event may write (`effectSubscribersOf`), since a committed write invokes it. A
-name the walk cannot resolve, an import, a resource, or a `BoundMethod` reached
-as a value makes the footprint _opaque_. The walk over-approximates and refuses
-rather than guesses; it is not an alias analysis, and a closure it reaches only
-through a value, an element of an aggregate it reads or of a data argument, is
-not walked.
+an `@name`, the receiver of a path that begins with `.`, the holder of a
+`.name.member value` write, and every member and element of a writable identity
+are the potential writes; every resolved referent and everything reachable from
+it is a potential read. The walk carries the authority the path holds: an
+unmarked first name hands out an immutable handle, through which a mutating
+method is a functional update, and a marked one hands out the identity itself,
+as does every member read through it (so `h_.inner.set_ 9` writes the inner
+identity and `h.inner_.set_ 9` does not, as the runtime does). An element that
+is itself a mutable handle carries its own authority. A path that ends in a
+computed name counts its holder written whole. Inside a functional update every
+write forks or meets `$!.copy-on-write-boundary`, so nothing reached there
+counts as written. A closure handed in as the argument is walked where it was
+written, since the body may call it, and so is every callback an arrow
+registered on an identity the event may write (`effectSubscribersOf`), since a
+committed write invokes it. A name the walk cannot resolve, an import, a
+resource, or a `BoundMethod` reached as a value makes the footprint _opaque_.
+The walk over-approximates and refuses rather than guesses; it is not an alias
+analysis, and a closure it reaches only through a value, an element of an
+aggregate it reads or of a data argument, is not walked.
 
 `dispatch(events, policy)` steps events statement by statement
 (`FrameExpr.stepBody`): the statement is the finest effect boundary a body

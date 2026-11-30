@@ -381,13 +381,20 @@ describe("evaluate: closures with arguments", () => {
         const source of [
           "{ . } ()",
           "{ . + 1 } (5)",
-          "[.value 9; .read {.};].read()",
         ]
       ) {
         const result = evaluate(source);
         expect(result.at(0).toString()).toContain("$!.name-missing");
         expect(result.meta[""]).toBeUndefined();
       }
+    });
+
+    it("answers the name for `.` alone in a method, and binds nothing", () => {
+      // In a method `.` is a name, the head of a path through the receiver
+      // (spec a21/19). Alone it is a name with no value yet, as `.x` is.
+      const result = evaluate("[.value 9; .read {.};].read()");
+      expect(result.at(0).toString()).toEqual(".");
+      expect(result.meta[""]).toBeUndefined();
     });
 
     it("reads the live enclosing scope through an empty argument", () => {

@@ -411,7 +411,9 @@ const isDeclaration = (source: string): boolean =>
  */
 function memberWriteEnd(terms: readonly Frame[]): number {
   const head = terms[0] === undefined ? undefined : pathAtom(terms[0]);
-  if (!head?.isName() || !headsMemberPath(head.source)) return 0;
+  // `.` heads a path through the receiver (spec a21/19).
+  if (!head?.isName()) return 0;
+  if (head.source !== "" && !headsMemberPath(head.source)) return 0;
   let end = 0;
   while (end + 1 < terms.length) {
     const next = pathAtom(terms[end + 1]);
@@ -498,7 +500,9 @@ function walkPath(
     const handedOn = index < written
       ? index === written - 1
       : !(next !== undefined && next.isName());
-    if (written > 0 && index === 0 && term.isName()) {
+    if (written > 0 && index === 0 && term.isName() && term.source === "") {
+      stepReceiver(walk, cursor, site, handedOn);
+    } else if (written > 0 && index === 0 && term.isName()) {
       stepSymbol(walk, cursor, new FrameSymbol(term.source), site, handedOn);
     } else if (written > 0 && index === written) {
       // A computed name reads what its arithmetic reads.
@@ -591,6 +595,27 @@ function stepSymbol(
 ): void {
   cursor.current = walkSymbol(walk, term, site, handedOn);
   if (cursor.current === undefined) cursor.refused = true;
+}
+
+/**
+ * The name `.` at the head of a path: the receiver, with the authority the
+ * call was given. Outside a method it names nothing and the write is refused
+ * unrun, so nothing is touched.
+ */
+function stepReceiver(
+  walk: Walk,
+  cursor: PathCursor,
+  site: Site,
+  handedOn: boolean,
+): void {
+  if (!site.receiver) {
+    cursor.current = fresh;
+    return;
+  }
+  const mutable = site.receiverMutable && !site.isolated;
+  if (mutable && handedOn) walk.write(site.receiver);
+  else walk.read(site.receiver);
+  cursor.current = { frames: [site.receiver], mutable };
 }
 
 /** A closure literal in this body, which runs in this body's scope. */
@@ -797,19 +822,6 @@ function walkAlias(
   site: Site,
 ): Referents | undefined {
   if (site.locals.has(key)) return site.locals.get(key) ?? fresh;
-  if (Frame.isIndexKey(key)) {
-    // `@0` refers to the receiver's own element, never to a binding found
-    // by lookup, so it writes or reads the receiver and nothing else. With
-    // no receiver it refers to nothing and the write is refused unrun.
-    if (site.receiver) {
-      if (site.receiverMutable && !site.isolated) {
-        walk.writeBinding(site.receiver);
-      } else {
-        walk.readBinding(site.receiver);
-      }
-    }
-    return fresh;
-  }
   if (site.receiver) {
     const onReceiver = resolveAlias(walk, key, [site.receiver]);
     if (onReceiver) {

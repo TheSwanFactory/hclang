@@ -114,18 +114,23 @@ constant mutable name still writes its members. A constant member refuses.`
 ; bag.items_
 # [1, 2]
 
-`A method sets its own receiver's state by alias. An element is defined by its
-aggregate alone, so @0 in a method refers to the receiver's element: it is set
-in place through a mutable handle, and on the copy a functional update answers.`
-; .tally_ [.bump_ {@0 ((_^ .0) + 1);}; 10];
+`In a method the name . begins a path through the receiver, so a method binds
+its own members and elements as any path does: in place through a mutable
+handle, and on the copy a functional update answers. One past the end appends.`
+; .tally_ [.bump_ {. .0 ((_^ .0) + 1);}; .push_ {. (.0 + (_^ .#)) _;}; 10];
 ; tally_.bump_ ();
 ; tally_ .0
 # 11
-; .frozen [.set-first_ {@0 _;}; 10, 20];
+; tally_.push_ 7;
+; tally_ & {_}
+# [11, 7]
+; .frozen [.set-first_ {. .0 _;}; .peek {. .0 _}; 10, 20];
 ; (frozen.set-first_ 5) .0
 # 5
 ; frozen .0
 # 10
+; [frozen.peek 5]
+# [$!.method-not-mutating .]
 
 `A mutating method reached through an immutable handle is a functional update:
 the call evaluates to the new value, and the original is untouched at any depth.`
