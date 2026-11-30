@@ -243,9 +243,10 @@ it has a position. A key plus a Count is the key that many places on, so
 `.0 + n` promotes a number to the key of position `n`, and `xs (.0 + n)` reads a
 computed position. A key minus a key is the distance between them as a number
 (`.2 - .0` is `2`, `.0 - .2` is `-2`), and a key minus a Count is the key that
-many places back, refused with `$!.bounds-exceeded` below `.0`. The key is the
-left operand; `n + .0` is not key arithmetic. A key never equals its number:
-`.1 = 1` is nil.
+many places back, refused with `$!.bounds-exceeded` below `.0`. The answer is a
+name when the key was written as one, so `.xs_ (.0 + n) v` is a path and
+`@at (.0 + n)` is how a name holds it. The key is the left operand; `n + .0` is
+not key arithmetic. A key never equals its number: `.1 = 1` is nil.
 
 ### Comparison Operators
 
@@ -447,20 +448,24 @@ shelf_
 A member that is not there yet is declared, and the position one past the last
 element appends. A position further out is `$!.bounds-exceeded`.
 
-The write needs the authority a mutating method reached by the same path would
-have: the last name before the member carries the trailing underscore. So
-`.fixed.1 5` is `$!.not-mutable .fixed`, while `.outer.inner_.n 5` writes
-through an unmarked `outer`. An element is read without authority, so
-`.rows_.0.n 5` is `$!.not-mutable .0`. A name that holds no aggregate is
+The first name of the path sets the authority, for a write and for a mutating
+method reached by the same path: it must carry the trailing underscore, and no
+later name grants or withholds any. So `.fixed.1 5` is `$!.not-mutable .fixed`
+and `.outer.inner_.n 5` is `$!.not-mutable .outer`, while `.outer_.inner.n 5`
+and `.rows_.0.n 5` write. A handle stored as an element is a value, and keeps
+the authority it was stored with. A name that holds no aggregate is
 `$!.not-an-aggregate`. The member's own rules still apply: its schema, its
 visibility, and its constancy. A constant name such as `Shelf_` still writes its
 members, because the write rebinds nothing.
 
 Inside a mutating method reached through an immutable handle the write lands on
-the copy the call answers, as the method's other writes do. A method writes its
-own receiver's members with `@name value`; a path names something else.
+the copy the call answers, as the method's other writes do. A method sets its
+own receiver's members with `@name value`, and its elements with `@0 value`; a
+path names something else.
 
-Parentheses only group, so `.name (.member) value` is the same write.
+Parentheses only group, so `.name (.member) value` is the same write. A name
+plus a Count is a name, so a path may go through a computed one:
+`.xs_ (.0 + i) value` sets element `i`.
 
 There are two kinds of thing, fixed by how they are written: `foo` is a value
 and `.foo` is a name. Everything else is one applied to the other:
@@ -485,7 +490,9 @@ total
 ```
 
 Applied to a value it never defines a name: `@nowhere 5` is `$!.name-missing`.
-In a method it sets the receiver's member, which needs a mutating method.
+In a method it sets the receiver's member, which needs a mutating method. An
+element is defined by its aggregate alone, so `@0` refers to the receiver's
+element 0, and to nothing outside a method or past the last element.
 
 An alias is also the one name that can hold a name. A dot name cannot, because a
 name applied to a name is a path. Since nothing else can do it, an alias applied

@@ -312,7 +312,7 @@ That makes changing one element a tuple map: name the key and the value, and
 answer a new value where the key matches. Keys also order by position
 
 ```css
-; .at (.0 + 1);
+; @at (.0 + 1);
 ; [10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}
 # [10, 25, 30]
 ; [.1 .< .2, .2 .< .1]

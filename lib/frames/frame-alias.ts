@@ -1,6 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { FrameNote } from "./frame-note.ts";
+import { FrameArray } from "./frame-array.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import { FrameSymbol } from "./frame-symbol.ts";
@@ -117,6 +118,7 @@ export class FrameAlias extends FrameAtom {
     const key = this.data.toString();
     const receiverState = scope.receiverState;
     const receiver = receiverState?.receiver;
+    if (Frame.isIndexKey(key)) return this.elementSetter(key, receiverState);
     const origin = receiver ?? scope.closure ??
       scope.lookupFrames().find((context) => context instanceof FrameLazy) ??
       scope.argument;
@@ -171,6 +173,32 @@ export class FrameAlias extends FrameAtom {
     const failure = FrameNote.key(key, this);
     undefinedNames.add(failure);
     return failure;
+  }
+
+  /**
+   * The setter of the receiver's element `@0` refers to (spec a21/18).
+   *
+   * An element is defined by its aggregate and by nothing else: no scope
+   * inherits one and no lookup finds one. So the earlier definition of `0` is
+   * the receiver's own element, and outside a method, or past the last
+   * element, there is none. Setting one is a write to object state, with the
+   * gates every receiver write has.
+   */
+  private elementSetter(key: string, state?: ReceiverState): Frame {
+    const receiver = state?.receiver.referent();
+    if (
+      !(receiver instanceof FrameArray) ||
+      Number(key) >= receiver.elements().length
+    ) {
+      return FrameNote.key(key, this);
+    }
+    if (!authorizedReceiverWriteTarget(state)) {
+      return Frame.error(`$!.method-not-mutating @${key}`);
+    }
+    if (state?.copyOnWrite && !state.copyOnWrite.has(receiver)) {
+      return Frame.error(`$!.copy-on-write-boundary .${key}`);
+    }
+    return FrameSymbol.for(key).elementSetter(receiver);
   }
 
   public override resolvesInScope(): boolean {

@@ -32,7 +32,7 @@ is retired; this class relies on the native FOIST observer.
 .router-instance {.cs _; [
     .channels cs;
     .apply_ {.x _; .cs (_^ .channels); .n ((cs & {_.#}).##);
-      .at (.0 + (n %% (cs.#))); .item [x];
+      @at (.0 + (n %% (cs.#))); .item [x];
       @channels (cs && {.key (_ .0); .ch (_ .1); (key = at) ? {item | ch} : {ch}});};
     .# {((_^ .channels) &| {_}).#};
     .## {((_^ .channels) & {channel-load _}).##};

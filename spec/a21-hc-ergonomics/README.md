@@ -8,7 +8,10 @@ the receiver, `.name.member value`, and record 15 rebuilds it as dispatch, with
 `@` as the alias that stores a name. Record 16 says which of the remaining
 questions those rulings already force, and builds the one that is. Record 17
 states the ruling under all of them, `foo` is a value and `.foo` is a name, and
-corrects records 15 and 16.\
+corrects records 15 and 16. Record 18 fixes what that ruling already decided:
+the first name of a path sets its authority, a computed name makes a path, and a
+method sets its own element with `@0`. It records, without building, that `.`
+means this and `..` means super.\
 **Origin:** The readability rewrite of `hc/denum.hc`, which kept its behavior
 fixed and worked around in HC each gap that record 01 lists.
 

@@ -40,11 +40,21 @@
 - **A declaration through a path writes a member.** `.shelf_.1 5` replaces
   element 1 of what `shelf_` holds, `.shelf_.label “b”` replaces a property, and
   `shelf_` stays bound as it was. A member that is not there yet is declared,
-  and the position one past the last element appends. The write needs the
-  authority a mutating method reached by the same path would have, so the last
-  name before the member carries the trailing underscore: `.fixed.1 5` is
-  `$!.not-mutable .fixed`. Inside a functional update it lands on the copy.
-  Spacing does not matter, so `.shelf_ .1 5` is the same write.
+  and the position one past the last element appends. The first name of the path
+  carries the trailing underscore: `.fixed.1 5` is `$!.not-mutable .fixed`.
+  Inside a functional update it lands on the copy. Spacing does not matter, so
+  `.shelf_ .1 5` is the same write. A path may go through a computed name,
+  `.shelf_ (.0 + i) 5`, because parentheses only group.
+- **Breaking: the first name of a path sets its authority.** Each name used to
+  be graded by its own underscore, so the last one decided. Now
+  `h_.inner.set_ 9` and `.h_.inner.n 9` write in place through an unmarked
+  `inner`, and `h.inner_.set_ 9` is a functional update, with `.h.inner_.n 9`
+  refused as `$!.not-mutable .h`. A handle stored as an element keeps the
+  authority it was stored with.
+- **A method sets its receiver's element by alias.** `@0 5` in a mutating method
+  sets element 0 of the receiver, in place or on the copy a functional update
+  answers. It never adds an element, and outside a method it is
+  `$!.name-missing`.
 - **An alias can hold a name.** `@plus .+` makes `plus` hold the name `+`, so
   `2 plus 3` answers `5`, and `.o [.x 5]; @k .x; o k` answers `5`. Applied to a
   name, an alias may define itself, since nothing else can hold a name. Applied
@@ -56,7 +66,9 @@
   same way. The spaced form `.f (.a, .b) ^ {…}` works as before.
 - **Breaking: a name applied to a name is a path, not a binding.** `.k .x` used
   to bind `k` to the name `.x` (#566). It is now member `x` of `k`, and
-  parentheses only group, so `.k (.x)` is too. Write `@k .x`, `@plus .+`.
+  parentheses only group, so `.k (.x)` is too. Write `@k .x`, `@plus .+`. A
+  computed name is a name as well: `.at (.0 + i)` is a path, and `@at (.0 + i)`
+  holds it.
 - **Breaking: a single-name signature is written tight.** `.f (.x) ^ {…}` is
   `.f .x ^ {…}`, and `.f .x` is a path. Write `.f .x^{…}`.
 - **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now

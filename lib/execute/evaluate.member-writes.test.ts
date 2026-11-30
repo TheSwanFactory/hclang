@@ -91,20 +91,41 @@ describe("evaluate: member writes", () => {
       );
     });
 
-    it("takes its authority from the last name before the member", () => {
-      const nest = ".outer [.inner_ [.n 1]; .plain [.n 1]];";
-      expect(answer(nest, "[.outer.inner_.n 5, outer.inner_.n]")).toBe(
+    it("takes its authority from the first name of the path", () => {
+      const marked = ".outer_ [.inner_ [.n 1]; .plain [.n 1]];";
+      expect(answer(marked, "[.outer_.plain.n 5, outer_.plain.n]")).toBe(
         "[5, 5]",
       );
-      expect(answer(nest, "[.outer.plain.n 5, outer.plain.n]")).toBe(
-        "[$!.not-mutable .plain, 1]",
+      expect(answer(marked, "[.outer_.inner_.n 5, outer_.inner_.n]")).toBe(
+        "[5, 5]",
       );
     });
 
-    it("reads an element as a method call does, without authority", () => {
-      expect(answer(".rows_ [[.n 1]];", "[.rows_.0.n 5, rows_]")).toBe(
-        "[$!.not-mutable .0, [[.n 1;]]]",
+    it("gives a later marked name no authority of its own", () => {
+      const nest = ".outer [.inner_ [.n 1]];";
+      expect(answer(nest, "[.outer.inner_.n 5, outer.inner_.n]")).toBe(
+        "[$!.not-mutable .outer, 1]",
       );
+    });
+
+    it("writes through an element of a mutable name", () => {
+      expect(answer(".rows_ [[.n 1]];", "[.rows_.0.n 5, rows_]")).toBe(
+        "[5, [[.n 5;]]]",
+      );
+    });
+
+    it("writes through a computed name, since parentheses only group", () => {
+      const setup = [".xs_ [10, 20, 30];", ".i 1;"];
+      expect(answer(...setup, ".xs_ (.0 + i) 5;", "xs_")).toBe("[10, 5, 30]");
+      expect(answer(...setup, ".xs_ (.2 - i) 5;", "xs_")).toBe("[10, 5, 30]");
+    });
+
+    it("reads a method call's authority from the first name too", () => {
+      const cell = "[.n 1; .set_ {@n _;}]";
+      expect(answer(`.h_ [.inner ${cell}];`, "h_.inner.set_ 9;", "h_.inner.n"))
+        .toBe("9");
+      expect(answer(`.h [.inner_ ${cell}];`, "h.inner_.set_ 9;", "h.inner_.n"))
+        .toBe("1");
     });
 
     it("writes through a constant mutable name, whose binding stays", () => {
@@ -257,6 +278,52 @@ describe("evaluate: member writes", () => {
       const cell = ".c [.n 1; .poke {@n 2}];";
       expect(answer(cell, "[c.poke ()]")).toBe(
         "[$!.method-not-mutating @n]",
+      );
+    });
+  });
+
+  describe("an alias of a receiver's element (spec a21/18)", () => {
+    const row =
+      ".row_ [.first_ {@0 _;}; .last_ {@1 _;}; .peek {@0 _}; 10, 20];";
+
+    it("sets the receiver's element in a mutating method", () => {
+      expect(answer(row, "row_.first_ 5;", "row_ & {_}")).toBe("[5, 20]");
+      expect(answer(row, "row_.last_ 5;", "row_ & {_}")).toBe("[10, 5]");
+    });
+
+    it("sets the copy a functional update answers", () => {
+      expect(answer(
+        row,
+        ".fixed row_; .next (fixed.first_ 5);",
+        "[fixed & {_}, next & {_}]",
+      )).toBe("[[10, 20], [5, 20]]");
+    });
+
+    it("reads the element back in the same method", () => {
+      expect(answer(
+        ".tally_ [.bump_ {@0 ((_^ .0) + 1);}; 10];",
+        "tally_.bump_ (); tally_.bump_ ();",
+        "tally_ & {_}",
+      )).toBe("[12]");
+    });
+
+    it("needs a mutating method", () => {
+      expect(answer(row, "[row_.peek 5]")).toBe(
+        "[$!.method-not-mutating @0]",
+      );
+    });
+
+    it("never defines an element, so a position past the end is no name", () => {
+      const grow = ".row_ [.grow_ {@2 _}; 10, 20];";
+      expect(answer(grow, "[row_.grow_ 5, row_ & {_}]")).toBe(
+        "[$!.name-missing “2”;, [10, 20]]",
+      );
+    });
+
+    it("refers to nothing where there is no receiver or no elements", () => {
+      expect(answer("[@0 5]")).toBe("[$!.name-missing “0”;]");
+      expect(answer(".c_ [.s_ {@0 _}; .n 1];", "[c_.s_ 5]")).toBe(
+        "[$!.name-missing “0”;]",
       );
     });
   });

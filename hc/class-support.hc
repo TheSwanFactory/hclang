@@ -43,7 +43,7 @@ prove that constructor state does not leak between repeated instances.`
 `A declaration through a path writes a member of what the name holds and leaves
 the name bound as it was: .name.member value. It replaces an element or a
 property, and it needs the authority a mutating method reached by the same path
-would have, so the last name before the member carries the trailing underscore.`
+would have: the first name of the path carries the trailing underscore.`
 ; .shelf_ [.label “a”; 10, 20];
 ; .shelf_.1 5
 # 5
@@ -74,15 +74,29 @@ members to write.`
 ; .scalar_.x 1
 # $!.not-an-aggregate .scalar_
 
-`The authority is the last name's alone: a marked member is written through an
-unmarked name, as its mutating methods would be, and an unmarked member is not.`
-; .outer [.inner_ [.n 1]; .plain [.n 1]];
-; .outer.inner_.n 5
+`The authority is the first name's alone. Through a marked name every member
+is written, marked or not, and a method call by the same path writes too.
+Through an unmarked name none is, and a marked member grants nothing.`
+; .outer_ [.plain [.n 1; .set_ {@n _;}]];
+; .outer_.plain.n 5
 # 5
-; outer.inner_.n
+; outer_.plain.set_ 6;
+; outer_.plain.n
+# 6
+; .held [.inner_ [.n 1; .set_ {@n _;}]];
+; .held.inner_.n 5
+# $!.not-mutable .held
+; held.inner_.set_ 6;
+; held.inner_.n
+# 1
+
+`Parentheses only group, and a name plus a Count is a name, so a path may go
+through a computed name.`
+; .row_ [10, 20, 30]; .i 1;
+; .row_ (.0 + i) 5
 # 5
-; .outer.plain.n 5
-# $!.not-mutable .plain
+; row_
+# [10, 5, 30]
 
 `Constancy belongs to the binding, and a member write rebinds nothing, so a
 constant mutable name still writes its members. A constant member refuses.`
@@ -99,6 +113,19 @@ constant mutable name still writes its members. A constant member refuses.`
 # [9, 2]
 ; bag.items_
 # [1, 2]
+
+`A method sets its own receiver's state by alias. An element is defined by its
+aggregate alone, so @0 in a method refers to the receiver's element: it is set
+in place through a mutable handle, and on the copy a functional update answers.`
+; .tally_ [.bump_ {@0 ((_^ .0) + 1);}; 10];
+; tally_.bump_ ();
+; tally_ .0
+# 11
+; .frozen [.set-first_ {@0 _;}; 10, 20];
+; (frozen.set-first_ 5) .0
+# 5
+; frozen .0
+# 10
 
 `A mutating method reached through an immutable handle is a functional update:
 the call evaluates to the new value, and the original is untouched at any depth.`

@@ -77,7 +77,10 @@ export interface Holding {
   readonly kind: HoldingKind;
   /**
    * Whether the key claims mutation authority over the identity: a marked
-   * name or an index does; an unmarked name and the parent edge do not.
+   * name or an index does; an unmarked name and the parent edge do not. This
+   * grades the key alone. What a path may write is set by its first name
+   * (spec a21/18), so a member under an unmarked key is still written
+   * through a marked holder.
    */
   readonly mutable: boolean;
 }

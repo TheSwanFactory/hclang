@@ -128,8 +128,10 @@ type DeclarationSlot = { key: string; bound?: Frame };
  */
 type MemberPath = {
   readonly holder: FrameHandle;
-  /** The name the holder was read by, which carries the authority. */
+  /** The name the holder was read by. */
   readonly via: string;
+  /** The first name of the path, which carries the authority. */
+  readonly head: string;
   readonly origin: Frame;
   /** The scope the path was written in, which a longer path reads through. */
   readonly scope: EvaluationScope;
@@ -240,10 +242,31 @@ export class FrameSymbol extends FrameAtom {
       : undefined;
   }
 
+  /**
+   * The name `position` places from the start, as key arithmetic answers it
+   * (spec a21/18). A name written in a program stays one, `.0 + n`, so a name
+   * applied to it is a path. A name some value holds stays a value.
+   */
+  public keyAt(position: bigint): FrameSymbol {
+    const key = FrameSymbol.elementKey(position);
+    if (!this.isPendingDeclaration() || this.member) return key;
+    return FrameSymbol.for(key.data).setter(
+      this.get_here(Frame.kOUT),
+      this.writtenIn,
+    );
+  }
+
   protected static symbols: { [key: string]: FrameSymbol } = {};
 
   /** Set on a member setter: what `.name.member` writes through. */
   private member?: MemberPath;
+
+  /**
+   * Set on what an alias of an element answers, `@0`: the
+   * aggregate whose element it replaces. The alias has already established
+   * the authority to write it.
+   */
+  private elementOf?: FrameArray;
 
   /**
    * The scope a setter was written in. A setter that takes another setter
@@ -378,9 +401,14 @@ export class FrameSymbol extends FrameAtom {
       ? context.copyOnWriteScope() ?? receiverState?.copyOnWrite
       : receiverState?.copyOnWrite;
     if (!(resolved instanceof FrameArray)) return resolved;
+    // The first name of a path sets its authority (spec a21/18): a member
+    // read through a handle has that handle's authority, whatever its own
+    // spelling, and only a name read from a scope is graded by its marker.
     const handle = new FrameHandle(
       resolved,
-      touchesIdentity(this.data),
+      context instanceof FrameHandle
+        ? context.isMutable()
+        : touchesIdentity(this.data),
       copyOnWrite,
       continuation,
     );
@@ -418,7 +446,7 @@ export class FrameSymbol extends FrameAtom {
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const out = this.member
       ? this.memberTarget(this.member)
-      : this.get(Frame.kOUT);
+      : this.elementOf ?? this.get(Frame.kOUT);
     if (this.member && out.is.error === true) return out;
     if (argument instanceof FrameHandle) {
       argument = argument.unwrap();
@@ -438,7 +466,9 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
-      if (this.member) return this.writeElement(out, argument);
+      if (this.member || this.elementOf) {
+        return this.writeElement(out, argument);
+      }
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -565,6 +595,7 @@ export class FrameSymbol extends FrameAtom {
     setter.member = {
       holder: held,
       via: this.data,
+      head: this.member?.head ?? this.data,
       origin: scope.accessOrigin(),
       scope,
     };
@@ -574,8 +605,8 @@ export class FrameSymbol extends FrameAtom {
   /**
    * The aggregate a member setter may write, or the refusal.
    *
-   * The write needs the authority a mutating method reached by the same path
-   * would have: the last name before the member must carry the effect marker.
+   * The first name of the path sets the authority (spec a21/18): it must
+   * carry the effect marker, and no later name grants or withholds any.
    * A functional update forks what the write lands on, as it does for a
    * method (`FrameHandle.copyOnWriteTarget`).
    */
@@ -584,9 +615,9 @@ export class FrameSymbol extends FrameAtom {
       // A marked name read without authority was read through a scope that
       // withholds it, as a named import's view of its caller does (#441).
       return Frame.error(
-        touchesIdentity(path.via)
-          ? `$!.read-only-scope .${path.via}`
-          : `$!.not-mutable .${path.via}`,
+        touchesIdentity(path.head)
+          ? `$!.read-only-scope .${path.head}`
+          : `$!.not-mutable .${path.head}`,
       );
     }
     return path.holder.copyOnWriteTarget() ??
@@ -607,6 +638,16 @@ export class FrameSymbol extends FrameAtom {
       return Frame.error(`$!.resumed-write .${this.data}`);
     }
     return name.projectRead(read.value, read.context, read.origin, scope);
+  }
+
+  /**
+   * The setter that replaces the element of `target` this key addresses, for
+   * a caller that has already established the authority to write `target`.
+   */
+  public elementSetter(target: FrameArray): FrameSymbol {
+    const setter = this.setter(target);
+    setter.elementOf = target;
+    return setter;
   }
 
   /**

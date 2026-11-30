@@ -179,11 +179,11 @@ class Walk {
     this.read(target);
     if (this.writes.has(target)) return;
     this.writes.add(target);
-    // A marked key on a writable identity hands out a mutable handle on the
-    // member it holds, so a write may continue through it.
-    for (const [key, member] of target.meta_pairs()) {
-      if (touchesIdentity(key)) this.write(member);
-    }
+    // A writable identity hands out a mutable handle on every member and
+    // element it holds, whatever the key (spec a21/18), so a write may
+    // continue through any of them.
+    for (const [, member] of target.meta_pairs()) this.write(member);
+    for (const element of target.asArray()) this.write(element);
     // A committed write to a managed value invokes the callbacks an arrow
     // `target -> callback` registered on it, so their effects are this
     // event's: each is walked where it was written, as a closure argument is.
@@ -405,8 +405,9 @@ const isDeclaration = (source: string): boolean =>
  * Where the member path that opens `terms` ends: the index of the member a
  * `.name.member value` statement writes, or 0 when the terms open no such
  * path. It asks what the evaluator's dispatch decides (`FrameSymbol.called_by`):
- * a setter at the head, then one setter or more, each a dot name. A group of
- * one term is that term, so `.name (.member) value` is the same path.
+ * a name at the head, then one name or more, each a dot name. A group of
+ * one term is that term, so `.name (.member) value` is the same path, and a
+ * computed name ends it, `.name (.0 + n) value`.
  */
 function memberWriteEnd(terms: readonly Frame[]): number {
   const head = terms[0] === undefined ? undefined : pathAtom(terms[0]);
@@ -414,10 +415,24 @@ function memberWriteEnd(terms: readonly Frame[]): number {
   let end = 0;
   while (end + 1 < terms.length) {
     const next = pathAtom(terms[end + 1]);
+    if (computesName(next)) return end + 1;
     if (!next.isName() || !namesMember(next.source)) break;
     end++;
   }
   return end;
+}
+
+/**
+ * Whether a term is key arithmetic on a written name, `.0 + n`, which answers
+ * a name (spec a21/18). Which member it names is not known to the walk, so
+ * the path ends there and what holds the member is counted written whole.
+ */
+function computesName(term: Frame): term is FrameExpr {
+  if (!(term instanceof FrameExpr) || !term.isPlainExpression()) return false;
+  const first = term.asArray()[0];
+  if (first === undefined) return false;
+  const head = pathAtom(first);
+  return head.isName() && Frame.isIndexKey(head.source);
 }
 
 /** A term of a member path, looking through a group of one term. */
@@ -477,8 +492,8 @@ function walkPath(
       ? undefined
       : plainAtom(terms[index + 1]);
     // A mutable referent hands out the identity itself. When the next term
-    // reads a member through it, that member's own spelling decides what is
-    // handed out next; otherwise the handle is used or handed on whole, so
+    // reads a member through it, that member is what is handed out next, with
+    // the same authority; otherwise the handle is used or handed on whole, so
     // the referent may be written.
     const handedOn = index < written
       ? index === written - 1
@@ -486,6 +501,8 @@ function walkPath(
     if (written > 0 && index === 0 && term.isName()) {
       stepSymbol(walk, cursor, new FrameSymbol(term.source), site, handedOn);
     } else if (written > 0 && index === written) {
+      // A computed name reads what its arithmetic reads.
+      if (computesName(term)) walkPath(walk, term.asArray(), site);
       if (cursor.current !== undefined) cursor.current = fresh;
     } else if (term.is.operator === true) {
       stepOperator(walk, cursor, term);
@@ -707,7 +724,7 @@ function walkSymbol(
   // Lookup answered an error (`$!.is-private .x`): the name denotes that
   // value, and the read goes no further.
   if (lookup.value?.is.error) return fresh;
-  return walkReferent(walk, spelling, lookup.found, site, handedOn, true);
+  return walkReferent(walk, spelling, lookup.found, site, handedOn, undefined);
 }
 
 /** A dotted name applied to the path so far: a member, a parent, or a method. */
@@ -780,6 +797,19 @@ function walkAlias(
   site: Site,
 ): Referents | undefined {
   if (site.locals.has(key)) return site.locals.get(key) ?? fresh;
+  if (Frame.isIndexKey(key)) {
+    // `@0` refers to the receiver's own element, never to a binding found
+    // by lookup, so it writes or reads the receiver and nothing else. With
+    // no receiver it refers to nothing and the write is refused unrun.
+    if (site.receiver) {
+      if (site.receiverMutable && !site.isolated) {
+        walk.writeBinding(site.receiver);
+      } else {
+        walk.readBinding(site.receiver);
+      }
+    }
+    return fresh;
+  }
   if (site.receiver) {
     const onReceiver = resolveAlias(walk, key, [site.receiver]);
     if (onReceiver) {
@@ -812,8 +842,9 @@ function walkAlias(
 
 /**
  * What a resolved name contributes. Reading the binding reads its owner. A
- * marked name through a path that holds authority makes its referent writable
- * when it is handed on whole. A closure found by name is code that runs in
+ * marked name read from a scope, or any member read through a path that holds
+ * authority (`pathAuthority`, undefined for a scope read), makes its referent
+ * writable when it is handed on whole. A closure found by name is code that runs in
  * this event, so its body is walked too: as a method of the receiver when
  * found there, with the authority the path holds, otherwise where it was
  * written.
@@ -824,7 +855,7 @@ function walkReferent(
   found: Resolution,
   site: Site,
   handedOn: boolean,
-  pathMutable: boolean,
+  pathAuthority: boolean | undefined,
 ): Referents {
   walk.readBinding(found.owner);
   const value = unwrap(found.value);
@@ -835,7 +866,7 @@ function walkReferent(
     // A mutating method writes its receiver only through authority: a bare
     // sibling mutator in a functional call stays functional (class-support).
     const writes = marked && onReceiver && site.receiverMutable &&
-      pathMutable && !site.isolated;
+      pathAuthority !== false && !site.isolated;
     if (writes) walk.write(site.receiver!);
     const receiver = onReceiver ? site.receiver : undefined;
     // The receiver state a call selects, over the receiver itself: a
@@ -871,10 +902,19 @@ function walkReferent(
     walk.refuse(`${spelling} ${value.className()}`);
     return fresh;
   }
-  // An element index hands out the element itself; a marked key hands out a
-  // mutable handle; an unmarked key an immutable one. Inside a functional
-  // update every write is forked or refused, so nothing shared is written.
-  const mutable = (Frame.isIndexKey(spelling) || marked) && !site.isolated;
+  // The first name of a path sets its authority (spec a21/18). A name read
+  // from a scope hands out a mutable handle when it is marked, and a member
+  // read through a path has the path's authority, whatever its own spelling.
+  // Inside a functional update every write is forked or refused, so nothing
+  // shared is written.
+  // A handle stored as an element is a value that carries its own authority,
+  // which the path neither adds to nor takes away.
+  const stored = found.value instanceof FrameHandle
+    ? found.value.isMutable()
+    : undefined;
+  const mutable =
+    (stored ?? pathAuthority ?? (Frame.isIndexKey(spelling) || marked)) &&
+    !site.isolated;
   if (mutable && handedOn) walk.write(value);
   else walk.read(value);
   return { frames: [value], mutable };

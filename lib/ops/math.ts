@@ -84,11 +84,17 @@ const arithmeticOr = (
   fallback: (source: Frame, block: Frame) => Frame,
 ): Frame => arithmetic(source, block, operation, () => fallback(source, block));
 
-/** The position an operand addresses when it is an element key. */
-const positionOf = (operand: Frame): bigint | undefined => {
+/** The operand as an element key, when it is one. */
+const keyOf = (operand: Frame): FrameSymbol | undefined => {
   const value = operand.referent();
-  return value instanceof FrameSymbol ? value.elementPosition() : undefined;
+  return value instanceof FrameSymbol && value.elementPosition() !== undefined
+    ? value
+    : undefined;
 };
+
+/** The position an operand addresses when it is an element key. */
+const positionOf = (operand: Frame): bigint | undefined =>
+  keyOf(operand)?.elementPosition();
 
 /** A whole, nonnegative offset, or undefined for any other operand. */
 const offsetOf = (operand: Frame): bigint | undefined => {
@@ -104,7 +110,7 @@ const keyPlus = (source: Frame, block: Frame): Frame | undefined => {
   const position = positionOf(source);
   const offset = offsetOf(block);
   return position !== undefined && offset !== undefined
-    ? FrameSymbol.elementKey(position + offset)
+    ? keyOf(source)!.keyAt(position + offset)
     : undefined;
 };
 
@@ -123,7 +129,7 @@ const keyMinus = (source: Frame, block: Frame): Frame | undefined => {
   if (offset === undefined) return undefined;
   return offset > position
     ? Frame.error(`$!.bounds-exceeded .${position} - ${offset}`)
-    : FrameSymbol.elementKey(position - offset);
+    : keyOf(source)!.keyAt(position - offset);
 };
 
 /** Exact numeric arithmetic survives for the core scalar ladder. */

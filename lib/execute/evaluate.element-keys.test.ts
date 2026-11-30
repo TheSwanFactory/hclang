@@ -6,7 +6,7 @@ import { lastResultText as answer } from "../test-helpers.test.ts";
 describe("evaluate: element keys", () => {
   it("promotes a number to a key, so a computed position reads", () => {
     expect(answer(".n 2;", "[10, 20, 30] (.0 + n)")).toBe("30");
-    expect(answer(".k (.0 + 1);", "[10, 20, 30] k")).toBe("20");
+    expect(answer("@k (.0 + 1);", "[10, 20, 30] k")).toBe("20");
     expect(answer("@k .1;", "k + 1")).toBe(".2");
   });
 
@@ -21,7 +21,7 @@ describe("evaluate: element keys", () => {
   it("updates one element in a tuple map", () => {
     expect(
       answer(
-        ".at (.0 + 1);",
+        "@at (.0 + 1);",
         "[10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}",
       ),
     ).toBe("[10, 25, 30]");

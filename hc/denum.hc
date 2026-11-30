@@ -8,7 +8,7 @@ coordinates natively. Its own operations are the class below.
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
 .all-counts {((_ &| {(is-count _) ? [1]}).#) = (_.#)};
-.add-at (.loads, .i, .k) ^ {.at (.0 + i);
+.add-at (.loads, .i, .k) ^ {@at (.0 + i);
   loads && {.key (_ .0); .v (_ .1); (key = at) ? {v + k} : {v}}};
 ```
 `spread` deals a Size as evenly as it can over `ways` loads, the larger loads
