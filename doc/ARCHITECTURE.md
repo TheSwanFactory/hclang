@@ -326,7 +326,7 @@ A nested closure's enclosing declarations are recorded when its outer closure
 walks past it, or when the outer's call binds it (`noteEnclosing`, from
 `FrameLazy.bind`), keyed by the body's first term, which a bound copy shares.
 There are two kinds of thing, fixed by how they are written: `foo` is a value
-and `.foo` is a name (v0.62.8,
+and `.foo` is a name (v0.63.0,
 [`a21/17`](../spec/a21-hc-ergonomics/17-Claude-names-and-values.md)). What
 happens when one is applied to the other is decided by dispatch alone, in
 `FrameSymbol.called_by`. No rule in the term fold looks at how terms were
@@ -374,7 +374,7 @@ The footprint walk reads the same forms. `memberWriteEnd` in
 term, and counts what holds the member as written. An alias applied to a name
 that nothing defined earlier declares a local.
 
-A pending declaration also takes nil as its value (v0.62.8,
+A pending declaration also takes nil as its value (v0.63.0,
 [`a21/03`](../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()` and
 `@x ()` bind `x` to nil, so a test result can be named and a nil argument named
 in a closure hides an outer name of the same spelling. Nil applied to any other
@@ -385,7 +385,7 @@ nil's rule has no exception written into it. Only `Frame.nil` is taken: a
 comment is void without being nil, and leaves the declaration pending. A name
 bound to nil is not a missing name, and a schema judges nil like any value.
 
-An element key has a position (v0.62.8,
+An element key has a position (v0.63.0,
 [`a21/07`](../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an
 element key, and `FrameSymbol.elementKey` the one that makes one. `Add`,

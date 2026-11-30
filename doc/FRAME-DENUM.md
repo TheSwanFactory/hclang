@@ -23,7 +23,7 @@ The HC class declares one operation of its own beside Apply: `./`, which keeps
 the Count and spreads the Size as evenly as it can over the given number of
 loads, the larger loads first. It does not redefine the public `+`, `*`, or
 `&|&` operators. The class once also carried `scale_`, `deposit_`, `size-ratio`
-and `residual-ratio`; nothing used them, and v0.62.8 removed them
+and `residual-ratio`; nothing used them, and v0.63.0 removed them
 (`spec/a21-hc-ergonomics`, record 11). Numeric scalars retain their existing
 native arithmetic so class implementation can use exact Count arithmetic.
 

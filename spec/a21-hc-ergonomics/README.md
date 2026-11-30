@@ -16,6 +16,9 @@ path through the receiver, which replaces `@0` and lets a method append. Record
 20 honours a size member that holds a value, `[.# 2; …]`, which settles G1 of
 record 12. Record 21 lets a path end in the parent, which settles G2, and moves
 `hc/denum.hc` to the layout Ernie intended.\
+**Version:** These records say "v0.62.8", the version the branch carried while
+they were written. With six breaking changes it shipped as **v0.63.0**; no
+v0.62.8 was released.\
 **Origin:** The readability rewrite of `hc/denum.hc`, which kept its behavior
 fixed and worked around in HC each gap that record 01 lists.
 

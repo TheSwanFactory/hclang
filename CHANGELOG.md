@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.62.8 2026-11-29
+## v0.63.0 2026-11-29
 
 - **A name can be bound to nil.** `.x ()` and `@x ()` bind `x` to nil, where
   they used to leave the declaration unfinished. A test result can be named,
