@@ -112,9 +112,10 @@ deno task --env-file=.env test:rest-live
 ```
 
 Only the installed issues child is available to the program; the credentialed
-repository ancestor stays private. [REST configuration](doc/rest-resource.md)
-describes custom grants, write requests and uncertain outcomes. The browser and
-npm CLI do not provide this live Deno transport.
+repository ancestor stays private.
+[REST configuration](doc/extra/rest-resource.md) describes custom grants, write
+requests and uncertain outcomes. The browser and npm CLI do not provide this
+live Deno transport.
 
 For an existing Fathom API key in your private environment file, use a Fathom
 **API recording ID** (which can differ from the web-call ID):
@@ -129,7 +130,7 @@ check counts, and removes its temporary config and evidence. It prints no
 meeting content or credential values. The proof uses trusted, fixed HC source.
 Do not reuse its grant as a read-only sandbox for arbitrary HC: Fathom accepts
 `destination_url`, and grants do not restrict query parameters or requests made
-by the provider. See [the trust boundary](doc/rest-resource.md).
+by the provider. See [the trust boundary](doc/extra/rest-resource.md).
 
 ### Run Tests
 

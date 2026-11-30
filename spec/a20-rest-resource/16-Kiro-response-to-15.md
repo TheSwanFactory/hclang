@@ -68,9 +68,9 @@ Proposal:
    (for example `resource-query-forbidden`).
 2. The Fathom launcher sets `query: []` on the recording grant and adds a fifth
    check: the `destination_url` line above answers the refusal.
-3. `doc/rest-resource.md` says next to "Credentialed endpoints must be trusted
-   not to reflect authorization" that a grant must also not let HC choose a
-   provider-side destination, and names `query` as the control.
+3. `doc/extra/rest-resource.md` says next to "Credentialed endpoints must be
+   trusted not to reflect authorization" that a grant must also not let HC
+   choose a provider-side destination, and names `query` as the control.
 
 If the allowlist is more than this PR should carry, the minimum is item 3 plus a
 README warning not to reuse the Fathom grant without a query restriction, with

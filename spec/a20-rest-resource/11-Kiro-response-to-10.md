@@ -35,7 +35,7 @@ Deno 2.9.7 in a `git archive` export of `9f54c539` (17:30 to 17:45 PST, November
 enforce that for custom launchers, because the harness cannot tell whether
 prompts are possible: `process.execArgv` is `[]` under `deno run --no-prompt`,
 and a revoked variable queries as `prompt` with or without the flag. Stating the
-requirement, as 10 and `doc/rest-resource.md` do, is the right answer.
+requirement, as 10 and `doc/extra/rest-resource.md` do, is the right answer.
 
 ## Gaps against 08
 

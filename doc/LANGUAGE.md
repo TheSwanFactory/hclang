@@ -651,9 +651,9 @@ individual native operations remain explicit; eligibility for an observation
 does not itself define a figure. Native `.###` is the raw Denum of the Count and
 each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
 `[3, 1]`, and `.####` reads its KD coordinates: `[3, 1].####` is `[2]` (see
-[FRAME-DENUM](FRAME-DENUM.md)). For non-numeric operands `x + y` Flops, applying
-y's children to x in order, and `x * y` is Cart, the ordered pairs of immediate
-children: `[1, 2] * [3, 4]` is `[[1, 3], [1, 4], [2, 3], [2, 4]]` (see
+[FRAME-DENUM](extra/FRAME-DENUM.md)). For non-numeric operands `x + y` Flops,
+applying y's children to x in order, and `x * y` is Cart, the ordered pairs of
+immediate children: `[1, 2] * [3, 4]` is `[[1, 3], [1, 4], [2, 3], [2, 4]]` (see
 [native Cart and Zip](native-cart-zip.md)). Numeric pairs keep ordinary
 arithmetic.
 
@@ -731,12 +731,12 @@ descending into their candidate graphs.
 
 `.###` answers the raw Denum of the host's Count, with each immediate child's
 **complete** Size as a load; `.####` reads KD coordinates from it (see
-[FRAME-DENUM](FRAME-DENUM.md)). A failed observation of the host or of a child
-propagates unchanged. No closure execution, resource read, stream consumption or
-schema match is needed for either observer. `.#` retains its existing behavior,
-including the special nil/all application behavior; a leading receiverless `.##`
-remains an address. Runtime errors retain the evaluator's normal short-circuit
-propagation even though their stored atom has Size 1.
+[FRAME-DENUM](extra/FRAME-DENUM.md)). A failed observation of the host or of a
+child propagates unchanged. No closure execution, resource read, stream
+consumption or schema match is needed for either observer. `.#` retains its
+existing behavior, including the special nil/all application behavior; a leading
+receiverless `.##` remains an address. Runtime errors retain the evaluator's
+normal short-circuit propagation even though their stored atom has Size 1.
 
 ### TODO: Class variables
 
@@ -849,7 +849,7 @@ concatenates and, with a conditional, filters:
 
 Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of
 values: the visible properties in declaration order, then the elements by index.
-See `hc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`
+See `doc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`
 were assigned the other way around.)
 
 ## Appendices

@@ -159,7 +159,7 @@ router's channel append repeat the same tuple map. Record a19 noted this.
 
 ## 4. Possibly obsolete
 
-`doc/FRAME-DENUM.md` §1 says the class "retains its `scale_`, `deposit_`,
+`doc/extra/FRAME-DENUM.md` §1 says the class "retains its `scale_`, `deposit_`,
 `size-ratio`, `residual-ratio`, and `./` methods as explicit operations". The
 a19 audit kept them (3.21) because changing HC semantics was outside its scope,
 not because something used them.
@@ -185,7 +185,7 @@ Removing O1 to O4 and O6 would take the class from nine methods to five and from
 them findings R5 (half), F1, F3, F5 and the uses behind L3 and L4.
 
 What the repository cannot tell me is whether FOIST still wants these as part of
-the Denum's contract. That is Ernie's call, and `doc/FRAME-DENUM.md` would
+the Denum's contract. That is Ernie's call, and `doc/extra/FRAME-DENUM.md` would
 change with it.
 
 ## Recommendations

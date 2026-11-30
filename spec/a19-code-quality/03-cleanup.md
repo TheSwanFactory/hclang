@@ -39,25 +39,26 @@ or above its line-coverage floor, which CI checks with
 **7.1** `lib/frames/CLAUDE.md`: `setParent` is the only path that attaches a
 parent, and copies (`FrameArray.in`, `Frame.copy()`) carry the source's link;
 `resource-reference.ts` decides every reference refusal and the stores decide
-their own. Commit: `076a246`. `doc/ARCHITECTURE.md`: a paragraph in Operations
-on the structural meaning of `+`, `-`, `*`, `/`, `|&|` and `&|&`, linking
-`doc/FRAME-DENUM.md`, `doc/native-cart-zip.md` and `spec/foist-19a/README.md`;
-the Figures `gap`/`spin` example dropped; the Resource Imports paragraph names
-both prologues and `class-prologue.ts`, with `.###` constructing the Denum and
-`.####` reading KD coordinates from it; "every reference refusal", with the two
-stores named; the `setParent` wording as in `lib/frames/CLAUDE.md`; declared
-observation is `#` or `##` only, every answer a Count, `.###` the raw Denum and
-`.####` derived from it. Two more stale phrases in that paragraph were fixed
-with it: "observes as 0, 1, 0" (the third value was the retired residual) became
-"Count 0 and Size 1", and "a stored nonempty list of Counts" became "a stored
-list" (`storedLoads` in `fourth-hash.ts` accepts the empty list). A grep for the
-moved or deleted names (`lib/maml.ts`, `hc-log`, `execute/sigilizer`,
-`contextEqual`, `isAlphabetic`, `Frame.signed`, `quantityOperator`, `flatten`,
-`script-spec`, `lib/index.ts`, `DENUM_CLASS`, `ROUTER_SOURCE`) found none beyond
-the cited lines. Files: `lib/frames/CLAUDE.md`, `doc/ARCHITECTURE.md`. Commit:
-`1653a44`. `lib/frames/frame.ts:95`, the `parent` field's comment, still said
-"It is written only by setParent"; the file was outside lane A, so step 17 fixed
-it (Defects found, `0d16e51`).
+their own. Commit: `076a246`. `doc/extra/ARCHITECTURE.md`: a paragraph in
+Operations on the structural meaning of `+`, `-`, `*`, `/`, `|&|` and `&|&`,
+linking `doc/extra/FRAME-DENUM.md`, `doc/native-cart-zip.md` and
+`spec/foist-19a/README.md`; the Figures `gap`/`spin` example dropped; the
+Resource Imports paragraph names both prologues and `class-prologue.ts`, with
+`.###` constructing the Denum and `.####` reading KD coordinates from it; "every
+reference refusal", with the two stores named; the `setParent` wording as in
+`lib/frames/CLAUDE.md`; declared observation is `#` or `##` only, every answer a
+Count, `.###` the raw Denum and `.####` derived from it. Two more stale phrases
+in that paragraph were fixed with it: "observes as 0, 1, 0" (the third value was
+the retired residual) became "Count 0 and Size 1", and "a stored nonempty list
+of Counts" became "a stored list" (`storedLoads` in `fourth-hash.ts` accepts the
+empty list). A grep for the moved or deleted names (`lib/maml.ts`, `hc-log`,
+`execute/sigilizer`, `contextEqual`, `isAlphabetic`, `Frame.signed`,
+`quantityOperator`, `flatten`, `script-spec`, `lib/index.ts`, `DENUM_CLASS`,
+`ROUTER_SOURCE`) found none beyond the cited lines. Files:
+`lib/frames/CLAUDE.md`, `doc/extra/ARCHITECTURE.md`. Commit: `1653a44`.
+`lib/frames/frame.ts:95`, the `parent` field's comment, still said "It is
+written only by setParent"; the file was outside lane A, so step 17 fixed it
+(Defects found, `0d16e51`).
 
 **02, traversal** `lib/frames/CLAUDE.md` says the private `MetaFrame.traverse`,
 with `walk`, owns the traversal and its cycle guard, and `get` and `resolve` go
@@ -78,19 +79,19 @@ un-implements a claim in a bundled testdoc, run
 `cli/testdoc-summaries.json`, which `cli/hc.test.ts` reads. Files:
 `cli/CLAUDE.md`. Commit: `e7258fa`.
 
-**02, ARCH** In `doc/ARCHITECTURE.md`, `declaredMethod` became
+**02, ARCH** In `doc/extra/ARCHITECTURE.md`, `declaredMethod` became
 `methodDeclaredBy` in `lib/frames/declared-protocol.ts`, `OBSERVATION_KEYS` is
 cited there, and `HCLang.makeHost` became `hostNamespace` in
 `lib/execute/host-namespace.ts`, shared by the CLI and `HCLang`. Files:
-`doc/ARCHITECTURE.md`. Commit: `1653a44`.
+`doc/extra/ARCHITECTURE.md`. Commit: `1653a44`.
 
 **3.19** `doc/GRAMMAR.md` "Size and Denum": `.###` is the raw Denum (Count and
 each child's Size as loads, `[]` and `<>` the empty Denum, `()` nil), `.####` KD
 coordinates read from it, with the `[3, 1]` and `[3, 1, 5]` examples from
-`doc/FRAME-DENUM.md`; an aggregate declares only `.#` and `.##`; the residual,
-the `.#%` binding with its `$!.denum-binding-*` errors and the geometric
-observers are gone, and the retired `#%` spellings are unbound names. The
-tokenization rules stay. Each example value was checked with `cli/hc.ts -e`.
+`doc/extra/FRAME-DENUM.md`; an aggregate declares only `.#` and `.##`; the
+residual, the `.#%` binding with its `$!.denum-binding-*` errors and the
+geometric observers are gone, and the retired `#%` spellings are unbound names.
+The tokenization rules stay. Each example value was checked with `cli/hc.ts -e`.
 `doc/LANGUAGE.md`: the `Figures.gap` example lines are dropped (the import line
 stays); the Figures, residual, `gap`/`spin` and Star passages (`:600-666`)
 became one paragraph on `.###`, `.####`, Flop and Cart with links to

@@ -10,9 +10,10 @@ for the pre-migration observations and experiments.
 ## 1. Constructive Denum state
 
 `Denum [C, [w₀,…,wₖ₋₁]]` is the HC class implemented in
-[`hc/denum.hc`](../hc/denum.hc), with an exact Count `C` and an ordered list of
-nonnegative exact Count loads. Count is **not** the number of slots or a stored
-CD rank. A constructed Denum may retain a Count distinct from its load arity.
+[`hc/denum.hc`](../../hc/denum.hc), with an exact Count `C` and an ordered list
+of nonnegative exact Count loads. Count is **not** the number of slots or a
+stored CD rank. A constructed Denum may retain a Count distinct from its load
+arity.
 
 The canonical empty state is `Denum [0, []]`; applying any nonnegative Size `s`
 initializes it as `Denum [1, [s]]`. Applying a nonempty Denum routes Size `s` to
@@ -135,11 +136,11 @@ remainder is **not** removed.
 
 ## 7. Validation and migration
 
-- [`hc/foist-19a.hc`](../hc/foist-19a.hc) is the executable public semantics
+- [`hc/foist-19a.hc`](../../hc/foist-19a.hc) is the executable public semantics
   testdoc, including the prefix-instability case.
-- [`lib/execute/foist-19a.test.ts`](../lib/execute/foist-19a.test.ts) exercises
-  runtime dispatch and construction Count.
-- [`lib/frames/kd-signed-xor.test.ts`](../lib/frames/kd-signed-xor.test.ts)
+- [`lib/execute/foist-19a.test.ts`](../../lib/execute/foist-19a.test.ts)
+  exercises runtime dispatch and construction Count.
+- [`lib/frames/kd-signed-xor.test.ts`](../../lib/frames/kd-signed-xor.test.ts)
   compares the nonnegative load kernel with independent recursive CD.
 - Previous historical HC examples and tests that assert the retired operators
   require a breaking-change migration; see

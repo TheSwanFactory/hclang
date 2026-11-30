@@ -1,7 +1,7 @@
 # Reads Are a Character Reduce
 
 **Status:** Implemented in v0.15.0. The iteration half is decided and taught in
-[`hc/apply-tutorial.md`](../hc/apply-tutorial.md), with the reasons and the
+[`doc/apply-tutorial.md`](../doc/apply-tutorial.md), with the reasons and the
 executable corpus in [`hc/apply.hc`](../hc/apply.hc). This document owns only
 the resource half, and records which of its former questions those decisions
 closed.\

@@ -19,7 +19,7 @@ answers nothing and no `#` line follows it.
 
 Text joins, and a non-text argument contributes its spelling
 
-```css
+```hc
 ; “a” “b”
 # “ab”
 ; “n=” 42
@@ -31,7 +31,7 @@ Text joins, and a non-text argument contributes its spelling
 A number multiplies another number, repeats text, and repeats an array's
 elements into a new array
 
-```css
+```hc
 ; 2 3
 # 6
 ; 2 “a”
@@ -44,7 +44,7 @@ elements into a new array
 
 An array collects, so applying is how you push
 
-```css
+```hc
 ; [] 1
 # [1]
 ; [1, 2] 3
@@ -55,7 +55,7 @@ An array collects, so applying is how you push
 
 Nil, written `()`, is never collected, which is what makes a filter safe
 
-```css
+```hc
 ; [1] ()
 # [1]
 ```
@@ -64,7 +64,7 @@ Nil, written `()`, is never collected, which is what makes a filter safe
 
 A closure is called, with the argument in the underscore
 
-```css
+```hc
 ; {_ + 1} 2
 # 3
 ; {“hi ” _} “bob”
@@ -77,7 +77,7 @@ A closure is called, with the argument in the underscore
 a closure and leaves any other value as it is, so a branch may be written either
 way
 
-```css
+```hc
 ; 5 ? 3 : 1
 # 3
 ; () ? {3} : {1}
@@ -88,7 +88,7 @@ way
 only when the left side is nil. So `:` tests whatever `?` answered, and a
 then-branch that answers nil falls through
 
-```css
+```hc
 ; 5 ? {()} : {1}
 # 1
 ```
@@ -97,7 +97,7 @@ A branch written as a closure is a closure like any other. Its own underscore is
 the nil it was called with, so the enclosing closure's argument is one
 underscore further out
 
-```css
+```hc
 ; {(_ .> 1) ? {_}} 5
 # ()
 ; {(_ .> 1) ? {__ * 2}} 5
@@ -108,7 +108,7 @@ underscore further out
 
 A resource writes, and answers the number of characters written
 
-```css
+```hc
 ; './out.txt' “hello”
 # 5
 ```
@@ -121,7 +121,7 @@ thing to learn before the operators. The typical object has keyed
 **elements**, separated by `,` where the last separator is optional. Read a
 property by name and an element by index.
 
-```css
+```hc
 ; [.meta 1; 2, 3] .meta
 # 1
 ; [.meta 1; 2, 3] .0
@@ -134,7 +134,7 @@ property plane it wrote. So when you want one value to be both a property and an
 element, read it back explicitly. That read is the value at that moment, not a
 live alias
 
-```css
+```hc
 ; [.a 1; a, 2]
 # [.a 1; 1, 2]
 ```
@@ -164,7 +164,7 @@ array collects, text joins, a number multiplies. Any receiver that answers
 itself accumulates the way an array does. An empty source answers what you
 started from, since that is the accumulator before any element arrives
 
-```css
+```hc
 ; [1, 2, 3] | []
 # [1, 2, 3]
 ; [1, 2, 3] | “”
@@ -176,11 +176,11 @@ started from, since that is the accumulator before any element arrives
 ```
 
 A name applies like the value it names, so a named seed starts a reduce exactly
-as its literal does. Collecting through a name never writes the name: the
-answer is a fresh aggregate holding the same elements. That makes reducing one
+as its literal does. Collecting through a name never writes the name: the answer
+is a fresh aggregate holding the same elements. That makes reducing one
 aggregate into another the way to concatenate them
 
-```css
+```hc
 ; .xs [1, 2];
 ; xs 3
 # [1, 2, 3]
@@ -195,7 +195,7 @@ A receiver can carry its own rule. An aggregate that declares a method named
 when the rule writes the receiver; the answer of each step is the receiver for
 the next, and the result is the receiver itself, whose state you read by name
 
-```css
+```hc
 ; .Summer {[.total _; .apply_ {@total (total + _);}]};
 ; ([1, 2, 4] | (Summer 0)) .total
 # 7
@@ -206,7 +206,7 @@ through an immutable name it updates a copy and leaves the name alone, and
 through a mutable name such as `summer_` it fills the receiver in place. A step
 that answers nil keeps the receiver as it was, so a rule can decline an element
 
-```css
+```hc
 ; .Max {[.best _; .apply {(_ .> best) ? {Max __}}]};
 ; ([3, 9, 4] | (Max 0)) .best
 # 9
@@ -217,7 +217,7 @@ that answers nil keeps the receiver as it was, so a rule can decline an element
 `&` applies each element the same way and keeps the answers apart, one per
 element. A closure is the usual receiver, though not the only one
 
-```css
+```hc
 ; [1, 2, 3] & {_ * 2}
 # [2, 4, 6]
 ; [“a”, “b”] & {“<” _ “>”}
@@ -229,7 +229,7 @@ element. A closure is the usual receiver, though not the only one
 The element is in the underscore, and there is no index; use `&&` when you need
 one. A named closure works the same way and usually reads better
 
-```css
+```hc
 ; .double {_ * 2};
 ; [1, 2, 3] & double
 # [2, 4, 6]
@@ -238,7 +238,7 @@ one. A named closure works the same way and usually reads better
 Only elements are streamed, so properties stay behind, and a value with no
 elements answers an empty array
 
-```css
+```hc
 ; [.meta 1; 2, 3] & {_}
 # [2, 3]
 ; [.a 1] & {_}
@@ -250,7 +250,7 @@ elements answers an empty array
 Anything that is not an aggregate is a single element, so text does not
 enumerate its characters. Read a resource when you want those
 
-```css
+```hc
 ; “abc” & {_}
 # [“abc”]
 ; 1 & {_}
@@ -263,7 +263,7 @@ enumerate its characters. Read a resource when you want those
 contributes its elements, and anything that is not an aggregate is one element.
 A nil answer contributes nothing, so a conditional filters
 
-```css
+```hc
 ; [[1], [2, 3]] &| {_}
 # [1, 2, 3]
 ; [1, 2, 3, 4] &| {(_ = 2) ? {__}}
@@ -277,7 +277,7 @@ order, then the elements by index, each arriving as a `[key, value]` tuple. The
 key is the symbol that addresses the member, not a spelling of it. Mapping the
 tuples is the shortest way to see the whole stream
 
-```css
+```hc
 ; [10, 20] && {_}
 # [[.0, 10], [.1, 20]]
 ; [.meta 9; 10, 20] && {_}
@@ -289,7 +289,7 @@ tuples is the shortest way to see the whole stream
 Project by tuple position. Position 0 is the address that `&` withholds, and
 because it is a symbol you can apply it to read the member it names
 
-```css
+```hc
 ; [10, 20, 30] && {_ .0}
 # [.0, .1, .2]
 ; [10, 20] && {_ .1 * 2}
@@ -300,7 +300,7 @@ A key is an address, not a number, but it has a position, and arithmetic moves
 it. A key plus a number is the key that many places on, so `.0 + n` is how a
 number becomes a key, and a key minus `.0` is its position as a number
 
-```css
+```hc
 ; .n 2;
 ; [10, 20, 30] (.0 + n)
 # 30
@@ -311,7 +311,7 @@ number becomes a key, and a key minus `.0` is its position as a number
 That makes changing one element a tuple map: name the key and the value, and
 answer a new value where the key matches. Keys also order by position
 
-```css
+```hc
 ; @at (.0 + 1);
 ; [10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}
 # [10, 25, 30]
@@ -320,26 +320,26 @@ answer a new value where the key matches. Keys also order by position
 ```
 
 `.0` already addresses the first element, so declaring it as a property is
-refused rather than taking an address twice. The literal answers that refusal:
-a key colliding with the aggregate's own addressing leaves nothing well-formed to
+refused rather than taking an address twice. The literal answers that refusal: a
+key colliding with the aggregate's own addressing leaves nothing well-formed to
 hand back
 
-```css
+```hc
 ; [.0 9; 1, 2]
 # $!.numeric-key .0
 ```
 
-A refused *write* is different, and leaves a value you can still inspect with
+A refused _write_ is different, and leaves a value you can still inspect with
 that one write undone
 
-```css
+```hc
 ; [.A 1; .A 2; 3]
 # [.A 1; ($error{$is-constant .A}); 3]
 ```
 
 `||` reduces that same stream, threading the answer exactly as `|` does
 
-```css
+```hc
 ; [.meta 9; 10, 20] || []
 # [[.meta, 9], [.0, 10], [.1, 20]]
 ```
@@ -353,7 +353,7 @@ not a way to copy one.
 Writing is application. Reading is a reduce over characters, so what you start
 from is what shapes them
 
-```css
+```hc
 ; './out.txt' | “”
 # “hello”
 ; './out.txt' | []
@@ -366,7 +366,7 @@ A resource also publishes its URI parts by name, and reading one performs no
 access. Those parts describe the reference, not the content, so they never
 appear in a stream: a doubled read gives you indexed characters
 
-```css
+```hc
 ; './out.txt' .path
 # “./out.txt”
 ; './out.txt' && {_}
@@ -376,23 +376,23 @@ appear in a stream: a doubled read gives you indexed characters
 A missing file answers a refusal, which iteration collects like any other value
 rather than raising
 
-```css
+```hc
 ; './missing.txt' | []
 # [$!.resource-absent './missing.txt']
 ```
 
 ## Where the current release differs
 
-Nowhere: this model is what v0.15.0 does, and `apply.hc` pins every part of it to
-an executable expectation.
+Nowhere: this model is what v0.15.0 does, and `apply.hc` pins every part of it
+to an executable expectation.
 
 One detail worth knowing, because it looks like an exception and is not. A
 declaration prints once, from the property plane it wrote — but only the value
-that *holds* the property leaves the echo out. A declaration made inside a group
+that _holds_ the property leaves the echo out. A declaration made inside a group
 writes to the enclosing scope, so the group prints the echo, because there the
 echo is the only record of what that term did.
 
-```css
+```hc
 ; [.a 1; 2]
 # [.a 1; 2]
 ; (.a 1, .b 2)
@@ -400,6 +400,7 @@ echo is the only record of what that term did.
 ```
 
 Before v0.15.0 the single operators were assigned the other way around: `|`
-mapped and `&` reduced, seeded from the first element, `&&` mapped the properties
-alone with the key in the dot parameter, and `||` was unbound. `apply.hc` records
-the decisions behind the model that replaced it, and why each one was taken.
+mapped and `&` reduced, seeded from the first element, `&&` mapped the
+properties alone with the key in the dot parameter, and `||` was unbound.
+`apply.hc` records the decisions behind the model that replaced it, and why each
+one was taken.

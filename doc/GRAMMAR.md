@@ -204,8 +204,8 @@ complete at a colon with or without intervening space.
   `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather than
   `.##%%`. A `.###` immediately followed by a hash comment is therefore read as
   a longer name. The retired `#%` observers (`.#%`, `.##%`, `.###%` and the
-  rest) are unbound names like any other. See `doc/FRAME-DENUM.md` for the Denum
-  class.
+  rest) are unbound names like any other. See `doc/extra/FRAME-DENUM.md` for the
+  Denum class.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
   closure was written, never on how it was invoked. `_`/`__` and `_^`/`_^^` are
@@ -234,7 +234,7 @@ All mathematical operators can use optional `.` prefix:
   `([A, B, C, D, E] ./ 2).channels` is `[[A, C, E], [B, D]]` (007.27). Dividing
   that router again re-deals the same elements, so `(X ./ n) ./ m` is `X ./ m`
   (007.27c). `Denum` and `RotorRouter` declare their own `/`, which
-  redistributes into n channels (`doc/FRAME-DENUM.md`).
+  redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
 The dotted spellings dispatch exactly as the bare ones, on every receiver
 (`xs .* 2` is `xs * 2`).
