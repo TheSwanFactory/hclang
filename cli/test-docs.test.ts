@@ -1,6 +1,8 @@
 import { expect } from "@std/expect";
 import { join, toFileUrl } from "@std/path";
 import {
+  checkMarktest,
+  discoverMarktests,
   discoverTestdocs,
   hasExpectations,
   isTestdoc,
@@ -131,5 +133,73 @@ Deno.test("counts a testdoc whose run throws as failed and runs the rest", async
     console.error = originalError;
     console.log = originalLog;
     await Deno.remove(dir, { recursive: true });
+  }
+});
+
+Deno.test("a marktest needs a claim in an hc fence and none elsewhere", () => {
+  expect(() => checkMarktest("ok.md", "Prose\n```hc\n; 1\n# 1\n```\n"))
+    .not.toThrow();
+  expect(() => checkMarktest("none.md", "Prose\n```hc\n1\n```\n"))
+    .toThrow("doc/none.md is a marktest but has no claim");
+  expect(() => checkMarktest("split.md", "```hc\n; 1\n```\n# 1\n"))
+    .toThrow("no claim");
+  expect(() =>
+    checkMarktest(
+      "indented.md",
+      "```hc\n; 1\n# 1\n```\n\n    ; 2\n    # 2\n",
+    )
+  ).toThrow("doc/indented.md:6 has a claim outside an `hc` fence");
+  expect(() =>
+    checkMarktest("css.md", "```hc\n; 1\n# 1\n```\n```css\n; 2\n# 2\n```\n")
+  ).toThrow("doc/css.md:6");
+});
+
+Deno.test("discovers marktests at the top level only, sorted", async () => {
+  const dir = await Deno.makeTempDir();
+  const directory = directoryUrl(dir);
+  try {
+    const doc = "```hc\n; 1\n# 1\n```\n";
+    await Deno.writeTextFile(new URL("z.md", directory), doc);
+    await Deno.writeTextFile(new URL("a.md", directory), doc);
+    await Deno.writeTextFile(new URL("notes.txt", directory), "; 1\n# 2\n");
+    await Deno.mkdir(new URL("extra/", directory));
+    await Deno.writeTextFile(new URL("extra/old.md", directory), "no claims");
+    expect(await discoverMarktests(directory)).toEqual(["a.md", "z.md"]);
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
+});
+
+Deno.test("runs marktests beside the testdocs and fails on an error outside a claim", async () => {
+  const dir = await Deno.makeTempDir();
+  const directory = directoryUrl(dir);
+  const docs = await Deno.makeTempDir();
+  const marktests = directoryUrl(docs);
+  const originalLog = console.log;
+  const originalError = console.error;
+  const logs: string[] = [];
+  try {
+    console.log = (...args: unknown[]) => logs.push(args.join(" "));
+    console.error = (...args: unknown[]) => logs.push(args.join(" "));
+    await Deno.writeTextFile(
+      new URL("a.hc", directory),
+      "#!/usr/bin/env hc\n; 1\n# 1\n",
+    );
+    const doc = new URL("guide.md", marktests);
+    await Deno.writeTextFile(doc, "Prose\n```hc\n; 2\n# 2\n```\n");
+    expect(await runTestdocs(directory, marktests)).toBe(0);
+    expect(logs).toContain("\nHC testdoc: doc/guide.md");
+    expect(logs.at(-1)).toEqual("HC testdocs: 2 executed; 0 failed");
+    await Deno.writeTextFile(
+      doc,
+      "```hc\n; 2\n# 2\nmissing-name\n```\n",
+    );
+    expect(await runTestdocs(directory, marktests)).toBe(1);
+    expect(logs).toContain("HC testdoc failed: doc/guide.md");
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+    await Deno.remove(dir, { recursive: true });
+    await Deno.remove(docs, { recursive: true });
   }
 });

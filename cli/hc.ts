@@ -3,7 +3,7 @@ import { HCEval, make_context } from "../lib/execute/hc-eval.ts";
 import { HCLog } from "./hc-log.ts";
 import { HCTest } from "../lib/execute/hc-test.ts";
 import { parseArgs } from "@std/cli/parse-args";
-import { runfile } from "./runfile.ts";
+import { isMarkdown, runfile } from "./runfile.ts";
 import { Prompt } from "./prompt.ts";
 import { DenoFileStore } from "./resource-store.ts";
 import {
@@ -175,6 +175,7 @@ export async function main(
 
     if (sourceStarted) hcEval = hcEval.nextSourceUnit();
     sourceStarted = true;
+    if (test) test.failOnErrors = isMarkdown(file);
     evaluated = await runfile(hcEval, file);
     lexicalComplete = finishSource(hcEval);
   }
