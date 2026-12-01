@@ -16,8 +16,8 @@ supersedes their software observer/operator allocation. This migration
 supplies fresh constructive witnesses, without claiming that the old
 homomorphism laws remain true for the new operators.
 
-Two distinct physical-state construction paths can share observed KD
-coordinates but differ in immediate children and raw loads; observational
+Two distinct physical-state construction paths can share routed Magnitude
+but differ in immediate children and raw loads; observational
 equality is weaker than identity or structural equality.
 ```
 
@@ -27,7 +27,7 @@ Constructive arrays preserve child shape; Size sums immediate child's Size.
 ; .E []; .X [[], [[], []], []]; .A [[]]; .B [[[]]];
 ; [E.#, E.##, X.#, X.##, A.#, A.##]
 # [0, 1, 3, 4, 1, 1]
-; [A = B, A.#### = B.####]
+; [A = B, A.##^ = B.##^]
 # [(), <>]
 ```
 Raw Denumeration retains Count and ordered nonnegative Size loads.
@@ -41,16 +41,16 @@ The canonical empty Frame has the zero-arity raw Denum.
 # “Denum(1,[1])”
 ; “” B.###
 # “Denum(1,[1])”
-; [E.####, X.####, A.####, B.####]
-# [[], [0, 2], [1], [1]]
+; [E.##^ & {_}, X.##^ & {_}, A.##^ & {_}, B.##^ & {_}]
+# [[1], [1, 1, 1, 1], [1], [1]]
 ```
 Appending to raw sequences can move the sign boundary after KD arity
 completion. It is not value-preserving rank embedding.
 ```
-; [3, 1].####
-# [2]
-; [3, 1, 5].####
-# [-2, 1]
+; ([3, 1].##^) & {_}
+# [3, 1]
+; ([3, 1, 5].##^) & {_}
+# [3, 1, 5, 0]
 ; “” [3, 1, 5].###
 # “Denum(3,[3, 1, 5])”
 ```
@@ -64,7 +64,7 @@ must not be conflated when asserting physical-state invariants.
 # “Denum(2,[1, 3])”
 ; “” (A.### Y)
 # “Denum(2,[4])”
-; (A Y).#### = (A.### Y).####
+; (A Y).##^ = (A.### Y).##^
 # ()
 ```
 Flop and Cart distinguish append-like combination from pairing.
@@ -72,10 +72,10 @@ Neither imposes the CD phase law; the signed-XOR KD product does.
 ```
 ; [1, 2] + [3, 4]
 # [1, 2, 3, 4]
-; [1, 2] * [3, 4]
+; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
-; ([0, 1].### &|& [0, 1].###).####
-# [1]
+; (([0, 1] * [0, 1]).##^) & {_}
+# [1, 0]
 ```
 The imported module contributes no ambient declaration or side effect.
 ```

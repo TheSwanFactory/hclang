@@ -5,13 +5,13 @@ Figures — native Count, Size, Denumeration and KD observations (FOIST 19a)
 Figures are projections of ordinary HC Frames; they do not require a special
 constructor. The immediate child Count is .#, and the structural terminal
 Size is .##. The third hash .### now constructs the raw Denum of immediate
-child Sizes. The fourth hash .#### reads signed KD coordinates.
+child Sizes. The .##* and .##^ readings route weighted terminals.
 
 The former alternate-residual Gap/Spin abbreviations and the native Star
 terminal-replacement contract were historical Figure investigations, not
-the new public FOIST operators. Structural + Flops; * constructs the ordered
-Cartesian pairs of immediate children. KD multiplication is &|& and returns
-a Denum. Historical examples remain in pre-0.54.0 Git history.
+the current public operators. Structural + Flops; &|& pairs immediate
+children; * constructs weighted Foliation. Its .##^ reading answers a KD
+Denum. Historical examples remain in Git history.
 
 This module exports no Figure constructor or retired observer wrappers.
 ```
@@ -26,17 +26,17 @@ Native Count and Size count immediate entries and structural leaves.
 # [2, 3, 1]
 
 ```
-Raw Denumeration is not an alternating residual. KD coordinates are
-an observation of antipodal half differences.
+Raw Denumeration is not an alternating residual. Routed readings retain
+all nonnegative loads.
 ```
 ; “” [3, 1].###
 # “Denum(2,[3, 1])”
-; [3, 1].####
-# [2]
-; [3, 1, 5].####
-# [-2, 1]
-; [].####
-# []
+; ([3, 1].##^) & {_}
+# [3, 1]
+; ([3, 1, 5].##^) & {_}
+# [3, 1, 5, 0]
+; ([].##^) & {_}
+# [1]
 
 ```
 Flop applies the second Frame's children to the receiver in order.
@@ -44,11 +44,11 @@ Cart enumerates ordered pairs, not recursive leaf replacement.
 ```
 ; [1, 2] + [3, 4]
 # [1, 2, 3, 4]
-; [1, 2] * [3, 4]
+; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
-; [1, 2] * []
+; [1, 2] &|& []
 # []
-; [[1], [2]] * [[3]]
+; [[1], [2]] &|& [[3]]
 # [[[1], [3]], [[2], [3]]]
 
 ```

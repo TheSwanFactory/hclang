@@ -3,7 +3,7 @@ import { HCLang } from "../mod.ts";
 import { kdCdSign, kdMultiplyLoads } from "../frames/kd-signed-xor.ts";
 
 // Differential test of the pure-HC kernel `hc/kd.hc` against the native
-// `&|&` load kernel (#576). The module is imported once, and each
+// KD load kernel (#576). The module is imported once, and each
 // group of cases is evaluated as one HC list, so the test pays one import and
 // a few evaluations rather than one evaluation per case.
 
@@ -112,10 +112,10 @@ Deno.test("hc/kd.hc kd_multiply matches kdMultiplyLoads on 200 seeded random pai
   await compareProducts(hc, pairs);
 });
 
-Deno.test("hc/kd.hc kd_multiply refuses above the budget as native &|& does", async () => {
+Deno.test("hc/kd.hc kd_multiply refuses above the budget with a native Foliation refusal", async () => {
   const hc = await kd();
-  const native = await hc.call("(513 [1]).### &|& ((513 [1]).###)");
-  expect(native).toEqual("$!.denum-product-budget &|&");
+  const native = await hc.call("(513 [1]) * (513 [1])");
+  expect(native).toEqual("$!.foliation-product-budget");
   // 513 × 513 and 512 × 513 nonzero pairs both exceed 262,144.
   expect(await hc.call("KD.kd_multiply [513 [1], 513 [1]]")).toEqual(native);
   expect(await hc.call("KD.kd_multiply [512 [1], 513 [1]]")).toEqual(native);
@@ -124,16 +124,16 @@ Deno.test("hc/kd.hc kd_multiply refuses above the budget as native &|& does", as
   // The refusal is the system kind, as the native error is.
   expect(
     await hc.call(
-      "(KD.kd_multiply [513 [1], 513 [1]]) $! {($# ~ <$!.denum-product-budget>) ? {1} : {0}}",
+      "(KD.kd_multiply [513 [1], 513 [1]]) $! {($# ~ <$!.foliation-product-budget>) ? {1} : {0}}",
     ),
   ).toEqual("1");
 });
 
-Deno.test("hc/kd.hc kd_multiply answers [] for an empty side, as &|& does", async () => {
+Deno.test("hc/kd.hc kd_multiply answers [] for an empty side, as zero-occurrence Foliation does", async () => {
   const hc = await kd();
   expect(
     await hc.call(
-      "[KD.kd_multiply [[], [3, 1]], ([].### &|& ([3, 1].###)) & {_}]",
+      "[KD.kd_multiply [[], [3, 1]], ((([].###) * [3, 1]).##^) & {_}]",
     ),
   )
     .toEqual("[[], []]");

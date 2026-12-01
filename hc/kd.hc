@@ -1,7 +1,7 @@
 #!/usr/bin/env hc
 ```
 KD — the Cayley–Dickson signed-XOR sign and multiply kernel, in pure HC
-This module is the executable specification of the native `&|&` load kernel
+This module is the executable specification of the native KD load kernel
 (`kdCdSign` and `kdMultiplyLoads` in lib/frames/kd-signed-xor.ts). It uses
 only Counts, recursion by name and `%%`; no bit primitive is needed. The
 native kernel stays for speed, and lib/execute/kd-module.test.ts checks this
@@ -53,7 +53,7 @@ cd_walk [u, v, k, parity, swapped] walks bits k − 1 down to 0.
     cd_walk [u, v, ((wu .>= wv) ? {wu} : {wv}), 0, 0]}};
 ```
 kd_multiply [left, right] answers the raw loads of the signed-XOR product,
-as `&|&` stores them. Each side is completed lazily to the next power of two
+as the routed reading of flat weighted Foliation stores them. Each side is completed lazily to the next power of two
 m by appending zero loads. A side of m = 1 is an unsigned scalar, and two
 unsigned scalars multiply at arity one: [3] by [3] is [9]. Otherwise both
 sides are embedded at the common arity 2d = max(2, m_left, m_right) by padding
@@ -66,14 +66,14 @@ not cancelled. active [loads, h] lists [u, s, load] for each nonzero slot,
 and gather [contributions, lo, n] sums [slot, load] contributions into the n
 slots from lo, halving the slot range, so empty ranges cost nothing.
 The work is the number of nonzero ordered pairs, and above 262,144 of them
-the product answers `$!.denum-product-budget &|&`, the native refusal. HC
+the product answers `$!.foliation-product-budget`, the native refusal. HC
 source can raise only `$!!` errors, so budget-refusal makes the native
-operator refuse one over-budget product (513 by 513 nonzero loads) to answer
+operator refuse one over-budget Foliation (513 by 513 loads) to answer
 that same system error. The decision to refuse is made here, before any
-product is formed. An empty side answers [], as `&|&` does.
+product is formed. An empty side answers [].
 ```
 .pow2 {.n _; 2 ** (width ((n - 1).##))};
-.budget-refusal {((513 [1]).###) &|& ((513 [1]).###)};
+.budget-refusal {(513 [1]) * (513 [1])};
 .active {.a _; .loads (a .0); .h (a .1);
   .cursor [.index 0; .size h; .out [];
     .apply_ {.m _; .i (_^ .index); .z (_^ .size); .o (_^ .out);
@@ -138,10 +138,10 @@ real slot.
 A mixed-rank product: the signed real [3, 1] (value 2) times the quaternion
 unit e1. The real embeds halfwise as [3, 0, 0, 0, 1, 0, 0, 0], not as
 [3, 1, 0, 0, 0, 0, 0, 0], so its negative load lands on −e1 and the product
-reads 2 e1. The native &|& stores the same loads.
+reads 2 e1 under the historical signed interpretation. The native routed Foliation stores the same loads.
 ```
 ; .mixed (kd_multiply [[3, 1], [0, 1, 0, 0, 0, 0, 0, 0]]);
-; [mixed, mixed.####]
-# [[0, 3, 0, 0, 0, 1, 0, 0], [0, 2, 0, 0]]
-; mixed = ((([3, 1].###) &|& ([0, 1, 0, 0, 0, 0, 0, 0].###)) & {_})
+; mixed
+# [0, 3, 0, 0, 0, 1, 0, 0]
+; mixed = (([3, 1] * [0, 1, 0, 0, 0, 0, 0, 0]).##^ & {_})
 # <>

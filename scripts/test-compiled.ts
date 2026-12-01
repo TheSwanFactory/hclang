@@ -26,15 +26,15 @@ const BINARY = new URL(
 const CASES: readonly { source: string; expected: string; what: string }[] = [
   {
     what: "import the bundled Figures module",
-    source: "Figures <- './hc/figures.hc'; ([] * []) = []",
+    source: "Figures <- './hc/figures.hc'; ([] &|& []) = []",
     expected: "((<>); <>)",
   },
   {
-    // FOIST 19a replaces the six geometric hash suffixes with raw
-    // Denumeration and lazily observed KD coordinates in every distribution.
-    what: "evaluate FOIST 19a KD observers and Denum multiplication",
-    source: "[[3, 1].####, [3, 1, 5].####, ([0, 1].### &|& [0, 1].###).####]",
-    expected: "[[2], [-2, 1], [1]]",
+    // Full Native readings are available in every distribution.
+    what: "evaluate Full Native routed Magnitude and Foliation",
+    source:
+      "[[3, 1].##^ & {_}, [3, 1, 5].##* & {_}, ([0, 1] * [0, 1]).##^ & {_}]",
+    expected: "[[3, 1], [3, 1, 5, 0], [1, 0]]",
   },
 ];
 const decoder = new TextDecoder();

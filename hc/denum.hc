@@ -1,8 +1,8 @@
 #!/usr/bin/env hc
 ```
 A Denum is a nonnegative counting state: a Count C and ordered whole loads
-(FOIST 19a). The third hash answers one, and the fourth hash reads its KD
-coordinates natively. Its own operations are the class below.
+(FOIST 19a). The third hash answers one, and routed Magnitude observers read its loads
+natively. Its own operations are the class below.
 ```
 
 .is-count {_ ~ (0.<>)};
@@ -80,19 +80,21 @@ deposits it.
 # $!!.invalid-denum
 ```
 
-## Raw Denumeration and KD coordinate observation
+## Raw Denumeration and routed Magnitude
 
 ```
 ; “” ((Denum [2, [3, 1]]).###)
 # “Denum(2,[3, 1])”
-; (Denum [2, [3, 1]]).####
-# [2]
-; (Denum [3, [3, 1, 5]]).####
-# [-2, 1]
-; (Denum [1, [3]]).####
+; ((Denum [2, [3, 1]]).##^) & {_}
+# [3, 1]
+; ((Denum [3, [3, 1, 5]]).##^) & {_}
+# [3, 1, 5, 0]
+; ((Denum [1, [3]]).##^) & {_}
 # [3]
-; (Denum [0, []]).####
+; ((Denum [0, []]).##^) & {_}
 # []
+; [(Denum [0, []]).##, [].##, [0].##]
+# [0, 1, 0]
 ```
 
 ## Flop, Cart, subtraction, negation and KD product
@@ -100,7 +102,7 @@ deposits it.
 ```
 ; “” ((Denum [2, [3, 1]]) + (Denum [2, [1, 2]]))
 # “Denum(4,[4, 3])”
-; (Denum [2, [3, 1]]) * (Denum [2, [1, 2]])
+; (Denum [2, [3, 1]]) &|& (Denum [2, [1, 2]])
 # [[3, 1], [3, 2], [1, 1], [1, 2]]
 ; “” (- (Denum [2, [3, 1]]))
 # “Denum(2,[1, 3])”
@@ -108,10 +110,10 @@ deposits it.
 # “Denum(3,[5, 0, 3, 1])”
 ; “” ((Denum [2, [3, 1]]) - (Denum [2, [1, 2]]))
 # “Denum(4,[5, 2])”
-; “” ((Denum [2, [0, 1]]) &|& (Denum [2, [0, 1]]))
+; “” (((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])).##^)
 # “Denum(4,[1, 0])”
-; ((Denum [2, [0, 1]]) &|& (Denum [2, [0, 1]])).####
-# [1]
+; (((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])).##^) & {_}
+# [1, 0]
 ```
 
 ## Division
@@ -130,15 +132,15 @@ with no children.
 ; “” [.count 0; .loads [-1]].###
 # “Denum(0,[])”
 ```
-A declared Count that is not a Count is the answer of `.###` and of `&|&`,
-on either side. A declared Count above zero over no children has no loads
+A declared Count that is not a Count refuses raw `.###`. Cart does not
+observe Count. A declared Count above zero over no children has no loads
 to observe.
 ```
 ; [.# {()}].###
 # $!.declared-observation .#
 ; [.# {()}] &|& [3]
-# $!.declared-observation .#
+# []
 ; [3] &|& [.# {()}]
-# $!.declared-observation .#
+# []
 ; [.# {5}].###
 # $!.denum-observations
