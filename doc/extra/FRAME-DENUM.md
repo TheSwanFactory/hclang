@@ -10,9 +10,10 @@ for the pre-migration observations and experiments.
 ## 1. Constructive Denum state
 
 `Denum [C, [w₀,…,wₖ₋₁]]` is the HC class implemented in
-[`hc/denum.hc`](../hc/denum.hc), with an exact Count `C` and an ordered list of
-nonnegative exact Count loads. Count is **not** the number of slots or a stored
-CD rank. A constructed Denum may retain a Count distinct from its load arity.
+[`hc/denum.hc`](../../hc/denum.hc), with an exact Count `C` and an ordered list
+of nonnegative exact Count loads. Count is **not** the number of slots or a
+stored CD rank. A constructed Denum may retain a Count distinct from its load
+arity.
 
 The canonical empty state is `Denum [0, []]`; applying any nonnegative Size `s`
 initializes it as `Denum [1, [s]]`. Applying a nonempty Denum routes Size `s` to
@@ -136,11 +137,11 @@ removed.
 
 ## 7. Validation and migration
 
-- [`hc/foist-19a.hc`](../hc/foist-19a.hc) is the executable public semantics
+- [`hc/foist-19a.hc`](../../hc/foist-19a.hc) is the executable public semantics
   testdoc, including the prefix-instability case.
-- [`lib/execute/foist-19a.test.ts`](../lib/execute/foist-19a.test.ts) exercises
-  runtime dispatch and construction Count.
-- [`lib/frames/kd-signed-xor.test.ts`](../lib/frames/kd-signed-xor.test.ts)
+- [`lib/execute/foist-19a.test.ts`](../../lib/execute/foist-19a.test.ts)
+  exercises runtime dispatch and construction Count.
+- [`lib/frames/kd-signed-xor.test.ts`](../../lib/frames/kd-signed-xor.test.ts)
   compares the nonnegative load kernel with independent recursive CD.
 - Previous historical HC examples and tests that assert the retired operators
   require a breaking-change migration; see
@@ -151,7 +152,7 @@ and experiments are available in pre-FOIST 19a Git history.
 
 ## 8. Native path readings (a23 staged implementation)
 
-[Record 13a](../spec/a23-criss-cross/13a-FOIST-tree-only-native-disposition.md)
+[Record 13a](../../spec/a23-criss-cross/13a-FOIST-tree-only-native-disposition.md)
 adds two native observers:
 
 - `.##*`: untwisted XOR routing of each weighted terminal occurrence.
@@ -167,10 +168,10 @@ refused by these new observers pending its zero-occurrence contract.
 Examples: `[1,[2,3]].##*` and `[1,[2,3]].##^` both answer a Denum with Count 3
 and loads `[4,2]`. The Magnitude is 6.
 
-Routed observations complete their output width; raw Denumeration does not.
-For `[1, 2, 3]`, `.###` answers `[.# 3; 1, 2, 3]`, while both `.##*` and
-`.##^` answer `[.# 3; 1, 2, 3, 0]`. The extra slot does not add a terminal
-deposit, change the Count, or mutate the source.
+Routed observations complete their output width; raw Denumeration does not. For
+`[1, 2, 3]`, `.###` answers `[.# 3; 1, 2, 3]`, while both `.##*` and `.##^`
+answer `[.# 3; 1, 2, 3, 0]`. The extra slot does not add a terminal deposit,
+change the Count, or mutate the source.
 
 Weighted Foliation is implemented as a runtime operation, preserving both
 operand hierarchies and projecting payloads to product weights. Its public
@@ -182,8 +183,8 @@ Runtime limits are 65,536 positions per branch, 262,144 occurrence-tree nodes
 (including branches and terminals), and 128 edges from the root to a terminal.
 Collection refuses excess nodes or depth with `$!.weighted-path-budget` and
 excess width with `$!.denum-kd-capacity`. The same node and depth limits apply
-to the entire Foliation result, not separately to each operand: the output
-must itself be observable. The implementation checks the projected node count
-and sum of operand depths before allocating grafts, refusing an oversized
-product with `$!.foliation-product-budget`. These are runtime resource limits,
-not bounds on the abstract counting ladder.
+to the entire Foliation result, not separately to each operand: the output must
+itself be observable. The implementation checks the projected node count and sum
+of operand depths before allocating grafts, refusing an oversized product with
+`$!.foliation-product-budget`. These are runtime resource limits, not bounds on
+the abstract counting ladder.

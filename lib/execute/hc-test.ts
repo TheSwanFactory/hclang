@@ -29,6 +29,12 @@ export class HCTest extends Frame {
   public static readonly UNIMPLEMENTED = "$!.unimplemented";
 
   public n: Counts;
+  /**
+   * Whether an error answered outside a claim fails the run. Markdown
+   * testdocs set it, so a stale example that is not a claim cannot hide an
+   * error (#600).
+   */
+  public failOnErrors = false;
   private pending?: PendingTest;
   private finalSummary: Frame = Frame.missing;
 
@@ -82,12 +88,21 @@ export class HCTest extends Frame {
       if (this.pending.statement || argument.is.statement) {
         this.pending = undefined;
         this.clearMarkers();
+        this.checkUnclaimed(argument);
         return argument;
       }
       this.pending.actual = new FrameString(argument.toString()).toString();
       super.set(HCEval.SOURCE, Frame.missing);
+      return argument;
     }
+    if (!this.pending) this.checkUnclaimed(argument);
     return argument;
+  }
+  /** Fails an error answered outside a claim, when `failOnErrors` is set. */
+  private checkUnclaimed(argument: Frame): void {
+    if (this.failOnErrors && argument.is.error === true) {
+      this.emit(this.failure(`${argument.toString()} !error outside a claim`));
+    }
   }
 
   public assertEqual(expected: string, actual: string, source: string): Frame {

@@ -2,7 +2,7 @@
 ```
 Apply and iterate: the decisions, and the corpus that holds them (#368)
 
-`apply-tutorial.md` states the model. This file states the decisions behind it
+`doc/apply-tutorial.md` states the model. This file states the decisions behind it
 and pins each one to an expectation, so a claim cannot quietly rot into prose.
 The tutorial explains behavior and carries no argument; the argument lives here.
 
@@ -33,26 +33,12 @@ design is corrected rather than left to notice.
 What a family answers when applied is the whole of its behavior. Every decision
 below rests on these
 ```
-; “a” “b”
-# “ab”
 ; “” “h”
 # “h”
-; 2 3
-# 6
-; 2 “a”
-# “aa”
-; 2 [1, 2]
-# [1, 2, 1, 2]
-; [] 1
-# [1]
 ; [1] 2
 # [1, 2]
 ; [] ()
 # []
-; {_ + 1} 2
-# 3
-; './out.txt' “hello”
-# 5
 ```
 Two of those answers decide the shape of iteration. An array answers itself, so
 applying to one accumulates in place. Text answers a new value, so applying to
@@ -67,23 +53,12 @@ one. That is the only difference, and neither adds a verb.
 The direction never varies: the right operand is the receiver and the element is
 the argument. A map with a text receiver is therefore as ordinary as a map with
 a closure, which is worth pinning — a closure-only map would make the operator a
-special form rather than an application
-```
-; [1, 2, 3] & {_ * 2}
-# [2, 4, 6]
-; [1, 2, 3] & “n=”
-# [“n=1”, “n=2”, “n=3”]
-```
+special form rather than an application.
+
 A reduce threads instead of collecting, so the family it starts from supplies
-the combining rule and no rule has to be specified
-```
-; [1, 2, 3] | []
-# [1, 2, 3]
-; [1, 2, 3] | “”
-# “123”
-; [1, 2, 4] | 1
-# 8
-```
+the combining rule and no rule has to be specified.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 ## A map keeps its answers apart, from a literal too
 
 **Decision.** A map never accumulates into its receiver (#417). Each element is
@@ -114,8 +89,6 @@ aggregates themselves, and filtering is a splice of a conditional
 ```
 ; [[1], [2, 3], []] &| {_}
 # [1, 2, 3]
-; [1, 2, 3, 4] &| {(_ = 2) ? {__}}
-# [2]
 ; [1, 2] &| {[_, _]}
 # [1, 1, 2, 2]
 ; [1, 2] &| [0]
@@ -139,24 +112,14 @@ its right operand by applying it to nil (spec a21/05). Nil calls a closure and
 leaves any other value as it is, so a branch need not be a closure. Applying the
 tested value instead would be applied to a plain branch
 ```
-; 5 ? 3 : 1
-# 3
-; () ? {3} : {1}
-# 1
 ; 5 ? [7] : 1
 # [7]
 ```
 `:` tests whatever `?` answered, so a then-branch that answers nil falls
 through (spec a21/06). A branch written as a closure has its own underscore,
-which is that nil, and the enclosing argument is one underscore further out
-```
-; 5 ? {()} : {1}
-# 1
-; {(_ .> 1) ? {_}} 5
-# ()
-; {(_ .> 1) ? {__ * 2}} 5
-# 10
-```
+which is that nil, and the enclosing argument is one underscore further out.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 ## A name applies like the value it names
 
 **Decision.** Naming a receiver does not change what applying it answers, so a
@@ -169,10 +132,6 @@ name lands on a fresh aggregate holding the same elements, so the name is never
 written, mutable or not, and every element keeps its identity
 ```
 ; .xs [1, 2];
-; xs 3
-# [1, 2, 3]
-; xs
-# [1, 2]
 ; .e [];
 ; [[2, 3] | e, [2, 3] | []]
 # [[2, 3], [2, 3]]
@@ -272,8 +231,6 @@ methods come from, and never in the scope around it, so a plain array collects
 wherever it is written. A summing accumulator is an ordinary class
 ```
 ; .Summer {[.total _; .apply_ {@total (total + _);}]};
-; ([1, 2, 4] | (Summer 0)) .total
-# 7
 ```
 The accumulated result is the receiver itself, and its state is read by name.
 Writes follow the effect axis exactly as a method call does, because a declared
@@ -294,8 +251,6 @@ instance. A step that answers nil leaves the receiver as it was, the same way an
 aggregate ignores a nil argument, so a step can decline an element
 ```
 ; .Max {[.best _; .apply {(_ .> best) ? {Max __}}]};
-; ([3, 9, 4] | (Max 0)) .best
-# 9
 ; .Count {[.n _; .apply {Count (n + 1)}]};
 ; ([“a”, “b”, “c”] | (Count 0)) .n
 # 3
@@ -333,16 +288,10 @@ empty answers are the familiar ones: an empty collect is `[]`, an empty join is
 `“”`, and an empty product is `1`. A map answers a collection of answers, and no
 answers is an empty collection
 ```
-; [] | “seed”
-# “seed”
 ; [] | []
 # []
 ; [] | 1
 # 1
-; [] & {_}
-# []
-; [] && {_}
-# []
 ```
 This is the answer every seeded fold gives, from Haskell's `foldl` and Lisp's
 `reduce :initial-value` to Python, JavaScript, and Smalltalk, and the reason is
@@ -367,17 +316,9 @@ The dominant HC object is a list with configuration in its property plane. The
 single operators walk the elements only, so a property never reaches a receiver
 and a value whose contents are all properties has nothing to iterate.
 
-Reading a property or an index is application, and is spelled as application
-```
-; [.meta 1; 2, 3] .meta
-# 1
-; [.meta 1; 2, 3] .0
-# 2
-; [.meta 1; 2, 3] & {_}
-# [2, 3]
-; [.a 1] & {_}
-# []
-```
+Reading a property or an index is application, and is spelled as application.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 `.#` counts immediate elements or represented words; properties do not count.
 A missing Count rule falls back to native Size, including numbers, text, blobs,
 bytes and opaque atoms. Explicit list, schema and all Count rules take precedence; `()` has no Count. `.##` measures represented
@@ -411,11 +352,9 @@ A declaration prints once, from the property plane it wrote, rather than also as
 the data-plane echo an evaluated aggregate retains. Printing both put one value in
 two places, and re-reading it declared the same name twice. The echo does print
 when this value does not hold the property, because a declaration into an
-enclosing scope leaves its echo here and its property there
-```
-; [.a 1; a, 2]
-# [.a 1; 1, 2]
-```
+enclosing scope leaves its echo here and its property there.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 Whether a property written twice keeps the last write is a separate subject, and
 is parked rather than answered here.
 
@@ -428,15 +367,9 @@ declaration order, then the elements by index, each synthesized as a
 receiver one argument, and it is an iteration argument only: no pair is stored
 
 **Decision.** The key half of a tuple is the symbol that addresses the member,
-not a spelling of it: `.meta` and `.0`, never `“meta”` and `0`
-```
-; [10, 20] && {_}
-# [[.0, 10], [.1, 20]]
-; [.meta 9; 10, 20] && {_}
-# [[.meta, 9], [.0, 10], [.1, 20]]
-; [10, 20, 30] && {_ .0}
-# [.0, .1, .2]
-```
+not a spelling of it: `.meta` and `.0`, never `“meta”` and `0`.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 A symbol is an address a caller can use, and the evaluator already resolves one
 against both planes. Given `.pair [.meta, 9];` then `[.meta 1; 2, 3] (pair .0)`
 answers `1`, and given `.ipair [.1, 20];` then `[10, 20] (ipair .0)` answers
@@ -464,11 +397,9 @@ because `a` is exactly how a lookup is spelled
 ```
 
 `||` reduces that same stream, threading the answer exactly as `|` does, so it
-needs no calling convention of its own
-```
-; [.meta 9; 10, 20] || []
-# [[.meta, 9], [.0, 10], [.1, 20]]
-```
+needs no calling convention of its own.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 **Decision.** The vocabulary of this design is map and reduce, values and
 tuples, properties and elements; `fold` and `entry` are retired, including
 inside refusal names.
@@ -487,15 +418,9 @@ is what lets a computed position read an element, and lets a tuple map change
 one
 ```
 ; .n 2;
-; [10, 20, 30] (.0 + n)
-# 30
 ; [.0 + 2, .3 - 1, .2 - .0, .0 - .2]
 # [.2, .2, 2, -2]
-; [10, 20, 30] && {(_ .0) - .0}
-# [0, 1, 2]
 ; @at (.0 + 1);
-; [10, 20, 30] && {.key (_ .0); .v (_ .1); (key = at) ? {v + 5} : {v}}
-# [10, 25, 30]
 ; [.1 .< .2, .2 .< .1, .1 .<= .1, .1 = 1]
 # [<>, (), <>, ()]
 ```
@@ -523,35 +448,21 @@ assigns: the value cannot be well-formed at all, so there is nothing to hand bac
 
 That is narrow on purpose. A refused *write* — a schema mismatch, a constant, a
 visibility grade — leaves a well-formed value with one write undone, and a caller
-can still inspect it. Only an ill-formed key is promoted
-```
-; [.0 9; 1, 2]
-# $!.numeric-key .0
-; [.A 1; .A 2; 3]
-# [.A 1; ($error{$is-constant .A}); 3]
-```
+can still inspect it. Only an ill-formed key is promoted.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 ## Resources are character reduces
 
 Writing is application and answers the characters written. Reading supplies
-characters, so what the read starts from is what shapes them
-```
-; './out.txt' | “”
-# “hello”
-; './out.txt' | []
-# [“h”, “e”, “l”, “l”, “o”]
-; './out.txt' & {_}
-# [“h”, “e”, “l”, “l”, “o”]
-```
+characters, so what the read starts from is what shapes them.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 A resource publishes its RFC 3986 components as readable properties, but they
 describe the reference the value is rather than contents it holds, so they are
 not part of the stream. A doubled read is indexed characters, and identity
-metadata never leaks into content
-```
-; './out.txt' .path
-# “./out.txt”
-; './out.txt' && {_}
-# [[.0, “h”], [.1, “e”], [.2, “l”], [.3, “l”], [.4, “o”]]
-```
+metadata never leaks into content.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 **Decision.** A refusal reaching a receiver mid-stream is collected by an
 aggregate and consumed by nothing else. An operation on an error is an error, so
 a refusal poisons a join or a multiply and answers itself; collecting is not such
@@ -559,20 +470,14 @@ an operation, and an aggregate that dropped the refusal would answer as though
 the read had succeeded. This is what a10 relies on, and it is the same thing an
 aggregate already did with a missing-name note
 ```
-; './missing.txt' | []
-# [$!.resource-absent './missing.txt']
 ; './missing.txt' | “”
 # $!.resource-absent './missing.txt'
 ```
 Only a resource read is a character source. A string is one element and does not
 enumerate its characters, and neither does anything else that is not an
-aggregate
-```
-; “abc” & {_}
-# [“abc”]
-; 1 & {_}
-# [1]
-```
+aggregate.
+The tutorial, `doc/apply-tutorial.md`, runs the examples.
+
 ## Where this reverses the earlier design
 
 The removed notes specified each of these the other way. Listed so that a reader

@@ -86,7 +86,7 @@ with its properties once (v0.22.0), and a closure, or a class that declares
 `apply`, is applied repeatedly.
 
 A resource pushes characters, so what a read answers is decided downstream by
-composition rather than declared by the source. `hc/apply-tutorial.md` teaches
+composition rather than declared by the source. `doc/apply-tutorial.md` teaches
 this and `hc/apply.hc` is the executable corpus. Before v0.15.0 `|` and `&` were
 assigned the other way around.
 
@@ -122,8 +122,8 @@ operand, `*` is Cart, and `/` by a positive Count deals an array or group into a
 `$!.numeric-domain <op> <LeftClass> <RightClass>`, except that two strings order
 by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is Zip and `&|&`
 the KD product. [FRAME-DENUM](FRAME-DENUM.md),
-[native Cart and Zip](../spec/a23-criss-cross/02-Ernie-native-cart-zip.md) and
-[FOIST 19a](../spec/foist-19a/README.md) describe them.
+[native Cart and Zip](../../spec/a23-criss-cross/02-Ernie-native-cart-zip.md)
+and [FOIST 19a](../../spec/foist-19a/README.md) describe them.
 
 ## Resource Imports
 
@@ -271,8 +271,8 @@ statement, and consulting the reading view there would read once per mention.
 RFC 3986 components describe the reference the value _is_ rather than contents
 it holds. The store is a private TypeScript field, never metadata, so no
 iteration can reach the authority. See
-[`a10`](../spec/a10-resource-primitive.md) and
-[`a11`](../spec/a11-resource-iteration.md).
+[`a10`](../../spec/a10-resource-primitive.md) and
+[`a11`](../../spec/a11-resource-iteration.md).
 
 ## Walking a Closure
 
@@ -327,7 +327,7 @@ walks past it, or when the outer's call binds it (`noteEnclosing`, from
 `FrameLazy.bind`), keyed by the body's first term, which a bound copy shares.
 There are two kinds of thing, fixed by how they are written: `foo` is a value
 and `.foo` is a name (v0.63.0,
-[`a21/17`](../spec/a21-hc-ergonomics/17-Claude-names-and-values.md)). What
+[`a21/17`](../../spec/a21-hc-ergonomics/17-Claude-names-and-values.md)). What
 happens when one is applied to the other is decided by dispatch alone, in
 `FrameSymbol.called_by`. No rule in the term fold looks at how terms were
 written, and parentheses only group.
@@ -346,7 +346,7 @@ written in (`FrameName.in` passes it), and reads its own first name there as
 `k.x` is read, holding the handle that read answered. It asks for authority only
 when a value arrives (`memberTarget`), so a longer path merely reads through the
 steps before its last. The first name of a path sets that authority
-([`a21/18`](../spec/a21-hc-ergonomics/18-Claude-first-name-and-computed-names.md)):
+([`a21/18`](../../spec/a21-hc-ergonomics/18-Claude-first-name-and-computed-names.md)):
 `FrameSymbol.projectRead` grades a name read from a scope by its marker, and
 gives a member read through a handle the handle's own authority, whatever the
 member is called. A handle stored as an element is a value and keeps what it was
@@ -354,7 +354,7 @@ stored with. Key arithmetic on a written name answers a name
 (`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. In a
 method `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name whose
 path goes through the receiver with the authority the call was given
-([`a21/19`](../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
+([`a21/19`](../../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
 A functional update forks the target through `FrameHandle.copyOnWriteTarget`. An
 element key binds through `FrameArray.writeElement`, a tracked commit that
 replaces the element or appends at the position one past the end. Any other name
@@ -375,18 +375,19 @@ term, and counts what holds the member as written. An alias applied to a name
 that nothing defined earlier declares a local.
 
 A pending declaration also takes nil as its value (v0.63.0,
-[`a21/03`](../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()` and
-`@x ()` bind `x` to nil, so a test result can be named and a nil argument named
-in a closure hides an outer name of the same spelling. Nil applied to any other
-receiver but a closure still answers the receiver, because `Frame.call` asks the
-argument and nil answers what it was applied to. The declaration decides on its
-own side, in `FrameSymbol.call`, as `FrameLazy.call` does for a closure, so
-nil's rule has no exception written into it. Only `Frame.nil` is taken: a
-comment is void without being nil, and leaves the declaration pending. A name
-bound to nil is not a missing name, and a schema judges nil like any value.
+[`a21/03`](../../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()`
+and `@x ()` bind `x` to nil, so a test result can be named and a nil argument
+named in a closure hides an outer name of the same spelling. Nil applied to any
+other receiver but a closure still answers the receiver, because `Frame.call`
+asks the argument and nil answers what it was applied to. The declaration
+decides on its own side, in `FrameSymbol.call`, as `FrameLazy.call` does for a
+closure, so nil's rule has no exception written into it. Only `Frame.nil` is
+taken: a comment is void without being nil, and leaves the declaration pending.
+A name bound to nil is not a missing name, and a schema judges nil like any
+value.
 
 An element key has a position (v0.63.0,
-[`a21/07`](../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
+[`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an
 element key, and `FrameSymbol.elementKey` the one that makes one. `Add`,
 `Subtract` and the ordering operators in `lib/ops/math.ts` ask it before their
@@ -578,7 +579,8 @@ The three operators are a ladder, each strictly stronger than the last, and
 
 `referent()` is how a handle stays transparent: every rung unwraps through it,
 so a handle is equal, type-equal and identical to its target. No id is ever
-returned by a comparison. See [`a14/01`](../spec/a14-bfg/01-equality-ladder.md).
+returned by a comparison. See
+[`a14/01`](../../spec/a14-bfg/01-equality-ladder.md).
 
 ## Declared Application
 
@@ -598,7 +600,7 @@ unless it declares a member named `#` or `##` (`OBSERVATION_KEYS` in
 `lib/frames/declared-protocol.ts`), which `FrameArray.sizeFor` and `nativeSize`
 answer in place of the list rule. A member holding a value is the answer; a
 method is run immutably
-([`a21/20`](../spec/a21-hc-ergonomics/20-Claude-a-size-member-holds-a-value.md)).
+([`a21/20`](../../spec/a21-hc-ergonomics/20-Claude-a-size-member-holds-a-value.md)).
 Every declared answer must be a Count, else `$!.declared-observation`; a method
 that observes its own receiver and key already being observed is
 `$!.cyclic-observation`, and nesting past `OBSERVATION_DEPTH_LIMIT` (32) is
@@ -609,7 +611,7 @@ class that declares `#` and `##` gets both. No class declares `.###` or `.####`:
 a method under either name is an ordinary property the observers never run. A
 constructed Denum is an array of its loads that declares its Count, with the
 class in `hc/denum.hc` as its declared parent, `[.^ denum-class; .# C; w0, …]`
-([`a21/21`](../spec/a21-hc-ergonomics/21-Claude-denum-as-parent.md)), so the
+([`a21/21`](../../spec/a21-hc-ergonomics/21-Claude-denum-as-parent.md)), so the
 derived path rebuilds it like any Frame. The KD observers and operators act on a
 Denum's stored loads only, so `fourth-hash.ts` still recognizes an instance of
 the shipped class: an array holding a stored Count under `#` and Counts as

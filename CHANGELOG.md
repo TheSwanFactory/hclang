@@ -5,6 +5,28 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.63.1 2026-11-29
+
+- **Markdown runs only its `hc` fences.** When the CLI runs a `.md` file, only
+  fences tagged `hc` are code. Prose, other fences, indented blocks and
+  backticks inside prose stay prose, where a fence's language used to be
+  evaluated as a name and a long backtick run in prose could fail the file. In
+  `--testdoc` mode an error answered outside a claim fails a Markdown file
+  (#600).
+- **The language guides are checked.** `deno task test:doc` runs every Markdown
+  file directly in `doc/`, and fails one that has no claim in an `hc` fence or a
+  claim outside one. `doc/LANGUAGE.md` was rewritten against the current
+  language and `doc/GRAMMAR.md`'s examples became claims. The iteration tutorial
+  moved to `doc/apply-tutorial.md`, and unchecked design notes moved to
+  `doc/extra/` (#600).
+- **The checked docs are published.** Each release renders them as HTML beside
+  the playground, at https://theswanfactory.github.io/hclang/docs/ (#600).
+- **A blob literal that cannot be built is a lexical error.** `0sAB` and `0t1`
+  (base-64 and base-32, which were never implemented) and a base sigil with no
+  digit, such as `0x`, used to crash the interpreter with an uncaught
+  `SyntaxError`. They now fail as lexical errors, `blob base not implemented`
+  and `blob literal needs a digit` (#603).
+
 ## v0.63.0 2026-11-29
 
 - **A name can be bound to nil.** `.x ()` and `@x ()` bind `x` to nil, where

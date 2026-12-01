@@ -36,7 +36,9 @@ Visit [The Swan Factory HC playground](https://theswanfactory.github.io/hclang/)
 to try HC directly in your browser with no installation required. For offline
 use, download
 [`hcweb.html` from the latest release](https://github.com/TheSwanFactory/hclang/releases/latest/download/hcweb.html)
-and open it in your browser.
+and open it in your browser. The language guides, whose examples are all
+checked, are published beside it as
+[HC documentation](https://theswanfactory.github.io/hclang/docs/).
 
 ### Use as a Library
 
@@ -112,9 +114,10 @@ deno task --env-file=.env test:rest-live
 ```
 
 Only the installed issues child is available to the program; the credentialed
-repository ancestor stays private. [REST configuration](doc/rest-resource.md)
-describes custom grants, write requests and uncertain outcomes. The browser and
-npm CLI do not provide this live Deno transport.
+repository ancestor stays private.
+[REST configuration](doc/extra/rest-resource.md) describes custom grants, write
+requests and uncertain outcomes. The browser and npm CLI do not provide this
+live Deno transport.
 
 For an existing Fathom API key in your private environment file, use a Fathom
 **API recording ID** (which can differ from the web-call ID):
@@ -129,7 +132,7 @@ check counts, and removes its temporary config and evidence. It prints no
 meeting content or credential values. The proof uses trusted, fixed HC source.
 Do not reuse its grant as a read-only sandbox for arbitrary HC: Fathom accepts
 `destination_url`, and grants do not restrict query parameters or requests made
-by the provider. See [the trust boundary](doc/rest-resource.md).
+by the provider. See [the trust boundary](doc/extra/rest-resource.md).
 
 ### Run Tests
 
@@ -168,8 +171,11 @@ The root `deno.json` provides several tasks:
 | `deno task test:npm`               | Pack and smoke-test the CLI package through `npx`                   |
 
 `test:doc` automatically discovers every `hc/*.hc` file with an HC shebang and
-an executable `; source` / `# expected` pair. It runs each testdoc in an
-independent session; there is no file list to update. `test:bs` remains a
+an executable `; source` / `# expected` pair, and every Markdown file directly
+in `doc/`. It runs each testdoc in an independent session; there is no file list
+to update. In Markdown only fences tagged `hc` run, and a file there fails
+without a claim, with a claim outside an `hc` fence, or with an error answered
+outside a claim. Unchecked notes live in `doc/extra/`. `test:bs` remains a
 convenient focused command for BitScheme alone.
 
 ### BitScheme
@@ -257,7 +263,7 @@ hclang/
 ├── web/               # hcweb playground and component
 ├── hc/                # Bundled HC programs, modules and testdocs
 ├── scripts/           # Build, release and test scripts
-├── doc/               # Language and design documentation, and papers
+├── doc/               # Checked language guides; design notes and papers in extra/
 ├── spec/              # Design records and specifications
 ├── experiments/       # Experiments, each with its own README
 ├── vscode-extension/  # VS Code syntax highlighting

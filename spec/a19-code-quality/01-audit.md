@@ -904,8 +904,8 @@ None changed in #506 or #508.
 - `hc/apply.hc:334-338`, prose in a bundled testdoc: "`.###` alternates child
   Sizes…, `.####` derives a Denum…, nil residual".
 
-The same drift in `doc/ARCHITECTURE.md`, `CLAUDE.md` and `lib/README.md` is 7.1,
-7.2 and 7.7. **Disposition: step 14.** These are doc fixes; prose in
+The same drift in `doc/extra/ARCHITECTURE.md`, `CLAUDE.md` and `lib/README.md`
+is 7.1, 7.2 and 7.7. **Disposition: step 14.** These are doc fixes; prose in
 `hc/apply.hc` changes no claim.
 
 **3.20 The migration left an orphaned test file and repeated one check.**
@@ -929,7 +929,7 @@ needs no decision, although step 17's counts will drop.
 
 **3.21 Some FOIST-era material stays by design.** `hc/denum.hc`'s `scale_`,
 `deposit_`, `size-ratio`, `residual-ratio` and `./` methods, which
-`doc/FRAME-DENUM.md:22` says are retained and which have one claim each
+`doc/extra/FRAME-DENUM.md:22` says are retained and which have one claim each
 (`hc/denum.hc:134-142`); the historical binder in
 `experiments/007-observer-algebras` (#507's non-goals); the retired spellings in
 `lex.test.ts:356-397` and `scripts/vscode-grammar.test.ts:349`, whose
@@ -976,7 +976,7 @@ files that define code, and the experiments' oracles.
 | jscpd, lib tests                                                                                         | 53 clones, 472 of 18,789 lines (2.51%)                                |
 | jscpd, source of `lib`, `cli`, `web`, `maml`, `scripts` and `experiments`                                | 17 clones, 184 of 22,492 lines (0.82%); 0 between packages            |
 | jscpd, tests, between packages                                                                           | 3 clones, 43 lines, all between the a13 spike and `lib/execute` tests |
-| Identical runs of 5 or more lines in `hc/*.hc`, `hc/apply-tutorial.md` and 017's `.hc` files             | 93 lines in 16 runs                                                   |
+| Identical runs of 5 or more lines in `hc/*.hc`, `doc/apply-tutorial.md` and 017's `.hc` files            | 93 lines in 16 runs                                                   |
 | Testdoc pairs whose source (8+ characters) and expectation both appear as string literals in one TS test | 96 of 836 pairs, 72 with an expectation of 3+ characters (4.18)       |
 
 Copy-paste duplication is low and stays inside packages. The duplication that
@@ -1229,7 +1229,7 @@ it is the HC owner's decision.
   re-runs `hc/art-dispatch-vact.hc` and dispatches the same construction with
   finer observers, as the testdoc's header states.
 - **The iteration tutorial and its corpus.** `hc/apply.hc` and
-  `hc/apply-tutorial.md` share 9 example runs (40 lines), and `CLAUDE.md` names
+  `doc/apply-tutorial.md` share 9 example runs (40 lines), and `CLAUDE.md` names
   them as a pair.
 - **Examples repeated between testdocs.** `hc/figures.hc`, `hc/foist-19a.hc` and
   `hc/constructed-state.hc` (runs of up to 6 lines), `hc/testdoc.hc` and
@@ -1815,7 +1815,7 @@ open issues with read-only `gh issue list` and `gh issue view`. No HC program
 ran for this step, so statements about behavior are read from source. Claims
 about HC semantics were checked only for where the code lives.
 
-### `doc/ARCHITECTURE.md`
+### `doc/extra/ARCHITECTURE.md`
 
 It cites 165 code identifiers and file paths, and all 165 still exist. It has
 not changed since `3ea256a` (#494, 2026-11-09), and 10 later commits changed
@@ -1854,8 +1854,8 @@ missing.** Two of the claims recur in `lib/frames/CLAUDE.md`.
   and omits what they do otherwise: for non-numeric operands `+` Flops, `-`
   Flops with a Denum half-turn, `*` is Cart and `/` deals into a `RotorRouter`
   (`lib/ops/math.ts:44-100`), while `|&|` is Zip and `&|&` the KD product
-  (`lib/ops.ts:37-38`). Only `doc/FRAME-DENUM.md`, `doc/native-cart-zip.md` and
-  `spec/foist-19a/README.md` describe these.
+  (`lib/ops.ts:37-38`). Only `doc/extra/FRAME-DENUM.md`,
+  `doc/native-cart-zip.md` and `spec/foist-19a/README.md` describe these.
 
 **Disposition: step 14.** Name both prologues and the `.###` and `.####` split,
 replace or drop the Figures example, say "every reference refusal", say that
@@ -1888,7 +1888,7 @@ about the bundle, is 7.3.
 - `:72-76` says hosts lay the top-level `hc/` folder over the root and the
   package ships all of it. The embed takes `*.hc` only
   (`scripts/embed-hc.ts:40`, `:57`), 26 of the 27 tracked `hc/` files, so
-  `hc/apply-tutorial.md`, which `:66-67` names, is not served.
+  `doc/apply-tutorial.md`, which `:66-67` names, is not served.
 - `:89-94`, Code Organization, is a directory index, which `:105-107` forbids,
   and it omits `maml/`, which `lib/` imports (5.1).
 - `:156-158` says the bump task updates "the five `deno.json` files", which is

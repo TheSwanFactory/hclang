@@ -16,8 +16,8 @@ implementation (17:17 PST, November 26), so line references may move.
   `deno task --env-file=.env
   show` printed the variable from `.env`.
   `deno task show --env-file=.env` printed `unset`, because the flag was passed
-  to the task's command instead. The README and `doc/rest-resource.md` put it
-  before the task name, which is correct.
+  to the task's command instead. The README and `doc/extra/rest-resource.md` put
+  it before the task name, which is correct.
 - **Worker permissions survive parent revocation.** A worker created with
   `deno: { permissions: { env: ["X_PROBE"] } }` reported `granted` and read the
   value after the parent called `Deno.permissions.revokeSync` for that variable.

@@ -49,7 +49,7 @@ Operators" gives each one line. It does not say that the right operand is called
 with nil and so may be a plain value, that `:` tests what `?` answered, or that
 the two therefore read as "and then" and "or else".
 
-**`hc/apply-tutorial.md` uses `__` inside a branch twice and never explains
+**`doc/apply-tutorial.md` uses `__` inside a branch twice and never explains
 it:** `{(_ .> best) ? {Max __}}` and `{(_ = 2) ? {__}}`. A reader has to know
 already that a branch is a closure whose own `_` is nil.
 
@@ -63,7 +63,7 @@ them.
 1. Correct the five lines of `doc/LANGUAGE.md` above.
 2. In `doc/GRAMMAR.md` "Logical Operators", state the three facts about `?` and
    `:`, with `5 ? 3 : 1` and a then-branch that answers nil as the examples.
-3. In `hc/apply-tutorial.md`, add a short section on conditionals before the
+3. In `doc/apply-tutorial.md`, add a short section on conditionals before the
    first `? {__}`: a branch is a closure, or a plain value, called with nil.
 4. Separately, decide whether `doc/LANGUAGE.md` should run as a testdoc or be
    marked as the 2017 draft it is. It holds 57 examples that nothing checks.
@@ -76,9 +76,9 @@ Ernie approved all four on 2026-11-29.
    value that is not nil answers itself, and the note on nil names the
    declaration as well as the closure.
 2. `doc/GRAMMAR.md` "Logical Operators" states the three facts.
-3. `hc/apply-tutorial.md` has a "Conditionals" section, and `hc/apply.hc` pins
+3. `doc/apply-tutorial.md` has a "Conditionals" section, and `hc/apply.hc` pins
    its claims under "A branch is applied to nil".
 4. Issue #600 covers running both documents as testdocs and publishing them.
    Writing it up turned up one more fact: the CLI already runs a markdown file
-   as a testdoc (`cli/runfile.ts`, #174), and `hc/apply-tutorial.md` passes 55
+   as a testdoc (`cli/runfile.ts`, #174), and `doc/apply-tutorial.md` passes 55
    of 55 that way, but `test:doc` collects only `hc/*.hc`, so CI runs none.

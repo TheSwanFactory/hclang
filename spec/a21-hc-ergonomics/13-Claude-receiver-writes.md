@@ -105,9 +105,9 @@ alone, and the writes with the Denum layout.
   discarded the answer. Printed, it is `$!.name-missing “0”` for a mutable and
   an immutable receiver alike. The write is refused, never silently dropped.
 - **Appending through a name is a documented rule, not a gap.**
-  `doc/ARCHITECTURE.md`, "Handles": "Application never writes through the name:
-  a collect lands on the target's `collectingCopy()` … whether or not the name
-  is mutable." So `X_ 3` answering a copy is by design.
+  `doc/extra/ARCHITECTURE.md`, "Handles": "Application never writes through the
+  name: a collect lands on the target's `collectingCopy()` … whether or not the
+  name is mutable." So `X_ 3` answering a copy is by design.
 - **`X_.1 5` already has a meaning.** It reads element 1 and applies it to `5`,
   the same form as a method call: `fs.1 5` calls the closure at position 1, and
   `[10, 20].1 5` is `100`. It cannot also mean "replace element 1".

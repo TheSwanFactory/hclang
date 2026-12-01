@@ -116,7 +116,7 @@ three went in one commit.
    `.args [.s 10; .ways 3]; spread args` reported both names missing. A named
    aggregate arrives as a handle, and the signature asked `get_here`, which a
    handle answers as missing. A call reads its argument through `getOwn`
-   (`doc/ARCHITECTURE.md`, "Context"), and now the signature does too.
+   (`doc/extra/ARCHITECTURE.md`, "Context"), and now the signature does too.
 3. **Positions**, as ruled above.
 
 ## How it is built

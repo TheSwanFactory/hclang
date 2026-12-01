@@ -1,5 +1,5 @@
 {
-  "version": "0.63.0",
+  "version": "0.63.1",
   "nodeModulesDir": "manual",
   "bin": {
     "hc": "scripts/hc"
@@ -10,6 +10,7 @@
     "build:npm": "deno task bundle:embed && deno run -A scripts/build-npm.ts",
     "build:web": "deno task bundle:embed && cd web && deno task build",
     "build:web:release": "deno run -A scripts/build-hcweb.ts --jsr-version",
+    "build:docs": "deno run --allow-read --allow-write --allow-env scripts/build-docs.ts",
     "bump": "deno run -A scripts/bump-version.ts",
     "clean": "rm -f deno.lock",
     "hc": "deno task bundle:embed && deno run --allow-read --allow-write --allow-env --deny-run --deny-ffi cli/hc.ts",
@@ -64,9 +65,8 @@
       "web/dist/",
       "**/_fresh/",
       "doc/out/",
-      "doc/no_equal.md",
-      "doc/shannon/1-shannon.md",
-      "hc/apply-tutorial.md"
+      "doc/extra/no_equal.md",
+      "doc/shannon/1-shannon.md"
     ]
   },
   "exclude": [
@@ -92,6 +92,7 @@
   },
   "imports": {
     "@deno/dnt": "jsr:@deno/dnt@0.44.0",
+    "@deno/gfm": "jsr:@deno/gfm@^0.12.0",
     "@std/cli": "jsr:@std/cli@^1.0.13",
     "@std/expect": "jsr:@std/expect@^1.0.20",
     "@std/path": "jsr:@std/path@^1.1.6",

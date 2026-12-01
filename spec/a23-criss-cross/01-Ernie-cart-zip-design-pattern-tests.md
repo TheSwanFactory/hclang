@@ -24,18 +24,16 @@ Nested arrangement:
 ```hc
 .A [1, 2];
 .B [10, 20, 30];
-A & {.a _; B & {[a, _]}}
+; A & {.a _; B & {[a, _]}}
+# [[[1, 10], [1, 20], [1, 30]], [[2, 10], [2, 20], [2, 30]]]
 ```
-
-Expected: `[[[1,10],[1,20],[1,30]],[[2,10],[2,20],[2,30]]]`.
 
 Flat arrangement:
 
 ```hc
-A &| {.a _; B & {[a, _]}}
+; A &| {.a _; B & {[a, _]}}
+# [[1, 10], [1, 20], [1, 30], [2, 10], [2, 20], [2, 30]]
 ```
-
-Expected: `[[1,10],[1,20],[1,30],[2,10],[2,20],[2,30]]`.
 
 The corresponding executable assertions, including empty inputs, duplicates, and
 immediate-level nested children, live in the HC testdoc.
@@ -43,12 +41,10 @@ immediate-level nested children, live in the HC testdoc.
 ## 4. Positional Zip
 
 ```hc
-.A [1, 2];
 .C [10, 20];
-A && {[_.1, C (_.0)]}
+; A && {[_.1, C (_.0)]}
+# [[1, 10], [2, 20]]
 ```
-
-Expected: `[[1,10],[2,20]]`.
 
 This follows corresponding addresses rather than enumerating all pairs. An empty
 **left** source is tested. An empty **right** source is not yet a defined Zip
@@ -58,10 +54,9 @@ reject, or propagate the lookup refusal.
 ## 5. Flop (Fold of Apply)
 
 ```hc
-[3, 4] | [1, 2]
+; [3, 4] | [1, 2]
+# [1, 2, 3, 4]
 ```
-
-Expected: `[1,2,3,4]`.
 
 Flop traverses the immediate children of its left-hand source and applies them
 successively to the right-hand receiver. Empty inputs, duplicates, nested
@@ -77,5 +72,5 @@ children, and a named `flop` closure are asserted in the testdoc.
 - **Generality:** the testdoc demonstrates useful constructions, not a proof of
   a complete algebra for arbitrary Frames.
 
-Run the executable examples with `deno task test:doc`; CI discovers the testdoc
-automatically, so no filename registration is necessary.
+`deno task test:doc` runs the examples in this file and in the testdoc, and
+finds both without a list of file names.
