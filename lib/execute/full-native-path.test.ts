@@ -1,7 +1,8 @@
 import { expect } from "@std/expect";
 import { weightedFoliation } from "../frames/fourth-hash.ts";
 import { kdMultiplyLoads } from "../frames/kd-signed-xor.ts";
-import { FrameArray, FrameCount } from "../frames.ts";
+import { Frame, FrameArray, FrameCount } from "../frames.ts";
+import { readWeightedPaths } from "../frames/weighted-path.ts";
 import {
   answerOfLast as read,
   denumOf,
@@ -81,4 +82,74 @@ Deno.test("Full Native width inclusion preserves orientation addresses", () => {
   );
   expect(weightedFoliation(read("[“ab”]"), read("[1,2]")).toString())
     .toBe("[[2, 4]]");
+});
+
+/** A unary tree of exactly depth edges, with one unit terminal. */
+function unaryTree(depth: number): Frame {
+  let tree: Frame = new FrameCount(1n);
+  for (let i = 0; i < depth; i++) tree = new FrameArray([tree]);
+  return tree;
+}
+
+Deno.test("Full Native refuses containment cycles and propagates errors", () => {
+  const cycle = new FrameArray([]);
+  cycle.collect(cycle);
+  const failure = Frame.error("$!.stored-error");
+  for (const key of ["##*", "##^"]) {
+    expect(cycle.sizeFor(key).toString()).toBe("$!.cyclic-aggregate .##");
+    expect(new FrameArray([failure]).sizeFor(key)).toBe(failure);
+    const shared = new FrameArray([new FrameCount(2n), new FrameCount(3n)]);
+    const result = new FrameArray([shared, shared]).sizeFor(key);
+    expect(result.sizeFor("#").toString()).toBe("4");
+    expect(result.sizeFor("##").toString()).toBe("10");
+  }
+  expect(weightedFoliation(failure, unaryTree(0))).toBe(failure);
+  expect(weightedFoliation(unaryTree(0), failure)).toBe(failure);
+});
+
+Deno.test("Full Native bounds the product depth, not just operand depths", () => {
+  const atLimit = unaryTree(128);
+  const beyond = unaryTree(129);
+  for (const key of ["##*", "##^"]) {
+    expect(loadsOf(atLimit.sizeFor(key)).toString()).toBe("[1]");
+    expect(beyond.sizeFor(key).toString()).toBe("$!.weighted-path-budget");
+  }
+  const product = weightedFoliation(unaryTree(64), unaryTree(64));
+  expect(loadsOf(product.sizeFor("##^")).toString()).toBe("[1]");
+  expect(weightedFoliation(unaryTree(70), unaryTree(70)).toString())
+    .toBe("$!.foliation-product-budget");
+});
+
+Deno.test("Full Native bounds occurrence nodes and preflights product size", () => {
+  const unit = new FrameCount(1n);
+  const row = new FrameArray(Array<Frame>(512).fill(unit));
+  const shared = new FrameArray(Array<Frame>(512).fill(row));
+  // 1 + 512 + 512² nodes, even though most references share objects.
+  expect(shared.sizeFor("##*").toString()).toBe("$!.weighted-path-budget");
+  // Each operand is small, but the same node count would be materialized.
+  expect(weightedFoliation(row, row).toString())
+    .toBe("$!.foliation-product-budget");
+});
+
+Deno.test("Full Native refuses overwide branches and empty Denum operands", () => {
+  const unit = new FrameCount(1n);
+  const wide = new FrameArray(Array<Frame>(65537).fill(unit));
+  expect(wide.sizeFor("##^").toString()).toBe("$!.denum-kd-capacity");
+  expect(readWeightedPaths(Array<bigint>(65537).fill(1n), false).toString())
+    .toBe("$!.denum-kd-capacity");
+  const empty = denumOf(0n, []);
+  expect(weightedFoliation(empty, unit).toString()).toBe("$!.empty-denum-path");
+  expect(weightedFoliation(unit, empty).toString()).toBe("$!.empty-denum-path");
+});
+
+Deno.test("Full Native completion preserves raw Denumeration and Count", () => {
+  const source = read("[1,2,3]");
+  expect(loadsOf(source.sizeFor("###")).toString()).toBe("[1, 2, 3]");
+  for (const key of ["##*", "##^"]) {
+    const result = source.sizeFor(key);
+    expect(loadsOf(result).toString()).toBe("[1, 2, 3, 0]");
+    expect(result.sizeFor("#").toString()).toBe("3");
+    expect(result.sizeFor("##").toString()).toBe("6");
+  }
+  expect(source.toString()).toBe("[1, 2, 3]");
 });

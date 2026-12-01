@@ -149,7 +149,7 @@ removed.
 No interpreter or grammar mode restores the old `#%` family. Historical testdocs
 and experiments are available in pre-FOIST 19a Git history.
 
-## a23 — Native path readings (staged implementation)
+## 8. Native path readings (a23 staged implementation)
 
 [Record 13a](../spec/a23-criss-cross/13a-FOIST-tree-only-native-disposition.md)
 adds two native observers:
@@ -167,8 +167,23 @@ refused by these new observers pending its zero-occurrence contract.
 Examples: `[1,[2,3]].##*` and `[1,[2,3]].##^` both answer a Denum with Count 3
 and loads `[4,2]`. The Magnitude is 6.
 
+Routed observations complete their output width; raw Denumeration does not.
+For `[1, 2, 3]`, `.###` answers `[.# 3; 1, 2, 3]`, while both `.##*` and
+`.##^` answer `[.# 3; 1, 2, 3, 0]`. The extra slot does not add a terminal
+deposit, change the Count, or mutate the source.
+
 Weighted Foliation is implemented as a runtime operation, preserving both
 operand hierarchies and projecting payloads to product weights. Its public
 operator migration is deliberately separate: the legacy `*`, `&|&` and `.####`
 bindings are not yet retired by this increment. KD left-fold path evaluation is
 not universally the grouped binary product of nested operands.
+
+Runtime limits are 65,536 positions per branch, 262,144 occurrence-tree nodes
+(including branches and terminals), and 128 edges from the root to a terminal.
+Collection refuses excess nodes or depth with `$!.weighted-path-budget` and
+excess width with `$!.denum-kd-capacity`. The same node and depth limits apply
+to the entire Foliation result, not separately to each operand: the output
+must itself be observable. The implementation checks the projected node count
+and sum of operand depths before allocating grafts, refusing an oversized
+product with `$!.foliation-product-budget`. These are runtime resource limits,
+not bounds on the abstract counting ladder.

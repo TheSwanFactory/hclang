@@ -730,10 +730,17 @@ alias does not resolve a binding. Schema alternatives are counted without
 descending into their candidate graphs.
 
 `.###` answers the raw Denum of the host's Count, with each immediate child's
-**complete** Size as a load; `.####` reads KD coordinates from it (see
-[FRAME-DENUM](FRAME-DENUM.md)). A failed observation of the host or of a child
+**complete** Size as a load. The a23 observers `.##*` (untwisted XOR) and
+`.##^` (KD-twisted XOR) instead route the weights of terminal occurrences by
+left-folded paths at the common completed width. Both answer a Denum whose
+Count is the number of deposits, including zero-weight terminals. For example,
+`[1, 2, 3].###` holds loads `[1, 2, 3]`, while both routed readings hold
+`[1, 2, 3, 0]` with Count 3. Width one is retained. The legacy `.####` reads
+KD coordinates from raw Denumeration during the migration. See
+[FRAME-DENUM](FRAME-DENUM.md#8-native-path-readings-a23-staged-implementation)
+for the path rules and limits. A failed observation of the host or of a child
 propagates unchanged. No closure execution, resource read, stream consumption or
-schema match is needed for either observer. `.#` retains its existing behavior,
+schema match is needed for these observations. `.#` retains its existing behavior,
 including the special nil/all application behavior; a leading receiverless `.##`
 remains an address. Runtime errors retain the evaluator's normal short-circuit
 propagation even though their stored atom has Size 1.

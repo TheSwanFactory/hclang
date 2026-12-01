@@ -7,8 +7,9 @@ import { kdCdSign } from "./kd-signed-xor.ts";
 /** An occurrence tree projected to counting-number terminal weights. */
 export type WeightedTree = bigint | readonly WeightedTree[];
 
+// A materialized product must fit the same limits as an observed operand.
 const MAX_NODES = 262144;
-const MAX_DEPTH = 128;
+const MAX_DEPTH = 128; // Root depth is zero; depth counts edges.
 const MAX_WIDTH = 65536;
 
 /** Walk the Size plane, retaining branch arities and every occurrence. */
@@ -109,31 +110,44 @@ export function readWeightedPaths(
   return { count, loads };
 }
 
-/** Materialize weighted substitution, preserving both recursive hierarchies. */
+/** Count the nodes, terminals and maximum path length of a collected tree. */
+function treeExtent(
+  tree: WeightedTree,
+): { nodes: number; leaves: number; depth: number } {
+  if (typeof tree === "bigint") return { nodes: 1, leaves: 1, depth: 0 };
+  let nodes = 1;
+  let leaves = 0;
+  let depth = 0;
+  for (const child of tree) {
+    const extent = treeExtent(child);
+    nodes += extent.nodes;
+    leaves += extent.leaves;
+    depth = Math.max(depth, 1 + extent.depth);
+  }
+  return { nodes, leaves, depth };
+}
+
+/**
+ * Materialize weighted substitution, preserving both recursive hierarchies.
+ * Inputs have passed the collection limits. Reject a product that would
+ * exceed those same limits before allocating any of its grafts.
+ */
 export function foliateWeighted(a: WeightedTree, b: WeightedTree): Frame {
-  let nodes = 0;
-  const budget = Frame.error("$!.foliation-product-budget");
-  function scale(factor: bigint, node: WeightedTree, depth: number): Frame {
-    if (++nodes > MAX_NODES || depth > MAX_DEPTH) return budget;
+  const x = treeExtent(a);
+  const y = treeExtent(b);
+  // Every A terminal is replaced by all of B. Branch arities do not grow.
+  const nodes = x.nodes - x.leaves + x.leaves * y.nodes;
+  if (nodes > MAX_NODES || x.depth + y.depth > MAX_DEPTH) {
+    return Frame.error("$!.foliation-product-budget");
+  }
+
+  function scale(factor: bigint, node: WeightedTree): Frame {
     if (typeof node === "bigint") return new FrameCount(factor * node);
-    const children: Frame[] = [];
-    for (const child of node) {
-      const result = scale(factor, child, depth + 1);
-      if (result.observationError()) return result;
-      children.push(result);
-    }
-    return new FrameArray(children);
+    return new FrameArray(node.map((child) => scale(factor, child)));
   }
-  function graft(node: WeightedTree, depth: number): Frame {
-    if (typeof node === "bigint") return scale(node, b, depth);
-    if (++nodes > MAX_NODES || depth > MAX_DEPTH) return budget;
-    const children: Frame[] = [];
-    for (const child of node) {
-      const result = graft(child, depth + 1);
-      if (result.observationError()) return result;
-      children.push(result);
-    }
-    return new FrameArray(children);
+  function graft(node: WeightedTree): Frame {
+    if (typeof node === "bigint") return scale(node, b);
+    return new FrameArray(node.map(graft));
   }
-  return graft(a, 0);
+  return graft(a);
 }

@@ -201,7 +201,7 @@ complete at a colon with or without intervening space.
   name; a fifth continues it as an unbound name. The a23 native path observers
   `.##*` and `.##^` answer routed Magnitude Denums, using the untwisted and KD
   address laws respectively (see the staged contract in
-  [FRAME-DENUM](FRAME-DENUM.md#a23--native-path-readings-staged-implementation)).
+  [FRAME-DENUM](FRAME-DENUM.md#8-native-path-readings-a23-staged-implementation)).
   After the dot, `#` is an operator character, so an operator run such as
   `.##%`, `.#####` or `.#+` is one name, never split, and an unbound spelling
   such as `.#%%` is `$!.name-missing`; write `.# %%` for the modulo, and
