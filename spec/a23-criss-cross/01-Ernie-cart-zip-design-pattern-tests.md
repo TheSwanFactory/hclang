@@ -1,7 +1,7 @@
 # HC Cart, Zip, and Flop — Derived Design Patterns
 
 Status: **executable and CI-verified for the asserted cases**. The authoritative
-HC testdoc is [`hc/cart-zip.hc`](../hc/cart-zip.hc). Tracks #498.
+HC testdoc is [`hc/cart-zip.hc`](../../hc/cart-zip.hc). Tracks #498.
 
 ## 1. Principle
 

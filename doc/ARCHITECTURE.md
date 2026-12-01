@@ -122,7 +122,7 @@ operand, `*` is Cart, and `/` by a positive Count deals an array or group into a
 `$!.numeric-domain <op> <LeftClass> <RightClass>`, except that two strings order
 by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is Zip and `&|&`
 the KD product. [FRAME-DENUM](FRAME-DENUM.md),
-[native Cart and Zip](native-cart-zip.md) and
+[native Cart and Zip](../spec/a23-criss-cross/02-Ernie-native-cart-zip.md) and
 [FOIST 19a](../spec/foist-19a/README.md) describe them.
 
 ## Resource Imports

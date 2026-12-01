@@ -1,0 +1,21 @@
+# Criss-Cross Design Record
+
+**Branch:** `criss-cross`, from `master` at `eb11ad11` (v0.63.0).
+
+## Question
+
+How should HC pair the elements of two values: Cart, which crosses every element
+of one with every element of the other, and Zip, which matches them by position?
+
+HC answers this twice today, with derived patterns built from `&`, `&|` and `&&`
+(`hc/cart-zip.hc`, #498), and with the native `*` and `|&|`
+(`hc/native-cart-zip.hc`, #502). Both pair only immediate elements. Zip's rule
+for inputs of unequal length is still undecided (#498). This folder rethinks
+both answers.
+
+## Records
+
+Records are numbered in order, and each states its author, status and the
+records it answers. Continue with the next number and the author's name, such as
+`nn-Ernie-...` or `nn-Kiro-...`. Rulings belong in the records, and the design
+they settle moves to `doc/` when it ships.

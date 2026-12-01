@@ -4,8 +4,8 @@ Before v0.54.0, `&|&` was structural Cart; FOIST 19a assigns Cart to `*` and KD
 signed-XOR Denum multiplication to `&|&`.
 
 **Status:** Implemented in HCLang; see the executable
-[`hc/native-cart-zip.hc`](../hc/native-cart-zip.hc) and the existing
-[`hc/cart-zip.hc`](../hc/cart-zip.hc) derived-pattern testdoc.
+[`hc/native-cart-zip.hc`](../../hc/native-cart-zip.hc) and the existing
+[`hc/cart-zip.hc`](../../hc/cart-zip.hc) derived-pattern testdoc.
 
 The two native infix operators work on **immediate positional elements**:
 

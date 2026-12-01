@@ -654,8 +654,8 @@ each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
 [FRAME-DENUM](FRAME-DENUM.md)). For non-numeric operands `x + y` Flops, applying
 y's children to x in order, and `x * y` is Cart, the ordered pairs of immediate
 children: `[1, 2] * [3, 4]` is `[[1, 3], [1, 4], [2, 3], [2, 4]]` (see
-[native Cart and Zip](native-cart-zip.md)). Numeric pairs keep ordinary
-arithmetic.
+[native Cart and Zip](../spec/a23-criss-cross/02-Ernie-native-cart-zip.md)).
+Numeric pairs keep ordinary arithmetic.
 
 `pure`, `need` and `withness` were removed in v0.37.1. FOIST 19a (v0.54.0)
 retired the signed residual, Figures' `gap` and `spin` and the Star product
