@@ -340,7 +340,9 @@ describe("FrameCount", () => {
       expect(value.sizeFor(Frame.kLEAVES)).toBe(value);
       expect(loadsOf(value.sizeFor(Frame.kRAW_DENUM)).toString())
         .toEqual("[7]");
-      expect(loadsOf(value.sizeFor(Frame.kKD_MAGNITUDE)).toString()).toEqual("[7]");
+      expect(loadsOf(value.sizeFor(Frame.kKD_MAGNITUDE)).toString()).toEqual(
+        "[7]",
+      );
       for (const key of ["", "unknown", "#####", "#x"]) {
         expect(value.sizeFor(key)).toBe(Frame.nil);
       }

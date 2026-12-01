@@ -148,7 +148,9 @@ export function foliateWeighted(
   const y = treeExtent(b);
   // Every A terminal is replaced by all of B. Branch arities do not grow.
   const nodes = x.nodes - x.leaves + x.leaves * y.nodes;
-  const depth = x.leaves === 0 ? x.depth : Math.max(x.depth, x.leafDepth + y.depth);
+  const depth = x.leaves === 0
+    ? x.depth
+    : Math.max(x.depth, x.leafDepth + y.depth);
   if (nodes > MAX_NODES || depth > MAX_DEPTH) {
     return Frame.error("$!.foliation-product-budget");
   }

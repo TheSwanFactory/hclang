@@ -178,10 +178,12 @@ Deno.test("14b: empty Denum is a zero-occurrence branch, not a zero-weight leaf"
   const empty = denumOf(0n, []);
   const unit = new FrameCount(1n);
   expect(empty.sizeFor("##").toString()).toBe("0");
-  for (const product of [
-    weightedFoliation(empty, unit),
-    weightedFoliation(unit, empty),
-  ]) {
+  for (
+    const product of [
+      weightedFoliation(empty, unit),
+      weightedFoliation(unit, empty),
+    ]
+  ) {
     expect(product.sizeFor("#").toString()).toBe("0");
     expect(product.sizeFor("##").toString()).toBe("0");
     expect(loadsOf(product.sizeFor("##^")).toString()).toBe("[]");

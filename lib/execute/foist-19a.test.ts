@@ -80,7 +80,9 @@ Deno.test("FOIST 19a: Frame Flop and Cart preserve receiver order", () => {
 });
 
 Deno.test("FOIST 19a: Flop retains receiver Count phase", () => {
-  expect(observeKDCoordinates(read("((([3, 1].###) 0) - [1, 2].###)")).toString())
+  expect(
+    observeKDCoordinates(read("((([3, 1].###) 0) - [1, 2].###)")).toString(),
+  )
     .toEqual("[1]");
 });
 
@@ -100,7 +102,9 @@ Deno.test("FOIST 19a: unary negative rotates Denum loads without promoted rank",
   expect(rawState(Frame.negateDenum(denum(1n, [3n]))!))
     .toEqual(["1", ["0", "3"]]);
   expect(rawState(d)).toEqual(["2", ["3", "1"]]);
-  expect(observeKDCoordinates(read("- ([3, 1].###)")).toString()).toEqual("[-2]");
+  expect(observeKDCoordinates(read("- ([3, 1].###)")).toString()).toEqual(
+    "[-2]",
+  );
   expect(observeKDCoordinates(read("([3, 1].###) - ([1, 2].###)")).toString())
     .toEqual("[3]");
   expect(rawState(Frame.negateDenum(denum(0n, []))!))
