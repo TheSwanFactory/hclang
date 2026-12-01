@@ -1,5 +1,6 @@
 import { expect } from "@std/expect";
 import { evaluate } from "../../lib/execute/evaluate.ts";
+import { kdCoordinates } from "../../lib/frames/kd-signed-xor.ts";
 import {
   bindFromSource,
   bindingSource,
@@ -227,7 +228,8 @@ Deno.test("historical binding excludes Count 0; C = 1 is the degenerate zero rin
 });
 
 Deno.test("historical experiment does not reinstall removed public observers", () => {
-  expect(String(evaluate("[5, 3].####").at(-1))).toContain("[2]");
+  // a23 (record 14b) retired `.####` along with the `#%` family.
+  expect(String(evaluate("[5, 3].####").at(-1))).toContain("name-missing");
   expect(String(evaluate("[5, 3].#%").at(-1))).toContain("name-missing");
   expect(String(evaluate("[5, 3].###").at(-1))).toContain(".# 2");
 });
@@ -242,10 +244,15 @@ Deno.test("the printed report equals the committed fixture", async () => {
 });
 
 Deno.test("FOIST 19a KD coordinates agree with signed antipodal differences", () => {
+  // `.####` is retired (a23, record 14b), so read the loads back through HC's
+  // `.###` and take their coordinates with the kernel `.####` used.
   for (const c of [1, 2, 4, 8, 16]) {
     for (const v of sampleVectors(c, 4, 4141)) {
       const loads = v.map((x) => x + 8n);
-      const [actual] = observeFromSource(99n, loads, ["####"]);
+      const [raw] = observeFromSource(99n, loads, ["###"]);
+      const actual = "[" +
+        kdCoordinates(raw.elements().map((x) => BigInt(String(x)))).join(", ") +
+        "]";
       const d = c === 1 ? 1 : c / 2;
       const expected = c === 1
         ? [loads[0]]
