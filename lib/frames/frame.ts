@@ -670,8 +670,9 @@ export class Frame extends MetaFrame {
   public static readonly kRAW_DENUM = "###";
   /** `.####` observes KD signed coordinates from raw `.###`. */
   public static readonly kKD_COORDINATES = "####";
-  /** Native path readings (a23): untwisted and KD routed Magnitude. */
+  /** `.##*` routes each weighted terminal by untwisted XOR (a23/13a). */
   public static readonly kUNTWISTED_MAGNITUDE = "##*";
+  /** `.##^` routes each weighted terminal by KD-twisted XOR (a23/13a). */
   public static readonly kKD_MAGNITUDE = "##^";
   /**
    * The size operators, the only names spelled with `#` (#411). Each answers

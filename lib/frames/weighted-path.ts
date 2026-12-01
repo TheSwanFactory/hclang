@@ -99,7 +99,10 @@ export function readWeightedPaths(
       return;
     }
     node.forEach((child, i) => {
-      walk(child, route(slot, embedIndex(i, node.length, width), width, twisted));
+      walk(
+        child,
+        route(slot, embedIndex(i, node.length, width), width, twisted),
+      );
     });
   }
   walk(tree, 0);

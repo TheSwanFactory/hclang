@@ -373,7 +373,8 @@ export function multiplyDenum(left: Frame, right: Frame): Frame {
 /** Empty Denum semantics remain open (a23/13a); refuse rather than conflate. */
 function isEmptyDenum(source: Frame): boolean {
   return source instanceof FrameArray && source.hasDeclaredParent() &&
-    source.elements().length === 0 && recognizeDenum(source)?.loads.length === 0;
+    source.elements().length === 0 &&
+    recognizeDenum(source)?.loads.length === 0;
 }
 
 /** a23/13a: Count is the number of terminal deposits, including zero weights. */

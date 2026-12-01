@@ -153,7 +153,14 @@ Deno.test("FOIST 19a: retired Count/geometry internals are not installed", () =>
   }
   expect(Frame.kRAW_DENUM).toEqual("###");
   expect(Frame.kKD_COORDINATES).toEqual("####");
-  expect(Frame.SIZE_OPERATORS).toEqual(["#", "##", "###", "####", "##*", "##^"]);
+  expect(Frame.SIZE_OPERATORS).toEqual([
+    "#",
+    "##",
+    "###",
+    "####",
+    "##*",
+    "##^",
+  ]);
   expect(Object.hasOwn(FrameArray, "starCount")).toBe(false);
   expect(Object.hasOwn(FrameArray.prototype, "star")).toBe(false);
 });
