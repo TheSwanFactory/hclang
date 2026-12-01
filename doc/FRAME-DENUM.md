@@ -49,7 +49,7 @@ The observer does not compute an alternating sum and does not infer rank from
 Count. A Denum is recognized by its genuine class-state reconstruction, not by a
 lookalike record.
 
-## 3. KD coordinates: `.####`
+## 3. KD coordinates: `.####` (legacy during a23 migration)
 
 Fourth hash is a **pure observation of the third**.
 
@@ -129,8 +129,8 @@ arbitrary Frame operations obey ring laws. Scalar numeric `−` is unchanged.
 ## 6. Retired observer family
 
 The following are no longer public observers: `.#%`, `.##%`, `.###%`, `.##%%`,
-`.###%%`, `.##%%%`, and `.###%%%`. They are not compatibility aliases. Only
-`.#`, `.##`, `.###`, and `.####` are the public hash observations. Ordinary `%%`
+`.###%%`, `.##%%%`, and `.###%%%`. They are not compatibility aliases. The legacy four hash observations are
+`.#`, `.##`, `.###`, and `.####`. Ordinary `%%`
 remainder is **not** removed.
 
 ## 7. Validation and migration
@@ -147,3 +147,27 @@ remainder is **not** removed.
 
 No interpreter or grammar mode restores the old `#%` family. Historical testdocs
 and experiments are available in pre-FOIST 19a Git history.
+
+## a23 — Native path readings (staged implementation)
+
+[Record 13a](../spec/a23-criss-cross/13a-FOIST-tree-only-native-disposition.md)
+adds two native observers:
+
+- `.##*`: untwisted XOR routing of each weighted terminal occurrence.
+- `.##^`: KD-twisted XOR routing of the same occurrences.
+
+Both answer a Denum; its construction Count is the number of deposits,
+including zero-weight terminals. They share Size's traversal boundary, retain
+local branch arities and compose each terminal path from the left at the least
+common power-of-two width. Width one remains width one. A declared Size is a
+terminal weight. An empty ordinary Frame weighs one; the empty Denum is
+explicitly refused by these new observers pending its zero-occurrence contract.
+
+Examples: `[1,[2,3]].##*` and `[1,[2,3]].##^` both answer a Denum with
+Count 3 and loads `[4,2]`. The Magnitude is 6.
+
+Weighted Foliation is implemented as a runtime operation, preserving both
+operand hierarchies and projecting payloads to product weights. Its public
+operator migration is deliberately separate: the legacy `*`, `&|&` and
+`.####` bindings are not yet retired by this increment. KD left-fold path
+evaluation is not universally the grouped binary product of nested operands.
