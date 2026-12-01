@@ -396,8 +396,12 @@ export function weightedFoliation(left: Frame, right: Frame): Frame {
   if (a instanceof Frame) return a;
   const b = collectWeightedTree(right);
   if (b instanceof Frame) return b;
-  return foliateWeighted(a, b, () =>
-    construct?.(new FrameCount(0n), []) ?? Frame.error("$!.denum-unavailable")
+  return foliateWeighted(
+    a,
+    b,
+    () =>
+      construct?.(new FrameCount(0n), []) ??
+        Frame.error("$!.denum-unavailable"),
   );
 }
 

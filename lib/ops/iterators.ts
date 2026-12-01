@@ -202,9 +202,11 @@ export const MapLeaves = (
 ): Frame => {
   const leaves = weightedLeaves(source);
   if (leaves instanceof Frame) return leaves;
-  return new FrameArray(leaves.map((leaf) =>
-    receiver.collectingCopy().call(leaf, Frame.nil, receiverState)
-  ));
+  return new FrameArray(
+    leaves.map((leaf) =>
+      receiver.collectingCopy().call(leaf, Frame.nil, receiverState)
+    ),
+  );
 };
 
 /** `|||` folds those same terminals through the receiver, without executing source code. */
