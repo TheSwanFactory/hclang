@@ -89,7 +89,7 @@ describe("native Zip |&|", () => {
 
     expect(left.get("|&|").call(right).toString())
       .toEqual("[[1, 10], [2, 20]]");
-    expect(left.get("*").call(right).toString())
+    expect(left.get("&|&").call(right).toString())
       .toEqual(
         "[[1, 10], [1, 20], [1, 30], [2, 10], [2, 20], [2, 30]]",
       );
