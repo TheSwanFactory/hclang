@@ -630,8 +630,8 @@ export class FrameScoped extends Frame {
   }
 
   /**
-   * Sizes as its term does, `.#`, `.##`, `.###` and `.####`; anything else is
-   * applied.
+   * Sizes as its term does, through every size operator, such as `.#`, `.##`,
+   * `.###` and `.##^`; anything else is applied.
    */
   public override call(
     argument: Frame,

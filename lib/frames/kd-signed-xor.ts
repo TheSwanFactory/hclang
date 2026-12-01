@@ -2,9 +2,9 @@
  * FOIST 19a: exact-count Kaylee–Dixon load calculus.
  *
  * FOIST uses "Kaylee–Dixon" (KD) as its label for the Cayley–Dickson
- * signed-XOR convention of Explore 023. The pure load kernel backs the live
- * HC `&|&` operator (multiplyDenum in fourth-hash.ts). It answers raw loads,
- * not a Denum; the public caller supplies Count C(A &|& B) = C(A) × C(B).
+ * signed-XOR convention of Explore 023. Its sign rule routes the `.##^`
+ * reading (`weighted-path.ts`). The load product answers raw loads, not a
+ * Denum; `multiplyDenum` in fourth-hash.ts supplies Count C(A) × C(B).
  *
  * Each signed value at width 2d stores [positive e_0..e_(d-1),
  * negative e_0..e_(d-1)], with nonnegative bigint magnitudes.

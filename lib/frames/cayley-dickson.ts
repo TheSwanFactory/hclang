@@ -1,6 +1,6 @@
 /**
  * The Cayley–Dickson multiplication law, the independent oracle that
- * `kd-signed-xor.test.ts` checks the KD product behind `&|&` against
+ * `kd-signed-xor.test.ts` checks the KD load product `kdMultiplyLoads` against
  * (occurrence/figure 007.46, 007.31, 007.32d). It is a reference algebra on
  * exact integer coordinate arrays of length 2ʳ. It is not a Frame, installs no
  * operator or observer, and native Figure `*` does not call it.
@@ -19,11 +19,11 @@
  * Two lengths must not be confused. The arrays here are Cayley–Dickson
  * *coefficient arrays*, of length 2ᵏ for the algebra at doubling rung k
  * (k = 1 Gaussian integers, 2 quaternions, 3 octonions, 4 sedenions). The
- * rank-r reading `.####` answers is *not* such an array of length 2ʳ. A Denum
+ * rank-r coordinate reading `kdCoordinates` answers is *not* such an array of length 2ʳ. A Denum
  * whose loads complete to 2ʳ nonnegative signature loads B reads as the
  * signed coefficients Φᵣ(B)ᵢ = Bᵢ − B(i+2^(r−1)), i < 2^(r−1), an array of
  * length 2^(r−1) (`kdCoordinates` in `kd-signed-xor.ts`). So the oracle
- * target of a rank-r `.####` value is the rung k = r − 1 algebra, one rung
+ * target of a rank-r coordinate reading is the rung k = r − 1 algebra, one rung
  * below the slot count's exponent: r = 1 integers (length 1), r = 2 Gaussian
  * (2), r = 3 quaternion (4), r = 4 octonion (8), r = 5 sedenion (16). Rank 0,
  * a single load, reads as the unsigned scalar.

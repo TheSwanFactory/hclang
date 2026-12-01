@@ -51,10 +51,10 @@ const TEXT_KEY = "toText";
 
 /**
  * The size operators an aggregate may declare its own answer to (011.20):
- * Count and Size. `.###` and `.####` are not among them: the raw Denum is
- * built from the Count and each element's Size, and `.####` reads its KD
- * coordinates, so a method named `###` or `####` is an ordinary property
- * the observers never run. The one Denum these cannot rebuild, a
+ * Count and Size. `.###`, `.##*` and `.##^` are not among them: the raw
+ * Denum is built from the Count and each element's Size, and the routed
+ * readings from the weights Size visits, so a method named `###`, `##*` or
+ * `##^` is an ordinary property the observers never run. The one Denum these cannot rebuild, a
  * constructed one, is recognized intrinsically (`fourth-hash.ts`).
  */
 const OBSERVATION_KEYS: readonly string[] = [

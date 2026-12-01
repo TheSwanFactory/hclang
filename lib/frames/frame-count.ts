@@ -55,9 +55,9 @@ export class FrameCount extends FrameInt {
   }
 
   /**
-   * A count is its own immediate count and Size (#411). Its raw Denum and KD
-   * coordinates come from the base Frame rule: `3.###` is `Denum(3,[3])`, and
-   * `3.####` is `[3]`. Unknown keys must not inherit the old accidental Count
+   * A count is its own immediate count and Size (#411). Its raw Denum and
+   * routed readings come from the base Frame rule: `3.###` is `Denum(3,[3])`,
+   * and `3.##*` is `[.# 1; 3]`. Unknown keys must not inherit the old accidental Count
    * fallback.
    */
   public override sizeFor(key: string): Frame {

@@ -27,7 +27,8 @@ export type DenumConstructor = (
 let construct: DenumConstructor | undefined;
 
 /**
- * Installs the constructor for raw `.###` and KD `.####` observations.
+ * Installs the constructor for raw `.###` and the routed `.##*` and `.##^`
+ * observations.
  * The Denum is an HC class,
  * `Denum` in `hc/denum.hc`, so the frames package, which cannot run HC, takes
  * its constructor from the evaluator (`lib/execute/denum-prologue.ts`).
@@ -113,9 +114,10 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
  * array of its loads that declares its Count, with the shipped class as its
  * declared parent: `[.^ denum-class; .# C; w0, w1, …]`. The derived path,
  * which reads a source's Count and each child's Size, rebuilds the same Count
- * and loads, so `.###` needs no recognition. The KD observers and operators
- * do: `.####`, unary `-` and `&|&` act on a Denum's stored loads, and must not
- * act on an array that merely looks like one.
+ * and loads, so `.###` needs no recognition. Unary `-` does: it acts on a
+ * Denum's stored loads, and must not act on an array that merely looks like
+ * one. So do the KD coordinate helpers below, which tests keep after a23
+ * retired `.####` and the KD-product `&|&`.
  *
  * A source is a Denum exactly when it is an array with a declared parent, it
  * holds a stored Count under `#`, its elements are all Counts, and it is `==`
@@ -302,7 +304,8 @@ function isRawRefusal(raw: Frame | DenumState): raw is Frame {
 }
 
 /**
- * The fourth hash observes KD signed coordinates from the raw third hash.
+ * KD signed coordinates of the raw third hash, which `.####` answered before
+ * a23 retired it (record 14b); no HC operator reaches this now.
  * Arity completion is virtual: neither Count nor the stored loads change.
  */
 export function observeKDCoordinates(source: Frame): Frame {
@@ -339,7 +342,8 @@ export function negateDenum(source: Frame): Frame | undefined {
 }
 
 /**
- * Signed-XOR KD multiplication. A product Count counts pairings of the
+ * Signed-XOR KD multiplication, which `&|&` answered before a23 made it child
+ * Cart (record 14b); no HC operator reaches this now. A product Count counts pairings of the
  * operands' construction Counts, independent from its normalized load arity:
  * C(A &|& B) := C(A) × C(B). This explicit policy preserves Count zero.
  */
