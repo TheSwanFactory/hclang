@@ -1,3 +1,4 @@
+import { observeKDCoordinates } from "./fourth-hash.ts";
 /**
  * FOIST 19a observer contract across Frames, including zero arity, sharing,
  * exact Counts, gauge, and error propagation. The old alternating residual
@@ -28,7 +29,7 @@ Deno.test("FOIST 19a: immediate child Sizes construct unnormalized Denums", () =
     count: 2n,
     loads: [5n, 5n],
   });
-  expect(xs.sizeFor("####").toString()).toEqual("[0]");
+  expect(observeKDCoordinates(xs).toString()).toEqual("[0]");
   expect(xs.sizeFor("#").toString()).toEqual("2");
   expect(xs.sizeFor("##").toString()).toEqual("10");
 });
@@ -38,13 +39,13 @@ Deno.test("FOIST 19a: Count-zero and nil are distinct from zero load", () => {
   expect(Frame.nil.sizeFor("####")).toBe(Frame.nil);
   const empty = counts();
   expect(state(empty.sizeFor("###"))).toEqual({ count: 0n, loads: [] });
-  expect(empty.sizeFor("####").toString()).toEqual("[]");
+  expect(observeKDCoordinates(empty).toString()).toEqual("[]");
   const singleZero = counts(0n);
   expect(state(singleZero.sizeFor("###"))).toEqual({
     count: 1n,
     loads: [0n],
   });
-  expect(singleZero.sizeFor("####").toString()).toEqual("[0]");
+  expect(observeKDCoordinates(singleZero).toString()).toEqual("[0]");
 });
 
 Deno.test("FOIST 19a: Denum Count is independent of loads and KD rank", () => {
@@ -56,15 +57,15 @@ Deno.test("FOIST 19a: Denum Count is independent of loads and KD rank", () => {
     count: 123n,
     loads: [3n, 1n],
   });
-  expect(d.sizeFor("####").toString()).toEqual("[2]");
+  expect(observeKDCoordinates(d).toString()).toEqual("[2]");
   expect(state(d)).toEqual({ count: 123n, loads: [3n, 1n] });
 });
 
 Deno.test("FOIST 19a: positive gauge shifts do not change observed coordinates", () => {
   const d = counts(3n, 1n);
   const shift = counts(7n, 5n);
-  expect(d.sizeFor("####").toString()).toEqual("[2]");
-  expect(shift.sizeFor("####").toString()).toEqual("[2]");
+  expect(observeKDCoordinates(d).toString()).toEqual("[2]");
+  expect(observeKDCoordinates(shift).toString()).toEqual("[2]");
   expect(state(d.sizeFor("###")).loads).not.toEqual(
     state(shift.sizeFor("###")).loads,
   );
@@ -82,8 +83,8 @@ Deno.test("FOIST 19a: half-turn negation preserves Count and reverses KD sign", 
     count: 9n,
     loads: [5n, 0n, 3n, 1n],
   });
-  expect(neg!.sizeFor("####").toString()).toEqual("[2, -1]");
-  expect(raw.sizeFor("####").toString()).toEqual("[-2, 1]");
+  expect(observeKDCoordinates(neg!).toString()).toEqual("[2, -1]");
+  expect(observeKDCoordinates(raw).toString()).toEqual("[-2, 1]");
 });
 
 Deno.test("FOIST 19a: signed-XOR product retains nonnegative loads", () => {
@@ -93,7 +94,7 @@ Deno.test("FOIST 19a: signed-XOR product retains nonnegative loads", () => {
   ]);
   const squared = multiplyDenum(negOne, negOne);
   expect(state(squared)).toEqual({ count: 4n, loads: [1n, 0n] });
-  expect(squared.sizeFor("####").toString()).toEqual("[1]");
+  expect(observeKDCoordinates(squared).toString()).toEqual("[1]");
 });
 
 Deno.test("FOIST 19a: sharing is counted per occurrence, cycles propagate", () => {

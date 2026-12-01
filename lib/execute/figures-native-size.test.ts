@@ -33,14 +33,14 @@ Deno.test("FOIST 19a raw Denum counts each immediate Figure child", async () => 
   const hc = new HCLang();
   expect(await hc.call("“” [[], [[], []]].###"))
     .toEqual("“Denum(2,[1, 2])”");
-  expect(await hc.call("[[], [[], []]].####"))
-    .toEqual("[-1]");
-  expect(await hc.call("[] .####")).toEqual("[]");
+  expect(await hc.call("([[], [[], []]].##^) & {_}"))
+    .toEqual("[2, 1]");
+  expect(await hc.call("([].##^) & {_}")).toEqual("[1]");
 });
 
 Deno.test("FOIST 19a Cart pairs whole nested figures rather than replacing leaves", async () => {
   const hc = new HCLang();
-  expect(await hc.call("[[], [[], []]] * [1, 2]"))
+  expect(await hc.call("[[], [[], []]] &|& [1, 2]"))
     .toEqual("[[[], 1], [[], 2], [[[], []], 1], [[[], []], 2]]");
 });
 

@@ -114,18 +114,24 @@ export function readWeightedPaths(
 /** Count the nodes, terminals and maximum path length of a collected tree. */
 function treeExtent(
   tree: WeightedTree,
-): { nodes: number; leaves: number; depth: number } {
-  if (typeof tree === "bigint") return { nodes: 1, leaves: 1, depth: 0 };
+): { nodes: number; leaves: number; depth: number; leafDepth: number } {
+  if (typeof tree === "bigint") {
+    return { nodes: 1, leaves: 1, depth: 0, leafDepth: 0 };
+  }
   let nodes = 1;
   let leaves = 0;
   let depth = 0;
+  let leafDepth = -1;
   for (const child of tree) {
     const extent = treeExtent(child);
     nodes += extent.nodes;
     leaves += extent.leaves;
     depth = Math.max(depth, 1 + extent.depth);
+    if (extent.leaves > 0) {
+      leafDepth = Math.max(leafDepth, 1 + extent.leafDepth);
+    }
   }
-  return { nodes, leaves, depth };
+  return { nodes, leaves, depth, leafDepth };
 }
 
 /**
@@ -142,7 +148,8 @@ export function foliateWeighted(
   const y = treeExtent(b);
   // Every A terminal is replaced by all of B. Branch arities do not grow.
   const nodes = x.nodes - x.leaves + x.leaves * y.nodes;
-  if (nodes > MAX_NODES || x.depth + y.depth > MAX_DEPTH) {
+  const depth = x.leaves === 0 ? x.depth : Math.max(x.depth, x.leafDepth + y.depth);
+  if (nodes > MAX_NODES || depth > MAX_DEPTH) {
     return Frame.error("$!.foliation-product-budget");
   }
 

@@ -44,7 +44,7 @@ Deno.test("FOIST 19a: genuine Denum Count and arity are independent", () => {
   const d = denum(123n, [3n, 1n]);
   expect(state(d)).toEqual({ count: 123n, loads: [3n, 1n] });
   expect(state(d.sizeFor("###"))).toEqual(state(d));
-  expect(d.sizeFor("####").toString()).toEqual("[2]");
+  expect(observeKDCoordinates(d).toString()).toEqual("[2]");
   expect(denum(2n, [3n, 1n]).equals(d)).toBe(Frame.nil);
   expect(d.sizeFor("#").toString()).toEqual("123");
   expect(d.sizeFor("##").toString()).toEqual("4");
@@ -53,7 +53,7 @@ Deno.test("FOIST 19a: genuine Denum Count and arity are independent", () => {
 Deno.test("FOIST 19a: canonical empty Denum and zero-arity application", () => {
   const empty = denum(0n, []);
   expect(state(empty)).toEqual({ count: 0n, loads: [] });
-  expect(empty.sizeFor("####").toString()).toEqual("[]");
+  expect(observeKDCoordinates(empty).toString()).toEqual("[]");
   const applied = FrameExpr.answeredValue(
     new FrameHandle(empty, false).call(count(3n)),
   ).referent();

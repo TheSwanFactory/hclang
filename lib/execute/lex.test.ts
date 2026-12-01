@@ -301,7 +301,7 @@ describe("Lex", () => {
   }
 
   describe("size operators (#411, 010.04)", () => {
-    for (const name of [".#", ".##", ".###", ".####", ".#%"]) {
+    for (const name of [".#", ".##", ".###", ".##*", ".##^", ".####", ".#%"]) {
       it(`lexes ${name} as one dotted name across every two-chunk split`, () => {
         const atoms = lexAtoms(`${name} `);
 
@@ -644,7 +644,7 @@ describe("Lex", () => {
   });
 
   it("lexes Cart and Zip palindromes as single operators across chunks", () => {
-    for (const operator of ["&|&", "|&|"]) {
+    for (const operator of ["&|&", "|&|", "&&&", "|||"]) {
       const expected = ["xs", operator, "ys"];
       const source = `xs ${operator} ys `;
       const atoms = lexAtoms(source);

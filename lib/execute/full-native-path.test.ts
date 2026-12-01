@@ -22,8 +22,10 @@ Deno.test("Full Native routed observers read bare trees and preserve magnitude",
     expect(zero.sizeFor("#").toString()).toBe("1");
     expect(loadsOf(read("[[.## 7; 1],2]." + key)).toString())
       .toBe("[7, 2]");
-    expect(denumOf(0n, []).sizeFor(key).toString())
-      .toBe("$!.empty-denum-path");
+    const empty = denumOf(0n, []).sizeFor(key);
+    expect(loadsOf(empty).toString()).toBe("[]");
+    expect(empty.sizeFor("#").toString()).toBe("0");
+    expect(empty.sizeFor("##").toString()).toBe("0");
   }
 });
 
@@ -131,15 +133,12 @@ Deno.test("Full Native bounds occurrence nodes and preflights product size", () 
     .toBe("$!.foliation-product-budget");
 });
 
-Deno.test("Full Native refuses overwide branches and empty Denum operands", () => {
+Deno.test("Full Native refuses overwide branches", () => {
   const unit = new FrameCount(1n);
   const wide = new FrameArray(Array<Frame>(65537).fill(unit));
   expect(wide.sizeFor("##^").toString()).toBe("$!.denum-kd-capacity");
   expect(readWeightedPaths(Array<bigint>(65537).fill(1n), false).toString())
     .toBe("$!.denum-kd-capacity");
-  const empty = denumOf(0n, []);
-  expect(weightedFoliation(empty, unit).toString()).toBe("$!.empty-denum-path");
-  expect(weightedFoliation(unit, empty).toString()).toBe("$!.empty-denum-path");
 });
 
 Deno.test("Full Native completion preserves raw Denumeration and Count", () => {
@@ -152,4 +151,64 @@ Deno.test("Full Native completion preserves raw Denumeration and Count", () => {
     expect(result.sizeFor("##").toString()).toBe("6");
   }
   expect(source.toString()).toBe("[1, 2, 3]");
+});
+
+Deno.test("14b: public pairing, Foliation and leaf iteration are distinct", () => {
+  expect(read("[1,[2,3]] * [4,5]").toString())
+    .toBe("[[4, 5], [[8, 10], [12, 15]]]");
+  expect(read("([1,[2,3]] * [4,5]).##").toString()).toBe("54");
+  expect(read("[1,[2,3]] &|& [4,5]").toString())
+    .toBe("[[1, 4], [1, 5], [[2, 3], 4], [[2, 3], 5]]");
+  expect(read("[1,[2,3]] |&| [4,5]").toString())
+    .toBe("[[1, 4], [[2, 3], 5]]");
+  expect(read("[1,[2,3]] &&& {_}").toString()).toBe("[1, 2, 3]");
+  expect(read("[1,[2,3]] ||| []").toString()).toBe("[1, 2, 3]");
+  expect(read("([1,[2,3]] &&& {_}) &|& [4,5]").toString())
+    .toBe("[[1, 4], [1, 5], [2, 4], [2, 5], [3, 4], [3, 5]]");
+  expect(read("([1,[2,3]] &&& {_}) |&| [4,5]").toString())
+    .toBe("[[1, 4], [2, 5]]");
+  expect(read("[“ab”,[0,3]] &&& {_}").toString()).toBe("[“ab”, 0, 3]");
+  expect(read("[] &&& {_}").toString()).toBe("[[]]");
+  expect(read("([].###) &&& {_}").toString()).toBe("[]");
+  expect(read("([].###) ||| [9]").toString()).toBe("[9]");
+  expect(read("2 * 3").toString()).toBe("6");
+});
+
+Deno.test("14b: empty Denum is a zero-occurrence branch, not a zero-weight leaf", () => {
+  const empty = denumOf(0n, []);
+  const unit = new FrameCount(1n);
+  expect(empty.sizeFor("##").toString()).toBe("0");
+  for (const product of [
+    weightedFoliation(empty, unit),
+    weightedFoliation(unit, empty),
+  ]) {
+    expect(product.sizeFor("#").toString()).toBe("0");
+    expect(product.sizeFor("##").toString()).toBe("0");
+    expect(loadsOf(product.sizeFor("##^")).toString()).toBe("[]");
+  }
+  const nested = new FrameArray([empty, new FrameCount(3n)]);
+  expect(nested.sizeFor("##").toString()).toBe("3");
+  for (const key of ["##*", "##^"]) {
+    const result = nested.sizeFor(key);
+    expect(result.sizeFor("#").toString()).toBe("1");
+    expect(loadsOf(result).toString()).toBe("[0, 3]");
+  }
+  const product = weightedFoliation(new FrameArray([unit, unit]), empty);
+  expect(product.elements().length).toBe(2);
+  expect(product.elements().map((x) => x.sizeFor("##").toString()))
+    .toEqual(["0", "0"]);
+  expect(product.sizeFor("##").toString()).toBe("0");
+  expect(loadsOf(product.sizeFor("##^")).toString()).toBe("[]");
+});
+
+Deno.test("14b: routed Count initializes a new rotor without mutating its source", () => {
+  const original = denumOf(9n, [3n, 1n]);
+  expect(original.sizeFor("###").sizeFor("#").toString()).toBe("9");
+  for (const key of ["##*", "##^"]) {
+    const result = original.sizeFor(key);
+    expect(result.sizeFor("#").toString()).toBe("2");
+    expect(loadsOf(result).toString()).toBe("[3, 1]");
+  }
+  expect(original.sizeFor("#").toString()).toBe("9");
+  expect(original.sizeFor("####")).toBe(Frame.nil);
 });
