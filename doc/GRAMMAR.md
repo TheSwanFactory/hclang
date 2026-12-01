@@ -191,19 +191,17 @@ complete at a colon with or without intervening space.
   `[3, 1].###` is the Denum of Count 2 and loads `[3, 1]`. `[]` and `<>` read as
   the empty Denum `Denum [0, []]`, and `()`, with no Count, answers nil. An
   instance of `Denum` itself is recognized intrinsically and answers a fresh
-  equal Denum. `.####` answers the KD coordinates read from that Denum: the
-  loads are virtually zero-padded to a power-of-two arity, and each coordinate
-  is a load of the first half minus its opposite in the second, so `[3, 1].####`
-  is `[2]`, `[3, 1, 5].####` is `[-2, 1]` and the empty Denum reads `[]`. An
-  aggregate may declare its own `.#` and `.##` as members of those names,
-  holding a Count or a method that answers one, so `[.# 2; 10, 20, 30].#` is
-  `2`. `.###` and `.####` follow from them; a member named `###` or `####` is an
-  ordinary property. Errors propagate, including cycles and nonfinite
-  quantities; incoherent loads are explicit errors. Four hashes form an observer
-  name; a fifth continues it as an unbound name. The a23 native path observers
-  `.##*` and `.##^` answer routed Magnitude Denums, using the untwisted and KD
-  address laws respectively (see the staged contract in
-  [FRAME-DENUM](extra/FRAME-DENUM.md#8-native-path-readings-a23-staged-implementation)).
+  equal Denum. The routed readings `.##*` and `.##^` deposit the weights
+  of terminal occurrences at untwisted XOR and KD-twisted addresses,
+  respectively. Both answer a Denum with a completed power-of-two width
+  and Count equal to the number of deposits, including zero-weight
+  terminals. An ordinary empty array is one unit terminal; the canonical
+  empty Denum has no terminals and zero Magnitude. An aggregate may declare
+  its own `.#` and `.##` as members holding a Count or a method answering
+  one. Declared Size makes the aggregate a weighted terminal. Raw and
+  routed Denumeration are native observations, not declared methods.
+  Errors propagate, including cycles and nonfinite quantities. `.####`
+  is retired; see [FRAME-DENUM](extra/FRAME-DENUM.md).
   After the dot, `#` is an operator character, so an operator run such as
   `.##%`, `.#####` or `.#+` is one name, never split, and an unbound spelling
   such as `.#%%` is `$!.name-missing`; write `.# %%` for the modulo, and
@@ -232,7 +230,8 @@ All mathematical operators can use optional `.` prefix:
 
 - Addition: `+` or `.+`
 - Subtraction: `-` or `.-`
-- Multiplication: `*` or `.*`
+- Multiplication: `*` or `.*`. Numeric pairs retain numeric arithmetic;
+  structural multiplication is weighted Foliation.
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:

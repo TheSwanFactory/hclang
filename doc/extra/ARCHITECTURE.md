@@ -120,8 +120,9 @@ operand, `*` is Cart, and `/` by a positive Count deals an array or group into a
 `RotorRouter`. Any other pair is an error (#361): `/` answers
 `$!.division-domain /`, and `%%`, `**` and ordering answer
 `$!.numeric-domain <op> <LeftClass> <RightClass>`, except that two strings order
-by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is Zip and `&|&`
-the KD product. [FRAME-DENUM](FRAME-DENUM.md),
+by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child Zip and `&|&`
+child Cart. Aggregate `*` is weighted Foliation; `&&&` and `|||` map and
+reduce terminal occurrences. [FRAME-DENUM](FRAME-DENUM.md),
 [native Cart and Zip](../../spec/a23-criss-cross/02-Ernie-native-cart-zip.md)
 and [FOIST 19a](../../spec/foist-19a/README.md) describe them.
 
@@ -186,8 +187,8 @@ cannot import the parser.
 `router-prologue.ts`, 007.27) are the two bundled files the evaluator reads
 without a root, both through `class-prologue.ts`. `.###` derives its Count and
 loads natively in `lib/frames/fourth-hash.ts` and constructs an instance of
-`Denum` from `hc/denum.hc`; `.####` answers KD coordinates read from that raw
-Denum. List division constructs a `RotorRouter` from `hc/rotor-router.hc`.
+`Denum` from `hc/denum.hc`; `.##*` and `.##^` route weighted terminal
+occurrences to a new Denum. List division constructs a `RotorRouter` from `hc/rotor-router.hc`.
 `hc-eval.ts` imports both modules, which install the constructors; the first
 construction of each class evaluates its file once per process through
 `evaluateSourceText`, the import front end with example lines dropped, in an
@@ -606,9 +607,10 @@ that observes its own receiver and key already being observed is
 `$!.cyclic-observation`, and nesting past `OBSERVATION_DEPTH_LIMIT` (32) is
 `$!.observation-depth`. The method runs on every observation and cannot write
 its receiver, but may act on other state it reaches. `.###` is the raw Denum,
-built from the Count and each element's Size, and `.####` derives from it, so a
-class that declares `#` and `##` gets both. No class declares `.###` or `.####`:
-a method under either name is an ordinary property the observers never run. A
+built from the Count and each element's Size. The routed readings `.##*` and
+`.##^` observe terminal paths; declared Size supplies a terminal weight.
+Raw and routed observers are native, not class-declared methods. `.####`
+is no longer a native observer. A
 constructed Denum is an array of its loads that declares its Count, with the
 class in `hc/denum.hc` as its declared parent, `[.^ denum-class; .# C; w0, …]`
 ([`a21/21`](../../spec/a21-hc-ergonomics/21-Claude-denum-as-parent.md)), so the

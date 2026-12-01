@@ -19,3 +19,9 @@ Records are numbered in order, and each states its author, status and the
 records it answers. Continue with the next number and the author's name, such as
 `nn-Ernie-...` or `nn-Kiro-...`. Rulings belong in the records, and the design
 they settle moves to `doc/` when it ships.
+
+## Current disposition
+
+[14b — Count and structural pairing](14b-FOIST-count-and-structural-pairing.md)
+records the final operator allocation for Full Native. Earlier records remain
+historical design evidence.
