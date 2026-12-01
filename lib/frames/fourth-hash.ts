@@ -3,6 +3,11 @@ import { FrameCount } from "./frame-count.ts";
 import { FrameInt } from "./frame-int.ts";
 import { FrameArray } from "./frame-array.ts";
 import {
+  collectWeightedTree,
+  foliateWeighted,
+  readWeightedPaths,
+} from "./weighted-path.ts";
+import {
   kdCoordinates,
   kdMultiplyLoads,
   kdNegateLoads,
@@ -365,6 +370,35 @@ export function multiplyDenum(left: Frame, right: Frame): Frame {
   }
 }
 
+/** Empty Denum semantics remain open (a23/13a); refuse rather than conflate. */
+function isEmptyDenum(source: Frame): boolean {
+  return source instanceof FrameArray && source.hasDeclaredParent() &&
+    source.elements().length === 0 && recognizeDenum(source)?.loads.length === 0;
+}
+
+/** a23/13a: Count is the number of terminal deposits, including zero weights. */
+export function observeRoutedMagnitude(source: Frame, twisted: boolean): Frame {
+  const tree = collectWeightedTree(source, isEmptyDenum);
+  if (tree instanceof Frame) return tree;
+  if (!construct) return Frame.error("$!.denum-unavailable");
+  const result = readWeightedPaths(tree, twisted);
+  if (result instanceof Frame) return result;
+  return construct(
+    new FrameCount(result.count),
+    result.loads.map((n) => new FrameCount(n)),
+  );
+}
+
+/** Weighted Foliation runtime operation; public * migration is staged separately. */
+export function weightedFoliation(left: Frame, right: Frame): Frame {
+  const a = collectWeightedTree(left, isEmptyDenum);
+  if (a instanceof Frame) return a;
+  const b = collectWeightedTree(right, isEmptyDenum);
+  if (b instanceof Frame) return b;
+  return foliateWeighted(a, b);
+}
+
 Frame.denum = observeDenum;
+Frame.observeRoutedMagnitude = observeRoutedMagnitude;
 Frame.observeKD = observeKDCoordinates;
 Frame.negateDenum = negateDenum;

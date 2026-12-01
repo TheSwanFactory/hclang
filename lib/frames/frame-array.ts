@@ -306,11 +306,11 @@ export class FrameArray extends FrameList {
    * A declared Size is also what this aggregate contributes inside another,
    * so `[d, d].##` adds the declared Sizes rather than one terminal for each.
    */
-  public override nativeSize(path: Set<Frame>): bigint | Frame {
+  public override nativeSizeShape(): bigint | Frame[] | Frame {
     const failure = this.observationError();
     if (failure) return failure;
     const declared = observationDeclaredBy(this, Frame.kLEAVES);
-    if (declared === undefined) return super.nativeSize(path);
+    if (declared === undefined) return super.nativeSizeShape();
     return declared instanceof FrameCount ? declared.data : declared;
   }
 
