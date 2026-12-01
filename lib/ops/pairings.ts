@@ -34,6 +34,8 @@ export const FlopElements = (left: Frame, right: Frame): Frame => {
  * expose their source-code atoms.
  */
 export const CartElements = (left: Frame, right: Frame): Frame => {
+  const failure = left.observationError() ?? right.observationError();
+  if (failure) return failure;
   const leftElements = cartInputs(left);
   const rightElements = cartInputs(right);
   // Check before allocating the potentially massive Cartesian product.
@@ -42,7 +44,7 @@ export const CartElements = (left: Frame, right: Frame): Frame => {
     rightElements.length >
       Math.floor(CART_MAX_PAIRS / leftElements.length)
   ) {
-    return Frame.error("$!.cart-product-budget *");
+    return Frame.error("$!.cart-product-budget &|&");
   }
   const pairs: Frame[] = [];
   for (const a of leftElements) {

@@ -15,7 +15,7 @@ const MAX_WIDTH = 65536;
 /** Walk the Size plane, retaining branch arities and every occurrence. */
 export function collectWeightedTree(
   source: Frame,
-  isEmptyDenum: (source: Frame) => boolean,
+  onLeaf?: (value: Frame) => void,
 ): WeightedTree | Frame {
   const active = new Set<Frame>();
   let nodes = 0;
@@ -27,11 +27,12 @@ export function collectWeightedTree(
     if (++nodes > MAX_NODES || depth > MAX_DEPTH) {
       return Frame.error("$!.weighted-path-budget");
     }
-    if (isEmptyDenum(node)) return Frame.error("$!.empty-denum-path");
     const shape = node.nativeSizeShape();
     if (shape instanceof Frame) return shape;
     if (typeof shape === "bigint") {
-      return shape >= 0n ? shape : Frame.error("$!.denum-observations");
+      if (shape < 0n) return Frame.error("$!.denum-observations");
+      onLeaf?.(value);
+      return shape;
     }
     if (shape.length > MAX_WIDTH) return Frame.error("$!.denum-kd-capacity");
     active.add(node);
@@ -107,7 +108,7 @@ export function readWeightedPaths(
     });
   }
   walk(tree, 0);
-  return { count, loads };
+  return { count, loads: count === 0n ? [] : loads };
 }
 
 /** Count the nodes, terminals and maximum path length of a collected tree. */
@@ -132,7 +133,11 @@ function treeExtent(
  * Inputs have passed the collection limits. Reject a product that would
  * exceed those same limits before allocating any of its grafts.
  */
-export function foliateWeighted(a: WeightedTree, b: WeightedTree): Frame {
+export function foliateWeighted(
+  a: WeightedTree,
+  b: WeightedTree,
+  emptyDenum: () => Frame,
+): Frame {
   const x = treeExtent(a);
   const y = treeExtent(b);
   // Every A terminal is replaced by all of B. Branch arities do not grow.
@@ -141,13 +146,35 @@ export function foliateWeighted(a: WeightedTree, b: WeightedTree): Frame {
     return Frame.error("$!.foliation-product-budget");
   }
 
+  // Empty branches are actual zero-arity Denums, never ordinary [] leaves.
+  function branch(
+    children: readonly WeightedTree[],
+    transform: (child: WeightedTree) => Frame,
+  ): Frame {
+    if (children.length === 0) return emptyDenum();
+    const values: Frame[] = [];
+    for (const child of children) {
+      const value = transform(child);
+      const failure = value.observationError();
+      if (failure) return failure;
+      values.push(value);
+    }
+    return new FrameArray(values);
+  }
   function scale(factor: bigint, node: WeightedTree): Frame {
     if (typeof node === "bigint") return new FrameCount(factor * node);
-    return new FrameArray(node.map((child) => scale(factor, child)));
+    return branch(node, (child) => scale(factor, child));
   }
   function graft(node: WeightedTree): Frame {
     if (typeof node === "bigint") return scale(node, b);
-    return new FrameArray(node.map(graft));
+    return branch(node, graft);
   }
   return graft(a);
+}
+
+/** Enumerate actual terminal occurrences in Size order, not their weights. */
+export function weightedLeaves(source: Frame): Frame[] | Frame {
+  const leaves: Frame[] = [];
+  const tree = collectWeightedTree(source, (leaf) => leaves.push(leaf));
+  return tree instanceof Frame ? tree : leaves;
 }

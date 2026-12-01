@@ -310,7 +310,9 @@ export class FrameArray extends FrameList {
     const failure = this.observationError();
     if (failure) return failure;
     const declared = observationDeclaredBy(this, Frame.kLEAVES);
-    if (declared === undefined) return super.nativeSizeShape();
+    if (declared === undefined) {
+      return Frame.isEmptyDenum?.(this) ? [] : super.nativeSizeShape();
+    }
     return declared instanceof FrameCount ? declared.data : declared;
   }
 

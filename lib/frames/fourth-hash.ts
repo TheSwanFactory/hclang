@@ -370,7 +370,7 @@ export function multiplyDenum(left: Frame, right: Frame): Frame {
   }
 }
 
-/** Empty Denum semantics remain open (a23/13a); refuse rather than conflate. */
+/** Recognize the zero-occurrence Denum, distinct from an ordinary empty Frame. */
 function isEmptyDenum(source: Frame): boolean {
   return source instanceof FrameArray && source.hasDeclaredParent() &&
     source.elements().length === 0 &&
@@ -379,7 +379,7 @@ function isEmptyDenum(source: Frame): boolean {
 
 /** a23/13a: Count is the number of terminal deposits, including zero weights. */
 export function observeRoutedMagnitude(source: Frame, twisted: boolean): Frame {
-  const tree = collectWeightedTree(source, isEmptyDenum);
+  const tree = collectWeightedTree(source);
   if (tree instanceof Frame) return tree;
   if (!construct) return Frame.error("$!.denum-unavailable");
   const result = readWeightedPaths(tree, twisted);
@@ -390,16 +390,18 @@ export function observeRoutedMagnitude(source: Frame, twisted: boolean): Frame {
   );
 }
 
-/** Weighted Foliation runtime operation; public * migration is staged separately. */
+/** Weighted Foliation, the structural product (a23/14b). */
 export function weightedFoliation(left: Frame, right: Frame): Frame {
-  const a = collectWeightedTree(left, isEmptyDenum);
+  const a = collectWeightedTree(left);
   if (a instanceof Frame) return a;
-  const b = collectWeightedTree(right, isEmptyDenum);
+  const b = collectWeightedTree(right);
   if (b instanceof Frame) return b;
-  return foliateWeighted(a, b);
+  return foliateWeighted(a, b, () =>
+    construct?.(new FrameCount(0n), []) ?? Frame.error("$!.denum-unavailable")
+  );
 }
 
 Frame.denum = observeDenum;
 Frame.observeRoutedMagnitude = observeRoutedMagnitude;
-Frame.observeKD = observeKDCoordinates;
+Frame.isEmptyDenum = isEmptyDenum;
 Frame.negateDenum = negateDenum;

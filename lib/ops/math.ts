@@ -7,7 +7,8 @@ import { FrameGroup } from "../frames/frame-group.ts";
 import { FrameString } from "../frames/frame-string.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
-import { CartElements, FlopElements } from "./pairings.ts";
+import { FlopElements } from "./pairings.ts";
+import { weightedFoliation } from "../frames/fourth-hash.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -171,13 +172,13 @@ export const Subtract = (source: Frame, block: Frame): Frame =>
     },
   );
 
-/** Cart is the structural Frame product; scalar arithmetic remains native. */
+/** Weighted Foliation is the aggregate product; numeric pairs stay numeric. */
 export const Multiply = (source: Frame, block: Frame): Frame =>
   arithmeticOr(
     source,
     block,
     (left, right) => left.multiply(right),
-    CartElements,
+    weightedFoliation,
   );
 
 /**

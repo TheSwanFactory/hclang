@@ -36,15 +36,14 @@ multiplication. Cart is flat, left-major; Zip truncates. Both operate on
 immediate children, preserving payloads and order. A nested child remains whole.
 Empty immediate element streams contribute no pairs.
 
-| Operator | Meaning                                                                                        |
-| -------- | ---------------------------------------------------------------------------------------------- |
-| `&`      | Child map                                                                                      |
-| `        | `                                                                                              |
-| `&&&`    | Leaf map                                                                                       |
-| `        |                                                                                                |
-| `&       | &`                                                                                             |
-| `        | &                                                                                              |
-| `*`      | Weighted Foliation for aggregate multiplication; existing numeric arithmetic for numeric pairs |
+- `&`: Child map.
+- `|`: Child reduce.
+- `&&&`: Leaf map.
+- `|||`: Leaf reduce.
+- `&|&`: Child Cart.
+- `|&|`: Child Zip.
+- `*`: Weighted Foliation for aggregate multiplication; existing numeric
+  arithmetic for numeric pairs.
 
 Cross and Criss are derived Cart and Zip of flat leaf enumerations,
 respectively. For example, `(A &&& {_}) &|& (B &&& {_})` is leaf Cross.

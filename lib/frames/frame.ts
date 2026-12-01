@@ -668,8 +668,6 @@ export class Frame extends MetaFrame {
   public static readonly kLEAVES = "##";
   /** `.###` returns a constructive raw Denum, not a signed residual. */
   public static readonly kRAW_DENUM = "###";
-  /** `.####` observes KD signed coordinates from raw `.###`. */
-  public static readonly kKD_COORDINATES = "####";
   /** `.##*` routes each weighted terminal by untwisted XOR (a23/13a). */
   public static readonly kUNTWISTED_MAGNITUDE = "##*";
   /** `.##^` routes each weighted terminal by KD-twisted XOR (a23/13a). */
@@ -682,7 +680,6 @@ export class Frame extends MetaFrame {
     Frame.kCOUNT,
     Frame.kLEAVES,
     Frame.kRAW_DENUM,
-    Frame.kKD_COORDINATES,
     Frame.kUNTWISTED_MAGNITUDE,
     Frame.kKD_MAGNITUDE,
   ];
@@ -1055,8 +1052,8 @@ export class Frame extends MetaFrame {
 
   /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
   public static denum: (source: Frame) => Frame;
-  /** Installed by fourth-hash.ts for the normalized KD coordinate observer. */
-  public static observeKD: (source: Frame) => Frame;
+  /** Recognizes the canonical zero-occurrence Denum without a subclass import. */
+  public static isEmptyDenum?: (source: Frame) => boolean;
   /** Installed with the Denum constructor bridge in fourth-hash.ts. */
   public static observeRoutedMagnitude: (
     source: Frame,
@@ -1082,8 +1079,8 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Native `.#` Count, `.##` Size, `.###` raw Denum and `.####` KD
-   * coordinates. Missing Count falls back to Size; special Frame kinds
+   * Native `.#` Count, `.##` Size, `.###` raw Denum and routed
+   * Magnitudes `.##*` and `.##^`. Missing Count falls back to Size; special Frame kinds
    * (lists, schemas, Denum, all) can supply their own Count/Size rules
    * (011.18k, 011.18m). The retired `#%` suffixes are not dispatched here.
    * Nil has no Count or Denum observation.
@@ -1105,8 +1102,6 @@ export class Frame extends MetaFrame {
       }
       case Frame.kRAW_DENUM:
         return Frame.denum(this);
-      case Frame.kKD_COORDINATES:
-        return Frame.observeKD(this);
       case Frame.kUNTWISTED_MAGNITUDE:
         return Frame.observeRoutedMagnitude(this, false);
       case Frame.kKD_MAGNITUDE:
