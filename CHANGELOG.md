@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.65.0 2026-12-02
+
+- **MAML is a bundled HC module.** Import `MAML <- './hc/maml.hc'` and use
+  `MAML.render` to render an element tree or `MAML.doc [title, body-children]`
+  to build an HTML5 page. An array's `.tag` names the element, its visible
+  metadata supplies attributes, and its ordered elements supply children. Inline
+  SVG uses the same representation. Apply a writable resource to the rendered
+  text to publish it (#607).
+- **Markup escaping runs in HC.** `MAML.escape` maps Unicode character symbols
+  and folds their escaped text. The renderer escapes both text and attribute
+  values and refuses malformed names, raw-text elements and children of HTML
+  void elements. It is a serializer for trusted markup structure, not a
+  sanitizer (#607).
+- **The former TypeScript MAML subpath is removed.** The bundled module replaces
+  `@swanfactory/hclang/maml`; there is no compatibility alias for its old `maml`
+  or `tag` exports (#607).
+
 ## v0.64.2 2026-12-02
 
 - **Strings enumerate characters, just as text resources do.** Ordinary

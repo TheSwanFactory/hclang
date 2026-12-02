@@ -20,8 +20,9 @@ The repository includes several packages:
 - **MAML** -
   [_Multipurpose Abstract Markup Language_](https://theswanfactory.wordpress.com/2016/11/08/introducing-maml-a-draft-proposal-for-html6/),
   a radically simple proposal for replacing web technologies (HTML, CSS,
-  JavaScript, SVG) with a single format based on HC. Its HTML renderer ships
-  with the core library as `jsr:@swanfactory/hclang/maml`
+  JavaScript, SVG) with a single format based on HC. The bundled renderer is
+  imported in HC as `MAML <- './hc/maml.hc'`; see
+  [the testdoc](hc/maml-test.hc).
 - **Web** - the offline `hcweb.html` playground and the `@swanfactory/hcweb`
   component
 
@@ -257,7 +258,7 @@ This is a Deno workspace (monorepo). `cli/`, `lib/` and `web/` are its packages:
 ```text
 hclang/
 ├── cli/               # HC command-line interface & REPL
-├── lib/               # Core library (published to JSR), with MAML in lib/maml/
+├── lib/               # Core library (published to JSR)
 ├── web/               # hcweb playground and component
 ├── hc/                # Bundled HC programs, modules and testdocs
 ├── scripts/           # Build, release and test scripts

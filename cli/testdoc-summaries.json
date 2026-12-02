@@ -65,6 +65,12 @@
     "fail": 0,
     "unimplemented": 0
   },
+  "maml-test.hc": {
+    "total": 19,
+    "pass": 19,
+    "fail": 0,
+    "unimplemented": 0
+  },
   "membership.hc": {
     "total": 16,
     "pass": 16,
