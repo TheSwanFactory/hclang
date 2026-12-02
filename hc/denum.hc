@@ -82,7 +82,7 @@ Denum methods bound its domain to 32 completed slots.
     .h ((m = 1) ? {1} : {(m / 2).##});
     .d ((n / 2).##);
     gather [(active [w, h]) & { [(_ .0) + (d * (_ .1)), _ .2] }, 0, n]}};
-.is-denum { (is-array _) ? {(_ .^) == denum-class} };
+.is-denum {.x _; (is-array x) ? {(x .^) == denum-class}};
 .kd_overwidth {.a _; (((a .0).#) .> 32) ? {<>} : {((a .1).#) .> 32}};
 .kd_add {.a _; .left (a .0); .right (a .1);
   .l (left & {_}); .r (right & {_});

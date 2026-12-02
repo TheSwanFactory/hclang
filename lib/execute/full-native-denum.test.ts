@@ -53,40 +53,14 @@ Deno.test("spec 16: unary minus is a generic declared read", () => {
     .toEqual("42");
 });
 
-Deno.test("spec 16: narrow class-dispatch diagnostic", () => {
+Deno.test("spec 16: declared parent recognition reaches public Star", () => {
   const a = denumOf(9n, [1n]);
   const b = denumOf(7n, [1n]);
-  if (!(a instanceof FrameArray)) throw new Error("constructor: " + a);
-  const declared = a.declaredOperator("*");
-  console.log(
-    "Denum parent keys",
-    a.parent.visibleKeys(),
-    "declared *",
-    Boolean(declared),
-  );
-  console.log("direct declared *", declared?.call(b).toString());
-  for (
-    const source of [
-      "$$.a",
-      "$$.a .^",
-      "($$.a .^) == ($$.b .^)",
-      "$$.a * $$.b",
-      "($$.a) * ($$.b)",
-      "([1].###) * ([1].###)",
-      ".a ($$.a);\n.b ($$.b);\na * b",
-      "- ($$.a)",
-      "($$.a).conjugate",
-    ]
-  ) {
-    const result = evaluate(source, { a, b });
-    const value = FrameExpr.answeredValue(result.at(-1)).referent();
-    console.log(
-      source,
-      "=>",
-      value.toString().slice(0, 500),
-      value.className(),
-      tryDenumState(value),
-    );
-  }
-  expect(declared).toBeDefined();
+  expect(a instanceof FrameArray).toBe(true);
+  expect(tryDenumState(run("$$.a * $$.b", { a, b })))
+    .toEqual({ count: 1n, loads: [1n] });
+  expect(tryDenumState(run("([1].###) * ([1].###)", {})))
+    .toEqual({ count: 1n, loads: [1n] });
+  expect(FrameExpr.answeredValue(evaluate("$$.a * [1]", { a }).at(-1)).toString())
+    .toEqual("[[1]]");
 });
