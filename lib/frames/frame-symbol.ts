@@ -779,17 +779,6 @@ export class FrameSymbol extends FrameAtom {
         ? receiver.parent.readOnly()
         : Frame.nil;
     }
-    // Declared arithmetic reads run without arguments, like unary minus.
-    if (
-      this.is.address === true &&
-      (this.data === "negate" || this.data === "conjugate")
-    ) {
-      const receiver = context.referent();
-      if (receiver instanceof FrameArray) {
-        const method = receiver.declaredOperator(this.data);
-        if (method) return method.call(Frame.nil);
-      }
-    }
     // A size operator answers for the receiver itself rather than looking a
     // name up, so the scope a value was read from never answers for it (#411).
     const sizeKey = this.sizeOperatorKey();

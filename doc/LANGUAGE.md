@@ -677,9 +677,7 @@ the scope it reads.
 `.^ base` declares a parent, and inherited properties are read by plain name
 (see [Inheritance (Subclassing)](#inheritance-subclassing)). The receiver read
 `value.^` returns its declared parent read-only, or nil for an unparented value.
-Expression-position `^` remains the BindType operator. A declared `.negate` or
-`.conjugate` method is a zero-argument arithmetic read; unary minus calls the
-former when present.
+Expression-position `^` remains the BindType operator.
 
 #### This `.`
 

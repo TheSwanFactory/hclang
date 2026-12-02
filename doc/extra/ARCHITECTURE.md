@@ -115,10 +115,10 @@ already an error, `$!.name-missing` included, is the answer of `+`, `-`, `*`,
 sequencing, imports and conditionals propagate them like other errors.
 
 Denum pairs dispatch `+`, `-` and `*` to their HC class. Otherwise, when the
-operands are not a numeric pair, four of them have a structural meaning
-(`lib/ops/math.ts`): `+` Flops, `-` Flops with a Denum half-turn of its right
-operand, `*` is weighted Foliation, and `/` by a positive Count deals an array
-or group into a `RotorRouter`. Any other pair is an error (#361): `/` answers
+operands are not a numeric pair, three of them have a structural meaning
+(`lib/ops/math.ts`): `+` Flops, `*` is weighted Foliation, and `/` by a positive
+Count deals an array or group into a `RotorRouter`. Any other pair is an error
+(#361): `-` answers `$!.flop-domain -`, `/` answers
 `$!.division-domain /`, and `%%`, `**` and ordering answer
 `$!.numeric-domain <op> <LeftClass> <RightClass>`, except that two strings order
 by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child Zip and

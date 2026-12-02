@@ -326,18 +326,6 @@ export class FrameArray extends FrameList {
   }
 
   /**
-   * Unary `-` calls the class's declared negate read, if present;
-   * anything else dispatches as `Frame.called_by` does.
-   */
-  public override called_by(context: Frame, parameter: Frame): Frame {
-    if ("operator" in context && context.operator === "-") {
-      const negate = this.declaredOperator("negate");
-      if (negate) return negate.call(Frame.nil);
-    }
-    return super.called_by(context, parameter);
-  }
-
-  /**
    * Runs the application this aggregate declares, if any, on `argument`
    * (`applyDeclared`), and otherwise collects `argument`.
    */

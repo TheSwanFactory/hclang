@@ -96,7 +96,7 @@ Denum methods bound its domain to 32 completed slots.
     (l.# = 0) ? {Denum [0, []]} : {
       (r.# = 0) ? {Denum [0, []]} : {
         .n (kd_slots [l, r]); Denum [(n * n), kd_multiply [l, r]]}}}};
-.kd_unary {.a _; .d (a .0); .opposition (a .1);
+.kd_orientation {.a _; .d (a .0); .opposition (a .1);
   .w (d & {_}); .k (w.#);
   (k .> 32) ? {$!!.denum-width} : {
     (k = 0) ? {Denum [0, []]} : {
@@ -111,7 +111,7 @@ Denum methods bound its domain to 32 completed slots.
         Denum [count, gather [cs, 0, n]]}}}};
 .kd_subtract {.a _; .left (a .0); .right (a .1);
   (kd_overwidth [(left & {_}), (right & {_})]) ? {$!!.denum-width} : {
-    kd_add [left, kd_unary [right, 1]]}};
+    kd_add [left, kd_orientation [right, 1]]}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (x & {_.##}) | (Denum [(d.#), (d & {_})])};
 
@@ -139,8 +139,7 @@ as it reads any Frame.
     .* {.x _; .d _^; (is-denum x) ? {kd_star [d, x]} : {
       .w (d & {_}); (w.# = 0) ? {.checked (x &&& {_}); Denum [0, []]} : {w * x}}};
     .- {.x _; .d _^; (is-denum x) ? {kd_subtract [d, x]} : {(d & {_}) - x}};
-    .negate {kd_unary [_^, 1]};
-    .conjugate {kd_unary [_^, 0]};
+    .conjugate {kd_orientation [_^, 0]};
     .toText {“Denum(” (_^ .#) “,” (_^ & {_}) “)”}
   ];
 
@@ -203,18 +202,18 @@ deposits it.
 # [0, 1, 0]
 ```
 
-## Flop, Cart, subtraction, negation and KD product
+## Flop, Cart, subtraction and KD product
 
 ```
 ; “” ((Denum [2, [3, 1]]) + (Denum [2, [1, 2]]))
 # “Denum(4,[4, 3])”
 ; (Denum [2, [3, 1]]) &|& (Denum [2, [1, 2]])
 # [[3, 1], [3, 2], [1, 1], [1, 2]]
-; “” (- (Denum [2, [3, 1]]))
+; “” ((Denum [0, []]) - (Denum [2, [3, 1]]))
 # “Denum(2,[1, 3])”
-; “” (- (Denum [3, [3, 1, 5]]))
+; “” ((Denum [0, []]) - (Denum [3, [3, 1, 5]]))
 # “Denum(4,[5, 0, 3, 1])”
-; “” ((Denum [2, [3, 1]]) - (Denum [2, [1, 2]]))
+; “” ((Denum [2, [3, 1]]) (Denum [0, []]) - (Denum [2, [1, 2]]))
 # “Denum(4,[5, 2])”
 ; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
 # “Denum(4,[1, 0])”
@@ -222,7 +221,7 @@ deposits it.
 # [1, 0]
 ```
 
-## Full Native arithmetic (spec 16)
+## Full Native arithmetic (spec 16c)
 
 ```
 ; “” ((Denum [9, [3, 1]]) + (Denum [7, [1, 2]]))
@@ -231,13 +230,13 @@ deposits it.
 # “Denum(4,[5, 7])”
 ; “” ((Denum [9, [3, 1, 5]]) + (Denum [7, [2, 4, 0, 0]]))
 # “Denum(8,[5, 5, 5, 0])”
-; “” (- (Denum [9, [3, 1, 5]]))
+; “” ((Denum [0, []]) - (Denum [9, [3, 1, 5]]))
 # “Denum(10,[5, 0, 3, 1])”
-; “” ((Denum [9, [3, 1, 5]]).conjugate)
+; “” ((Denum [9, [3, 1, 5]]).conjugate ())
 # “Denum(10,[3, 0, 5, 1])”
-; “” ((Denum [9, [3, 1, 5]]).conjugate.conjugate)
+; “” (((Denum [9, [3, 1, 5]]).conjugate ()).conjugate ())
 # “Denum(10,[3, 1, 5, 0])”
-; “” (- (Denum [9, [3]]))
+; “” ((Denum [0, []]) - (Denum [9, [3]]))
 # “Denum(10,[0, 3])”
 ; “” ((Denum [9, [3, 1]]) + [2, 3])
 # “Denum(11,[6, 3])”
@@ -247,7 +246,7 @@ deposits it.
 # “Denum(9,[3, 1])”
 ; “” ((Denum [0, []]) * (Denum [7, [3, 1]]))
 # “Denum(0,[])”
-; “” ((- (Denum [9, [3, 1, 5]])) 7)
+; “” (((Denum [0, []]) - (Denum [9, [3, 1, 5]])) 7)
 # “Denum(11,[5, 0, 10, 1])”
 ; (Denum [0, 33 [0]]) * (Denum [0, []])
 # $!!.denum-width

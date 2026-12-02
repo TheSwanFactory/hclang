@@ -46,11 +46,13 @@ Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
   });
 });
 
-Deno.test("spec 16: unary minus is a generic declared read", () => {
-  expect(lastTermOfLast(".K [.negate {42}]; .x [.^ K; 3]; - x").toString())
-    .toEqual("42");
-  expect(lastTermOfLast(".K [.negate {42}]; [.^ K; 3].negate").toString())
-    .toEqual("42");
+Deno.test("spec 16c: conjugation is an ordinary method; unary minus is not", () => {
+  expect(lastTermOfLast(".K [.m {(_^ .0) + 1}]; [.^ K; 7].m ()").toString())
+    .toEqual("8");
+  expect(lastTermOfLast("- [1, 2]").toString()).toContain(".- ");
+  expect(lastTermOfLast("- (Denum [9, [3, 1]])").toString()).toContain(".- ");
+  expect(lastTermOfLast("(Denum [9, [3, 1]]).negate").toString())
+    .toContain("$!.name-missing");
 });
 
 Deno.test("spec 16b: the declared parent read works outside Denum", () => {
@@ -99,26 +101,30 @@ Deno.test("spec 16: fixed public arithmetic, padding and fresh Counts", () => {
     expect(tryDenumState(b)).toEqual({ count: r.length ? 7n : 0n, loads: r });
   }
   const a = denumOf(9n, [3n, 1n, 5n]);
-  expect(tryDenumState(run("- ($$.a)", { a })))
+  const e = denumOf(0n, []);
+  const singleton = denumOf(9n, [3n]);
+  expect(tryDenumState(run("$$.e - $$.singleton", { e, singleton })))
+    .toEqual({ count: 10n, loads: [0n, 3n] });
+  expect(tryDenumState(run("$$.e - $$.a", { a, e })))
     .toEqual({ count: 10n, loads: [5n, 0n, 3n, 1n] });
-  expect(tryDenumState(run("($$.a).conjugate", { a })))
+  expect(tryDenumState(run("($$.a).conjugate ()", { a })))
     .toEqual({ count: 10n, loads: [3n, 0n, 5n, 1n] });
-  expect(tryDenumState(run("($$.a).conjugate.conjugate", { a })))
+  expect(tryDenumState(run("(($.a).conjugate ()).conjugate ()", { a })))
     .toEqual({ count: 10n, loads: [3n, 1n, 5n, 0n] });
-  expect(tryDenumState(run("(- ($$.a)) 7", { a })))
+  expect(tryDenumState(run("($$.e - $$.a) 7", { a, e })))
     .toEqual({ count: 11n, loads: [5n, 0n, 10n, 1n] });
 });
 
 Deno.test("spec 16: conjugation and magnitude identities", () => {
   const a = denumOf(9n, [1n, 1n, 0n, 0n]);
   const b = denumOf(7n, [2n, 3n, 4n, 5n]);
-  const self = run("$$.a * ($$.a).conjugate", { a });
+  const self = run("$.a * (($.a).conjugate ())", { a });
   expect(tryDenumState(self)).toEqual({ count: 16n, loads: [2n, 1n, 0n, 1n] });
   const p = run("$$.a * $$.b", { a, b });
   expect(p.sizeFor("##").toString()).toEqual("28");
-  expect(tryDenumState(run("($$.a * $$.b).conjugate", { a, b })))
+  expect(tryDenumState(run("($$.a * $$.b).conjugate ()", { a, b })))
     .toEqual(
-      tryDenumState(run("($$.b).conjugate * ($$.a).conjugate", { a, b })),
+      tryDenumState(run("(($.b).conjugate ()) * (($.a).conjugate ())", { a, b })),
     );
 });
 
@@ -136,9 +142,9 @@ for (const n of [8, 16, 32]) {
       String(total(left) * total(right)),
     );
     expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
-    expect(tryDenumState(run("($$.a * $$.b).conjugate", meta)))
-      .toEqual(tryDenumState(run("($$.b).conjugate * ($$.a).conjugate", meta)));
-    const self = tryDenumState(run("$$.a * ($$.a).conjugate", { a }))!;
+    expect(tryDenumState(run("($$.a * $$.b).conjugate ()", meta)))
+      .toEqual(tryDenumState(run("(($.b).conjugate ()) * (($.a).conjugate ())", meta)));
+    const self = tryDenumState(run("$.a * (($.a).conjugate ())", { a }))!;
     expect(self.count).toEqual(BigInt(n * n));
     expect(self.loads.length).toEqual(n);
     expect(total([...self.loads])).toEqual(total(left) ** 2n);
@@ -146,7 +152,7 @@ for (const n of [8, 16, 32]) {
     for (let i = 1; i < n / 2; i++) {
       expect(self.loads[i]).toEqual(self.loads[i + n / 2]);
     }
-    expect(tryDenumState(run("($$.a).conjugate.conjugate", { a })))
+    expect(tryDenumState(run("(($.a).conjugate ()).conjugate ()", { a })))
       .toEqual({ count: 9n, loads: left });
     expect(tryDenumState(a)).toEqual({ count: 9n, loads: left });
     expect(tryDenumState(b)).toEqual({ count: 7n, loads: right });
@@ -166,8 +172,7 @@ Deno.test("spec 16: width cap does not limit raw Denums or mixed operations", ()
       "$$.b + $$.a",
       "$$.a - $$.b",
       "$$.b - $$.a",
-      "- ($$.a)",
-      "($$.a).conjugate",
+      "($$.a).conjugate ()",
     ]
   ) {
     expect(answer(source), source).toEqual("$!!.denum-width");
@@ -200,7 +205,9 @@ Deno.test("spec 16: mixed operations preserve empty and positional domains", () 
     .toEqual({ count: 0n, loads: [] });
   const mixed = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d, e }).at(-1)).toString();
-  expect(mixed("[2, 3] - $$.d")).toEqual("[2, 3, 1, 3]");
+  expect(mixed("[2, 3] - $$.d")).toEqual("$!.flop-domain -");
+  expect(mixed("1 - $$.d")).toEqual("$!.flop-domain -");
+  expect(mixed("[2, 3] - $$.e")).toEqual("$!.flop-domain -");
   expect(mixed("[2, 3] + $$.e")).toEqual("[2, 3]");
   expect(mixed("$$.e * [.# {0}; [ .## {-1}; 2]]")).toContain(
     "$!.declared-observation",

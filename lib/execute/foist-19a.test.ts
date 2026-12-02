@@ -47,8 +47,8 @@ Deno.test("FOIST 19a: Frame Flop and Cart preserve receiver order", () => {
 Deno.test("FOIST 19a: mixed scalar Flop follows application, subtraction refuses non-Denums", () => {
   expect(read("3 + [2, 5]").toString()).toEqual("30");
   expect(read("1 + [2]").toString()).toEqual("2");
-  expect(read("5 - ([3, 1].###)").toString()).toEqual("15");
-  expect(read("0 - ([3, 1].###)").toString()).toEqual("0");
+  expect(read("5 - ([3, 1].###)").toString()).toEqual("$!.flop-domain -");
+  expect(read("0 - ([3, 1].###)").toString()).toEqual("$!.flop-domain -");
   expect(read("[1, 2] - [3]").toString()).toEqual("$!.flop-domain -");
 });
 
@@ -103,8 +103,8 @@ Deno.test("a Denum is an array of its loads under its class (spec a21/21)", () =
   const last = (source: string): string => lastTermOfLast(source).toString();
   // The Count is the member `#` and the loads are the elements.
   expect(read("[3, 1].###").toString()).toEqual("[.# 2; 3, 1]");
-  // Unary `-` looks through a name.
-  expect(last(".d ([3, 1].###); (- d) & {_}")).toEqual("[1, 3]");
+  // Unary minus has no special Denum meaning, even through a name.
+  expect(last(".d ([3, 1].###); - d")).toContain(".- ");
   // An array that declares a Count under another parent is no Denum.
   expect(last(".K [.x 1]; - [.^ K; .# 2; 3, 1]")).toContain(".- ");
   // Applying advances a mutable Denum in place, and answers a copy otherwise.

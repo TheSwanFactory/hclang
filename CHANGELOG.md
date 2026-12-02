@@ -9,23 +9,17 @@
 
 Full Native (spec a23, #604) separates Frame observations from Denum arithmetic.
 
-**Breaking migration from v0.63.1:** `*` on ordinary aggregates changes from
-immediate Cart to weighted Foliation. Use `&|&` for the old Cart; its former
-Denum KD product is now `*` on two Denums. An empty Denum's `.##` changes from 1
-to 0. Foliation projects nonnumeric leaves to their Size, so `“ab” * 3` answers
-6, not a payload-preserving product.
-
 - Numeric arithmetic is unchanged. On ordinary Frames, `*` is weighted
   Foliation, preserving nesting and multiplying terminal weights; `&|&` is
   immediate child Cart and `|&|` is child Zip.
 - Two Denums use signed load `+`, `-` and Star (`*`), implemented in HC.
   Operands complete and include into common orientation halves. Addition answers
   Count 2N and Star N² for common width N. No loads cancel.
-- `value.^` reads an explicitly declared parent read-only (nil if absent). A
-  class can declare zero-argument `.negate` and `.conjugate` reads; unary minus
-  invokes `.negate` when declared.
-- Denum unary minus and `.conjugate` complete loads and advance Count by the
-  padding. Signed arithmetic is limited to 32 slots, not raw Denum construction.
+- `value.^` reads an explicitly declared parent read-only (nil if absent).
+- Denum subtraction uses a private opposition step; `D.conjugate ()` is an
+  ordinary method. Both complete loads and advance Count by the padding.
+  Denums have no special unary minus. Signed arithmetic is limited to 32 slots,
+  not raw Denum construction.
 - `.###` remains raw and unpadded. `.##*`, `.##^` and `.####` are retired. Use
   explicit Denums for signed arithmetic, not routed Frame observations.
 - Leaf map `&&&` and leaf reduce `|||` enumerate weighted Size terminals. An

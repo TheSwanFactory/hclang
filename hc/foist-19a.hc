@@ -60,10 +60,14 @@ Denum addition aligns loads independently of the receiver's Count phase.
 # [4, 3]
 
 ```
-Mixed scalar Flop follows numeric Apply; subtracting a non-Denum refuses.
+Mixed scalar Flop follows numeric Apply; subtraction outside numeric or Denum pairs refuses.
 ```
-; [3 + [2, 5], 1 + [2], 5 - ([3, 1].###), 0 - ([3, 1].###)]
-# [30, 2, 15, 0]
+; [3 + [2, 5], 1 + [2]]
+# [30, 2]
+; 5 - ([3, 1].###)
+# $!.flop-domain -
+; 0 - ([3, 1].###)
+# $!.flop-domain -
 ; ([3, 1].###) - [1, 2]
 # $!.flop-domain -
 

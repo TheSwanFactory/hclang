@@ -8,7 +8,7 @@ import { FrameString } from "../frames/frame-string.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
-import { tryDenumState, weightedFoliation } from "../frames/fourth-hash.ts";
+import { weightedFoliation } from "../frames/fourth-hash.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -155,23 +155,13 @@ export const Add = (source: Frame, block: Frame): Frame =>
   keyPlus(source, block) ??
     arithmeticOr(source, block, (left, right) => left.add(right), FlopElements);
 
-/** Numeric pairs subtract; otherwise subtraction Flops with a Denum half-turn.
- * The right operand must be a Denum. A numeric left receiver is valid Flop,
- * so 0 - D is not the same as unary -D.
- */
+/** Numeric pairs subtract; other pairs without a declared operator refuse. */
 export const Subtract = (source: Frame, block: Frame): Frame =>
   keyMinus(source, block) ?? arithmeticOr(
     source,
     block,
     (left, right) => left.subtract(right),
-    (source, block) => {
-      const right = block.referent();
-      const negate = right instanceof FrameArray && tryDenumState(right)
-        ? right.declaredOperator("negate")
-        : undefined;
-      if (!negate) return Frame.error("$!.flop-domain -");
-      return FlopElements(source, negate.call(Frame.nil));
-    },
+    () => Frame.error("$!.flop-domain -"),
   );
 
 /** Weighted Foliation is the aggregate product; numeric pairs stay numeric. */

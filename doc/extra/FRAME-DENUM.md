@@ -1,4 +1,4 @@
-# Frame and Denum — Full Native (a23/16)
+# Frame and Denum — Full Native (a23/16c)
 
 The runtime observes Frames; the class in [hc/denum.hc](../../hc/denum.hc)
 implements signed load arithmetic. There is one executable KD implementation.
@@ -29,7 +29,7 @@ and preserves C. Router division instead redeals whole Frames.
 Two Denums dispatch to their class for addition, subtraction and Star (`*`).
 Each nonempty load list is completed to its own power-of-two width by appending
 zeros, then included in the larger width, preserving orientation halves. Width
-one is a scalar; negation promotes it to width two.
+one is a scalar; the right operand of subtraction promotes it to width two.
 
 At common width N, addition combines corresponding loads and answers Count 2N.
 Star routes every pair by signed XOR and adds their nonnegative products; its
@@ -37,9 +37,11 @@ Count is N². Zero weights are included in Count, although the implementation
 skips their products. Subtraction adds the opposition of the right Denum. No
 load cancels another. An empty Denum is the additive identity and absorbs Star.
 
-Unary minus exchanges orientation halves; `.conjugate` exchanges them except for
-direction zero. Both complete the raw loads first and add the number of padding
-slots to the old Count. They do not mutate their operands. Signed arithmetic
+The private opposition step inside binary subtraction exchanges orientation
+halves. The ordinary method `D.conjugate ()` exchanges them except for direction
+zero. Both complete the raw loads and add the number of padding slots to the
+old Count; neither mutates its operand. Denums have no special unary minus.
+Signed arithmetic
 refuses raw widths above 32 with `$!!.denum-width`; construction, observation
 and Apply do not impose this arithmetic bound.
 
@@ -48,13 +50,14 @@ and Apply do not impose this arithmetic bound.
 Ordinary numeric pairs keep numeric arithmetic. Outside Denum pairs, `+` applies
 the right immediate children to the left receiver in order (Flop), and `*` is
 weighted Foliation. A Denum left operand with a non-Denum right uses its plain
-load list for Foliation; an empty Denum remains empty. Non-numeric subtraction
-requires a Denum on the right and Flops with its opposition. Cart `&|&` and Zip
+load list for Foliation; an empty Denum remains empty. Subtraction outside
+numeric or Denum pairs refuses. Cart `&|&` and Zip
 `|&|` always pair immediate children. Leaf map `&&&` and leaf reduce `|||`
 enumerate the weighted Size terminals.
 
 See
 [spec a23/16](../../spec/a23-criss-cross/16-FOIST-Full-Native-implementation-handoff.md)
+as revised by [16c](../../spec/a23-criss-cross/16c-Claude-answers-to-16b.md),
 and the executable witnesses in `hc/denum.hc` and
 `lib/execute/full-native-denum.test.ts`. Historical implementations are
 available in Git history, not in the shipped tree.
