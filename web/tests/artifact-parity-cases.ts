@@ -42,6 +42,8 @@ export async function cliAnswer(source: string): Promise<string> {
     stderr: "piped",
   }).output();
   const stderr = new TextDecoder().decode(output.stderr).trim();
-  if (stderr) throw new Error(`hc -e ${source}: ${stderr}`);
+  if (output.code !== 0 || stderr) {
+    throw new Error(`hc -e ${source} exited ${output.code}: ${stderr}`);
+  }
   return new TextDecoder().decode(output.stdout).replace(/\n$/, "");
 }

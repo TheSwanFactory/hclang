@@ -275,11 +275,18 @@ browser context is offline. The test MUST verify:
 6. keyboard submission, labels, focus indicators, and live result/error regions
    remain usable.
 
-Run the test in Chromium on every pull request and release. Before declaring the
-first release complete, manually smoke-test the downloaded release asset in
-current Chrome, Firefox, and Safari on macOS. Cross-browser automation MAY be
-added later, but the `file://` contract is not satisfied by testing through an
-HTTP server.
+Ordinary pull requests execute the built HTML in jsdom, with network permission
+denied, subresource loading left off, and `fetch`, XHR, and WebSocket refused.
+That run covers evaluation, diagnostics, recovery, bundled imports, reset,
+labels, the live result region, and CLI parity. It does not satisfy the
+`file://` contract, keyboard and focus behavior, or real request interception.
+
+Run the Chromium `file://` test on the release candidate before publishing, on
+the artifact rebuilt from the published package, and on the scheduled
+source-artifact check. Before declaring the first release complete, manually
+smoke-test the downloaded release asset in current Chrome, Firefox, and Safari
+on macOS. Cross-browser automation MAY be added later, but the `file://`
+contract is not satisfied by testing through an HTTP server or by jsdom.
 
 The release test SHOULD intercept all network attempts and fail on any request,
 rather than merely running with the network unavailable. This detects accidental
@@ -296,8 +303,10 @@ number of times for Pages/CDN propagation; a stale release MUST eventually fail.
 A separate scheduled workflow MUST run the browser smoke check daily and allow
 manual dispatch without publishing a release. It checks the canonical public URL
 and working HC evaluation, without assuming that the current workspace version
-has been released. DNS, HTTP, and application failures MUST fail the workflow.
-Maintainers should enable GitHub Actions failure notifications.
+has been released, and it builds the current source artifact and runs the
+Chromium `file://` gate independently of that live-site check. DNS, HTTP, and
+application failures MUST fail the workflow. Maintainers should enable GitHub
+Actions failure notifications.
 
 Production checks require network access and MUST remain separate from the
 local/offline test gate. Passing offline artifact tests cannot establish public

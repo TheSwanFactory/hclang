@@ -62,8 +62,14 @@ describe("HC playground", () => {
     render(h(Main, {}));
     await submit("Figures <- './hc/figures.hc'");
     expect(screen.queryByRole("alert")).toBeNull();
+    await submit("Figures");
+    expect(screen.getByTestId("latest-output").textContent).toBe("[]");
 
     await submit("([] &|& []) = []");
     expect(screen.getByTestId("latest-output").textContent).toBe("<>");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset interpreter" }));
+    await submit("Figures");
+    expect(screen.getByRole("alert").textContent).toContain("name-missing");
   });
 });
