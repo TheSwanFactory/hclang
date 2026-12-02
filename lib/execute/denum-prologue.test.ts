@@ -9,10 +9,7 @@ import {
   denumClass,
   loadDenumClass,
 } from "./denum-prologue.ts";
-import {
-  observeDenum,
-  tryDenumState,
-} from "../frames/fourth-hash.ts";
+import { observeDenum, tryDenumState } from "../frames/fourth-hash.ts";
 import {
   answerOfLast as value,
   countOf as count,
@@ -33,7 +30,6 @@ Deno.test("FOIST 19a: the third hash installs the HC class in a bare evaluator",
   });
   expect(denumClass().className()).toEqual("FrameLazy");
   expect(HC_SOURCES.has(DENUM_SOURCE)).toEqual(true);
-
 });
 
 Deno.test("FOIST 19a: genuine Denum Count and arity are independent", () => {
@@ -88,8 +84,6 @@ Deno.test("FOIST 19a: raw Denumeration preserves instances, not forged fields", 
     loads: [],
   });
 });
-
-
 
 Deno.test("FOIST 19a: constructor and class-load failures are explicit", () => {
   expect(loadDenumClass(undefined).toString()).toEqual(

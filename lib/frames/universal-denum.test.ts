@@ -6,10 +6,7 @@
 import { expect } from "@std/expect";
 import { Frame, FrameArray, FrameCount, FrameString } from "../frames.ts";
 import { constructDenum } from "../execute/denum-prologue.ts";
-import {
-  observeDenum,
-  tryDenumState,
-} from "./fourth-hash.ts";
+import { observeDenum, tryDenumState } from "./fourth-hash.ts";
 
 const counts = (...ns: bigint[]): FrameArray =>
   new FrameArray(ns.map((n) => new FrameCount(n)));
@@ -42,7 +39,6 @@ Deno.test("FOIST 19a: Count-zero and nil are distinct from zero load", () => {
     count: 1n,
     loads: [0n],
   });
-
 });
 
 Deno.test("FOIST 19a: Denum Count is independent of loads and KD rank", () => {
@@ -62,13 +58,10 @@ Deno.test("FOIST 19a: distinct raw loads remain distinct", () => {
   const d = counts(3n, 1n);
   const shift = counts(7n, 5n);
 
-
   expect(state(d.sizeFor("###")).loads).not.toEqual(
     state(shift.sizeFor("###")).loads,
   );
 });
-
-
 
 Deno.test("FOIST 19a: sharing is counted per occurrence, cycles propagate", () => {
   const shared = counts(3n, 1n);

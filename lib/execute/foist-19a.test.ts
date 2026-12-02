@@ -29,14 +29,10 @@ Deno.test("FOIST 19a: the third hash is raw Denumeration", () => {
     .toEqual(["9", ["3", "1"]]);
 });
 
-
-
-
 Deno.test("FOIST 19a preserves the empty Denum as the raw zero-arity state", () => {
   const empty = denum(0n, []);
   expect(empty.sizeFor("###").sizeFor("#").toString()).toEqual("0");
   expect(loadsOf(empty.sizeFor("###")).toString()).toEqual("[]");
-
 });
 
 Deno.test("FOIST 19a: Frame Flop and Cart preserve receiver order", () => {
@@ -48,7 +44,6 @@ Deno.test("FOIST 19a: Frame Flop and Cart preserve receiver order", () => {
     .toEqual(["2", ["3", "1"]]);
 });
 
-
 Deno.test("FOIST 19a: mixed scalar Flop follows application, subtraction refuses non-Denums", () => {
   expect(read("3 + [2, 5]").toString()).toEqual("30");
   expect(read("1 + [2]").toString()).toEqual("2");
@@ -56,9 +51,6 @@ Deno.test("FOIST 19a: mixed scalar Flop follows application, subtraction refuses
   expect(read("0 - ([3, 1].###)").toString()).toEqual("0");
   expect(read("[1, 2] - [3]").toString()).toEqual("$!.flop-domain -");
 });
-
-
-
 
 Deno.test("FOIST 19a: retired Count/geometry internals are not installed", () => {
   for (

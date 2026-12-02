@@ -57,7 +57,20 @@ Deno.test("FOIST 19a unsigned Count remains numeric under scalar arithmetic", as
 
 Deno.test("FOIST 19a removes all old geometric suffix observer spellings", async () => {
   const hc = new HCLang();
-  for (const key of ["##*", "##^", "####", "#%", "##%", "###%", "##%%", "###%%", "##%%%", "###%%%"]) {
+  for (
+    const key of [
+      "##*",
+      "##^",
+      "####",
+      "#%",
+      "##%",
+      "###%",
+      "##%%",
+      "###%%",
+      "##%%%",
+      "###%%%",
+    ]
+  ) {
     expect(await hc.call("[3, 1]." + key)).toContain("name-missing");
   }
 });

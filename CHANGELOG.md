@@ -13,14 +13,14 @@ Full Native (spec a23, #604) separates Frame observations from Denum arithmetic.
   Foliation, preserving nesting and multiplying terminal weights; `&|&` is
   immediate child Cart and `|&|` is child Zip.
 - Two Denums use signed load `+`, `-` and Star (`*`), implemented in HC.
-  Operands complete and include into common orientation halves. Addition
-  answers Count 2N and Star N² for common width N. No loads cancel.
+  Operands complete and include into common orientation halves. Addition answers
+  Count 2N and Star N² for common width N. No loads cancel.
 - Unary minus and `.conjugate` complete loads and advance Count by the padding.
   Signed arithmetic is limited to 32 slots, not raw Denum construction.
-- `.###` remains raw and unpadded. `.##*`, `.##^` and `.####` are retired.
-  Use explicit Denums for signed arithmetic, not routed Frame observations.
-- Leaf map `&&&` and leaf reduce `|||` enumerate weighted Size terminals.
-  An ordinary empty Frame is one unit terminal; an empty Denum has none.
+- `.###` remains raw and unpadded. `.##*`, `.##^` and `.####` are retired. Use
+  explicit Denums for signed arithmetic, not routed Frame observations.
+- Leaf map `&&&` and leaf reduce `|||` enumerate weighted Size terminals. An
+  ordinary empty Frame is one unit terminal; an empty Denum has none.
 
 ## v0.63.1 2026-11-29
 

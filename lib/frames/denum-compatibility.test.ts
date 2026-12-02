@@ -29,7 +29,6 @@ Deno.test("FOIST 19a: primitive and aggregate Sizes are non-executing", () => {
     loads: [5n, 2n],
   });
 
-
   class Uncallable extends FrameLazy {
     public override call(): never {
       throw new Error("size must not execute a closure");
@@ -64,7 +63,6 @@ Deno.test("FOIST 19a: cycles and failed child observations propagate", () => {
   cycle.collect(cycle);
   expect(cycle.sizeFor("##").toString()).toContain("cyclic-aggregate");
   expect(cycle.sizeFor("###").toString()).toContain("cyclic-aggregate");
-
 
   const refused = Frame.error("$!.denum-compatibility");
   const host = new FrameArray([refused]);

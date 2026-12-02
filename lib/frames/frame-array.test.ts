@@ -229,7 +229,6 @@ describe("FrameArray", () => {
         new FrameCount(5n),
       ]);
 
-
       expect(a.sizeFor("####")).toBe(Frame.nil);
       expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
       expect(loadsOf(b.sizeFor("###")).toString()).toEqual("[3, 1, 5]");
@@ -241,7 +240,6 @@ describe("FrameArray", () => {
       expect(host.sizeFor("#").toString()).toEqual("3");
       expect(loadsOf(host.sizeFor("###")).toString())
         .toEqual("[5, 5, 5]");
-
     });
 
     it("ignores named metadata when reading immediate loads", () => {
@@ -254,7 +252,6 @@ describe("FrameArray", () => {
       const a = new FrameArray([]);
       a.collect(a);
       expect(a.sizeFor("###").toString()).toContain("cyclic-aggregate");
-
     });
   });
 

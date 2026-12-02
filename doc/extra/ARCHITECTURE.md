@@ -114,8 +114,8 @@ already an error, `$!.name-missing` included, is the answer of `+`, `-`, `*`,
 (#467). Diagnostic failures carry `is.error`, so expression and closure
 sequencing, imports and conditionals propagate them like other errors.
 
-Denum pairs dispatch `+`, `-` and `*` to their HC class. Otherwise,
-when the operands are not a numeric pair, four of them have a structural meaning
+Denum pairs dispatch `+`, `-` and `*` to their HC class. Otherwise, when the
+operands are not a numeric pair, four of them have a structural meaning
 (`lib/ops/math.ts`): `+` Flops, `-` Flops with a Denum half-turn of its right
 operand, `*` is weighted Foliation, and `/` by a positive Count deals an array
 or group into a `RotorRouter`. Any other pair is an error (#361): `/` answers
@@ -188,12 +188,13 @@ cannot import the parser.
 `router-prologue.ts`, 007.27) are the two bundled files the evaluator reads
 without a root, both through `class-prologue.ts`. `.###` derives its Count and
 loads natively in `lib/frames/fourth-hash.ts` and constructs an instance of
-`Denum` from `hc/denum.hc`. The HC class implements all signed load arithmetic. List division constructs a `RotorRouter` from
-`hc/rotor-router.hc`. `hc-eval.ts` imports both modules, which install the
-constructors; the first construction of each class evaluates its file once per
-process through `evaluateSourceText`, the import front end with example lines
-dropped, in an isolated namespace with no host bindings and no root, and keeps
-the result, failure included. So neither file's own code may import anything.
+`Denum` from `hc/denum.hc`. The HC class implements all signed load arithmetic.
+List division constructs a `RotorRouter` from `hc/rotor-router.hc`. `hc-eval.ts`
+imports both modules, which install the constructors; the first construction of
+each class evaluates its file once per process through `evaluateSourceText`, the
+import front end with example lines dropped, in an isolated namespace with no
+host bindings and no root, and keeps the result, failure included. So neither
+file's own code may import anything.
 
 `hostNamespace` in `lib/execute/host-namespace.ts`, shared by the CLI and
 `HCLang`, lays the bundled `hc/` files of `lib/bundle/hc-bundle.ts` over the
@@ -607,15 +608,17 @@ that observes its own receiver and key already being observed is
 `$!.cyclic-observation`, and nesting past `OBSERVATION_DEPTH_LIMIT` (32) is
 `$!.observation-depth`. The method runs on every observation and cannot write
 its receiver, but may act on other state it reaches. `.###` is the raw Denum,
-built from the Count and each element's Size. Declared Size supplies a terminal weight. Raw Denumeration is native;
-`.##*`, `.##^` and `.####` are no longer native observers. A constructed Denum is an array of its loads that declares its
+built from the Count and each element's Size. Declared Size supplies a terminal
+weight. Raw Denumeration is native; `.##*`, `.##^` and `.####` are no longer
+native observers. A constructed Denum is an array of its loads that declares its
 Count, with the class in `hc/denum.hc` as its declared parent,
 `[.^ denum-class; .# C; w0, …]`
 ([`a21/21`](../../spec/a21-hc-ergonomics/21-Claude-denum-as-parent.md)), so the
-derived path rebuilds it like any Frame. Denum arithmetic acts on stored loads only in HC; `fourth-hash.ts` still recognizes an instance of
-the shipped class: an array holding a stored Count under `#` and Counts as
-elements, `==` to the Denum the constructor builds from them, under a parent
-`==` to that Denum's (007.25e). Anything else takes the derived path.
+derived path rebuilds it like any Frame. Denum arithmetic acts on stored loads
+only in HC; `fourth-hash.ts` still recognizes an instance of the shipped class:
+an array holding a stored Count under `#` and Counts as elements, `==` to the
+Denum the constructor builds from them, under a parent `==` to that Denum's
+(007.25e). Anything else takes the derived path.
 
 The interpreter's own output is not application. The evaluator's output array is
 also the file scope, so a top-level `.apply` lands on it; `Frame.collect` is the
@@ -873,10 +876,10 @@ integers; allocating a constructed blob is bounded by the same text budget as
 repetition. A blob streams its bits as Counts 0 and 1, most significant first,
 retaining leading zeros, while structural `asArray()` continues to treat it as
 one atom. All element consumers use those bits: map, reduce, structural
-Flop/Cart/Zip, and raw Denumeration. Applying an integer 0 or 1 to a
-blob appends that bit to a new binary blob, so Flop between blobs still
-concatenates. Other Flop receivers consume the Count bits according to their own
-application rules.
+Flop/Cart/Zip, and raw Denumeration. Applying an integer 0 or 1 to a blob
+appends that bit to a new binary blob, so Flop between blobs still concatenates.
+Other Flop receivers consume the Count bits according to their own application
+rules.
 
 Reducing a deterministic bit layout into an object validates and selects its
 named captures in layout order and ignores extra object fields. It deliberately

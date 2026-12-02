@@ -768,13 +768,14 @@ every level. `[c, …]` constructs a frame; use native `.#` for immediate arity,
 individual native operations remain explicit; eligibility for an observation
 does not itself define a figure. Native `.###` is the raw Denum of the Count and
 each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
-`[3, 1]`. Two Denums use signed load arithmetic for `+`, `-` and `*`.
-Otherwise non-numeric `x + y` Flops, applying y's children to x in order. `x &|& y` is child Cart; `x |&| y`
-is truncating child Zip. Outside Denum pairs, non-numeric `x * y` is weighted Foliation: graft y at every
-terminal of x, scaling its terminal weights. Numeric pairs keep ordinary
-arithmetic. Leaf map `&&&` and leaf reduce `|||` visit the same weighted
-terminals as the Size walk, passing the actual terminal values. Leaf Cross and
-Criss are derived by enumerating leaves before Cart and Zip.
+`[3, 1]`. Two Denums use signed load arithmetic for `+`, `-` and `*`. Otherwise
+non-numeric `x + y` Flops, applying y's children to x in order. `x &|& y` is
+child Cart; `x |&| y` is truncating child Zip. Outside Denum pairs, non-numeric
+`x * y` is weighted Foliation: graft y at every terminal of x, scaling its
+terminal weights. Numeric pairs keep ordinary arithmetic. Leaf map `&&&` and
+leaf reduce `|||` visit the same weighted terminals as the Size walk, passing
+the actual terminal values. Leaf Cross and Criss are derived by enumerating
+leaves before Cart and Zip.
 
 ```hc
 ; ([3, 1].###) & {_}
@@ -880,15 +881,16 @@ descending into their candidate graphs.
 ```
 
 `.###` answers the raw Denum of the host's Count, with each immediate child's
-**complete** Size as a load. The loads are never padded by observation. Arithmetic completes them only when needed.
-The canonical empty Denum is a zero-occurrence branch, unlike an ordinary
-empty Frame. `.##*`, `.##^` and `.####` are retired. See
-[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed observation of the host or of a child propagates
-unchanged. No closure execution, resource read, stream consumption or schema
-match is needed for these observations. `.#` retains its existing behavior,
-including the special nil/all application behavior; a leading receiverless `.##`
-remains an address. Runtime errors retain the evaluator's normal short-circuit
-propagation even though their stored atom has Size 1.
+**complete** Size as a load. The loads are never padded by observation.
+Arithmetic completes them only when needed. The canonical empty Denum is a
+zero-occurrence branch, unlike an ordinary empty Frame. `.##*`, `.##^` and
+`.####` are retired. See [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and
+limits. A failed observation of the host or of a child propagates unchanged. No
+closure execution, resource read, stream consumption or schema match is needed
+for these observations. `.#` retains its existing behavior, including the
+special nil/all application behavior; a leading receiverless `.##` remains an
+address. Runtime errors retain the evaluator's normal short-circuit propagation
+even though their stored atom has Size 1.
 
 #### Singletons
 

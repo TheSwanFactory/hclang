@@ -137,7 +137,6 @@ Deno.test("FOIST 19a appending preserves raw load order without mutating prefix"
   const prefix = new FrameArray([new FrameCount(3n), new FrameCount(1n)]);
   const extended = new FrameArray([...prefix.elements(), new FrameCount(5n)]);
 
-
   expect(tryDenumState(prefix.sizeFor("###"))?.loads).toEqual([3n, 1n]);
   expect(tryDenumState(extended.sizeFor("###"))?.loads).toEqual([3n, 1n, 5n]);
 });
@@ -148,7 +147,6 @@ Deno.test("FOIST 19a recursive Size and raw Denum propagate cycle errors", () =>
   expect(a.sizeFor("#").toString()).toEqual("1");
   expect(a.sizeFor("##").toString()).toContain("cyclic-aggregate");
   expect(a.sizeFor("###").toString()).toContain("cyclic-aggregate");
-
 });
 
 Deno.test("FOIST 19a distinguishes nil from zero-arity and zero-load Denums", () => {
@@ -163,5 +161,4 @@ Deno.test("FOIST 19a distinguishes nil from zero-arity and zero-load Denums", ()
     count: 1n,
     loads: [0n],
   });
-
 });

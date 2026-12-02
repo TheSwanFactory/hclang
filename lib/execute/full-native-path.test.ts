@@ -2,11 +2,7 @@ import { expect } from "@std/expect";
 import { weightedFoliation } from "../frames/fourth-hash.ts";
 import { Frame, FrameArray, FrameCount } from "../frames.ts";
 import { weightedLeaves } from "../frames/weighted-path.ts";
-import {
-  answerOfLast as read,
-  denumOf,
-} from "../test-helpers.test.ts";
-
+import { answerOfLast as read, denumOf } from "../test-helpers.test.ts";
 
 Deno.test("Full Native weighted Foliation keeps both shapes", () => {
   const a = read("[1,[2,3]]");
@@ -24,8 +20,6 @@ Deno.test("Full Native weighted Foliation keeps both shapes", () => {
   expect(grid.sizeFor("##").toString()).toBe("21");
 });
 
-
-
 /** A unary tree of exactly depth edges, with one unit terminal. */
 function unaryTree(depth: number): Frame {
   let tree: Frame = new FrameCount(1n);
@@ -41,7 +35,12 @@ Deno.test("Full Native refuses containment cycles and propagates errors", () => 
   expect(weightedLeaves(new FrameArray([failure]))).toBe(failure);
   const shared = new FrameArray([new FrameCount(2n), new FrameCount(3n)]);
   const leaves = weightedLeaves(new FrameArray([shared, shared]));
-  expect(Array.isArray(leaves) && leaves.map(String)).toEqual(["2", "3", "2", "3"]);
+  expect(Array.isArray(leaves) && leaves.map(String)).toEqual([
+    "2",
+    "3",
+    "2",
+    "3",
+  ]);
   expect(weightedFoliation(failure, unaryTree(0))).toBe(failure);
   expect(weightedFoliation(unaryTree(0), failure)).toBe(failure);
 });
@@ -74,7 +73,6 @@ Deno.test("Full Native refuses overwide branches", () => {
   const wide = new FrameArray(Array<Frame>(65537).fill(unit));
   expect(weightedLeaves(wide).toString()).toBe("$!.denum-kd-capacity");
 });
-
 
 Deno.test("14b: public pairing, Foliation and leaf iteration are distinct", () => {
   expect(read("[1,[2,3]] * [4,5]").toString())
@@ -109,7 +107,6 @@ Deno.test("14b: empty Denum is a zero-occurrence branch, not a zero-weight leaf"
   ) {
     expect(product.sizeFor("#").toString()).toBe("0");
     expect(product.sizeFor("##").toString()).toBe("0");
-
   }
   const nested = new FrameArray([empty, new FrameCount(3n)]);
   expect(nested.sizeFor("##").toString()).toBe("3");
@@ -120,6 +117,4 @@ Deno.test("14b: empty Denum is a zero-occurrence branch, not a zero-weight leaf"
   expect(product.elements().map((x) => x.sizeFor("##").toString()))
     .toEqual(["0", "0"]);
   expect(product.sizeFor("##").toString()).toBe("0");
-
 });
-

@@ -109,7 +109,9 @@ Deno.test("spec 16: conjugation and magnitude identities", () => {
   const p = run("$$.a * $$.b", { a, b });
   expect(p.sizeFor("##").toString()).toEqual("28");
   expect(tryDenumState(run("($$.a * $$.b).conjugate", { a, b })))
-    .toEqual(tryDenumState(run("($$.b).conjugate * ($$.a).conjugate", { a, b })));
+    .toEqual(
+      tryDenumState(run("($$.b).conjugate * ($$.a).conjugate", { a, b })),
+    );
 });
 
 Deno.test("spec 16: width cap does not limit raw Denums or mixed operations", () => {
@@ -117,7 +119,18 @@ Deno.test("spec 16: width cap does not limit raw Denums or mixed operations", ()
   const b = denumOf(0n, []);
   const answer = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { a, b }).at(-1)).toString();
-  for (const source of ["$$.a * $$.b", "$$.b * $$.a", "$$.a + $$.b", "$$.b + $$.a", "$$.a - $$.b", "$$.b - $$.a", "- ($$.a)", "($$.a).conjugate"]) {
+  for (
+    const source of [
+      "$$.a * $$.b",
+      "$$.b * $$.a",
+      "$$.a + $$.b",
+      "$$.b + $$.a",
+      "$$.a - $$.b",
+      "$$.b - $$.a",
+      "- ($$.a)",
+      "($$.a).conjugate",
+    ]
+  ) {
     expect(answer(source), source).toEqual("$!!.denum-width");
   }
   expect(tryDenumState(a.sizeFor("###"))?.loads.length).toEqual(33);
