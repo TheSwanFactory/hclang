@@ -419,6 +419,16 @@ collects like an aggregate instead (a13/10 §4.2, a13/11 §3): `(1 / 0; 2) $!{0}
 is `(($!.division-by-zero /); 2)`, and `2` runs. A one-term group answers its
 term, so `(1 / 0;) $!{0}` is `0` while `(1; 1 / 0;) $!{0}` is the group.
 
+A recursion that never ends is an error too. When a call runs out of the host's
+stack it answers `$!.recursion-limit`, which propagates and can be caught like
+any other system error. A recursion that ends still fails this way if it nests
+too deeply for the host, at a depth of several hundred calls.
+
+```hc
+; .loop {loop _}; (loop 1) $! {$#.#}
+# ((.loop { loop _ }); “recursion-limit”)
+```
+
 ## Special Values
 
 ### Nil (False)

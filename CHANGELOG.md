@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## Unreleased
+
+- **Runaway recursion is an HC error.** A recursion that exhausts the host's
+  stack answers the system error `$!.recursion-limit`, which a `$!` handler can
+  catch. It used to escape as a host exception, "Maximum call stack size
+  exceeded", which lost the whole submission's results.
+
 ## v0.63.1 2026-11-29
 
 - **Markdown runs only its `hc` fences.** When the CLI runs a `.md` file, only

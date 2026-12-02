@@ -20,6 +20,23 @@ import type { SigilStart } from "../scan.ts";
 const capturedScopes = new WeakMap<FrameLazy, EvaluationScope>();
 const inlineCallbackReceiverStates = new WeakMap<FrameLazy, ReceiverState>();
 
+/**
+ * Whether a host exception is the host running out of stack: V8 and
+ * JavaScriptCore throw a `RangeError` about the call stack, SpiderMonkey an
+ * `InternalError` of "too much recursion".
+ *
+ * @param error What a closure's body threw.
+ * @returns True only for a host stack overflow.
+ */
+export function isStackOverflow(error: unknown): boolean {
+  // No regular expression here: this runs with almost no stack left, and a
+  // regular expression compiled there overflows too.
+  if (!(error instanceof Error)) return false;
+  const message = error.message;
+  return (error instanceof RangeError && message.includes("call stack")) ||
+    (error.name === "InternalError" && message.includes("recursion"));
+}
+
 export class FrameLazy extends FrameExpr {
   public static override readonly TAG: string = "FrameLazy";
   public override isClosure(): this is FrameLazy {
@@ -252,11 +269,22 @@ export class FrameLazy extends FrameExpr {
   ): Frame {
     const scope = this.prelude(argument, parameter, receiverState);
     if (scope instanceof Frame) return scope;
-    const result = FrameExpr.evaluateBody(
-      this.data,
-      scope,
-      this.is.sequence === true,
-    );
+    let result: Frame;
+    try {
+      result = FrameExpr.evaluateBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+      );
+    } catch (error) {
+      // A recursion that never ends exhausts the host stack. The innermost
+      // call with room left to build an error answers `$!.recursion-limit`,
+      // which then propagates as any failure does, so the program sees an HC
+      // error it can catch rather than a host exception that loses the
+      // statement. Every other exception is not ours to translate.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
     return this.checkReturn(result);
   }
 
