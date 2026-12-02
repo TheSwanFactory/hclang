@@ -110,8 +110,8 @@ Denum methods bound its domain to 32 completed slots.
           [u + (h * (((p .1) + flip) %% 2)), p .2]});
         Denum [count, gather [cs, 0, n]]}}}};
 .kd_subtract {.a _; .left (a .0); .right (a .1);
-  (kd_overwidth [(left & {_}), (right & {_})]) ? {$!!.denum-width} :
-    {kd_add [left, kd_unary [right, 1]]}};
+  (kd_overwidth [(left & {_}), (right & {_})]) ? {$!!.denum-width} : {
+    kd_add [left, kd_unary [right, 1]]}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   .cursor [.out (Denum [(d.#), (d & {_})]);
     .apply_ {.v (_ .0); .next ((_^ .out) v); @out next;}];
@@ -119,8 +119,8 @@ Denum methods bound its domain to 32 completed slots.
 
 ```
 A Denum is an array of its loads that declares its Count, with the class as its
-parent: `[.^ denum-class; .# C; w0, w1, …]`. The class supplies Apply, `/` and
-the printed form. Nothing is kept in a field, so every observer reads a Denum
+parent: `[.^ denum-class; .# C; w0, w1, …]`. The class supplies Apply,
+arithmetic, and the printed form. Nothing is kept in a field, so every observer reads a Denum
 as it reads any Frame.
 ```
 .denum-class [
