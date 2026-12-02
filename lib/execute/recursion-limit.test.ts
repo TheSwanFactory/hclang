@@ -117,6 +117,8 @@ Deno.test("a nested array or group past the host stack answers $!.recursion-limi
   expect(await run(`(${nested(arrays * 2)}) $! {$#.#}`)).toBe(
     "“recursion-limit”",
   );
+  // A group of several terms propagates the limit instead of keeping a nest.
+  expect(await run(`(1, ${nested(arrays * 2)})`)).toBe("$!.recursion-limit");
   const groups = await firstLimited(
     depths,
     async (n) => (await run(nested(n, "(", ")"))) === "$!.recursion-limit",
@@ -157,6 +159,8 @@ Deno.test("comparing values nested past the host stack answers $!.recursion-limi
     .toBe(true);
   expect(chain(deeper, "1").typeEquals(chain(deeper, "1")).is.recursionLimit)
     .toBe(true);
+  expect(chain(deeper, "1").dataEquals(chain(deeper, "1")).is.recursionLimit)
+    .toBe(true);
   expect(
     Member(chain(deeper, "1"), new FrameArray([chain(deeper, "1")]))
       .is.recursionLimit,
@@ -173,6 +177,9 @@ Deno.test("displaying a value nested past the host stack renders the error", () 
     }
   }
   expect(chain(depth, "1").renderWithinStack()).toBe("[$!.recursion-limit]");
+  const marked = chain(depth, "1");
+  marked.set("tag", new FrameNumber("9"));
+  expect(marked.renderWithinStack()).toContain(".tag 9");
   expect(
     renderResults(new FrameArray([chain(depth, "1"), new FrameNumber("2")])),
   )
@@ -221,4 +228,14 @@ Deno.test("a declared-parent chain past the host stack answers $!.recursion-limi
     if (lookup(depth).is.recursionLimit === true) break;
   }
   expect(lookup(depth).toString()).toBe("$!.recursion-limit");
+  const node = (() => {
+    let current = new Frame();
+    for (let i = 0; i < depth; i++) {
+      const next = new Frame();
+      next.setParent(current);
+      current = next;
+    }
+    return current;
+  })();
+  expect(node.resolve("nope")?.value.toString()).toBe("$!.recursion-limit");
 });
