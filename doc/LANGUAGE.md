@@ -784,13 +784,8 @@ leaves before Cart and Zip.
 # [[4, 5], [[8, 10], [12, 15]]]
 ```
 
-`pure`, `need` and `withness` were removed in v0.37.1. FOIST 19a (v0.54.0)
-retired the signed residual, Figures' `gap` and `spin` and the Star product
-([FOIST 19a](../spec/foist-19a/README.md)); their examples remain in the history
-before v0.54.0.
-
-Single-point incidence is `point ~~~ line`. Replace `withness host requested`
-with ordinary iteration:
+Single-point incidence is `point ~~~ line`. Whether every requested element
+occurs in a host is ordinary iteration:
 
 ```hc
 .host [1, 2, 3];
@@ -843,23 +838,22 @@ candidates or perform matching; ordinary schema construction retains its
 existing evaluation rules. Source structural schemas are recognized by the same
 pure compiler that selects their matcher, without executing terms.
 
-Aggregate Size now consistently includes each child's native quantity: formerly
-`[5, “hello”].##` was 6, now 10; `[<1, 2>, 3].##` changes from 6 to 5. `[].##`
-stays 1, but `[0, 0].##` is 0. Closures retain the existing stored-body Size
-walk (`{4 + 5}.##` is 10), without executing that body. A nonfinite child
-propagates a Size refusal. Properties and declared parents are excluded. Handles
-observe their referents; repeated shared descendants count once per occurrence.
-A true containment cycle in the traversed plane refuses with
-`$!.cyclic-aggregate .##`; the graph is never changed by observation. Reference
-chains have a separate guard: a cycle of FrameHandle/FrameScoped referents
-refuses with `$!.cyclic-reference` before recursive Size starts. HC lookup
-creates handles targeting existing arrays, and the only internal retargeting
-copies an existing target for a functional update. There is no HC source
-operation that creates a handle-only target cycle. Runtime reflection can
-construct one (as the existing handle lookup tests do), so it is defended too.
-FrameAlias is setter syntax and inherits the identity referent; observing an
-alias does not resolve a binding. Schema alternatives are counted without
-descending into their candidate graphs.
+Aggregate Size includes each child's native quantity: `[5, “hello”].##` is 10
+and `[<1, 2>, 3].##` is 5. `[].##` is 1, but `[0, 0].##` is 0. A closure's Size
+is the Size of its stored body (`{4 + 5}.##` is 10), without executing that
+body. A nonfinite child propagates a Size refusal. Properties and declared
+parents are excluded. Handles observe their referents; repeated shared
+descendants count once per occurrence. A true containment cycle in the traversed
+plane refuses with `$!.cyclic-aggregate .##`; the graph is never changed by
+observation. Reference chains have a separate guard: a cycle of
+FrameHandle/FrameScoped referents refuses with `$!.cyclic-reference` before
+recursive Size starts. HC lookup creates handles targeting existing arrays, and
+the only internal retargeting copies an existing target for a functional update.
+There is no HC source operation that creates a handle-only target cycle. Runtime
+reflection can construct one (as the existing handle lookup tests do), so it is
+defended too. FrameAlias is setter syntax and inherits the identity referent;
+observing an alias does not resolve a binding. Schema alternatives are counted
+without descending into their candidate graphs.
 
 ```hc
 ; “é😀”.##
@@ -881,14 +875,13 @@ descending into their candidate graphs.
 `.###` answers the raw Denum of the host's Count, with each immediate child's
 **complete** Size as a load. The loads are never padded by observation.
 Arithmetic completes them only when needed. The canonical empty Denum is a
-zero-occurrence branch, unlike an ordinary empty Frame. `.##*`, `.##^` and
-`.####` are retired. See [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and
-limits. A failed observation of the host or of a child propagates unchanged. No
-closure execution, resource read, stream consumption or schema match is needed
-for these observations. `.#` retains its existing behavior, including the
-special nil/all application behavior; a leading receiverless `.##` remains an
-address. Runtime errors retain the evaluator's normal short-circuit propagation
-even though their stored atom has Size 1.
+zero-occurrence branch, unlike an ordinary empty Frame. See
+[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed
+observation of the host or of a child propagates unchanged. No closure
+execution, resource read, stream consumption or schema match is needed for these
+observations. `.#` keeps its nil/all application behavior, and a leading
+receiverless `.##` is an address. A runtime error short-circuits evaluation as
+usual, although its stored atom has Size 1.
 
 #### Singletons
 

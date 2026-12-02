@@ -1,7 +1,7 @@
 # Frame and Denum — Full Native (a23/16c)
 
 The runtime observes Frames; the class in [hc/denum.hc](../../hc/denum.hc)
-implements signed load arithmetic. There is one executable KD implementation.
+implements signed load arithmetic.
 
 ## Raw observations
 
@@ -13,8 +13,6 @@ implements signed load arithmetic. There is one executable KD implementation.
   canonical empty Denum has Count 0, no loads and Size 0.
 
 Declared parents and properties are not children. Errors propagate unchanged.
-The older routed observations `.##*`, `.##^`, the signed residual `.####` and
-the `#%` family are unbound names.
 
 ## Construction, Apply and division
 
@@ -58,5 +56,4 @@ See
 [spec a23/16](../../spec/a23-criss-cross/16-FOIST-Full-Native-implementation-handoff.md)
 as revised by [16c](../../spec/a23-criss-cross/16c-Claude-answers-to-16b.md),
 and the executable witnesses in `hc/denum.hc` and
-`lib/execute/full-native-denum.test.ts`. Historical implementations are
-available in Git history, not in the shipped tree.
+`lib/execute/full-native-denum.test.ts`.

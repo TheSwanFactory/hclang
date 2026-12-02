@@ -198,15 +198,12 @@ complete at a colon with or without intervening space.
   zero Magnitude. An aggregate may declare its own `.#` and `.##` as members
   holding a Count or a method answering one. Declared Size makes the aggregate a
   weighted terminal. Raw Denumeration is a native observation, not a declared
-  method. Errors propagate, including cycles and nonfinite quantities. `.##*`,
-  `.##^` and `.####` are retired; see [FRAME-DENUM](extra/FRAME-DENUM.md). After
-  the dot, `#` is an operator character, so an operator run such as `.##%`,
-  `.#####` or `.#+` is one name, never split, and an unbound spelling such as
-  `.#%%` is `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather
-  than `.##%%`. A `.###` immediately followed by a hash comment is therefore
-  read as a longer name. The retired `#%` observers (`.#%`, `.##%`, `.###%` and
-  the rest) are unbound names like any other. See `doc/extra/FRAME-DENUM.md` for
-  the Denum class.
+  method. Errors propagate, including cycles and nonfinite quantities. After the
+  dot, `#` is an operator character, so an operator run such as `.##%`, `.#####`
+  or `.#+` is one name, never split, and an unbound spelling such as `.#%%` is
+  `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather than
+  `.##%%`. A `.###` immediately followed by a hash comment is therefore read as
+  a longer name. See [FRAME-DENUM](extra/FRAME-DENUM.md) for the Denum class.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
   closure was written, never on how it was invoked. `_`/`__` and `_^`/`_^^` are
@@ -226,10 +223,19 @@ no reader spelled `^`: `^.property` is not a super reference.
 
 All mathematical operators can use optional `.` prefix:
 
-- Addition: `+` or `.+`
-- Subtraction: `-` or `.-`
-- Multiplication: `*` or `.*`. Numeric pairs retain numeric arithmetic;
-  structural multiplication is weighted Foliation.
+- Addition: `+` or `.+`. Two numbers add. Otherwise `x + y` applies each
+  immediate element of `y` to `x` in order (Flop): `[1, 2] + [3, 4]` is
+  `[1, 2, 3, 4]`.
+- Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
+  Denums and key arithmetic below, is `$!.flop-domain -`.
+- Multiplication: `*` or `.*`. Two numbers multiply. Otherwise `x * y` is
+  weighted Foliation: `y` is grafted at every terminal of `x`, scaled by that
+  terminal's weight, so `[1, [2, 3]] * [4, 5]` is
+  `[[4, 5], [[8, 10], [12, 15]]]`.
+- Two Denums add, subtract and multiply as signed loads, and `D.conjugate ()`
+  conjugates one: `[2, 3].### + [1, 1].###` is the Denum of Count 4 and loads
+  `[3, 4]`. A Denum with another value on the right adds by Flop and multiplies
+  its loads by Foliation. See [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:
@@ -288,6 +294,20 @@ not `c`. It matches a ternary only while `x` does not answer nil:
 - **Reduce**: `|` applies each element to the answer before it
 - **Splice**: `&|` maps, then splices each answer's elements into one array
 - **Tuples**: `&&` and `||` map and reduce `[key, value]` tuples
+- **Cart**: `&|&` pairs every immediate element of the left with every one of
+  the right, keeping nested elements whole
+- **Zip**: `|&|` pairs immediate elements by position, stopping at the shorter
+- **Leaves**: `&&&` maps and `|||` reduces the weighted terminals that `.##`
+  counts, in the order it visits them
+
+```hc
+; [1, [2, 3]] &|& [4]
+# [[1, 4], [[2, 3], 4]]
+; [1, 2] |&| [3, 4, 5]
+# [[1, 3], [2, 4]]
+; [1, [2, 3]] &&& {_ * 10}
+# [10, 20, 30]
+```
 
 ### Type Operators
 
@@ -319,8 +339,7 @@ Every printed error begins with its namespace. Read back, a printed
 which answers that error: the reason survives and the subject is dropped.
 
 The other dollar notes are the testdoc reports `$+…;`, `$-…;`, `$~…;` and
-`$=…;`, which keep their semicolon-delimited syntax. The older `$!word;`, `$>…;`
-and `$<>…;` note forms were removed in v0.40.0 and are lexical errors.
+`$=…;`, which keep their semicolon-delimited syntax.
 
 Diagnostic failures propagate through expressions, closure sequences and
 imports; `:` falls back only on nil. An aggregate that collects a failure is
