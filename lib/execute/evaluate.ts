@@ -1,4 +1,5 @@
 import { type Context, Frame, FrameArray, NilContext } from "../frames.ts";
+import { isStackOverflow } from "../frames/stack-overflow.ts";
 import { HCEval } from "./hc-eval.ts";
 
 /**
@@ -43,9 +44,16 @@ export function evaluateInto(
   fileScope: Frame,
   hostNamespace: Frame,
 ): void {
-  const evaluator = new HCEval(out, fileScope, hostNamespace);
-  evaluator.call(input);
-  if (!evaluator.finish()) {
-    out.collect(Frame.error(evaluator.incompleteReason()), Frame.nil);
+  try {
+    const evaluator = new HCEval(out, fileScope, hostNamespace);
+    evaluator.call(input);
+    if (!evaluator.finish()) {
+      out.collect(Frame.error(evaluator.incompleteReason()), Frame.nil);
+    }
+  } catch (error) {
+    // A path that still throws, rather than answering the error, must not
+    // discard what this submission already collected.
+    if (!isStackOverflow(error)) throw error;
+    out.collect(Frame.recursionLimit(), Frame.nil);
   }
 }

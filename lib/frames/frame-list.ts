@@ -3,6 +3,7 @@ import { type Context, NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { FrameCount } from "./frame-count.ts";
 import { REPETITION_ELEMENT_LIMIT } from "./frame-numeric.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import type { FrameBinding } from "./frame-symbol.ts";
 
@@ -37,6 +38,16 @@ const echoedBinding = (term: Frame): FrameBinding | undefined =>
 export interface IArrayConstructor {
   new (data: Array<Frame>, meta: Context): Frame;
 }
+
+/** A term's text, or `$!.recursion-limit` when printing it exhausts the host stack. */
+const renderTerm = (render: () => string): string => {
+  try {
+    return render();
+  } catch (error) {
+    if (isStackOverflow(error)) return "$!.recursion-limit";
+    throw error;
+  }
+};
 
 const stripLastComma = (result: Array<string>): Array<string> => {
   if (!result || result.length < 1) {
@@ -124,6 +135,29 @@ export class FrameList extends Frame {
   /** The printed form: `toStringArray()` between the list's brackets. */
   public override toString(): string {
     return this.string_open() + this.toStringArray().join(" ") +
+      this.string_close();
+  }
+
+  /**
+   * One level of this list, with a term the host cannot print replaced by
+   * `$!.recursion-limit`. Deeper terms are not walked again, so display itself
+   * cannot overflow.
+   */
+  protected override renderOverflow(): string {
+    const parts: string[] = [];
+    if (this.meta_length() > 0) {
+      parts.push(renderTerm(() => this.meta_string()));
+    }
+    for (const term of this.renderedTerms()) {
+      const sep = term.is.statement ? ";" : ",";
+      const text = this.is.source === true && term.isPlainExpression()
+        ? renderTerm(() =>
+          term.asArray().map((item) => item.toString()).join(" ")
+        )
+        : renderTerm(() => renderNested(term, () => term.toString()));
+      parts.push(text + sep);
+    }
+    return this.string_open() + stripLastComma(parts).join(" ") +
       this.string_close();
   }
 

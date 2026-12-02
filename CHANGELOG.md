@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.64.1 2026-12-02
+
+- **Runaway recursion is an HC error.** A recursion that exhausts the host's
+  stack answers the system error `$!.recursion-limit`, which a `$!` handler can
+  catch. It used to escape as a host exception, "Maximum call stack size
+  exceeded", which lost the whole submission's results. Comparing two values, or
+  evaluating an array, group, or schema, nested deeper than that stack answers
+  the same error. Displaying such a value renders the error in place of the
+  value instead of crashing. The bound is the host stack, not a fixed depth.
+
 ## v0.64.0 2026-12-02
 
 Full Native (spec a23, #604): structural operators on Frames, signed arithmetic
