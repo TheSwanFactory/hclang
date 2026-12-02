@@ -31,3 +31,6 @@ previous implementation; earlier records remain historical design evidence.
 refines 15's implementation placement and verification: Frame constructions in
 the runtime, Denum arithmetic in HC, no duplicate executable KD kernel or
 oracle. Read 15 and 15a together as the final design.
+
+[15b — Questions Before One Implementation](15b-Claude-one-implementation-questions.md)
+asks what 15a needs settled before implementation starts.
