@@ -40,3 +40,6 @@ asks what 15a needs settled before implementation starts, and
 [16 — Full Native Implementation Handoff](16-FOIST-Full-Native-implementation-handoff.md)
 is the coding-agent entry point, consolidating the final rulings of 15–15d,
 required migration order, deletion scope and acceptance tests.
+
+[16a — Stage A Review](16a-Claude-stage-a-review.md) checks the branch against
+16: three one-line defects keep Stage A from passing, and Stages B and C remain.
