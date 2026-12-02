@@ -67,9 +67,9 @@ deno run -A npm:playwright@1.65.1 install chromium
 deno task test:artifact:browser
 ```
 
-Release CI runs that gate on the candidate before publishing and on the rebuilt
-published artifact. The daily Demo availability workflow checks the live site
-and separately builds and exercises the current source artifact in Chromium.
+Post-merge release CI runs that gate on the candidate before publishing and on
+the rebuilt published artifact. No scheduled source-artifact rebuild is needed.
+The daily Demo availability workflow checks the already deployed site only.
 jsdom is not evidence of real keyboard, layout or browser network behavior.
 
 ## How the release artifact is built

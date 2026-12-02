@@ -30,6 +30,6 @@ public exports or commands change, update `README.md` and the artifact tests.
 
 Ordinary CI executes the delivered HTML in jsdom, without Chromium. Keep
 browser-only assertions in the explicit `test:artifact:browser` gate, which runs
-on release candidates, published artifacts, and the scheduled source artifact
-check. Do not replace real keyboard or offline browser tests with simulated
-ones, or claim jsdom supplies the same evidence.
+on release candidates and published artifacts in post-merge release CI. Do not
+replace real keyboard or offline browser tests with simulated ones, or claim
+jsdom supplies the same evidence.
