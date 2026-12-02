@@ -61,6 +61,8 @@ Deno.test("spec 16: declared parent recognition reaches public Star", () => {
     .toEqual({ count: 1n, loads: [1n] });
   expect(tryDenumState(run("([1].###) * ([1].###)", {})))
     .toEqual({ count: 1n, loads: [1n] });
-  expect(FrameExpr.answeredValue(evaluate("$$.a * [1]", { a }).at(-1)).toString())
+  expect(
+    FrameExpr.answeredValue(evaluate("$$.a * [1]", { a }).at(-1)).toString(),
+  )
     .toEqual("[[1]]");
 });
