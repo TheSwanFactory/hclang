@@ -22,6 +22,7 @@ they settle moves to `doc/` when it ships.
 
 ## Current disposition
 
-[14b — Count and structural pairing](14b-FOIST-count-and-structural-pairing.md)
-records the final operator allocation for Full Native. Earlier records remain
-historical design evidence.
+[15 — Denum Native Arithmetic](15-FOIST-Denum-native-arithmetic.md) records the
+final revised design rulings for Full Native. Implementation and verification
+are pending. [14b](14b-FOIST-count-and-structural-pairing.md) documents the
+previous implementation; earlier records remain historical design evidence.
