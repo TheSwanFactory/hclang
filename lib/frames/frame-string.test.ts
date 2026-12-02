@@ -10,7 +10,8 @@ import {
 } from "../frames.ts";
 import { nestingDepth } from "./atom-syntax.ts";
 import { ScanDisposition } from "../scan.ts";
-import { FrameSymbol } from "./frame-symbol.ts";
+import { FrameCharacter, FrameSymbol } from "./frame-symbol.ts";
+import { evaluate } from "../execute/evaluate.ts";
 
 describe("FrameString", () => {
   const js_string = "Hello, MAML!";
@@ -102,10 +103,31 @@ describe("FrameString", () => {
     expect(extras.toString()).toContain("H, e, l, l, o");
   });
 
-  it("is one element to the language, and does not enumerate characters", () => {
-    const plain = new FrameString("abc");
+  it("enumerates inert character symbols and folds them back into text", () => {
+    const plain = new FrameString("a.+#é😀");
+    const chars = plain.elements();
+    expect(chars.every((char) => char instanceof FrameSymbol)).toBe(true);
+    expect(chars.map((char) => char.characterContent())).toEqual([
+      "a", ".", "+", "#", "é", "😀",
+    ]);
+    expect(chars[0].in()).toBe(chars[0]);
+    expect(chars[0].apply(Frame.nil)).toBe(Frame.nil);
+    expect(chars[5].sourceSymbols()).toEqual(
+      "😀".split("").map((unit) => FrameSymbol.for(unit)),
+    );
+    expect(plain.reduce(new FrameString("")).toString()).toBe("“a.+#é😀”");
+    expect(plain.reduce(new FrameArray([])).at(0)).toBeInstanceOf(FrameCharacter);
+    expect(new FrameString("").elements()).toEqual([]);
+    // Structural inspection remains distinct from enumeration.
+    expect(plain.asArray()).toEqual([plain]);
+  });
 
-    expect(plain.elements()).toEqual([plain]);
-    expect(plain.reduce(new FrameArray([])).toString()).toEqual("[“abc”]");
+  it("makes character symbols visible through HC without resolving names", () => {
+    expect(evaluate('“a+#” & {_}').at(0).toString()).toBe('[“a”, “+”, “#”]');
+    expect(evaluate('“abc” | “”').at(0).toString()).toBe('“abc”');
+    expect(evaluate('“😀é” && {_}').at(0).toString())
+      .toBe('[[.0, “😀”], [.1, “é”]]');
+    expect(evaluate('[1, 2] &| {“ab”}').at(0).toString())
+      .toBe('[“ab”, “ab”]');
   });
 });

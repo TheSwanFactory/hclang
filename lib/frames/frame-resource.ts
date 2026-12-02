@@ -26,7 +26,7 @@ import { FrameBlob } from "./frame-blob.ts";
 import { FrameBytes } from "./frame-bytes.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameList } from "./frame-list.ts";
-import { FrameString } from "./frame-string.ts";
+import { characterElements } from "./frame-symbol.ts";
 import { FrameURI } from "./frame-uri.ts";
 import { hasCharacterContent } from "./frame-text.ts";
 import type { ResourceBinding } from "./resource-binding.ts";
@@ -326,7 +326,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
 
     const read = this.store.read(placement.path);
     if (!read.ok) return [this.storeRefusal(read.reason)];
-    return [...read.content].map((char) => new FrameString(char));
+    return characterElements(read.content);
   }
 
   /**

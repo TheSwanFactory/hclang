@@ -1340,9 +1340,9 @@ export class Frame extends MetaFrame {
   /**
    * The values this frame streams when it is iterated.
    *
-   * The default is one element, so text does not enumerate its characters.
-   * Aggregates answer their elements, blobs stream Count bits, and resources
-   * answer content they produce on demand.
+   * The default is one element. Strings stream character symbols, aggregates
+   * answer their elements, blobs stream Count bits, and resources answer
+   * content they produce on demand.
    */
   public elements(): Array<Frame> {
     return [this];

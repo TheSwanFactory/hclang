@@ -7,7 +7,7 @@
  * the sake of reuse.
  *
  * Storage is not coercion. Contributing raw characters to a larger string is a
- * separate capability, declared below and advertised only by the families whose
+ * separate capability, declared below and advertised by the families whose
  * body is character data in its own right. A comment or a resource identifier
  * keeps its delimiters when it joins a string, so neither implements it.
  *

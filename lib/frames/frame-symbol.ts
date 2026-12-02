@@ -902,6 +902,56 @@ export class FrameSymbol extends FrameAtom {
   }
 }
 
+/**
+ * A source character held as data, not a pending lookup. Its spelling is the
+ * same character the lexer consumes; its value-position projection must never
+ * resolve a name or execute an operator. Display it as character text, just
+ * as resource reads have always done, rather than as executable source.
+ *
+ * No new literal syntax: a one-character string remains a FrameString;
+ * enumerating it answers a FrameCharacter. Both contribute character content.
+ */
+export class FrameCharacter extends FrameSymbol {
+  public static override readonly TAG: string = "FrameCharacter";
+
+  public characterContent(): string {
+    return this.spelling();
+  }
+
+  public override in(): Frame {
+    return this;
+  }
+
+  public override called_by(context: Frame, parameter = Frame.nil): Frame {
+    return context.apply(this, parameter);
+  }
+
+  public override apply(argument: Frame): Frame {
+    return argument;
+  }
+
+  public override string_prefix(): string {
+    return "“";
+  }
+
+  public override string_suffix(): string {
+    return "”";
+  }
+
+  /** The original lexical protocol consumes UTF-16 units, including across
+   * transport chunk boundaries. Do not expose the quoted data spelling to it.
+   */
+  public sourceSymbols(): FrameSymbol[] {
+    return this.spelling().split("").map((unit) => FrameSymbol.for(unit));
+  }
+}
+
+/** The shared character stream of strings and text-backed resources.
+ * Enumerate Unicode code points (not UTF-16 units or grapheme clusters).
+ */
+export const characterElements = (content: string): FrameCharacter[] =>
+  Array.from(content, (character) => new FrameCharacter(character));
+
 export class FrameOperator extends FrameSymbol {
   /**
    * Characters that begin an operator lexeme.
