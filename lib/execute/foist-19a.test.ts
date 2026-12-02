@@ -3,6 +3,7 @@ import { Frame, FrameArray } from "../frames.ts";
 import { CartElements, FlopElements } from "../ops/pairings.ts";
 import {
   multiplyDenum,
+  negateDenum,
   observeDenum,
   observeKDCoordinates,
 } from "../frames/fourth-hash.ts";
@@ -96,10 +97,10 @@ Deno.test("FOIST 19a: mixed scalar Flop follows application, subtraction refuses
 
 Deno.test("FOIST 19a: unary negative rotates Denum loads without promoted rank", () => {
   const d = denum(2n, [3n, 1n]);
-  expect(rawState(Frame.negateDenum(d)!)).toEqual(["2", ["1", "3"]]);
-  expect(rawState(Frame.negateDenum(denum(3n, [3n, 1n, 5n]))!))
+  expect(rawState(negateDenum(d)!)).toEqual(["2", ["1", "3"]]);
+  expect(rawState(negateDenum(denum(3n, [3n, 1n, 5n]))!))
     .toEqual(["3", ["5", "0", "3", "1"]]);
-  expect(rawState(Frame.negateDenum(denum(1n, [3n]))!))
+  expect(rawState(negateDenum(denum(1n, [3n]))!))
     .toEqual(["1", ["0", "3"]]);
   expect(rawState(d)).toEqual(["2", ["3", "1"]]);
   expect(observeKDCoordinates(read("- ([3, 1].###)")).toString()).toEqual(
@@ -107,7 +108,7 @@ Deno.test("FOIST 19a: unary negative rotates Denum loads without promoted rank",
   );
   expect(observeKDCoordinates(read("([3, 1].###) - ([1, 2].###)")).toString())
     .toEqual("[3]");
-  expect(rawState(Frame.negateDenum(denum(0n, []))!))
+  expect(rawState(negateDenum(denum(0n, []))!))
     .toEqual(["0", []]);
 });
 
@@ -132,11 +133,11 @@ Deno.test("FOIST 19a: KD capacity and product budget use public named refusals",
   const wide = denum(65537n, Array<bigint>(65537).fill(1n));
   expect(observeKDCoordinates(wide).toString())
     .toEqual("$!.denum-kd-capacity");
-  expect(Frame.negateDenum(wide)?.toString())
+  expect(negateDenum(wide)?.toString())
     .toEqual("$!.denum-kd-capacity");
   // Subtraction Flops with that refusal, and Flop answers it (#524).
-  expect(read("[1] - (65537 [1]).###").toString())
-    .toEqual("$!.denum-kd-capacity");
+  expect(read("[1] - (33 [1]).###").toString())
+    .toEqual("$!!.denum-width");
   expect(multiplyDenum(wide, denum(2n, [1n, 0n])).toString())
     .toEqual("$!.denum-product-capacity &|&");
 });

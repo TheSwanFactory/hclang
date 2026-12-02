@@ -1,0 +1,41 @@
+import { expect } from "@std/expect";
+import { Frame, FrameExpr } from "../frames.ts";
+import { tryDenumState } from "../frames/fourth-hash.ts";
+import { answerOfLast, denumOf } from "../test-helpers.test.ts";
+import { evaluate } from "./evaluate.ts";
+
+const unit = (n: number, ...slots: number[]): bigint[] =>
+  Array.from({ length: n }, (_, i) => slots.includes(i) ? 1n : 0n);
+
+const run = (source: string, meta: Record<string, Frame>): Frame =>
+  FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
+
+Deno.test("spec 16: octonion associator fixed full-load witness", () => {
+  const meta = {
+    a: denumOf(16n, unit(16, 1)),
+    b: denumOf(16n, unit(16, 2)),
+    c: denumOf(16n, unit(16, 4)),
+  };
+  expect(tryDenumState(run("($$.a * $$.b) * $$.c", meta)))
+    .toEqual({ count: 256n, loads: unit(16, 7) });
+  expect(tryDenumState(run("$$.a * ($$.b * $$.c)", meta)))
+    .toEqual({ count: 256n, loads: unit(16, 15) });
+});
+
+Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
+  const result = run("$$.a * $$.b", {
+    a: denumOf(32n, unit(32, 3, 10)),
+    b: denumOf(32n, unit(32, 6, 31)),
+  });
+  expect(tryDenumState(result)).toEqual({
+    count: 1024n,
+    loads: unit(32, 5, 12, 21, 28),
+  });
+});
+
+Deno.test("spec 16: unary minus is a generic declared read", () => {
+  expect(answerOfLast(".K [.negate {42}]; .x [.^ K; 3]; - x").toString())
+    .toEqual("42");
+  expect(answerOfLast(".K [.negate {42}]; [.^ K; 3].negate").toString())
+    .toEqual("42");
+});
