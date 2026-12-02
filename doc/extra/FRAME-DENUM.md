@@ -1,116 +1,58 @@
-# Denums and structural multiplication (Full Native)
+# Frame and Denum — Full Native (a23/16)
 
-The current public contract follows
-[FOIST 14b](../../spec/a23-criss-cross/14b-FOIST-count-and-structural-pairing.md).
-For the historical contract, see
-[FOIST 19a](https://nightly.quilttest.com/b/protology/packages/occurrence/foist/tree/ffc2e2188d5c93e6eaa96e0f363f88aa54ac560ec5623dcf1e78d73221ae5d80/19a-Foist-Raw-Denum-KD-Coordinates-Cart-and-Signed-XOR-Product.md).
+The runtime observes Frames; the class in [hc/denum.hc](../../hc/denum.hc)
+implements signed load arithmetic. There is one executable KD implementation.
 
-## 1. Constructive Denum state
+## Raw observations
 
-`Denum [C, [w₀,…,wₖ₋₁]]` is the HC class in [`hc/denum.hc`](../../hc/denum.hc),
-with an exact Count C and ordered nonnegative Count loads. Count is routing
-state, not arity or Magnitude. A nonempty Denum applies Size s at slot C mod k
-and advances C. An empty Denum initializes with Count 1 and load s on its first
-Apply. Division redistributes Magnitude over a chosen arity, retaining C.
+- `.#` counts immediate children, or answers a declared Count.
+- `.##` measures Size: lists sum child Sizes; an ordinary empty Frame has Size 1.
+- `.###` constructs the raw Denum of Count and ordered nonnegative child Sizes.
+  A Denum itself answers a fresh equal Denum. No completion occurs here.
+  The canonical empty Denum has Count 0, no loads and Size 0.
 
-The canonical empty Denum, Denum(0,[]), has no terminal occurrences and
-Magnitude zero. An ordinary empty Frame is a unit terminal. A zero-weight
-terminal is an occurrence, not an absence. Empty Denum branches retain their
-positions in enclosing trees.
+Declared parents and properties are not children. Errors propagate unchanged.
+The older routed observations `.##*`, `.##^`, the signed residual `.####`
+and the `#%` family are unbound names.
 
-## 2. Raw Denumeration
+## Construction, Apply and division
 
-`.###` observes the immediate children's complete Sizes and the receiver's
-Count. A recognized Denum answers a reconstructed equal Denum, retaining its
-original Count and loads. Raw Denumeration does not complete arity. An ordinary
-empty array has raw Denum(0,[]) despite its own Size 1. A scalar contributes its
-nonnegative Size under the existing raw Count contract.
+`Denum [C, loads]` accepts a nonnegative Count and Count loads; an empty load
+list requires C = 0. Its Count need not equal its arity. Apply deposits a Size
+at C modulo the raw arity, then advances C; an empty Denum acquires its first
+load. Division redistributes the total Size into a positive number of channels
+and preserves C. Router division instead redeals whole Frames.
 
-## 3. Magnitude and the counting ladder
+## Signed arithmetic
 
-`.##` sums the weights of terminal occurrences. A declared Size or scalar is a
-weighted terminal; internal branches retain their actual arities. Zero-weight
-terminals are included in the walk. Neither a coordinate conversion nor
-cancellation is needed.
+Two Denums dispatch to their class for addition, subtraction and Star (`*`).
+Each nonempty load list is completed to its own power-of-two width by appending
+zeros, then included in the larger width, preserving orientation halves.
+Width one is a scalar; negation promotes it to width two.
 
-Complete each branch locally to its least power-of-two width, by appending zero
-slots. Use width one where possible. Include a smaller even width 2d into a
-larger width 2D by taking u+sd to u+sD. A singleton includes at 0. This
-preserves orientation, unlike raw trailing completion to a new rung.
+At common width N, addition combines corresponding loads and answers Count 2N.
+Star routes every pair by signed XOR and adds their nonnegative products;
+its Count is N². Zero weights are included in Count, although the implementation
+skips their products. Subtraction adds the opposition of the right Denum.
+No load cancels another. An empty Denum is the additive identity and absorbs Star.
 
-At common width 2d, for i=u+sd and j=v+td, untwisted composition is i XOR j. KD
-composition is
+Unary minus exchanges orientation halves; `.conjugate` exchanges them except
+for direction zero. Both complete the raw loads first and add the number of
+padding slots to the old Count. They do not mutate their operands.
+Signed arithmetic refuses raw widths above 32 with `$!!.denum-width`;
+construction, observation and Apply do not impose this arithmetic bound.
 
-    (u XOR v) + (s XOR t XOR θ(u,v))d.
+## Structural operations
 
-θ is the exact bit-parity kernel of
-[Explore 023](https://github.com/TheSwanFactory/hclang/pull/504). Width one has
-sole address zero. Opposition is the half-turn i XOR d.
+Ordinary numeric pairs keep numeric arithmetic. Outside Denum pairs, `+`
+applies the right immediate children to the left receiver in order (Flop),
+and `*` is weighted Foliation. A Denum left operand with a non-Denum right
+uses its plain load list for Foliation; an empty Denum remains empty.
+Non-numeric subtraction requires a Denum on the right and Flops with its
+opposition. Cart `&|&` and Zip `|&|` always pair immediate children.
+Leaf map `&&&` and leaf reduce `|||` enumerate the weighted Size terminals.
 
-## 4. Structural operations
-
-- `A+B`: Flop, applying B's immediate children into a fresh A.
-- `A &|& B`: Cart, a flat left-major list of ordinary immediate-child pairs.
-- `A |&| B`: Zip, ordinary immediate-child pairs in lockstep, truncating.
-- `A * B`: weighted Foliation on nonnumeric pairs; numeric pairs retain their
-  exact numeric arithmetic. Substitute a copy of B's occurrence hierarchy at
-  each terminal of A, multiplying the two weights.
-- `&&&` maps, and `|||` folds, actual terminal occurrences rather than immediate
-  children. The ordinary `&` and `|` keep their current meanings. Derive Cross
-  and Criss by enumerating leaves before Cart and Zip.
-
-For A=[1,[2,3]], B=[4,5], Cart is [[1,4],[1,5],[[2,3],4],[[2,3],5]], and
-Foliation is [[4,5],[[8,10],[12,15]]]. Product Magnitude is 54. Pairing retains
-payloads; weighted Foliation projects payloads to weights. An empty Denum graft
-has no leaves and is materialized as an actual empty Denum. The surrounding
-branches survive.
-
-## 5. Negation and subtraction
-
-Denum unary negation is the orientation half-turn, preserving Count. At an odd
-raw arity complete first; a one-load value promotes to width two. Outside
-numeric-numeric subtraction, A-D is Flop with the half-turned D, which must be a
-recognized Denum. Ordinary numeric arithmetic is unchanged.
-
-## 6. Public observers and retirement
-
-The native observers are `.#`, `.##`, `.###`, `.##*` and `.##^`. The fourth hash
-`.####` and the old `#%` family are retired as native observers, not aliases.
-Historical signed-coordinate helpers are not part of the HC observer interface.
-Ordinary numeric remainder `%%` is unchanged.
-
-## 7. Validation
-
-The executable witnesses are [`hc/foist-19a.hc`](../../hc/foist-19a.hc),
-[`hc/native-cart-zip.hc`](../../hc/native-cart-zip.hc) and
-[`lib/execute/full-native-path.test.ts`](../../lib/execute/full-native-path.test.ts).
-The independent flat load kernel remains a differential test oracle.
-
-## 8. Native path readings
-
-`.##*` and `.##^` deposit every terminal weight exactly once into an untwisted
-or KD address, respectively, by a left fold of the path's locally completed and
-included indices. All quantities remain nonnegative.
-
-For [1,[2,3]], both observers have Count 3 and loads [4,2], with Magnitude 6.
-For [1,2,3], raw loads are [1,2,3] and routed loads are [1,2,3,0], both with
-Count 3. Completion does not add deposits. If there are no terminal deposits the
-answer is Denum(0,[]).
-
-Routed Count initializes a new rotor from the number of deposits, including zero
-weights. It need not equal the source Count. For Denum(9,[3,1]), raw observation
-preserves 9; routed observation has Count 2. Subsequent Apply goes to slot 1 of
-the original or slot 0 of the routed result.
-
-The total loads of either routed reading equal Magnitude. The product of flat
-operands agrees with the binary KD load kernel. For nested trees the untwisted
-reading composes at a common compatible width; KD does so where the address law
-is associative. Nonassociativity first appears at width 16. A bare tree never
-infers historical operand grouping.
-
-Runtime resource limits are 65,536 positions per branch, 262,144 occurrence-tree
-nodes (branches and terminals), and depth 128 edges. Collection refuses with
-`$!.weighted-path-budget` or `$!.denum-kd-capacity`. Foliation preflights the
-prospective result's node count and maximum depth, refusing
-`$!.foliation-product-budget` before materializing grafts. These are runtime
-bounds, not mathematical limits of the ladder.
+See [spec a23/16](../../spec/a23-criss-cross/16-Ernie-full-native-implementation-handoff.md)
+and the executable witnesses in `hc/denum.hc` and
+`lib/execute/full-native-denum.test.ts`. Historical implementations are
+available in Git history, not in the shipped tree.

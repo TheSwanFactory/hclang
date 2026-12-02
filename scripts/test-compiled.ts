@@ -30,11 +30,11 @@ const CASES: readonly { source: string; expected: string; what: string }[] = [
     expected: "((<>); <>)",
   },
   {
-    // Full Native readings are available in every distribution.
-    what: "evaluate Full Native routed Magnitude and Foliation",
+    // Full Native Denum arithmetic is available in every distribution.
+    what: "evaluate Full Native Denum Star and raw observations",
     source:
-      "[[3, 1].##^ & {_}, [3, 1, 5].##* & {_}, ([0, 1] * [0, 1]).##^ & {_}]",
-    expected: "[[3, 1], [3, 1, 5, 0], [1, 0]]",
+      "[[3, 1].### & {_}, [3, 1, 5].### & {_}, (([0, 1].###) * ([0, 1].###)) & {_}]",
+    expected: "[[3, 1], [3, 1, 5], [1, 0]]",
   },
 ];
 const decoder = new TextDecoder();

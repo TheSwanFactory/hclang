@@ -10,10 +10,7 @@ import {
   loadDenumClass,
 } from "./denum-prologue.ts";
 import {
-  installDenumConstructor,
-  multiplyDenum,
   observeDenum,
-  observeKDCoordinates,
   tryDenumState,
 } from "../frames/fourth-hash.ts";
 import {
@@ -36,15 +33,14 @@ Deno.test("FOIST 19a: the third hash installs the HC class in a bare evaluator",
   });
   expect(denumClass().className()).toEqual("FrameLazy");
   expect(HC_SOURCES.has(DENUM_SOURCE)).toEqual(true);
-  expect(observeKDCoordinates(value("[5, 3, 7].###")).toString())
-    .toEqual("[-2, 3]");
+
 });
 
 Deno.test("FOIST 19a: genuine Denum Count and arity are independent", () => {
   const d = denum(123n, [3n, 1n]);
   expect(state(d)).toEqual({ count: 123n, loads: [3n, 1n] });
   expect(state(d.sizeFor("###"))).toEqual(state(d));
-  expect(observeKDCoordinates(d).toString()).toEqual("[2]");
+
   expect(denum(2n, [3n, 1n]).equals(d)).toBe(Frame.nil);
   expect(d.sizeFor("#").toString()).toEqual("123");
   expect(d.sizeFor("##").toString()).toEqual("4");
@@ -53,7 +49,7 @@ Deno.test("FOIST 19a: genuine Denum Count and arity are independent", () => {
 Deno.test("FOIST 19a: canonical empty Denum and zero-arity application", () => {
   const empty = denum(0n, []);
   expect(state(empty)).toEqual({ count: 0n, loads: [] });
-  expect(observeKDCoordinates(empty).toString()).toEqual("[]");
+
   const applied = FrameExpr.answeredValue(
     new FrameHandle(empty, false).call(count(3n)),
   ).referent();
@@ -93,42 +89,7 @@ Deno.test("FOIST 19a: raw Denumeration preserves instances, not forged fields", 
   });
 });
 
-Deno.test("FOIST 19a: .#### and &|& give a forged record its derived answer", () => {
-  const d = denum(4n, [3n, 1n]);
-  const forged = new FrameArray([]);
-  forged.set("count", count(4n));
-  forged.set("loads", new FrameArray([count(3n), count(1n)]));
-  const derived = observeDenum(forged);
-  expect(observeKDCoordinates(d).toString()).toEqual("[2]");
-  expect(observeKDCoordinates(forged).toString())
-    .toEqual(observeKDCoordinates(derived).toString());
-  expect(observeKDCoordinates(forged).toString()).toEqual("[]");
-  expect(state(multiplyDenum(forged, d)))
-    .toEqual(state(multiplyDenum(derived, d)));
-  expect(state(multiplyDenum(d, forged)))
-    .toEqual(state(multiplyDenum(d, derived)));
-  expect(state(multiplyDenum(forged, d))).toEqual({ count: 0n, loads: [] });
-});
 
-Deno.test("FOIST 19a: .#### and &|& build a genuine Denum once", () => {
-  const d = denum(4n, [3n, 1n]);
-  const e = denum(2n, [5n]);
-  let calls = 0;
-  installDenumConstructor((c, loads) => {
-    calls++;
-    return constructDenum(c, loads);
-  });
-  try {
-    observeKDCoordinates(d);
-    expect(calls).toEqual(1);
-    calls = 0;
-    // One recognition per operand, plus the product.
-    multiplyDenum(d, e);
-    expect(calls).toEqual(3);
-  } finally {
-    installDenumConstructor(constructDenum);
-  }
-});
 
 Deno.test("FOIST 19a: constructor and class-load failures are explicit", () => {
   expect(loadDenumClass(undefined).toString()).toEqual(

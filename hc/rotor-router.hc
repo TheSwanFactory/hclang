@@ -65,7 +65,7 @@ Routing stores whole Frames in round-robin order without flattening.
 # $!!.invalid-router
 
 ```
-Third hash is raw Denum. A routed reading of that Denum retains load magnitudes.
+Third hash is raw Denum; its elements retain the channel load magnitudes.
 ```
 ; “” r0.###
 # “Denum(0,[0, 0])”
@@ -73,7 +73,7 @@ Third hash is raw Denum. A routed reading of that Denum retains load magnitudes.
 # “Denum(1,[5, 0])”
 ; “” r2.###
 # “Denum(2,[5, 6])”
-; (r2.###.##^) & {_}
+; (r2.###) & {_}
 # [5, 6]
 ; [r1.### & {_}, r2.### & {_}, r3.### & {_}]
 # [[5, 0], [5, 6], [12, 6]]

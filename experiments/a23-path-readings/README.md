@@ -1,3 +1,9 @@
+# Historical record — superseded by a23/16
+
+The executable experiment and its task were removed after the Full Native
+checkpoint passed. The following documents the earlier experiment, not the
+current language or executable commands. See Git history for its sources.
+
 # a23 — path readings and weighted Foliation
 
 Research code for spec [a23](../../spec/a23-criss-cross/README.md), records 11,

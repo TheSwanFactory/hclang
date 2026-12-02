@@ -17,6 +17,7 @@ import type { FrameLazy } from "./frame-lazy.ts";
  * - `apply`, or `apply_` when it writes the receiver, for the application
  *   (#375);
  * - `+`, `-`, `*` or `/` for that operator (015.02);
+ * - `negate` and `conjugate` for zero-argument arithmetic reads;
  * - `toText` for the readable text (#398);
  * - `#` or `##` for the Count or Size observation (011.20).
  *
@@ -53,11 +54,8 @@ const TEXT_KEY = "toText";
 
 /**
  * The size operators an aggregate may declare its own answer to (011.20):
- * Count and Size. `.###`, `.##*` and `.##^` are not among them: the raw
- * Denum is built from the Count and each element's Size, and the routed
- * readings from the weights Size visits, so a method named `###`, `##*` or
- * `##^` is an ordinary property the observers never run. The one Denum these cannot rebuild, a
- * constructed one, is recognized intrinsically (`fourth-hash.ts`).
+ * Count and Size. `.###` is native: it derives Count and child Sizes or
+ * recognizes a constructed Denum (`fourth-hash.ts`).
  */
 const OBSERVATION_KEYS: readonly string[] = [
   Frame.kCOUNT,

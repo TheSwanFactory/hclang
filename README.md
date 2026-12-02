@@ -158,8 +158,6 @@ The root `deno.json` provides several tasks:
 | `deno task test:maml`              | Test MAML (`lib/maml/`) alone; `test:lib` also runs it              |
 | `deno task test:web`               | Test web package                                                    |
 | `deno task test:scripts`           | Test the build and release scripts                                  |
-| `deno task test:observer-algebras` | Test experiment 007                                                 |
-| `deno task test:classical-cd`      | Test experiment 017                                                 |
 | `deno task test:compiled`          | Build the CLI binary and run it from an empty directory             |
 | `deno task test:load-order`        | Check that every `lib/` module loads when imported first            |
 | `deno task check`                  | Type-check, check the README code blocks, and run `deno doc --lint` |

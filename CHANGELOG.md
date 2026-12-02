@@ -5,38 +5,22 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.64.0 2026-12-01
+## v0.64.0 2026-12-01 (unreleased)
 
-This release changes what `*`, `&|&` and `.####` mean. Programs that used `*` to
-pair the elements of two lists, `&|&` for the KD product, or `.####` for
-coordinates must change. The design is spec a23 (#604).
+Full Native (spec a23, #604) separates Frame observations from Denum arithmetic.
 
-- **`*` multiplies aggregates.** When either operand is not a number, `*`
-  substitutes a copy of the right operand, scaled by each leaf's weight, at
-  every leaf of the left, keeping the nesting of both: `[1, [2, 3]] * [4, 5]` is
-  `[[4, 5], [[8, 10], [12, 15]]]`, and the product's `.##` is the product of the
-  operands' `.##`. A leaf that is not a number contributes its weight and loses
-  its value, so `“ab” * 3` is `6`. Numbers multiply as before. `*` used to pair
-  elements: `[1, 2] * [10, 20]` was `[[1, 10], [1, 20], [2, 10], [2, 20]]` and
-  is now `[[10, 20], [20, 40]]`.
-- **`&|&` pairs elements.** `&|&` is now that pairing, every immediate element
-  of the left with every one of the right, in order, with nested elements kept
-  whole: `[1, [2, 3]] &|& [4, 5]` is
-  `[[1, 4], [1, 5], [[2, 3], 4], [[2, 3], 5]]`. It used to answer the KD product
-  of two Denums.
-- **Leaf map `&&&` and leaf reduce `|||`.** They visit the leaves `.##` counts,
-  in order, as `&` and `|` visit immediate elements: `[1, [2, 3]] &&& {_ * 10}`
-  is `[10, 20, 30]`, and `[1, [2, 3]] ||| []` is `[1, 2, 3]`. Pairing leaves is
-  `(A &&& {_}) &|& (B &&& {_})`.
-- **Routed readings `.##*` and `.##^`.** Each answers a Denum that places every
-  leaf's weight at the address its path names, `.##*` by XOR and `.##^` by the
-  KD address law. Weights move but are never subtracted, so the loads always
-  total `.##`. The Count is the number of leaves, zero weights included:
-  `[1, [2, 3]].##*` is `[.# 3; 4, 2]`. A cycle, or a value past the size limits,
-  is refused with a named error.
-- **`.####` is retired.** It is an unbound name, like the older `#%` observers.
-- **An empty Denum holds nothing.** `[].###` has no leaves, so its `.##` is `0`
-  where it was `1`. An ordinary `[]` is still one leaf of weight 1.
+- Numeric arithmetic is unchanged. On ordinary Frames, `*` is weighted
+  Foliation, preserving nesting and multiplying terminal weights; `&|&` is
+  immediate child Cart and `|&|` is child Zip.
+- Two Denums use signed load `+`, `-` and Star (`*`), implemented in HC.
+  Operands complete and include into common orientation halves. Addition
+  answers Count 2N and Star N² for common width N. No loads cancel.
+- Unary minus and `.conjugate` complete loads and advance Count by the padding.
+  Signed arithmetic is limited to 32 slots, not raw Denum construction.
+- `.###` remains raw and unpadded. `.##*`, `.##^` and `.####` are retired.
+  Use explicit Denums for signed arithmetic, not routed Frame observations.
+- Leaf map `&&&` and leaf reduce `|||` enumerate weighted Size terminals.
+  An ordinary empty Frame is one unit terminal; an empty Denum has none.
 
 ## v0.63.1 2026-11-29
 

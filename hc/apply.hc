@@ -327,8 +327,7 @@ magnitude, Unicode text length, blob bits and payload bytes have their own nativ
 Sizes; schemas retain their description/alternative quantities. Other opaque
 values have Size 1. `.###` answers the raw Denum, an instance of the class in
 `hc/denum.hc`, of the source's Count and each child's Size, and `<>` observes as
-`[]`. `.##*` and `.##^` route the weighted terminal stream, propagating
-failed observations.
+`[]`. Failed observations propagate unchanged.
 ```
 ; [.meta 1; 2, 3] .#
 # 2

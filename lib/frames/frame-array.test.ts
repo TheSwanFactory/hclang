@@ -221,15 +221,15 @@ describe("FrameArray", () => {
       }
     });
 
-    it("routes loads without altering raw loads", () => {
+    it("observes raw loads without completion", () => {
       const a = new FrameArray([new FrameCount(3n), new FrameCount(1n)]);
       const b = new FrameArray([
         new FrameCount(3n),
         new FrameCount(1n),
         new FrameCount(5n),
       ]);
-      expect(a.sizeFor("##^").toString()).toEqual("[.# 2; 3, 1]");
-      expect(b.sizeFor("##^").toString()).toEqual("[.# 3; 3, 1, 5, 0]");
+
+
       expect(a.sizeFor("####")).toBe(Frame.nil);
       expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
       expect(loadsOf(b.sizeFor("###")).toString()).toEqual("[3, 1, 5]");
@@ -241,7 +241,7 @@ describe("FrameArray", () => {
       expect(host.sizeFor("#").toString()).toEqual("3");
       expect(loadsOf(host.sizeFor("###")).toString())
         .toEqual("[5, 5, 5]");
-      expect(host.sizeFor("##*").toString()).toEqual("[.# 3; 5, 5, 5, 0]");
+
     });
 
     it("ignores named metadata when reading immediate loads", () => {
@@ -254,7 +254,7 @@ describe("FrameArray", () => {
       const a = new FrameArray([]);
       a.collect(a);
       expect(a.sizeFor("###").toString()).toContain("cyclic-aggregate");
-      expect(a.sizeFor("##*").toString()).toContain("cyclic-aggregate");
+
     });
   });
 

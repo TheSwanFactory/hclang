@@ -668,10 +668,6 @@ export class Frame extends MetaFrame {
   public static readonly kLEAVES = "##";
   /** `.###` returns a constructive raw Denum, not a signed residual. */
   public static readonly kRAW_DENUM = "###";
-  /** `.##*` routes each weighted terminal by untwisted XOR (a23/13a). */
-  public static readonly kUNTWISTED_MAGNITUDE = "##*";
-  /** `.##^` routes each weighted terminal by KD-twisted XOR (a23/13a). */
-  public static readonly kKD_MAGNITUDE = "##^";
   /**
    * The size operators, the only names spelled with `#` (#411). Each answers
    * for its receiver through `sizeFor`, never through name lookup.
@@ -680,8 +676,6 @@ export class Frame extends MetaFrame {
     Frame.kCOUNT,
     Frame.kLEAVES,
     Frame.kRAW_DENUM,
-    Frame.kUNTWISTED_MAGNITUDE,
-    Frame.kKD_MAGNITUDE,
   ];
   /**
    * BEGIN_EXPR is the symbol for the beginning of an expression.
@@ -1054,11 +1048,6 @@ export class Frame extends MetaFrame {
   public static denum: (source: Frame) => Frame;
   /** Recognizes the canonical zero-occurrence Denum without a subclass import. */
   public static isEmptyDenum?: (source: Frame) => boolean;
-  /** Installed with the Denum constructor bridge in fourth-hash.ts. */
-  public static observeRoutedMagnitude: (
-    source: Frame,
-    twisted: boolean,
-  ) => Frame;
 
   /**
    * Whether this value is itself an error, flagged as such. A diagnostic
@@ -1077,8 +1066,8 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Native `.#` Count, `.##` Size, `.###` raw Denum and routed
-   * Magnitudes `.##*` and `.##^`. Missing Count falls back to Size; special Frame kinds
+   * Native `.#` Count, `.##` Size and `.###` raw Denum.
+   * Missing Count falls back to Size; special Frame kinds
    * (lists, schemas, Denum, all) can supply their own Count/Size rules
    * (011.18k, 011.18m). The retired `#%` suffixes are not dispatched here.
    * Nil has no Count or Denum observation.
@@ -1100,10 +1089,6 @@ export class Frame extends MetaFrame {
       }
       case Frame.kRAW_DENUM:
         return Frame.denum(this);
-      case Frame.kUNTWISTED_MAGNITUDE:
-        return Frame.observeRoutedMagnitude(this, false);
-      case Frame.kKD_MAGNITUDE:
-        return Frame.observeRoutedMagnitude(this, true);
       default:
         return Frame.nil;
     }

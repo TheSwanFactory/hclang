@@ -1,8 +1,8 @@
 #!/usr/bin/env hc
 ```
 A Denum is a nonnegative counting state: a Count C and ordered whole loads
-(FOIST 19a). The third hash answers one, and routed Magnitude observers read its loads
-natively. Its own operations are the class below.
+(FOIST 19a). The third hash answers a raw Denum. Its signed arithmetic is implemented by
+the HC class below.
 ```
 
 .is-count {_ ~ (0.<>)};
@@ -21,7 +21,7 @@ whole quotient back into one.
 
 Counts and positional loads are separate. Completion is trailing padding at
 the source's own rung; inclusion preserves orientation halves. The sparse
-product below is the existing HC BSP/XOR walk moved from kd.hc. The public
+product below is the sole HC BSP/XOR walk. The public
 Denum methods bound its domain to 32 completed slots.
 ```
 .half {.n _; ((n - (n %% 2)) / 2).##};
@@ -188,18 +188,18 @@ deposits it.
 # $!!.invalid-denum
 ```
 
-## Raw Denumeration and routed Magnitude
+## Raw Denumeration and Magnitude
 
 ```
 ; “” ((Denum [2, [3, 1]]).###)
 # “Denum(2,[3, 1])”
-; ((Denum [2, [3, 1]]).##^) & {_}
+; ((Denum [2, [3, 1]]).###) & {_}
 # [3, 1]
-; ((Denum [3, [3, 1, 5]]).##^) & {_}
-# [3, 1, 5, 0]
-; ((Denum [1, [3]]).##^) & {_}
+; ((Denum [3, [3, 1, 5]]).###) & {_}
+# [3, 1, 5]
+; ((Denum [1, [3]]).###) & {_}
 # [3]
-; ((Denum [0, []]).##^) & {_}
+; ((Denum [0, []]).###) & {_}
 # []
 ; [(Denum [0, []]).##, [].##, [0].##]
 # [0, 1, 0]
@@ -233,13 +233,13 @@ deposits it.
 # “Denum(4,[5, 7])”
 ; “” ((Denum [9, [3, 1, 5]]) + (Denum [7, [2, 4, 0, 0]]))
 # “Denum(8,[5, 5, 5, 0])”
-; “” (-(Denum [9, [3, 1, 5]]))
+; “” (- (Denum [9, [3, 1, 5]]))
 # “Denum(10,[5, 0, 3, 1])”
 ; “” ((Denum [9, [3, 1, 5]]).conjugate)
 # “Denum(10,[3, 0, 5, 1])”
 ; “” ((Denum [9, [3, 1, 5]]).conjugate.conjugate)
 # “Denum(10,[3, 1, 5, 0])”
-; “” (-(Denum [9, [3]]))
+; “” (- (Denum [9, [3]]))
 # “Denum(10,[0, 3])”
 ; “” ((Denum [9, [3, 1]]) + [2, 3])
 # “Denum(11,[6, 3])”
@@ -249,7 +249,7 @@ deposits it.
 # “Denum(9,[3, 1])”
 ; “” ((Denum [0, []]) * (Denum [7, [3, 1]]))
 # “Denum(0,[])”
-; “” ((-(Denum [9, [3, 1, 5]])) 7)
+; “” ((- (Denum [9, [3, 1, 5]])) 7)
 # “Denum(11,[5, 0, 10, 1])”
 ; (Denum [0, 33 [0]]) * (Denum [0, []])
 # $!!.denum-width

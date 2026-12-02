@@ -1,7 +1,7 @@
 /**
  * The Denum class, loaded from HC for the Denum observers and operators.
  *
- * `.###` answers a raw Denum, and `.####` reads KD coordinates from one. A
+ * `.###` answers a raw Denum. A
  * Denum is an HC class, `Denum` in `hc/denum.hc`, not a native one
  * (occurrence/figure 011.20). The frames package derives the Count and loads
  * natively but cannot run HC, so this module installs the constructor it calls

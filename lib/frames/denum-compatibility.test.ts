@@ -1,6 +1,5 @@
-import { observeKDCoordinates } from "./fourth-hash.ts";
 /**
- * FOIST 19a compatibility of raw Denumeration, KD observation and the native
+ * FOIST 19a compatibility of raw Denumeration, the native
  * Frame-family Size contract. Historical residual parity is no longer exposed.
  */
 import { expect } from "@std/expect";
@@ -29,7 +28,7 @@ Deno.test("FOIST 19a: primitive and aggregate Sizes are non-executing", () => {
     count: 2n,
     loads: [5n, 2n],
   });
-  expect(observeKDCoordinates(array).toString()).toEqual("[3]");
+
 
   class Uncallable extends FrameLazy {
     public override call(): never {
@@ -56,7 +55,7 @@ Deno.test("FOIST 19a: identity sharing preserves raw multiplicities", () => {
     count: 2n,
     loads: [3n, 3n],
   });
-  expect(observeKDCoordinates(both).toString()).toEqual("[0]");
+
   expect(both.elements()[0]).toBe(both.elements()[1]);
 });
 
@@ -65,7 +64,7 @@ Deno.test("FOIST 19a: cycles and failed child observations propagate", () => {
   cycle.collect(cycle);
   expect(cycle.sizeFor("##").toString()).toContain("cyclic-aggregate");
   expect(cycle.sizeFor("###").toString()).toContain("cyclic-aggregate");
-  expect(observeKDCoordinates(cycle).toString()).toContain("cyclic-aggregate");
+
 
   const refused = Frame.error("$!.denum-compatibility");
   const host = new FrameArray([refused]);

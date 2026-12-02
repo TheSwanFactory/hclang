@@ -247,7 +247,6 @@ describe("PACKAGES", () => {
       "lib/maml",
       "scripts",
       "web",
-      "experiments/007-observer-algebras",
     ]);
     for (const each of PACKAGES) {
       expect(each.prefix).toEqual(`${each.name}/`);

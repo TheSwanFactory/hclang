@@ -768,17 +768,16 @@ every level. `[c, …]` constructs a frame; use native `.#` for immediate arity,
 individual native operations remain explicit; eligibility for an observation
 does not itself define a figure. Native `.###` is the raw Denum of the Count and
 each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
-`[3, 1]`. Routed readings `.##*` and `.##^` preserve nonnegative load magnitudes
-(see [FRAME-DENUM](extra/FRAME-DENUM.md)). For non-numeric operands `x + y`
-Flops, applying y's children to x in order. `x &|& y` is child Cart; `x |&| y`
-is truncating child Zip. `x * y` is weighted Foliation: graft y at every
+`[3, 1]`. Two Denums use signed load arithmetic for `+`, `-` and `*`.
+Otherwise non-numeric `x + y` Flops, applying y's children to x in order. `x &|& y` is child Cart; `x |&| y`
+is truncating child Zip. Outside Denum pairs, non-numeric `x * y` is weighted Foliation: graft y at every
 terminal of x, scaling its terminal weights. Numeric pairs keep ordinary
 arithmetic. Leaf map `&&&` and leaf reduce `|||` visit the same weighted
 terminals as the Size walk, passing the actual terminal values. Leaf Cross and
 Criss are derived by enumerating leaves before Cart and Zip.
 
 ```hc
-; ([3, 1].##^) & {_}
+; ([3, 1].###) & {_}
 # [3, 1]
 ; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
@@ -881,16 +880,10 @@ descending into their candidate graphs.
 ```
 
 `.###` answers the raw Denum of the host's Count, with each immediate child's
-**complete** Size as a load. The a23 observers `.##*` (untwisted XOR) and `.##^`
-(KD-twisted XOR) instead route the weights of terminal occurrences by
-left-folded paths at the common completed width. Both answer a Denum whose Count
-is the number of deposits, including zero-weight terminals. For example,
-`[1, 2, 3].###` holds loads `[1, 2, 3]`, while both routed readings hold
-`[1, 2, 3, 0]` with Count 3. Width one is retained. Count initializes subsequent
-rotor Apply; it is not conserved across a routed reading. The canonical empty
-Denum is a zero-occurrence branch, unlike an ordinary empty Frame. `.####` is
-retired. See [FRAME-DENUM](extra/FRAME-DENUM.md#8-native-path-readings) for the
-path rules and limits. A failed observation of the host or of a child propagates
+**complete** Size as a load. The loads are never padded by observation. Arithmetic completes them only when needed.
+The canonical empty Denum is a zero-occurrence branch, unlike an ordinary
+empty Frame. `.##*`, `.##^` and `.####` are retired. See
+[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed observation of the host or of a child propagates
 unchanged. No closure execution, resource read, stream consumption or schema
 match is needed for these observations. `.#` retains its existing behavior,
 including the special nil/all application behavior; a leading receiverless `.##`

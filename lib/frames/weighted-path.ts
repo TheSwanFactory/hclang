@@ -1,8 +1,7 @@
-/** Native weighted occurrence paths, spec a23/12a and 13a. */
+/** Universal weighted occurrence traversal and Foliation, spec a23/16. */
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameCount } from "./frame-count.ts";
-import { kdCdSign } from "./kd-signed-xor.ts";
 
 /** An occurrence tree projected to counting-number terminal weights. */
 export type WeightedTree = bigint | readonly WeightedTree[];
@@ -49,66 +48,6 @@ export function collectWeightedTree(
     }
   }
   return walk(source, 0);
-}
-
-function completedWidth(length: number): number {
-  let width = 1;
-  while (width < length) width *= 2;
-  return width;
-}
-
-function treeWidth(tree: WeightedTree): number {
-  if (typeof tree === "bigint") return 1;
-  let width = completedWidth(tree.length);
-  for (const child of tree) width = Math.max(width, treeWidth(child));
-  return width;
-}
-
-/** Include the locally completed address without moving its orientation. */
-function embedIndex(index: number, length: number, width: number): number {
-  const own = completedWidth(length);
-  if (own === 1 || index < own / 2) return index;
-  return index - own / 2 + width / 2;
-}
-
-function route(
-  i: number,
-  j: number,
-  width: number,
-  twisted: boolean,
-): number {
-  if (!twisted || width === 1) return i ^ j;
-  const d = width / 2;
-  const u = i % d;
-  const v = j % d;
-  const twist = kdCdSign(BigInt(u), BigInt(v));
-  return (i ^ j) ^ (twist * d);
-}
-
-/** Read bare-tree paths by left fold, not by inferred construction history. */
-export function readWeightedPaths(
-  tree: WeightedTree,
-  twisted: boolean,
-): { count: bigint; loads: bigint[] } | Frame {
-  const width = treeWidth(tree);
-  if (width > MAX_WIDTH) return Frame.error("$!.denum-kd-capacity");
-  const loads = Array<bigint>(width).fill(0n);
-  let count = 0n;
-  function walk(node: WeightedTree, slot: number): void {
-    if (typeof node === "bigint") {
-      loads[slot] += node;
-      count++;
-      return;
-    }
-    node.forEach((child, i) => {
-      walk(
-        child,
-        route(slot, embedIndex(i, node.length, width), width, twisted),
-      );
-    });
-  }
-  walk(tree, 0);
-  return { count, loads: count === 0n ? [] : loads };
 }
 
 /** Count the nodes, terminals and maximum path length of a collected tree. */

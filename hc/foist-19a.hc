@@ -3,8 +3,7 @@
 FOIST 19a — executable operator/observer witnesses
 
 The raw Denum observer returns Count and ordered load magnitudes;
-the routed observers accumulate nonnegative weights by path. Appending a
-load may change its orientation half. Cart preserves ordered pairing;
+signed arithmetic completes orientation halves only when needed. Cart preserves ordered pairing;
 weighted Foliation multiplies terminal weights.
 ```
 
@@ -19,15 +18,15 @@ Third hash: raw Denum, including the canonical zero-arity state.
 # “Denum(0,[])”
 
 ```
-Routed Magnitude: completed nonnegative load lists.
+Raw Magnitude: nonnegative load lists without completion.
 ```
-; ([3, 1].##^) & {_}
+; ([3, 1].###) & {_}
 # [3, 1]
-; ([3, 1, 5].##^) & {_}
-# [3, 1, 5, 0]
-; ([].##^) & {_}
-# [1]
-; (([].###).##^) & {_}
+; ([3, 1, 5].###) & {_}
+# [3, 1, 5]
+; ([].###) & {_}
+# []
+; (([].###).###) & {_}
 # []
 
 ```
@@ -35,9 +34,9 @@ Scalar Denumeration reads Size, not signed numerical value.
 ```
 ; “” (0 - 2).###
 # “Denum(2,[2])”
-; ((0 - 2).##^) & {_}
+; ((0 - 2).###) & {_}
 # [2]
-; ((7 / 2).##^) & {_}
+; ((7 / 2).###) & {_}
 # [3]
 ; “” (1 / 2).###
 # “Denum(0,[])”
@@ -53,13 +52,12 @@ Flop and structural Cartesian product are distinct.
 # [[3, 4], [6, 8]]
 
 ```
-Flop is constructive: a receiver's Count phase can change the result
-without changing the receiver's loads.
+Denum addition aligns loads independently of the receiver's Count phase.
 ```
 ; ([3, 1].### + [1, 2].###) & {_}
 # [4, 3]
 ; ((([3, 1].###) 0) + [1, 2].###) & {_}
-# [5, 2]
+# [4, 3]
 
 ```
 Mixed scalar Flop follows numeric Apply; subtracting a non-Denum refuses.
@@ -70,12 +68,12 @@ Mixed scalar Flop follows numeric Apply; subtracting a non-Denum refuses.
 # $!.flop-domain -
 
 ```
-KD multiplication is the routed reading of weighted Foliation.
-The Count is the number of terminal deposits.
+Two Denums multiply directly with signed-XOR Star.
+The Count is the completed width squared.
 ```
-; “” (([0, 1] * [0, 1]).##^)
+; “” (([0, 1].###) * ([0, 1].###))
 # “Denum(4,[1, 0])”
-; (([0, 1] * [0, 1]).##^) & {_}
+; (([0, 1].###) * ([0, 1].###)) & {_}
 # [1, 0]
 
 ```

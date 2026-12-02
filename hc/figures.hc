@@ -1,17 +1,16 @@
 #!/usr/bin/env hc
 ```
-Figures — native Count, Size, Denumeration and KD observations (FOIST 19a)
+Figures — native Count, Size, and raw Denumeration (FOIST 19a)
 
 Figures are projections of ordinary HC Frames; they do not require a special
 constructor. The immediate child Count is .#, and the structural terminal
 Size is .##. The third hash .### now constructs the raw Denum of immediate
-child Sizes. The .##* and .##^ readings route weighted terminals.
+child Sizes. Signed arithmetic belongs to the Denum class.
 
 The former alternate-residual Gap/Spin abbreviations and the native Star
 terminal-replacement contract were historical Figure investigations, not
 the current public operators. Structural + Flops; &|& pairs immediate
-children; * constructs weighted Foliation. Its .##^ reading answers a KD
-Denum. Historical examples remain in Git history.
+children; * constructs weighted Foliation unless both operands are Denums. Historical examples remain in Git history.
 
 This module exports no Figure constructor or retired observer wrappers.
 ```
@@ -26,17 +25,16 @@ Native Count and Size count immediate entries and structural leaves.
 # [2, 3, 1]
 
 ```
-Raw Denumeration is not an alternating residual. Routed readings retain
-all nonnegative loads.
+Raw Denumeration retains all nonnegative loads, without completion.
 ```
 ; “” [3, 1].###
 # “Denum(2,[3, 1])”
-; ([3, 1].##^) & {_}
+; ([3, 1].###) & {_}
 # [3, 1]
-; ([3, 1, 5].##^) & {_}
-# [3, 1, 5, 0]
-; ([].##^) & {_}
-# [1]
+; ([3, 1, 5].###) & {_}
+# [3, 1, 5]
+; ([].###) & {_}
+# []
 
 ```
 Flop applies the second Frame's children to the receiver in order.
