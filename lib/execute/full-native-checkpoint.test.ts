@@ -8,10 +8,17 @@ import { evaluate } from "./evaluate.ts";
 
 const run = (source: string, meta: Record<string, Frame>): Frame => {
   for (const [key, input] of Object.entries(meta)) {
-    if (!tryDenumState(input)) throw new Error("invalid input " + key + ": " + input);
+    if (!tryDenumState(input)) {
+      throw new Error("invalid input " + key + ": " + input);
+    }
   }
-  const actual = FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
-  if (!tryDenumState(actual)) throw new Error(source + " returned " + actual + " (" + actual.className() + ")");
+  const actual = FrameExpr.answeredValue(evaluate(source, meta).at(-1))
+    .referent();
+  if (!tryDenumState(actual)) {
+    throw new Error(
+      source + " returned " + actual + " (" + actual.className() + ")",
+    );
+  }
   return actual;
 };
 

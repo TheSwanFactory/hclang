@@ -1,7 +1,7 @@
 import { expect } from "@std/expect";
 import { Frame, FrameExpr } from "../frames.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
-import { lastTermOfLast, denumOf } from "../test-helpers.test.ts";
+import { denumOf, lastTermOfLast } from "../test-helpers.test.ts";
 import { evaluate } from "./evaluate.ts";
 
 const unit = (n: number, ...slots: number[]): bigint[] =>
@@ -9,10 +9,17 @@ const unit = (n: number, ...slots: number[]): bigint[] =>
 
 const run = (source: string, meta: Record<string, Frame>): Frame => {
   for (const [key, input] of Object.entries(meta)) {
-    if (!tryDenumState(input)) throw new Error("invalid input " + key + ": " + input);
+    if (!tryDenumState(input)) {
+      throw new Error("invalid input " + key + ": " + input);
+    }
   }
-  const actual = FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
-  if (!tryDenumState(actual)) throw new Error(source + " returned " + actual + " (" + actual.className() + ")");
+  const actual = FrameExpr.answeredValue(evaluate(source, meta).at(-1))
+    .referent();
+  if (!tryDenumState(actual)) {
+    throw new Error(
+      source + " returned " + actual + " (" + actual.className() + ")",
+    );
+  }
   return actual;
 };
 
