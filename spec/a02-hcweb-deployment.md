@@ -284,10 +284,10 @@ labels, the live result region, and CLI parity. It does not satisfy the
 Run the Chromium `file://` test in post-merge release CI on the release
 candidate before publishing and on the artifact rebuilt from the published
 package. No scheduled rebuild of the source artifact is required. Before
-declaring the first release complete, manually smoke-test the downloaded
-release asset in current Chrome, Firefox, and Safari on macOS. Cross-browser
-automation MAY be added later, but the `file://` contract is not satisfied by
-testing through an HTTP server or by jsdom.
+declaring the first release complete, manually smoke-test the downloaded release
+asset in current Chrome, Firefox, and Safari on macOS. Cross-browser automation
+MAY be added later, but the `file://` contract is not satisfied by testing
+through an HTTP server or by jsdom.
 
 The release test SHOULD intercept all network attempts and fail on any request,
 rather than merely running with the network unavailable. This detects accidental
