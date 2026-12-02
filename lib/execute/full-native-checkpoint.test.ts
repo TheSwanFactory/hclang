@@ -40,17 +40,22 @@ Deno.test("spec 16 checkpoint: seeded loads and incomplete/mixed ranks", () => {
   };
   for (const n of [1, 2, 4, 8, 16, 32]) {
     for (let i = 0; i < 3; i++) {
-      check(Array.from({ length: n }, random), Array.from({ length: n }, random));
+      check(
+        Array.from({ length: n }, random),
+        Array.from({ length: n }, random),
+      );
     }
     check(Array<bigint>(n).fill(0n), unit(n, n - 1));
   }
-  for (const [a, b] of [
-    [[3n], [2n, 4n, 1n]],
-    [[3n, 1n, 5n], [2n, 4n, 0n, 0n]],
-    [[1n, 2n, 3n, 4n, 5n], unit(32, 31)],
-    [unit(16, 7), [0n, 1n, 2n]],
-    [[9007199254740993n, 1n], [9007199254740997n, 2n]],
-  ]) {
+  for (
+    const [a, b] of [
+      [[3n], [2n, 4n, 1n]],
+      [[3n, 1n, 5n], [2n, 4n, 0n, 0n]],
+      [[1n, 2n, 3n, 4n, 5n], unit(32, 31)],
+      [unit(16, 7), [0n, 1n, 2n]],
+      [[9007199254740993n, 1n], [9007199254740997n, 2n]],
+    ]
+  ) {
     check(a, b);
     check(b, a);
   }
