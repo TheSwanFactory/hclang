@@ -13,6 +13,9 @@ import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { renderSourceTerm } from "./frame-list.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
+
+export { isStackOverflow } from "./stack-overflow.ts";
 
 // Both maps describe per-evaluation bound copies. The parsed/shared closure is
 // never a key, so evaluating one template in two scopes cannot rebind either
@@ -252,11 +255,22 @@ export class FrameLazy extends FrameExpr {
   ): Frame {
     const scope = this.prelude(argument, parameter, receiverState);
     if (scope instanceof Frame) return scope;
-    const result = FrameExpr.evaluateBody(
-      this.data,
-      scope,
-      this.is.sequence === true,
-    );
+    let result: Frame;
+    try {
+      result = FrameExpr.evaluateBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+      );
+    } catch (error) {
+      // A recursion that never ends exhausts the host stack. The innermost
+      // call with room left to build an error answers `$!.recursion-limit`,
+      // which then propagates as any failure does, so the program sees an HC
+      // error it can catch rather than a host exception that loses the
+      // statement. Every other exception is not ours to translate.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
     return this.checkReturn(result);
   }
 
@@ -276,12 +290,19 @@ export class FrameLazy extends FrameExpr {
       yield scope;
       return scope;
     }
-    const result = yield* FrameExpr.stepBody(
-      this.data,
-      scope,
-      this.is.sequence === true,
-    );
-    return this.checkReturn(result);
+    try {
+      const result = yield* FrameExpr.stepBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+      );
+      return this.checkReturn(result);
+    } catch (error) {
+      // The dispatcher steps a body instead of calling it. A stack overflow
+      // in that step is the same limit `call` answers.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
   }
 
   /** Everything `call` does before the body: an answer, or the body's scope. */

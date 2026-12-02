@@ -438,6 +438,26 @@ collects like an aggregate instead (a13/10 §4.2, a13/11 §3): `(1 / 0; 2) $!{0}
 is `(($!.division-by-zero /); 2)`, and `2` runs. A one-term group answers its
 term, so `(1 / 0;) $!{0}` is `0` while `(1; 1 / 0;) $!{0}` is the group.
 
+A recursion that never ends is an error too. When a call runs out of the host's
+stack it answers `$!.recursion-limit`, which propagates and can be caught like
+any other system error. Two closures that call each other, and a class operator
+that calls itself, are that same limit. So is a comparison, or the evaluation of
+an array, group, or schema nested deeper than the host stack. Displaying a value
+that deep renders `$!.recursion-limit` in its place instead of crashing the
+host. The bound is the host's stack, not a depth the language defines: a
+recursion that ends still fails this way when the host runs out of stack, at a
+depth of several hundred calls. A walk that already stops at its own budget,
+such as weighted Foliation, answers that budget and does not reach this error.
+
+```hc
+; .loop {loop _}; (loop 1) $! {$#.#}
+# ((.loop { loop _ }); “recursion-limit”)
+; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
+# ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
+; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
+# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [1, 2]); ([.+ { _^ + _ };]); “recursion-limit”)
+```
+
 ## Special Values
 
 ### Nil (False)

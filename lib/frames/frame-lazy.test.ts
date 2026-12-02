@@ -3,6 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 
 import * as frame from "../frames.ts";
 import type { ReceiverState } from "./bound-method.ts";
+import { isStackOverflow } from "./frame-lazy.ts";
 import {
   lastResult as answer,
   lastResultText as text,
@@ -254,5 +255,24 @@ describe("FrameLazy", () => {
       expect(repeated.toString()).toEqual("{ _ + 1 }");
       expect(answer("(3 {_ + 1}) 5").toString()).toEqual("6");
     });
+  });
+});
+
+describe("isStackOverflow", () => {
+  it("recognizes only a host stack overflow", () => {
+    const internal = new Error("too much recursion");
+    internal.name = "InternalError";
+    const otherInternal = new Error("out of memory");
+    otherInternal.name = "InternalError";
+    expect(
+      [
+        new RangeError("Maximum call stack size exceeded"),
+        internal,
+        new RangeError("count must not be negative: -1"),
+        otherInternal,
+        new Error("call stack"),
+        "call stack",
+      ].map(isStackOverflow),
+    ).toEqual([true, true, false, false, false, false]);
   });
 });

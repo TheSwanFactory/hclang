@@ -1,4 +1,5 @@
-import { Frame } from "./frame.ts";
+import { Frame, propagatedRecursionLimit } from "./frame.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
@@ -53,25 +54,32 @@ export class FrameSchema extends FrameList implements FrameMatcher {
    * so matching stays read-only, as BitScheme requires (#536).
    */
   public override in(input: EvaluationInput = []): Frame {
-    const scope = EvaluationScope.from(input);
-    const matcher = compileSchemaMatcher(this.data, scope);
-    if (matcher instanceof Frame) return matcher;
-    if (matcher) {
-      const result = new FrameSchema([...this.data], NilContext, matcher);
-      result.compilationScope = scope;
-      return result;
+    try {
+      const scope = EvaluationScope.from(input);
+      const matcher = compileSchemaMatcher(this.data, scope);
+      if (matcher instanceof Frame) return matcher;
+      if (matcher) {
+        const result = new FrameSchema([...this.data], NilContext, matcher);
+        result.compilationScope = scope;
+        return result;
+      }
+      const array = this.array_eval(input);
+      const limit = propagatedRecursionLimit(array);
+      if (limit) return limit;
+      if (
+        array.some((term) => {
+          const predicate = schemaPredicateOf(term);
+          return predicate !== undefined && schemaPredicateHasEffect(predicate);
+        })
+      ) {
+        return Frame.error("$!.schema-predicate-effect");
+      }
+      // A schema of bit layouts parses and constructs as their choice (#312).
+      return new FrameSchema(array, NilContext, compileBitChoice(array));
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
     }
-    const array = this.array_eval(input);
-    if (
-      array.some((term) => {
-        const predicate = schemaPredicateOf(term);
-        return predicate !== undefined && schemaPredicateHasEffect(predicate);
-      })
-    ) {
-      return Frame.error("$!.schema-predicate-effect");
-    }
-    // A schema of bit layouts parses and constructs as their choice (#312).
-    return new FrameSchema(array, NilContext, compileBitChoice(array));
   }
 
   public override apply(argument: Frame, parameter: Frame): Frame {
