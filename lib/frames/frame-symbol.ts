@@ -775,11 +775,15 @@ export class FrameSymbol extends FrameAtom {
     // paths were handled above; an ordinary unparented value answers nil.
     if (this.is.address === true && this.data === "^") {
       const receiver = context.referent();
-      return receiver.hasDeclaredParent() ? receiver.parent.readOnly() : Frame.nil;
+      return receiver.hasDeclaredParent()
+        ? receiver.parent.readOnly()
+        : Frame.nil;
     }
     // Declared arithmetic reads run without arguments, like unary minus.
-    if (this.is.address === true &&
-      (this.data === "negate" || this.data === "conjugate")) {
+    if (
+      this.is.address === true &&
+      (this.data === "negate" || this.data === "conjugate")
+    ) {
       const receiver = context.referent();
       if (receiver instanceof FrameArray) {
         const method = receiver.declaredOperator(this.data);
