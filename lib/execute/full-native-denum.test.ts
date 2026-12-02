@@ -58,18 +58,35 @@ Deno.test("spec 16: narrow class-dispatch diagnostic", () => {
   const b = denumOf(7n, [1n]);
   if (!(a instanceof FrameArray)) throw new Error("constructor: " + a);
   const declared = a.declaredOperator("*");
-  console.log("Denum parent keys", a.parent.visibleKeys(), "declared *", Boolean(declared));
+  console.log(
+    "Denum parent keys",
+    a.parent.visibleKeys(),
+    "declared *",
+    Boolean(declared),
+  );
   console.log("direct declared *", declared?.call(b).toString());
-  for (const source of [
-    "$$.a", "$$.a .^", "($$.a .^) == ($$.b .^)",
-    "$$.a * $$.b", "($$.a) * ($$.b)",
-    "([1].###) * ([1].###)",
-    ".a ($$.a);\n.b ($$.b);\na * b",
-    "- ($$.a)", "($$.a).conjugate",
-  ]) {
+  for (
+    const source of [
+      "$$.a",
+      "$$.a .^",
+      "($$.a .^) == ($$.b .^)",
+      "$$.a * $$.b",
+      "($$.a) * ($$.b)",
+      "([1].###) * ([1].###)",
+      ".a ($$.a);\n.b ($$.b);\na * b",
+      "- ($$.a)",
+      "($$.a).conjugate",
+    ]
+  ) {
     const result = evaluate(source, { a, b });
     const value = FrameExpr.answeredValue(result.at(-1)).referent();
-    console.log(source, "=>", value.toString().slice(0, 500), value.className(), tryDenumState(value));
+    console.log(
+      source,
+      "=>",
+      value.toString().slice(0, 500),
+      value.className(),
+      tryDenumState(value),
+    );
   }
   expect(declared).toBeDefined();
 });
