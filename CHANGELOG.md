@@ -7,29 +7,17 @@
 
 ## v0.64.0 2026-12-01 (unreleased)
 
-Full Native (spec a23, #604) separates Frame observations from Denum arithmetic.
+Full Native (spec a23, #604): structural operators on Frames, signed arithmetic
+on Denums.
 
-- Numeric arithmetic is unchanged. On ordinary Frames, `*` is weighted
-  Foliation, preserving nesting and multiplying terminal weights; `&|&` is
-  immediate child Cart and `|&|` is child Zip.
-- Two Denums use signed load `+`, `-` and Star (`*`), implemented in HC.
-  Operands complete and include into common orientation halves. Addition and
-  subtraction answer Count 2N and Star N² for common width N; subtraction adds
-  the right operand with its orientation halves swapped. No loads cancel.
-- `D.conjugate ()` is an ordinary method. It completes the loads and advances
-  Count by the padding. Denums have no unary negation: unary `-` treats a Denum
-  as any list. Signed arithmetic refuses operands wider than 32 slots with
-  `$!!.denum-width`; raw Denum construction has no such limit.
-- With a Denum on the left and another value on the right, `+` deposits each
-  element's Size into a fresh Denum (Flop), `*` is Foliation of the loads, and
-  `-` answers `$!.flop-domain -`, as does any non-Denum minus a Denum.
-- `value.^` reads an explicitly declared parent read-only (nil if absent).
-- `.###` remains raw and unpadded. `.####`, which read a Denum's KD coordinates,
-  is retired; signed arithmetic works on Denums directly.
-- Leaf map `&&&` and leaf reduce `|||` enumerate weighted Size terminals. An
-  ordinary empty Frame is one unit terminal; an empty Denum has none. The
-  universal weighted walk refuses branches wider than 65,536 with
-  `$!.branch-width`.
+- On Frames, `*` is weighted Foliation, `&|&` is Cart and `|&|` is Zip. Leaf map
+  `&&&` and leaf reduce `|||` visit the weighted terminals that `.##` counts.
+- Two Denums add, subtract and multiply as signed loads, at most 32 slots wide
+  (`$!!.denum-width`). `D.conjugate ()` conjugates one.
+- A Denum plus another value deposits each element's Size into a fresh Denum; a
+  Denum times another value multiplies its loads by Foliation.
+- `value.^` reads a value's declared parent, or nil.
+- The weighted walk refuses a branch wider than 65,536 with `$!.branch-width`.
 
 ## v0.63.1 2026-11-29
 
