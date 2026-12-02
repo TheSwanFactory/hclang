@@ -50,3 +50,7 @@ verified, with small follow-ups and three open departures.
 [16c](16c-Claude-answers-to-16b.md) records the answers to 16b: no public
 negation, conjugation as an ordinary method, and `value.^` as a language
 feature.
+
+[16d — Foist Final Full Native Review](16d-FOIST-Final-Full-Native-review.md)
+accepts the revised source architecture; final execution verification remains
+required before merge or release.
