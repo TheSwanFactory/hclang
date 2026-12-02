@@ -71,7 +71,7 @@ Deno.test("Full Native bounds occurrence nodes and preflights product size", () 
 Deno.test("Full Native refuses overwide branches", () => {
   const unit = new FrameCount(1n);
   const wide = new FrameArray(Array<Frame>(65537).fill(unit));
-  expect(weightedLeaves(wide).toString()).toBe("$!.denum-kd-capacity");
+  expect(weightedLeaves(wide).toString()).toBe("$!.branch-width");
 });
 
 Deno.test("14b: public pairing, Foliation and leaf iteration are distinct", () => {

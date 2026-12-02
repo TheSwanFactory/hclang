@@ -1,5 +1,5 @@
 import { expect } from "@std/expect";
-import { Frame, FrameArray, FrameExpr } from "../frames.ts";
+import { Frame, FrameArray, FrameExpr, FrameSymbol } from "../frames.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
 import { denumOf, lastTermOfLast } from "../test-helpers.test.ts";
 import { evaluate } from "./evaluate.ts";
@@ -51,6 +51,12 @@ Deno.test("spec 16: unary minus is a generic declared read", () => {
     .toEqual("42");
   expect(lastTermOfLast(".K [.negate {42}]; [.^ K; 3].negate").toString())
     .toEqual("42");
+});
+
+Deno.test("spec 16b: the declared parent read works outside Denum", () => {
+  expect(lastTermOfLast(".P [.tag 42]; .x [.^ P; 3]; (x.^).tag").toString())
+    .toEqual("42");
+  expect(FrameSymbol.address("^").called_by(new FrameArray([]))).toBe(Frame.nil);
 });
 
 Deno.test("spec 16: declared parent recognition reaches public Star", () => {
@@ -113,6 +119,35 @@ Deno.test("spec 16: conjugation and magnitude identities", () => {
       tryDenumState(run("($$.b).conjugate * ($$.a).conjugate", { a, b })),
     );
 });
+
+// Fixed load pairs, not an alternative signed-product algorithm.
+for (const n of [8, 16, 32]) {
+  Deno.test(`spec 16b: conjugation and magnitude properties at width ${n}`, () => {
+    const left = Array.from({ length: n }, (_, i) => BigInt(i % 5));
+    const right = Array.from({ length: n }, (_, i) => BigInt((i + 2) % 7));
+    const a = denumOf(9n, left);
+    const b = denumOf(7n, right);
+    const meta = { a, b };
+    const p = run("$.a * $.b", meta);
+    const total = (loads: bigint[]) => loads.reduce((sum, w) => sum + w, 0n);
+    expect(p.sizeFor("##").toString()).toEqual(String(total(left) * total(right)));
+    expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
+    expect(tryDenumState(run("($.a * $.b).conjugate", meta)))
+      .toEqual(tryDenumState(run("($.b).conjugate * ($.a).conjugate", meta)));
+    const self = tryDenumState(run("$.a * ($.a).conjugate", { a }))!;
+    expect(self.count).toEqual(BigInt(n * n));
+    expect(self.loads.length).toEqual(n);
+    expect(total([...self.loads])).toEqual(total(left) ** 2n);
+    // Every nonscalar direction has equal positive and negative loads.
+    for (let i = 1; i < n / 2; i++) {
+      expect(self.loads[i]).toEqual(self.loads[i + n / 2]);
+    }
+    expect(tryDenumState(run("($.a).conjugate.conjugate", { a })))
+      .toEqual({ count: 9n, loads: left });
+    expect(tryDenumState(a)).toEqual({ count: 9n, loads: left });
+    expect(tryDenumState(b)).toEqual({ count: 7n, loads: right });
+  });
+}
 
 Deno.test("spec 16: width cap does not limit raw Denums or mixed operations", () => {
   const a = denumOf(0n, unit(33, 32));

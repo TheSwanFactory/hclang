@@ -33,7 +33,7 @@ export function collectWeightedTree(
       onLeaf?.(value);
       return shape;
     }
-    if (shape.length > MAX_WIDTH) return Frame.error("$!.denum-kd-capacity");
+    if (shape.length > MAX_WIDTH) return Frame.error("$!.branch-width");
     active.add(node);
     try {
       const children: WeightedTree[] = [];

@@ -67,7 +67,8 @@ expressed through:
   validated and no spelling is canonicalized: `9.8.frobnicate` is well formed,
   and `9.8.m.s-1`, `9.8.s-1.m`, and `9.8.m2` are three distinct quantities.
 
-Unary `+` and `-` apply to numbers. Binary arithmetic promotes through count,
+Unary `+` and `-` apply to numbers. Unary `-` also invokes a class's declared
+zero-argument `.negate` read when present. Binary arithmetic promotes through count,
 integer, decimal, rational, and inexact ranks; division is exact unless its
 divisor is a decimal or inexact number. Counts stay counts under `+`, `*`, `%%`,
 and a nonnegative integral `**`, while unary `-` and binary `-` answer an
@@ -177,7 +178,11 @@ complete at a colon with or without intervening space.
 - **Anonymous argument**: `_` (single underscore; `__` reaches the enclosing
   call's argument, and so on per underscore). An argument is read-only, as a
   name is: applying an aggregate read through `_` collects onto a copy
-- **Parent declaration**: `.^` (declares the parent; `.^ base`)
+- **Declared parent**: `.^ base` declares the parent; `value.^` reads that
+  explicit parent read-only, or nil if none is declared. The expression
+  operator `^` still binds a type or signature.
+- **Declared arithmetic reads**: `.negate` and `.conjugate` invoke the
+  receiver's declared zero-argument methods when present.
 - **Size and Denum**: `.#` counts immediate elements/represented words of lists,
   returns a Count's own magnitude, returns zero for `<>` and void comments, and
   returns nil for `()`, which has no Count. A missing kind-specific Count falls
@@ -672,7 +677,8 @@ parent_.helper_ 10
 - **Enclosing context**: `_^` (defined context; one lexical scope per caret,
   regardless of how the closure was invoked; in a method, the receiver stands in
   for the aggregate the method was written in)
-- **Declared parent**: `.^ base` (inheritance, read by plain name)
+- **Declared parent**: `.^ base` (inheritance, read by plain name);
+  `value.^` reads the explicitly declared parent
 - **File/module scope**: `$`; read a top-level property with `$.property`
 - **Host namespace**: `$$`; read a host-supplied property with `$$.property`.
   Host bindings are not part of bare-name lookup and cannot be replaced by HC
