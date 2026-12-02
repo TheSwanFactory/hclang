@@ -189,7 +189,9 @@ export class StoreHandler implements SchemeHandler {
     if (typeof path !== "string") return path;
 
     const written = this.store.write(path, content);
-    return written.ok ? { ok: true, count: characterCount(written.content) } : written;
+    return written.ok
+      ? { ok: true, count: characterCount(written.content) }
+      : written;
   }
 
   /**

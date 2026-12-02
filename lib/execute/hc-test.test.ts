@@ -71,12 +71,12 @@ describe("HCTest", () => {
   });
 
   it("treats the whole expectation as evidence, including embedded hashes", () => {
-    hc_eval.call('; “a#b”');
-    hc_eval.call('# “a#b”');
+    hc_eval.call("; “a#b”");
+    hc_eval.call("# “a#b”");
     hc_eval.call('; “<p title="&#39;">é😀</p>”');
     hc_eval.call('# “<p title="&#39;">é😀</p>”');
-    hc_eval.call('; 42');
-    hc_eval.call('# 42');
+    hc_eval.call("; 42");
+    hc_eval.call("# 42");
     expect(hc_eval.finish()).toBe(true);
     test.finish();
     expect(test.n).toEqual({ total: 3, pass: 3, fail: 0, unimplemented: 0 });
