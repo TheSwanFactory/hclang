@@ -39,11 +39,10 @@ load cancels another. An empty Denum is the additive identity and absorbs Star.
 
 The private opposition step inside binary subtraction exchanges orientation
 halves. The ordinary method `D.conjugate ()` exchanges them except for direction
-zero. Both complete the raw loads and add the number of padding slots to the
-old Count; neither mutates its operand. Denums have no special unary minus.
-Signed arithmetic
-refuses raw widths above 32 with `$!!.denum-width`; construction, observation
-and Apply do not impose this arithmetic bound.
+zero. Both complete the raw loads and add the number of padding slots to the old
+Count; neither mutates its operand. Denums have no special unary minus. Signed
+arithmetic refuses raw widths above 32 with `$!!.denum-width`; construction,
+observation and Apply do not impose this arithmetic bound.
 
 ## Structural operations
 
@@ -51,9 +50,9 @@ Ordinary numeric pairs keep numeric arithmetic. Outside Denum pairs, `+` applies
 the right immediate children to the left receiver in order (Flop), and `*` is
 weighted Foliation. A Denum left operand with a non-Denum right uses its plain
 load list for Foliation; an empty Denum remains empty. Subtraction outside
-numeric or Denum pairs refuses. Cart `&|&` and Zip
-`|&|` always pair immediate children. Leaf map `&&&` and leaf reduce `|||`
-enumerate the weighted Size terminals.
+numeric or Denum pairs refuses. Cart `&|&` and Zip `|&|` always pair immediate
+children. Leaf map `&&&` and leaf reduce `|||` enumerate the weighted Size
+terminals.
 
 See
 [spec a23/16](../../spec/a23-criss-cross/16-FOIST-Full-Native-implementation-handoff.md)

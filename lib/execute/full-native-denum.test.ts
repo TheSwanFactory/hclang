@@ -124,7 +124,9 @@ Deno.test("spec 16: conjugation and magnitude identities", () => {
   expect(p.sizeFor("##").toString()).toEqual("28");
   expect(tryDenumState(run("($$.a * $$.b).conjugate ()", { a, b })))
     .toEqual(
-      tryDenumState(run("(($.b).conjugate ()) * (($.a).conjugate ())", { a, b })),
+      tryDenumState(
+        run("(($.b).conjugate ()) * (($.a).conjugate ())", { a, b }),
+      ),
     );
 });
 
@@ -143,7 +145,9 @@ for (const n of [8, 16, 32]) {
     );
     expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
     expect(tryDenumState(run("($$.a * $$.b).conjugate ()", meta)))
-      .toEqual(tryDenumState(run("(($.b).conjugate ()) * (($.a).conjugate ())", meta)));
+      .toEqual(
+        tryDenumState(run("(($.b).conjugate ()) * (($.a).conjugate ())", meta)),
+      );
     const self = tryDenumState(run("$.a * (($.a).conjugate ())", { a }))!;
     expect(self.count).toEqual(BigInt(n * n));
     expect(self.loads.length).toEqual(n);

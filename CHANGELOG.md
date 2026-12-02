@@ -17,9 +17,9 @@ Full Native (spec a23, #604) separates Frame observations from Denum arithmetic.
   Count 2N and Star N² for common width N. No loads cancel.
 - `value.^` reads an explicitly declared parent read-only (nil if absent).
 - Denum subtraction uses a private opposition step; `D.conjugate ()` is an
-  ordinary method. Both complete loads and advance Count by the padding.
-  Denums have no special unary minus. Signed arithmetic is limited to 32 slots,
-  not raw Denum construction.
+  ordinary method. Both complete loads and advance Count by the padding. Denums
+  have no special unary minus. Signed arithmetic is limited to 32 slots, not raw
+  Denum construction.
 - `.###` remains raw and unpadded. `.##*`, `.##^` and `.####` are retired. Use
   explicit Denums for signed arithmetic, not routed Frame observations.
 - Leaf map `&&&` and leaf reduce `|||` enumerate weighted Size terminals. An
