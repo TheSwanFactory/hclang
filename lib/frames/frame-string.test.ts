@@ -108,7 +108,12 @@ describe("FrameString", () => {
     const chars = plain.elements();
     expect(chars.every((char) => char instanceof FrameSymbol)).toBe(true);
     expect(chars.map((char) => char.characterContent())).toEqual([
-      "a", ".", "+", "#", "é", "😀",
+      "a",
+      ".",
+      "+",
+      "#",
+      "é",
+      "😀",
     ]);
     expect(chars[0].in()).toBe(chars[0]);
     expect(chars[0].apply(Frame.nil)).toBe(Frame.nil);
@@ -116,18 +121,20 @@ describe("FrameString", () => {
       "😀".split("").map((unit) => FrameSymbol.for(unit)),
     );
     expect(plain.reduce(new FrameString("")).toString()).toBe("“a.+#é😀”");
-    expect(plain.reduce(new FrameArray([])).at(0)).toBeInstanceOf(FrameCharacter);
+    expect(plain.reduce(new FrameArray([])).at(0)).toBeInstanceOf(
+      FrameCharacter,
+    );
     expect(new FrameString("").elements()).toEqual([]);
     // Structural inspection remains distinct from enumeration.
     expect(plain.asArray()).toEqual([plain]);
   });
 
   it("makes character symbols visible through HC without resolving names", () => {
-    expect(evaluate('“a+#” & {_}').at(0).toString()).toBe('[“a”, “+”, “#”]');
-    expect(evaluate('“abc” | “”').at(0).toString()).toBe('“abc”');
-    expect(evaluate('“😀é” && {_}').at(0).toString())
-      .toBe('[[.0, “😀”], [.1, “é”]]');
-    expect(evaluate('[1, 2] &| {“ab”}').at(0).toString())
-      .toBe('[“ab”, “ab”]');
+    expect(evaluate("“a+#” & {_}").at(0).toString()).toBe("[“a”, “+”, “#”]");
+    expect(evaluate("“abc” | “”").at(0).toString()).toBe("“abc”");
+    expect(evaluate("“😀é” && {_}").at(0).toString())
+      .toBe("[[.0, “😀”], [.1, “é”]]");
+    expect(evaluate("[1, 2] &| {“ab”}").at(0).toString())
+      .toBe("[“ab”, “ab”]");
   });
 });

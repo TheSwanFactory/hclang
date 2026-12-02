@@ -247,9 +247,9 @@ elements answers an empty array
 # []
 ```
 
-A string streams its Unicode code points as inert character symbols, just like
-a text resource. Their display is character text; they are not pending names
-or operators. Other scalar values, such as a number, still stream one element.
+A string streams its Unicode code points as inert character symbols, just like a
+text resource. Their display is character text; they are not pending names or
+operators. Other scalar values, such as a number, still stream one element.
 
 ```hc
 ; “abc” & {_}

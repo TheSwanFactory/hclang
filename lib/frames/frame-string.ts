@@ -5,7 +5,11 @@ import {
   FrameText,
   hasCharacterContent,
 } from "./frame-text.ts";
-import { characterElements, FrameCharacter, FrameSymbol } from "./frame-symbol.ts";
+import {
+  characterElements,
+  FrameCharacter,
+  FrameSymbol,
+} from "./frame-symbol.ts";
 import { NilContext } from "./context.ts";
 import type { Context } from "./context.ts";
 import { sigilizer } from "../sigilizer.ts";
