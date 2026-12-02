@@ -146,7 +146,9 @@ for (const n of [8, 16, 32]) {
     expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
     expect(tryDenumState(run("($$.a * $$.b).conjugate ()", meta)))
       .toEqual(
-        tryDenumState(run("(($$.b).conjugate ()) * (($$.a).conjugate ())", meta)),
+        tryDenumState(
+          run("(($$.b).conjugate ()) * (($$.a).conjugate ())", meta),
+        ),
       );
     const self = tryDenumState(run("$$.a * (($$.a).conjugate ())", { a }))!;
     expect(self.count).toEqual(BigInt(n * n));
