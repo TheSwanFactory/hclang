@@ -6,7 +6,8 @@
  * pair. A new document with executable expectations but without the shebang
  * fails discovery rather than being silently omitted.
  *
- * A marktest is any Markdown file at the top level of `doc/` (spec a22). Only
+ * A marktest is any Markdown file at the top level of `doc/` (spec a22),
+ * or an explicitly opted-in `*.test.md` in an immediate subfolder. Only
  * its `hc` fences run, so it must hold a claim in one, and a claim anywhere
  * else in it fails discovery, since it would never run.
  *
@@ -22,7 +23,7 @@ import { getEval, getOptions, main } from "./hc.ts";
 import { classifyMarkdown, markdownLines } from "./runfile.ts";
 
 const HC_DOC_DIR: URL = new URL("../hc/", import.meta.url);
-/** Every Markdown file directly in this folder is a marktest. */
+/** Top-level Markdown and explicitly opted-in nested marktests. */
 const MARKTEST_DIR: URL = new URL("../doc/", import.meta.url);
 
 // Existing legacy examples without the executable HC testdoc shebang:
@@ -94,23 +95,35 @@ export function checkMarktest(name: string, source: string): void {
   if (claims === 0) {
     throw new Error(
       `doc/${name} is a marktest but has no claim in an \`hc\` fence: ` +
-        "add one, or move it out of the top level of doc/.",
+        "add one, or stop opting it in (move a top-level file out of " +
+        "doc/, or rename a nested file so it does not end in .test.md).",
     );
   }
 }
 
-/** Discover the marktests, every `*.md` directly in `directory`, checked. */
+/**
+ * Discover top-level Markdown and opted-in `*.test.md` files one directory
+ * below it. Ordinary nested research notes and paper drafts remain unchecked.
+ */
 export async function discoverMarktests(
   directory: URL = MARKTEST_DIR,
 ): Promise<string[]> {
   const files: string[] = [];
+  async function add(name: string): Promise<void> {
+    checkMarktest(name, await Deno.readTextFile(new URL(name, directory)));
+    files.push(name);
+  }
   for await (const entry of Deno.readDir(directory)) {
-    if (!entry.isFile || !entry.name.endsWith(".md")) continue;
-    checkMarktest(
-      entry.name,
-      await Deno.readTextFile(new URL(entry.name, directory)),
-    );
-    files.push(entry.name);
+    if (entry.isFile && entry.name.endsWith(".md")) {
+      await add(entry.name);
+    } else if (entry.isDirectory) {
+      const nested = new URL(`${entry.name}/`, directory);
+      for await (const child of Deno.readDir(nested)) {
+        if (child.isFile && child.name.endsWith(".test.md")) {
+          await add(`${entry.name}/${child.name}`);
+        }
+      }
+    }
   }
   return files.sort();
 }
