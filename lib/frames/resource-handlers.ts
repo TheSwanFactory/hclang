@@ -20,7 +20,9 @@
  * @module
  */
 import { Frame } from "./frame.ts";
-import { FrameString } from "./frame-string.ts";
+import { characterElements } from "./frame-symbol.ts";
+import { characterCount } from "./frame-text.ts";
+export { characterElements } from "./frame-symbol.ts";
 import {
   normalizeReferencePath,
   type ReferenceParts,
@@ -100,10 +102,6 @@ export interface SchemeHandler {
    */
   foldLimit?(reference: ReferenceParts): number | undefined;
 }
-
-/** The character elements a text-backed handler answers. */
-export const characterElements = (content: string): Frame[] =>
-  [...content].map((character) => new FrameString(character));
 
 /**
  * An immutable scheme table.
@@ -191,7 +189,9 @@ export class StoreHandler implements SchemeHandler {
     if (typeof path !== "string") return path;
 
     const written = this.store.write(path, content);
-    return written.ok ? { ok: true, count: written.content.length } : written;
+    return written.ok
+      ? { ok: true, count: characterCount(written.content) }
+      : written;
   }
 
   /**

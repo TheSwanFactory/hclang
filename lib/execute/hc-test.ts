@@ -72,6 +72,15 @@ export class HCTest extends Frame {
     return this;
   }
 
+  /** Consume a whole recorded expectation without passing it to the lexer.
+   * An orphan expectation-like line is still an ordinary HC comment.
+   */
+  public acceptExpectationLine(text: string): boolean {
+    if (!this.pending) return false;
+    this.complete(new FrameString(text).toString());
+    return true;
+  }
+
   public override apply(argument: Frame, _parameter = Frame.nil): Frame {
     const expected = this.get_here(HCEval.EXPECT);
     if (!expected.is.missing) {

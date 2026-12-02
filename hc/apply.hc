@@ -472,9 +472,26 @@ aggregate already did with a missing-name note
 ; './missing.txt' | “”
 # $!.resource-absent './missing.txt'
 ```
-Only a resource read is a character source. A string is one element and does not
-enumerate its characters, and neither does anything else that is not an
-aggregate.
+**Decision.** A string and a text resource enumerate the same inert character
+symbols. A character is data, never a name to resolve or an operator to run.
+Unicode code points are the units of ordinary iteration. Folding those symbols
+into text rejoins their characters. An empty string contributes no elements.
+```
+; “a+#” & {_}
+# [“a”, “+”, “#”]
+; “abc” | “”
+# “abc”
+; “é😀” && {_}
+# [[.0, “é”], [.1, “😀”]]
+; “” | []
+# []
+; [1, 2] &| {“ab”}
+# [“ab”, “ab”]
+; './out.txt' “é😀”
+# 2
+; ('./out.txt' | []) == (“é😀” | [])
+# <>
+```
 The tutorial, `doc/apply-tutorial.md`, runs the examples.
 
 ## Where this reverses the earlier design
