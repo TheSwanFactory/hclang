@@ -247,12 +247,19 @@ elements answers an empty array
 # []
 ```
 
-Anything that is not an aggregate is a single element, so text does not
-enumerate its characters. Read a resource when you want those
+A string streams its Unicode code points as inert character symbols, just like a
+text resource. Their display is character text; they are not pending names or
+operators. Other scalar values, such as a number, still stream one element.
 
 ```hc
 ; “abc” & {_}
-# [“abc”]
+# [“a”, “b”, “c”]
+; “abc” | “”
+# “abc”
+; “é😀” && {_}
+# [[.0, “é”], [.1, “😀”]]
+; “” & {_}
+# []
 ; 1 & {_}
 # [1]
 ```

@@ -36,6 +36,7 @@ import {
   type SchemeHandler,
 } from "../frames.ts";
 import { withHCBundle } from "../bundle/hc-bundle.ts";
+import { mamlNamespace } from "../maml/native-boundary.ts";
 
 /**
  * Builds a host namespace, root binding and dispatcher included.
@@ -60,6 +61,7 @@ export function hostNamespace(
     FrameResource.root(withHCBundle(store), handlers),
   );
   host.set(DISPATCH_KEY, dispatchNamespace());
+  host.set("maml", mamlNamespace());
   return host;
 }
 

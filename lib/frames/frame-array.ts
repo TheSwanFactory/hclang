@@ -1,4 +1,8 @@
-import { type DeclaredApplication, Frame } from "./frame.ts";
+import {
+  type DeclaredApplication,
+  Frame,
+  propagatedRecursionLimit,
+} from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
 import { afterCommit, beforeCommit } from "./effect-registry.ts";
@@ -19,6 +23,7 @@ import {
 } from "./reference-tracking.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
 import type { SigilStart } from "../scan.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 import {
   applicationDeclaredBy,
   applyDeclared,
@@ -26,6 +31,12 @@ import {
   operatorDeclaredBy,
   textDeclaredBy,
 } from "./declared-protocol.ts";
+
+/** Where a member comparison stops the walk: an error, or inequality. */
+function compared(result: Frame): Frame | undefined {
+  if (result === Frame.all) return undefined;
+  return result.is.error ? result : Frame.nil;
+}
 
 /**
  * An aggregate, written `[...]`: properties and elements in one value.
@@ -78,25 +89,35 @@ export class FrameArray extends FrameList {
    * refusal that leaves it ill-formed is the answer instead (`illFormed`).
    */
   public override in(input: EvaluationInput = []): Frame {
-    const result = new FrameArray([...this.data], this.meta_copy());
-    // A declared parent is carried in its own field, so propagation is a copy
-    // of that field rather than a flag dance over the lexical pointer.
-    if (this.hasDeclaredParent()) {
-      result.parent = this.parent;
-      noteHolding(result, PARENT_KEY, this.parent);
-    }
-    // An aggregate accepts declarations while it is under construction, and
-    // says so rather than leaving a name to infer it from the context stack.
-    // The mark is scoped to that construction: once built, the aggregate is a
-    // value, so appearing in a later context stack (as a method receiver, say)
-    // does not make it absorb declarations.
-    result.declares = true;
     try {
-      result.adoptData(this.array_eval(input, result));
-    } finally {
-      result.declares = false;
+      const result = new FrameArray([...this.data], this.meta_copy());
+      // A declared parent is carried in its own field, so propagation is a copy
+      // of that field rather than a flag dance over the lexical pointer.
+      if (this.hasDeclaredParent()) {
+        result.parent = this.parent;
+        noteHolding(result, PARENT_KEY, this.parent);
+      }
+      // An aggregate accepts declarations while it is under construction, and
+      // says so rather than leaving a name to infer it from the context stack.
+      // The mark is scoped to that construction: once built, the aggregate is a
+      // value, so appearing in a later context stack (as a method receiver, say)
+      // does not make it absorb declarations.
+      result.declares = true;
+      try {
+        const evaluated = this.array_eval(input, result);
+        // A nest deeper than the host stack did not finish. Answer that error
+        // rather than an array with a hole where the rest of the nest was.
+        const limit = propagatedRecursionLimit(evaluated);
+        if (limit) return limit;
+        result.adoptData(evaluated);
+      } finally {
+        result.declares = false;
+      }
+      return FrameArray.illFormed(result.data) ?? result;
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
     }
-    return FrameArray.illFormed(result.data) ?? result;
   }
 
   /**
@@ -136,12 +157,22 @@ export class FrameArray extends FrameList {
    * Spelling, private fields, the declared parent, and ids are not the value.
    */
   public override equals(other: Frame): Frame {
-    return this.sameMembers(other, (left, right) => left.equals(right));
+    try {
+      return this.sameMembers(other, (left, right) => left.equals(right));
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
+    }
   }
 
   /** `==` is the same walk with `==` at every node. */
   public override typeEquals(other: Frame): Frame {
-    return this.sameMembers(other, (left, right) => left.typeEquals(right));
+    try {
+      return this.sameMembers(other, (left, right) => left.typeEquals(right));
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
+    }
   }
 
   /** Pairs under comparison, so a frame reachable from itself terminates. */
@@ -173,18 +204,19 @@ export class FrameArray extends FrameList {
         keys.some((key, index) => key !== rightKeys[index])
       ) return Frame.nil;
       for (const key of keys) {
-        if (same(this.get_here(key), right.get_here(key)) !== Frame.all) {
-          return Frame.nil;
-        }
+        const property = compared(
+          same(this.get_here(key), right.get_here(key)),
+        );
+        if (property) return property;
       }
       const elements = this.elements();
       const rightElements = right.elements();
       if (elements.length !== rightElements.length) return Frame.nil;
-      return elements.every((element, index) =>
-          same(element, rightElements[index]) === Frame.all
-        )
-        ? Frame.all
-        : Frame.nil;
+      for (let index = 0; index < elements.length; index++) {
+        const element = compared(same(elements[index], rightElements[index]));
+        if (element) return element;
+      }
+      return Frame.all;
     } finally {
       inProgress.delete(right);
       if (inProgress.size === 0) FrameArray.comparing.delete(this);

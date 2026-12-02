@@ -67,7 +67,7 @@ The derived Zip still has its own property and missing-address semantics.
 
 ```
 Operand shape follows HC's existing element iteration convention:
-a scalar or nil is one element; property-only Frames have no elements.
+a scalar or nil is one element; strings stream characters; property-only Frames have no elements.
 Chaining pairs left to right instead of flattening triples.
 ```
 ; () |&| [1]
@@ -75,7 +75,7 @@ Chaining pairs left to right instead of flattening triples.
 ; 1 &|& [2, 3]
 # [[1, 2], [1, 3]]
 ; “ab” |&| [1, 2]
-# [[“ab”, 1]]
+# [[“a”, 1], [“b”, 2]]
 ; (.a 1, .b 2) |&| [3, 4]
 # []
 ; [1, 2] |&| [3, 4] |&| [5, 6]

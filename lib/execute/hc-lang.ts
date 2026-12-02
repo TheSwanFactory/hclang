@@ -10,6 +10,7 @@ import {
   type StringMap,
 } from "../frames.ts";
 import { hostNamespace } from "./host-namespace.ts";
+import { isStackOverflow } from "../frames/stack-overflow.ts";
 
 /** One submitted source string and its rendered output. */
 export type HistoryPair = { input: string; output: string };
@@ -66,6 +67,13 @@ export class HCLang {
       this.history.push({ input, output: result });
       return Promise.resolve(result);
     } catch (error) {
+      // Rendering or a path evaluateInto did not translate. The submission
+      // answers the system error rather than the host's stack message.
+      if (isStackOverflow(error)) {
+        const limit = "$!.recursion-limit";
+        this.history.push({ input, output: limit });
+        return Promise.resolve(limit);
+      }
       const errorMsg = error instanceof Error
         ? `Error: ${error.message}`
         : "Unknown error";

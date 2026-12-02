@@ -156,6 +156,20 @@ export class HCEval {
     if (this.lex === this.pipe) {
       this.lexicalError = null;
     }
+    // A recorded expectation is opaque evidence, not HC source. In particular
+    // a second # inside its text must not end a comment and execute the suffix.
+    // Only a test collector with a pending claim consumes it, at a top-level
+    // source boundary. Normal HC comments and document bodies are unchanged.
+    if (
+      this.lex === this.pipe && this.pipe.level === 0 &&
+      input.startsWith(EXPECT_PREFIX) &&
+      "acceptExpectationLine" in this.out &&
+      typeof this.out.acceptExpectationLine === "function" &&
+      this.out.acceptExpectationLine(input.slice(EXPECT_PREFIX.length))
+    ) {
+      this.needsFinish = false;
+      return this.pipe;
+    }
     const source = new FrameString(input);
     if (!activeDocument) {
       this.checkInput(input);

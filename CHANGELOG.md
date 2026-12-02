@@ -5,6 +5,50 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.65.0 2026-12-02
+
+- **MAML is a bundled HC module.** Import `MAML <- './hc/maml.hc'` and use
+  `MAML.render` to render an element tree or `MAML.doc [title, body-children]`
+  to build an HTML5 page. An array's `.tag` names the element, its visible
+  metadata supplies attributes, and its ordered elements supply children. Inline
+  SVG uses the same representation. Apply a writable resource to the rendered
+  text to publish it (#607).
+- **Markup escaping runs in HC.** `MAML.escape` maps Unicode character symbols
+  and folds their escaped text. The renderer escapes both text and attribute
+  values and refuses malformed names, raw-text elements and children of HTML
+  void elements. It is a serializer for trusted markup structure, not a
+  sanitizer (#607).
+- **The former TypeScript MAML subpath is removed.** The bundled module replaces
+  `@swanfactory/hclang/maml`; there is no compatibility alias for its old `maml`
+  or `tag` exports (#607).
+
+## v0.64.2 2026-12-02
+
+- **Strings enumerate characters, just as text resources do.** Ordinary
+  iteration now visits inert character symbols, one per Unicode code point:
+  `“abc” & {_}` answers `[“a”, “b”, “c”]`, and `“abc” | “”` rejoins them. Empty
+  strings contribute no elements. This changes maps, folds, Cart and Zip that
+  previously treated a string as a single element; to preserve the whole string
+  as one element, wrap it in an array. Characters never resolve names or execute
+  operators merely because they are iterated (#608).
+- **Text write counts agree with character iteration.** Writing `“é😀”` to a
+  file now answers `2`, not the UTF-16 length `3`, matching its Size and
+  readback. Binary write counts remain byte counts (#608).
+- **Testdoc expectations are opaque text.** Embedded `#` characters, such as
+  those in HTML numeric entities or quoted character results, no longer
+  terminate a pending expectation and accidentally execute its suffix as HC
+  source (#608).
+
+## v0.64.1 2026-12-02
+
+- **Runaway recursion is an HC error.** A recursion that exhausts the host's
+  stack answers the system error `$!.recursion-limit`, which a `$!` handler can
+  catch. It used to escape as a host exception, "Maximum call stack size
+  exceeded", which lost the whole submission's results. Comparing two values, or
+  evaluating an array, group, or schema, nested deeper than that stack answers
+  the same error. Displaying such a value renders the error in place of the
+  value instead of crashing. The bound is the host stack, not a fixed depth.
+
 ## v0.64.0 2026-12-02
 
 Full Native (spec a23, #604): structural operators on Frames, signed arithmetic

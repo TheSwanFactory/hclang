@@ -6,8 +6,8 @@
     "unimplemented": 0
   },
   "apply.hc": {
-    "total": 48,
-    "pass": 48,
+    "total": 55,
+    "pass": 55,
     "fail": 0,
     "unimplemented": 0
   },
@@ -62,6 +62,12 @@
   "format.hc": {
     "total": 7,
     "pass": 7,
+    "fail": 0,
+    "unimplemented": 0
+  },
+  "maml-test.hc": {
+    "total": 19,
+    "pass": 19,
     "fail": 0,
     "unimplemented": 0
   },

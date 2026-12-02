@@ -29,6 +29,7 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameBytes } from "./frame-bytes.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameString } from "./frame-string.ts";
+import { characterCount } from "./frame-text.ts";
 import {
   characterElements,
   type FoldBody,
@@ -465,7 +466,7 @@ export class RestHandler implements SchemeHandler {
     // Text counts characters; a binary body counts bytes (20d decision 6).
     return {
       ok: true,
-      count: body.mode === "bytes" ? body.bytes.length : [...text!].length,
+      count: body.mode === "bytes" ? body.bytes.length : characterCount(text!),
     };
   }
   /**

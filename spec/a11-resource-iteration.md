@@ -264,10 +264,11 @@ refusal from a read always lands where the rule sees it.
 
 ## Questions this document still owns
 
-**Does a string enumerate its characters?** It does not: a string is a single
-element, so mapping one answers the whole string. A resource that pushes
-characters while a string does not is an asymmetry that needs either a reason or
-a fix, and the fix reaches every iteration expression in the corpus.
+**Does a string enumerate its characters?** Resolved: strings and text-backed
+resources stream the same inert character symbols, one per Unicode code point.
+Only the explicit lexical scan projects them to source symbols and dispatches
+them to the sigilizer. The lexer retains its existing UTF-16 transport-chunk
+contract. See the executable claims in `hc/apply.hc`.
 
 **What scope does a parse-and-evaluate receiver evaluate in?** Reading HC code
 and evaluating it means choosing what the loaded code can reach. a07 §3's

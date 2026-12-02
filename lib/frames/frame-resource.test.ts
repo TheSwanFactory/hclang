@@ -141,6 +141,12 @@ describe("FrameResource", () => {
       expect(write.toString()).not.toEqual("'./out.txt'");
     });
 
+    it("counts Unicode code points, the same units a read enumerates", () => {
+      const store = new MemoryStore();
+      expect(results("'./unicode.txt' “é😀”\n'./unicode.txt' | []", store))
+        .toEqual(["2", "[“é”, “😀”]"]);
+    });
+
     it("contributes character content, and spelling from anything else", () => {
       const store = new MemoryStore();
 

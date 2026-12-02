@@ -1,4 +1,5 @@
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { afterCommit, beforeCommit } from "./effect-registry.ts";
 import {
@@ -29,6 +30,21 @@ export interface ISourced extends Frame {
    * source is the source string.
    */
   source: string;
+}
+
+/**
+ * An element whose evaluation exhausted the host stack, if `items` holds one.
+ *
+ * The mark is `Frame.recursionLimit`. An ordinary error, including the same
+ * text answered by a closure, is a value and stays where it was written.
+ */
+export function propagatedRecursionLimit(
+  items: readonly Frame[],
+): Frame | undefined {
+  for (const item of items) {
+    if (item.is.recursionLimit === true) return item;
+  }
+  return undefined;
 }
 
 /** A logical lookup resolved to its physical declaration owner, key, and value. */
@@ -252,7 +268,16 @@ export class MetaFrame {
     key: string,
     origin: MetaFrame = this,
   ): BindingResolution | undefined {
-    return MetaFrame.traverse(this, MetaFrame.BINDING_STEP, key, origin);
+    try {
+      return MetaFrame.traverse(this, MetaFrame.BINDING_STEP, key, origin);
+    } catch (error) {
+      // A declared-parent chain is a host recursion. Unwinding to this call
+      // leaves room to answer the error instead of escaping evaluation.
+      if (isStackOverflow(error)) {
+        return { owner: this, key, value: Frame.recursionLimit() };
+      }
+      throw error;
+    }
   }
 
   /**
@@ -264,8 +289,13 @@ export class MetaFrame {
    * scope, and globals are consulted once after the complete scope graph.
    */
   public get(key: string, origin: MetaFrame = this): Frame {
-    return MetaFrame.traverse(this, MetaFrame.VALUE_STEP, key, origin) ??
-      Frame.missing;
+    try {
+      return MetaFrame.traverse(this, MetaFrame.VALUE_STEP, key, origin) ??
+        Frame.missing;
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
+    }
   }
 
   /** Local behavior used by the guarded lookup driver. */
@@ -759,6 +789,19 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * The system error `$!.recursion-limit`, marked so an enclosing aggregate
+   * answers it instead of storing a nest the host could not finish.
+   *
+   * A closure answers the unmarked error: that result is a value, and an
+   * aggregate holds it the way it holds any other failure.
+   */
+  public static recursionLimit(): Frame {
+    const error = Frame.error("$!.recursion-limit");
+    error.is.recursionLimit = true;
+    return error;
+  }
+
+  /**
    * is captures Flags for this Frame.
    */
   public is: Flags;
@@ -912,13 +955,39 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * `toString`, or a shallow rendering when the value is nested deeper than
+   * the host stack. The ordinary printer still throws, so equality can tell
+   * an unfinished comparison from two strings that merely look alike.
+   */
+  public renderWithinStack(): string {
+    try {
+      return this.toString();
+    } catch (error) {
+      if (isStackOverflow(error)) return this.renderOverflow();
+      throw error;
+    }
+  }
+
+  /** What `renderWithinStack` shows when `toString` exhausts the host stack. */
+  protected renderOverflow(): string {
+    return "$!.recursion-limit";
+  }
+
+  /**
    * equals compares two Frames for equality.
    * The default implementation is to compare their string representation.
+   * A value nested deeper than the host stack answers `$!.recursion-limit`
+   * rather than a host exception.
    * @param other
-   * @returns either Frame.all (true) or Frame.nil (false)
+   * @returns either Frame.all (true) or Frame.nil (false), or the limit error
    */
   public equals(other: Frame): Frame {
-    return this.toString() === other.toString() ? Frame.all : Frame.nil;
+    try {
+      return this.toString() === other.toString() ? Frame.all : Frame.nil;
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
+    }
   }
 
   /**
@@ -1152,7 +1221,12 @@ export class Frame extends MetaFrame {
 
   /** Compare only this frame's data plane, excluding metadata. */
   public dataEquals(other: Frame): Frame {
-    return this.dataString() === other.dataString() ? Frame.all : Frame.nil;
+    try {
+      return this.dataString() === other.dataString() ? Frame.all : Frame.nil;
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
+    }
   }
 
   /** Compare only this frame's metadata plane, excluding data. */
@@ -1340,9 +1414,9 @@ export class Frame extends MetaFrame {
   /**
    * The values this frame streams when it is iterated.
    *
-   * The default is one element, so text does not enumerate its characters.
-   * Aggregates answer their elements, blobs stream Count bits, and resources
-   * answer content they produce on demand.
+   * The default is one element. Strings stream character symbols, aggregates
+   * answer their elements, blobs stream Count bits, and resources answer
+   * content they produce on demand.
    */
   public elements(): Array<Frame> {
     return [this];

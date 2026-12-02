@@ -7,6 +7,7 @@ import { BoundMethod } from "../frames/bound-method.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
 import { FrameList } from "../frames/frame-list.ts";
 import { FrameResource } from "../frames/frame-resource.ts";
+import { FrameString } from "../frames/frame-string.ts";
 import { FrameWord } from "../frames/frame-word.ts";
 import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
@@ -92,7 +93,13 @@ export const SpliceElements = (
         Frame.nil,
         receiverState,
       );
-      return answer.is.void ? [] : answer.elements();
+      // A mapped string is still one result, not an aggregate to splice.
+      // String iteration as a *source* does not change &|'s scalar rule.
+      return answer.is.void
+        ? []
+        : answer.referent() instanceof FrameString
+        ? [answer]
+        : answer.elements();
     }),
   );
 
