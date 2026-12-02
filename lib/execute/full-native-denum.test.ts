@@ -145,3 +145,23 @@ Deno.test("spec 16: width cap does not limit raw Denums or mixed operations", ()
   expect(mixed("[2, 3] + $$.d")).toEqual("[2, 3, 3, 1]");
   expect(mixed("$$.d - [2, 3]")).toEqual("$!.flop-domain -");
 });
+
+Deno.test("spec 16: mixed operations preserve empty and positional domains", () => {
+  const d = denumOf(9n, [3n, 1n]);
+  const e = denumOf(0n, []);
+  expect(tryDenumState(run("$$.d + 2", { d })))
+    .toEqual({ count: 10n, loads: [3n, 3n] });
+  expect(tryDenumState(run("$$.d + [.tag 99; [2, 3], 4]", { d })))
+    .toEqual({ count: 11n, loads: [7n, 6n] });
+  expect(tryDenumState(run("$$.e + [2, 3]", { e })))
+    .toEqual({ count: 2n, loads: [5n] });
+  expect(tryDenumState(run("$$.e * [2, 3]", { e })))
+    .toEqual({ count: 0n, loads: [] });
+  expect(tryDenumState(run("[] * $$.e", { e })))
+    .toEqual({ count: 0n, loads: [] });
+  const mixed = (source: string): string =>
+    FrameExpr.answeredValue(evaluate(source, { d, e }).at(-1)).toString();
+  expect(mixed("[2, 3] - $$.d")).toEqual("[2, 3, 1, 3]");
+  expect(mixed("[2, 3] + $$.e")).toEqual("[2, 3]");
+  expect(mixed("$$.e * [.# {0}; [ .## {-1}; 2]]")).toContain("$!.declared-observation");
+});

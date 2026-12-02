@@ -113,9 +113,7 @@ Denum methods bound its domain to 32 completed slots.
   (kd_overwidth [(left & {_}), (right & {_})]) ? {$!!.denum-width} : {
     kd_add [left, kd_unary [right, 1]]}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
-  .cursor [.out (Denum [(d.#), (d & {_})]);
-    .apply_ {.v (_ .0); .next ((_^ .out) v); @out next;}];
-  ((x & {[_]}) | cursor) .out};
+  (x & {_.##}) | (Denum [(d.#), (d & {_})])};
 
 ```
 A Denum is an array of its loads that declares its Count, with the class as its
@@ -139,7 +137,7 @@ as it reads any Frame.
     # Denum pairs use signed load arithmetic; other pairs remain structural.
     .+ {.x _; .d _^; (is-denum x) ? {kd_add [d, x]} : {mixed_flop [d, x]}};
     .* {.x _; .d _^; (is-denum x) ? {kd_star [d, x]} : {
-      .w (d & {_}); (w.# = 0) ? {.s (x.##); Denum [0, []]} : {w * x}}};
+      .w (d & {_}); (w.# = 0) ? {.checked (x &&& {_}); Denum [0, []]} : {w * x}}};
     .- {.x _; .d _^; (is-denum x) ? {kd_subtract [d, x]} : {(d & {_}) - x}};
     .negate {kd_unary [_^, 1]};
     .conjugate {kd_unary [_^, 0]};
