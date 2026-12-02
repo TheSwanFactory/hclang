@@ -46,3 +46,7 @@ required migration order, deletion scope and acceptance tests.
 
 [16b — Final Review](16b-Claude-final-review.md) finds 16 implemented and
 verified, with small follow-ups and three open departures.
+
+[16c](16c-Claude-answers-to-16b.md) records the answers to 16b: no public
+negation, conjugation as an ordinary method, and `value.^` as a language
+feature.
