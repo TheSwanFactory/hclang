@@ -50,9 +50,12 @@ Deno.test("spec 16c: conjugation is an ordinary method; unary minus is not", () 
   expect(lastTermOfLast(".K [.m {(_^ .0) + 1}]; [.^ K; 7].m ()").toString())
     .toEqual("8");
   expect(lastTermOfLast("- [1, 2]").toString()).toContain(".- ");
-  expect(lastTermOfLast("- (Denum [9, [3, 1]])").toString()).toContain(".- ");
-  expect(lastTermOfLast("(Denum [9, [3, 1]]).negate").toString())
-    .toContain("$!.name-missing");
+  const d = denumOf(9n, [3n, 1n]);
+  const answer = (source: string): string =>
+    FrameExpr.answeredValue(evaluate(source, { d }).at(-1)).toString();
+  expect(answer("- ($$.d)")).toContain(".- ");
+  expect(answer("($$.d).negate")).toContain("$!.name-missing");
+  expect(tryDenumState(d)).toEqual({ count: 9n, loads: [3n, 1n] });
 });
 
 Deno.test("spec 16b: the declared parent read works outside Denum", () => {
@@ -158,6 +161,13 @@ for (const n of [8, 16, 32]) {
     for (let i = 1; i < n / 2; i++) {
       expect(self.loads[i]).toEqual(self.loads[i + n / 2]);
     }
+    // The scalar's net load is the signed norm: the sum, over directions,
+    // of the squared difference of each pair of opposed loads (15 §4.3).
+    const half = n / 2;
+    const norm = total(
+      left.slice(0, half).map((w, i) => (w - left[i + half]) ** 2n),
+    );
+    expect(self.loads[0] - self.loads[half]).toEqual(norm);
     expect(tryDenumState(run("(($$.a).conjugate ()).conjugate ()", { a })))
       .toEqual({ count: 9n, loads: left });
     expect(tryDenumState(a)).toEqual({ count: 9n, loads: left });
