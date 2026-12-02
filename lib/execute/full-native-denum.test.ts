@@ -109,7 +109,7 @@ Deno.test("spec 16: fixed public arithmetic, padding and fresh Counts", () => {
     .toEqual({ count: 10n, loads: [5n, 0n, 3n, 1n] });
   expect(tryDenumState(run("($$.a).conjugate ()", { a })))
     .toEqual({ count: 10n, loads: [3n, 0n, 5n, 1n] });
-  expect(tryDenumState(run("(($.a).conjugate ()).conjugate ()", { a })))
+  expect(tryDenumState(run("(($$.a).conjugate ()).conjugate ()", { a })))
     .toEqual({ count: 10n, loads: [3n, 1n, 5n, 0n] });
   expect(tryDenumState(run("($$.e - $$.a) 7", { a, e })))
     .toEqual({ count: 11n, loads: [5n, 0n, 10n, 1n] });
@@ -118,14 +118,14 @@ Deno.test("spec 16: fixed public arithmetic, padding and fresh Counts", () => {
 Deno.test("spec 16: conjugation and magnitude identities", () => {
   const a = denumOf(9n, [1n, 1n, 0n, 0n]);
   const b = denumOf(7n, [2n, 3n, 4n, 5n]);
-  const self = run("$.a * (($.a).conjugate ())", { a });
+  const self = run("$$.a * (($$.a).conjugate ())", { a });
   expect(tryDenumState(self)).toEqual({ count: 16n, loads: [2n, 1n, 0n, 1n] });
   const p = run("$$.a * $$.b", { a, b });
   expect(p.sizeFor("##").toString()).toEqual("28");
   expect(tryDenumState(run("($$.a * $$.b).conjugate ()", { a, b })))
     .toEqual(
       tryDenumState(
-        run("(($.b).conjugate ()) * (($.a).conjugate ())", { a, b }),
+        run("(($$.b).conjugate ()) * (($$.a).conjugate ())", { a, b }),
       ),
     );
 });
@@ -146,9 +146,9 @@ for (const n of [8, 16, 32]) {
     expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
     expect(tryDenumState(run("($$.a * $$.b).conjugate ()", meta)))
       .toEqual(
-        tryDenumState(run("(($.b).conjugate ()) * (($.a).conjugate ())", meta)),
+        tryDenumState(run("(($$.b).conjugate ()) * (($$.a).conjugate ())", meta)),
       );
-    const self = tryDenumState(run("$.a * (($.a).conjugate ())", { a }))!;
+    const self = tryDenumState(run("$$.a * (($$.a).conjugate ())", { a }))!;
     expect(self.count).toEqual(BigInt(n * n));
     expect(self.loads.length).toEqual(n);
     expect(total([...self.loads])).toEqual(total(left) ** 2n);
@@ -156,7 +156,7 @@ for (const n of [8, 16, 32]) {
     for (let i = 1; i < n / 2; i++) {
       expect(self.loads[i]).toEqual(self.loads[i + n / 2]);
     }
-    expect(tryDenumState(run("(($.a).conjugate ()).conjugate ()", { a })))
+    expect(tryDenumState(run("(($$.a).conjugate ()).conjugate ()", { a })))
       .toEqual({ count: 9n, loads: left });
     expect(tryDenumState(a)).toEqual({ count: 9n, loads: left });
     expect(tryDenumState(b)).toEqual({ count: 7n, loads: right });
