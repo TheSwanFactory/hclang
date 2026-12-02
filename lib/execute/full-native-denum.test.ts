@@ -1,5 +1,5 @@
 import { expect } from "@std/expect";
-import { Frame, FrameExpr } from "../frames.ts";
+import { Frame, FrameArray, FrameExpr } from "../frames.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
 import { denumOf, lastTermOfLast } from "../test-helpers.test.ts";
 import { evaluate } from "./evaluate.ts";
@@ -51,4 +51,25 @@ Deno.test("spec 16: unary minus is a generic declared read", () => {
     .toEqual("42");
   expect(lastTermOfLast(".K [.negate {42}]; [.^ K; 3].negate").toString())
     .toEqual("42");
+});
+
+Deno.test("spec 16: narrow class-dispatch diagnostic", () => {
+  const a = denumOf(9n, [1n]);
+  const b = denumOf(7n, [1n]);
+  if (!(a instanceof FrameArray)) throw new Error("constructor: " + a);
+  const declared = a.declaredOperator("*");
+  console.log("Denum parent keys", a.parent.visibleKeys(), "declared *", Boolean(declared));
+  console.log("direct declared *", declared?.call(b).toString());
+  for (const source of [
+    "$$.a", "$$.a .^", "($$.a .^) == ($$.b .^)",
+    "$$.a * $$.b", "($$.a) * ($$.b)",
+    "([1].###) * ([1].###)",
+    ".a ($$.a);\n.b ($$.b);\na * b",
+    "- ($$.a)", "($$.a).conjugate",
+  ]) {
+    const result = evaluate(source, { a, b });
+    const value = FrameExpr.answeredValue(result.at(-1)).referent();
+    console.log(source, "=>", value.toString().slice(0, 500), value.className(), tryDenumState(value));
+  }
+  expect(declared).toBeDefined();
 });
