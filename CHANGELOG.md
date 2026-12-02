@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.64.1 2026-12-02
+
+- **Strings enumerate characters, just as text resources do.** Ordinary
+  iteration now visits inert character symbols, one per Unicode code point:
+  `“abc” & {_}` answers `[“a”, “b”, “c”]`, and `“abc” | “”` rejoins them.
+  Empty strings contribute no elements. This changes maps, folds, Cart and
+  Zip that previously treated a string as a single element; to preserve the
+  whole string as one element, wrap it in an array. Characters never resolve
+  names or execute operators merely because they are iterated (#608).
+- **Text write counts agree with character iteration.** Writing `“é😀”` to
+  a file now answers `2`, not the UTF-16 length `3`, matching its Size and
+  readback. Binary write counts remain byte counts (#608).
+- **Testdoc expectations are opaque text.** Embedded `#` characters, such
+  as those in HTML numeric entities or quoted character results, no longer
+  terminate a pending expectation and accidentally execute its suffix as HC
+  source (#608).
+
 ## v0.64.0 2026-12-02
 
 Full Native (spec a23, #604): structural operators on Frames, signed arithmetic
