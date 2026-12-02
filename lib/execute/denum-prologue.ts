@@ -1,7 +1,7 @@
 /**
  * The Denum class, loaded from HC for the Denum observers and operators.
  *
- * `.###` answers a raw Denum, and `.####` reads KD coordinates from one. A
+ * `.###` answers a raw Denum. A
  * Denum is an HC class, `Denum` in `hc/denum.hc`, not a native one
  * (occurrence/figure 011.20). The frames package derives the Count and loads
  * natively but cannot run HC, so this module installs the constructor it calls
@@ -20,8 +20,8 @@
  *
  * What stays native is reading a source's Count `#` and each child's Size `##`
  * in a fixed order, with their absence and error rules, checking that the
- * loads are whole, and the KD arithmetic of `.####`, unary `-` and `&|&`
- * (`lib/frames/fourth-hash.ts`). The Denum's own methods are in the HC source,
+ * loads are whole (`lib/frames/fourth-hash.ts`). The Denum's arithmetic and
+ * own methods are in the HC source,
  * on the class every instance names as its declared parent (spec a21/21).
  *
  * @module

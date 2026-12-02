@@ -129,15 +129,14 @@ Deno.test("FOIST 19a third hash preserves raw ordered immediate Sizes", () => {
   const raw = tryDenumState(value.sizeFor("###"));
   expect(raw?.count).toEqual(2n);
   expect(raw?.loads).toEqual([5n, 5n]);
-  expect(value.sizeFor("####").toString()).toEqual("[0]");
+
   expect(value.toString()).toEqual("[5, “hello”]");
 });
 
-Deno.test("FOIST 19a appending changes KD orientation without mutating prefix", () => {
+Deno.test("FOIST 19a appending preserves raw load order without mutating prefix", () => {
   const prefix = new FrameArray([new FrameCount(3n), new FrameCount(1n)]);
   const extended = new FrameArray([...prefix.elements(), new FrameCount(5n)]);
-  expect(prefix.sizeFor("####").toString()).toEqual("[2]");
-  expect(extended.sizeFor("####").toString()).toEqual("[-2, 1]");
+
   expect(tryDenumState(prefix.sizeFor("###"))?.loads).toEqual([3n, 1n]);
   expect(tryDenumState(extended.sizeFor("###"))?.loads).toEqual([3n, 1n, 5n]);
 });
@@ -148,20 +147,17 @@ Deno.test("FOIST 19a recursive Size and raw Denum propagate cycle errors", () =>
   expect(a.sizeFor("#").toString()).toEqual("1");
   expect(a.sizeFor("##").toString()).toContain("cyclic-aggregate");
   expect(a.sizeFor("###").toString()).toContain("cyclic-aggregate");
-  expect(a.sizeFor("####").toString()).toContain("cyclic-aggregate");
 });
 
 Deno.test("FOIST 19a distinguishes nil from zero-arity and zero-load Denums", () => {
   expect(Frame.nil.sizeFor("###")).toBe(Frame.nil);
-  expect(Frame.nil.sizeFor("####")).toBe(Frame.nil);
   const empty = new FrameArray([]);
   const raw = tryDenumState(empty.sizeFor("###"));
   expect(raw).toEqual({ count: 0n, loads: [] });
-  expect(empty.sizeFor("####").toString()).toEqual("[]");
+
   const oneZero = new FrameArray([new FrameCount(0n)]);
   expect(tryDenumState(oneZero.sizeFor("###"))).toEqual({
     count: 1n,
     loads: [0n],
   });
-  expect(oneZero.sizeFor("####").toString()).toEqual("[0]");
 });

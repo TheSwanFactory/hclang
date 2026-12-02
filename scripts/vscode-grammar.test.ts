@@ -330,7 +330,7 @@ const size = (text: string, index: number): AnchorMatch => ({
 // rule's own matches, so they cannot show that a comment opening first, as in
 // `x #.## …#`, still wins by TextMate's earliest-match order.
 describe("VS Code size-operator grammar (#411)", () => {
-  it("highlights .#, .##, .### and .#### as the dotted names they lex as", () => {
+  it("highlights .#, .## and .### as the dotted names they lex as", () => {
     expect(sizeMatches("x.#")).toEqual([size(".#", 1)]);
     expect(sizeMatches("x.##")).toEqual([size(".##", 1)]);
     expect(sizeMatches("5.#")).toEqual([size(".#", 1)]);
@@ -343,9 +343,8 @@ describe("VS Code size-operator grammar (#411)", () => {
     expect(sizeMatches("x.#####")).toEqual([size(".#####", 1)]);
     expect(sizeMatches("x.#+1")).toEqual([size(".#+", 1)]);
   });
-  it("highlights retired Count/geometry names whole, without binding them", () => {
-    // Test-local spelling fixtures: none is a live HC observer.
-    const retired = [
+  it("highlights an operator run after the dot as one name", () => {
+    const runs = [
       ".##%",
       ".###%",
       ".##%%",
@@ -354,14 +353,14 @@ describe("VS Code size-operator grammar (#411)", () => {
       ".###%%%",
     ];
     expect(sizeMatches("x.#%")).toEqual([size(".#%", 1)]);
-    for (const observer of retired) {
+    for (const observer of runs) {
       expect(sizeMatches(`x${observer}`)).toEqual([size(observer, 1)]);
       expect(sizeMatches(`x${observer}.#`))
         .toEqual([size(observer, 1), size(".#", observer.length + 1)]);
     }
     // Spaced, `%%` is still the modulo operator.
     expect(sizeMatches("x.## %% 2")).toEqual([size(".##", 1)]);
-    // An unbound spelling is still one name, as the lexer reads it.
+    // A longer run is one name too, as the lexer reads it.
     expect(sizeMatches("x.##%%%%")).toEqual([size(".##%%%%", 1)]);
     expect(sizeMatches("x.#%%")).toEqual([size(".#%%", 1)]);
   });

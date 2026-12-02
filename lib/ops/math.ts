@@ -7,7 +7,8 @@ import { FrameGroup } from "../frames/frame-group.ts";
 import { FrameString } from "../frames/frame-string.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
-import { CartElements, FlopElements } from "./pairings.ts";
+import { FlopElements } from "./pairings.ts";
+import { weightedFoliation } from "../frames/fourth-hash.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -154,30 +155,22 @@ export const Add = (source: Frame, block: Frame): Frame =>
   keyPlus(source, block) ??
     arithmeticOr(source, block, (left, right) => left.add(right), FlopElements);
 
-/** Numeric pairs subtract; otherwise subtraction Flops with a Denum half-turn.
- * The right operand must be a Denum. A numeric left receiver is valid Flop,
- * so 0 - D is not the same as unary -D.
- */
+/** Numeric pairs subtract; other pairs without a declared operator refuse. */
 export const Subtract = (source: Frame, block: Frame): Frame =>
   keyMinus(source, block) ?? arithmeticOr(
     source,
     block,
     (left, right) => left.subtract(right),
-    (source, block) => {
-      const negative = Frame.negateDenum(block.referent());
-      return negative
-        ? FlopElements(source, negative)
-        : Frame.error("$!.flop-domain -");
-    },
+    () => Frame.error("$!.flop-domain -"),
   );
 
-/** Cart is the structural Frame product; scalar arithmetic remains native. */
+/** Weighted Foliation is the aggregate product; numeric pairs stay numeric. */
 export const Multiply = (source: Frame, block: Frame): Frame =>
   arithmeticOr(
     source,
     block,
     (left, right) => left.multiply(right),
-    CartElements,
+    weightedFoliation,
   );
 
 /**

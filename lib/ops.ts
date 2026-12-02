@@ -1,11 +1,12 @@
 import { IfElse, IfThen } from "./ops/conditionals.ts";
-import { ZipElements } from "./ops/pairings.ts";
-import { multiplyDenum } from "./frames/fourth-hash.ts";
+import { CartElements, ZipElements } from "./ops/pairings.ts";
 import { FrameOps } from "./ops/frame-ops.ts";
 import {
   MapElements,
+  MapLeaves,
   MapMembers,
   ReduceElements,
+  ReduceLeaves,
   ReduceMembers,
   SpliceElements,
 } from "./ops/iterators.ts";
@@ -33,13 +34,15 @@ export type { ICurryFunction } from "./ops/frame-curry.ts";
 export const Ops = new FrameOps({
   "&": MapElements,
   "&&": MapMembers,
+  "&&&": MapLeaves,
   "&|": SpliceElements,
-  "&|&": multiplyDenum,
+  "&|&": CartElements,
   "|&|": ZipElements,
   ":": IfElse,
   "?": IfThen,
   "|": ReduceElements,
   "||": ReduceMembers,
+  "|||": ReduceLeaves,
   "+": Add,
   "-": Subtract,
   "*": Multiply,

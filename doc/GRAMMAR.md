@@ -177,7 +177,9 @@ complete at a colon with or without intervening space.
 - **Anonymous argument**: `_` (single underscore; `__` reaches the enclosing
   call's argument, and so on per underscore). An argument is read-only, as a
   name is: applying an aggregate read through `_` collects onto a copy
-- **Parent declaration**: `.^` (declares the parent; `.^ base`)
+- **Declared parent**: `.^ base` declares the parent; `value.^` reads that
+  explicit parent read-only, or nil if none is declared. The expression operator
+  `^` still binds a type or signature.
 - **Size and Denum**: `.#` counts immediate elements/represented words of lists,
   returns a Count's own magnitude, returns zero for `<>` and void comments, and
   returns nil for `()`, which has no Count. A missing kind-specific Count falls
@@ -191,23 +193,17 @@ complete at a colon with or without intervening space.
   `[3, 1].###` is the Denum of Count 2 and loads `[3, 1]`. `[]` and `<>` read as
   the empty Denum `Denum [0, []]`, and `()`, with no Count, answers nil. An
   instance of `Denum` itself is recognized intrinsically and answers a fresh
-  equal Denum. `.####` answers the KD coordinates read from that Denum: the
-  loads are virtually zero-padded to a power-of-two arity, and each coordinate
-  is a load of the first half minus its opposite in the second, so `[3, 1].####`
-  is `[2]`, `[3, 1, 5].####` is `[-2, 1]` and the empty Denum reads `[]`. An
-  aggregate may declare its own `.#` and `.##` as members of those names,
-  holding a Count or a method that answers one, so `[.# 2; 10, 20, 30].#` is
-  `2`. `.###` and `.####` follow from them; a member named `###` or `####` is an
-  ordinary property. Errors propagate, including cycles and nonfinite
-  quantities; incoherent loads are explicit errors. Four hashes form an observer
-  name; a fifth continues it as an unbound name. After the dot, `#` is an
-  operator character, so an operator run such as `.##%`, `.#####` or `.#+` is
-  one name, never split, and an unbound spelling such as `.#%%` is
+  equal Denum. Arithmetic completes loads only when needed. An ordinary empty
+  array is one unit terminal; the canonical empty Denum has no terminals and
+  zero Magnitude. An aggregate may declare its own `.#` and `.##` as members
+  holding a Count or a method answering one. Declared Size makes the aggregate a
+  weighted terminal. Raw Denumeration is a native observation, not a declared
+  method. Errors propagate, including cycles and nonfinite quantities. After the
+  dot, `#` is an operator character, so an operator run such as `.##%`, `.#####`
+  or `.#+` is one name, never split, and an unbound spelling such as `.#%%` is
   `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather than
   `.##%%`. A `.###` immediately followed by a hash comment is therefore read as
-  a longer name. The retired `#%` observers (`.#%`, `.##%`, `.###%` and the
-  rest) are unbound names like any other. See `doc/extra/FRAME-DENUM.md` for the
-  Denum class.
+  a longer name. See [FRAME-DENUM](extra/FRAME-DENUM.md) for the Denum class.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
   closure was written, never on how it was invoked. `_`/`__` and `_^`/`_^^` are
@@ -227,9 +223,19 @@ no reader spelled `^`: `^.property` is not a super reference.
 
 All mathematical operators can use optional `.` prefix:
 
-- Addition: `+` or `.+`
-- Subtraction: `-` or `.-`
-- Multiplication: `*` or `.*`
+- Addition: `+` or `.+`. Two numbers add. Otherwise `x + y` applies each
+  immediate element of `y` to `x` in order (Flop): `[1, 2] + [3, 4]` is
+  `[1, 2, 3, 4]`.
+- Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
+  Denums and key arithmetic below, is `$!.flop-domain -`.
+- Multiplication: `*` or `.*`. Two numbers multiply. Otherwise `x * y` is
+  weighted Foliation: `y` is grafted at every terminal of `x`, scaled by that
+  terminal's weight, so `[1, [2, 3]] * [4, 5]` is
+  `[[4, 5], [[8, 10], [12, 15]]]`.
+- Two Denums add, subtract and multiply as signed loads, and `D.conjugate ()`
+  conjugates one: `[2, 3].### + [1, 1].###` is the Denum of Count 4 and loads
+  `[3, 4]`. A Denum with another value on the right adds by Flop and multiplies
+  its loads by Foliation. See [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:
@@ -288,6 +294,20 @@ not `c`. It matches a ternary only while `x` does not answer nil:
 - **Reduce**: `|` applies each element to the answer before it
 - **Splice**: `&|` maps, then splices each answer's elements into one array
 - **Tuples**: `&&` and `||` map and reduce `[key, value]` tuples
+- **Cart**: `&|&` pairs every immediate element of the left with every one of
+  the right, keeping nested elements whole
+- **Zip**: `|&|` pairs immediate elements by position, stopping at the shorter
+- **Leaves**: `&&&` maps and `|||` reduces the weighted terminals that `.##`
+  counts, in the order it visits them
+
+```hc
+; [1, [2, 3]] &|& [4]
+# [[1, 4], [[2, 3], 4]]
+; [1, 2] |&| [3, 4, 5]
+# [[1, 3], [2, 4]]
+; [1, [2, 3]] &&& {_ * 10}
+# [10, 20, 30]
+```
 
 ### Type Operators
 
@@ -319,8 +339,7 @@ Every printed error begins with its namespace. Read back, a printed
 which answers that error: the reason survives and the subject is dropped.
 
 The other dollar notes are the testdoc reports `$+…;`, `$-…;`, `$~…;` and
-`$=…;`, which keep their semicolon-delimited syntax. The older `$!word;`, `$>…;`
-and `$<>…;` note forms were removed in v0.40.0 and are lexical errors.
+`$=…;`, which keep their semicolon-delimited syntax.
 
 Diagnostic failures propagate through expressions, closure sequences and
 imports; `:` falls back only on nil. An aggregate that collects a failure is
@@ -421,12 +440,22 @@ term, so `(1 / 0;) $!{0}` is `0` while `(1; 1 / 0;) $!{0}` is the group.
 
 A recursion that never ends is an error too. When a call runs out of the host's
 stack it answers `$!.recursion-limit`, which propagates and can be caught like
-any other system error. A recursion that ends still fails this way if it nests
-too deeply for the host, at a depth of several hundred calls.
+any other system error. Two closures that call each other, and a class operator
+that calls itself, are that same limit. So is a comparison, or the evaluation of
+an array, group, or schema nested deeper than the host stack. Displaying a value
+that deep renders `$!.recursion-limit` in its place instead of crashing the
+host. The bound is the host's stack, not a depth the language defines: a
+recursion that ends still fails this way when the host runs out of stack, at a
+depth of several hundred calls. A walk that already stops at its own budget,
+such as weighted Foliation, answers that budget and does not reach this error.
 
 ```hc
 ; .loop {loop _}; (loop 1) $! {$#.#}
 # ((.loop { loop _ }); “recursion-limit”)
+; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
+# ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
+; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
+# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [1, 2]); ([.+ { _^ + _ };]); “recursion-limit”)
 ```
 
 ## Special Values
@@ -684,7 +713,8 @@ parent_.helper_ 10
 - **Enclosing context**: `_^` (defined context; one lexical scope per caret,
   regardless of how the closure was invoked; in a method, the receiver stands in
   for the aggregate the method was written in)
-- **Declared parent**: `.^ base` (inheritance, read by plain name)
+- **Declared parent**: `.^ base` (inheritance, read by plain name); `value.^`
+  reads the explicitly declared parent
 - **File/module scope**: `$`; read a top-level property with `$.property`
 - **Host namespace**: `$$`; read a host-supplied property with `$$.property`.
   Host bindings are not part of bare-name lookup and cannot be replaced by HC

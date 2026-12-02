@@ -177,7 +177,7 @@ Its failure shows where the channel is measured
 
 The divisor redistributes Size units, not whole routed Frames. Denum Count
 remains independent of arity, and the new public third hash exposes the raw
-Denum. Fourth hash is KD coordinates. The complete old Denum and Router observer
+Denum. Raw observation preserves load weights. The complete old Denum and Router observer
 test contracts before FOIST 19a remain available in Git history.
 ```
 ; Denums <- './hc/denum.hc';
@@ -192,14 +192,13 @@ test contracts before FOIST 19a remain available in Git history.
 # [2, 8]
 ; “” (Denum [2, [5, 3]]).###
 # “Denum(2,[5, 3])”
-; (Denum [2, [5, 3]]).####
-# [2]
+; ((Denum [2, [5, 3]]).###) & {_}
+# [5, 3]
 ```
 ## Router — routed Frames are not Denum Size units
 
 A RotorRouter retains the Frames it routed. Its raw third hash observes one
-Size load per already existing channel; its fourth hash reads their antipodal
-KD coordinates. The Count-zero router retains its channel slots, unlike
+Size load per already existing channel. The Count-zero router retains its channel slots, unlike
 the canonical zero-load empty ordinary array.
 ```
 ; Routers <- './hc/rotor-router.hc';
@@ -211,24 +210,24 @@ the canonical zero-load empty ordinary array.
 # “Denum(0,[0, 0])”
 ; “” r2.###
 # “Denum(2,[5, 2])”
-; r2.####
-# [3]
+; (r2.###) & {_}
+# [5, 2]
 ; (r2 / 3).channels
 # [[5], [2], []]
 ```
 ## Flop, Cart, and signed-XOR product
 
-Unlike structural Cart, KD multiplication accumulates routed nonnegative
-magnitudes into a new Denum; the product Count is the product of operand Counts.
+Ordinary Frames use weighted Foliation; two Denums use signed-XOR Star.
+The result Count is the completed width squared.
 ```
 ; “” ((Denum [2, [5, 3]]) + (Denum [2, [1, 2]]))
 # “Denum(4,[6, 5])”
-; (Denum [2, [5, 3]]) * (Denum [2, [1, 2]])
+; (Denum [2, [5, 3]]) &|& (Denum [2, [1, 2]])
 # [[5, 1], [5, 2], [3, 1], [3, 2]]
-; “” ((Denum [2, [0, 1]]) &|& (Denum [2, [0, 1]]))
+; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
 # “Denum(4,[1, 0])”
-; ((Denum [2, [0, 1]]) &|& (Denum [2, [0, 1]])).####
-# [1]
+; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
+# [1, 0]
 ```
 ## Importing
 

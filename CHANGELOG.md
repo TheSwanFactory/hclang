@@ -5,12 +5,29 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## Unreleased
+## v0.64.1 2026-12-02
 
 - **Runaway recursion is an HC error.** A recursion that exhausts the host's
   stack answers the system error `$!.recursion-limit`, which a `$!` handler can
   catch. It used to escape as a host exception, "Maximum call stack size
-  exceeded", which lost the whole submission's results.
+  exceeded", which lost the whole submission's results. Comparing two values, or
+  evaluating an array, group, or schema, nested deeper than that stack answers
+  the same error. Displaying such a value renders the error in place of the
+  value instead of crashing. The bound is the host stack, not a fixed depth.
+
+## v0.64.0 2026-12-02
+
+Full Native (spec a23, #604): structural operators on Frames, signed arithmetic
+on Denums.
+
+- On Frames, `*` is weighted Foliation, `&|&` is Cart and `|&|` is Zip. Leaf map
+  `&&&` and leaf reduce `|||` visit the weighted terminals that `.##` counts.
+- Two Denums add, subtract and multiply as signed loads, at most 32 slots wide
+  (`$!!.denum-width`). `D.conjugate ()` conjugates one.
+- A Denum plus another value deposits each element's Size into a fresh Denum; a
+  Denum times another value multiplies its loads by Foliation.
+- `value.^` reads a value's declared parent, or nil.
+- The weighted walk refuses a branch wider than 65,536 with `$!.branch-width`.
 
 ## v0.63.1 2026-11-29
 

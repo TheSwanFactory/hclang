@@ -13,29 +13,15 @@ import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { renderSourceTerm } from "./frame-list.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
+
+export { isStackOverflow } from "./stack-overflow.ts";
 
 // Both maps describe per-evaluation bound copies. The parsed/shared closure is
 // never a key, so evaluating one template in two scopes cannot rebind either
 // result or mutate the template's lexical ancestry.
 const capturedScopes = new WeakMap<FrameLazy, EvaluationScope>();
 const inlineCallbackReceiverStates = new WeakMap<FrameLazy, ReceiverState>();
-
-/**
- * Whether a host exception is the host running out of stack: V8 and
- * JavaScriptCore throw a `RangeError` about the call stack, SpiderMonkey an
- * `InternalError` of "too much recursion".
- *
- * @param error What a closure's body threw.
- * @returns True only for a host stack overflow.
- */
-export function isStackOverflow(error: unknown): boolean {
-  // No regular expression here: this runs with almost no stack left, and a
-  // regular expression compiled there overflows too.
-  if (!(error instanceof Error)) return false;
-  const message = error.message;
-  return (error instanceof RangeError && message.includes("call stack")) ||
-    (error.name === "InternalError" && message.includes("recursion"));
-}
 
 export class FrameLazy extends FrameExpr {
   public static override readonly TAG: string = "FrameLazy";
@@ -234,7 +220,7 @@ export class FrameLazy extends FrameExpr {
    * `.#` counts the body's represented words (#429). `.##` sums their native
    * Sizes without execution or evaluation-site registration; an empty body
    * retains Size 1. `.###` is the raw Denum of that Count and the words'
-   * Sizes, and `.####` reads its KD coordinates. The operator reaches a
+   * Sizes. The operator reaches a
    * closure as its argument and is answered before its body runs.
    */
   private sizeOperator(argument: Frame): Frame | undefined {
@@ -304,12 +290,19 @@ export class FrameLazy extends FrameExpr {
       yield scope;
       return scope;
     }
-    const result = yield* FrameExpr.stepBody(
-      this.data,
-      scope,
-      this.is.sequence === true,
-    );
-    return this.checkReturn(result);
+    try {
+      const result = yield* FrameExpr.stepBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+      );
+      return this.checkReturn(result);
+    } catch (error) {
+      // The dispatcher steps a body instead of calling it. A stack overflow
+      // in that step is the same limit `call` answers.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
   }
 
   /** Everything `call` does before the body: an answer, or the body's scope. */

@@ -286,11 +286,11 @@ zeros. Decoding uses ordinary HC application and reduction:
 # 5
 ```
 
-The same bit stream feeds all element consumers. Blob `*` makes Cartesian bit
+The same bit stream feeds all element consumers. Blob `&|&` makes Cartesian bit
 pairs and `|&|` zips bits; `[] + blob` collects bits, and text `+ blob` joins
 decimal bit spellings. Applying an integer `0` or `1` to a blob appends that bit,
 so blob `+` still concatenates and folding bits into a blob rebuilds them.
-The elements of `.###` are the bit values and `.####` derives their KD coordinates.
+The elements of `.###` are the bit values. A blob is a weighted Size terminal.
 
 Reducing a bit layout into an object selects and validates its captures in
 schema order, ignoring extra fields. The constructor deliberately returns a

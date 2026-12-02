@@ -31,7 +31,7 @@ import type { FrameLazy } from "./frame-lazy.ts";
 const APPLICATION_KEYS = ["apply_", "apply"] as const;
 
 /**
- * The operators an aggregate may declare its own answer to (015.02).
+ * The binary operators a class may declare.
  *
  * These are the ordinary binary arithmetic spellings. A class declares one
  * as a method under the operator's own name, `+`, `-`, `*` or `/`, the way
@@ -51,11 +51,8 @@ const TEXT_KEY = "toText";
 
 /**
  * The size operators an aggregate may declare its own answer to (011.20):
- * Count and Size. `.###` and `.####` are not among them: the raw Denum is
- * built from the Count and each element's Size, and `.####` reads its KD
- * coordinates, so a method named `###` or `####` is an ordinary property
- * the observers never run. The one Denum these cannot rebuild, a
- * constructed one, is recognized intrinsically (`fourth-hash.ts`).
+ * Count and Size. `.###` is native: it derives Count and child Sizes or
+ * recognizes a constructed Denum (`fourth-hash.ts`).
  */
 const OBSERVATION_KEYS: readonly string[] = [
   Frame.kCOUNT,

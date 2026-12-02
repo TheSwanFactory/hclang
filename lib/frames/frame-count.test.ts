@@ -329,8 +329,6 @@ describe("FrameCount", () => {
         expect(raw.sizeFor("#").toString()).toEqual(n.toString());
         expect(loadsOf(raw).toString())
           .toEqual(n === 0n ? "[]" : `[${n}]`);
-        expect(count(n).sizeFor("####").toString())
-          .toEqual(n === 0n ? "[]" : `[${n}]`);
       }
     });
 
@@ -340,7 +338,6 @@ describe("FrameCount", () => {
       expect(value.sizeFor(Frame.kLEAVES)).toBe(value);
       expect(loadsOf(value.sizeFor(Frame.kRAW_DENUM)).toString())
         .toEqual("[7]");
-      expect(value.sizeFor(Frame.kKD_COORDINATES).toString()).toEqual("[7]");
       for (const key of ["", "unknown", "#####", "#x"]) {
         expect(value.sizeFor(key)).toBe(Frame.nil);
       }

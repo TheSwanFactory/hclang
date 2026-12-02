@@ -205,7 +205,7 @@ describe("FrameArray", () => {
     });
   });
 
-  describe("raw Denum and KD coordinates (FOIST 19a)", () => {
+  describe("raw Denum and routed readings (FOIST 19a, a23)", () => {
     it("observes immediate terminal Sizes as raw, ordered loads", () => {
       const cases: readonly [string, string, string][] = [
         ["[]", "0", "[]"],
@@ -221,15 +221,14 @@ describe("FrameArray", () => {
       }
     });
 
-    it("reads KD antipodal differences without altering raw loads", () => {
+    it("observes raw loads without completion", () => {
       const a = new FrameArray([new FrameCount(3n), new FrameCount(1n)]);
       const b = new FrameArray([
         new FrameCount(3n),
         new FrameCount(1n),
         new FrameCount(5n),
       ]);
-      expect(a.sizeFor("####").toString()).toEqual("[2]");
-      expect(b.sizeFor("####").toString()).toEqual("[-2, 1]");
+
       expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
       expect(loadsOf(b.sizeFor("###")).toString()).toEqual("[3, 1, 5]");
     });
@@ -240,7 +239,6 @@ describe("FrameArray", () => {
       expect(host.sizeFor("#").toString()).toEqual("3");
       expect(loadsOf(host.sizeFor("###")).toString())
         .toEqual("[5, 5, 5]");
-      expect(host.sizeFor("####").toString()).toEqual("[0, 5]");
     });
 
     it("ignores named metadata when reading immediate loads", () => {
@@ -253,7 +251,6 @@ describe("FrameArray", () => {
       const a = new FrameArray([]);
       a.collect(a);
       expect(a.sizeFor("###").toString()).toContain("cyclic-aggregate");
-      expect(a.sizeFor("####").toString()).toContain("cyclic-aggregate");
     });
   });
 

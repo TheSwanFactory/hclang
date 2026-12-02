@@ -113,14 +113,6 @@ export const PACKAGES: readonly Package[] = [
     floor: 98,
     branchFloor: 94,
   },
-  {
-    name: "experiments/007-observer-algebras",
-    prefix: "experiments/007-observer-algebras/",
-    steps: [task("test:observer-algebras")],
-    excludes: [],
-    floor: 97,
-    branchFloor: 88,
-  },
 ];
 
 /** Test files, with the dot, so a module named `hc-test.ts` still counts. */
