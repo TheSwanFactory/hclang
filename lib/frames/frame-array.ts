@@ -326,13 +326,13 @@ export class FrameArray extends FrameList {
   }
 
   /**
-   * `-` applied to a Denum answers its sign half-turn (`Frame.negateDenum`);
+   * Unary `-` calls the class's declared negate read, if present;
    * anything else dispatches as `Frame.called_by` does.
    */
   public override called_by(context: Frame, parameter: Frame): Frame {
     if ("operator" in context && context.operator === "-") {
-      const negated = Frame.negateDenum(this);
-      if (negated) return negated;
+      const negate = this.declaredOperator("negate");
+      if (negate) return negate.call(Frame.nil);
     }
     return super.called_by(context, parameter);
   }

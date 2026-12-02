@@ -31,7 +31,7 @@ import type { FrameLazy } from "./frame-lazy.ts";
 const APPLICATION_KEYS = ["apply_", "apply"] as const;
 
 /**
- * The operators an aggregate may declare its own answer to (015.02).
+ * The operators and zero-argument arithmetic reads a class may declare.
  *
  * These are the ordinary binary arithmetic spellings. A class declares one
  * as a method under the operator's own name, `+`, `-`, `*` or `/`, the way
@@ -44,6 +44,8 @@ const OPERATOR_KEYS: readonly string[] = [
   "-",
   "*",
   "/",
+  "negate",
+  "conjugate",
 ];
 
 /** The key an aggregate declares its readable text under (#398). */

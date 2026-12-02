@@ -412,4 +412,3 @@ export function weightedFoliation(left: Frame, right: Frame): Frame {
 Frame.denum = observeDenum;
 Frame.observeRoutedMagnitude = observeRoutedMagnitude;
 Frame.isEmptyDenum = isEmptyDenum;
-Frame.negateDenum = negateDenum;

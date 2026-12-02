@@ -8,7 +8,7 @@ import { FrameString } from "../frames/frame-string.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
-import { weightedFoliation } from "../frames/fourth-hash.ts";
+import { tryDenumState, weightedFoliation } from "../frames/fourth-hash.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -165,10 +165,12 @@ export const Subtract = (source: Frame, block: Frame): Frame =>
     block,
     (left, right) => left.subtract(right),
     (source, block) => {
-      const negative = Frame.negateDenum(block.referent());
-      return negative
-        ? FlopElements(source, negative)
-        : Frame.error("$!.flop-domain -");
+      const right = block.referent();
+      const negate = right instanceof FrameArray && tryDenumState(right)
+        ? right.declaredOperator("negate")
+        : undefined;
+      if (!negate) return Frame.error("$!.flop-domain -");
+      return FlopElements(source, negate.call(Frame.nil));
     },
   );
 

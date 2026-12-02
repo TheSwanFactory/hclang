@@ -1059,8 +1059,6 @@ export class Frame extends MetaFrame {
     source: Frame,
     twisted: boolean,
   ) => Frame;
-  /** Installed by fourth-hash.ts for Denum unary half-turn negation. */
-  public static negateDenum: (source: Frame) => Frame | undefined;
 
   /**
    * Whether this value is itself an error, flagged as such. A diagnostic
