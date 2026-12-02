@@ -22,6 +22,15 @@ export const CASES: readonly (readonly [string, string])[] = [
     ".incr-y {.a y_.n; y_.set_ (a + 1); y_.n}; " +
     "$$.dispatch.footprint [incr-x, incr-y]",
   ],
+  // A non-BMP character is two UTF-16 units and one code point. Minification
+  // must not turn that character symbol back into a name or a surrogate pair.
+  ["a string iterates Unicode characters", "“é😀” & {_}"],
+  // The import's value and the rendered element are one submission, so a
+  // renamed native boundary or a broken escape shows up against the CLI.
+  [
+    "MAML renders escaped text",
+    "MAML <- './hc/maml.hc'; MAML.render [.tag “p”; “Hi <b”]",
+  ],
 ];
 /** What `hc -e` prints for `source`, without its final newline. */
 export async function cliAnswer(source: string): Promise<string> {
