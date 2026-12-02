@@ -35,3 +35,4 @@ oracle. Read 15 and 15a together as the final design.
 [15b — Questions Before One Implementation](15b-Claude-one-implementation-questions.md)
 asks what 15a needs settled before implementation starts, and
 [15c](15c-Claude-answers-to-15b.md) records the answers.
+[15d](15d-Claude-constructor-and-padding.md) closes the two it left open.
