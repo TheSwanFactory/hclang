@@ -54,24 +54,23 @@ deno publish --dry-run
 `deno task test` runs three layers: jsdom component behavior, a Fresh consumer
 production build, and structural plus executable tests of the generated
 `dist/hcweb.html` in jsdom. The artifact suite executes the actual minified
-inline bundle, exercises evaluation, diagnostics, reset, imports and CLI
-parity, with external resource loading disabled and network permission denied.
-No browser download is needed for ordinary PRs.
+inline bundle, exercises evaluation, diagnostics, reset, imports and CLI parity,
+with external resource loading disabled and network permission denied. No
+browser download is needed for ordinary PRs.
 
 Real-browser compatibility is a separate gate. It checks actual `file://`
-behavior, keyboard navigation and offline network interception in Chromium.
-Run it locally from `web/`:
+behavior, keyboard navigation and offline network interception in Chromium. Run
+it locally from `web/`:
 
 ```sh
 deno run -A npm:playwright@1.65.1 install chromium
 deno task test:artifact:browser
 ```
 
-Release CI runs that gate on the candidate before publishing and on the
-rebuilt published artifact. The daily Demo availability workflow checks
-the live site and separately builds and exercises the current source
-artifact in Chromium. jsdom is not evidence of real keyboard, layout or
-browser network behavior.
+Release CI runs that gate on the candidate before publishing and on the rebuilt
+published artifact. The daily Demo availability workflow checks the live site
+and separately builds and exercises the current source artifact in Chromium.
+jsdom is not evidence of real keyboard, layout or browser network behavior.
 
 ## How the release artifact is built
 

@@ -20,8 +20,8 @@ Two rules are easy to break:
   stay reproducible.
 
 The `hc/` files ship inside the bundle too: `HCLang` serves them from
-compiled-in source, so `Figures <- './hc/figures.hc'` works offline, and
-both the DOM artifact suite and the real-browser suite submit it through the UI.
+compiled-in source, so `Figures <- './hc/figures.hc'` works offline, and both
+the DOM artifact suite and the real-browser suite submit it through the UI.
 
 ## Changes
 
@@ -29,7 +29,7 @@ Keep REPL state in one owner, preserve labels/keyboard/focus behavior, and when
 public exports or commands change, update `README.md` and the artifact tests.
 
 Ordinary CI executes the delivered HTML in jsdom, without Chromium. Keep
-browser-only assertions in the explicit `test:artifact:browser` gate, which
-runs on release candidates, published artifacts, and the scheduled source
-artifact check. Do not replace real keyboard or offline browser tests with
-simulated ones, or claim jsdom supplies the same evidence.
+browser-only assertions in the explicit `test:artifact:browser` gate, which runs
+on release candidates, published artifacts, and the scheduled source artifact
+check. Do not replace real keyboard or offline browser tests with simulated
+ones, or claim jsdom supplies the same evidence.
