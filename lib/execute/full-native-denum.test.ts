@@ -1,14 +1,20 @@
 import { expect } from "@std/expect";
 import { Frame, FrameExpr } from "../frames.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
-import { answerOfLast, denumOf } from "../test-helpers.test.ts";
+import { lastTermOfLast, denumOf } from "../test-helpers.test.ts";
 import { evaluate } from "./evaluate.ts";
 
 const unit = (n: number, ...slots: number[]): bigint[] =>
   Array.from({ length: n }, (_, i) => slots.includes(i) ? 1n : 0n);
 
-const run = (source: string, meta: Record<string, Frame>): Frame =>
-  FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
+const run = (source: string, meta: Record<string, Frame>): Frame => {
+  for (const [key, input] of Object.entries(meta)) {
+    if (!tryDenumState(input)) throw new Error("invalid input " + key + ": " + input);
+  }
+  const actual = FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
+  if (!tryDenumState(actual)) throw new Error(source + " returned " + actual + " (" + actual.className() + ")");
+  return actual;
+};
 
 Deno.test("spec 16: octonion associator fixed full-load witness", () => {
   const meta = {
@@ -34,8 +40,8 @@ Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
 });
 
 Deno.test("spec 16: unary minus is a generic declared read", () => {
-  expect(answerOfLast(".K [.negate {42}]; .x [.^ K; 3]; - x").toString())
+  expect(lastTermOfLast(".K [.negate {42}]; .x [.^ K; 3]; - x").toString())
     .toEqual("42");
-  expect(answerOfLast(".K [.negate {42}]; [.^ K; 3].negate").toString())
+  expect(lastTermOfLast(".K [.negate {42}]; [.^ K; 3].negate").toString())
     .toEqual("42");
 });

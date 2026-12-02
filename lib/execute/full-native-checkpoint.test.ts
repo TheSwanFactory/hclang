@@ -6,8 +6,14 @@ import { kdMultiplyLoads, kdNegateLoads } from "../frames/kd-signed-xor.ts";
 import { denumOf } from "../test-helpers.test.ts";
 import { evaluate } from "./evaluate.ts";
 
-const run = (source: string, meta: Record<string, Frame>): Frame =>
-  FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
+const run = (source: string, meta: Record<string, Frame>): Frame => {
+  for (const [key, input] of Object.entries(meta)) {
+    if (!tryDenumState(input)) throw new Error("invalid input " + key + ": " + input);
+  }
+  const actual = FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
+  if (!tryDenumState(actual)) throw new Error(source + " returned " + actual + " (" + actual.className() + ")");
+  return actual;
+};
 
 const unit = (n: number, ...slots: number[]): bigint[] =>
   Array.from({ length: n }, (_, i) => slots.includes(i) ? 1n : 0n);
