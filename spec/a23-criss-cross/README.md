@@ -43,3 +43,6 @@ required migration order, deletion scope and acceptance tests.
 
 [16a — Stage A Review](16a-Claude-stage-a-review.md) checks the branch against
 16: three one-line defects keep Stage A from passing, and Stages B and C remain.
+
+[16b — Final Review](16b-Claude-final-review.md) finds 16 implemented and
+verified, with small follow-ups and three open departures.
