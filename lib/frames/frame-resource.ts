@@ -28,7 +28,7 @@ import { FrameCount } from "./frame-count.ts";
 import { FrameList } from "./frame-list.ts";
 import { characterElements } from "./frame-symbol.ts";
 import { FrameURI } from "./frame-uri.ts";
-import { hasCharacterContent } from "./frame-text.ts";
+import { characterCount, hasCharacterContent } from "./frame-text.ts";
 import type { ResourceBinding } from "./resource-binding.ts";
 import {
   type FoldBody,
@@ -297,7 +297,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
 
     const written = this.store.write(placement.path, content);
     return written.ok
-      ? FrameCount.for(written.content.length.toString())
+      ? FrameCount.for(characterCount(written.content).toString())
       : this.storeRefusal(written.reason);
   }
 

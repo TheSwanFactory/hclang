@@ -27,10 +27,7 @@ export abstract class FrameText extends FrameAtom {
 
   public override nativeSize(path: Set<Frame>): bigint | Frame {
     if (!hasCharacterContent(this)) return super.nativeSize(path);
-    // Native string iteration counts a surrogate pair as one Unicode code point.
-    let characters = 0n;
-    for (const _character of this.characterContent()) characters += 1n;
-    return characters;
+    return BigInt(characterCount(this.characterContent()));
   }
 
   protected override toData(): string {
@@ -54,3 +51,10 @@ export const hasCharacterContent = (
   frame: Frame,
 ): frame is Frame & CharacterContent =>
   "characterContent" in frame && frame.characterContent instanceof Function;
+
+/** The unit shared by character iteration, Size and text write evidence. */
+export function characterCount(content: string): number {
+  let count = 0;
+  for (const _character of content) count++;
+  return count;
+}

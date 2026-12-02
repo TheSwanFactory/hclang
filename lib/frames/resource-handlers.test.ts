@@ -146,6 +146,14 @@ describe("StoreHandler", () => {
     expect(store.read("notes/a.txt")).toEqual({ ok: true, content: "hi" });
   });
 
+  it("reports code-point counts for scheme writes", () => {
+    const handler = new StoreHandler(new MemoryStore());
+    const reference = parts("fixture:unicode.txt");
+    expect(handler.write(reference, "é😀")).toEqual({ ok: true, count: 2 });
+    const read = handler.read(reference);
+    expect(read.ok && read.elements.map(String)).toEqual(["“é”", "“😀”"]);
+  });
+
   it("reads characters, so a text-backed scheme composes like a path", () => {
     const store = new MemoryStore();
     const handler = new StoreHandler(store);

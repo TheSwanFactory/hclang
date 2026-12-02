@@ -21,6 +21,7 @@
  */
 import { Frame } from "./frame.ts";
 import { characterElements } from "./frame-symbol.ts";
+import { characterCount } from "./frame-text.ts";
 export { characterElements } from "./frame-symbol.ts";
 import {
   normalizeReferencePath,
@@ -188,7 +189,7 @@ export class StoreHandler implements SchemeHandler {
     if (typeof path !== "string") return path;
 
     const written = this.store.write(path, content);
-    return written.ok ? { ok: true, count: written.content.length } : written;
+    return written.ok ? { ok: true, count: characterCount(written.content) } : written;
   }
 
   /**

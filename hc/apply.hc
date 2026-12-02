@@ -488,7 +488,7 @@ into text rejoins their characters. An empty string contributes no elements.
 ; [1, 2] &| {“ab”}
 # [“ab”, “ab”]
 ; './out.txt' “é😀”
-# 3
+# 2
 ; ('./out.txt' | []) == (“é😀” | [])
 # <>
 ```
