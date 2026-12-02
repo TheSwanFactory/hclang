@@ -90,6 +90,9 @@ describe("standalone artifact in a browser", () => {
     await page.getByRole("cell", { name: source }).waitFor();
     expect(await page.locator("[role=alert]").count()).toBe(0);
 
+    await submit("Figures");
+    await waitForText("[data-testid=latest-output]", "[]");
+
     await submit("([] &|& []) = []");
     await waitForText("[data-testid=latest-output]", "<>");
   });
@@ -98,6 +101,12 @@ describe("standalone artifact in a browser", () => {
     await page.getByRole("button", { name: "Reset interpreter" }).click();
     await waitForText("[data-testid=latest-output]", "Output will appear here");
     expect(await page.getByText("No evaluations yet.").count()).toBe(1);
+
+    await submit("Figures");
+    await page.locator("[role=alert]").waitFor();
+    expect(await page.locator("[role=alert]").textContent()).toContain(
+      "name-missing",
+    );
   });
 
   it("made no network request and logged no error", () => {
