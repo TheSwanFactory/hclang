@@ -26,3 +26,8 @@ they settle moves to `doc/` when it ships.
 final revised design rulings for Full Native. Implementation and verification
 are pending. [14b](14b-FOIST-count-and-structural-pairing.md) documents the
 previous implementation; earlier records remain historical design evidence.
+
+[15a — Full Native: One HC Implementation](15a-FOIST-Full-Native-one-HC-implementation.md)
+refines 15's implementation placement and verification: Frame constructions
+in the runtime, Denum arithmetic in HC, no duplicate executable KD kernel or
+oracle. Read 15 and 15a together as the final design.
