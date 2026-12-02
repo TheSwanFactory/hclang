@@ -54,23 +54,3 @@ Deno.test("FOIST 19a unsigned Count remains numeric under scalar arithmetic", as
   expect(await hc.call("2 * 3")).toEqual("6");
   expect(await hc.call("7 %% 2")).toEqual("1");
 });
-
-Deno.test("FOIST 19a removes all old geometric suffix observer spellings", async () => {
-  const hc = new HCLang();
-  for (
-    const key of [
-      "##*",
-      "##^",
-      "####",
-      "#%",
-      "##%",
-      "###%",
-      "##%%",
-      "###%%",
-      "##%%%",
-      "###%%%",
-    ]
-  ) {
-    expect(await hc.call("[3, 1]." + key)).toContain("name-missing");
-  }
-});

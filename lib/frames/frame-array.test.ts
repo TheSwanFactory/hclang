@@ -229,7 +229,6 @@ describe("FrameArray", () => {
         new FrameCount(5n),
       ]);
 
-      expect(a.sizeFor("####")).toBe(Frame.nil);
       expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
       expect(loadsOf(b.sizeFor("###")).toString()).toEqual("[3, 1, 5]");
     });

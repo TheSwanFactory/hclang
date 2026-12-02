@@ -1069,7 +1069,7 @@ export class Frame extends MetaFrame {
    * Native `.#` Count, `.##` Size and `.###` raw Denum.
    * Missing Count falls back to Size; special Frame kinds
    * (lists, schemas, Denum, all) can supply their own Count/Size rules
-   * (011.18k, 011.18m). The retired `#%` suffixes are not dispatched here.
+   * (011.18k, 011.18m).
    * Nil has no Count or Denum observation.
    */
   public sizeFor(key: string): Frame {

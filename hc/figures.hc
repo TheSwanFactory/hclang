@@ -7,12 +7,8 @@ constructor. The immediate child Count is .#, and the structural terminal
 Size is .##. The third hash .### now constructs the raw Denum of immediate
 child Sizes. Signed arithmetic belongs to the Denum class.
 
-The former alternate-residual Gap/Spin abbreviations and the native Star
-terminal-replacement contract were historical Figure investigations, not
-the current public operators. Structural + Flops; &|& pairs immediate
-children; * constructs weighted Foliation unless both operands are Denums. Historical examples remain in Git history.
-
-This module exports no Figure constructor or retired observer wrappers.
+Structural + Flops; &|& pairs immediate children; * constructs weighted
+Foliation unless both operands are Denums.
 ```
 
 ```
@@ -57,8 +53,7 @@ Native incidence and immediate identity still use shared Frames.
 # [<>, <>, ()]
 
 ```
-Scalar numeric arithmetic and modulo remain ordinary HC numeric operators.
-The retired geometric hash suffixes are no longer installed.
+Scalar numeric arithmetic and modulo are ordinary HC numeric operators.
 ```
 ; [2 + 3, 2 * 3, 7 %% 2]
 # [5, 6, 1]

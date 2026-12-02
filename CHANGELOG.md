@@ -24,8 +24,8 @@ Full Native (spec a23, #604) separates Frame observations from Denum arithmetic.
   element's Size into a fresh Denum (Flop), `*` is Foliation of the loads, and
   `-` answers `$!.flop-domain -`, as does any non-Denum minus a Denum.
 - `value.^` reads an explicitly declared parent read-only (nil if absent).
-- `.###` remains raw and unpadded. `.##*`, `.##^` and `.####` are retired. Use
-  explicit Denums for signed arithmetic, not routed Frame observations.
+- `.###` remains raw and unpadded. `.####`, which read a Denum's KD coordinates,
+  is retired; signed arithmetic works on Denums directly.
 - Leaf map `&&&` and leaf reduce `|||` enumerate weighted Size terminals. An
   ordinary empty Frame is one unit terminal; an empty Denum has none. The
   universal weighted walk refuses branches wider than 65,536 with

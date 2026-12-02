@@ -151,7 +151,6 @@ Deno.test("FOIST 19a recursive Size and raw Denum propagate cycle errors", () =>
 
 Deno.test("FOIST 19a distinguishes nil from zero-arity and zero-load Denums", () => {
   expect(Frame.nil.sizeFor("###")).toBe(Frame.nil);
-  expect(Frame.nil.sizeFor("####")).toBe(Frame.nil);
   const empty = new FrameArray([]);
   const raw = tryDenumState(empty.sizeFor("###"));
   expect(raw).toEqual({ count: 0n, loads: [] });

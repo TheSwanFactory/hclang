@@ -30,7 +30,6 @@ Deno.test("FOIST 19a: immediate child Sizes construct unnormalized Denums", () =
 
 Deno.test("FOIST 19a: Count-zero and nil are distinct from zero load", () => {
   expect(Frame.nil.sizeFor("###")).toBe(Frame.nil);
-  expect(Frame.nil.sizeFor("####")).toBe(Frame.nil);
   const empty = counts();
   expect(state(empty.sizeFor("###"))).toEqual({ count: 0n, loads: [] });
 

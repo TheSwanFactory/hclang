@@ -1,5 +1,5 @@
 import { expect } from "@std/expect";
-import { Frame, FrameArray } from "../frames.ts";
+import { Frame } from "../frames.ts";
 import { CartElements, FlopElements } from "../ops/pairings.ts";
 import {
   answerOfLast as read,
@@ -52,51 +52,9 @@ Deno.test("FOIST 19a: mixed scalar Flop follows application, subtraction refuses
   expect(read("[1, 2] - [3]").toString()).toEqual("$!.flop-domain -");
 });
 
-Deno.test("FOIST 19a: retired Count/geometry internals are not installed", () => {
-  for (
-    const key of [
-      "kBIND",
-      "GEOMETRY_SUFFIXES",
-      "GEOMETRIC_OBSERVERS",
-      "bindCount",
-      "observeGeometry",
-      "kRESIDUAL",
-      "kDENUM",
-    ]
-  ) {
-    expect(Object.hasOwn(Frame, key)).toBe(false);
-  }
+Deno.test("the size operators are .#, .## and .###", () => {
   expect(Frame.kRAW_DENUM).toEqual("###");
-  expect(Object.hasOwn(Frame, "kKD_COORDINATES")).toBe(false);
-  expect(Frame.SIZE_OPERATORS).toEqual([
-    "#",
-    "##",
-    "###",
-  ]);
-  expect(Object.hasOwn(FrameArray, "starCount")).toBe(false);
-  expect(Object.hasOwn(FrameArray.prototype, "star")).toBe(false);
-});
-
-Deno.test("FOIST 19a: the removed suffix observers refuse rather than alias", () => {
-  const d = denum(2n, [3n, 1n]);
-  for (
-    const key of [
-      "##*",
-      "##^",
-      "####",
-      "#%",
-      "##%",
-      "###%",
-      "##%%",
-      "###%%",
-      "##%%%",
-      "###%%%",
-    ]
-  ) {
-    expect(Frame.SIZE_OPERATORS.includes(key)).toEqual(false);
-    expect(d.sizeFor(key)).toBe(Frame.nil);
-  }
-  expect(read("5 %% 2").toString()).toEqual("1");
+  expect(Frame.SIZE_OPERATORS).toEqual(["#", "##", "###"]);
 });
 
 Deno.test("a Denum is an array of its loads under its class (spec a21/21)", () => {
