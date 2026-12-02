@@ -10,9 +10,7 @@ import {
   type DenumConstructor,
   installDenumConstructor,
   installRouterRecognizer,
-  multiplyDenum,
   observeDenum,
-  observeKDCoordinates,
 } from "./fourth-hash.ts";
 
 /**
@@ -91,10 +89,9 @@ Deno.test("a router recognized with no channels answers the Denum of Count 0 and
   });
 });
 
-Deno.test("a failed source is its own raw Denum and its own KD product", () => {
+Deno.test("a failed source is its own raw Denum", () => {
   const refused = Frame.error("$!.refused");
   expect(observeDenum(refused)).toBe(refused);
-  expect(multiplyDenum(refused, new FrameArray([]))).toBe(refused);
 });
 
 Deno.test("a Count or a load that is not an exact Count refuses the raw Denum", () => {
@@ -106,14 +103,9 @@ Deno.test("a Count or a load that is not an exact Count refuses the raw Denum", 
   });
 });
 
-Deno.test("when the constructor answers no Denum, .#### and &|& are $!.denum-observations", () => {
+Deno.test("raw observation passes through the installed constructor", () => {
   const three = new FrameArray([new FrameCount(3n)]);
-  const five = new FrameArray([new FrameCount(5n)]);
   withConstructor(record, () => {
     expect(observeDenum(three).toString()).toEqual("[1, [3]]");
-    expect(observeKDCoordinates(three).toString())
-      .toEqual("$!.denum-observations");
-    expect(multiplyDenum(three, five).toString())
-      .toEqual("$!.denum-observations");
   });
 });

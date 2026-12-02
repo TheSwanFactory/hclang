@@ -54,7 +54,7 @@ requires a Denum on the right and Flops with its opposition. Cart `&|&` and Zip
 enumerate the weighted Size terminals.
 
 See
-[spec a23/16](../../spec/a23-criss-cross/16-Ernie-full-native-implementation-handoff.md)
+[spec a23/16](../../spec/a23-criss-cross/16-FOIST-Full-Native-implementation-handoff.md)
 and the executable witnesses in `hc/denum.hc` and
 `lib/execute/full-native-denum.test.ts`. Historical implementations are
 available in Git history, not in the shipped tree.
