@@ -56,7 +56,9 @@ Deno.test("spec 16: unary minus is a generic declared read", () => {
 Deno.test("spec 16b: the declared parent read works outside Denum", () => {
   expect(lastTermOfLast(".P [.tag 42]; .x [.^ P; 3]; (x.^).tag").toString())
     .toEqual("42");
-  expect(FrameSymbol.address("^").called_by(new FrameArray([]))).toBe(Frame.nil);
+  expect(FrameSymbol.address("^").called_by(new FrameArray([]))).toBe(
+    Frame.nil,
+  );
 });
 
 Deno.test("spec 16: declared parent recognition reaches public Star", () => {
@@ -130,7 +132,9 @@ for (const n of [8, 16, 32]) {
     const meta = { a, b };
     const p = run("$.a * $.b", meta);
     const total = (loads: bigint[]) => loads.reduce((sum, w) => sum + w, 0n);
-    expect(p.sizeFor("##").toString()).toEqual(String(total(left) * total(right)));
+    expect(p.sizeFor("##").toString()).toEqual(
+      String(total(left) * total(right)),
+    );
     expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
     expect(tryDenumState(run("($.a * $.b).conjugate", meta)))
       .toEqual(tryDenumState(run("($.b).conjugate * ($.a).conjugate", meta)));
