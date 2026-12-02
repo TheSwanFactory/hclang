@@ -36,3 +36,7 @@ oracle. Read 15 and 15a together as the final design.
 asks what 15a needs settled before implementation starts, and
 [15c](15c-Claude-answers-to-15b.md) records the answers.
 [15d](15d-Claude-constructor-and-padding.md) closes the two it left open.
+
+[16 — Full Native Implementation Handoff](16-FOIST-Full-Native-implementation-handoff.md)
+is the coding-agent entry point, consolidating the final rulings of 15–15d,
+required migration order, deletion scope and acceptance tests.
