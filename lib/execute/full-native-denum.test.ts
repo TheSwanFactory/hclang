@@ -163,5 +163,7 @@ Deno.test("spec 16: mixed operations preserve empty and positional domains", () 
     FrameExpr.answeredValue(evaluate(source, { d, e }).at(-1)).toString();
   expect(mixed("[2, 3] - $$.d")).toEqual("[2, 3, 1, 3]");
   expect(mixed("[2, 3] + $$.e")).toEqual("[2, 3]");
-  expect(mixed("$$.e * [.# {0}; [ .## {-1}; 2]]")).toContain("$!.declared-observation");
+  expect(mixed("$$.e * [.# {0}; [ .## {-1}; 2]]")).toContain(
+    "$!.declared-observation",
+  );
 });
