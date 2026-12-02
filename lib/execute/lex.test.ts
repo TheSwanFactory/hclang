@@ -301,7 +301,7 @@ describe("Lex", () => {
   }
 
   describe("size operators (#411, 010.04)", () => {
-    for (const name of [".#", ".##", ".###", ".####", ".#%"]) {
+    for (const name of [".#", ".##", ".###"]) {
       it(`lexes ${name} as one dotted name across every two-chunk split`, () => {
         const atoms = lexAtoms(`${name} `);
 
@@ -350,7 +350,7 @@ describe("Lex", () => {
     });
   });
 
-  describe("the retired spelling `.#%` lexes as one unbound name", () => {
+  describe("`.#%` lexes as one name", () => {
     it("ends `.#%` where the next term begins and leaves `.#` and `%%` alone", () => {
       expect(lexAtoms("x.#% ").map(String)).toEqual(["x", ".#%"]);
       expect(lexAtoms("x.#%.# ").map(String)).toEqual(["x", ".#%", ".#"]);
@@ -358,13 +358,13 @@ describe("Lex", () => {
       expect(lexAtoms("x.#% #c# ").map(String)).toEqual(["x", ".#%"]);
     });
 
-    it("reads `.#%%` as one unbound name rather than splitting it", () => {
+    it("reads `.#%%` as one name rather than splitting it", () => {
       expect(lexAtoms("x.#%%2 ").map(String)).toEqual(["x", ".#%%", "2"]);
     });
   });
 
-  describe("retired geometric suffixes `.##%` … `.###%%%`", () => {
-    // Historical spellings remain lexically whole, but are not HC observers.
+  describe("operator runs `.##%` … `.###%%%`", () => {
+    // After the dot `#` and `%` are operator characters, so each run is one name.
     const observers = [
       ".##%",
       ".###%",
@@ -393,7 +393,7 @@ describe("Lex", () => {
       }
     });
 
-    it("leaves the native operators, `%%` and comments as they were", () => {
+    it("leaves the size operators, `%%` and comments apart", () => {
       expect(lexAtoms("x.## %% 2 ").map(String))
         .toEqual(["x", ".##", "%%", "2"]);
       expect(lexAtoms("x.### %% 2 ").map(String))
@@ -403,7 +403,7 @@ describe("Lex", () => {
       expect(lexAtoms("x.##.#% ").map(String)).toEqual(["x", ".##", ".#%"]);
     });
 
-    it("reads any longer `%` run as one unbound name, never splitting it", () => {
+    it("reads any longer `%` run as one name, never splitting it", () => {
       for (const name of [".##%%%%", ".###%%%%", ".#%%%", ".####%"]) {
         expect(lexAtoms(`x${name}2 `).map(String)).toEqual(["x", name, "2"]);
       }
@@ -644,7 +644,7 @@ describe("Lex", () => {
   });
 
   it("lexes Cart and Zip palindromes as single operators across chunks", () => {
-    for (const operator of ["&|&", "|&|"]) {
+    for (const operator of ["&|&", "|&|", "&&&", "|||"]) {
       const expected = ["xs", operator, "ys"];
       const source = `xs ${operator} ys `;
       const atoms = lexAtoms(source);

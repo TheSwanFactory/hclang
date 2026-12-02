@@ -70,7 +70,7 @@ function constructRouter(channels: FrameArray): Frame {
 }
 
 /**
- * The channels of an instance of the shipped class, for `.####` (007.27);
+ * The channels of an instance of the shipped class, for `.###` (007.27);
  * undefined for anything else.
  *
  * Recognition mirrors the Denum's (007.25e): the source's own stored

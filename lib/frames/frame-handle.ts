@@ -185,12 +185,6 @@ export class FrameHandle extends Frame {
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {
-    // Transparency covers a unary operator: `- d` through a name is `-` of
-    // what the name holds, as `FrameArray.called_by` answers it.
-    if ("operator" in context && context.operator === "-") {
-      const negated = Frame.negateDenum(this.target);
-      if (negated) return negated;
-    }
     return context.apply(this.target, parameter);
   }
 

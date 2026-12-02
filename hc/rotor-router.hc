@@ -10,13 +10,11 @@ does not execute or measure the child. The same class works at any arity.
 The third-hash observer now constructs the router's raw Denum of Count C
 and one load per channel, each the sum of its children's Sizes. Unlike the
 ordinary empty Frame, an empty two-channel router has the raw Denum
-Denum(0,[0,0]) because its two channels already exist. The fourth hash
-reads the resulting KD coordinate vector. A router itself stores no Denum.
+Denum(0,[0,0]) because its two channels already exist. A router itself stores no Denum.
 
 The constructor accepts exactly round-robin histories. `./` redistributes
 the original Frames across channels without measuring them, keeping routing
-order and identity. The old declared alternating-residual `.###` method
-is retired; this class relies on the native FOIST observer.
+order and identity. `.###` is the native observer.
 ```
 .channel-load {.c _; (c.# = 0) ? {0} : {c.##}};
 .history {.cs _; .k (cs.#); .w ((cs .0).#); .pad [];
@@ -66,7 +64,7 @@ Routing stores whole Frames in round-robin order without flattening.
 # $!!.invalid-router
 
 ```
-Third hash is raw Denum. Fourth hash is KD antipodal coordinates.
+Third hash is raw Denum; its elements retain the channel load magnitudes.
 ```
 ; “” r0.###
 # “Denum(0,[0, 0])”
@@ -74,10 +72,10 @@ Third hash is raw Denum. Fourth hash is KD antipodal coordinates.
 # “Denum(1,[5, 0])”
 ; “” r2.###
 # “Denum(2,[5, 6])”
-; r2.####
-# [-1]
-; [r1.####, r2.####, r3.####]
-# [[5], [-1], [6]]
+; (r2.###) & {_}
+# [5, 6]
+; [r1.### & {_}, r2.### & {_}, r3.### & {_}]
+# [[5, 0], [5, 6], [12, 6]]
 
 ```
 A record that only stores a `channels` field is not a router, whether the

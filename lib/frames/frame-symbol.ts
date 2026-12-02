@@ -771,6 +771,14 @@ export class FrameSymbol extends FrameAtom {
     if (this.is.address === true && this.data === "<>") {
       return FrameType.of(context);
     }
+    // The explicit parent is a read in receiver position. Declaration
+    // paths were handled above; an ordinary unparented value answers nil.
+    if (this.is.address === true && this.data === "^") {
+      const receiver = context.referent();
+      return receiver.hasDeclaredParent()
+        ? receiver.parent.readOnly()
+        : Frame.nil;
+    }
     // A size operator answers for the receiver itself rather than looking a
     // name up, so the scope a value was read from never answers for it (#411).
     const sizeKey = this.sizeOperatorKey();

@@ -306,11 +306,13 @@ export class FrameArray extends FrameList {
    * A declared Size is also what this aggregate contributes inside another,
    * so `[d, d].##` adds the declared Sizes rather than one terminal for each.
    */
-  public override nativeSize(path: Set<Frame>): bigint | Frame {
+  public override nativeSizeShape(): bigint | Frame[] | Frame {
     const failure = this.observationError();
     if (failure) return failure;
     const declared = observationDeclaredBy(this, Frame.kLEAVES);
-    if (declared === undefined) return super.nativeSize(path);
+    if (declared === undefined) {
+      return Frame.isEmptyDenum?.(this) ? [] : super.nativeSizeShape();
+    }
     return declared instanceof FrameCount ? declared.data : declared;
   }
 
@@ -321,18 +323,6 @@ export class FrameArray extends FrameList {
    */
   public override collectingCopy(): FrameArray {
     return this.copy();
-  }
-
-  /**
-   * `-` applied to a Denum answers its sign half-turn (`Frame.negateDenum`);
-   * anything else dispatches as `Frame.called_by` does.
-   */
-  public override called_by(context: Frame, parameter: Frame): Frame {
-    if ("operator" in context && context.operator === "-") {
-      const negated = Frame.negateDenum(this);
-      if (negated) return negated;
-    }
-    return super.called_by(context, parameter);
   }
 
   /**

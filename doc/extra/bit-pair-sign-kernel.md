@@ -1,9 +1,10 @@
 # BitScheme sign kernels via HC observation and fold
 
-**Status:** Exploratory, executable HC proof-of-concept. The implementation is
-[`hc/cd-bit-kernel.hc`](../../hc/cd-bit-kernel.hc), which is both the source and
-the automatically discovered HC testdoc. It adds **no parser grammar, runtime
-intrinsic, or schema side effects**.
+**Status:** Historical design note. The exploratory HC testdoc
+`hc/cd-bit-kernel.hc` was removed by spec 16. The single executable signed-load
+implementation is now [`hc/denum.hc`](../../hc/denum.hc). The data path, test
+inventory and verification history below describe the retired experiment, not a
+second current implementation.
 
 ## Motivation
 
@@ -49,7 +50,7 @@ schema evidence, then converts them to the same numeric kernel input.
 
 ## Test coverage
 
-The discovered testdoc asserts:
+The former testdoc asserted:
 
 - individual bit extraction and the paired observation shape;
 - identity-index and asymmetric early-return cases;
@@ -63,19 +64,14 @@ The discovered testdoc asserts:
 - fixed-width BitScheme schema capture, binary-blob ingress cases, and negative
   examples for invalid or incorrectly sized ingress.
 
-Run the executable assertions with:
-
-```sh
-deno task test:doc
-```
-
-The full repository suite is `deno task test`.
+The old assertions are no longer executable. Current Denum arithmetic witnesses
+run through the public operators in `deno task test`.
 
 **Verification history:** Before the ladder revision, CI run 721 and a local
 interpreter run passed all 25 original testdoc assertions. The 8×8 table and
 65,536 eight-bit sign pairs were independently cross-checked against a
-reference. The newly added ladder and negative-ingress assertions require a
-fresh testdoc run before their passing status can be claimed.
+reference. The later ladder and negative-ingress assertions were not verified in
+that run.
 
 ## Deliberate non-goals
 

@@ -5,6 +5,20 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.64.0 2026-12-02
+
+Full Native (spec a23, #604): structural operators on Frames, signed arithmetic
+on Denums.
+
+- On Frames, `*` is weighted Foliation, `&|&` is Cart and `|&|` is Zip. Leaf map
+  `&&&` and leaf reduce `|||` visit the weighted terminals that `.##` counts.
+- Two Denums add, subtract and multiply as signed loads, at most 32 slots wide
+  (`$!!.denum-width`). `D.conjugate ()` conjugates one.
+- A Denum plus another value deposits each element's Size into a fresh Denum; a
+  Denum times another value multiplies its loads by Foliation.
+- `value.^` reads a value's declared parent, or nil.
+- The weighted walk refuses a branch wider than 65,536 with `$!.branch-width`.
+
 ## v0.63.1 2026-11-29
 
 - **Markdown runs only its `hc` fences.** When the CLI runs a `.md` file, only

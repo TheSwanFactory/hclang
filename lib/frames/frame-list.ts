@@ -223,6 +223,14 @@ export class FrameList extends Frame {
     return super.sizeFor(key);
   }
 
+  /** The same branch boundary is used by Size and native path readings. */
+  public override nativeSizeShape(): bigint | Frame[] | Frame {
+    const failure = this.observationError();
+    if (failure) return failure;
+    const elements = this.sizeElements();
+    return elements instanceof Frame || elements.length > 0 ? elements : 1n;
+  }
+
   /** Empty aggregates retain one terminal; shared descendants count per occurrence. */
   public override nativeSize(path: Set<Frame>): bigint | Frame {
     const failure = this.observationError();
@@ -230,11 +238,10 @@ export class FrameList extends Frame {
     if (path.has(this)) return Frame.error("$!.cyclic-aggregate .##");
     path.add(this);
     try {
-      const elements = this.sizeElements();
-      if (elements instanceof Frame) return elements;
-      if (elements.length === 0) return 1n;
+      const shape = this.nativeSizeShape();
+      if (!Array.isArray(shape)) return shape;
       let size = 0n;
-      for (const element of elements) {
+      for (const element of shape) {
         const below = element.referent().nativeSize(path);
         if (typeof below !== "bigint") return below;
         size += below;

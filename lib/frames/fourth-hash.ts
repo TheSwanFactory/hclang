@@ -1,13 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameCount } from "./frame-count.ts";
-import { FrameInt } from "./frame-int.ts";
 import { FrameArray } from "./frame-array.ts";
-import {
-  kdCoordinates,
-  kdMultiplyLoads,
-  kdNegateLoads,
-  KDProductBudgetError,
-} from "./kd-signed-xor.ts";
+import { collectWeightedTree, foliateWeighted } from "./weighted-path.ts";
 
 /**
  * Builds a Denum from its Count and ordered loads, including zero arity.
@@ -22,7 +16,7 @@ export type DenumConstructor = (
 let construct: DenumConstructor | undefined;
 
 /**
- * Installs the constructor for raw `.###` and KD `.####` observations.
+ * Installs the constructor for raw `.###` and empty Foliation grafts.
  * The Denum is an HC class,
  * `Denum` in `hc/denum.hc`, so the frames package, which cannot run HC, takes
  * its constructor from the evaluator (`lib/execute/denum-prologue.ts`).
@@ -108,9 +102,8 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
  * array of its loads that declares its Count, with the shipped class as its
  * declared parent: `[.^ denum-class; .# C; w0, w1, …]`. The derived path,
  * which reads a source's Count and each child's Size, rebuilds the same Count
- * and loads, so `.###` needs no recognition. The KD observers and operators
- * do: `.####`, unary `-` and `&|&` act on a Denum's stored loads, and must not
- * act on an array that merely looks like one.
+ * and loads. Recognizing the shipped class preserves the raw state and
+ * distinguishes its empty occurrence plane from an ordinary empty Frame.
  *
  * A source is a Denum exactly when it is an array with a declared parent, it
  * holds a stored Count under `#`, its elements are all Counts, and it is `==`
@@ -129,10 +122,6 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
  * @returns A fresh Denum equal to the source, with the state it was built
  *   from, or undefined.
  */
-function intrinsicDenum(source: Frame): DenumState | undefined {
-  return recognizeDenum(source);
-}
-
 /** A recognized Denum: its fresh reconstruction and the state it was built from. */
 interface DenumState {
   readonly denum: Frame;
@@ -141,9 +130,7 @@ interface DenumState {
 }
 
 /**
- * Recognizes an instance of the shipped Denum class exactly as
- * `intrinsicDenum` documents, answering its reconstruction together with the
- * stored Count and loads it was rebuilt from, or undefined.
+ * Reconstructs a shipped Denum with its stored Count and loads.
  */
 function recognizeDenum(source: Frame): DenumState | undefined {
   if (!construct) return undefined;
@@ -224,20 +211,10 @@ function channelRouterDenum(source: Frame): Frame | undefined {
  * immediate child. Count is not forced to equal load arity on a Denum.
  */
 export function observeDenum(source: Frame): Frame {
-  const raw = observeRawDenum(source);
-  return raw instanceof Frame ? raw : raw.denum;
-}
-
-/**
- * The raw third hash as `observeDenum` answers it, except that a recognized
- * Denum answers its state, so a caller that needs the stored Count and loads
- * does not rebuild the reconstruction to recognize it again.
- */
-function observeRawDenum(source: Frame): Frame | DenumState {
   const failure = source.observationError();
   if (failure) return failure;
-  const intrinsic = intrinsicDenum(source);
-  if (intrinsic) return intrinsic;
+  const intrinsic = recognizeDenum(source);
+  if (intrinsic) return intrinsic.denum;
   const routed = channelRouterDenum(source);
   if (routed) return routed;
   const count = source.sizeFor(Frame.kCOUNT);
@@ -282,89 +259,27 @@ export function tryDenumState(
   return state && { count: state.count, loads: state.loads };
 }
 
-/**
- * The state of a raw observation: the one already recognized, or, for a
- * Denum the derived or router path constructed, its recognition.
- */
-function stateOf(raw: Frame | DenumState): DenumState | undefined {
-  return raw instanceof Frame ? recognizeDenum(raw) : raw;
+/** Recognize the zero-occurrence Denum, distinct from an ordinary empty Frame. */
+function isEmptyDenum(source: Frame): boolean {
+  return source instanceof FrameArray && source.hasDeclaredParent() &&
+    source.elements().length === 0 &&
+    recognizeDenum(source)?.loads.length === 0;
 }
 
-/** Whether a raw observation is absent or failed, and so is the answer. */
-function isRawRefusal(raw: Frame | DenumState): raw is Frame {
-  return raw instanceof Frame &&
-    (raw === Frame.nil || raw.observationError() !== undefined);
-}
-
-/**
- * The fourth hash observes KD signed coordinates from the raw third hash.
- * Arity completion is virtual: neither Count nor the stored loads change.
- */
-export function observeKDCoordinates(source: Frame): Frame {
-  const raw = observeRawDenum(source);
-  if (isRawRefusal(raw)) return raw;
-  const state = stateOf(raw);
-  if (!state) return Frame.error("$!.denum-observations");
-  if (state.loads.length === 0) return new FrameArray([]);
-  try {
-    return new FrameArray(
-      kdCoordinates(state.loads).map((n) =>
-        n >= 0n ? new FrameCount(n) : new FrameInt(n)
-      ),
-    );
-  } catch {
-    return Frame.error("$!.denum-kd-capacity");
-  }
-}
-
-/** A Denum's unary sign half-turn, or undefined for a non-Denum value. */
-export function negateDenum(source: Frame): Frame | undefined {
-  const state = recognizeDenum(source);
-  if (!state) return undefined;
-  if (!construct) return Frame.error("$!.denum-unavailable");
-  try {
-    const loads = state.loads.length === 0 ? [] : kdNegateLoads(state.loads);
-    return construct(
-      new FrameCount(state.count),
-      loads.map((n) => new FrameCount(n)),
-    );
-  } catch {
-    return Frame.error("$!.denum-kd-capacity");
-  }
-}
-
-/**
- * Signed-XOR KD multiplication. A product Count counts pairings of the
- * operands' construction Counts, independent from its normalized load arity:
- * C(A &|& B) := C(A) × C(B). This explicit policy preserves Count zero.
- */
-export function multiplyDenum(left: Frame, right: Frame): Frame {
-  const a = observeRawDenum(left);
-  if (isRawRefusal(a)) return a;
-  const b = observeRawDenum(right);
-  if (isRawRefusal(b)) return b;
-  const x = stateOf(a);
-  const y = stateOf(b);
-  if (!x || !y || !construct) {
-    return Frame.error("$!.denum-observations");
-  }
-  try {
-    const loads = x.loads.length === 0 || y.loads.length === 0
-      ? []
-      : kdMultiplyLoads(x.loads, y.loads);
-    return construct(
-      new FrameCount(x.count * y.count),
-      loads.map((n) => new FrameCount(n)),
-    );
-  } catch (error) {
-    return Frame.error(
-      error instanceof KDProductBudgetError
-        ? "$!.denum-product-budget &|&"
-        : "$!.denum-product-capacity &|&",
-    );
-  }
+/** Weighted Foliation, the structural product (a23/14b). */
+export function weightedFoliation(left: Frame, right: Frame): Frame {
+  const a = collectWeightedTree(left);
+  if (a instanceof Frame) return a;
+  const b = collectWeightedTree(right);
+  if (b instanceof Frame) return b;
+  return foliateWeighted(
+    a,
+    b,
+    () =>
+      construct?.(new FrameCount(0n), []) ??
+        Frame.error("$!.denum-unavailable"),
+  );
 }
 
 Frame.denum = observeDenum;
-Frame.observeKD = observeKDCoordinates;
-Frame.negateDenum = negateDenum;
+Frame.isEmptyDenum = isEmptyDenum;

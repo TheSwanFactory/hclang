@@ -668,8 +668,6 @@ export class Frame extends MetaFrame {
   public static readonly kLEAVES = "##";
   /** `.###` returns a constructive raw Denum, not a signed residual. */
   public static readonly kRAW_DENUM = "###";
-  /** `.####` observes KD signed coordinates from raw `.###`. */
-  public static readonly kKD_COORDINATES = "####";
   /**
    * The size operators, the only names spelled with `#` (#411). Each answers
    * for its receiver through `sizeFor`, never through name lookup.
@@ -678,7 +676,6 @@ export class Frame extends MetaFrame {
     Frame.kCOUNT,
     Frame.kLEAVES,
     Frame.kRAW_DENUM,
-    Frame.kKD_COORDINATES,
   ];
   /**
    * BEGIN_EXPR is the symbol for the beginning of an expression.
@@ -1049,10 +1046,8 @@ export class Frame extends MetaFrame {
 
   /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
   public static denum: (source: Frame) => Frame;
-  /** Installed by fourth-hash.ts for the normalized KD coordinate observer. */
-  public static observeKD: (source: Frame) => Frame;
-  /** Installed by fourth-hash.ts for Denum unary half-turn negation. */
-  public static negateDenum: (source: Frame) => Frame | undefined;
+  /** Recognizes the canonical zero-occurrence Denum without a subclass import. */
+  public static isEmptyDenum?: (source: Frame) => boolean;
 
   /**
    * Whether this value is itself an error, flagged as such. A diagnostic
@@ -1071,10 +1066,10 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Native `.#` Count, `.##` Size, `.###` raw Denum and `.####` KD
-   * coordinates. Missing Count falls back to Size; special Frame kinds
+   * Native `.#` Count, `.##` Size and `.###` raw Denum.
+   * Missing Count falls back to Size; special Frame kinds
    * (lists, schemas, Denum, all) can supply their own Count/Size rules
-   * (011.18k, 011.18m). The retired `#%` suffixes are not dispatched here.
+   * (011.18k, 011.18m).
    * Nil has no Count or Denum observation.
    */
   public sizeFor(key: string): Frame {
@@ -1094,11 +1089,14 @@ export class Frame extends MetaFrame {
       }
       case Frame.kRAW_DENUM:
         return Frame.denum(this);
-      case Frame.kKD_COORDINATES:
-        return Frame.observeKD(this);
       default:
         return Frame.nil;
     }
+  }
+
+  /** One step of the Size walk: a terminal weight, children, or a refusal. */
+  public nativeSizeShape(): bigint | Frame[] | Frame {
+    return this.nativeSize(new Set());
   }
 
   /** Nonnegative represented quantity; path tracks recursive containment only. */

@@ -16,8 +16,8 @@ import {
 
 /**
  * Inside a name, `#` is an operator character like `%`. Elsewhere it opens a
- * comment, but after the dot it spells the size operators `.#` … `.####`, so
- * it joins the run. A spelling such as `.#%` is then one name, which nothing
+ * comment, but after the dot it spells the size operators, such as `.#`,
+ * `.###`, so it joins the run. A spelling such as `.#%` is then one name, which nothing
  * binds.
  */
 const isOperatorChar = (char: string): boolean =>

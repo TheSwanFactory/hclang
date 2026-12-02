@@ -251,9 +251,7 @@ Deno.test("bundled refusals are named errors even with colliding caller bindings
   await session.call(
     "Figures <- './hc/figures.hc'; Denums <- './hc/denum.hc'; Routers <- './hc/rotor-router.hc';",
   );
-  // Gap/Spin were retired with the signed residual, but a named error still
-  // cannot be shadowed by caller-supplied bindings.
-  expect(await session.call("Figures.gap")).toContain("name-missing");
+  // A named error cannot be shadowed by caller-supplied bindings.
   expect(await session.call("$!!.unsupported-figure"))
     .toBe("$!!.unsupported-figure");
   for (

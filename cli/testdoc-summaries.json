@@ -23,12 +23,6 @@
     "fail": 0,
     "unimplemented": 0
   },
-  "cd-bit-kernel.hc": {
-    "total": 114,
-    "pass": 114,
-    "fail": 0,
-    "unimplemented": 0
-  },
   "class-support.hc": {
     "total": 79,
     "pass": 79,
@@ -42,8 +36,8 @@
     "unimplemented": 0
   },
   "denum.hc": {
-    "total": 30,
-    "pass": 30,
+    "total": 44,
+    "pass": 44,
     "fail": 0,
     "unimplemented": 0
   },
@@ -60,20 +54,14 @@
     "unimplemented": 0
   },
   "foist-19a.hc": {
-    "total": 19,
-    "pass": 19,
+    "total": 23,
+    "pass": 23,
     "fail": 0,
     "unimplemented": 0
   },
   "format.hc": {
     "total": 7,
     "pass": 7,
-    "fail": 0,
-    "unimplemented": 0
-  },
-  "kd.hc": {
-    "total": 13,
-    "pass": 13,
     "fail": 0,
     "unimplemented": 0
   },
@@ -84,8 +72,8 @@
     "unimplemented": 0
   },
   "native-cart-zip.hc": {
-    "total": 24,
-    "pass": 24,
+    "total": 30,
+    "pass": 30,
     "fail": 0,
     "unimplemented": 0
   },

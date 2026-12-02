@@ -1,19 +1,14 @@
 #!/usr/bin/env hc
 ```
-Figures — native Count, Size, Denumeration and KD observations (FOIST 19a)
+Figures — native Count, Size, and raw Denumeration (FOIST 19a)
 
 Figures are projections of ordinary HC Frames; they do not require a special
 constructor. The immediate child Count is .#, and the structural terminal
 Size is .##. The third hash .### now constructs the raw Denum of immediate
-child Sizes. The fourth hash .#### reads signed KD coordinates.
+child Sizes. Signed arithmetic belongs to the Denum class.
 
-The former alternate-residual Gap/Spin abbreviations and the native Star
-terminal-replacement contract were historical Figure investigations, not
-the new public FOIST operators. Structural + Flops; * constructs the ordered
-Cartesian pairs of immediate children. KD multiplication is &|& and returns
-a Denum. Historical examples remain in pre-0.54.0 Git history.
-
-This module exports no Figure constructor or retired observer wrappers.
+Structural + Flops; &|& pairs immediate children; * constructs weighted
+Foliation unless both operands are Denums.
 ```
 
 ```
@@ -26,16 +21,15 @@ Native Count and Size count immediate entries and structural leaves.
 # [2, 3, 1]
 
 ```
-Raw Denumeration is not an alternating residual. KD coordinates are
-an observation of antipodal half differences.
+Raw Denumeration retains all nonnegative loads, without completion.
 ```
 ; “” [3, 1].###
 # “Denum(2,[3, 1])”
-; [3, 1].####
-# [2]
-; [3, 1, 5].####
-# [-2, 1]
-; [].####
+; ([3, 1].###) & {_}
+# [3, 1]
+; ([3, 1, 5].###) & {_}
+# [3, 1, 5]
+; ([].###) & {_}
 # []
 
 ```
@@ -44,11 +38,11 @@ Cart enumerates ordered pairs, not recursive leaf replacement.
 ```
 ; [1, 2] + [3, 4]
 # [1, 2, 3, 4]
-; [1, 2] * [3, 4]
+; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
-; [1, 2] * []
+; [1, 2] &|& []
 # []
-; [[1], [2]] * [[3]]
+; [[1], [2]] &|& [[3]]
 # [[[1], [3]], [[2], [3]]]
 
 ```
@@ -59,8 +53,7 @@ Native incidence and immediate identity still use shared Frames.
 # [<>, <>, ()]
 
 ```
-Scalar numeric arithmetic and modulo remain ordinary HC numeric operators.
-The retired geometric hash suffixes are no longer installed.
+Scalar numeric arithmetic and modulo are ordinary HC numeric operators.
 ```
 ; [2 + 3, 2 * 3, 7 %% 2]
 # [5, 6, 1]

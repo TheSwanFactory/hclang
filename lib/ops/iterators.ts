@@ -12,6 +12,7 @@ import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 import { closureFromAtoms } from "../frames/reread.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
+import { weightedLeaves } from "../frames/weighted-path.ts";
 
 /**
  * Iteration is application, twice.
@@ -191,4 +192,30 @@ export const ReduceMembers = (
     );
   }
   return Frame.reduceInto(members(source), receiver, receiverState);
+};
+
+/** `&&&` maps actual weighted terminals, in the order Size visits them. */
+export const MapLeaves = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): Frame => {
+  const leaves = weightedLeaves(source);
+  if (leaves instanceof Frame) return leaves;
+  return new FrameArray(
+    leaves.map((leaf) =>
+      receiver.collectingCopy().call(leaf, Frame.nil, receiverState)
+    ),
+  );
+};
+
+/** `|||` folds those same terminals through the receiver, without executing source code. */
+export const ReduceLeaves = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): Frame => {
+  const leaves = weightedLeaves(source);
+  if (leaves instanceof Frame) return leaves;
+  return Frame.reduceInto(leaves, receiver, receiverState);
 };

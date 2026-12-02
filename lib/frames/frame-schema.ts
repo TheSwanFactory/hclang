@@ -127,6 +127,11 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     return this;
   }
 
+  /** A schema is a weighted terminal, never a walk through its candidates. */
+  public override nativeSizeShape(): bigint {
+    return this.nativeSize();
+  }
+
   public override nativeSize(): bigint {
     // Empty enumeration means the total type, not an empty finite domain.
     // Inspect the installed matcher only; never traverse/compile candidates.
