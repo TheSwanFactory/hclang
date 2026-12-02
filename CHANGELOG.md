@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.64.0 2026-12-01 (unreleased)
+## v0.64.0 2026-12-02
 
 Full Native (spec a23, #604): structural operators on Frames, signed arithmetic
 on Denums.
