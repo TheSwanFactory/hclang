@@ -1,6 +1,6 @@
 {
   "name": "@swanfactory/hclang",
-  "version": "0.64.2",
+  "version": "0.65.0",
   "description": "Homoiconic C - pure JavaScript library",
   "license": "MIT",
   "repository": {
@@ -19,8 +19,7 @@
     "cli"
   ],
   "exports": {
-    ".": "./mod.ts",
-    "./maml": "./maml/mod.ts"
+    ".": "./mod.ts"
   },
   "publish": {
     "exclude": [
