@@ -68,6 +68,7 @@ export async function runTestdoc(
       fromFileUrl(new URL(`../hc/${file}`, import.meta.url)),
     ]),
   );
+  if (status !== 0) console.error(`${file}: ${out.toString()}`);
   return { status, last: out.at(-1).toString() };
 }
 
