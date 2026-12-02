@@ -95,8 +95,6 @@ jobs:
       - name: Generate HC source bundle before dependency resolution
         run: deno task bundle:embed
       - run: deno ci
-      - name: Install Chromium for artifact tests
-        run: deno run -A npm:playwright@1.65.1 install --with-deps chromium
       - run: deno task build
       - run: deno lint
       - run: deno task check
@@ -252,6 +250,16 @@ jobs:
       - name: Generate HC source bundle before dependency resolution
         run: deno task bundle:embed
       - run: deno ci
+      - name: Download tested candidate web artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: hcweb-candidate
+          path: web/dist
+      - name: Install Chromium for release browser tests
+        run: deno run -A npm:playwright@1.65.1 install --with-deps chromium
+      - name: Verify candidate in a real browser before publishing
+        working-directory: web
+        run: deno task test:artifact:browser
       - name: Download tested npm artifact
         uses: actions/download-artifact@v7
         with:
@@ -307,13 +315,11 @@ jobs:
             sleep 10
           done
           test "$published" = "$VERSION"
-      - name: Install Chromium for released artifact tests
-        run: deno run -A npm:playwright@1.65.1 install --with-deps chromium
       - name: Build hcweb.html from the published package
         run: deno task build:web:release ${{ needs.build.outputs.version }}
       - name: Verify the released artifact
         working-directory: web
-        run: deno task test:artifact
+        run: deno task test:artifact && deno task test:artifact:browser
       - name: Create or update GitHub release
         uses: ncipollo/release-action@v1
         with:
