@@ -31,14 +31,11 @@ Ratios <- './hc/ratio.hc';
 .Width {.a _; Subtract [a .1, a .0]};
 .Bounds {.a _; [Value (a .0), Value (a .1)]};
 .Midpoint {.a _; Multiply [Add a, Ratio [1, 0, 2, 0]]};
+.not-less {.a _; ((Less a) ? {1} : {0}) = 0};
 .Nested {.a _; .old (a .0); .new (a .1);
-  (Less [new .1, new .0]) ? {()} : {
-    (Less [new .0, old .0]) ? {()} : {
-      (Less [old .1, new .1]) ? {()} : {<>}
-    }
-  }};
+  ((not-less [new .1, new .0]) ? {not-less [new .0, old .0]}) ? {not-less [old .1, new .1]}};
 .Within {.a _; .interval (a .0); .tol (a .1);
-  (Less [tol, Width interval]) ? {()} : {<>}};
+  not-less [tol, Width interval]};
 .walk {.a _; .current (a .0); .tol (a .1); .budget (a .2);
   .step (a .3); .context (a .4);
   (Within [current, tol]) ? {[“converged”, current, budget]} : {
@@ -60,17 +57,11 @@ Ratios <- './hc/ratio.hc';
 .SqrtStep {.a _; .target (a .0); .interval (a .1);
   .mid (Midpoint interval); .square (Multiply [mid, mid]);
   (Equal [square, target]) ? {Interval [mid, mid]} : {
-    (Less [square, target]) ? {Interval [mid, interval .1]} :
-      {Interval [interval .0, mid]}
+    (Less [square, target]) ? {Interval [mid, interval .1]} : {Interval [interval .0, mid]}
   }};
 .SqrtEncloses {.a _; .target (a .0); .interval (a .1);
   .lo (interval .0); .hi (interval .1);
-  (Less [lo, Whole 0]) ? {()} : {
-    (Less [hi, lo]) ? {()} : {
-      (Less [target, Multiply [lo, lo]]) ? {()} :
-        {(Less [Multiply [hi, hi], target]) ? {()} : {<>}}
-    }
-  }};
+  (((not-less [lo, Whole 0]) ? {not-less [hi, lo]}) ? {not-less [target, Multiply [lo, lo]]}) ? {not-less [Multiply [hi, hi], target]}};
 .Sqrt {.a _; .n (a .0); .tol (a .1); .budget (a .2);
   (is-count n) ? {
     .target (Whole n);
