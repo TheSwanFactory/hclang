@@ -154,7 +154,7 @@ Deno.test("a marktest needs a claim in an hc fence and none elsewhere", () => {
   ).toThrow("doc/css.md:6");
 });
 
-Deno.test("discovers marktests at the top level only, sorted", async () => {
+Deno.test("discovers top-level and opted-in nested marktests, sorted", async () => {
   const dir = await Deno.makeTempDir();
   const directory = directoryUrl(dir);
   try {
@@ -164,7 +164,25 @@ Deno.test("discovers marktests at the top level only, sorted", async () => {
     await Deno.writeTextFile(new URL("notes.txt", directory), "; 1\n# 2\n");
     await Deno.mkdir(new URL("extra/", directory));
     await Deno.writeTextFile(new URL("extra/old.md", directory), "no claims");
-    expect(await discoverMarktests(directory)).toEqual(["a.md", "z.md"]);
+    await Deno.writeTextFile(new URL("extra/witness.test.md", directory), doc);
+    await Deno.mkdir(new URL("extra/nested/", directory));
+    await Deno.writeTextFile(
+      new URL("extra/nested/deep.test.md", directory),
+      doc,
+    );
+    Deno.symlinkSync("a.md", new URL("link.md", directory));
+    expect(await discoverMarktests(directory)).toEqual([
+      "a.md",
+      "extra/witness.test.md",
+      "z.md",
+    ]);
+    await Deno.writeTextFile(
+      new URL("extra/broken.test.md", directory),
+      "no claims",
+    );
+    await expect(discoverMarktests(directory)).rejects.toThrow(
+      "doc/extra/broken.test.md is a marktest but has no claim",
+    );
   } finally {
     await Deno.remove(dir, { recursive: true });
   }
