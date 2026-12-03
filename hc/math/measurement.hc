@@ -53,10 +53,14 @@ Read the dimensions of a cuboid from three loads. Compute unit-cube volume and
 the total area of its six faces.
 ```
 ; .box (Denum [0, [2, 3, 5]]);
-; .w (box .0);
-; .h (box .1);
-; .d (box .2);
-; [(w * h) * d, 2 * ((w * h) + (w * d) + (h * d))]
+; .w (tally (box .0));
+; .h (tally (box .1));
+; .d (tally (box .2));
+; .wh (w * h);
+; .wd (w * d);
+; .hd (h * d);
+; .faces ((wh + wd) + hd);
+; [(wh * d).##, (faces + faces).##]
 # [30, 62]
 
 ```

@@ -10,7 +10,9 @@ also encode aligned samples when an outcome’s location matters.
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 .loads {Denum [0, _]};
-.probability {.a _; .d (a .0); (d ( .0 + (a .1))) / (d.##)};
+.event-count {.a _; .space (a .0); .event (a .1);
+  .hits (space &| {.outcome _; (event outcome) ? {[1]} : {[]}});
+  (Denum [0, hits]).##};
 
 ```
 ## M1 — Sample space, independence and conditional probability
@@ -19,12 +21,15 @@ Enumerate HH, HT, TH and TT with equal weights. Sum the HH and HT loads for the
 first-head event. HH has probability 1/4 and probability 1/2 conditional on the
 first head.
 ```
-; .space (loads [1, 1, 1, 1]);
-; .first ((space .0) + (space .1));
-; .second ((space .0) + (space .2));
-; .hh (probability [space, 0]);
-; [space.##, hh, (space .0) / first, hh = ((first / (space.##)) * (second / (space.##)))]
-# [4, 1/4, 1/2, <>]
+; .coin (loads [0, 1]);
+; .space (coin &|& coin);
+; .all (event-count [space, {<>}]);
+; .first (event-count [space, {(_ .0) = 0}]);
+; .second (event-count [space, {(_ .1) = 0}]);
+; .both (event-count [space, {.pair _; ((pair .0) = 0) ? {(pair .1) = 0} : {()}}]);
+; .joint (both / all);
+; [space, joint, both / first, joint = ((first / all) * (second / all))]
+# [[[0, 0], [0, 1], [1, 0], [1, 1]], 1/4, 1/2, <>]
 
 ```
 ## M2 — Centre, spread, and correlation

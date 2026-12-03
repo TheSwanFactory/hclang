@@ -10,7 +10,8 @@ read those loads as exact HC numbers.
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 .point {Denum [0, _]};
-.linear {.a _; ((a .0) * (a .2)) + (a .1)};
+.linear {.a _; .m (point [a .0]); .c (point [a .1]); .x (point [a .2]);
+  ((m * x) + c).##};
 
 ```
 ## C49, E11, E16, E23 — Formula, terms, graph, and rate
@@ -77,11 +78,15 @@ The roots 2 and 3 give sum 5 and product 6, hence x²−5x+6. The remainder on
 division by x−4 equals the value at 4.
 ```
 ; .roots (point [2, 3]);
-; .sum roots.##;
-; .product ((roots .0) * (roots .1));
-; .p {.x _; ((x ** 2) + product) - (sum * x)};
-; [sum, product, p (roots .0), p (roots .1), p 4]
-# [5, 6, 0, 0, 2]
+; .r1 (point [roots .0]);
+; .r2 (point [roots .1]);
+; .sum (r1 + r2);
+; .product (r1 * r2);
+; .signed {.d _; (d .0) - (d .1)};
+; .p {.x (point [_]); signed (((x * x) + product) - (sum * x))};
+; .factored {.x (point [_]); signed ((x - r1) * (x - r2))};
+; [sum.##, product.##, p (roots .0), p (roots .1), p 4, factored 1, p 1]
+# [5, 6, 0, 0, 2, 2, 2]
 
 ```
 ## E18 — Quadratic discriminant and completing the square

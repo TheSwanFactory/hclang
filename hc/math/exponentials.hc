@@ -60,9 +60,14 @@ Observe the original balance and the numerator and denominator of the growth
 factor. Grow by 10% twice, then compare with two years of 10% decay.
 ```
 ; .account (loads [100, 11, 10, 9]);
-; .principal (account .0);
-; .base (account .2);
-; [principal * (((account .1) / base) ** 2), principal * (((account .3) / base) ** 2)]
+; .principal (tally (account .0));
+; .rate-up (tally (account .1));
+; .base (tally (account .2));
+; .rate-down (tally (account .3));
+; .growth ((principal * rate-up) * rate-up);
+; .decay ((principal * rate-down) * rate-down);
+; .denominator (base * base);
+; [(growth.##) / (denominator.##), (decay.##) / (denominator.##)]
 # [121, 81]
 
 ```

@@ -13,6 +13,12 @@ Denums <- './hc/denum.hc';
 .point {Denum [0, _]};
 .tally {Denum [0, [_]]};
 .xy {_ & {_}};
+.signed-tally {Denum [0, [_, 0]]};
+.read-signed {.d _; (d .0) - (d .1)};
+.vector {.p _; [signed-tally (p .0), signed-tally (p .1)]};
+.translate {.pair _; .p (pair .0); .offset (pair .1);
+  [(p .0) - (offset .0), (p .1) - (offset .1)]};
+.reflect {.v _; [(signed-tally 0) - (v .0), v .1]};
 .delta {.ab _; .a (ab .0); .b (ab .1); [(b .0) - (a .0), (b .1) - (a .1)]};
 .norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
 .distance2 {.ab _; norm2 (delta ab)};
@@ -61,10 +67,12 @@ directions, and reduce a full turn modulo 360.
 Use a zero determinant for parallel vectors and a zero dot product for
 perpendicular vectors.
 ```
-; .a (point [2, 0]);
-; .b (point [7, 0]);
-; .c (point [0, 3]);
-; [(((a .0) * (b .1)) - ((a .1) * (b .0))) = 0, (dot [a, c]) = 0]
+; .a (vector [2, 0]);
+; .b (vector [7, 0]);
+; .c (vector [0, 3]);
+; .det (((a .0) * (b .1)) - ((a .1) * (b .0)));
+; .inner (((a .0) * (c .0)) + ((a .1) * (c .1)));
+; [(read-signed det) = 0, (read-signed inner) = 0]
 # [<>, <>]
 
 ```
@@ -73,9 +81,16 @@ perpendicular vectors.
 A square has four equal sides and right angles. The Denum loads total its
 perimeter and the directions verify a corner.
 ```
-; .sides (Denum [0, 4 [5]]);
-; [(sides & {_}).#, sides.##, dot [point [5, 0], point [0, 5]]]
-# [4, 20, 0]
+; .edge (Denum [0, [5, 0, 0, 0]]);
+; .quarter (Denum [0, [0, 1, 0, 0]]);
+; .b (edge * quarter);
+; .c (b * quarter);
+; .d (c * quarter);
+; .loop (((edge + b) + c) + d);
+; .sides (Denum [4, [edge, b, c, d] & {_.##}]);
+; .xy4 {.v _; [(v .0) - (v .2), (v .1) - (v .3)]};
+; [[edge, b, c, d] & xy4, xy4 loop, xy4 (d * quarter), sides.##]
+# [[[5, 0], [0, 5], [-5, 0], [0, -5]], [0, 0], [5, 0], 20]
 
 ```
 ## C37, C38, C39 — Coordinates, translation, and reflection
@@ -84,15 +99,14 @@ Translate across both axes by subtracting a displacement. Reflect the original
 and translated points in the vertical axis to reach the other two quadrants. The
 midpoints of the two reflected pairs lie on the axis of symmetry.
 ```
-; .p (point [2, 3]);
-; .shifted (delta [point [5, 7], p]);
-; .reflect {.v _; [0 - (v .0), v .1]};
+; .p (vector [2, 3]);
+; .shifted (translate [p, vector [5, 7]]);
 ; .mirrored (reflect p);
 ; .other (reflect shifted);
-; .mid1 (((p .0) + (mirrored .0)) / 2);
-; .mid2 (((shifted .0) + (other .0)) / 2);
-; [xy p, mirrored, shifted, other, mid1, mid2]
-# [[2, 3], [-2, 3], [-3, -4], [3, -4], 0, 0]
+; .sum1 ((p .0) + (mirrored .0));
+; .sum2 ((shifted .0) + (other .0));
+; [[p, mirrored, shifted, other] & {_ & read-signed}, read-signed sum1, read-signed sum2]
+# [[[2, 3], [-2, 3], [-3, -4], [3, -4]], 0, 0]
 
 ```
 ## C55, E10, E34 — Circle, π, radian, arc and sector
@@ -101,11 +115,17 @@ Use 22/7 as a rational approximation to π. A half-turn spans π radians, half t
 circumference and half the disk. Radius seven keeps the computed lengths and
 area simple.
 ```
-; .r ((tally 7).##);
-; .ratio (point [22, 7]);
-; .pi ((ratio .0) / (ratio .1));
-; [2 * r, (2 * pi) * r, pi, r * pi, ((r ** 2) * pi) / 2]
-# [14, 44, 22/7, 22, 77]
+; .radius (tally 7);
+; .diameter (radius + radius);
+; .pi-approx (point [22, 7]);
+; .numerator (tally (pi-approx .0));
+; .circumference (diameter * numerator);
+; .arc (radius * numerator);
+; .radius-square (radius * radius);
+; .sector (radius-square * numerator);
+; .base (pi-approx .1);
+; [radius.##, diameter.##, (circumference.##) / base, (numerator.##) / base, (arc.##) / base, ((sector.##) / base) / 2]
+# [7, 14, 44, 22/7, 22, 77]
 
 ```
 ## C56 — Angle sums

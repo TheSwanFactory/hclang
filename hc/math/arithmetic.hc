@@ -12,6 +12,11 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 .tally {Denum [0, [_]]};
 .signed {.d _; (d .0) - (d .1)};
+.group {.a _; .n (a .0); .k (a .1); .shares (n / k);
+  .q (shares (.0 + ((k - 1).##))); .used ((tally q) * (tally k));
+  [q, signed (n - used)]};
+.factors {.n _; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] &| {
+  .k _; .qr (group [n, k]); ((qr .1) = 0) ? {[k]} : {[]}}};
 
 ```
 ## C9 — Addition
@@ -75,9 +80,10 @@ product.
 The loads from sharing 14 among four recipients expose two extra units above the
 base share of three.
 ```
-; .shares ((tally 14) / 4);
-; [shares & {_}, (shares.##) %% 4]
-# [[4, 4, 3, 3], 2]
+; .fourteen (tally 14);
+; .shares (fourteen / 4);
+; [shares & {_}, group [fourteen, 4], group [tally 15, 5], group [tally 2, 4]]
+# [[4, 4, 3, 3], [3, 2], [3, 0], [0, 2]]
 
 ```
 ## C19 — Distributivity
@@ -95,9 +101,11 @@ Distribute a scalar multiplier across two Denum tallies.
 
 Find all divisors of two Sizes by filtering candidates on zero remainder.
 ```
-; .factors {.n (_.##); [1, 2, 3, 4, 5, 6, 7, 8] &| {.k _; ((n %% k) = 0) ? {[k]} : {[]}}};
-; [factors (tally 7), factors (tally 8)]
-# [[1, 7], [1, 2, 4, 8]]
+; .a (tally 3);
+; .b (tally 4);
+; .product (a * b);
+; [factors (tally 7), factors (tally 8), factors product, product.##, (product * a).##]
+# [[1, 7], [1, 2, 4, 8], [1, 2, 3, 4, 6, 12], 12, 36]
 
 ```
 ## C21 — One and two unknowns
@@ -108,8 +116,10 @@ their difference.
 ; .total (Denum [0, [11, 0]]);
 ; .known (Denum [0, [4, 0]]);
 ; .gap (Denum [0, [3, 0]]);
-; [signed (total - known), ((total + gap).##) / 2, (signed (total - gap)) / 2]
-# [7, 7, 4]
+; .twice-left (tally ((signed (total + gap)).##));
+; .twice-right (tally ((signed (total - gap)).##));
+; [signed (total - known), (group [twice-left, 2] .0), (group [twice-right, 2] .0), (group [tally 12, 3] .0)]
+# [7, 7, 4, 4]
 
 ```
 ## C45, C46 — Square, cube, and precedence
@@ -118,7 +128,8 @@ Build square and cube tallies, then compare two groupings of the same Sizes.
 ```
 ; .a (tally 3);
 ; .b (tally 4);
-; [(a * a).##, ((a * a) * a).##, 2 + ((a.##) * (b.##)), (2 + (a.##)) * (b.##)]
+; .two (tally 2);
+; [(a * a).##, ((a * a) * a).##, (two + (a * b)).##, ((two + a) * b).##]
 # [9, 27, 14, 20]
 
 ```
@@ -129,5 +140,8 @@ Divide the represented values where their quotient is an integer.
 ```
 ; .a (Denum [0, [0, 12]]);
 ; .b (Denum [0, [0, 3]]);
-; [signed (a + b), signed (a - b), signed (a * b), (signed a) / (signed b)]
-# [-15, -9, 36, 4]
+; .positive (Denum [0, [3, 0]]);
+; .magnitude {.d _; ((d .0) .>= (d .1)) ? {((signed d).##)} : {(((d .1) - (d .0)).##)}};
+; .divide {.p _; .l (p .0); .r (p .1); .q (group [tally (magnitude l), magnitude r] .0); (((signed l) .< 0) = ((signed r) .< 0)) ? {Denum [0, [q, 0]]} : {Denum [0, [0, q]]}};
+; [signed (a + b), signed (a - b), signed (a * b), signed (divide [a, b]), signed (divide [a, positive])]
+# [-15, -9, 36, 4, -4]

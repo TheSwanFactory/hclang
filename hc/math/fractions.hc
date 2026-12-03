@@ -4,14 +4,26 @@
 
 Concepts from 017.09 — Recount: The Concept Bar.
 
-A two-load Denum can hold a numerator and a positive denominator. The fraction
-is the exact HC quotient of those observations. In sharing examples, each load
-instead holds one part of a divided Size.
+A two-load Denum holds a numerator and a positive denominator. Arithmetic
+constructs new loads with native Denum tallies. The observed quotient is used
+to read the result. In sharing examples, loads hold the equal parts directly.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 .tally {Denum [0, [_]]};
 .fraction {.d _; (d .0) / (d .1)};
+.times {.a _; (tally (a .0)) * (tally (a .1))};
+.cross {.a _; .p (a .0); .q (a .1);
+  [times [p .0, q .1], times [q .0, p .1], times [p .1, q .1]]};
+.add-fractions {.c (cross _); .n ((c .0) + (c .1));
+  Denum [0, [n.##, (c .2).##]]};
+.subtract-fractions {.c (cross _); .n ((c .0) - (c .1));
+  Denum [0, [(((n .0) - (n .1)).##), (c .2).##]]};
+.multiply-fractions {.a _; .p (a .0); .q (a .1);
+  Denum [0, [(times [p .0, q .0]).##, (times [p .1, q .1]).##]]};
+.reciprocal {.p _; Denum [0, [p .1, p .0]]};
+.share {.a _; .parts ((tally (a .0)) / (a .2));
+  .amount (times [parts .0, a .1]); amount.##};
 
 ```
 ## C22, E22 — Ratio and direct or inverse proportion
@@ -20,10 +32,14 @@ Read a two-load mix as a ratio. Doubling both loads preserves it. For a fixed
 Size, doubling the number of recipients halves the share.
 ```
 ; .mix (Denum [0, [2, 3]]);
-; .double (mix + mix);
-; .pool (tally 24);
-; [fraction mix, fraction double, ((pool / 3) .0), ((pool / 6) .0)]
-# [2/3, 2/3, 8, 4]
+; .scaled (mix + mix);
+; .pool (tally 30);
+; .unit ((pool / mix.##) .0);
+; .first (times [unit, mix .0]);
+; .second (times [unit, mix .1]);
+; .fixed (tally 24);
+; [scaled & {_}, first.##, second.##, ((fixed / 3) .0), ((fixed / 6) .0)]
+# [[4, 6], 12, 18, 8, 4]
 
 ```
 ## C23, C24 — Equal parts and fraction of a quantity
@@ -31,8 +47,8 @@ Size, doubling the number of recipients halves the share.
 Share 12 evenly into quarters and take three of those equal parts.
 ```
 ; .quarters ((tally 12) / 4);
-; [quarters & {_}, (quarters .0) + (quarters .1) + (quarters .2)]
-# [[3, 3, 3, 3], 9]
+; [quarters & {_}, share [12, 1, 4], share [12, 3, 4]]
+# [[3, 3, 3, 3], 3, 9]
 
 ```
 ## C25, C26 — Position, improper fraction and mixed number
@@ -40,19 +56,27 @@ Share 12 evenly into quarters and take three of those equal parts.
 Take seven steps of one quarter. Read the point as one whole and three quarters.
 ```
 ; .parts (Denum [0, [7, 4]]);
-; .r ((parts .0) %% (parts .1));
-; [fraction parts, ((parts .0) - r) / (parts .1), r / (parts .1)]
-# [7/4, 1, 3/4]
+; .distributed ((tally (parts .0)) / (parts .1));
+; .whole (distributed .3);
+; .base (times [whole, parts .1]);
+; .residue ((tally (parts .0)) - base);
+; .r (((residue .0) - (residue .1)).##);
+; .rebuilt (base + (tally r));
+; .ticks (Denum [0, [0, 1, 2, 3, 4, 5, 6, 7]]);
+; .positions (ticks & {.n _; fraction (Denum [0, [n, parts .1]])});
+; [positions, [whole, r, parts .1], rebuilt.##]
+# [[0, 1/4, 1/2, 3/4, 1, 5/4, 3/2, 7/4], [1, 3, 4], 7]
 
 ```
 ## C27 — Fraction addition and subtraction
 
-Use exact quotients whose denominators do not initially match.
+Operate on Denum loads, including a sum that passes a whole.
 ```
-; .a (fraction (Denum [0, [1, 2]]));
-; .b (fraction (Denum [0, [1, 3]]));
-; [a + b, a - b]
-# [5/6, 1/6]
+; .a (Denum [0, [1, 4]]);
+; .b (Denum [0, [2, 4]]);
+; .c (Denum [0, [5, 4]]);
+; [fraction (add-fractions [a, b]), fraction (subtract-fractions [b, a]), fraction (add-fractions [c, b]), fraction (subtract-fractions [c, b])]
+# [3/4, 1/4, 7/4, 3/4]
 
 ```
 ## C28, C29 — Equivalent fractions and comparison
@@ -61,8 +85,11 @@ Equal scaled loads give the same quotient. Compare with a third fraction.
 ```
 ; .a (Denum [0, [2, 3]]);
 ; .b (a + a);
-; [(fraction a) = (fraction b), (fraction a) .< (fraction (Denum [0, [3, 4]]))]
-# [<>, <>]
+; .equal (cross [a, b]);
+; .proper (cross [a, Denum [0, [3, 4]]]);
+; .improper (cross [Denum [0, [5, 4]], Denum [0, [7, 6]]]);
+; [(equal .0).## = (equal .1).##, (proper .0).## .< (proper .1).##, (improper .0).## .> (improper .1).##]
+# [<>, <>, <>]
 
 ```
 ## C30, C47 — Decimal fraction and percentage
@@ -70,8 +97,9 @@ Equal scaled loads give the same quotient. Compare with a third fraction.
 Convert 25 hundredths to its decimal form and to a percentage of 80.
 ```
 ; .part (Denum [0, [25, 100]]);
-; [(part .0) / 100.0, (fraction part) * ((tally 80).##)]
-# [0.25, 20]
+; .scaled (multiply-fractions [Denum [0, [80, 1]], part]);
+; [(part .0) / 100.0, fraction part, fraction scaled]
+# [0.25, 1/4, 20]
 
 ```
 ## C48, E5 — Fraction products, quotients, and reciprocals
@@ -79,11 +107,13 @@ Convert 25 hundredths to its decimal form and to a percentage of 80.
 Reverse the two loads to get a reciprocal. Multiplying by it agrees with
 division.
 ```
-; .a (fraction (Denum [0, [2, 3]]));
-; .b (fraction (Denum [0, [4, 5]]));
-; .reciprocal (fraction (Denum [0, [5, 4]]));
-; [a * b, a / b, a * reciprocal, b * reciprocal]
-# [8/15, 5/6, 5/6, 1]
+; .a (Denum [0, [2, 3]]);
+; .b (Denum [0, [4, 5]]);
+; .inverse (reciprocal b);
+; .product (multiply-fractions [a, b]);
+; .quotient (multiply-fractions [a, inverse]);
+; [fraction product, fraction quotient, fraction (multiply-fractions [quotient, b]), fraction (multiply-fractions [b, inverse])]
+# [8/15, 5/6, 2/3, 1]
 
 ```
 ## E2 — Rationals in the reals and an infinite family
