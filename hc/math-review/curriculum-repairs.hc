@@ -1,0 +1,246 @@
+#!/usr/bin/env hc
+```
+# Recount 017.13 curriculum integration — candidate constructions
+
+Run from the PR checkout (not the published v0.65.0 bundle). These
+checks deliberately exercise nonintegral shares, negative differences,
+zero refusals and varied input sizes. This file is not yet offered in
+the graded manifest. Bounds are executable, not promises in comments.
+```
+Denums <- './hc/denum.hc';
+.Denum Denums.Denum;
+R <- './hc/ratio.hc';
+.Ratio R.Ratio;
+.Whole R.Whole;
+.Add R.Add;
+.Subtract R.Subtract;
+.Multiply R.Multiply;
+.Divide R.Divide;
+.Negate R.Negate;
+.Equal R.Equal;
+.Less R.Less;
+.Value R.Value;
+G <- './hc/rotation.hc';
+.Plane G.Plane;
+F <- './hc/refinement.hc';
+.is-count {_ ~ (0.<>)};
+.tally {Denum [0, [_]]};
+.signed {.d _; (d .0) - (d .1)};
+.group {.a _; .n (a .0); .k (a .1);
+  (is-count n) ? {(is-count k) ? {(k .> 0) ? {
+    .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).##)));
+    .r (t - ((tally q) * (tally k)));
+    [q, (signed r).##]
+  } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
+.fraction {.a _; Ratio [a .0, 0, a .1, 0]};
+.exact-group {.g (group _); ((g .1) = 0) ? {g .0} : {$!!.nonintegral-quotient}};
+
+```
+## C15, C22, C24, E22 — exact multiplicative relationships and proportion
+
+A ratio is constructed before observation; nonintegral quantities are
+not rounded by spread. Direct and inverse scaling compose the ratios.
+```
+.compare {.a _; .x (Whole (a .0)); .y (Whole (a .1));
+  [Subtract [y, x], Divide [y, x]]};
+.allocate {.a _; .total (Whole (a .0)); .p (Whole (a .1)); .q (Whole (a .2));
+  .sum (Add [p, q]); [Multiply [total, Divide [p, sum]], Multiply [total, Divide [q, sum]]]};
+.share {.a _; Multiply [Whole (a .0), fraction [a .1, a .2]]};
+; [compare [4, 13], compare [8, 2]] & {_ & Value}
+# [[9, 13/4], [-6, 1/4]]
+; [allocate [10, 2, 3], allocate [7, 1, 2]] & {_ & Value}
+# [[4, 6], [7/3, 14/3]]
+; [Value (share [10, 1, 3]), Value (share [7, 3, 4]), Value (Divide [Whole 24, Whole 5]), Value (Divide [Whole 24, Whole 10])]
+# [10/3, 21/4, 24/5, 12/5]
+
+```
+## C25, C26, C27, C28, C29, C48, E5 — ordered fractional states
+
+Advance the line by adding one fixed rational step; n is a bounded
+iteration index. Mixed numbers use grouping for any positive denominator.
+Sign and zero-denominator behavior are handled by the ratio library.
+```
+.line-from {.a _; .point (a .0); .step (a .1); .n (a .2);
+  (n = 0) ? {[point]} : {[point] + (line-from [Add [point, step], step, ((n - 1).##)])}};
+.line {.a _; .d (a .0); .n (a .1);
+  (is-count n) ? {(n .<= 8) ? {(is-count d) ? {(d .> 0) ? {
+    line-from [Whole 0, fraction [1, d], n]
+  } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.index-bound}} : {$!!.invalid-count}};
+.mixed {.a _; .g (group a); [g .0, g .1, a .1]};
+; .l (line [3, 5]);
+; [l & Value, Less [l .2, l .3], Equal [l .3, Whole 1], mixed [9, 5], mixed [11, 3]]
+# [[0, 1/3, 2/3, 1, 4/3, 5/3], <>, <>, [1, 4, 5], [3, 2, 3]]
+; .a (fraction [1, 6]); .b (fraction [1, 3]);
+; [Value (Subtract [a, b]), Value (Add [a, b]), Value (Divide [a, b]), Equal [Multiply [a, Whole 2], b], Less [a, b]]
+# [-1/6, 1/2, 1/2, <>, <>]
+; .a (fraction [7, 5]); .b (fraction [3, 2]);
+; [Value (Subtract [a, b]), Value (Multiply [a, b]), Value (Divide [a, b]), Value (R.Reciprocal b)]
+# [-1/10, 21/10, 14/15, 2/3]
+; Divide [Whole 1, Whole 0]
+# $!!.ratio-zero-denominator
+
+```
+## C30, C47 — decimal place values and percentage
+
+Long division constructs each decimal digit by multiplying the
+remainder by a ten tally and grouping. Return [whole,digits,remainder].
+Zero remainder is the finite-decimal certificate; nonzero is not silently
+rounded. The requested number of places is bounded by code.
+```
+.digits {.a _; .r (a .0); .d (a .1); .n (a .2);
+  (n = 0) ? {[[], r]} : {
+    .g (group [((tally r) * (tally 10)).##, d]);
+    .next (digits [g .1, d, ((n - 1).##)]);
+    [[g .0] + (next .0), next .1]}};
+.decimal {.a _; .n (a .2);
+  (is-count n) ? {(n .<= 8) ? {
+    .g (group [a .0, a .1]); .tail (digits [g .1, a .1, n]);
+    [g .0, tail .0, tail .1]
+  } : {$!!.index-bound}} : {$!!.invalid-count}};
+.percent {.a _; share [a .0, a .1, 100]};
+; [decimal [1, 4, 2], decimal [3, 8, 3], decimal [1, 3, 3], Value (percent [70, 15])]
+# [[0, [2, 5], 0], [0, [3, 7, 5], 0], [0, [3, 3, 3], 1], 21/2]
+
+```
+## C20, C44, C52 — factors and elapsed time
+
+Search every positive divisor through n, with an explicit finite search
+bound. Time conversion reuses the quotient and remainder constructor.
+```
+.factors-from {.a _; .n (a .0); .k (a .1);
+  (k .> n) ? {[]} : {
+    .g (group [n, k]); .rest (factors-from [n, k + 1]);
+    ((g .1) = 0) ? {[k] + rest} : {rest}}};
+.factors {.n _; (is-count n) ? {(n .> 0) ? {(n .<= 256) ? {
+  factors-from [n, 1]
+} : {$!!.search-bound}} : {$!!.invalid-factor-target}} : {$!!.invalid-factor-target}};
+.classify {.n _; .fs (factors n);
+  (n = 1) ? {“neither”} : {(fs.# = 2) ? {“prime”} : {“composite”}}};
+; [1, 13, 91, 169] & {.n _; [factors n, classify n]}
+# [[[1], “neither”], [[1, 13], “prime”], [[1, 7, 13, 91], “composite”], [[1, 13, 169], “composite”]]
+; [59, 60, 119, 120, 155] & {group [_, 60]}
+# [[0, 59], [1, 0], [1, 59], [2, 0], [2, 35]]
+; factors 257
+# $!!.search-bound
+
+```
+## C21, E1 — exact signed solutions
+
+Search integral signed quotient candidates over [-32,32] by native
+multiplication and equality. An absent integer solution is refused,
+rather than truncating a rational answer. This is an intentionally
+bounded solver, not a general symbolic inverse.
+```
+.candidate {.i _; Ratio [i, 32, 1, 0]};
+.find-quotient {.a _; .x (a .0); .y (a .1); .i (a .2);
+  (i .> 64) ? {$!!.no-bounded-integer-solution} : {
+    .q (candidate i);
+    (Equal [Multiply [q, y], x]) ? {q} : {find-quotient [x, y, i + 1]}}};
+.integer-divide {.a _; (Equal [a .1, Whole 0]) ? {$!!.zero-divisor} :
+  {find-quotient [a .0, a .1, 0]}};
+.solve-sum-gap {.a _; .total (Whole (a .0)); .gap (Whole (a .1));
+  [integer-divide [Add [total, gap], Whole 2], integer-divide [Subtract [total, gap], Whole 2]]};
+; [solve-sum-gap [11, 3], solve-sum-gap [8, 2]] & {_ & Value}
+# [[7, 4], [5, 3]]
+; .a (Negate (Whole 12)); .b (Whole 3);
+; [Value (Add [a, b]), Value (Subtract [a, b]), Value (Multiply [a, b]), Value (integer-divide [a, b])]
+# [-9, -15, -36, -4]
+; integer-divide [Whole 7, Whole 2]
+# $!!.no-bounded-integer-solution
+
+```
+## C46 — a bounded precedence evaluator
+
+The input is exactly three nonnegative integer operands separated by two
+tokens, each either + or *. Multiplication is selected before addition;
+equal-priority operations associate left. This is not a general parser.
+```
+.op {.a _; .x (a .0); .token (a .1); .y (a .2);
+  (token = “+”) ? {x + y} : {(token = “*”) ? {x * y} : {$!!.invalid-operator}}};
+.precedence {.a _; (a.# = 5) ? {
+  .x (tally (a .0)); .y (tally (a .2)); .z (tally (a .4)); .p (a .1); .q (a .3);
+  ((p = “+”) ? {(q = “*”)} : {()}) ? {
+    op [x, p, op [y, q, z]]
+  } : {op [op [x, p, y], q, z]}
+} : {$!!.invalid-expression}};
+; [[2, “+”, 3, “*”, 4], [2, “*”, 3, “+”, 4], [5, “+”, 2, “+”, 6]] & {(precedence _).##}
+# [14, 10, 13]
+
+```
+## E19, E45 — recurrence and compound interest
+
+Iterate a ratio-valued recurrence on a bounded external index. Arithmetic
+and geometric sequences use the same driver; growth and decay reuse
+the multiplicative recurrence with a fractional factor.
+```
+.iterate {.a _; .v (a .0); .p (a .1); .n (a .2); .step (a .3);
+  (n = 0) ? {v} : {iterate [step [v, p], p, ((n - 1).##), step]}};
+.nth {.a _; .n (a .2); (is-count n) ? {(n .<= 8) ? {iterate a} :
+  {$!!.index-bound}} : {$!!.invalid-count}};
+.compound {.a _; nth [Whole (a .0), Add [Whole 1, a .1], a .2, Multiply]};
+; [Value (nth [Whole 2, Negate (Whole 3), 5, Add]), Value (nth [Whole 8, fraction [1, 2], 3, Multiply]), Value (nth [Whole 5, Whole 7, 0, Add])]
+# [-13, 1, 5]
+; [Value (compound [100, fraction [1, 10], 2]), Value (compound [100, Negate (fraction [1, 10]), 2]), Value (compound [50, fraction [1, 5], 1])]
+# [121, 81, 60]
+
+```
+## C31, C33, C56 — finite geometry witnesses
+
+An actual triangle's side lengths are invariant under a KD quarter turn.
+Derive opposite rays from multiplication by -1 instead of entering equal
+angles. The crossing witness compares dot and cross states; it is not
+yet the entire C56 bundle or an arbitrary degree measurement.
+```
+.shape-properties {.edges _; .closed (((edges .0) + (edges .1)) + (edges .2));
+  [edges & {.e _; G.Signed (G.Norm2 e)}, G.Coordinates closed]};
+; .edges [Plane [3, 0, 0, 0], Plane [0, 4, 3, 0], Plane [0, 0, 0, 4]];
+; [shape-properties edges, shape-properties (edges & G.QuarterTurn)]
+# [[[9, 25, 16], [0, 0]], [[9, 25, 16], [0, 0]]]
+; .a (Plane [2, 1, 0, 0]); .b (Plane [3, 5, 0, 0]); .half (Plane [0, 0, 1, 0]);
+; .c (G.Compose [a, half]); .d (G.Compose [b, half]);
+; [G.IsRight [a, G.QuarterTurn a], G.IsRight [a, b], G.Signed (G.Dot [a, b]), G.Signed (G.Dot [c, d]), G.Signed (G.Cross [a, b]), G.Signed (G.Cross [c, d])]
+# [<>, (), 11, 11, 7, 7]
+
+```
+## C58, M1 — frequency and finite uniform event counts
+
+Build counts by Apply, once per selected outcome. Display may render
+the terminal Size but does not create the frequency. Ratios and the
+independence criterion operate on exact counted events.
+```
+.count-event {.a _; .xs (a .0); .event (a .1); .i (a .2); .d (a .3);
+  (i = xs.#) ? {d} : {
+    .v (xs (.0 + i));
+    count-event [xs, event, i + 1, (event v) ? {d 1} : {d}]}};
+.count {.a _; count-event [a .0, a .1, 0, tally 0]};
+.frequencies {.a _; .xs (a .0); .cats (a .1);
+  cats & {.c _; count [xs, {_ = c}]}};
+.probability {.a _; .n (count [a .0, a .1]); .d (count [a .0, {<>}]);
+  fraction [n.##, d.##]};
+.independent {.a _; .xs (a .0); .p (a .1); .q (a .2);
+  .both (probability [xs, {.x _; (p x) ? {q x} : {()}}]);
+  Equal [both, Multiply [probability [xs, p], probability [xs, q]]]};
+.conditional {.a _; .xs (a .0); .p (a .1); .q (a .2);
+  Divide [probability [xs, {.x _; (p x) ? {q x} : {()}}], probability [xs, q]]};
+; .bars (frequencies [[0, 1, 0, 2, 1, 0], [0, 1, 2, 3]]);
+; [bars & {_.##}, bars & {(_.##) “*”}]
+# [[3, 2, 1, 0], [“***”, “**”, “*”, “”]]
+; .coin (Denum [0, [0, 1]]); .space (coin &|& coin);
+; .p {(_ .0) = 0}; .q {(_ .1) = 0};
+; [Value (probability [space, p]), Value (conditional [space, p, q]), independent [space, p, q], independent [space, p, p]]
+# [1/2, 1/2, <>, ()]
+; conditional [[0, 1], {_ = 0}, {_ = 2}]
+# $!!.ratio-zero-denominator
+
+```
+## E4, E9 — certified irrational enclosures
+
+Use the refinement library rather than host square roots. Test both
+successful tolerance and exhausted budget on different targets.
+```
+; .tol (fraction [1, 4]); .a (F.Sqrt [2, tol, 8]); .b (F.Sqrt [3, tol, 8]);
+; [a .0, F.SqrtEncloses [Whole 2, a .1], F.Within [a .1, tol], b .0, F.SqrtEncloses [Whole 3, b .1], F.Within [b .1, tol]]
+# [“converged”, <>, <>, “converged”, <>, <>]
+; .r (F.Sqrt [7, fraction [1, 100], 1]);
+; [r .0, F.SqrtEncloses [Whole 7, r .1]]
+# [“exhausted”, <>]
