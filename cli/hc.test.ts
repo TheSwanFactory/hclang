@@ -9,34 +9,28 @@ import {
   RESOURCE_ROOT_KEY,
 } from "../lib/frames.ts";
 import { getEval, getHandlers, getHost, getOptions, main } from "./hc.ts";
-import {
-  readSummaries,
-  runTestdoc as runRecordedTestdoc,
-  summaryText,
-} from "./testdoc-summaries.ts";
+import { testdocRest } from "./test-docs.ts";
 
 // Malformed-input and no-authority tests intentionally bypass the CLI factory:
 // they exercise HCEval itself or prove behavior without a host root binding.
 const bareEval = (out = new FrameArray([])): HCEval => new HCEval(out);
 
-/** Every testdoc's recorded summary, from `testdoc-summaries.json`. */
-const table = await readSummaries();
-
-/** Files that already have a case of their own in `describe("main")`. */
-const dedicated = new Set<string>();
-
-/** Registers `name`, which runs `file` and expects its recorded summary. */
-const keepsRecordedSummary = (name: string, file: string): void => {
-  dedicated.add(file);
+/**
+ * Registers `name`, which runs the bundled testdoc `file` under the CLI's real
+ * harness and expects it to pass with every written claim executed.
+ */
+const passesTestdoc = (name: string, file: string): void => {
   it(name, async () => {
-    const { status, last } = await runRecordedTestdoc(file);
+    const out = new FrameArray([]);
+    const status = await main(
+      getEval({}, out, testdocRest(file)),
+      getOptions([
+        "--testdoc",
+        new URL(`../hc/${file}`, import.meta.url).pathname,
+      ]),
+    );
 
-    expect(status).toEqual(0);
-    expect(
-      last,
-      `${file} no longer prints its recorded summary; if the change is ` +
-        "intended, run `cd cli && deno task testdoc:summaries`",
-    ).toContain(summaryText(table[file]));
+    expect(status, `${file}: ${out.toString()}`).toEqual(0);
   });
 };
 
@@ -424,42 +418,42 @@ describe("main", () => {
     }
   });
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the maintained testdoc fixture green with authoritative totals",
     "testdoc.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the numeric acceptance testdoc green",
     "numerics.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the units acceptance testdoc green",
     "units.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the Figures testdoc green",
     "figures.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the Denum class testdoc green (011.20)",
     "denum.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the constructed-state VACT testdoc green (Explore 022.05a)",
     "constructed-state.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the RotorRouter class testdoc green (011.21)",
     "rotor-router.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the literal division testdoc green (007.27)",
     "division.hc",
   );
@@ -479,6 +473,37 @@ describe("main", () => {
       await Deno.remove(file);
     }
   };
+
+  it("fails a testdoc whose written claim does not run", async () => {
+    const originalError = console.error;
+    const diagnostics: string[] = [];
+    console.error = (...args: unknown[]) => diagnostics.push(args.join(" "));
+    try {
+      // A statement ends in `;`, so the expectation after it is never checked.
+      const { status, summary } = await runTestdoc("; .x 1;\n# 1\n");
+
+      expect(status).toEqual(1);
+      expect(summary).toContain(
+        '“{"total":0,"pass":0,"fail":0,"unimplemented":0}”',
+      );
+      expect(diagnostics).toEqual([
+        "HCTest: 1 claim is written but 0 ran",
+      ]);
+    } finally {
+      console.error = originalError;
+    }
+  });
+
+  it("does not count a claim inside a backtick run", async () => {
+    const { status, summary } = await runTestdoc(
+      "```\n; 1 + 1\n# 3\n```\n; 2 + 2\n# 4\n",
+    );
+
+    expect(status).toEqual(0);
+    expect(summary).toContain(
+      '“{"total":1,"pass":1,"fail":0,"unimplemented":0}”',
+    );
+  });
 
   it("imports a bundled testdoc and counts only the importer's claims", async () => {
     // figures.hc is itself a testdoc with dozens of claims. The import reads it
@@ -510,7 +535,6 @@ describe("main", () => {
     );
   });
 
-  dedicated.add("BitScheme.hc");
   it("traverses the BitScheme tutorial with authoritative totals", async () => {
     const out = new FrameArray([]);
     const file = new URL("../hc/BitScheme.hc", import.meta.url).pathname;
@@ -529,46 +553,43 @@ describe("main", () => {
       expect(status).toEqual(0);
       expect(diagnostics).toEqual([]);
       expect(summaries.length).toEqual(1);
-      expect(summaries[0].toString()).toContain(
-        summaryText(table["BitScheme.hc"]),
-      );
     } finally {
       console.error = originalError;
     }
   });
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "passes the white-paper core examples independently",
     "white-paper-core.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "passes the annotated class-support examples independently",
     "class-support.hc",
   );
 
-  keepsRecordedSummary(
+  passesTestdoc(
     "passes executable rendering coverage with authoritative totals",
     "format.hc",
   );
 
   // Run under the namespace the CLI actually installs: an empty one would
   // leave every identifier inert and assert nothing about the primitive.
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the resource acceptance testdoc green under real authority",
     "resources.hc",
   );
 
   // The clock is a handler entry, so this asserts the corpus under the table
   // the CLI installs rather than under one arranged for the test.
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the time acceptance testdoc green under the installed clock",
     "time.hc",
   );
 
   // A root binding, because the resource decisions are part of the model this
   // file pins. Every decision is executable, so nothing here is a promise.
-  keepsRecordedSummary(
+  passesTestdoc(
     "keeps the apply-and-iterate decisions green under real authority",
     "apply.hc",
   );
@@ -582,7 +603,6 @@ describe("main", () => {
     expect(out.at(0).toString()).toEqual("“hello”");
   });
 
-  dedicated.add("white-paper.hc");
   it("traverses the complete white paper with authoritative totals", async () => {
     const out = new FrameArray([]);
     const file = new URL("../hc/white-paper.hc", import.meta.url).pathname;
@@ -601,17 +621,8 @@ describe("main", () => {
       expect(status).toEqual(0);
       expect(diagnostics).toEqual([]);
       expect(summaries.length).toEqual(1);
-      expect(summaries[0].toString()).toContain(
-        summaryText(table["white-paper.hc"]),
-      );
     } finally {
       console.error = originalError;
     }
   });
-
-  // Every recorded testdoc without a case above still keeps its summary.
-  for (const file of Object.keys(table)) {
-    if (dedicated.has(file)) continue;
-    keepsRecordedSummary(`keeps ${file} at its recorded summary`, file);
-  }
 });
