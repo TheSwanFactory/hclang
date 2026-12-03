@@ -10,6 +10,10 @@
 - **A testdoc run checks that every claim ran.** `hc --testdoc` fails, naming
   the counts, when fewer claims run than are written outside backtick prose,
   such as a statement ending in `;` followed by an expectation.
+- **`hc/cd-cable.hc` checks the Denum product against Cayley–Dickson theorems.**
+  It reads the basis sign law off the shipped Denum `*` up to the sedenions and
+  checks its curvature cable, its first positive square at dimension 16 and a
+  two-term zero divisor against audited theorems.
 
 ## v0.65.0 2026-12-02
 
