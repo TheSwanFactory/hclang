@@ -361,7 +361,7 @@ are checked on signed values, including non-axis rotations.
 # $!!.not-unit-rotation
 
 ```
-## E34 — radians, arc length and sector area; E10 — π reading
+## E34, E10 — radians, arc length, sector area and π
 
 Use the already-constructed Circle circumference bracket. A fraction
 q of a full turn corresponds to radians q*C/r, arc q*C, and sector

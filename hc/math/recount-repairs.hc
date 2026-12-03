@@ -1,6 +1,6 @@
 #!/usr/bin/env hc
 ```
-# Recount review experiments — NOT part of the graded submission
+# Recount native repair witnesses
 
 Follow-up to PR #610 and Figure 017.12c/017.12e. These are candidate
 constructions against v0.65.0. The testdoc passes and stays outside

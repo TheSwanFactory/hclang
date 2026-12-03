@@ -1,6 +1,6 @@
 #!/usr/bin/env hc
 ```
-# M18 — mechanics from exact rational and linear composition
+## M18 — mechanics from exact rational and linear composition
 
 A particle in Euclidean coordinates has constant acceleration and
 positive mass, with t>=0. Newton's law, constant-acceleration

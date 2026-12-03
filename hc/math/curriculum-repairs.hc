@@ -1,6 +1,6 @@
 #!/usr/bin/env hc
 ```
-# Recount 017.13 curriculum integration — candidate constructions
+# Recount 017.13 curriculum integration
 
 Run from the PR checkout (not the published v0.65.0 bundle). These
 checks deliberately exercise nonintegral shares, negative differences,
