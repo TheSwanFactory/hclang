@@ -32,15 +32,17 @@ supplied independently by the audited theorems.
 ## The sign law
 
 Labels are combined by XOR. `bitxor` computes it, and `xor` looks it up in a
-table of every pair below 32, computed once.
+table of every pair below 32, computed once. That table bounds this file to 32
+points, the most the elevator below needs.
 
 `e [n, i]` is the basis list of width `n` with a single load at slot `i`, and
 its `.###` is that basis Denum. `product [N, a, c]` multiplies `e_a` by `e_c` in
 dimension N. `law N` multiplies every pair once and keeps each product's Size
 and loads. `signs` reads w(a, c) from them: 0 when the product lands on
-`+e_{a⊕c}`, 1 when it lands on `-e_{a⊕c}`. `table N` is the whole law, a list
-of rows. The sedenion products `l16` and law `w16` are computed once, and
-`block [w, N]` is a law's restriction to the first N labels.
+`+e_{a⊕c}`, 1 when it lands on `-e_{a⊕c}`, as a list of rows. The products are
+computed once at each width the Denum supports: `laws` holds dimensions 2, 4
+and 8, and `l16` the sedenions, with sign laws `lows` and `w16`. `block [w, N]`
+is a law's restriction to the first N labels.
 ```
 .half {.n _; ((n - (n %% 2)) / 2).##};
 .bitxor {.a _; .u (a .0); .v (a .1);
@@ -53,7 +55,8 @@ of rows. The sedenion products `l16` and law `w16` are computed once, and
 .law {.d _; (range d) & {.x _; (range d) & {.y _; .p (product [d, x, y]); [p.##, p & {_}]}}};
 .signs {.l _; .d (l.#); (range d) & {.x _; .row (l (.0 + x)); (range d) & {.y _;
   ((row (.0 + y)) .1) (.0 + ((xor [x, y]) + d))}}};
-.table {.d _; signs (law d)};
+.laws ([2, 4, 8] & {law _});
+.lows (laws & {signs _});
 .l16 (law 16);
 .w16 (signs l16);
 .block {.a _; .w (a .0); (range (a .1)) & {.x _; .row (w (.0 + x)); (range (a .1)) & {.y _; row (.0 + y)}}};
@@ -61,21 +64,22 @@ of rows. The sedenion products `l16` and law `w16` are computed once, and
 .nu {.x _; (x = 0) ? {0} : {1}};
 ```
 `signs` reads only the negative slot of `e_{a⊕c}`, so first the whole product
-is checked: every sedenion basis product has Size 1, its one unit load at
-`+e_{a⊕c}` or `-e_{a⊕c}`, and no other load. `routed l16` lists the pairs that
-break this. A smaller algebra is the corner of a larger one: `corner N` counts
-where the law computed at width 2N differs from the corner of `w16`.
+is checked: at every width, every basis product has Size 1, its one unit load
+at `+e_{a⊕c}` or `-e_{a⊕c}`, and no other load. `routed` lists the pairs that
+break this. A smaller algebra is the corner of a larger one: `corner w` counts
+where a law computed at its own width differs from the corner of `w16`. The
+checks below read the sedenion law and its corners.
 ```
 .routed {.l _; .d (l.#); (range d) &| {.x _; .row (l (.0 + x)); (range d) &| {.y _;
   .p (row (.0 + y)); .loads (p .1); .k (xor [x, y]);
   .one (((p .0) = 1) ? {(((loads (.0 + k)) + (loads (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
   (one = 1) ? {[]} : {[[x, y]]}}}};
-.corner {.d _; .w (table d); .c (block [w16, d]);
+.corner {.w _; .d (w.#); .c (block [w16, d]);
   ((range d) &| {.x _; (range d) &| {.y _; ((at [w, x, y]) = (at [c, x, y])) ? {[]} : {[1]}}}).#};
-; (routed l16).#
-# 0
-; corner 8
-# 0
+; (laws + [l16]) & {(routed _).#}
+# [0, 0, 0, 0]
+; lows & {corner _}
+# [0, 0, 0]
 ```
 The quaternions, with `e1 e2 = +e3` and `e2 e1 = -e3`:
 ```
@@ -155,7 +159,8 @@ A matched square is a nonzero direction s with an ordered pair of distinct
 cosets L = {a, a⊕s} and R = {c, c⊕s}, each named by its smaller label. Its sign
 holonomy is positive when its curvature is 0. `census N` answers the number of
 matched squares, the number with positive holonomy, and the number of those
-with L before R, so that each unordered square is counted once.
+with L before R, so that each unordered square is counted once. `squares N`
+lists them, and the sedenion squares `sq16` are listed once.
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/016-cayley-dickson-space-elevator/theorems/T02-first-sedenion-crack.md
 ```
 .squares {.n _;
@@ -164,20 +169,20 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
       (range n) &| {.y _; .keep ((y .< (xor [y, s])) ? {(x = y) ? {0} : {1}} : {0});
         (keep = 1) ? {[[s, x, y, kat [x, y, s]]]} : {[]}}} : {[]}}}}};
 .positive {.sq _; sq &| {.q _; ((q .3) = 0) ? {[q]} : {[]}}};
-.census {.d _; .sq (squares d); .pos (positive sq);
+.census {.sq _; .pos (positive sq);
   [sq.#, pos.#, (pos &| {.q _; ((q .1) .< (q .2)) ? {[q]} : {[]}}).#]};
 .sq16 (squares 16);
 ```
 The complex numbers, quaternions and octonions have no positive square. The
 sedenions have 168 ordered and 84 unordered:
 ```
-; census 2
+; census (squares 2)
 # [0, 0, 0]
-; census 4
+; census (squares 4)
 # [6, 0, 0]
-; census 8
+; census (squares 8)
 # [84, 0, 0]
-; census 16
+; census sq16
 # [840, 168, 84]
 ```
 T02 says why 168: write s = 8 ⊕ s′. A square is positive exactly when
@@ -310,7 +315,7 @@ is the nonflat direction whose radical holds the tail space and meets the floor
 in exactly {0, r}. The next floor is the floor and its image. `rung [floor, i]`
 answers every candidate for each r, and `climb` repeats the rung from the core
 until the n rungs are used. Each rung records its floor, its candidates and its
-pairing.
+pairing, and the top floor is the last rung's floor with its image.
 ```
 .rung {.a _; .floor (a .0); .i (a .1); .t (flag (.0 + i));
   floor & {.r _; (r = z) ? {[atoms (.0 + i)]} : {
@@ -323,7 +328,8 @@ pairing.
   (i = n) ? {[]} : {.c (rung [floor, i]); .tau (c & {_ .0});
     [[floor, c, tau]] + (climb [floor + tau, (i + 1)])}};
 .rungs (climb [U, 0]);
-.top (((rungs .1) .0) + ((rungs .1) .2));
+.last (rungs (.0 + ((n - 1).##)));
+.top ((last .0) + (last .2));
 ```
 Every candidate set has one member, every image misses its floor, and no two
 points share an image: each rung is a bijection onto a disjoint sheet. The top
@@ -372,7 +378,7 @@ reads the Fano table and every point's peeled form, each computed once.
 The shell residual of a rung, Δ(a, b, s) = H(a, b, τ(s)) ⊕ H(a, b, s) ⊕
 I(a, b, s), compares a floor with the one above it, where I is rank three under
 the recovered addition. Its class modulo affine functions is that rung's shell
-modulus. `residual i` lists the triples where it is not 0.
+modulus. `residual i` lists the triples where rung i's residual is not 0.
 
 The first rung, from the octonion core to the sedenion floor, involves only the
 Denum's relation: its residual checks the shipped product, whose doubling is
@@ -386,7 +392,7 @@ the shell modulus is q = 0.
 .residual {.i _; .rg (rungs (.0 + i)); .F (rg .0); .tau (rg .2);
   (without [F, [z]]) &| {.s _; .ts (image [s, F, tau]);
     F &| {.x _; F &| {.y _; ((((H [x, y, ts]) + (H [x, y, s])) + (rank3 [x, y, s])) %% 2 = 0) ? {[]} : {[[x, y, s]]}}}}};
-; [(residual 0).#, (residual 1).#]
+; (range n) & {(residual _).#}
 # [0, 0]
 ```
 ## Through the permutation
@@ -394,23 +400,22 @@ the shell modulus is q = 0.
 Only now does the disguise come off. `model p` is the model point behind p. The
 recovered zero and atoms are the model's 0, 8 and 16. Every point's peeled form
 is its model bits: the core part is the model point mod 8, and the lifts are its
-bits 3 and 4. The Fano sum is model XOR on the core. Addition acts on lifts
-bitwise, so together these make the recovered addition model XOR everywhere.
-`misplaced` lists the points whose peeled form differs, and `missum` the core
-pairs whose sum does.
+bits 3 and 4. The recovered addition is model XOR. `misplaced` lists the points
+whose peeled form differs, and `missum` the pairs, all 1024 of them, whose sum
+does.
 ```
 .model {.p _; unpi (.0 + p)};
 .misplaced (X &| {.p _; .m (model p); .c (info (.0 + p));
   ((((model (U (.0 + (c .0)))) = (m %% 8)) ? {((c .1) = (((m - (m %% 8)) / 8).##)) ? {0} : {1}} : {1}) = 0) ? {[]} : {[p]}});
-.missum (U &| {.x _; U &| {.y _; ((model ((fano [x, y]) .0)) = (xor [model x, model y])) ? {[]} : {[[x, y]]}}});
+.missum (X &| {.x _; X &| {.y _; ((model (plus [x, y])) = (xor [model x, model y])) ? {[]} : {[[x, y]]}}});
 ; [model z, atoms & {model _}, misplaced, missum]
 # [0, [8, 16], [], []]
 ```
 The recovered core carries the Denum's own octonion floor. On U, H agrees with
-the curvature of the octonion sign law, computed by a separate Denum product at
+the curvature of the octonion sign law, the one the Denum product computed at
 width 16. `floor` lists the triples that disagree.
 ```
-.k8 (curvature (table 8));
+.k8 (curvature (lows .2));
 .floor (U &| {.s _; U &| {.x _; U &| {.y _;
   ((H [x, y, s]) = (((k8 (.0 + (model s))) (.0 + (model x))) (.0 + (model y)))) ? {[]} : {[[x, y, s]]}}}});
 ; floor.#
