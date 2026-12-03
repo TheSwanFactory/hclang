@@ -279,6 +279,11 @@ of the first n odd numbers equals n². The base case is the empty sum. If the su
 after n arrivals is n², the next odd load 2n+1 makes the sum (n+1)². For
 contradiction, if both a Count and its successor were even, their difference
 would be divisible by two. The difference is one.
+
+The finite parity table is exhaustive for its residue domain. The odd-sum
+claims only check the base case and three steps; they do not construct the
+universal induction step. The successor example is one instance of the
+contradiction argument, not a native symbolic proof procedure.
 ```
 ; .bits (point [0, 1]);
 ; .pairs (bits &|& bits);

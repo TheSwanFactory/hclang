@@ -48,6 +48,11 @@ enclosure to the requested tolerance, or report exhaustion.
 
 At x=2, combine the values and slopes of x² and x+1. For the chain rule use the
 derivative of (x+1)².
+
+These are numerical instances with supplied slopes, not constructed general
+differentiation rules. Implicit and parametric differentiation are not
+exhibited. The general structural witnesses belong to the separate symbolic
+VACTing investigation.
 ```
 ; .x ((loads [2]).##);
 ; .f (square x);
@@ -130,6 +135,11 @@ remainder shrinking to zero. For the integral of x^n exp(x) from 0 to 1,
 integration by parts gives I_n = e − n I_(n−1) when n is positive. A Denum pair
 stores the nonnegative magnitudes of the coefficients. Starting from I_0 = e−1
 gives I_1 = 1, I_2 = e−2 and I_3 = 6−2e.
+
+The antiderivative and integration-by-parts recurrence are admitted premises.
+The checks only evaluate finite cutoffs and the first three coefficient
+pairs; they do not construct the general reduction or an effective improper
+integral procedure.
 ```
 ; .cutoffs (loads [2, 4, 8]);
 ; .degree (loads [1, 2, 3]);
@@ -146,6 +156,10 @@ gives I_1 = 1, I_2 = e−2 and I_3 = 6−2e.
 For y=3cos(2t), y″=−4y. Read amplitude and angular frequency from Denum loads. A
 signed Denum quarter-turn advances the sampled phase by π/2 each time. Its real
 component gives displacement, and multiplying by −4 gives acceleration.
+
+This checks sampled phase states under a supplied differential law. It does
+not solve a general second-order initial-value problem or certify that an
+arbitrary-time trajectory satisfies that law.
 ```
 ; .motion (loads [3, 2]);
 ; .start (loads [motion .0, 0, 0, 0]);
