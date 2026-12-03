@@ -10,6 +10,14 @@ to read the result. In sharing examples, loads hold the equal parts directly.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
+R <- './hc/ratio.hc';
+.Whole R.Whole;
+.Ratio R.Ratio;
+.Add R.Add;
+.Multiply R.Multiply;
+.Divide R.Divide;
+.Equal R.Equal;
+.Value R.Value;
 .tally {Denum [0, [_]]};
 .fraction {.d _; (d .0) / (d .1)};
 .times {.a _; (tally (a .0)) * (tally (a .1))};
@@ -42,14 +50,24 @@ Size, doubling the number of recipients halves the share.
 # [[4, 6], 12, 18, 8, 4]
 
 ```
-## C23, C24 — Equal parts and fraction of a quantity
+## C23, C24 — Equal rational parts and fraction of a quantity
 
-Share 12 evenly into quarters and take three of those equal parts.
+Each equal part is a Ratio, even when the whole is not divisible into
+integer counts. Apply the same unit fraction to every part, then
+construct selected parts and reconstruct the original total.
 ```
-; .quarters ((tally 12) / 4);
-; [quarters & {_}, share [12, 1, 4], share [12, 3, 4]]
-# [[3, 3, 3, 3], 3, 9]
-
+.parts-from {.a _; .p (a .0); .n (a .1); .i (a .2);
+  (i = n) ? {[]} : {[p]+(parts-from [p,n,i+1])}};
+.EqualParts {.a _; .n (a .1);
+  ((n ~ (0.<>)) ? {(n .> 0) ? {n .<= 32}}) ? {
+    .p (Divide [Whole (a .0),Whole n]); parts-from [p,n,0]
+  } : {$!!.part-domain}};
+.FractionOf {.a _; Multiply [Whole (a .0),Ratio [a .1,0,a .2,0]]};
+; .a (EqualParts [10,4]); .b (EqualParts [7,3]);
+; [a & Value,b & Value,Equal [Multiply [a .0,Whole 4],Whole 10],Value (FractionOf [10,3,4]),Value (FractionOf [7,2,3])]
+# [[5/2,5/2,5/2,5/2],[7/3,7/3,7/3],<>,15/2,14/3]
+; EqualParts [5,0]
+# $!!.part-domain
 ```
 ## C25, C26 — Position, improper fraction and mixed number
 

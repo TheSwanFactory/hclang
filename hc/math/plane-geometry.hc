@@ -10,6 +10,19 @@ numbers. Angle Denums count degrees.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
+R <- './hc/ratio.hc';
+G <- './hc/rotation.hc';
+F <- './hc/refinement.hc';
+L <- './hc/linear.hc';
+.Whole R.Whole;
+.Ratio R.Ratio;
+.Add R.Add;
+.Subtract R.Subtract;
+.Multiply R.Multiply;
+.Divide R.Divide;
+.Equal R.Equal;
+.Less R.Less;
+.Value R.Value;
 .point {Denum [0, _]};
 .tally {Denum [0, [_]]};
 .xy {_ & {_}};
@@ -37,17 +50,30 @@ while its diagonal stays the same.
 # [25, 25, <>, <>]
 
 ```
-## C32, C41 — Decompose and find area
+## C32, C41 — Compose and decompose a rectangle
 
-Cut the width of six into two equal loads. The two strips, each of height four,
-recover the whole rectangle’s area.
+Represent each rectangle by four ordered Ratio-coordinate vertices. Cut
+at a native coordinate, and verify that the shared edge is oppositely
+traversed, the external endpoints join, and the areas compose.
 ```
-; .width (tally 6);
-; .height (tally 4);
-; .strips ((width / 2) & {.n _; ((tally n) * height).##});
-; [strips, strips.##, (width * height).##]
-# [[12, 12], 24, 24]
-
+.rect {.a _; .x (a .0); .w (a .1); .h (a .2); .right (Add [x, w]);
+  [[x, Whole 0], [right, Whole 0], [right, h], [x, h]]};
+.rect-area {.p _; .u (L.ZipSubtract [p .1, p .0]); .v (L.ZipSubtract [p .3, p .0]);
+  Multiply [u .0, v .1]};
+.same-point {.a _; ((Equal [(a .0) .0, (a .1) .0]) ? {Equal [(a .0) .1, (a .1) .1]})};
+.CutRectangle {.a _; .w (Whole (a .0)); .h (Whole (a .1)); .cut (Whole (a .2));
+  ((Less [Whole 0, cut]) ? {(Less [cut, w]) ? {Less [Whole 0, h]}}) ? {
+    .p (rect [Whole 0, w, h]); .l (rect [Whole 0, cut, h]);
+    .r (rect [cut, Subtract [w, cut], h]);
+    [p, l, r, Equal [rect-area p, Add [rect-area l, rect-area r]],
+      same-point [l .1, r .0], same-point [l .2, r .3],
+      same-point [p .1, r .1], same-point [p .3, l .3]]
+  } : {$!!.invalid-cut}};
+; .a (CutRectangle [6,4,2]); .b (CutRectangle [7,3,5]);
+; [(a .1) & L.Read, (a .2) & L.Read, Value (rect-area (a .0)), a .3, a .4, a .5, a .6, a .7, Value (rect-area (b .1)), Value (rect-area (b .2)), b .3]
+# [[[0,0],[2,0],[2,4],[0,4]], [[2,0],[6,0],[6,4],[2,4]], 24, <>, <>, <>, <>, <>, 15, 6, <>]
+; CutRectangle [6,4,6]
+# $!!.invalid-cut
 ```
 ## C33, C34, C57 — Right angles and turns
 
@@ -76,22 +102,33 @@ perpendicular vectors.
 # [<>, <>]
 
 ```
-## C36, C40 — Regular polygon and perimeter
+## C36, C40 — Regular polygon and Euclidean perimeter
 
-A square has four equal sides and right angles. The Denum loads total its
-perimeter and the directions verify a corner.
+Construct a square by KD quarter turns. The Euclidean squared length is
+the signed norm, not the total raw loads. Integral lengths are recovered
+by native square comparison; other lengths use certified enclosures.
 ```
-; .edge (Denum [0, [5, 0, 0, 0]]);
-; .quarter (Denum [0, [0, 1, 0, 0]]);
-; .b (edge * quarter);
-; .c (b * quarter);
-; .d (c * quarter);
-; .loop (((edge + b) + c) + d);
-; .sides (Denum [4, [edge, b, c, d] & {_.##}]);
-; .xy4 {.v _; [(v .0) - (v .2), (v .1) - (v .3)]};
-; [[edge, b, c, d] & xy4, xy4 loop, xy4 (d * quarter), sides.##]
-# [[[5, 0], [0, 5], [-5, 0], [0, -5]], [0, 0], [5, 0], 20]
-
+.metric-target {.v _; .d (G.Norm2 v); R.Ratio [d .0, d .1, 1, 0]};
+.root-from {.a _; .n (a .0); .i (a .1); .q (Whole i); .s (Multiply [q,q]);
+  (Equal [s,n]) ? {F.Interval [q,q]} : {
+    (Less [n,s]) ? {(F.Refine [F.Interval [Whole 0,q], Ratio [1,0,16,0], 12, F.SqrtStep,n]) .1} : {
+      root-from [n,i+1]
+    }
+  }};
+.SquarePerimeter {.v _; .n (metric-target v);
+  ((Less [Whole 0,n]) ? {Less [n,Whole 257]}) ? {
+    .b (G.QuarterTurn v); .c (G.QuarterTurn b); .d (G.QuarterTurn c);
+    .loop (((v+b)+c)+d); .i (root-from [n,1]);
+    [ [v,b,c,d], loop, F.Interval [Multiply [Whole 4,i .0], Multiply [Whole 4,i .1]], G.IsRight [v,b] ]
+  } : {$!!.square-domain}};
+; .a (SquarePerimeter (G.Plane [5,0,0,0])); .b (SquarePerimeter (G.Plane [3,4,0,0]));
+; [(a .0) & G.Coordinates, G.Coordinates (a .1), F.Bounds (a .2), (b .0) & G.Coordinates, G.Coordinates (b .1), F.Bounds (b .2), b .3]
+# [[[5,0],[0,5],[-5,0],[0,-5]], [0,0], [20,20], [[3,4],[-4,3],[-3,-4],[4,-3]], [0,0], [20,20], <>]
+; .a (SquarePerimeter (G.Plane [0,6,0,0])); .b (SquarePerimeter (G.Plane [1,1,0,0]));
+; [F.Bounds (a .2), Less [Whole 5,(b .2) .0], Less [(b .2) .1,Whole 6], b .3]
+# [[24,24], <>, <>, <>]
+; SquarePerimeter (G.Plane [0,0,0,0])
+# $!!.square-domain
 ```
 ## C37, C38, C39 — Coordinates, translation, and reflection
 
@@ -144,14 +181,18 @@ angles at an intersection.
 ```
 ## E30, E32, E39 — Similarity, Pythagoras, and vector scaling
 
-Double both coordinate loads by Denum addition. Compare magnitudes using
-Pythagoras and compare directions using the same rise over run.
+Construct a right triangle and an enlarged copy using a supplied
+positive rational scale. Recover the scale by a ratio of corresponding
+edges and check squared lengths and orthogonality.
 ```
-; .v (point [3, 4]);
-; .w (v + v);
-; [(norm2 v) ** (1 / 2), (norm2 w) ** (1 / 2), ((v .1) / (v .0)) = ((w .1) / (w .0))]
-# [5, 10, <>]
-
+.SimilarRight {.a _; .x (a .0); .y (a .1); .k (a .2);
+  .u (L.Vector [x,0]); .v (L.Vector [0,y]); .hyp (L.ZipAdd [u,v]);
+  .scaled (L.Scale [k,hyp]); .n (L.Norm2 hyp);
+  [hyp, scaled, n, L.Norm2 scaled, Divide [scaled .0,hyp .0],
+    Equal [L.Dot [u,v],Whole 0], Equal [n,Add [L.Norm2 u,L.Norm2 v]] ]};
+; .a (SimilarRight [3,4,Whole 2]); .b (SimilarRight [5,12,Ratio [3,0,2,0]]);
+; [L.Read (a .0), L.Read (a .1), Value (a .2), Value (a .3), Value (a .4), a .5, a .6, Value (b .2), Value (b .3), Value (b .4), b .5, b .6]
+# [[3,4],[6,8],25,100,2,<>,<>,169,1521/4,3/2,<>,<>]
 ```
 ## E31 — Ruler-and-compass construction
 

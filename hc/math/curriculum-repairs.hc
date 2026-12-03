@@ -4,8 +4,7 @@
 
 Run from the PR checkout (not the published v0.65.0 bundle). These
 checks deliberately exercise nonintegral shares, negative differences,
-zero refusals and varied input sizes. This file is not yet offered in
-the graded manifest. Bounds are executable, not promises in comments.
+zero refusals and varied input sizes. Bounds are executable, not promises in comments.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;

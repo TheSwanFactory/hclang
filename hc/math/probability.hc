@@ -9,6 +9,17 @@ also encode aligned samples when an outcome’s location matters.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
+S <- './hc/statistics.hc';
+R <- './hc/ratio.hc';
+F <- './hc/refinement.hc';
+A <- './hc/analysis.hc';
+.Whole R.Whole;
+.Ratio R.Ratio;
+.Value R.Value;
+.Less R.Less;
+.Equal R.Equal;
+.Add R.Add;
+.Negate R.Negate;
 .loads {Denum [0, _]};
 .event-count {.a _; .space (a .0); .event (a .1);
   .hits (space &| {.outcome _; (event outcome) ? {[1]} : {[]}});
@@ -32,50 +43,48 @@ first head.
 # [[[0, 0], [0, 1], [1, 0], [1, 1]], 1/4, 1/2, <>]
 
 ```
-## M2 — Centre, spread, and correlation
+## M2 — Centre, spread and correlation
 
-Two aligned samples lie on y=2x. Read each mean and range from the samples, then
-compare covariance squared with the product of variances to verify perfect
-positive correlation.
+Use weighted moments and sorted-order cumulative weights; the
+correlation observer does not assume symmetry of the data.
 ```
-; .xs (loads [1, 2, 3]);
-; .ys (loads [2, 4, 6]);
-; .mx ((xs.##) / 3);
-; .my ((ys.##) / 3);
-; .dx ((xs .2) - mx);
-; .dy ((ys .2) - my);
-; .cov (((2 * dx) * dy) / 3);
-; .vx ((2 * (dx ** 2)) / 3);
-; .vy ((2 * (dy ** 2)) / 3);
-; [mx, my, (xs .2) - (xs .0), (ys .2) - (ys .0), cov .> 0, (cov ** 2) = (vx * vy)]
-# [2, 4, 2, 4, <>, <>]
+; (S.Summary (S.CountSample [9,1,5,3])) & Value
+# [9/2,4,8,35/4]
+; .a (S.Correlation [[1,2,3] & Whole,[2,5,6] & Whole]);
+; .b (S.Correlation [[1,2,3] & Whole,[6,4,2] & Whole]);
+; [Less [a .1,Whole 1], Less [Whole 0,a .0], Value (b .0), Value (b .1)]
+# [<>,<>,-4/3,1]
+```
+## M3 — Random variable, expectation, variance and distributions
 
+Generate the binomial law, Poisson masses and normal density/CDF
+enclosures through the reusable counted distribution procedures.
 ```
-## M3 — Random variable, expectation, variance, and three distributions
+; .law (S.Binomial [3,Ratio [1,0,2,0]]);
+; [law & Value,(S.LawMoments law) & Value]
+# [[1/8,3/8,3/8,1/8],[1,3/2,3/4]]
+; .law (S.Binomial [2,Ratio [1,0,3,0]]);
+; [law & Value,(S.LawMoments law) & Value]
+# [[4/9,4/9,1/9],[1,2/3,4/9]]
+; .a (S.Poisson [Whole 1,2,4]); .b (S.Poisson [Whole 0,2,3]);
+; [(a .0) & F.Bounds,F.Bounds (a .1),(b .0) & F.Bounds]
+# [[[40/109,24/65],[40/109,24/65],[20/109,12/65]],[1/13,9/109],[[1,1],[0,0],[0,0]]]
+; .a (S.NormalCDF [Whole 1,2,3]); .b (S.NormalCDF [Negate (Whole 1),2,3]);
+; [F.Bounds (S.NormalCDF [Whole 0,2,3]),Equal [Add [a .0,b .1],Whole 1],Equal [Add [a .1,b .0],Whole 1],Less [Ratio [1,0,2,0],a .0]]
+# [[1/2,1/2],<>,<>,<>]
+; .a (S.NormalDensity [Whole 0,2,3]); .b (S.NormalDensity [Whole 1,2,3]);
+; [A.Positive (a .0),A.Positive (b .0),Less [b .1,a .0]]
+# [<>,<>,<>]
+```
+## M4 — Exact inclusive upper-tail hypothesis test
 
-For two fair coin tosses the head count has weights [1,2,1]. The Poisson(1)
-probabilities at 0 and 1 have equal weights after factoring out exp(−1). Normal
-density has matching values one standard deviation on either side of the mean,
-since their squared offsets agree.
+Compute the Bernoulli law by repeated native composition, and sum
+all outcomes at least as extreme as the observed count.
 ```
-; .heads (loads [1, 2, 1]);
-; .mean (((heads .1) + (2 * (heads .2))) / (heads.##));
-; .second (((heads .1) + (4 * (heads .2))) / (heads.##));
-; .poisson (loads [1, 1]);
-; .normal (loads [2, 3, 4]);
-; [mean, second - (mean ** 2), (poisson .0) = (poisson .1), (((normal .0) - (normal .1)) ** 2) = (((normal .2) - (normal .1)) ** 2)]
-# [1, 1/2, <>, <>]
-
-```
-## M4 — Exact hypothesis test
-
-Convolve the fair-coin counts for five tosses by adding shifted copies of the
-four-toss counts. Under the one-sided alternative of excess heads, five heads
-has exact p=1/32 and rejects at 1/20.
-```
-; .left (loads [1, 4, 6, 4, 1, 0, 0, 0]);
-; .right (loads [0, 1, 4, 6, 4, 1, 0, 0]);
-; .weights (left + right);
-; .p ((weights .5) / (weights.##));
-; [weights & {_}, p, p .< (1 / 20)]
-# [[1, 5, 10, 10, 5, 1, 0, 0], 1/32, <>]
+; .a (S.BinomialTest [5,Ratio [1,0,2,0],5,Ratio [1,0,20,0]]);
+; .b (S.BinomialTest [5,Ratio [1,0,2,0],4,Ratio [1,0,20,0]]);
+; [Value (a .0),a .1,Value (b .0),b .1]
+# [1/32,<>,3/16,()]
+; .c (S.BinomialTest [3,Ratio [1,0,2,0],2,Ratio [1,0,20,0]]);
+; [Value (c .0),c .1]
+# [1/2,()]
