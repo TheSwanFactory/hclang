@@ -355,15 +355,20 @@ axis cases avoid introducing error at 0,90,180.
   } : {$!!.tangent-pole}};
 .expand-coordinate {.a _; .i (a .0); .err (a .1);
   F.Interval [max-ratio [Negate (Whole 1),Subtract [i .0,err]],min-ratio [Whole 1,Add [i .1,err]]]};
+.trig-ray {.d _;
+  .v (d .0);
+  .n (G.Norm2 v);
+  .r (F.SqrtTo [n .0, Ratio [1, 0, 16, 0]]);
+  .len (r .1);
+  .err (Divide [F.Width (d .1), Whole 45]);
+  .x (expand-coordinate [QuotientInterval [point (as-ratio (G.X v)), len], err]);
+  .y (expand-coordinate [QuotientInterval [point (as-ratio (G.Y v)), len], err]);
+  [x, y]};
 .TrigDegree {.deg _;
-  (deg = 0) ? {[point (Whole 1),point (Whole 0)]} : {
-    (deg = 90) ? {[point (Whole 0),point (Whole 1)]} : {
-      (deg = 180) ? {[point (Negate (Whole 1)),point (Whole 0)]} : {
-        .d (DrawDegree deg); .v (d .0); .n (G.Norm2 v);
-        .r (F.SqrtTo [G.Signed n,Ratio [1,0,16,0]]); .len (r .1);
-        .err (Divide [F.Width (d .1),Whole 45]);
-        [expand-coordinate [QuotientInterval [point (as-ratio (G.X v)),len],err],
-         expand-coordinate [QuotientInterval [point (as-ratio (G.Y v)),len],err]]
+  (deg = 0) ? {[point (Whole 1), point (Whole 0)]} : {
+    (deg = 90) ? {[point (Whole 0), point (Whole 1)]} : {
+      (deg = 180) ? {[point (Negate (Whole 1)), point (Whole 0)]} : {
+        trig-ray (DrawDegree deg)
       }
     }
   }};
@@ -530,10 +535,10 @@ of y²: pi*b^5/5. Mean value is b²/3. Independently check both
 polynomial integrals against the monotone quadrature observer.
 ```
 .metric-at {.a _; .b (a .0); .n (a .1); .k (a .2);
-  .nn (Square (Whole n)); .bk (Multiply [Whole b,Whole k]);
-  .target (Add [nn,Multiply [Whole 4,Square bk]]);
-  .root (F.SqrtTo [Value target,Ratio [1,0,8,0]]);
-  scale-interval [R.Reciprocal (Whole n),root .1]};
+  .bk (b * k);
+  .target ((n * n) + ((4 * bk) * bk));
+  .root (F.SqrtTo [target, Ratio [1, 0, 8, 0]]);
+  scale-interval [R.Reciprocal (Whole n), root .1]};
 .arc-from {.a _; .b (a .0); .n (a .1); .k (a .2); .prev (a .3); .lo (a .4); .hi (a .5);
   (k = n) ? {F.Interval [lo,hi]} : {
     .next (metric-at [b,n,k + 1]);
@@ -541,11 +546,25 @@ polynomial integrals against the monotone quadrature observer.
     arc-from [b,n,k + 1,next,Add [lo,Multiply [width,prev .0]],Add [hi,Multiply [width,next .1]]]
   }};
 .fourth {.x _; Square (Square x)};
+.parabola-domain {.a _; .b (a .0); .n (a .1);
+  (is-count b) ? {
+    (b .> 0) ? {
+      (b .<= 2) ? {
+        (is-count n) ? {(n .> 0) ? {(n .<= 4)}} : {()}
+      } : {()}
+    } : {()}
+  } : {()}};
+.parabola-answer {.a _; .b (a .0); .n (a .1); .arc (a .2);
+  .r (Whole b);
+  .vol (Divide [A.Pow [r, 5], Whole 5]);
+  .area (Divide [A.Pow [r, 3], Whole 3]);
+  .mean (Divide [area, r]);
+  .vol-check (F.Nested [A.IntegralBounds [fourth, Whole 0, r, n, 1], point vol]);
+  .area-check (F.Nested [A.IntegralBounds [Square, Whole 0, r, n, 1], point area]);
+  [arc, scale-interval [vol, PiBounds ()], mean, vol-check, area-check]};
 .ParabolaRevolution {.a _; .b (a .0); .n (a .1);
-  ((is-count b) ? {(b .> 0) ? {(b .<= 2) ? {(is-count n) ? {(n .> 0) ? {n .<= 4}}}}}) ? {
-    .r (Whole b); .arc (arc-from [b,n,0,metric-at [b,n,0],Whole 0,Whole 0]);
-    .vol (Divide [A.Pow [r,5],Whole 5]); .area (Divide [A.Pow [r,3],Whole 3]);
-    [arc,scale-interval [vol,PiBounds ()],Divide [area,r],F.Nested [A.IntegralBounds [fourth,Whole 0,r,n,1],point vol],F.Nested [A.IntegralBounds [Square,Whole 0,r,n,1],point area]]
+  (parabola-domain [b, n]) ? {
+    parabola-answer [b, n, arc-from [b, n, 0, metric-at [b, n, 0], Whole 0, Whole 0]]
   } : {$!!.parabola-domain}};
 ; .a (ParabolaRevolution [1,2]); .b (ParabolaRevolution [1,4]);
 ; [Less [Whole 1,(a .0) .0],Less [(a .0) .1,Whole 2],F.Nested [a .0,b .0],Value (b .2),a .3,a .4,b .3,b .4]
