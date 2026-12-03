@@ -5,6 +5,12 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## Unreleased
+
+- **A testdoc run checks that every claim ran.** `hc --testdoc` fails, naming
+  the counts, when fewer claims run than are written outside backtick prose,
+  such as a statement ending in `;` followed by an expectation.
+
 ## v0.65.0 2026-12-02
 
 - **MAML is a bundled HC module.** Import `MAML <- './hc/maml.hc'` and use
