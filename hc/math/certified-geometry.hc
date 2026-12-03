@@ -334,6 +334,49 @@ are checked on signed values, including non-axis rotations.
 # $!!.not-unit-rotation
 
 ```
+## E33 — Trigonometry of a degree request
+
+Construct a rational ray approximating the requested angle with
+DrawDegree and observe its Euclidean length through a square-root
+certificate. The measured degree interval contains the request
+and has width at most one degree. For sine and cosine, the admitted
+unit-circle Lipschitz bound is one per radian; pi<4 implies one
+degree is less than 1/45 radians. Expand the signed normalized-ray
+coordinate brackets by that bound. For tangent divide the two
+intervals only when the cosine interval excludes zero. The exact
+axis cases avoid introducing error at 0,90,180.
+```
+.min-ratio {.a _; (Less a) ? {a .0} : {a .1}};
+.max-ratio {.a _; (Less a) ? {a .1} : {a .0}};
+.QuotientInterval {.a _; .x (a .0); .y (a .1);
+  (((Less [y .1,Whole 0]) ? {1} : {(Less [Whole 0,y .0]) ? {1} : {0}}) = 1) ? {
+    .p (Divide [x .0,y .0]); .q (Divide [x .0,y .1]); .r (Divide [x .1,y .0]); .s (Divide [x .1,y .1]);
+    F.Interval [min-ratio [min-ratio [p,q],min-ratio [r,s]],max-ratio [max-ratio [p,q],max-ratio [r,s]]]
+  } : {$!!.tangent-pole}};
+.expand-coordinate {.a _; .i (a .0); .err (a .1);
+  F.Interval [max-ratio [Negate (Whole 1),Subtract [i .0,err]],min-ratio [Whole 1,Add [i .1,err]]]};
+.TrigDegree {.deg _;
+  (deg = 0) ? {[point (Whole 1),point (Whole 0)]} : {
+    (deg = 90) ? {[point (Whole 0),point (Whole 1)]} : {
+      (deg = 180) ? {[point (Negate (Whole 1)),point (Whole 0)]} : {
+        .d (DrawDegree deg); .v (d .0); .n (G.Norm2 v);
+        .r (F.SqrtTo [G.Signed n,Ratio [1,0,16,0]]); .len (r .1);
+        .err (Divide [F.Width (d .1),Whole 45]);
+        [expand-coordinate [QuotientInterval [point (as-ratio (G.X v)),len],err],
+         expand-coordinate [QuotientInterval [point (as-ratio (G.Y v)),len],err]]
+      }
+    }
+  }};
+.TangentDegree {.deg _; .i (TrigDegree deg); QuotientInterval [i .1,i .0]};
+; .a (TrigDegree 30); .b (TrigDegree 120);
+; [F.Nested [a .1,point half],F.Nested [b .0,point (Negate half)],Less [Whole 0,(a .0) .0],Less [(b .0) .1,Whole 0]]
+# [<>, <>, <>, <>]
+; [F.Bounds (TangentDegree 0),F.Bounds (TangentDegree 180)]
+# [[0, 0], [0, 0]]
+; TangentDegree 90
+# $!!.tangent-pole
+
+```
 ## E34, E10 — radians, arc length, sector area and π
 
 Use the already-constructed Circle circumference bracket. A fraction
@@ -474,3 +517,39 @@ arbitrary integration technique is claimed.
 ; .a (RevolveLine [Whole 2, Whole 3, Whole 3]);
 ; [F.Nested [a .0, point (Whole 2)], Value (a .2), Value (a .3), a .4]
 # [<>, 3, 18, <>]
+
+```
+## M11 — Curved arc length, revolution and mean value
+
+For the parabola y=x² on [0,b], b a positive Count, use the admitted
+arc integrand sqrt(1+4x²). Partition at x=b*k/n. Its metric values
+are sqrt(n²+4b²k²)/n and monotonically increase, so lower and upper
+rectangle sums using their certified rational bounds enclose the
+arc length. Volume about the x axis uses the admitted integral
+of y²: pi*b^5/5. Mean value is b²/3. Independently check both
+polynomial integrals against the monotone quadrature observer.
+```
+.metric-at {.a _; .b (a .0); .n (a .1); .k (a .2);
+  .nn (Square (Whole n)); .bk (Multiply [Whole b,Whole k]);
+  .target (Add [nn,Multiply [Whole 4,Square bk]]);
+  .root (F.SqrtTo [Value target,Ratio [1,0,8,0]]);
+  scale-interval [R.Reciprocal (Whole n),root .1]};
+.arc-from {.a _; .b (a .0); .n (a .1); .k (a .2); .prev (a .3); .lo (a .4); .hi (a .5);
+  (k = n) ? {F.Interval [lo,hi]} : {
+    .next (metric-at [b,n,k + 1]);
+    .width (Ratio [b,0,n,0]);
+    arc-from [b,n,k + 1,next,Add [lo,Multiply [width,prev .0]],Add [hi,Multiply [width,next .1]]]
+  }};
+.fourth {.x _; Square (Square x)};
+.ParabolaRevolution {.a _; .b (a .0); .n (a .1);
+  ((is-count b) ? {(b .> 0) ? {(b .<= 2) ? {(is-count n) ? {(n .> 0) ? {n .<= 4}}}}}) ? {
+    .r (Whole b); .arc (arc-from [b,n,0,metric-at [b,n,0],Whole 0,Whole 0]);
+    .vol (Divide [A.Pow [r,5],Whole 5]); .area (Divide [A.Pow [r,3],Whole 3]);
+    [arc,scale-interval [vol,PiBounds ()],Divide [area,r],F.Nested [A.IntegralBounds [fourth,Whole 0,r,n,1],point vol],F.Nested [A.IntegralBounds [Square,Whole 0,r,n,1],point area]]
+  } : {$!!.parabola-domain}};
+; .a (ParabolaRevolution [1,2]); .b (ParabolaRevolution [1,4]);
+; [Less [Whole 1,(a .0) .0],Less [(a .0) .1,Whole 2],F.Nested [a .0,b .0],Value (b .2),a .3,a .4,b .3,b .4]
+# [<>, <>, <>, 1/3, <>, <>, <>, <>]
+; .a (ParabolaRevolution [2,2]);
+; [Value (a .2),a .3,a .4,Less [Whole 19,(a .1) .0]]
+# [4/3, <>, <>, <>]

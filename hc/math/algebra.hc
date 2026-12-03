@@ -47,6 +47,26 @@ slope from two distinct points using native Ratio arithmetic.
 ; [Value (Divide [Whole 150,Whole 3]),Value (Divide [Whole 135,Whole 2])]
 # [50, 135/2]
 ```
+## E23 — Compound rate
+
+Keep distance and duration as Ratio states. The rate constructed
+from metres and seconds is converted to kilometres per hour by
+native scaling of the two units. Recover distance by multiplying
+the rate by the duration.
+```
+.Rate {.a _; .distance (a .0); .seconds (a .1);
+  (Less [Whole 0,seconds]) ? {
+    .speed (Divide [distance,seconds]); .kmh (Multiply [speed,Ratio [3600,0,1000,0]]);
+    [speed,kmh,Multiply [speed,seconds]]
+  } : {$!!.duration-domain}};
+; (Rate [Whole 150,Whole 30]) & Value
+# [5, 18, 150]
+; (Rate [Whole 135,Whole 12]) & Value
+# [45/4, 81/2, 135]
+; Rate [Whole 10,Whole 0]
+# $!!.duration-domain
+
+```
 ## E12 — Identity and equation
 
 An affine map is represented by its two exact coefficients, not by
