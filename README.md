@@ -147,27 +147,28 @@ deno task test
 
 The root `deno.json` provides several tasks:
 
-| Task                        | Description                                                         |
-| --------------------------- | ------------------------------------------------------------------- |
-| `deno task hc`              | Launch the HC REPL                                                  |
-| `deno task setup`           | Install the git hooks (deno-hooks)                                  |
-| `deno task test`            | Check formatting and lint, then run all tests                       |
-| `deno task test:all`        | Run every package's tests, without fmt and lint                     |
-| `deno task fix`             | Format sources and apply lint fixes                                 |
-| `deno task test:cli`        | Test CLI package                                                    |
-| `deno task test:lib`        | Test library package                                                |
-| `deno task test:maml`       | Test MAML (`lib/maml/`) alone; `test:lib` also runs it              |
-| `deno task test:web`        | Test web package                                                    |
-| `deno task test:scripts`    | Test the build and release scripts                                  |
-| `deno task test:compiled`   | Build the CLI binary and run it from an empty directory             |
-| `deno task test:load-order` | Check that every `lib/` module loads when imported first            |
-| `deno task check`           | Type-check, check the README code blocks, and run `deno doc --lint` |
-| `deno task coverage:check`  | Check each package's line and branch coverage floors, as CI does    |
-| `deno task test:bs`         | Test BitScheme documentation                                        |
-| `deno task test:doc`        | Test HC documentation examples                                      |
-| `deno task build`           | Build native, npm, and web artifacts                                |
-| `deno task build:npm`       | Generate the Node.js CLI package in `dist/npm`                      |
-| `deno task test:npm`        | Pack and smoke-test the CLI package through `npx`                   |
+| Task                          | Description                                                         |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `deno task hc`                | Launch the HC REPL                                                  |
+| `deno task setup`             | Install the git hooks (deno-hooks)                                  |
+| `deno task test`              | Check formatting and lint, then run all tests                       |
+| `deno task test:all`          | Run every package's tests, without fmt and lint                     |
+| `deno task fix`               | Format sources and apply lint fixes                                 |
+| `deno task test:cli`          | Test CLI package                                                    |
+| `deno task test:lib`          | Test library package                                                |
+| `deno task test:maml`         | Test MAML (`lib/maml/`) alone; `test:lib` also runs it              |
+| `deno task test:web`          | Test web package                                                    |
+| `deno task test:scripts`      | Test the build and release scripts                                  |
+| `deno task test:compiled`     | Build the CLI binary and run it from an empty directory             |
+| `deno task test:load-order`   | Check that every `lib/` module loads when imported first            |
+| `deno task check`             | Type-check, check the README code blocks, and run `deno doc --lint` |
+| `deno task coverage:check`    | Run coverage suites and check each package's line and branch floors |
+| `deno task test:all:coverage` | Run all tests with coverage floors in one pass, as CI does          |
+| `deno task test:bs`           | Test BitScheme documentation                                        |
+| `deno task test:doc`          | Test HC documentation examples                                      |
+| `deno task build`             | Build native, npm, and web artifacts                                |
+| `deno task build:npm`         | Generate the Node.js CLI package in `dist/npm`                      |
+| `deno task test:npm`          | Pack and smoke-test the CLI package through `npx`                   |
 
 `test:doc` automatically discovers every `hc/*.hc` file with an HC shebang and
 an executable `; source` / `# expected` pair, and every Markdown file directly

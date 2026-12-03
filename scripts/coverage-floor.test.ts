@@ -3,13 +3,16 @@ import { describe, it } from "@std/testing/bdd";
 import {
   branchTotals,
   failures,
+  fullSuite,
   lineTotals,
   measure,
   nothingToReport,
   type Package,
   PACKAGES,
   percent,
+  runStep,
   type Step,
+  suitePlan,
 } from "./coverage-floor.ts";
 
 const row = (name: string, floor: number, branchFloor = 0): Package => ({
@@ -260,5 +263,79 @@ describe("PACKAGES", () => {
     const web = PACKAGES.find((each) => each.name === "web");
     const tasks = web?.steps.map((step) => step.args.join(" "));
     expect(tasks).not.toContain("task test:consumer");
+  });
+});
+
+describe("full coverage suite", () => {
+  it("keeps standalone coverage and rejects unknown flags", () => {
+    expect(fullSuite([])).toBe(false);
+    expect(fullSuite(["--all"])).toBe(true);
+    expect(() => fullSuite(["--al"])).toThrow("Usage:");
+    expect(() => fullSuite(["--all", "--all"])).toThrow("Usage:");
+    expect(suitePlan(false)).toEqual(
+      PACKAGES.map((row) => ({ kind: "coverage", row })),
+    );
+  });
+
+  it("runs every covered suite once with unchanged filters and floors", () => {
+    const plan = suitePlan(true);
+    const rows = plan.flatMap((item) =>
+      item.kind === "coverage" ? [item.row] : []
+    );
+    expect(rows.map((row) => row.name)).toEqual(
+      PACKAGES.map((row) => row.name),
+    );
+    expect(rows).toEqual(PACKAGES);
+    const extras = plan.flatMap((item) =>
+      item.kind === "test" ? [item.step.args.join(" ")] : []
+    );
+    expect(extras).toEqual([
+      "task test:partition-check",
+      "task test:consumer",
+      "task test:doc",
+      "task test:npm",
+      "task test:compiled",
+    ]);
+  });
+
+  it("builds the web consumer only after the web row's report", () => {
+    // The consumer's Vite build invalidates the sources `deno coverage`
+    // reads, so run between the web steps it empties the web report.
+    const plan = suitePlan(true);
+    const web = plan.findIndex((item) =>
+      item.kind === "coverage" && item.row.name === "web"
+    );
+    const consumer = plan.findIndex((item) =>
+      item.kind === "test" && item.step.args.includes("test:consumer")
+    );
+    expect(web).toBeGreaterThanOrEqual(0);
+    expect(consumer).toBeGreaterThan(web);
+  });
+
+  it("runs each step once and isolates ordinary steps from coverage", async () => {
+    const root = Deno.realPathSync(await Deno.makeTempDir());
+    try {
+      const dir = await Deno.makeTempDir({ dir: root });
+      const script = [
+        'const dir = Deno.env.get("DENO_COVERAGE_DIR");',
+        'Deno.writeTextFileSync("calls", (dir ?? "none") + "\\n", { append: true });',
+      ].join("\n");
+      const step: Step = { cwd: ".", args: ["eval", script] };
+      expect(await runStep(root, step, dir, true)).toEqual(0);
+      expect(await runStep(root, step, undefined)).toEqual(0);
+      expect(await Deno.readTextFile(`${root}/calls`)).toEqual(
+        `${dir}\nnone\n`,
+      );
+      expect(
+        await runStep(
+          root,
+          { cwd: ".", args: ["eval", "Deno.exit(3)"] },
+          undefined,
+          true,
+        ),
+      ).toEqual(3);
+    } finally {
+      await Deno.remove(root, { recursive: true });
+    }
   });
 });
