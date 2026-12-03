@@ -118,7 +118,7 @@ by native square comparison; other lengths use certified enclosures.
 .SquarePerimeter {.v _; .n (metric-target v);
   ((Less [Whole 0,n]) ? {Less [n,Whole 257]}) ? {
     .b (G.QuarterTurn v); .c (G.QuarterTurn b); .d (G.QuarterTurn c);
-    .loop (((v+b)+c)+d); .i (root-from [n,1]);
+    .loop (((v + b) + c) + d); .i (root-from [n,1]);
     [ [v,b,c,d], loop, F.Interval [Multiply [Whole 4,i .0], Multiply [Whole 4,i .1]], G.IsRight [v,b] ]
   } : {$!!.square-domain}};
 ; .a (SquarePerimeter (G.Plane [5,0,0,0])); .b (SquarePerimeter (G.Plane [3,4,0,0]));

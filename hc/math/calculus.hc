@@ -11,19 +11,38 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 .loads {Denum [0, _]};
 .square {_ ** 2};
+A <- './hc/analysis.hc';
+R <- './hc/ratio.hc';
+F <- './hc/refinement.hc';
+.Whole R.Whole;
+.Ratio R.Ratio;
+.Value R.Value;
+.Add R.Add;
+.Subtract R.Subtract;
+.Multiply R.Multiply;
+.Divide R.Divide;
+.Negate R.Negate;
+.Less R.Less;
+.Equal R.Equal;
 
 ```
 ## E47, E48 — Continuity and derivative
 
-At x=3, f(x+h)−f(x) for f(x)=x² is h(6+h), which tends to zero. Divide by h and
-use the successive Denum denominators to approach the derivative 6.
+For the square procedure, use the Lipschitz bound on the stated
+neighbourhood and the second-derivative bound of 2. Refine the secant
+enclosure to the requested tolerance, or report exhaustion.
 ```
-; .samples (loads [3, 2, 4, 8]);
-; .x (samples .0);
-; .slopes ([samples .1, samples .2, samples .3] & {.h (1 / _); ((square (x + h)) - (square x)) / h});
-; [slopes, 2 * x]
-# [[13/2, 25/4, 49/8], 6]
-
+; .r (A.DerivativeRefine [A.Square,Whole 3,Whole 1,Whole 2,Ratio [1,0,4,0],4]);
+; [r .0,F.Bounds (r .1),F.Within [r .1,Ratio [1,0,4,0]]]
+# [“converged”,[6,25/4],<>]
+; F.Bounds (A.DerivativeBounds [A.Square,Negate (Whole 2),Ratio [1,0,2,0],Whole 2])
+# [-4,-3]
+; .c (A.ContinuityCheck [A.Square,Whole 2,Ratio [1,0,4,0],Whole 5]);
+; [Value (c .0),Value (c .1),c .2]
+# [17/16,5/4,<>]
+; .c (A.ContinuityCheck [A.Square,Whole 1,Ratio [1,0,8,0],Whole 3]);
+; [Value (c .0),Value (c .1),c .2]
+# [17/64,3/8,<>]
 ```
 ## E49 — Product, quotient, and chain rules
 
@@ -49,40 +68,60 @@ second derivative is the constant positive slope of the first derivative.
 # [[-2, 0, 2], 2]
 
 ```
-## E51, E52 — Area and the Fundamental Theorem of Calculus
+## E51, E52 — Quadrature and Fundamental Theorem of Calculus
 
-Evaluate the antiderivative x³/3 at both endpoints to obtain the area under x².
-Its derivative at the upper endpoint gives the integrand’s value there.
+Darboux sums enclose the integral on a monotone interval. A supplied
+candidate antiderivative is checked against both the area bounds and
+a finite derivative enclosure. This is a scoped consistency witness,
+not a universal proof of FTC or all integration techniques.
 ```
-; .ends (loads [1, 3]);
-; .anti {(_ ** 3) / 3};
-; [(anti (ends .1)) - (anti (ends .0)), square (ends .1)]
-# [26/3, 9]
-
+.cube-third {.x _; Divide [A.Cube x,Whole 3]};
+; .a (A.IntegralBounds [A.Square,Whole 0,Whole 2,4,1]); .b (A.IntegralBounds [A.Square,Whole 0,Whole 2,8,1]);
+; [F.Bounds a,F.Bounds b,F.Nested [a,b],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
+# [[7/4,15/4],[35/16,51/16],<>,11/4]
+; .a (A.FTCWitness [A.Square,cube-third,Whole 0,Whole 2,4,1]);
+; .b (A.FTCWitness [A.Square,cube-third,Whole 1,Whole 3,4,1]);
+; [Value (a .0),a .2,Value (b .0),b .2]
+# [8/3,<>,26/3,<>]
+; .d (A.DerivativeBounds [cube-third,Whole 2,Ratio [1,0,8,0],Whole 5]);
+; [Less [(d .0),Whole 4],Less [Whole 4,(d .1)]]
+# [<>,<>]
 ```
-## E53 — Differential equation
+## E53 — Numerical differential equation
 
-For y′=2x with initial value y(0)=3, construct y=x²+3. These samples give values
-and slopes from the same rule.
+Apply the supplied slope function at each finite step, rather than
+supply a closed-form solution as input.
 ```
-; .xs (loads [0, 1, 2, 3]);
-; xs & {.x _; [(square x) + 3, 2 * x]}
-# [[3, 0], [4, 2], [7, 4], [12, 6]]
-
+; .grow {_ .1};
+; (A.Euler [grow,Whole 0,Whole 1,Ratio [1,0,2,0],2]) & Value
+# [1,9/4]
+; .rhs {.a _; Multiply [Whole 2,a .0]};
+; (A.Euler [rhs,Whole 0,Whole 3,Ratio [1,0,2,0],4]) & Value
+# [2,6]
+; F.Bounds (A.GrowthBounds [Whole 2,Negate (Whole 1),Whole 1,3])
+# [8/11,3/4]
 ```
-## E54 — Numerical iteration, Newton–Raphson, and trapezium rule
+## E54 — Numerical sign change, iteration, Newton and trapezium
 
-Take two Newton steps for √2. Then compute the composite trapezium estimate for
-x² using widths from sharing two units across two intervals.
+Bracket a sign-changing root of the continuous increasing function
+x²−target on the nonnegative axis, then refine with native products.
+A separate Newton iteration supplies a nested root enclosure.
 ```
-; .seed ((loads [3]).## / 2);
-; .newton {.x _; (x + (2 / x)) / 2};
-; .first (newton seed);
-; .widths ((loads [2]) / 2);
-; .h (widths .0);
-; [first, newton first, h * (((square 0) + (square 2)) / 2 + (square 1))]
-# [17/12, 577/408, 3]
-
+.SignRoot {.a _; .t (a .0); .lo (a .1); .hi (a .2);
+  ((Less [A.Square lo,t]) ? {Less [t,A.Square hi]}) ? {
+    F.Refine [F.Interval [lo,hi],a .3,12,F.SqrtStep,t]
+  } : {$!!.no-sign-change}};
+; .r (SignRoot [Whole 2,Whole 1,Whole 2,Ratio [1,0,8,0]]);
+; [r .0,F.SqrtEncloses [Whole 2,r .1],F.Within [r .1,Ratio [1,0,8,0]]]
+# [“converged”,<>,<>]
+; .r (SignRoot [Whole 5,Whole 2,Whole 3,Ratio [1,0,8,0]]);
+; [r .0,F.SqrtEncloses [Whole 5,r .1],F.Within [r .1,Ratio [1,0,8,0]]]
+# [“converged”,<>,<>]
+; SignRoot [Whole 5,Whole 0,Whole 2,Whole 1]
+# $!!.no-sign-change
+; .t (Whole 2); .x (Ratio [3,0,2,0]); .next (A.NewtonRoot [t,x]);
+; [Value next,F.Nested [A.RootBounds [t,x],A.RootBounds [t,next]],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
+# [17/12,<>,11/4]
 ```
 ## M10 — Improper integral and a reduction formula
 

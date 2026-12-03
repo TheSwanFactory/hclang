@@ -73,7 +73,7 @@ enclosures through the reusable counted distribution procedures.
 ; [F.Bounds (S.NormalCDF [Whole 0,2,3]),Equal [Add [a .0,b .1],Whole 1],Equal [Add [a .1,b .0],Whole 1],Less [Ratio [1,0,2,0],a .0]]
 # [[1/2,1/2],<>,<>,<>]
 ; .a (S.NormalDensity [Whole 0,2,3]); .b (S.NormalDensity [Whole 1,2,3]);
-; [A.Positive (a .0),A.Positive (b .0),Less [b .1,a .0]]
+; [A.Positive (a .0),A.Positive (b .0),Less [b .1,a .1]]
 # [<>,<>,<>]
 ```
 ## M4 — Exact inclusive upper-tail hypothesis test

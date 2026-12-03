@@ -34,21 +34,19 @@ R <- './hc/ratio.hc';
   .amount (times [parts .0, a .1]); amount.##};
 
 ```
-## C22, E22 — Ratio and direct or inverse proportion
+## C22, E22 — Exact ratio and direct or inverse proportion
 
-Read a two-load mix as a ratio. Doubling both loads preserves it. For a fixed
-Size, doubling the number of recipients halves the share.
+Form both shares as exact Ratio states. Do not use a largest load of
+spread as an exact quotient when the total is not a multiple.
 ```
-; .mix (Denum [0, [2, 3]]);
-; .scaled (mix + mix);
-; .pool (tally 30);
-; .unit ((pool / mix.##) .0);
-; .first (times [unit, mix .0]);
-; .second (times [unit, mix .1]);
-; .fixed (tally 24);
-; [scaled & {_}, first.##, second.##, ((fixed / 3) .0), ((fixed / 6) .0)]
-# [[4, 6], 12, 18, 8, 4]
-
+.Allocate {.a _; .total (Whole (a .0)); .p (Whole (a .1)); .q (Whole (a .2));
+  .sum (Add [p,q]); [Multiply [total,Divide [p,sum]],Multiply [total,Divide [q,sum]]]};
+; (Allocate [35,3,4]) & Value
+# [15,20]
+; (Allocate [31,2,3]) & Value
+# [62/5,93/5]
+; [Value (Divide [Whole 25,Whole 3]),Value (Divide [Whole 25,Whole 6])]
+# [25/3,25/6]
 ```
 ## C23, C24 — Equal rational parts and fraction of a quantity
 
@@ -155,16 +153,38 @@ Store the significand in tenths and the exponent in a third load.
 ```
 ## E8 — Recurring decimals
 
-Long division of 2/7 restores its initial remainder after six digits, so that
-block repeats.
+Use exact Denum long division. The first repeated remainder identifies
+the cycle and distinguishes it from a terminating expansion. Return
+[digits through the first repeat, zero-based cycle start (or []), remainder]. Refuse
+denominators above 32 to bound the finite remainder search.
 ```
-; .parts (Denum [0, [2, 7]]);
-; .frac (fraction parts);
-; .shifted (frac * (10 ** 6));
-; .block (shifted - frac);
-; [block, ((parts .0) * (10 ** 6)) %% (parts .1), block / ((10 ** 6) - 1)]
-# [285714, 2, 2/7]
-
+.group-digit {.a _; .n (a .0); .d (a .1); .t (tally n); .spread (t / d);
+  .q (spread (.0 + ((d - 1).##))); .rem (t - ((tally q) * (tally d)));
+  [q, (((rem .0) - (rem .1)).##)]};
+.remainder-index {.a _; .xs (a .0); .r (a .1); .i (a .2);
+  (i = xs.#) ? {i} : {((xs (.0+i)) = r) ? {i} : {remainder-index [xs,r,i+1]}}};
+.cycle-from {.a _; .r (a .0); .d (a .1); .seen (a .2); .digits (a .3);
+  (r = 0) ? {[digits,[],r]} : {
+    .i (remainder-index [seen,r,0]);
+    (i .< seen.#) ? {
+      [digits,i,r]
+    } : {
+      .g (group-digit [((tally r) * (tally 10)).##,d]);
+      cycle-from [g .1,d,seen+[r],digits+[g .0]]
+    }
+  }};
+.DecimalCycle {.a _; .n (a .0); .d (a .1);
+  ((n ~ (0.<>)) ? {(d ~ (0.<>)) ? {(d .> 0) ? {(d .<= 32) ? {n .< d}}}}) ? {
+    cycle-from [n,d,[],[]]
+  } : {$!!.decimal-domain}};
+; DecimalCycle [2,7]
+# [[2,8,5,7,1,4],0,2]
+; DecimalCycle [1,6]
+# [[1,6],1,4]
+; DecimalCycle [1,8]
+# [[1,2,5],[],0]
+; DecimalCycle [1,0]
+# $!!.decimal-domain
 ```
 ## E9 — Bounds and error interval
 

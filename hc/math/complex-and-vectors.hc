@@ -10,22 +10,41 @@ examples use Denum loads as coordinates or coefficients.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
+G <- './hc/rotation.hc';
+L <- './hc/linear.hc';
+R <- './hc/ratio.hc';
+F <- './hc/refinement.hc';
+Geo <- './hc/math/certified-geometry.hc';
+.Whole R.Whole;
+.Ratio R.Ratio;
+.Value R.Value;
+.Equal R.Equal;
+.Less R.Less;
+.Multiply R.Multiply;
+.Negate R.Negate;
 .loads {Denum [0, _]};
 .argand {.z _; [(z .0) - (z .2), (z .1) - (z .3)]};
 .norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
 .dot {.ab _; .a (ab .0); .b (ab .1); (((a .0) * (b .0)) + ((a .1) * (b .1))) + ((a .2) * (b .2))};
 
 ```
-## M5 — Complex number, conjugate, modulus, and argument
+## M5 — Complex number, conjugate, modulus and argument
 
-Construct 3+4i and its conjugate with native Denum orientation. Their product
-has real value 25, and the argument is in the first quadrant with tangent 4/3.
+Use native signed coordinate projections, conjugation and KD product.
+Angle is a certified degree enclosure measured against the real axis.
+The zero vector has no argument.
 ```
-; .z (loads [3, 4, 0, 0]);
-; .bar (z.conjugate ());
-; [argand z, argand bar, argand (z * bar), (norm2 (argand z)) ** (1 / 2), (z .1) / (z .0)]
-# [[3, 4], [3, -4], [25, 0], 5, 4/3]
-
+.ComplexObserve {.z _; .d (G.Norm2 z); .n (R.Pack [d,Denum [0,[1,0]]]);
+  (Equal [n,Whole 0]) ? {$!!.zero-argument} : {
+    .i (F.Refine [F.Interval [Whole 0,R.Add [n,Whole 1]],Ratio [1,0,8,0],12,F.SqrtStep,n]);
+    .theta (Geo.Angle [G.Plane [1,0,0,0],z,7]);
+    [z,G.Conjugate z,G.Compose [z,G.Conjugate z],i .1,theta]
+  }};
+; .a (ComplexObserve (G.Plane [3,4,0,0])); .b (ComplexObserve (G.Plane [0,4,3,0]));
+; [G.Coordinates (a .0),G.Coordinates (a .1),G.Coordinates (a .2),F.SqrtEncloses [Whole 25,a .3],G.Coordinates (b .0),G.Coordinates (b .1),G.Coordinates (b .2),F.SqrtEncloses [Whole 25,b .3]]
+# [[3,4],[3,-4],[25,0],<>,[-3,4],[-3,-4],[25,0],<>]
+; ComplexObserve (G.Plane [0,0,0,0])
+# $!!.zero-argument
 ```
 ## M6 — Euler form, de Moivre, and roots of unity
 
@@ -41,38 +60,24 @@ predicted by exp(ikπ/2).
 
 ```
 ## M7 — Matrix, determinant, inverse and transformation
-
-Store the matrix rows in a Denum in row order. Transform (4,3), then apply the
-adjugate divided by the determinant to recover it.
 ```
-; .m (loads [2, 1, 1, 3]);
-; .a (m .0);
-; .b (m .1);
-; .c (m .2);
-; .d (m .3);
-; .det ((a * d) - (b * c));
-; .x ((a * 4) + (b * 3));
-; .y ((c * 4) + (d * 3));
-; [det, [x, y], [((d * x) - (b * y)) / det, ((a * y) - (c * x)) / det]]
-# [5, [11, 13], [4, 3]]
-
+; .m (L.Matrix [[2,1],[1,3]]); .v (L.Vector [4,3]); .inv (L.Inverse m);
+; [Value (L.Determinant m),L.Read (L.Apply [m,v]),L.ReadMatrix inv,L.Read (L.Apply [inv,L.Apply [m,v]])]
+# [5,[11,13],[[3/5,-1/5],[-1/5,2/5]],[4,3]]
+; .m (L.Matrix [[1,2,0],[0,1,1],[2,0,1]]); .v (L.Vector [2,1,3]); .inv (L.Inverse m);
+; [Value (L.Determinant m),L.Read (L.Apply [m,v]),L.Read (L.Apply [inv,L.Apply [m,v]]),L.ReadMatrix (L.Compose [m,inv])]
+# [5,[4,4,7],[2,1,3],[[1,0,0],[0,1,0],[0,0,1]]]
+; L.Inverse (L.Matrix [[1,2],[2,4]])
+# $!!.singular-matrix
 ```
-## M12 — Dot and cross products, line, and plane
-
-The cross product of (2,1,0) and (1,0,1) is the normal to their plane. Both
-direction vectors are perpendicular to that normal, and so is the point at
-parameter five on the first vector’s line.
+## M12 — Dot and cross products, line and plane
 ```
-; .a (loads [2, 1, 0]);
-; .b (loads [1, 0, 1]);
-; .nx (((a .1) * (b .2)) - ((a .2) * (b .1)));
-; .ny (((a .2) * (b .0)) - ((a .0) * (b .2)));
-; .nz (((a .0) * (b .1)) - ((a .1) * (b .0)));
-; .n [nx, ny, nz];
-; .p (a & {5 * _});
-; [n, dot [a, n], dot [b, n], dot [p, n]]
-# [[1, -2, -1], 0, 0, 0]
-
+; .x (L.Vector [2,1,0]); .y (L.Vector [1,0,1]); .n (L.Cross [x,y]);
+; [L.Read n,Value (L.Dot [x,n]),Value (L.Dot [y,n]),L.Read (L.LinePoint [x,y,Whole 2])]
+# [[1,-2,-1],0,0,[4,1,2]]
+; .o (L.Vector [1,2,3]); .u (L.Vector [1,0,0]); .v (L.Vector [0,1,0]); .p (L.PlanePoint [o,u,v,Whole 4,Negate (Whole 2)]);
+; [L.Read p,L.PlaneContains [o,u,v,p],L.PlaneContains [o,u,v,L.Vector [5,0,4]],L.Read (L.LinePoint [o,u,Whole 2])]
+# [[5,0,3],<>,(),[3,2,3]]
 ```
 ## M13 — Polar coordinates
 
@@ -89,14 +94,15 @@ first quadrant. Multiplying them by the radius reconstructs the point.
 ```
 ## M16 — Ellipse and hyperbola
 
-Choose exact rational points on x²/25+y²/9=1 and x²/9−y²/16=1. Each Denum stores
-coordinate numerators and their common denominator.
+Generate ordered rational points and verify the defining equations.
+The hyperbola pole is refused. At positive large t in the alternative
+parameterization, the asymptote is given by y/x=b/a.
 ```
-; .ell (loads [20, 9, 5]);
-; .hyp (loads [15, 16, 3]);
-; .ex ((ell .0) / (ell .2));
-; .ey ((ell .1) / (ell .2));
-; .hx ((hyp .0) / (hyp .2));
-; .hy ((hyp .1) / (hyp .2));
-; [((ex ** 2) / 25) + ((ey ** 2) / 9), ((hx ** 2) / 9) - ((hy ** 2) / 16)]
-# [1, 1]
+; .a (Whole 5); .b (Whole 3); .t (Ratio [1,0,2,0]); .p (L.ConicPoint [a,b,t,0]);
+; [L.Read p,Value (L.ConicValue [a,b,p,0])]
+# [[3,12/5],1]
+; .a (Whole 3); .b (Whole 4); .p (L.ConicPoint [a,b,Ratio [1,0,2,0],1]);
+; [L.Read p,Value (L.ConicValue [a,b,p,1])]
+# [[5,16/3],1]
+; L.ConicPoint [Whole 3,Whole 4,Whole 1,1]
+# $!!.conic-pole
