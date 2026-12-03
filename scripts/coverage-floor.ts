@@ -383,7 +383,9 @@ const main = async (): Promise<void> => {
     if (item.kind === "test") {
       const code = await runStep(root, item.step, undefined, true);
       if (code !== 0) {
-        extraFailures.push(`deno ${item.step.args.join(" ")} failed (exit ${code})`);
+        extraFailures.push(
+          `deno ${item.step.args.join(" ")} failed (exit ${code})`,
+        );
       }
       continue;
     }

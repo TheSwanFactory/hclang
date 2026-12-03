@@ -11,8 +11,8 @@ import {
   PACKAGES,
   percent,
   runStep,
-  suitePlan,
   type Step,
+  suitePlan,
 } from "./coverage-floor.ts";
 
 const row = (name: string, floor: number, branchFloor = 0): Package => ({
@@ -279,13 +279,19 @@ describe("full coverage suite", () => {
 
   it("runs every covered suite once with unchanged filters and floors", () => {
     const plan = suitePlan(true);
-    const rows = plan.flatMap((item) => item.kind === "coverage" ? [item.row] : []);
-    expect(rows.map((row) => row.name)).toEqual(PACKAGES.map((row) => row.name));
+    const rows = plan.flatMap((item) =>
+      item.kind === "coverage" ? [item.row] : []
+    );
+    expect(rows.map((row) => row.name)).toEqual(
+      PACKAGES.map((row) => row.name),
+    );
     expect(rows.map((row) => ({
       ...row,
       steps: row.steps.filter((step) => !step.uncovered),
     }))).toEqual(PACKAGES);
-    const extras = plan.flatMap((item) => item.kind === "test" ? [item.step.args.join(" ")] : []);
+    const extras = plan.flatMap((item) =>
+      item.kind === "test" ? [item.step.args.join(" ")] : []
+    );
     expect(extras).toEqual([
       "task test:partition-check",
       "task test:doc",
@@ -312,8 +318,17 @@ describe("full coverage suite", () => {
       expect(await runStep(root, step, dir, true)).toEqual(0);
       expect(await runStep(root, { ...step, uncovered: true }, dir)).toEqual(0);
       expect(await runStep(root, step, undefined)).toEqual(0);
-      expect(await Deno.readTextFile(`${root}/calls`)).toEqual(`${dir}\nnone\nnone\n`);
-      expect(await runStep(root, { cwd: ".", args: ["eval", "Deno.exit(3)"] }, undefined, true)).toEqual(3);
+      expect(await Deno.readTextFile(`${root}/calls`)).toEqual(
+        `${dir}\nnone\nnone\n`,
+      );
+      expect(
+        await runStep(
+          root,
+          { cwd: ".", args: ["eval", "Deno.exit(3)"] },
+          undefined,
+          true,
+        ),
+      ).toEqual(3);
     } finally {
       await Deno.remove(root, { recursive: true });
     }
