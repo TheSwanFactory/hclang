@@ -51,10 +51,10 @@ The rotated triangle has corresponding squared side lengths equal
 ; .r (t & G.QuarterTurn);
 ; .other [G.Plane [2,0,0,0], G.Plane [0,4,2,0], G.Plane [0,0,0,4]];
 ; [Congruent [t,r], Congruent [t,other], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
-# [<>,(),[9,25,16],[9,25,16],[0,0]]
+# [<>, (), [9, 25, 16], [9, 25, 16], [0, 0]]
 ; .t [G.Plane [5,0,0,0], G.Plane [0,12,5,0], G.Plane [0,0,0,12]];
 ; [Congruent [t,t & G.QuarterTurn], (edge-lengths t) & Value]
-# [<>,[25,169,144]]
+# [<>, [25, 169, 144]]
 ```
 ## C32, C41 — Compose and decompose a rectangle
 
@@ -77,7 +77,7 @@ traversed, the external endpoints join, and the areas compose.
   } : {$!!.invalid-cut}};
 ; .a (CutRectangle [6,4,2]); .b (CutRectangle [7,3,5]);
 ; [(a .1) & L.Read, (a .2) & L.Read, Value (rect-area (a .0)), a .3, a .4, a .5, a .6, a .7, Value (rect-area (b .1)), Value (rect-area (b .2)), b .3]
-# [[[0,0],[2,0],[2,4],[0,4]], [[2,0],[6,0],[6,4],[2,4]], 24, <>, <>, <>, <>, <>, 15, 6, <>]
+# [[[0, 0], [2, 0], [2, 4], [0, 4]], [[2, 0], [6, 0], [6, 4], [2, 4]], 24, <>, <>, <>, <>, <>, 15, 6, <>]
 ; CutRectangle [6,4,6]
 # $!!.invalid-cut
 ```
@@ -129,10 +129,10 @@ by native square comparison; other lengths use certified enclosures.
   } : {$!!.square-domain}};
 ; .a (SquarePerimeter (G.Plane [5,0,0,0])); .b (SquarePerimeter (G.Plane [3,4,0,0]));
 ; [(a .0) & G.Coordinates, G.Coordinates (a .1), F.Bounds (a .2), (b .0) & G.Coordinates, G.Coordinates (b .1), F.Bounds (b .2), b .3]
-# [[[5,0],[0,5],[-5,0],[0,-5]], [0,0], [20,20], [[3,4],[-4,3],[-3,-4],[4,-3]], [0,0], [20,20], <>]
+# [[[5, 0], [0, 5], [-5, 0], [0, -5]], [0, 0], [20, 20], [[3, 4], [-4, 3], [-3, -4], [4, -3]], [0, 0], [20, 20], <>]
 ; .a (SquarePerimeter (G.Plane [0,6,0,0])); .b (SquarePerimeter (G.Plane [1,1,0,0]));
 ; [F.Bounds (a .2), Less [Whole 5,(b .2) .0], Less [(b .2) .1,Whole 6], b .3]
-# [[24,24], <>, <>, <>]
+# [[24, 24], <>, <>, <>]
 ; SquarePerimeter (G.Plane [0,0,0,0])
 # $!!.square-domain
 ```
@@ -164,8 +164,8 @@ edges and check squared lengths and orthogonality.
   [hyp, scaled, n, L.Norm2 scaled, Divide [scaled .0,hyp .0],
     Equal [L.Dot [u,v],Whole 0], Equal [n,Add [L.Norm2 u,L.Norm2 v]] ]};
 ; .a (SimilarRight [3,4,Whole 2]); .b (SimilarRight [5,12,Ratio [3,0,2,0]]);
-; [L.Read (a .0), L.Read (a .1), Value (a .2), Value (a .3), Value (a .4), a .5, a .6, Value (b .2), Value (b .3), Value (b .4), b .5, b .6]
-# [[3,4],[6,8],25,100,2,<>,<>,169,1521/4,3/2,<>,<>]
+; [L.Read (a .0), L.Read (a .1), Value (a .2), Value (a .3), Value (a .4), a .5, a .6, Value (b .2), Value (b .3), Value (b .4), b .5, b .6, F.Bounds (root-from [a .2, 1]), F.Bounds (root-from [b .2, 1])]
+# [[3, 4], [6, 8], 25, 100, 2, <>, <>, 169, 1521/4, 3/2, <>, <>, [5, 5], [13, 13]]
 ```
 ## E38 — Combined rotations and invariance
 
@@ -174,7 +174,7 @@ applied directly. The signed norm is preserved.
 ```
 ; .v (G.Plane [3,4,0,0]); .w (G.QuarterTurn (G.QuarterTurn v)); .h (G.Compose [v,G.Plane [0,0,1,0]]);
 ; [G.Coordinates w,G.Coordinates h,G.Signed (G.Norm2 v),G.Signed (G.Norm2 w)]
-# [[-3,-4],[-3,-4],25,25]
+# [[-3, -4], [-3, -4], 25, 25]
 ; .v (G.Plane [0,1,2,0]); .w (G.QuarterTurn (G.QuarterTurn v));
 ; [G.Coordinates w,G.Signed (G.Norm2 w)]
-# [[2,-1],5]
+# [[2, -1], 5]

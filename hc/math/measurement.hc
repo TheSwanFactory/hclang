@@ -40,7 +40,7 @@ to the nearest degree by comparing against half-degree boundaries.
   .r (R.Pack [heat,Denum [0,[a .2,0]]]); RoundTemperature [r,0]};
 ; .length ((tally 100) 25); .mass ((tally 500) 250); .capacity ((tally 1000) 500);
 ; [length.##, mass.##, capacity.##, Value (Temperature [37,8,2]), Value (Temperature [2,9,2]), Value (Temperature [25,1,3])]
-# [125,750,1500,15,-3,8]
+# [125, 750, 1500, 15, -3, 8]
 ```
 ## C53 — Money and change
 
@@ -99,6 +99,6 @@ copies of their common face from the exposed surface.
   [Multiply [face,d], surface]};
 ; .a (Sphere 1); .b (Sphere 2);
 ; [Less [Whole 12,(a .0) .0], Less [(a .0) .1,Whole 14], R.Equal [(b .0) .0,Multiply [Whole 4,(a .0) .0]], R.Equal [(b .1) .1,Multiply [Whole 8,(a .1) .1]]]
-# [<>,<>,<>,<>]
+# [<>, <>, <>, <>]
 ; [(CompositeBox [2,3,1,4]) & Value,(CompositeBox [3,4,2,3]) & Value]
-# [[30,62],[60,94]]
+# [[30, 62], [60, 94]]

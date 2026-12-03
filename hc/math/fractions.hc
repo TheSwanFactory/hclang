@@ -42,11 +42,11 @@ spread as an exact quotient when the total is not a multiple.
 .Allocate {.a _; .total (Whole (a .0)); .p (Whole (a .1)); .q (Whole (a .2));
   .sum (Add [p,q]); [Multiply [total,Divide [p,sum]],Multiply [total,Divide [q,sum]]]};
 ; (Allocate [35,3,4]) & Value
-# [15,20]
+# [15, 20]
 ; (Allocate [31,2,3]) & Value
-# [62/5,93/5]
+# [62/5, 93/5]
 ; [Value (Divide [Whole 25,Whole 3]),Value (Divide [Whole 25,Whole 6])]
-# [25/3,25/6]
+# [25/3, 25/6]
 ```
 ## C23, C24 — Equal rational parts and fraction of a quantity
 
@@ -63,7 +63,7 @@ construct selected parts and reconstruct the original total.
 .FractionOf {.a _; Multiply [Whole (a .0),Ratio [a .1,0,a .2,0]]};
 ; .a (EqualParts [10,4]); .b (EqualParts [7,3]);
 ; [a & Value,b & Value,Equal [Multiply [a .0,Whole 4],Whole 10],Value (FractionOf [10,3,4]),Value (FractionOf [7,2,3])]
-# [[5/2,5/2,5/2,5/2],[7/3,7/3,7/3],<>,15/2,14/3]
+# [[5/2, 5/2, 5/2, 5/2], [7/3, 7/3, 7/3], <>, 15/2, 14/3]
 ; EqualParts [5,0]
 # $!!.part-domain
 ```
@@ -117,10 +117,10 @@ denominators above 32 to bound the finite remainder search.
     cycle-from [n,d,[],[]]
   } : {$!!.decimal-domain}};
 ; DecimalCycle [2,7]
-# [[2,8,5,7,1,4],0,2]
+# [[2, 8, 5, 7, 1, 4], 0, 2]
 ; DecimalCycle [1,6]
-# [[1,6],1,4]
+# [[1, 6], 1, 4]
 ; DecimalCycle [1,8]
-# [[1,2,5],[],0]
+# [[1, 2, 5], [], 0]
 ; DecimalCycle [1,0]
 # $!!.decimal-domain

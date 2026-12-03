@@ -42,7 +42,7 @@ The zero vector has no argument.
   }};
 ; .a (ComplexObserve (G.Plane [3,4,0,0])); .b (ComplexObserve (G.Plane [0,4,3,0]));
 ; [G.Coordinates (a .0),G.Coordinates (a .1),G.Coordinates (a .2),F.SqrtEncloses [Whole 25,a .3],G.Coordinates (b .0),G.Coordinates (b .1),G.Coordinates (b .2),F.SqrtEncloses [Whole 25,b .3]]
-# [[3,4],[3,-4],[25,0],<>,[-3,4],[-3,-4],[25,0],<>]
+# [[3, 4], [3, -4], [25, 0], <>, [-3, 4], [-3, -4], [25, 0], <>]
 ; ComplexObserve (G.Plane [0,0,0,0])
 # $!!.zero-argument
 ```
@@ -63,10 +63,10 @@ predicted by exp(ikπ/2).
 ```
 ; .m (L.Matrix [[2,1],[1,3]]); .v (L.Vector [4,3]); .inv (L.Inverse m);
 ; [Value (L.Determinant m),L.Read (L.Apply [m,v]),L.ReadMatrix inv,L.Read (L.Apply [inv,L.Apply [m,v]])]
-# [5,[11,13],[[3/5,-1/5],[-1/5,2/5]],[4,3]]
+# [5, [11, 13], [[3/5, -1/5], [-1/5, 2/5]], [4, 3]]
 ; .m (L.Matrix [[1,2,0],[0,1,1],[2,0,1]]); .v (L.Vector [2,1,3]); .inv (L.Inverse m);
 ; [Value (L.Determinant m),L.Read (L.Apply [m,v]),L.Read (L.Apply [inv,L.Apply [m,v]]),L.ReadMatrix (L.Compose [m,inv])]
-# [5,[4,4,7],[2,1,3],[[1,0,0],[0,1,0],[0,0,1]]]
+# [5, [4, 4, 7], [2, 1, 3], [[1, 0, 0], [0, 1, 0], [0, 0, 1]]]
 ; L.Inverse (L.Matrix [[1,2],[2,4]])
 # $!!.singular-matrix
 ```
@@ -74,10 +74,10 @@ predicted by exp(ikπ/2).
 ```
 ; .x (L.Vector [2,1,0]); .y (L.Vector [1,0,1]); .n (L.Cross [x,y]);
 ; [L.Read n,Value (L.Dot [x,n]),Value (L.Dot [y,n]),L.Read (L.LinePoint [x,y,Whole 2])]
-# [[1,-2,-1],0,0,[4,1,2]]
+# [[1, -2, -1], 0, 0, [4, 1, 2]]
 ; .o (L.Vector [1,2,3]); .u (L.Vector [1,0,0]); .v (L.Vector [0,1,0]); .p (L.PlanePoint [o,u,v,Whole 4,Negate (Whole 2)]);
 ; [L.Read p,L.PlaneContains [o,u,v,p],L.PlaneContains [o,u,v,L.Vector [5,0,4]],L.Read (L.LinePoint [o,u,Whole 2])]
-# [[5,0,3],<>,(),[3,2,3]]
+# [[5, 0, 3], <>, (), [3, 2, 3]]
 ```
 ## M13 — Polar coordinates
 
@@ -100,9 +100,9 @@ parameterization, the asymptote is given by y/x=b/a.
 ```
 ; .a (Whole 5); .b (Whole 3); .t (Ratio [1,0,2,0]); .p (L.ConicPoint [a,b,t,0]);
 ; [L.Read p,Value (L.ConicValue [a,b,p,0])]
-# [[3,12/5],1]
+# [[3, 12/5], 1]
 ; .a (Whole 3); .b (Whole 4); .p (L.ConicPoint [a,b,Ratio [1,0,2,0],1]);
 ; [L.Read p,Value (L.ConicValue [a,b,p,1])]
-# [[5,16/3],1]
+# [[5, 16/3], 1]
 ; L.ConicPoint [Whole 3,Whole 4,Whole 1,1]
 # $!!.conic-pole

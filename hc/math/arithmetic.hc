@@ -118,8 +118,8 @@ Division returns an exact quotient, not a truncated integer.
 ```
 ; .a (R.Negate (R.Whole 12)); .b (R.Negate (R.Whole 3));
 ; [R.Value (R.Add [a,b]), R.Value (R.Subtract [a,b]), R.Value (R.Multiply [a,b]), R.Value (R.Divide [a,b])]
-# [-15,-9,36,4]
+# [-15, -9, 36, 4]
 ; [R.Value (R.Divide [R.Whole 7,R.Whole 2]), R.Value (R.Divide [R.Negate (R.Whole 20),R.Whole 4]), R.Value (R.Divide [R.Whole 18,R.Negate (R.Whole 6)])]
-# [7/2,-5,-3]
+# [7/2, -5, -3]
 ; R.Divide [R.Whole 1,R.Whole 0]
 # $!!.ratio-zero-denominator

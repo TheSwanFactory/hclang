@@ -32,11 +32,11 @@ Use weighted moments and sorted-order cumulative weights; the
 correlation observer does not assume symmetry of the data.
 ```
 ; (S.Summary (S.CountSample [9,1,5,3])) & Value
-# [9/2,4,8,35/4]
+# [9/2, 4, 8, 35/4]
 ; .a (S.Correlation [[1,2,3] & Whole,[2,5,6] & Whole]);
 ; .b (S.Correlation [[1,2,3] & Whole,[6,4,2] & Whole]);
 ; [Less [a .1,Whole 1], Less [Whole 0,a .0], Value (b .0), Value (b .1)]
-# [<>,<>,-4/3,1]
+# [<>, <>, -4/3, 1]
 ```
 ## M3 — Random variable, expectation, variance and distributions
 
@@ -45,19 +45,19 @@ enclosures through the reusable counted distribution procedures.
 ```
 ; .law (S.Binomial [3,Ratio [1,0,2,0]]);
 ; [law & Value,(S.LawMoments law) & Value]
-# [[1/8,3/8,3/8,1/8],[1,3/2,3/4]]
+# [[1/8, 3/8, 3/8, 1/8], [1, 3/2, 3/4]]
 ; .law (S.Binomial [2,Ratio [1,0,3,0]]);
 ; [law & Value,(S.LawMoments law) & Value]
-# [[4/9,4/9,1/9],[1,2/3,4/9]]
+# [[4/9, 4/9, 1/9], [1, 2/3, 4/9]]
 ; .a (S.Poisson [Whole 1,2,4]); .b (S.Poisson [Whole 0,2,3]);
 ; [(a .0) & F.Bounds,F.Bounds (a .1),(b .0) & F.Bounds]
-# [[[40/109,24/65],[40/109,24/65],[20/109,12/65]],[1/13,9/109],[[1,1],[0,0],[0,0]]]
+# [[[40/109, 24/65], [40/109, 24/65], [20/109, 12/65]], [1/13, 9/109], [[1, 1], [0, 0], [0, 0]]]
 ; .a (S.NormalCDF [Whole 1,2,3]); .b (S.NormalCDF [Negate (Whole 1),2,3]);
 ; [F.Bounds (S.NormalCDF [Whole 0,2,3]),Equal [Add [a .0,b .1],Whole 1],Equal [Add [a .1,b .0],Whole 1],Less [Ratio [1,0,2,0],a .0]]
-# [[1/2,1/2],<>,<>,<>]
+# [[1/2, 1/2], <>, <>, <>]
 ; .a (S.NormalDensity [Whole 0,2,3]); .b (S.NormalDensity [Whole 1,2,3]);
 ; [A.Positive (a .0),A.Positive (b .0),Less [b .1,a .1]]
-# [<>,<>,<>]
+# [<>, <>, <>]
 ```
 ## M4 — Exact inclusive upper-tail hypothesis test
 
@@ -67,7 +67,7 @@ all outcomes at least as extreme as the observed count.
 ; .a (S.BinomialTest [5,Ratio [1,0,2,0],5,Ratio [1,0,20,0]]);
 ; .b (S.BinomialTest [5,Ratio [1,0,2,0],4,Ratio [1,0,20,0]]);
 ; [Value (a .0),a .1,Value (b .0),b .1]
-# [1/32,<>,3/16,()]
+# [1/32, <>, 3/16, ()]
 ; .c (S.BinomialTest [3,Ratio [1,0,2,0],2,Ratio [1,0,20,0]]);
 ; [Value (c .0),c .1]
-# [1/2,()]
+# [1/2, ()]

@@ -40,12 +40,12 @@ slope from two distinct points using native Ratio arithmetic.
   Divide [Subtract [v .1,u .1],Subtract [v .0,u .0]]};
 ; .p (Graph [Whole 3,Whole 2,[0,1,4] & Whole]);
 ; [p & L.Read,Value (Gradient [p .0,p .2]),Value ((p .0) .1)]
-# [[[0,2],[1,5],[4,14]],3,2]
+# [[[0, 2], [1, 5], [4, 14]], 3, 2]
 ; .p (Graph [Negate (Whole 2),Whole 5,[0,1,3] & Whole]);
 ; [p & L.Read,Value (Gradient [p .0,p .2]),Value ((p .0) .1)]
-# [[[0,5],[1,3],[3,-1]],-2,5]
+# [[[0, 5], [1, 3], [3, -1]], -2, 5]
 ; [Value (Divide [Whole 150,Whole 3]),Value (Divide [Whole 135,Whole 2])]
-# [50,135/2]
+# [50, 135/2]
 ```
 ## E12 — Identity and equation
 
@@ -95,10 +95,10 @@ hand-reversed numerical expression. A zero slope has no inverse.
 .ApplyAffine {.a _; .f (a .0); Affine [f .0,f .1,a .1]};
 ; .f (ComposeAffine [[Whole 2,Whole 1],[Whole 3,Whole 4]]); .i (InverseAffine f);
 ; [f & Value,i & Value,Value (ApplyAffine [f,Whole 5]),Value (ApplyAffine [i,ApplyAffine [f,Whole 5]])]
-# [[6,7],[1/6,-7/6],37,5]
+# [[6, 7], [1/6, -7/6], 37, 5]
 ; .f [Negate (Whole 2),Whole 5]; .i (InverseAffine f);
 ; [Value (ApplyAffine [i,ApplyAffine [f,Ratio [3,0,2,0]]]),(ComposeAffine [f,i]) & Value]
-# [3/2,[1,0]]
+# [3/2, [1, 0]]
 ; InverseAffine [Whole 0,Whole 1]
 # $!!.noninvertible-function
 ```
@@ -153,10 +153,10 @@ Cartesian equation, comparing it with the constructed y coordinate.
 .Cartesian {.a _; Add [A.Square (Subtract [a .0,a .1]),a .2]};
 ; .p (Parametric [Whole 3,Whole 2,Whole 1]);
 ; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 2,Whole 1]]]
-# [[5,10],<>]
+# [[5, 10], <>]
 ; .p (Parametric [Negate (Whole 2),Whole 1,Negate (Whole 3)]);
 ; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 1,Negate (Whole 3)]]]
-# [[-1,1],<>]
+# [[-1, 1], <>]
 ```
 ## E28 — Deduction, exhaustion, induction, and contradiction
 

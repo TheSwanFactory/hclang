@@ -162,9 +162,9 @@ Exponents must be whole integers between 0 and 16. All value arithmetic
 is on Ratio states, and invalid operators and divisors are refused.
 ```
 .rank {.t _; (t = “^”) ? {3} : {
-  ((t = “*”) ? {1} : {(t = “/”) ? {1} : {0}}) = 1 ? {2} : {
-    ((t = “+”) ? {1} : {(t = “-”) ? {1} : {0}}) = 1 ? {1} : {0}
-  }
+  (t = “*”) ? {2} : {(t = “/”) ? {2} : {
+    (t = “+”) ? {1} : {(t = “-”) ? {1} : {0}}
+  }}
 }};
 .exponent-index {.a _; .e (a .0); .i (a .1);
   (i .> 16) ? {$!!.exponent-domain} : {
@@ -187,7 +187,7 @@ is on Ratio states, and invalid operators and divisors are refused.
         .x (precedence (a .0)); .y (precedence (a .2)); .z (precedence (a .4)); .p (a .1); .q (a .3);
         .rp (rank p); .rq (rank q);
         ((rp .> 0) ? {rq .> 0}) ? {
-          ((rp .< rq) ? {1} : {((rp = 3) ? {(rq = 3)} : {()}) ? {1} : {0}}) = 1 ? {
+          (((rp .< rq) ? {1} : {(rp = 3) ? {(rq = 3) ? {1} : {0}} : {0}}) = 1) ? {
             op [x,p,op [y,q,z]]
           } : {op [op [x,p,y],q,z]}
         } : {$!!.invalid-operator}
@@ -196,7 +196,7 @@ is on Ratio states, and invalid operators and divisors are refused.
   } : {$!!.invalid-expression}
 }};
 ; [[2,“+”,3,“*”,4],[2,“*”,3,“+”,4],[8,“-”,6,“/”,3],[12,“/”,3,“*”,2],[[2,“+”,3],“*”,4],[2,“*”,3,“^”,2]] & {.x _; Value (precedence x)}
-# [14,10,6,8,20,18]
+# [14, 10, 6, 8, 20, 18]
 ; Value (precedence [2,“^”,3,“^”,2])
 # 512
 ; precedence [4,“/”,0]

@@ -34,15 +34,15 @@ enclosure to the requested tolerance, or report exhaustion.
 ```
 ; .r (A.DerivativeRefine [A.Square,Whole 3,Whole 1,Whole 2,Ratio [1,0,4,0],4]);
 ; [r .0,F.Bounds (r .1),F.Within [r .1,Ratio [1,0,4,0]]]
-# [“converged”,[6,25/4],<>]
+# [“converged”, [6, 25/4], <>]
 ; F.Bounds (A.DerivativeBounds [A.Square,Negate (Whole 2),Ratio [1,0,2,0],Whole 2])
-# [-4,-3]
+# [-4, -3]
 ; .c (A.ContinuityCheck [A.Square,Whole 2,Ratio [1,0,4,0],Whole 5]);
 ; [Value (c .0),Value (c .1),c .2]
-# [17/16,5/4,<>]
+# [17/16, 5/4, <>]
 ; .c (A.ContinuityCheck [A.Square,Whole 1,Ratio [1,0,8,0],Whole 3]);
 ; [Value (c .0),Value (c .1),c .2]
-# [17/64,3/8,<>]
+# [17/64, 3/8, <>]
 ```
 ## E49 — Product, quotient, and chain rules
 
@@ -78,14 +78,14 @@ not a universal proof of FTC or all integration techniques.
 .cube-third {.x _; Divide [A.Cube x,Whole 3]};
 ; .a (A.IntegralBounds [A.Square,Whole 0,Whole 2,4,1]); .b (A.IntegralBounds [A.Square,Whole 0,Whole 2,8,1]);
 ; [F.Bounds a,F.Bounds b,F.Nested [a,b],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
-# [[7/4,15/4],[35/16,51/16],<>,11/4]
+# [[7/4, 15/4], [35/16, 51/16], <>, 11/4]
 ; .a (A.FTCWitness [A.Square,cube-third,Whole 0,Whole 2,4,1]);
 ; .b (A.FTCWitness [A.Square,cube-third,Whole 1,Whole 3,4,1]);
 ; [Value (a .0),a .2,Value (b .0),b .2]
-# [8/3,<>,26/3,<>]
+# [8/3, <>, 26/3, <>]
 ; .d (A.DerivativeBounds [cube-third,Whole 2,Ratio [1,0,8,0],Whole 5]);
 ; [Less [(d .0),Whole 4],Less [Whole 4,(d .1)]]
-# [<>,<>]
+# [<>, <>]
 ```
 ## E53 — Numerical differential equation
 
@@ -94,12 +94,12 @@ supply a closed-form solution as input.
 ```
 ; .grow {_ .1};
 ; (A.Euler [grow,Whole 0,Whole 1,Ratio [1,0,2,0],2]) & Value
-# [1,9/4]
+# [1, 9/4]
 ; .rhs {.a _; Multiply [Whole 2,a .0]};
 ; (A.Euler [rhs,Whole 0,Whole 3,Ratio [1,0,2,0],4]) & Value
-# [2,6]
+# [2, 6]
 ; F.Bounds (A.GrowthBounds [Whole 2,Negate (Whole 1),Whole 1,3])
-# [8/11,3/4]
+# [8/11, 3/4]
 ```
 ## E54 — Numerical sign change, iteration, Newton and trapezium
 
@@ -113,15 +113,15 @@ A separate Newton iteration supplies a nested root enclosure.
   } : {$!!.no-sign-change}};
 ; .r (SignRoot [Whole 2,Whole 1,Whole 2,Ratio [1,0,8,0]]);
 ; [r .0,F.SqrtEncloses [Whole 2,r .1],F.Within [r .1,Ratio [1,0,8,0]]]
-# [“converged”,<>,<>]
+# [“converged”, <>, <>]
 ; .r (SignRoot [Whole 5,Whole 2,Whole 3,Ratio [1,0,8,0]]);
 ; [r .0,F.SqrtEncloses [Whole 5,r .1],F.Within [r .1,Ratio [1,0,8,0]]]
-# [“converged”,<>,<>]
+# [“converged”, <>, <>]
 ; SignRoot [Whole 5,Whole 0,Whole 2,Whole 1]
 # $!!.no-sign-change
 ; .t (Whole 2); .x (Ratio [3,0,2,0]); .next (A.NewtonRoot [t,x]);
 ; [Value next,F.Nested [A.RootBounds [t,x],A.RootBounds [t,next]],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
-# [17/12,<>,11/4]
+# [17/12, <>, 11/4]
 ```
 ## M10 — Improper integral and a reduction formula
 

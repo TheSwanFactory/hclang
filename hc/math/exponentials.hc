@@ -42,10 +42,10 @@ x>=2^k is bounded by the same rational tail.
   (Less [x,n]) ? {$!!.limit-domain} : {F.Interval [Whole 0,R.Reciprocal n]}};
 ; .r (GeometricTo (Ratio [1,0,8,0]));
 ; [r .0,r .2,F.Bounds (r .1),F.Bounds (ReciprocalLimit [Whole 10,Whole 8])]
-# [“converged”,3,[7/8,1],[0,1/8]]
+# [“converged”, 3, [7/8, 1], [0, 1/8]]
 ; .r (GeometricTo (Ratio [1,0,32,0]));
 ; [r .0,r .2,F.Bounds (r .1),F.Bounds (ReciprocalLimit [Whole 40,Whole 32])]
-# [“converged”,5,[31/32,1],[0,1/32]]
+# [“converged”, 5, [31/32, 1], [0, 1/32]]
 ; ReciprocalLimit [Whole 2,Whole 4]
 # $!!.limit-domain
 ```
@@ -60,10 +60,10 @@ coefficient by the next degree.
   (k = n) ? {[c]} : {[c] + (coeff-from [n,k + 1,Divide [c,Whole (k + 1)]])}};
 .Coefficients {.n _; ((n ~ (0.<>)) ? {n .<= 6}) ? {coeff-from [n,0,Whole 1]} : {$!!.series-bound}};
 ; [Coefficients 4 & Value,Coefficients 2 & Value,F.Bounds (A.ExpBounds [Whole 1,4]),F.Bounds (A.ExpBounds [Ratio [1,0,2,0],2])]
-# [[1,1,1/2,1/6,1/24],[1,1,1/2],[65/24,109/40],[13/8,5/3]]
+# [[1, 1, 1/2, 1/6, 1/24], [1, 1, 1/2], [65/24, 109/40], [13/8, 5/3]]
 ; .tol (Ratio [1,0,10,0]); .r (K.ETo tol);
 ; [r .0,F.Within [r .1,tol],F.Nested [(K.ETo (Whole 1)) .1,r .1]]
-# [“converged”,<>,<>]
+# [“converged”, <>, <>]
 ```
 ## E44 — Logarithm as inverse exponent
 
@@ -87,6 +87,6 @@ a Ratio. The number of periods is validated by the bounded Pow.
 ```
 .Compound {.a _; Multiply [a .0,A.Pow [a .1,a .2]]};
 ; [Value (Compound [Whole 100,Ratio [11,0,10,0],2]),Value (Compound [Whole 100,Ratio [9,0,10,0],2])]
-# [121,81]
+# [121, 81]
 ; [Value (Compound [Whole 80,Ratio [3,0,2,0],3]),Value (Compound [Whole 80,Ratio [1,0,2,0],4])]
-# [270,5]
+# [270, 5]

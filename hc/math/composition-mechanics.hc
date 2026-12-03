@@ -63,7 +63,7 @@ then check momentum is reconstructed. Energy need not be conserved.
   } : {$!!.mechanics-domain}};
 ; .r (Collision [Whole 2,Whole 3,L.Vector [5,0,0],L.Vector [0,0,0]]);
 ; [L.Read (r .0),L.Read (r .1),L.Read (r .2),r .3]
-# [[2,0,0],[10,0,0],[10,0,0],<>]
+# [[2, 0, 0], [10, 0, 0], [10, 0, 0], <>]
 ; .r (Collision [Whole 1,Whole 2,L.Vector [4,0,0],[R.Negate (Whole 1),Whole 0,Whole 0]]);
 ; [L.Read (r .0),L.Read (r .1),L.Read (r .2),r .3]
-# [[2/3,0,0],[2,0,0],[2,0,0],<>]
+# [[2/3, 0, 0], [2, 0, 0], [2, 0, 0], <>]
