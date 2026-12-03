@@ -225,28 +225,28 @@ than reporting smaller angles as reflex interior angles.
   (i = xs.#) ? {[]} : {
     [acc] + (vertices-from [xs, i + 1, acc + (xs (.0 + i))])
   }};
-.side-check {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .j (a .3); .sign (a .4);
-  (j = edges.#) ? {<>} : {
+.side-faults {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .j (a .3); .sign (a .4);
+  (j = edges.#) ? {0} : {
     .next ((i + 1) %% edges.#);
-    ((((j = i) ? {1} : {(j = next) ? {1} : {0}})) = 1) ? {
-      side-check [edges, vertices, i, j + 1, sign]
-    } : {
+    .rest (side-faults [edges, vertices, i, j + 1, sign]);
+    (j = i) ? {rest} : {(j = next) ? {rest} : {
       .offset ((vertices (.0 + j)) - (vertices (.0 + i)));
       .cross (G.Cross [edges (.0 + i), offset]);
-      .good ((sign = 1) ? {positive cross} : {negative cross});
-      (good) ? {side-check [edges, vertices, i, j + 1, sign]}
-    }
+      .bad ((sign = 1) ? {((cross .0) .> (cross .1)) ? {0} : {1}} : {
+        ((cross .0) .< (cross .1)) ? {0} : {1}});
+      bad + rest
+    }}
   }};
-.convex-from {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .sign (a .3);
-  (i = edges.#) ? {<>} : {
-    ((nonzero (edges (.0 + i))) ? {side-check [edges, vertices, i, 0, sign]}) ? {
-      convex-from [edges, vertices, i + 1, sign]
-    }
+.convex-faults {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .sign (a .3);
+  (i = edges.#) ? {0} : {
+    .bad (side-faults [edges, vertices, i, 0, sign]);
+    .empty ((nonzero (edges (.0 + i))) ? {0} : {1});
+    (bad + empty) + (convex-faults [edges, vertices, i + 1, sign])
   }};
 .convex {.edges _; .v (vertices-from [edges, 0, Plane [0, 0, 0, 0]]);
   .turn (G.Cross [edges .0, edges .1]);
-  (positive turn) ? {convex-from [edges, v, 0, 1]} : {
-    (negative turn) ? {convex-from [edges, v, 0, 0]}
+  ((turn .0) .> (turn .1)) ? {(convex-faults [edges, v, 0, 1]) = 0} : {
+    ((turn .0) .< (turn .1)) ? {(convex-faults [edges, v, 0, 0]) = 0} : {()}
   }};
 .interior-from {.a _; .xs (a .0); .i (a .1);
   (i = xs.#) ? {[]} : {
@@ -269,5 +269,17 @@ than reporting smaller angles as reflex interior angles.
 # [[[90, 90], [90, 90], [90, 90], [90, 90]], [360, 360]]
 ; PolygonAngles [axis, axis, axis]
 # $!!.open-polygon
-; PolygonAngles [Plane [1, 1, 0, 0], Plane [0, 0, 1, 0], Plane [1, 0, 0, 1], Plane [0, 0, 1, 0]]
+; .bowtie [Plane [1, 1, 0, 0], Plane [0, 0, 1, 0], Plane [1, 0, 0, 1], Plane [0, 0, 1, 0]];
+; .vertices (vertices-from [bowtie, 0, Plane [0, 0, 0, 0]]);
+; [vertices & G.Coordinates, [0, 1, 2, 3] & {.i _; side-faults [bowtie, vertices, i, 0, 1]}, convex bowtie]
+# [[[0, 0], [1, 1], [0, 1], [1, 0]], [1, 0, 1, 2], ()]
+; PolygonAngles bowtie
 # $!!.nonconvex-polygon
+; PolygonAngles [Plane [2, 0, 0, 0], Plane [0, 2, 0, 0], Plane [0, 0, 1, 1], Plane [0, 1, 1, 0], Plane [0, 0, 0, 2]]
+# $!!.nonconvex-polygon
+; PolygonAngles [axis, axis, reverse axis, reverse axis]
+# $!!.nonconvex-polygon
+; .clockwise [axis, Plane [0, 0, 0, 1], reverse axis, Plane [0, 1, 0, 0]];
+; [convex clockwise, Bounds (total (PolygonAngles clockwise))]
+# [<>, [360, 360]]
+
