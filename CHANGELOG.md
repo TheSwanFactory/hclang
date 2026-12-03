@@ -14,9 +14,9 @@
   Elevator on the Denum product.** The cable reads the basis sign law off the
   shipped Denum `*` up to the sedenions and checks its curvature successor, its
   first positive square at dimension 16 and a two-term zero divisor. The
-  elevator builds the completed curvature relation and reconstructs, from it
-  alone, the zero, Fano core, tail atoms, floors, addition and shell moduli,
-  then checks them against the Denum's own floors.
+  elevator takes the Denum's sedenion curvature relation and reconstructs, from
+  it alone, the zero, Fano core, tail atom, floor, addition and shell modulus,
+  then checks them against the Denum's own octonion floor.
 
 ## v0.65.0 2026-12-02
 

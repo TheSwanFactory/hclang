@@ -43,10 +43,11 @@ table of every pair below 32, computed once.
 
 `e [n, i]` is the basis list of width `n` with a single load at slot `i`, and
 its `.###` is that basis Denum. `product [N, a, c]` multiplies `e_a` by `e_c` in
-dimension N. `sign [N, a, c]` answers w(a, c): 0 when the product lands on
+dimension N. `law N` multiplies every pair once and keeps each product's Size
+and loads. `signs` reads w(a, c) from them: 0 when the product lands on
 `+e_{a⊕c}`, 1 when it lands on `-e_{a⊕c}`. `table N` is the whole law, a list
-of rows. `w16`, the sedenion law, is computed once, and `block [w, N]` is its
-restriction to the first N labels.
+of rows. The sedenion products `l16` and law `w16` are computed once, and
+`block [w, N]` is a law's restriction to the first N labels.
 ```
 .half {.n _; ((n - (n %% 2)) / 2).##};
 .bitxor {.a _; .u (a .0); .v (a .1);
@@ -56,27 +57,29 @@ restriction to the first N labels.
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
 .product {.a _; .d (a .0); ((e [(2 * d), (a .1)]).###) * ((e [(2 * d), (a .2)]).###)};
-.sign {.a _; .d (a .0); .p ((product a) & {_});
-  p (.0 + ((xor [(a .1), (a .2)]) + d))};
-.table {.d _; (range d) & {.x _; (range d) & {.y _; sign [d, x, y]}}};
-.w16 (table 16);
+.law {.d _; (range d) & {.x _; (range d) & {.y _; .p (product [d, x, y]); [p.##, p & {_}]}}};
+.signs {.l _; .d (l.#); (range d) & {.x _; .row (l (.0 + x)); (range d) & {.y _;
+  ((row (.0 + y)) .1) (.0 + ((xor [x, y]) + d))}}};
+.table {.d _; signs (law d)};
+.l16 (law 16);
+.w16 (signs l16);
 .block {.a _; .w (a .0); (range (a .1)) & {.x _; .row (w (.0 + x)); (range (a .1)) & {.y _; row (.0 + y)}}};
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};
 .nu {.x _; (x = 0) ? {0} : {1}};
 ```
 `sign` reads only the negative slot of `e_{a⊕c}`, so first the whole product is
 checked: every sedenion basis product has Size 1, its one unit load at
-`+e_{a⊕c}` or `-e_{a⊕c}`, and no other load. `routed N` lists the pairs that
+`+e_{a⊕c}` or `-e_{a⊕c}`, and no other load. `routed l16` lists the pairs that
 break this. A smaller algebra is the corner of a larger one: `corner N` counts
 where the law computed at width 2N differs from the corner of `w16`.
 ```
-.routed {.d _; (range d) &| {.x _; (range d) &| {.y _;
-  .p (product [d, x, y]); .l (p & {_}); .k (xor [x, y]);
-  .one (((p.##) = 1) ? {(((l (.0 + k)) + (l (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
+.routed {.l _; .d (l.#); (range d) &| {.x _; .row (l (.0 + x)); (range d) &| {.y _;
+  .p (row (.0 + y)); .loads (p .1); .k (xor [x, y]);
+  .one (((p .0) = 1) ? {(((loads (.0 + k)) + (loads (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
   (one = 1) ? {[]} : {[[x, y]]}}}};
 .corner {.d _; .w (table d); .c (block [w16, d]);
   ((range d) &| {.x _; (range d) &| {.y _; ((at [w, x, y]) = (at [c, x, y])) ? {[]} : {[1]}}}).#};
-; (routed 16).#
+; (routed l16).#
 # 0
 ; corner 8
 # 0
@@ -110,6 +113,9 @@ K(w)(a, c; s) = w(a, c) ⊕ w(a⊕s, c) ⊕ w(a, c⊕s) ⊕ w(a⊕s, c⊕s). Dou
 dimension N to 2N acts on curvature by one successor: the new curvature is the
 old one, lifted by dropping the new top bit of each label, plus the reveal
 J(a, c; s) = σ([s = 0] ⊕ [rank{a, c, s} = 3]), where σ is the top bit of s.
+`curvature w` is the whole relation of a law, stored as `[s][a][b]`; `k16`, the
+sedenion relation, is computed once, and `kat [a, b, s]` reads it. A smaller
+law's relation is the corner of `k16`.
 `cable N` compares the Denum's curvature at 2N with the successor of its
 curvature at N, on every triple. It answers two counts of disagreeing triples:
 with the reveal, and without it.
@@ -117,16 +123,20 @@ with the reveal, and without it.
 .curv {.a _; .w (a .0); .x (a .1); .y (a .2); .s (a .3);
   .xs (xor [x, s]); .ys (xor [y, s]);
   ((((at [w, x, y]) + (at [w, xs, y])) + (at [w, x, ys])) + (at [w, xs, ys])) %% 2};
+.curvature {.w _; .d (w.#);
+  (range d) & {.s _; (range d) & {.x _; (range d) & {.y _; curv [w, x, y, s]}}}};
+.k16 (curvature w16);
+.kat {.a _; ((k16 (.0 + (a .2))) (.0 + (a .0))) (.0 + (a .1))};
 .indep {.a _; .x (a .0); .y (a .1); .z (a .2);
   .zero (((nu x) + (nu y)) + (nu z));
   .same ((x = y) ? {1} : {(x = z) ? {1} : {(y = z) ? {1} : {((xor [x, y]) = z) ? {1} : {0}}}});
   ((zero = 3) ? {(same = 0) ? {1} : {0}} : {0})};
-.cable {.n _; .lo (block [w16, n]); .m (2 * n); .hi (block [w16, m]);
+.cable {.n _; .m (2 * n);
   .gaps ((range m) &| {.s _; (range m) &| {.x _; (range m) &| {.y _;
     .sl (s %% n); .xl (x %% n); .yl (y %% n);
     .sigma ((s .>= n) ? {1} : {0});
     .reveal (sigma * ((((sl = 0) ? {1} : {0}) + (indep [xl, yl, sl])) %% 2));
-    .gap (((curv [hi, x, y, s]) + (curv [lo, xl, yl, sl])) %% 2);
+    .gap (((kat [x, y, s]) + (kat [xl, yl, sl])) %% 2);
     [[((gap + reveal) %% 2), gap]]}}});
   [(gaps &| {.g _; ((g .0) = 1) ? {[1]} : {[]}}).#, (gaps &| {.g _; ((g .1) = 1) ? {[1]} : {[]}}).#]};
 ```
@@ -150,15 +160,15 @@ holonomy is positive when its curvature is 0. `census N` answers the number of
 matched squares, the number with positive holonomy, and the number of those
 with L before R, so that each unordered square is counted once.
 ```
-.squares {.a _; .w (a .0); .n (a .1);
+.squares {.n _;
   (range n) &| {.s _; (s = 0) ? {[]} : {
     (range n) &| {.x _; (x .< (xor [x, s])) ? {
       (range n) &| {.y _; .keep ((y .< (xor [y, s])) ? {(x = y) ? {0} : {1}} : {0});
-        (keep = 1) ? {[[s, x, y, curv [w, x, y, s]]]} : {[]}}} : {[]}}}}};
+        (keep = 1) ? {[[s, x, y, kat [x, y, s]]]} : {[]}}} : {[]}}}}};
 .positive {.sq _; sq &| {.q _; ((q .3) = 0) ? {[q]} : {[]}}};
-.census {.d _; .sq (squares [block [w16, d], d]); .pos (positive sq);
+.census {.d _; .sq (squares d); .pos (positive sq);
   [sq.#, pos.#, (pos &| {.q _; ((q .1) .< (q .2)) ? {[q]} : {[]}}).#]};
-.sq16 (squares [w16, 16]);
+.sq16 (squares 16);
 ```
 The complex numbers, quaternions and octonions have no positive square. The
 sedenions have 168 ordered and 84 unordered:
