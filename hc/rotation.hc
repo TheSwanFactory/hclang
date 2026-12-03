@@ -33,8 +33,8 @@ Denums <- './hc/denum.hc';
   ((X u) * (Y v)) - ((Y u) * (X v))};
 .Norm2 {.v _; Dot [v, v]};
 .Zero {.d _; (d .0) = (d .1)};
-.IsRight {.a _; (Zero (Norm2 (a .0))) ? {()} : {
-  (Zero (Norm2 (a .1))) ? {()} : {Zero (Dot a)}}};
+.IsRight {.a _; .nu (Norm2 (a .0)); .nv (Norm2 (a .1));
+  (((nu .0) .> (nu .1)) ? {((nv .0) .> (nv .1))}) ? {Zero (Dot a)}};
 .ScaledRotation {.a _; .u (a .0); .s (a .1);
   (is-count s) ? {
     (s .> 0) ? {
