@@ -198,27 +198,79 @@ A separate Newton iteration supplies a nested root enclosure.
 ; [Value next,F.Nested [A.RootBounds [t,x],A.RootBounds [t,next]],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
 # [17/12, <>, 11/4]
 ```
-## M10 — Improper integral and a reduction formula
+## M10 — Effective improper integrals and reduction formulae
 
-The integral of 1/x² from 1 to b is 1−1/b. The Denum cutoff doubles, showing the
-remainder shrinking to zero. For the integral of x^n exp(x) from 0 to 1,
-integration by parts gives I_n = e − n I_(n−1) when n is positive. A Denum pair
-stores the nonnegative magnitudes of the coefficients. Starting from I_0 = e−1
-gives I_1 = 1, I_2 = e−2 and I_3 = 6−2e.
+For p>=2, integrate x^(-p) on [1,B] using the power
+antiderivative. Its remaining tail is 1/((p-1)*B^(p-1)).
+Doubling B shrinks the tail by at least half. The constructed
+cutoff and tail enclosure are passed to the rate-derived
+observer, which chooses the necessary number of stages from
+the requested precision. This is a constructive improper
+integral for the stated family, not a general convergence test.
 
-The antiderivative and integration-by-parts recurrence are admitted premises.
-The checks only evaluate finite cutoffs and the first three coefficient
-pairs; they do not construct the general reduction or an effective improper
-integral procedure.
+For I_n = integral of x^n exp(x) on [0,1], integration by parts
+gives I_n=e-n*I_(n-1). The recurrence constructs the signed
+coefficients of e and 1 for any admitted index. Independently,
+termwise integration of the exponential series gives
+sum over k of 1/(k!*(n+k+1)); its tail after degree m is at most
+2/((m+1)!*(n+m+2)). Intersect the two enclosures. The integration
+identities and series-tail justification are analytic premises,
+not results inferred from sample agreement.
 ```
-; .cutoffs (loads [2, 4, 8]);
-; .degree (loads [1, 2, 3]);
-; .i0 (loads [1, 1]);
-; .i1 (loads [((degree .0) * (i0 .1))]);
-; .i2 (loads [1, (degree .1) * (i1 .0)]);
-; .i3 (loads [((((degree .2) * (i2 .0)) - 1).##), (degree .2) * (i2 .1)]);
-; [cutoffs & {1 - (1 / _)}, i1.##, i2 & {_}, i3 & {_}]
-# [[1/2, 3/4, 7/8], 1, [1, 2], [2, 6]]
+.is-count {_ ~ (0.<>)};
+.improper-view {.a _; .p (a .0); .b (a .1); .m ((p - 1).##);
+  .cap (R.Reciprocal (Whole m));
+  .tail (Divide [cap,A.Pow [b,m]]);
+  F.Interval [Subtract [cap,tail],cap]};
+.improper-advance {.a _; Add [a .1,a .1]};
+.ImproperTo {.a _; .p (a .0); .tol (a .1);
+  (is-count p) ? {
+    ((p .>= 2) ? {(p .<= 8)}) ? {
+      F.Observe [p,Whole 1,improper-view,improper-advance,R.Reciprocal (Whole ((p - 1).##)),tol]
+    } : {$!!.improper-domain}
+  } : {$!!.improper-domain}};
+.ReductionStep {.a _; .n (Whole (a .0)); .prev (a .1);
+  [Subtract [Whole 1,Multiply [n,prev .0]],Negate (Multiply [n,prev .1])]};
+.reduce-from {.a _; .n (a .0); .k (a .1); .v (a .2);
+  (k .> n) ? {v} : {reduce-from [n,k + 1,ReductionStep [k,v]]}};
+.Reduction {.n _; (is-count n) ? {
+  (n .<= 8) ? {reduce-from [n,1,[Whole 1,Negate (Whole 1)]]} : {$!!.reduction-domain}
+} : {$!!.reduction-domain}};
+.reduction-view {.a _; .v (a .0); .e (a .1); .c (v .0); .b (v .1);
+  .p (Add [Multiply [c,e .0],b]); .q (Add [Multiply [c,e .1],b]);
+  (Less [p,q]) ? {F.Interval [p,q]} : {F.Interval [q,p]}};
+.integral-series {.a _; .n (a .0); .m (a .1); .k (a .2); .term (a .3); .sum (a .4);
+  .s (Add [sum,Divide [term,Whole (n + k + 1)]]);
+  .next (Divide [term,Whole (k + 1)]);
+  (k = m) ? {
+    F.Interval [s,Add [s,Divide [Multiply [Whole 2,next],Whole (n + k + 2)]]]
+  } : {integral-series [n,m,k + 1,next,s]}};
+.IntegralReduce {.a _; .n (a .0); .m (a .1);
+  (is-count n) ? {(n .<= 8) ? {(is-count m) ? {(m .<= 6) ? {
+    .c (Reduction n); .i (reduction-view [c,A.ExpBounds [Whole 1,m]]);
+    .j (integral-series [n,m,0,Whole 1,Whole 0]);
+    [c,F.Intersection [i,j],i,j]
+  } : {$!!.reduction-domain}} : {$!!.reduction-domain}} : {$!!.reduction-domain}} : {$!!.reduction-domain}};
+; .r (ImproperTo [2,Ratio [1,0,8,0]]); .s (ImproperTo [2,Ratio [1,0,32,0]]);
+; [r .0,r .2,F.Bounds (r .1),s .2,F.Bounds (s .1),F.Nested [r .1,s .1]]
+# [“converged”, 3, [7/8, 1], 5, [31/32, 1], <>]
+; .r (ImproperTo [3,Ratio [1,0,32,0]]);
+; [r .0,r .2,F.Bounds (r .1),F.Within [r .1,Ratio [1,0,32,0]]]
+# [“converged”, 2, [15/32, 1/2], <>]
+; ImproperTo [1,Whole 1]
+# $!!.improper-domain
+; ImproperTo [2,Whole 0]
+# $!!.invalid-tolerance
+; [0,1,2,3,4,5] & {.n _; (Reduction n) & Value}
+# [[1, -1], [0, 1], [1, -2], [-2, 6], [9, -24], [-44, 120]]
+; .a (IntegralReduce [1,4]); .b (IntegralReduce [2,4]);
+; [F.Bounds (a .1),Less [Ratio [7,0,10,0],(b .1) .0],Less [(b .1) .1,Ratio [3,0,4,0]],F.Nested [b .2,b .1],F.Nested [b .3,b .1]]
+# [[1, 1], <>, <>, <>, <>]
+; .a (IntegralReduce [3,3]); .b (IntegralReduce [3,5]);
+; [Less [Ratio [1,0,2,0],(b .1) .0],Less [(b .1) .1,Ratio [3,0,5,0]],F.Nested [a .1,b .1]]
+# [<>, <>, <>]
+; IntegralReduce [9,4]
+# $!!.reduction-domain
 
 ```
 ## M15 — Second-order equation and simple harmonic motion
