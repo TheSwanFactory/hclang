@@ -138,8 +138,7 @@ bounded solver, not a general symbolic inverse.
   (i .> 64) ? {$!!.no-bounded-integer-solution} : {
     .q (candidate i);
     (Equal [Multiply [q, y], x]) ? {q} : {find-quotient [x, y, i + 1]}}};
-.integer-divide {.a _; (Equal [a .1, Whole 0]) ? {$!!.zero-divisor} :
-  {find-quotient [a .0, a .1, 0]}};
+.integer-divide {.a _; (Equal [a .1, Whole 0]) ? {$!!.zero-divisor} : {find-quotient [a .0, a .1, 0]}};
 .solve-sum-gap {.a _; .total (Whole (a .0)); .gap (Whole (a .1));
   [integer-divide [Add [total, gap], Whole 2], integer-divide [Subtract [total, gap], Whole 2]]};
 ; [solve-sum-gap [11, 3], solve-sum-gap [8, 2]] & {_ & Value}
@@ -179,8 +178,7 @@ the multiplicative recurrence with a fractional factor.
 ```
 .iterate {.a _; .v (a .0); .p (a .1); .n (a .2); .step (a .3);
   (n = 0) ? {v} : {iterate [step [v, p], p, ((n - 1).##), step]}};
-.nth {.a _; .n (a .2); (is-count n) ? {(n .<= 8) ? {iterate a} :
-  {$!!.index-bound}} : {$!!.invalid-count}};
+.nth {.a _; .n (a .2); (is-count n) ? {(n .<= 8) ? {iterate a} : {$!!.index-bound}} : {$!!.invalid-count}};
 .compound {.a _; nth [Whole (a .0), Add [Whole 1, a .1], a .2, Multiply]};
 ; [Value (nth [Whole 2, Negate (Whole 3), 5, Add]), Value (nth [Whole 8, fraction [1, 2], 3, Multiply]), Value (nth [Whole 5, Whole 7, 0, Add])]
 # [-13, 1, 5]
@@ -275,8 +273,7 @@ spellings, and explicitly restrict the range to 1 through 3999.
   ((signed v) = 0) ? {[]} : {
     .row (roman-table (.0 + i)); .w (oriented (row .0));
     .r (v - w);
-    ((r .0) .< (r .1)) ? {encode-from [v, i + 1]} :
-      {(row .1) + (encode-from [r, i])}}};
+    ((r .0) .< (r .1)) ? {encode-from [v, i + 1]} : {(row .1) + (encode-from [r, i])}}};
 .roman {.xs _; .weights (xs & symbol-value);
   (((weights &| {(_ = 0) ? {[1]} : {[]}}).#) = 0) ? {
     .sum (decode-from [weights, 0, oriented 0]); .v (signed sum);
@@ -302,8 +299,7 @@ magnitude <=12; for c=0 the other root is −b, also within the bound.
 Thus a failed search means no integer factorization in this domain.
 ```
 .small-signed {.a _; (is-count (a .0)) ? {(is-count (a .1)) ? {
-  ((a .0) .<= 12) ? {((a .1) .<= 12) ? {Ratio [a .0, a .1, 1, 0]} :
-    {$!!.coefficient-bound}} : {$!!.coefficient-bound}
+  ((a .0) .<= 12) ? {((a .1) .<= 12) ? {Ratio [a .0, a .1, 1, 0]} : {$!!.coefficient-bound}} : {$!!.coefficient-bound}
 } : {$!!.invalid-count}} : {$!!.invalid-count}};
 .find-root {.a _; .b (a .0); .c (a .1); .i (a .2);
   (i .> 24) ? {[]} : {
