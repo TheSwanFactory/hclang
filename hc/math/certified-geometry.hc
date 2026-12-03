@@ -56,34 +56,7 @@ endpoint. An axial residual is an exact endpoint. No measured degree
 literal is supplied for an oblique input. Negative imaginary parts
 are reflected for the unsigned angle between rays.
 ```
-.quarter-angle {.a _; .v (a .0); .lo (a .1); .w (a .2); .n (a .3);
-  (zero (G.Y v)) ? {point lo} : {
-    (n = 0) ? {F.Interval [lo, Add [lo, w]]} : {
-      .sq (Compose [v, v]); .next-w (Multiply [w, half]); .next-n ((n - 1).##);
-      (positive (G.X sq)) ? {
-        quarter-angle [sq, lo, next-w, next-n]
-      } : {quarter-angle [Compose [sq, cw], Add [lo, next-w], next-w, next-n]}
-    }
-  }};
-.relative-angle {.a _; .raw (a .0); .n (a .1);
-  .v ((negative (G.Y raw)) ? {G.Conjugate raw} : {raw});
-  (zero (G.Y v)) ? {
-    (negative (G.X v)) ? {point (Whole 180)} : {point (Whole 0)}
-  } : {
-    (zero (G.X v)) ? {point (Whole 90)} : {
-      (negative (G.X v)) ? {
-        quarter-angle [Compose [v, cw], Whole 90, Whole 90, n]
-      } : {quarter-angle [v, Whole 0, Whole 90, n]}
-    }
-  }};
-.Angle {.a _; .u (a .0); .v (a .1); .n (a .2);
-  (is-count n) ? {
-    (n .<= 7) ? {
-      ((nonzero u) ? {nonzero v}) ? {
-        relative-angle [Compose [G.Conjugate u, v], n]
-      } : {$!!.zero-ray}
-    } : {$!!.angle-budget}
-  } : {$!!.angle-budget}};
+.Angle G.Angle;
 .axis (Plane [1, 0, 0, 0]);
 ; .a (Angle [axis, Plane [3, 4, 0, 0], 7]);
 ; .b (Angle [axis, Plane [2, 1, 0, 0], 7]);

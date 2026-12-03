@@ -14,7 +14,6 @@ G <- './hc/rotation.hc';
 L <- './hc/linear.hc';
 R <- './hc/ratio.hc';
 F <- './hc/refinement.hc';
-Geo <- './hc/math/certified-geometry.hc';
 .Whole R.Whole;
 .Ratio R.Ratio;
 .Value R.Value;
@@ -31,18 +30,18 @@ Geo <- './hc/math/certified-geometry.hc';
 ## M5 — Complex number, conjugate, modulus and argument
 
 Use native signed coordinate projections, conjugation and KD product.
-Angle is a certified degree enclosure measured against the real axis.
+Angle is a certified counterclockwise degree enclosure from the real axis.
 The zero vector has no argument.
 ```
 .ComplexObserve {.z _; .d (G.Norm2 z); .n (R.Pack [d,Denum [0,[1,0]]]);
   (Equal [n,Whole 0]) ? {$!!.zero-argument} : {
     .i (F.Refine [F.Interval [Whole 0,R.Add [n,Whole 1]],Ratio [1,0,8,0],12,F.SqrtStep,n]);
-    .theta (Geo.Angle [G.Plane [1,0,0,0],z,7]);
+    .theta (G.OrientedAngle [G.Plane [1,0,0,0],z,7]);
     [z,G.Conjugate z,G.Compose [z,G.Conjugate z],i .1,theta]
   }};
 ; .a (ComplexObserve (G.Plane [3,4,0,0])); .b (ComplexObserve (G.Plane [0,4,3,0]));
-; [G.Coordinates (a .0),G.Coordinates (a .1),G.Coordinates (a .2),F.SqrtEncloses [Whole 25,a .3],G.Coordinates (b .0),G.Coordinates (b .1),G.Coordinates (b .2),F.SqrtEncloses [Whole 25,b .3]]
-# [[3, 4], [3, -4], [25, 0], <>, [-3, 4], [-3, -4], [25, 0], <>]
+; [G.Coordinates (a .0),G.Coordinates (a .1),G.Coordinates (a .2),F.SqrtEncloses [Whole 25,a .3],G.Coordinates (b .0),G.Coordinates (b .1),G.Coordinates (b .2),F.SqrtEncloses [Whole 25,b .3],F.Bounds (a .4),F.Bounds (b .4)]
+# [[3, 4], [3, -4], [25, 0], <>, [-3, 4], [-3, -4], [25, 0], <>, [3375/64, 855/16], [2025/16, 8145/64]]
 ; ComplexObserve (G.Plane [0,0,0,0])
 # $!!.zero-argument
 ```
@@ -81,15 +80,21 @@ predicted by exp(ikπ/2).
 ```
 ## M13 — Polar coordinates
 
-For (3,4), report radius and the cosine and sine identifying its angle in the
-first quadrant. Multiplying them by the radius reconstructs the point.
+Return a certified radius and oriented angle. For integer radius
+unit directions, construct exact rational cosine and sine and
+reconstruct both signed coordinates from the scaled direction.
 ```
-; .p (loads [3, 4]);
-; .r (((norm2 p) ** (1 / 2)).##);
-; .cos ((p .0) / r);
-; .sin ((p .1) / r);
-; [r, cos, sin, [r * cos, r * sin]]
-# [5, 3/5, 4/5, [3, 4]]
+.Polar {.a _; .z (a .0); .radius (a .1); .r (Whole radius);
+  .d (G.Norm2 z); .target (R.Pack [d,Denum [0,[1,0]]]);
+  ((Less [Whole 0,r]) ? {Equal [target,Multiply [r,r]]}) ? {
+    .x (R.Pack [G.X z,Denum [0,[radius,0]]]); .y (R.Pack [G.Y z,Denum [0,[radius,0]]]);
+    [r,G.OrientedAngle [G.Plane [1,0,0,0],z,7],[x,y],[Multiply [r,x],Multiply [r,y]]]
+  } : {$!!.invalid-polar-radius}};
+; .a (Polar [G.Plane [3,4,0,0],5]); .b (Polar [G.Plane [0,0,3,4],5]);
+; [Value (a .0),F.Bounds (a .1),(a .2) & Value,(a .3) & Value,F.Bounds (b .1),(b .3) & Value]
+# [5, [3375/64, 855/16], [3/5, 4/5], [3, 4], [14895/64, 3735/16], [-3, -4]]
+; Polar [G.Plane [3,4,0,0],4]
+# $!!.invalid-polar-radius
 
 ```
 ## M16 — Ellipse and hyperbola

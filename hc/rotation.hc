@@ -71,3 +71,61 @@ Denums <- './hc/denum.hc';
 # $!!.not-unit-rotation
 ; ScaledRotation [Plane [0, 0, 0, 0], 0]
 # $!!.not-unit-rotation
+
+```
+## Certified unsigned and oriented degree observation
+
+The KD doubling algorithm constructs an angle interval without a
+trigonometric oracle. A finite budget of 0..7 gives width at most
+90/2^n degrees. The oriented observation uses the sign of the
+relative imaginary channel, returning counterclockwise angles in
+[0,360). A zero ray is refused.
+```
+R <- './hc/ratio.hc';
+F <- './hc/refinement.hc';
+.Whole R.Whole;
+.Add R.Add;
+.Multiply R.Multiply;
+.Subtract R.Subtract;
+.half (R.Ratio [1, 0, 2, 0]);
+.cw (Plane [0, 0, 0, 1]);
+.nonzero {.v _; .n (Norm2 v); (n .0) .> (n .1)};
+.negative {.d _; (d .0) .< (d .1)};
+.positive {.d _; (d .0) .> (d .1)};
+.angle-point {.x _; F.Interval [x,x]};
+.quarter-angle {.a _; .v (a .0); .lo (a .1); .w (a .2); .n (a .3);
+  (Zero (Y v)) ? {angle-point lo} : {
+    (n = 0) ? {F.Interval [lo, Add [lo, w]]} : {
+      .sq (Compose [v, v]); .next-w (Multiply [w, half]); .next-n ((n - 1).##);
+      (positive (X sq)) ? {
+        quarter-angle [sq, lo, next-w, next-n]
+      } : {quarter-angle [Compose [sq, cw], Add [lo, next-w], next-w, next-n]}
+    }
+  }};
+.relative-angle {.a _; .raw (a .0); .n (a .1);
+  .v ((negative (Y raw)) ? {Conjugate raw} : {raw});
+  (Zero (Y v)) ? {
+    (negative (X v)) ? {angle-point (Whole 180)} : {angle-point (Whole 0)}
+  } : {
+    (Zero (X v)) ? {angle-point (Whole 90)} : {
+      (negative (X v)) ? {
+        quarter-angle [Compose [v, cw], Whole 90, Whole 90, n]
+      } : {quarter-angle [v, Whole 0, Whole 90, n]}
+    }
+  }};
+.Angle {.a _; .u (a .0); .v (a .1); .n (a .2);
+  (is-count n) ? {
+    (n .<= 7) ? {
+      ((nonzero u) ? {nonzero v}) ? {
+        relative-angle [Compose [Conjugate u, v], n]
+      } : {$!!.zero-ray}
+    } : {$!!.angle-budget}
+  } : {$!!.angle-budget}};
+.OrientedAngle {.a _; .i (Angle a); .raw (Compose [Conjugate (a .0),a .1]);
+  (negative (Y raw)) ? {F.Interval [Subtract [Whole 360,i .1],Subtract [Whole 360,i .0]]} : {i}};
+; .axis (Plane [1,0,0,0]);
+; [F.Bounds (Angle [axis,Plane [3,4,0,0],7]), F.Bounds (OrientedAngle [axis,Plane [0,0,0,1],7])]
+# [[3375/64, 855/16], [270, 270]]
+; .axis (Plane [1,0,0,0]);
+; [F.Bounds (OrientedAngle [axis,Plane [0,4,3,0],7]),F.Bounds (OrientedAngle [axis,Plane [0,0,1,0],7])]
+# [[2025/16, 8145/64], [180, 180]]
