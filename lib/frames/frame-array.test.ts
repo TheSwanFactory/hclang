@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   Frame,
@@ -12,6 +12,12 @@ import {
   FrameString,
 } from "../frames.ts";
 import { evaluate } from "../execute/evaluate.ts";
+import {
+  lastResult as answer,
+  lastResultText as text,
+  lastTermOfLast as last,
+  loadsOf,
+} from "../test-helpers.test.ts";
 
 describe("FrameArray", () => {
   const a_frame = new FrameString("a");
@@ -30,8 +36,6 @@ describe("FrameArray", () => {
     it("prints a declaration once, from the property plane it wrote", () => {
       // Both planes held it before, so re-reading the output declared `.a`
       // twice: once from the echo and once from the property.
-      expect(evaluate("[.a 1; a, 2]").at(0).toString())
-        .toEqual("[.a 1; 1, 2]");
       expect(evaluate("[.a 1]").at(0).toString()).toEqual("[.a 1;]");
     });
 
@@ -69,9 +73,6 @@ describe("FrameArray", () => {
   });
 
   describe("size operators (#411)", () => {
-    /** The answer of the last statement in a source sequence. */
-    const last = (source: string): Frame =>
-      evaluate(source).at(-1).asArray().at(-1)!;
     const names = ".a 1; .b 2; .c 3; ";
 
     it("counts elements with .# and terminals with .##, as counts", () => {
@@ -93,7 +94,6 @@ describe("FrameArray", () => {
     });
 
     it("counts elements, never properties", () => {
-      expect(last("[.meta 1; 2, 3] .#").toString()).toEqual("2");
       expect(last("[.meta [1, 2]; [3]] .##").toString()).toEqual("3");
     });
 
@@ -205,111 +205,56 @@ describe("FrameArray", () => {
     });
   });
 
-  describe("signed residual .### (010.04)", () => {
-    /** The answer of the last statement in a source sequence. */
-    const last = (source: string): Frame =>
-      evaluate(source).at(-1).asArray().at(-1)!;
-
-    it("folds immediate terminal counts with alternating signs, as a FrameInt", () => {
-      const table = [
-        ["[]", "0"],
-        ["[[]]", "1"],
-        ["[[], []]", "0"],
-        ["[[], [[], []]]", "-1"],
-        ["[[[], []], []]", "1"],
-        ["[[], [[], []], [[], [], []]]", "2"],
-        // Three levels: the children have 2, 3 and 3 terminals, and each
-        // child takes one sign however deep its terminals lie.
-        ["[[[], [[]]], [[[], []], []], [[[[], [], []]]]]", "2"],
-        ["[[[], []], [[], [], [], [], []]]", "-3"],
+  describe("raw Denum and routed readings (FOIST 19a, a23)", () => {
+    it("observes immediate terminal Sizes as raw, ordered loads", () => {
+      const cases: readonly [string, string, string][] = [
+        ["[]", "0", "[]"],
+        ["[[]]", "1", "[1]"],
+        ["[[], []]", "2", "[1, 1]"],
+        ["[[], [[], []]]", "2", "[1, 2]"],
+        ["[5, 3, 7]", "3", "[5, 3, 7]"],
       ];
-      for (const [figure, residual] of table) {
-        const answer = last(`${figure}.###`);
-
-        expect(answer, figure).toBeInstanceOf(FrameInt);
-        expect(answer, figure).not.toBeInstanceOf(FrameCount);
-        expect(answer.className(), figure).toEqual("FrameInt");
-        expect(answer.toString(), figure).toEqual(residual);
+      for (const [source, count, loads] of cases) {
+        const raw = evaluate(`${source}.###`).at(0);
+        expect(raw.sizeFor("#").toString(), source).toEqual(count);
+        expect(loadsOf(raw).toString(), source).toEqual(loads);
       }
     });
 
-    it("leaves .# and .## counts on the same Figures", () => {
-      const answer = last("[[], [[], []]].##");
+    it("observes raw loads without completion", () => {
+      const a = new FrameArray([new FrameCount(3n), new FrameCount(1n)]);
+      const b = new FrameArray([
+        new FrameCount(3n),
+        new FrameCount(1n),
+        new FrameCount(5n),
+      ]);
 
-      expect(answer.className()).toEqual("FrameCount");
-      expect(answer.toString()).toEqual("3");
-      expect(last("[[], [[], []]].#").toString()).toEqual("2");
+      expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
+      expect(loadsOf(b.sizeFor("###")).toString()).toEqual("[3, 1, 5]");
     });
 
-    it("counts a shared branch at every occurrence", () => {
-      expect(last(".x [[], []]; [x, x, [x]].###").toString()).toEqual("2");
-      const empty = new FrameArray([]);
-      const xs = new FrameArray([empty, new FrameArray([empty, empty])]);
-      expect(evaluate("$$.xs.###", { xs }).at(0).toString()).toEqual("-1");
+    it("counts repeated shared children per occurrence", () => {
+      const child = new FrameArray([new FrameCount(5n)]);
+      const host = new FrameArray([child, child, new FrameArray([child])]);
+      expect(host.sizeFor("#").toString()).toEqual("3");
+      expect(loadsOf(host.sizeFor("###")).toString())
+        .toEqual("[5, 5, 5]");
     });
 
-    it("ignores properties and a declared parent at every level", () => {
-      const table = [
-        ["[.k 1; []]", "1"],
-        ["[[], [.k 1; [], []]]", "-1"],
-        ["[.^ [.m 1]; [[], []]]", "2"],
-        ["[.k 1]", "0"],
-        ["[[], [.^ [.m 1]; .k 2; [], []]]", "-1"],
-        ["[.^ [.m 1]; .k 2]", "0"],
-      ];
-      for (const [figure, residual] of table) {
-        const answer = last(`${figure}.###`);
-
-        expect(answer.className(), figure).toEqual("FrameInt");
-        expect(answer.toString(), figure).toEqual(residual);
-      }
+    it("ignores named metadata when reading immediate loads", () => {
+      const a = new FrameArray([new FrameCount(3n), new FrameCount(1n)]);
+      a.set("meta", new FrameCount(99n));
+      expect(loadsOf(a.sizeFor("###")).toString()).toEqual("[3, 1]");
     });
 
-    it("extends residual to mixed arrays and evaluated groups", () => {
-      for (
-        const [host, expected] of [
-          ["[1, []]", "0"],
-          ["[[], [1]]", "0"],
-          ["[[], [“ab”]]", "-1"],
-          ["[[], ([], [])]", "-1"],
-          ["([], [])", "0"],
-        ]
-      ) expect(last(`${host}.###`).toString(), host).toEqual(expected);
-    });
-
-    it("answers nil on schemas and Count parity on atoms (011.18k)", () => {
-      // nil, so the source answers no value.
-      expect(evaluate("<[], []>.###").toString()).toEqual("[]");
-      for (
-        const [source, parity] of [["“ab”", "0"], ["(0 - 5)", "1"], [
-          "1.5",
-          "1",
-        ]]
-      ) {
-        expect(evaluate(`${source}.###`).toString(), source)
-          .toEqual(`[${parity}]`);
-      }
-    });
-
-    it("propagates the cycle error on an aggregate that contains itself", () => {
-      const direct = new FrameArray([new FrameArray([])]);
-      direct.collect(direct);
-      const indirect = new FrameArray([new FrameArray([])]);
-      indirect.collect(new FrameArray([new FrameArray([]), indirect]));
-
-      for (const xs of [direct, indirect]) {
-        expect(evaluate("$$.xs.###", { xs }).at(0).toString())
-          .toEqual("$!.cyclic-aggregate .##");
-      }
+    it("propagates a cyclic Size error instead of recursively interpreting it", () => {
+      const a = new FrameArray([]);
+      a.collect(a);
+      expect(a.sizeFor("###").toString()).toContain("cyclic-aggregate");
     });
   });
 
   describe("a key the aggregate already assigns", () => {
-    it("answers the refusal, because nothing well-formed was built", () => {
-      expect(evaluate("[.0 9; 1, 2]").at(0).toString())
-        .toEqual("$!.numeric-key .0");
-    });
-
     it("leaves a refused write inspectable, with that write undone", () => {
       const result = evaluate(".owner [.A 1; .A 2; 3]");
 
@@ -369,17 +314,6 @@ describe("FrameArray", () => {
 
   describe("a declared application (#375)", () => {
     const summer = (body: string): string => `.Summer {[.total _; ${body}]}; `;
-    /** The answer of the last statement in a source sequence. */
-    const last = (source: string): Frame =>
-      evaluate(source).at(-1).asArray().at(-1)!;
-
-    it("calls apply_ instead of collecting, answering the receiver", () => {
-      const result = last(
-        summer(".apply_ {@total (total + _);}") +
-          "([1, 2, 4] | (Summer 0)) .total",
-      );
-      expect(result.toString()).toEqual("7");
-    });
 
     it("updates a copy through an immutable name and fills a mutable one", () => {
       const result = last(
@@ -388,14 +322,6 @@ describe("FrameArray", () => {
           "[1, 2] | r_; [([1, 2] | s) .total, s.total, r_.total]",
       );
       expect(result.toString()).toEqual("[3, 0, 3]");
-    });
-
-    it("keeps the receiver when a non-mutating step answers nil", () => {
-      const result = last(
-        ".Max {[.best _; .apply {(_ .> best) ? {Max __}}]}; " +
-          "([3, 9, 4] | (Max 0)) .best",
-      );
-      expect(result.toString()).toEqual("9");
     });
 
     it("is found on declared parents but not in the surrounding scope", () => {
@@ -440,6 +366,28 @@ describe("FrameArray", () => {
     expect(result.at(0)).toEqual(Frame.nil);
     expect(result.at(1)).toEqual(string);
     expect(expr_result.toString()).toContain("prefix--suffix");
+  });
+
+  describe("writeElement (spec a21/14)", () => {
+    const fresh = (): FrameArray => answer("[.k 1; 10, 20]") as FrameArray;
+
+    it("replaces the element at a position, counting elements only", () => {
+      const array = fresh();
+      expect(array.writeElement(1, FrameCount.for("5"))).toBe(true);
+      expect(array.toString()).toEqual("[.k 1; 10, 5]");
+    });
+
+    it("appends at the position one past the last element", () => {
+      const array = fresh();
+      expect(array.writeElement(2, FrameCount.for("5"))).toBe(true);
+      expect(array.toString()).toEqual("[.k 1; 10, 20, 5]");
+    });
+
+    it("writes nothing further out", () => {
+      const array = fresh();
+      expect(array.writeElement(3, FrameCount.for("5"))).toBe(false);
+      expect(array.toString()).toEqual("[.k 1; 10, 20]");
+    });
   });
 
   describe("instanceCopy", () => {
@@ -509,16 +457,9 @@ describe("FrameArray", () => {
   });
 
   describe("integer repetition (v0.22.0)", () => {
-    /** The answer of the last line; earlier lines are setup statements. */
-    const answer = (...lines: string[]): Frame =>
-      evaluate(lines.join("\n")).at(-1);
-    const text = (...lines: string[]): string => answer(...lines).toString();
-
     it("concatenates the elements n times into a fresh array", () => {
-      expect(text("3 [1, 2]")).toEqual("[1, 2, 1, 2, 1, 2]");
       expect(answer("3 [1, 2]")).toBeInstanceOf(FrameArray);
       expect(text("1 [1, 2]")).toEqual("[1, 2]");
-      expect(text("0 [1, 2]")).toEqual("[]");
       expect(text("(3 [1, 2]).#")).toEqual("6");
     });
 

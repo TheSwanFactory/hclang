@@ -1,17 +1,22 @@
 /**
- * Smoke-tests the compiled CLI that `deno task build:cli` writes to `scripts/hc`.
+ * Builds the compiled CLI with `deno task build:cli`, which writes `scripts/hc`,
+ * then checks what it embeds and smoke-tests it.
+ *
+ * The build must not embed any `node_modules` directory (#517): the CLI imports
+ * no npm package, and the workspace `node_modules/` alone adds about 100 MB.
+ * The check reads the "Embedded Files" listing that `deno compile` prints, so
+ * it does not depend on the size of the Deno runtime on each platform.
  *
  * The binary runs from an empty temporary working directory, so the Figures
  * module can only come from the program itself, and its only input is
  * each `--evaluate` argument, so it can never wait on a REPL prompt.
  *
- * Usage: `deno task test:compiled` (builds the binary first)
+ * Usage: `deno task test:compiled`
  *
  * @module
  */
 // The barrel import comes first so the frame classes finish initializing.
 import "../lib/mod.ts";
-import { Frame } from "../lib/frames/frame.ts";
 
 const BINARY = new URL(
   Deno.build.os === "windows" ? "./hc.exe" : "./hc",
@@ -21,22 +26,53 @@ const BINARY = new URL(
 const CASES: readonly { source: string; expected: string; what: string }[] = [
   {
     what: "import the bundled Figures module",
-    source: "Figures <- './hc/figures.hc'; ([] * []) = []",
+    source: "Figures <- './hc/figures.hc'; ([] &|& []) = []",
     expected: "((<>); <>)",
   },
   {
-    // The six geometric observers of a Count-bound Denum (007.41b), reached
-    // through `.####` with no import.
-    what: "answer the geometric observers",
-    source: `[${
-      Frame.GEOMETRIC_OBSERVERS.map((key) => `([5, 3, 7, 1].####).${key}`).join(
-        ", ",
-      )
-    }]`,
-    expected:
-      "[136, [44/5, 4/5, -16/5, -16/5, -16/5], 160, [12, 4, 0, 0], 160, [12, 4, 0, 0, 0, 0, 0, 0]]",
+    // Full Native Denum arithmetic is available in every distribution.
+    what: "evaluate Full Native Denum Star and raw observations",
+    source:
+      "[[3, 1].### & {_}, [3, 1, 5].### & {_}, (([0, 1].###) * ([0, 1].###)) & {_}]",
+    expected: "[[3, 1], [3, 1, 5], [1, 0]]",
   },
 ];
+const decoder = new TextDecoder();
+const build = await new Deno.Command(Deno.execPath(), {
+  args: ["task", "build:cli"],
+  cwd: new URL("..", import.meta.url),
+  env: { ...Deno.env.toObject(), NO_COLOR: "1" },
+  stdin: "null",
+  stdout: "piped",
+  stderr: "piped",
+}).output();
+const buildLog = decoder.decode(build.stdout) + decoder.decode(build.stderr);
+console.log(buildLog.trimEnd());
+if (!build.success) {
+  throw new Error(`deno task build:cli failed (exit ${build.code})`);
+}
+const lines = buildLog.split("\n");
+const start = lines.findIndex((line) => line.trim() === "Embedded Files");
+const end = lines.findIndex((line, i) =>
+  i > start && line.startsWith("Files:")
+);
+if (start < 0 || end < 0) {
+  throw new Error(
+    "deno compile printed no Embedded Files listing, so the node_modules check cannot run",
+  );
+}
+const embeddedNodeModules = lines.slice(start, end).filter((line) =>
+  line.includes("node_modules")
+);
+if (embeddedNodeModules.length > 0) {
+  throw new Error(
+    `compiled CLI embeds node_modules (#517):\n${
+      embeddedNodeModules.join("\n")
+    }`,
+  );
+}
+console.log(`Verified compiled CLI embeds no node_modules (${lines[end]})`);
+
 const workDirectory = await Deno.makeTempDir({ prefix: "hclang-compiled-" });
 try {
   for (const { source, expected, what } of CASES) {
@@ -48,7 +84,6 @@ try {
       stdout: "piped",
       stderr: "piped",
     }).output();
-    const decoder = new TextDecoder();
     const stdout = decoder.decode(output.stdout).trim();
     const stderr = decoder.decode(output.stderr).trim();
     if (!output.success || stdout !== expected || stderr !== "") {

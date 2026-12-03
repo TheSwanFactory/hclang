@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   Frame,
@@ -25,7 +25,7 @@ import {
 import { Lex } from "./lex.ts";
 import { LexPipe } from "./lex-pipe.ts";
 import { ParsePipe } from "./parse-pipe.ts";
-import { sigilizer } from "./sigilizer.ts";
+import { sigilizer } from "../sigilizer.ts";
 import { type AtomSyntax, ScanDisposition } from "../scan.ts";
 
 const lexAtoms = (source: string): Frame[] => {
@@ -245,6 +245,16 @@ describe("Lex", () => {
     expect(lexAtoms(".plain, ").map(String)).toEqual([".plain"]);
   });
 
+  it("ends an operator at a comparison bracket, which opens a schema", () => {
+    // The two abut, so they lex as one tight expression.
+    const atoms = lexAtoms("1 +<2> ");
+    expect(atoms.map(String)).toEqual(["1", "(+ <2>)"]);
+    const [operator, schema] = (atoms[1] as FrameExpr).asArray();
+    expect(operator).toBeInstanceOf(FrameOperator);
+    expect(operator.toString()).toEqual("+");
+    expect(schema).toBeInstanceOf(FrameSchema);
+  });
+
   describe("effect-boundary arrow `->` (006.17)", () => {
     it("lexes `->` as one operator between its operands", () => {
       const atoms = lexAtoms("a -> b ");
@@ -291,7 +301,7 @@ describe("Lex", () => {
   }
 
   describe("size operators (#411, 010.04)", () => {
-    for (const name of [".#", ".##", ".###", ".####", ".#%"]) {
+    for (const name of [".#", ".##", ".###"]) {
       it(`lexes ${name} as one dotted name across every two-chunk split`, () => {
         const atoms = lexAtoms(`${name} `);
 
@@ -340,7 +350,7 @@ describe("Lex", () => {
     });
   });
 
-  describe("Count binding `.#%` (007.40)", () => {
+  describe("`.#%` lexes as one name", () => {
     it("ends `.#%` where the next term begins and leaves `.#` and `%%` alone", () => {
       expect(lexAtoms("x.#% ").map(String)).toEqual(["x", ".#%"]);
       expect(lexAtoms("x.#%.# ").map(String)).toEqual(["x", ".#%", ".#"]);
@@ -348,13 +358,21 @@ describe("Lex", () => {
       expect(lexAtoms("x.#% #c# ").map(String)).toEqual(["x", ".#%"]);
     });
 
-    it("reads `.#%%` as one unbound name rather than splitting it", () => {
+    it("reads `.#%%` as one name rather than splitting it", () => {
       expect(lexAtoms("x.#%%2 ").map(String)).toEqual(["x", ".#%%", "2"]);
     });
   });
 
-  describe("geometric observers `.##%` … `.###%%%` (007.41b)", () => {
-    const observers = Frame.GEOMETRIC_OBSERVERS.map((key) => `.${key}`);
+  describe("operator runs `.##%` … `.###%%%`", () => {
+    // After the dot `#` and `%` are operator characters, so each run is one name.
+    const observers = [
+      ".##%",
+      ".###%",
+      ".##%%",
+      ".###%%",
+      ".##%%%",
+      ".###%%%",
+    ];
 
     it("reads each spelling as one token, whole and in chunks", () => {
       for (const observer of observers) {
@@ -375,7 +393,7 @@ describe("Lex", () => {
       }
     });
 
-    it("leaves the native operators, `%%` and comments as they were", () => {
+    it("leaves the size operators, `%%` and comments apart", () => {
       expect(lexAtoms("x.## %% 2 ").map(String))
         .toEqual(["x", ".##", "%%", "2"]);
       expect(lexAtoms("x.### %% 2 ").map(String))
@@ -385,7 +403,7 @@ describe("Lex", () => {
       expect(lexAtoms("x.##.#% ").map(String)).toEqual(["x", ".##", ".#%"]);
     });
 
-    it("reads any longer `%` run as one unbound name, never splitting it", () => {
+    it("reads any longer `%` run as one name, never splitting it", () => {
       for (const name of [".##%%%%", ".###%%%%", ".#%%%", ".####%"]) {
         expect(lexAtoms(`x${name}2 `).map(String)).toEqual(["x", name, "2"]);
       }
@@ -626,7 +644,7 @@ describe("Lex", () => {
   });
 
   it("lexes Cart and Zip palindromes as single operators across chunks", () => {
-    for (const operator of ["&|&", "|&|"]) {
+    for (const operator of ["&|&", "|&|", "&&&", "|||"]) {
       const expected = ["xs", operator, "ys"];
       const source = `xs ${operator} ys `;
       const atoms = lexAtoms(source);
@@ -764,6 +782,13 @@ describe("Lex", () => {
     expect(result.toString()).toEqual(
       "Malformed completed without a value or source factory",
     );
+  });
+  it("refuses a transition to a receiver that is not an atom (#524)", () => {
+    const lex = new Lex(FrameString.SYNTAX);
+    expect(lex.transitionScan(new FrameArray([]))).toEqual({
+      disposition: ScanDisposition.Error,
+      message: "lexical transition did not return an atom",
+    });
   });
 
   it("redispatches the first payload character after a dynamic zero length", () => {

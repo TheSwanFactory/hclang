@@ -1,7 +1,8 @@
 # Metadata-First Implementation Spec
 
-**Status**: Implementation In Progress **Date**: 2025-12-14 **Related**:
-[06-test-failures-analysis.md](06-test-failures-analysis.md)
+**Status**: Closed. v0.37.1 (#461) fixed the MAML failures it tracks, in
+`maml/maml.ts`; `deno task test:maml` passes in `test:all`. **Date**: 2025-12-14
+**Related**: [06-test-failures-analysis.md](06-test-failures-analysis.md)
 
 ## Overview
 
@@ -49,7 +50,7 @@ not just during stringification.
 
 ### MAML Architecture
 
-From [lib/maml.ts](../../lib/maml.ts):
+From [lib/maml/maml.ts](../../lib/maml/maml.ts):
 
 ```typescript
 export const maml = new FrameExpr([
@@ -58,8 +59,8 @@ export const maml = new FrameExpr([
 ], { tag }); // ← metadata includes 'tag' function
 ```
 
-The `tag` function (from [maml/tag.ts](../../maml/tag.ts)) should be available
-in the metadata context when evaluating the MAML expression.
+The `tag` function (from [lib/maml/tag.ts](../../lib/maml/tag.ts)) should be
+available in the metadata context when evaluating the MAML expression.
 
 ### Current Error
 
@@ -282,5 +283,5 @@ Before marking this work complete:
   analysis
 - [lib/frames/frame-expr.ts](../../lib/frames/frame-expr.ts) - Changed file
 - [lib/frames/frame-lazy.ts](../../lib/frames/frame-lazy.ts) - Changed file
-- [maml/maml.test.ts](../../maml/maml.test.ts) - Failing tests
-- [lib/maml.ts](../../lib/maml.ts) - MAML implementation
+- [lib/maml/maml.test.ts](../../lib/maml/maml.test.ts) - Failing tests
+- [lib/maml/maml.ts](../../lib/maml/maml.ts) - MAML implementation

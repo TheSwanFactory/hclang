@@ -110,7 +110,7 @@ try {
       "--yes",
       `file:${await Deno.realPath(archive)}`,
       "--evaluate",
-      "Figures <- './hc/figures.hc'; ([] * []) = []",
+      "Figures <- './hc/figures.hc'; ([] &|& []) = []",
     ],
     { cwd: emptyDirectory },
   );
@@ -123,12 +123,10 @@ try {
   await Deno.remove(workDirectory, { recursive: true });
 }
 
+// The run exits non-zero, and so throws, unless every claim passes and runs.
 const numerics = await npx(["hc/numerics.hc", "--testdoc"]);
-const expected = '“{"total":43,"pass":43,"fail":0,"unimplemented":0}”';
-if (!numerics.stdout.includes(expected)) {
-  throw new Error(
-    `npm testdoc did not report the numeric baseline\n${numerics.stdout}`,
-  );
+if (!numerics.stdout.includes("$=.test-summary")) {
+  throw new Error(`npm testdoc printed no summary\n${numerics.stdout}`);
 }
 
 console.log(

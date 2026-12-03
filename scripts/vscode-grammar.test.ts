@@ -1,10 +1,9 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 // The barrel import comes first so the frame classes finish initializing
 // before the lexing pipeline reaches them.
 import "../lib/mod.ts";
-import { Frame } from "../lib/frames/frame.ts";
 import { FrameArray } from "../lib/frames/frame-array.ts";
 import { FrameGroup } from "../lib/frames/frame-group.ts";
 import { FrameString } from "../lib/frames/frame-string.ts";
@@ -331,7 +330,7 @@ const size = (text: string, index: number): AnchorMatch => ({
 // rule's own matches, so they cannot show that a comment opening first, as in
 // `x #.## …#`, still wins by TextMate's earliest-match order.
 describe("VS Code size-operator grammar (#411)", () => {
-  it("highlights .#, .##, .### and .#### as the dotted names they lex as", () => {
+  it("highlights .#, .## and .### as the dotted names they lex as", () => {
     expect(sizeMatches("x.#")).toEqual([size(".#", 1)]);
     expect(sizeMatches("x.##")).toEqual([size(".##", 1)]);
     expect(sizeMatches("5.#")).toEqual([size(".#", 1)]);
@@ -344,16 +343,24 @@ describe("VS Code size-operator grammar (#411)", () => {
     expect(sizeMatches("x.#####")).toEqual([size(".#####", 1)]);
     expect(sizeMatches("x.#+1")).toEqual([size(".#+", 1)]);
   });
-  it("highlights the Count binding and the geometric observers whole (007.41b)", () => {
+  it("highlights an operator run after the dot as one name", () => {
+    const runs = [
+      ".##%",
+      ".###%",
+      ".##%%",
+      ".###%%",
+      ".##%%%",
+      ".###%%%",
+    ];
     expect(sizeMatches("x.#%")).toEqual([size(".#%", 1)]);
-    for (const observer of Frame.GEOMETRIC_OBSERVERS.map((k) => `.${k}`)) {
+    for (const observer of runs) {
       expect(sizeMatches(`x${observer}`)).toEqual([size(observer, 1)]);
       expect(sizeMatches(`x${observer}.#`))
         .toEqual([size(observer, 1), size(".#", observer.length + 1)]);
     }
     // Spaced, `%%` is still the modulo operator.
     expect(sizeMatches("x.## %% 2")).toEqual([size(".##", 1)]);
-    // An unbound spelling is still one name, as the lexer reads it.
+    // A longer run is one name too, as the lexer reads it.
     expect(sizeMatches("x.##%%%%")).toEqual([size(".##%%%%", 1)]);
     expect(sizeMatches("x.#%%")).toEqual([size(".#%%", 1)]);
   });

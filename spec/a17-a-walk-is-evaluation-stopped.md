@@ -102,11 +102,11 @@ code fragments lets one fragment's `set!` reach another's.
 Many words can hold one scope, and two streams can mix words from many scopes,
 without any rule about who owns what. Copy-on-write is what makes that safe. A
 write never lands on shared state: a functional update leaves the original
-untouched at any depth (`doc/ARCHITECTURE.md`, Copy Contract), and every call
-declares into a fresh frame of its own (#404). So a resumption declares into its
-own frame and reads each scope through a live lookup that withholds write
-authority (`LiveLookupContext`, the view a named import already gets). Sharing a
-scope among words is then as unobservable as Figures sharing children.
+untouched at any depth (`doc/extra/ARCHITECTURE.md`, Copy Contract), and every
+call declares into a fresh frame of its own (#404). So a resumption declares
+into its own frame and reads each scope through a live lookup that withholds
+write authority (`LiveLookupContext`, the view a named import already gets).
+Sharing a scope among words is then as unobservable as Figures sharing children.
 
 ```text
 .a 1; .r (({.a 9; a} & {_}) | ()); [r, a]              → [9, 1]

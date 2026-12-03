@@ -15,7 +15,6 @@ const VERSIONED_MANIFESTS = [
   "deno.json",
   "lib/deno.json",
   "cli/deno.json",
-  "maml/deno.json",
   "web/deno.json",
 ] as const;
 
@@ -73,7 +72,8 @@ const main = async (): Promise<void> => {
   }
   await Deno.writeTextFile(
     VERSION_MODULE,
-    `export const VERSION = "${version}";\n`,
+    "/** The current version of the HC interpreter. */\n" +
+      `export const VERSION = "${version}";\n`,
   );
   console.log(`Bumped version to ${version}`);
 

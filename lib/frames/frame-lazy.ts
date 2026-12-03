@@ -6,14 +6,16 @@ import {
   noteEnclosing,
   sitesAround,
 } from "./frame-expr.ts";
-import { FrameGroup } from "./frame-group.ts";
-import { FrameSymbol } from "./frame-symbol.ts";
+import { ClosureSignature } from "./closure-signature.ts";
 import { type Context, NilContext } from "./context.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { renderSourceTerm } from "./frame-list.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
+
+export { isStackOverflow } from "./stack-overflow.ts";
 
 // Both maps describe per-evaluation bound copies. The parsed/shared closure is
 // never a key, so evaluating one template in two scopes cannot rebind either
@@ -22,6 +24,7 @@ const capturedScopes = new WeakMap<FrameLazy, EvaluationScope>();
 const inlineCallbackReceiverStates = new WeakMap<FrameLazy, ReceiverState>();
 
 export class FrameLazy extends FrameExpr {
+  public static override readonly TAG: string = "FrameLazy";
   public override isClosure(): this is FrameLazy {
     return true;
   }
@@ -37,7 +40,7 @@ export class FrameLazy extends FrameExpr {
     super(data, meta);
   }
 
-  private signature?: FrameGroup;
+  private signature?: ClosureSignature;
 
   // The optional `^^` output contract, complementary to the `^` input
   // signature above. A declared return schema gates the body's result the way
@@ -52,26 +55,44 @@ export class FrameLazy extends FrameExpr {
    */
   public static quote?: (resource: Frame, site?: EvaluationScope) => Frame;
 
-  public bindSignature(signature: Frame): this {
-    if (signature instanceof FrameGroup) {
-      this.signature = signature;
-    }
-    return this;
+  /**
+   * A copy of this closure that keeps the scope and receiver capability it
+   * captured. Both are side tables keyed by the closure, so a plain `copy`
+   * would leave the copy unbound. `^` and `^^` refine such a copy (#485).
+   */
+  public boundCopy(): FrameLazy {
+    const copy = this.copy();
+    const scope = capturedScopes.get(this);
+    if (scope) capturedScopes.set(copy, scope);
+    const receiverState = inlineCallbackReceiverStates.get(this);
+    if (receiverState) inlineCallbackReceiverStates.set(copy, receiverState);
+    return copy;
   }
 
   /**
-   * Records the `^^` return contract. The schema is kept as written and only
-   * consulted after the body runs, so copying the closure template, which the
-   * per-evaluation `bind` above does, carries the contract to the bound copy.
+   * A copy of this closure with the `^` input signature. This closure is left
+   * as it was, so any other name that holds it keeps its own signature (#485).
+   * A value that declares no name is no signature, and leaves the copy with
+   * the one this closure had.
    */
-  public bindReturn(returnContract: Frame): this {
-    this.returnContract = returnContract;
-    return this;
+  public withSignature(written: Frame): FrameLazy {
+    const refined = this.boundCopy();
+    const signature = ClosureSignature.from(written);
+    if (signature) refined.signature = signature;
+    return refined;
   }
 
-  /** The declared `^^` output schema, or undefined when none was bound. */
-  public returnSchema(): Frame | undefined {
-    return this.returnContract;
+  /**
+   * A copy of this closure with the `^^` return contract, leaving this one
+   * unchanged for any other name that holds it (#485). The schema is kept as
+   * written and only consulted after the body runs, so copying the closure
+   * template, which the per-evaluation `bind` does, carries the contract
+   * to the bound copy.
+   */
+  public withReturn(returnContract: Frame): FrameLazy {
+    const refined = this.boundCopy();
+    refined.returnContract = returnContract;
+    return refined;
   }
 
   /**
@@ -174,6 +195,7 @@ export class FrameLazy extends FrameExpr {
     argument: Frame,
     parameter: Frame = Frame.nil,
     receiverState?: ReceiverState,
+    local?: Frame,
   ): EvaluationScope {
     return EvaluationScope.call(
       argument,
@@ -181,6 +203,7 @@ export class FrameLazy extends FrameExpr {
       this,
       this.capturedScope(),
       receiverState,
+      local,
     );
   }
 
@@ -196,18 +219,13 @@ export class FrameLazy extends FrameExpr {
   /**
    * `.#` counts the body's represented words (#429). `.##` sums their native
    * Sizes without execution or evaluation-site registration; an empty body
-   * retains Size 1. Residual alternates complete stored-word Sizes; Denum
-   * derives from those observations (011.18c). The operator reaches a closure
-   * as its argument and is answered before its body runs.
+   * retains Size 1. `.###` is the raw Denum of that Count and the words'
+   * Sizes. The operator reaches a
+   * closure as its argument and is answered before its body runs.
    */
   private sizeOperator(argument: Frame): Frame | undefined {
-    if (
-      argument instanceof FrameSymbol && argument.is.address === true &&
-      Frame.SIZE_OPERATORS.includes(argument.spelling())
-    ) {
-      return this.sizeFor(argument.spelling());
-    }
-    return undefined;
+    const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
+    return key === undefined ? undefined : this.sizeFor(key);
   }
 
   /**
@@ -237,11 +255,22 @@ export class FrameLazy extends FrameExpr {
   ): Frame {
     const scope = this.prelude(argument, parameter, receiverState);
     if (scope instanceof Frame) return scope;
-    const result = FrameExpr.evaluateBody(
-      this.data,
-      scope,
-      this.is.sequence === true,
-    );
+    let result: Frame;
+    try {
+      result = FrameExpr.evaluateBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+      );
+    } catch (error) {
+      // A recursion that never ends exhausts the host stack. The innermost
+      // call with room left to build an error answers `$!.recursion-limit`,
+      // which then propagates as any failure does, so the program sees an HC
+      // error it can catch rather than a host exception that loses the
+      // statement. Every other exception is not ours to translate.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
     return this.checkReturn(result);
   }
 
@@ -261,12 +290,19 @@ export class FrameLazy extends FrameExpr {
       yield scope;
       return scope;
     }
-    const result = yield* FrameExpr.stepBody(
-      this.data,
-      scope,
-      this.is.sequence === true,
-    );
-    return this.checkReturn(result);
+    try {
+      const result = yield* FrameExpr.stepBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+      );
+      return this.checkReturn(result);
+    } catch (error) {
+      // The dispatcher steps a body instead of calling it. A stack overflow
+      // in that step is the same limit `call` answers.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
   }
 
   /** Everything `call` does before the body: an answer, or the body's scope. */
@@ -276,7 +312,7 @@ export class FrameLazy extends FrameExpr {
     receiverState?: ReceiverState,
   ): Frame | EvaluationScope {
     if (
-      argument instanceof FrameSymbol && argument.is.address === true &&
+      argument.isSymbol() && argument.is.address === true &&
       argument.spelling() === "<>"
     ) return FrameType.of(this);
     const size = this.sizeOperator(argument);
@@ -289,41 +325,17 @@ export class FrameLazy extends FrameExpr {
       return codified;
     }
 
-    const prepared = this.prepareArgument(argument);
-    if (prepared.is.error) return prepared;
-    return this.scopeForCall(prepared, parameter, receiverState);
+    // The signature declares the names it supplies into the call's own frame.
+    // The argument reaches the body as it was passed, so `_` is the caller's
+    // value and a write through it lands there (spec a21/09).
+    const local = this.signature?.supply(argument);
+    if (local?.is.error) return local;
+    return this.scopeForCall(argument, parameter, receiverState, local);
   }
 
   private legacyCapture(): EvaluationScope | undefined {
     return this.up && !this.up.is.missing
       ? EvaluationScope.root(this.up)
       : undefined;
-  }
-
-  private prepareArgument(argument: Frame): Frame {
-    if (!this.signature) return argument;
-
-    const prepared = argument.copy();
-    for (const [key, defaultValue] of this.signature.meta_pairs()) {
-      if (prepared.get_here(key).is.missing) {
-        prepared.set(key, defaultValue);
-      }
-    }
-
-    const missing = this.signature.asArray()
-      .filter((item): item is FrameSymbol => item instanceof FrameSymbol)
-      .map((item) => item.spelling())
-      .filter((key) => prepared.get_here(key).is.missing);
-    if (missing.length === 0) return prepared;
-
-    const supplied = argument.meta_pairs().map(([key, value]) =>
-      `.${key} ${value.toString()}`
-    );
-    const required = missing.map((key) =>
-      `$!missing-required-argument .${key};`
-    );
-    return Frame.error(
-      `$!invalid-argument-list (${[...supplied, ...required].join(", ")})`,
-    );
   }
 }

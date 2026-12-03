@@ -1,14 +1,25 @@
-import { Frame } from "./frame.ts";
+import { declaredChain, Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameExpr, FrameScoped } from "./frame-expr.ts";
 import { FrameGroup } from "./frame-group.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
-import { FrameSymbol } from "./frame-symbol.ts";
-import { BoundMethod } from "./bound-method.ts";
+import {
+  FrameSymbol,
+  headsMemberPath,
+  type NameScope,
+  namesMember,
+} from "./frame-symbol.ts";
+import { BoundMethod, type ReceiverState } from "./bound-method.ts";
+import type { EvaluationScope } from "./evaluation-scope.ts";
 import { touchesIdentity } from "./effect-marker.ts";
 import { effectSubscribersOf } from "./effect-registry.ts";
-import { AccessRecord, withAccessRecord } from "./reference-tracking.ts";
+import {
+  AccessRecord,
+  LookupProbe,
+  withAccessRecord,
+  withLookupProbe,
+} from "./reference-tracking.ts";
 
 /**
  * The potential access footprint of an event, read off its code before it runs
@@ -19,7 +30,10 @@ import { AccessRecord, withAccessRecord } from "./reference-tracking.ts";
  * an argument. HC code is Frames, so the body can be walked as data: each
  * name in it is graded by the one effect rule, `touchesIdentity`, and resolved
  * against the scope the call would run in (`scopeForCall`) to the identity it
- * denotes *now*. The walk answers two sets of identities and a list of names:
+ * denotes *now*. A bare name is read by lookup itself (`FrameSymbol.lookupIn`)
+ * under a lookup probe (`withLookupProbe`), so its reads are exactly the
+ * frames lookup consults, hit or miss, which are the reads the event guard
+ * checks (#527). The walk answers two sets of identities and a list of names:
  *
  * - **writes**: identities the event may mutate. A write can land on an
  *   identity only through a key spelled with the marker or by registering an
@@ -27,8 +41,9 @@ import { AccessRecord, withAccessRecord } from "./reference-tracking.ts";
  *   operand of every arrow, the referent of every marked name it meets, the
  *   receiver of a
  *   mutating method reached through a mutable handle, the owner of every
- *   `@name` alias write, and, through a marked key, each identity held under
- *   a marked key of a writable identity. A local declaration spelled with
+ *   `@name` alias write, what a `.name.member value` write reads its member
+ *   through, and, through a marked key, each identity held under a marked
+ *   key of a writable identity. A local declaration spelled with
  *   the marker, `.b_ x`, mints a mutable handle on whatever `x` denotes, so
  *   that referent is writable too.
  * - **reads**: identities the event may observe. Every resolved referent is
@@ -113,6 +128,15 @@ class Walk {
    * call frame the event will make afresh when it runs, never shared state.
    */
   public readonly scratch = new AccessRecord();
+  /**
+   * Stands for the scope a dotted read happens in, which the handle that read
+   * answers records (`FrameHandle` read context). Lookup through such a handle
+   * asks only whether there is one, never for names in it.
+   */
+  public readonly readScope = withAccessRecord(
+    this.scratch,
+    () => new Frame(),
+  );
   private readonly standIns = new Set<Frame>();
 
   /** Whether a frame is state the event could share with another. */
@@ -155,11 +179,11 @@ class Walk {
     this.read(target);
     if (this.writes.has(target)) return;
     this.writes.add(target);
-    // A marked key on a writable identity hands out a mutable handle on the
-    // member it holds, so a write may continue through it.
-    for (const [key, member] of target.meta_pairs()) {
-      if (touchesIdentity(key)) this.write(member);
-    }
+    // A writable identity hands out a mutable handle on every member and
+    // element it holds, whatever the key (spec a21/18), so a write may
+    // continue through any of them.
+    for (const [, member] of target.meta_pairs()) this.write(member);
+    for (const element of target.asArray()) this.write(element);
     // A committed write to a managed value invokes the callbacks an arrow
     // `target -> callback` registered on it, so their effects are this
     // event's: each is walked where it was written, as a closure argument is.
@@ -197,6 +221,42 @@ interface Site {
   readonly argumentMutable: boolean;
   /** Names the body declared so far, with what each may denote. */
   readonly locals: Map<string, Referents | undefined>;
+  /**
+   * The layers and receiver a bare name reads through, as `FrameSymbol.in`
+   * would read it in this body: the scope the call builds (`scopeForCall`).
+   */
+  readonly lookup: NameScope;
+  /**
+   * The read scope the receiver's method was reached through, when the call
+   * reads its receiver through a handle that records one
+   * (`ReceiverState.lexicalContext`). Such a receiver layer is looked up on
+   * the receiver and its declared parents only, never its own `up`.
+   */
+  readonly receiverContext?: Frame;
+}
+
+/**
+ * The scope a call of a closure the walk reaches by name would run in, with
+ * the receiver state given when it runs as a method, made under the walk's
+ * scratch record as the top-level call scope is. The argument is not known
+ * here, so it is nil.
+ *
+ * A probed lookup through this scope, or through the top-level one
+ * `potentialFootprint` makes, can fill a `LiveLookupContext`'s handle cache
+ * (evaluation-scope.ts). That is intended: the scope is the walk's own, never
+ * the one the event runs in, and where the live context is shared (an
+ * imported namespace's `up`) the cached handle is a read-only handle that the
+ * event's own lookup would make the same way.
+ */
+function nestedScope(
+  walk: Walk,
+  closure: FrameLazy,
+  receiverState?: ReceiverState,
+): EvaluationScope {
+  return withAccessRecord(
+    walk.scratch,
+    () => closure.scopeForCall(Frame.nil, Frame.nil, receiverState),
+  );
 }
 
 /**
@@ -247,6 +307,8 @@ export function potentialFootprint(
       argument,
       argumentMutable,
       locals: new Map(),
+      lookup: scope,
+      receiverContext: scope.receiverState?.lexicalContext,
     });
   } else if (target instanceof FrameLazy) {
     const scope = withAccessRecord(
@@ -260,6 +322,7 @@ export function potentialFootprint(
       argument,
       argumentMutable,
       locals: new Map(),
+      lookup: scope,
     });
   } else {
     walk.refuse(`target ${target.className()}`);
@@ -289,7 +352,7 @@ function unwrap(frame: Frame): Frame {
  */
 export function isState(frame: Frame): boolean {
   if (frame.is.missing || frame.is.void) return false;
-  return frame.ownsIdentity() || frame.className() === "Frame";
+  return frame.ownsIdentity() || frame.isClass("Frame");
 }
 
 /** The identities a frame holds: its bindings, elements, and declared parent. */
@@ -316,7 +379,10 @@ function walkStatement(walk: Walk, term: Frame, site: Site): void {
     ? term.asArray()
     : [term];
   const head = items[0] === undefined ? undefined : plainAtom(items[0]);
-  if (items.length >= 2 && head?.isName() && isDeclaration(head.source)) {
+  if (
+    items.length >= 2 && head?.isName() && isDeclaration(head.source) &&
+    memberWriteEnd(items) === 0
+  ) {
     const referents = walkPath(walk, items.slice(1), site);
     const mutable = touchesIdentity(head.source);
     if (mutable) {
@@ -335,8 +401,74 @@ function walkStatement(walk: Walk, term: Frame, site: Site): void {
 const isDeclaration = (source: string): boolean =>
   !/^\.*$/.test(source) && source !== "^";
 
+/**
+ * Where the member path that opens `terms` ends: the index of the member a
+ * `.name.member value` statement writes, or 0 when the terms open no such
+ * path. It asks what the evaluator's dispatch decides (`FrameSymbol.called_by`):
+ * a name at the head, then one name or more, each a dot name. A group of
+ * one term is that term, so `.name (.member) value` is the same path, and a
+ * computed name ends it, `.name (.0 + n) value`.
+ */
+function memberWriteEnd(terms: readonly Frame[]): number {
+  const head = terms[0] === undefined ? undefined : pathAtom(terms[0]);
+  // `.` heads a path through the receiver (spec a21/19).
+  if (!head?.isName()) return 0;
+  if (head.source !== "" && !headsMemberPath(head.source)) return 0;
+  let end = 0;
+  while (end + 1 < terms.length) {
+    const next = pathAtom(terms[end + 1]);
+    if (computesName(next)) return end + 1;
+    if (!next.isName() || !namesMember(next.source)) break;
+    end++;
+  }
+  return end;
+}
+
+/**
+ * Whether a term is key arithmetic on a written name, `.0 + n`, which answers
+ * a name (spec a21/18). Which member it names is not known to the walk, so
+ * the path ends there and what holds the member is counted written whole.
+ */
+function computesName(term: Frame): term is FrameExpr {
+  if (!(term instanceof FrameExpr) || !term.isPlainExpression()) return false;
+  const first = term.asArray()[0];
+  if (first === undefined) return false;
+  const head = pathAtom(first);
+  return head.isName() && Frame.isIndexKey(head.source);
+}
+
+/** A term of a member path, looking through a group of one term. */
+function pathAtom(term: Frame): Frame {
+  let atom = plainAtom(term);
+  while (atom instanceof FrameGroup && atom.size() === 1) {
+    atom = plainAtom(atom.asArray()[0]);
+  }
+  return atom;
+}
+
 const stripMarker = (key: string): string =>
   touchesIdentity(key) ? key.slice(0, -1) : key;
+
+/**
+ * What a path walk carries from one term to the next: what the path denotes
+ * so far, undefined once that is unknown, and whether a term on the path has
+ * been refused.
+ */
+interface PathCursor {
+  current: Referents | undefined;
+  refused: boolean;
+}
+
+/**
+ * Refuses the path at `what`. Once a term has been refused, the path is
+ * already opaque, so only the first refusal is recorded: later names applied
+ * to the unknown value add nothing.
+ */
+function refusePath(walk: Walk, cursor: PathCursor, what: string): void {
+  if (!cursor.refused) walk.refuse(what);
+  cursor.refused = true;
+  cursor.current = undefined;
+}
 
 /**
  * Walks the terms of one expression left to right, carrying what the path so
@@ -348,100 +480,204 @@ function walkPath(
   terms: readonly Frame[],
   site: Site,
 ): Referents | undefined {
-  let current: Referents | undefined = fresh;
-  // Once a term has been refused, the path is already opaque; later names
-  // applied to the unknown value add nothing.
-  let refused = false;
-  const refuse = (what: string): void => {
-    if (!refused) walk.refuse(what);
-    refused = true;
-    current = undefined;
-  };
+  const cursor: PathCursor = { current: fresh, refused: false };
+  // A member write, `.name.member value`, reads its path as `name.…` is read
+  // and writes what holds the member, which is what the path denotes just
+  // before its last name. That holder is handed on whole, so a marked one is
+  // counted as written. The member itself is replaced, not read.
+  const written = memberWriteEnd(terms);
   for (let index = 0; index < terms.length; index++) {
-    const term = plainAtom(terms[index]);
+    const term = index <= written && written > 0
+      ? pathAtom(terms[index])
+      : plainAtom(terms[index]);
     const next = terms[index + 1] === undefined
       ? undefined
       : plainAtom(terms[index + 1]);
     // A mutable referent hands out the identity itself. When the next term
-    // reads a member through it, that member's own spelling decides what is
-    // handed out next; otherwise the handle is used or handed on whole, so
+    // reads a member through it, that member is what is handed out next, with
+    // the same authority; otherwise the handle is used or handed on whole, so
     // the referent may be written.
-    const handedOn = !(next !== undefined && next.isName());
-    if (term.is.operator === true) {
-      // An arrow `managed -> callback` registers on its left operand's
-      // referent, which changes what every later write of it invokes, so it
-      // is a write of that referent, whatever the handle's authority.
-      if (isArrow(term) && current !== undefined) {
-        for (const frame of current.frames) walk.write(frame);
+    const handedOn = index < written
+      ? index === written - 1
+      : !(next !== undefined && next.isName());
+    if (written > 0 && index === 0 && term.isName() && term.source === "") {
+      stepReceiver(walk, cursor, site, handedOn);
+    } else if (written > 0 && index === 0 && term.isName()) {
+      stepSymbol(walk, cursor, new FrameSymbol(term.source), site, handedOn);
+    } else if (written > 0 && index === written) {
+      // A computed name reads what its arithmetic reads.
+      if (computesName(term)) walkPath(walk, term.asArray(), site);
+      if (cursor.current !== undefined) cursor.current = fresh;
+    } else if (term.is.operator === true) {
+      stepOperator(walk, cursor, term);
+    } else if (term.isName()) {
+      stepName(walk, cursor, term.source, site, handedOn);
+    } else if (term.isClass("FrameAlias")) {
+      // An alias sets the name defined earlier when something is applied
+      // to it, and applied by what the path holds it selects that member, as
+      // `.name` does. Applied to a name it holds that name, and when nothing
+      // defined it earlier that declares a local (spec a21/17).
+      const key = term.toString().slice(1);
+      if (index > 0) {
+        stepName(walk, cursor, key, site, handedOn);
+      } else if (next?.isName() && !aliasDefined(walk, key, site)) {
+        site.locals.set(key, fresh);
+      } else if (next !== undefined) {
+        stepAlias(walk, cursor, term, site);
       }
-      // An operator combines its operands into a value no name holds.
-      current = refused ? undefined : fresh;
-      continue;
+    } else if (term instanceof FrameSymbol) {
+      stepSymbol(walk, cursor, term, site, handedOn);
+    } else if (term instanceof FrameLazy) {
+      stepClosure(walk, cursor, term, site);
+    } else if (term instanceof FrameGroup) {
+      stepGroup(walk, cursor, term, site);
+    } else if (term instanceof FrameExpr && term.isPlainExpression()) {
+      stepTight(walk, cursor, term, site);
+    } else if (term instanceof FrameArray || term instanceof FrameExpr) {
+      stepAggregate(walk, cursor, term, site);
+    } else if (isOpaqueTerm(term)) {
+      refusePath(walk, cursor, term.className());
+    } else {
+      // An atom (a count, a string, an echo): a value, not a path.
+      cursor.current = fresh;
     }
-    if (term.isName()) {
-      if (current === undefined) {
-        if (touchesIdentity(term.source)) refuse(`.${term.source} <unknown>`);
-        continue;
-      }
-      current = walkName(walk, term.source, current, handedOn, site);
-      continue;
-    }
-    if (term.className() === "FrameAlias") {
-      current = walkAlias(walk, term.toString().slice(1), site);
-      if (current === undefined) refused = true;
-      continue;
-    }
-    if (term instanceof FrameSymbol) {
-      current = walkSymbol(walk, term, site, handedOn);
-      if (current === undefined) refused = true;
-      continue;
-    }
-    if (term instanceof FrameLazy) {
-      // A closure literal in this body runs in this body's scope when called.
-      walkBody(walk, term, { ...site, locals: new Map(site.locals) });
-      current = fresh;
-      continue;
-    }
-    if (term instanceof FrameGroup) {
-      // `(e)` is the path `e`; `(a, b)` is a fresh tuple of walked values.
-      const inner = term.asArray();
-      if (inner.length === 1) {
-        const only = plainAtom(inner[0]);
-        current = walkPath(
-          walk,
-          only instanceof FrameExpr && only.isPlainExpression()
-            ? only.asArray()
-            : [only],
-          site,
-        );
-        if (current === undefined) refused = true;
-      } else {
-        for (const each of inner) walkStatement(walk, each, site);
-        current = fresh;
-      }
-      continue;
-    }
-    if (term instanceof FrameExpr && term.isPlainExpression()) {
-      // A tight expression, terms that abut, is one path of its own.
-      current = walkPath(walk, term.asArray(), site);
-      if (current === undefined) refused = true;
-      continue;
-    }
-    if (term instanceof FrameArray || term instanceof FrameExpr) {
-      // An aggregate literal or a nested expression: its terms are read; the
-      // value is fresh.
-      for (const inner of term.asArray()) walkStatement(walk, inner, site);
-      current = fresh;
-      continue;
-    }
-    if (isOpaqueTerm(term)) {
-      refuse(term.className());
-      continue;
-    }
-    // An atom (a count, a string, an echo): a value, not a path.
-    current = fresh;
   }
-  return current;
+  return cursor.current;
+}
+
+/** An operator term: it answers a value no name holds. */
+function stepOperator(walk: Walk, cursor: PathCursor, term: Frame): void {
+  // An arrow `managed -> callback` registers on its left operand's
+  // referent, which changes what every later write of it invokes, so it
+  // is a write of that referent, whatever the handle's authority.
+  if (isArrow(term) && cursor.current !== undefined) {
+    for (const frame of cursor.current.frames) walk.write(frame);
+  }
+  // An operator combines its operands into a value no name holds.
+  cursor.current = cursor.refused ? undefined : fresh;
+}
+
+/** A dotted name `.k`, applied to what the path denotes so far. */
+function stepName(
+  walk: Walk,
+  cursor: PathCursor,
+  source: string,
+  site: Site,
+  handedOn: boolean,
+): void {
+  if (cursor.current === undefined) {
+    if (touchesIdentity(source)) {
+      refusePath(walk, cursor, `.${source} <unknown>`);
+    }
+    return;
+  }
+  cursor.current = walkName(walk, source, cursor.current, handedOn, site);
+}
+
+/** An alias `@name`, a write to the binding it names. */
+function stepAlias(
+  walk: Walk,
+  cursor: PathCursor,
+  term: Frame,
+  site: Site,
+): void {
+  cursor.current = walkAlias(walk, term.toString().slice(1), site);
+  if (cursor.current === undefined) cursor.refused = true;
+}
+
+/** A bare name, which starts the path at what it denotes. */
+function stepSymbol(
+  walk: Walk,
+  cursor: PathCursor,
+  term: FrameSymbol,
+  site: Site,
+  handedOn: boolean,
+): void {
+  cursor.current = walkSymbol(walk, term, site, handedOn);
+  if (cursor.current === undefined) cursor.refused = true;
+}
+
+/**
+ * The name `.` at the head of a path: the receiver, with the authority the
+ * call was given. Outside a method it names nothing and the write is refused
+ * unrun, so nothing is touched.
+ */
+function stepReceiver(
+  walk: Walk,
+  cursor: PathCursor,
+  site: Site,
+  handedOn: boolean,
+): void {
+  if (!site.receiver) {
+    cursor.current = fresh;
+    return;
+  }
+  const mutable = site.receiverMutable && !site.isolated;
+  if (mutable && handedOn) walk.write(site.receiver);
+  else walk.read(site.receiver);
+  cursor.current = { frames: [site.receiver], mutable };
+}
+
+/** A closure literal in this body, which runs in this body's scope. */
+function stepClosure(
+  walk: Walk,
+  cursor: PathCursor,
+  term: FrameLazy,
+  site: Site,
+): void {
+  walkBody(walk, term, { ...site, locals: new Map(site.locals) });
+  cursor.current = fresh;
+}
+
+/**
+ * A group: `(e)` is the path `e`; `(a, b)` is a fresh tuple of walked values.
+ */
+function stepGroup(
+  walk: Walk,
+  cursor: PathCursor,
+  term: FrameGroup,
+  site: Site,
+): void {
+  const inner = term.asArray();
+  if (inner.length === 1) {
+    const only = plainAtom(inner[0]);
+    cursor.current = walkPath(
+      walk,
+      only instanceof FrameExpr && only.isPlainExpression()
+        ? only.asArray()
+        : [only],
+      site,
+    );
+    if (cursor.current === undefined) cursor.refused = true;
+  } else {
+    for (const each of inner) walkStatement(walk, each, site);
+    cursor.current = fresh;
+  }
+}
+
+/** A tight expression, terms that abut, which is one path of its own. */
+function stepTight(
+  walk: Walk,
+  cursor: PathCursor,
+  term: FrameExpr,
+  site: Site,
+): void {
+  cursor.current = walkPath(walk, term.asArray(), site);
+  if (cursor.current === undefined) cursor.refused = true;
+}
+
+/**
+ * An aggregate literal or a nested expression: its terms are read; the
+ * value is fresh.
+ */
+function stepAggregate(
+  walk: Walk,
+  cursor: PathCursor,
+  term: FrameArray | FrameExpr,
+  site: Site,
+): void {
+  for (const inner of term.asArray()) walkStatement(walk, inner, site);
+  cursor.current = fresh;
 }
 
 /** Whether an operator term is the effect arrow `->` (`registerEffect`). */
@@ -462,9 +698,8 @@ function plainAtom(term: Frame): Frame {
 
 /** Terms whose effect cannot be read off the code: they run or reach outside. */
 const isOpaqueTerm = (term: Frame): boolean => {
-  const name = term.className();
-  return name === "FrameImport" || name === "FrameResource" ||
-    name === "FrameURI";
+  return term.isClass("FrameImport") || term.isClass("FrameResource") ||
+    term.isClass("FrameURI");
 };
 
 /** A bare name: the argument, the receiver, a local, or a lookup. */
@@ -475,8 +710,7 @@ function walkSymbol(
   handedOn: boolean,
 ): Referents | undefined {
   const spelling = term.spelling();
-  const name = term.className();
-  if (name === "FrameArg" || name === "FrameParam") {
+  if (term.isClass("FrameArg") || term.isClass("FrameParam")) {
     if (spelling === "_") {
       walkCallable(walk, site.argument, spelling);
       return { frames: [site.argument], mutable: site.argumentMutable };
@@ -501,12 +735,21 @@ function walkSymbol(
     }
     return { frames: referents.frames, mutable };
   }
-  const found = resolveName(walk, spelling, site.frames);
-  if (!found) {
+  const lookup = nameLookup(term, site.lookup);
+  for (const frame of lookup.consulted) walk.readBinding(frame);
+  if (lookup.pattern) {
+    // A pattern binding answered: the walk does not guess what it denotes.
+    walk.refuse(`/pattern/ ${spelling}`);
+    return undefined;
+  }
+  if (!lookup.found) {
     walk.refuse(spelling);
     return undefined;
   }
-  return walkReferent(walk, spelling, found, site, handedOn, true);
+  // Lookup answered an error (`$!.is-private .x`): the name denotes that
+  // value, and the read goes no further.
+  if (lookup.value?.is.error) return fresh;
+  return walkReferent(walk, spelling, lookup.found, site, handedOn, undefined);
 }
 
 /** A dotted name applied to the path so far: a member, a parent, or a method. */
@@ -550,7 +793,12 @@ function walkName(
       walk,
       source,
       { owner: receiver, value: member },
-      { ...site, receiver, receiverMutable: current.mutable },
+      {
+        ...site,
+        receiver,
+        receiverMutable: current.mutable,
+        receiverContext: readContextOf(walk, frame, site),
+      },
       handedOn,
       current.mutable,
     );
@@ -558,6 +806,13 @@ function walkName(
     mutable ||= referents.mutable;
   }
   return { frames, mutable };
+}
+
+/** Whether `@name` would find a `name` defined earlier, a local included. */
+function aliasDefined(walk: Walk, key: string, site: Site): boolean {
+  if (site.locals.has(key)) return true;
+  const frames = site.receiver ? [site.receiver, ...site.frames] : site.frames;
+  return resolveAlias(walk, key, frames) !== undefined;
 }
 
 /** `@name`: a write to the receiver's or the lexical owner's binding. */
@@ -568,7 +823,7 @@ function walkAlias(
 ): Referents | undefined {
   if (site.locals.has(key)) return site.locals.get(key) ?? fresh;
   if (site.receiver) {
-    const onReceiver = resolveName(walk, key, [site.receiver]);
+    const onReceiver = resolveAlias(walk, key, [site.receiver]);
     if (onReceiver) {
       // The write lands on the receiver, or on its functional copy.
       if (site.receiverMutable && !site.isolated) {
@@ -579,7 +834,7 @@ function walkAlias(
       return { frames: [onReceiver.value], mutable: false };
     }
   }
-  const lexical = resolveName(
+  const lexical = resolveAlias(
     walk,
     key,
     site.frames.filter((frame) =>
@@ -599,8 +854,9 @@ function walkAlias(
 
 /**
  * What a resolved name contributes. Reading the binding reads its owner. A
- * marked name through a path that holds authority makes its referent writable
- * when it is handed on whole. A closure found by name is code that runs in
+ * marked name read from a scope, or any member read through a path that holds
+ * authority (`pathAuthority`, undefined for a scope read), makes its referent
+ * writable when it is handed on whole. A closure found by name is code that runs in
  * this event, so its body is walked too: as a method of the receiver when
  * found there, with the authority the path holds, otherwise where it was
  * written.
@@ -611,7 +867,7 @@ function walkReferent(
   found: Resolution,
   site: Site,
   handedOn: boolean,
-  pathMutable: boolean,
+  pathAuthority: boolean | undefined,
 ): Referents {
   walk.readBinding(found.owner);
   const value = unwrap(found.value);
@@ -622,14 +878,28 @@ function walkReferent(
     // A mutating method writes its receiver only through authority: a bare
     // sibling mutator in a functional call stays functional (class-support).
     const writes = marked && onReceiver && site.receiverMutable &&
-      pathMutable && !site.isolated;
+      pathAuthority !== false && !site.isolated;
     if (writes) walk.write(site.receiver!);
     const receiver = onReceiver ? site.receiver : undefined;
+    // The receiver state a call selects, over the receiver itself: a
+    // functional update would read an instance copy holding the same
+    // bindings, and the walk counts its accesses at the shared original.
+    const lookup = nestedScope(
+      walk,
+      value,
+      receiver && {
+        receiver,
+        mutable: writes,
+        lexicalContext: site.receiverContext,
+      },
+    );
     walkBody(walk, value, {
       frames: receiver
         ? [receiver, ...lexicalChain(value)]
         : lexicalChain(value),
+      lookup,
       receiver,
+      receiverContext: receiver && site.receiverContext,
       receiverMutable: writes,
       // A mutating method reached without authority is a functional update.
       isolated: site.isolated || (marked && !writes),
@@ -644,10 +914,19 @@ function walkReferent(
     walk.refuse(`${spelling} ${value.className()}`);
     return fresh;
   }
-  // An element index hands out the element itself; a marked key hands out a
-  // mutable handle; an unmarked key an immutable one. Inside a functional
-  // update every write is forked or refused, so nothing shared is written.
-  const mutable = (Frame.isIndexKey(spelling) || marked) && !site.isolated;
+  // The first name of a path sets its authority (spec a21/18). A name read
+  // from a scope hands out a mutable handle when it is marked, and a member
+  // read through a path has the path's authority, whatever its own spelling.
+  // Inside a functional update every write is forked or refused, so nothing
+  // shared is written.
+  // A handle stored as an element is a value that carries its own authority,
+  // which the path neither adds to nor takes away.
+  const stored = found.value instanceof FrameHandle
+    ? found.value.isMutable()
+    : undefined;
+  const mutable =
+    (stored ?? pathAuthority ?? (Frame.isIndexKey(spelling) || marked)) &&
+    !site.isolated;
   if (mutable && handedOn) walk.write(value);
   else walk.read(value);
   return { frames: [value], mutable };
@@ -664,6 +943,7 @@ function walkCallable(walk: Walk, argument: Frame, spelling: string): void {
   if (value instanceof FrameLazy) {
     walkBody(walk, value, {
       frames: lexicalChain(value),
+      lookup: nestedScope(walk, value),
       receiverMutable: false,
       isolated: false,
       argument: Frame.nil,
@@ -675,14 +955,32 @@ function walkCallable(walk: Walk, argument: Frame, spelling: string): void {
   }
 }
 
+/**
+ * The read scope the handle a dotted method read goes through records, as
+ * `BoundMethod.lexicalContext`, or undefined when that handle records none.
+ * A handle the walk holds says so itself. The argument `_` is read through
+ * `argumentRead`, a handle with no read scope, and the receiver `_^` is the
+ * call's receiver layer. Any other aggregate was reached by a name, and that
+ * read wraps it in a handle recording the scope it happened in
+ * (`FrameSymbol.projectRead`); a read of any other value hands out the value.
+ */
+function readContextOf(
+  walk: Walk,
+  frame: Frame,
+  site: Site,
+): Frame | undefined {
+  if (frame instanceof FrameHandle) return frame.readContextFrame();
+  if (frame === site.argument) return undefined;
+  if (frame === site.receiver) return site.receiverContext;
+  return frame instanceof FrameArray ? walk.readScope : undefined;
+}
+
 /** Whether `owner` is the receiver itself or one of its declared parents. */
 function isOnReceiverPath(receiver: Frame, owner: Frame): boolean {
-  const seen = new Set<Frame>();
-  let current: Frame | undefined = unwrap(receiver);
-  while (current && !current.is.missing && !seen.has(current)) {
-    if (current === owner) return true;
-    seen.add(current);
-    current = current.hasDeclaredParent() ? current.parent : undefined;
+  const start = unwrap(receiver);
+  if (start.is.missing) return false;
+  for (const frame of declaredChain(start)) {
+    if (frame === owner) return true;
   }
   return false;
 }
@@ -702,13 +1000,10 @@ function memberOf(frame: Frame, key: string): Frame | undefined {
     const element = target.at(Number(key));
     return element.is.missing || element.is.error ? undefined : element;
   }
-  const seen = new Set<Frame>();
-  let current: Frame | undefined = target;
-  while (current && !current.is.missing && !seen.has(current)) {
-    seen.add(current);
+  if (target.is.missing) return undefined;
+  for (const current of declaredChain(target)) {
     const binding = current.resolve_here(key, target);
     if (binding && !binding.value.is.error) return binding.value;
-    current = current.hasDeclaredParent() ? current.parent : undefined;
   }
   return undefined;
 }
@@ -718,36 +1013,66 @@ function memberOf(frame: Frame, key: string): Frame | undefined {
  * `key`. Such a binding has no HC spelling; a host can install one.
  */
 function patternAnswers(frame: Frame, key: string): boolean {
-  const seen = new Set<Frame>();
-  let current: Frame | undefined = unwrap(frame);
-  while (current && !current.is.missing && !seen.has(current)) {
-    seen.add(current);
+  const start = unwrap(frame);
+  if (start.is.missing) return false;
+  for (const current of declaredChain(start)) {
     for (const pattern of current.meta_keys()) {
       const body = pattern.match(/\/(.*)\//);
       if (body && new RegExp(body[1]).test(key)) return true;
     }
-    current = current.hasDeclaredParent() ? current.parent : undefined;
   }
   return false;
 }
 
 /**
- * Resolves a bare name the way a call's lookup would: each lookup frame in
- * order, then its declared parents, then the lexical `up` chain, and the
- * globals last. A handle resolves on its target and parents only (#400).
+ * What one bare-name read consulted and found: the walk's name step, and the
+ * seam the differential test checks against lookup (#527).
+ *
+ * The read is lookup itself (`FrameSymbol.lookupIn`), run under a lookup
+ * probe, so `consulted` is every frame whose guarded `get_here` it ran, hit or
+ * miss, less the frames it created. `found` is the first frame whose own
+ * local lookup answered, unwrapped, with the raw value it answered; it is
+ * absent when every layer missed. `value` is what lookup itself answers, after
+ * any `lookup_result` wrapping, an error included. `pattern` says a pattern
+ * binding answered.
+ */
+export interface NameLookup {
+  readonly consulted: readonly Frame[];
+  readonly found?: Resolution;
+  readonly value?: Frame;
+  readonly pattern: boolean;
+}
+
+/** Reads `symbol` in `scope` the way the event will, and reports it. */
+export function nameLookup(symbol: FrameSymbol, scope: NameScope): NameLookup {
+  const probe = new LookupProbe();
+  const read = withLookupProbe(probe, () => symbol.lookupIn(scope));
+  const consulted = probe.sharedReads();
+  const found = read && probe.owner && probe.answer
+    ? { owner: unwrap(probe.owner), value: probe.answer }
+    : undefined;
+  return { consulted, found, value: read?.value, pattern: probe.pattern };
+}
+
+/**
+ * Finds the binding an `@name` writes: each frame in order, then its declared
+ * parents, then the lexical `up` chain, and the globals last, approximating
+ * `FrameAlias.find`. A handle resolves on its target and parents only (#400).
+ * Bare names no longer use this; they are read by lookup itself
+ * (`nameLookup`, #527).
  *
  * Every frame consulted is read, the ones that miss included: a miss is that
  * frame's answer that the name is absent there, and a binding added to it
  * would change where the name resolves.
  */
-function resolveName(
+function resolveAlias(
   walk: Walk,
   key: string,
   frames: readonly Frame[],
 ): Resolution | undefined {
   const seen = new Set<Frame>();
   for (const frame of frames) {
-    const found = resolveThrough(
+    const found = resolveAliasThrough(
       walk,
       key,
       frame,
@@ -767,7 +1092,7 @@ function resolveName(
   return undefined;
 }
 
-function resolveThrough(
+function resolveAliasThrough(
   walk: Walk,
   key: string,
   frame: Frame,
@@ -785,14 +1110,20 @@ function resolveThrough(
       : { owner: target, value: binding.value };
   }
   if (target.hasDeclaredParent()) {
-    const inherited = resolveThrough(walk, key, target.parent, seen, false);
+    const inherited = resolveAliasThrough(
+      walk,
+      key,
+      target.parent,
+      seen,
+      false,
+    );
     if (inherited) return inherited;
   }
   if (
     followLexical && target.up && !target.up.is.missing &&
     target.up !== Frame.globals
   ) {
-    return resolveThrough(walk, key, target.up, seen, true);
+    return resolveAliasThrough(walk, key, target.up, seen, true);
   }
   return undefined;
 }

@@ -120,6 +120,11 @@ export class FrameBytes extends FrameAtom {
     return BigInt(this.data.length);
   }
 
+  /** A copy of the bytes this bytestring holds. */
+  public bytes(): Uint8Array {
+    return new Uint8Array(this.data);
+  }
+
   public override string_prefix(): string {
     return FrameBytes.BYTES_BEGIN;
   }

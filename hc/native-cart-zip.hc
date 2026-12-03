@@ -1,7 +1,8 @@
 #!/usr/bin/env hc
 ```
-Native Cart &|& and Zip |&| — FOIST 15
+Native Cart &|& and Zip |&| — Full Native (a23/14b)
 
+Cart and Zip pair immediate children; * is now weighted Foliation.
 The former derived Cart and Zip design patterns are tested in cart-zip.hc.
 These operators pair immediate positional elements as values, without
 evaluating or descending into nested children. Cart enumerates a flat
@@ -66,7 +67,7 @@ The derived Zip still has its own property and missing-address semantics.
 
 ```
 Operand shape follows HC's existing element iteration convention:
-a scalar or nil is one element; property-only Frames have no elements.
+a scalar or nil is one element; strings stream characters; property-only Frames have no elements.
 Chaining pairs left to right instead of flattening triples.
 ```
 ; () |&| [1]
@@ -74,7 +75,7 @@ Chaining pairs left to right instead of flattening triples.
 ; 1 &|& [2, 3]
 # [[1, 2], [1, 3]]
 ; “ab” |&| [1, 2]
-# [[“ab”, 1]]
+# [[“a”, 1], [“b”, 2]]
 ; (.a 1, .b 2) |&| [3, 4]
 # []
 ; [1, 2] |&| [3, 4] |&| [5, 6]
@@ -85,3 +86,19 @@ Closure elements are source-code atoms, not evaluated closure results.
 ```
 ; [1] &|& {_ + 1}
 # [[1, _], [1, +], [1, 1]]
+
+```
+Leaf enumeration derives Cross and Criss; Foliation multiplies weights.
+```
+; [1,[2,3]] &&& {_}
+# [1, 2, 3]
+; [1,[2,3]] ||| []
+# [1, 2, 3]
+; ([1,[2,3]] &&& {_}) &|& [4,5]
+# [[1, 4], [1, 5], [2, 4], [2, 5], [3, 4], [3, 5]]
+; ([1,[2,3]] &&& {_}) |&| [4,5]
+# [[1, 4], [2, 5]]
+; [1,[2,3]] * [4,5]
+# [[4, 5], [[8, 10], [12, 15]]]
+; ([1,[2,3]] * [4,5]).##
+# 54

@@ -1,7 +1,7 @@
 # lib/execute: rules for editing
 
 The design of the pipeline is in
-[doc/ARCHITECTURE.md](../../doc/ARCHITECTURE.md#pipeline).
+[doc/extra/ARCHITECTURE.md](../../doc/extra/ARCHITECTURE.md#pipeline).
 
 - **A testdoc's exports belong in code, never in an example.** Importing a
   testdoc runs its code but drops its example lines (those starting with a

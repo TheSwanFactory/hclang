@@ -2,6 +2,13 @@
 import { Frame } from "../frames/frame.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 
+/**
+ * `?` is "and then": a source that is not nil answers its right operand, and
+ * nil answers nil. The operand is called with nil, never with the source,
+ * because it need not be a closure: nil runs a closure's body and leaves a
+ * plain value as it is, so `5 ? {3}` and `5 ? 3` both answer `3`. Any other
+ * argument would be applied to a plain operand (spec a21/05).
+ */
 export const IfThen = (
   source: Frame,
   block: Frame,

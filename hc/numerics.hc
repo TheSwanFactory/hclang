@@ -64,6 +64,44 @@ Exponentiation stays exact when its exponent is integral
 # 1/2
 ; 2 ** 1.5
 # 2.8284271247461903
+; (1 / 2.0) ** 2
+# 0.25
+```
+An exponent that is not whole, rational or host number, answers a host number
+```
+; 2 ** (1 / 2)
+# 1.4142135623730951
+; 2 ** (1 / 2.0)
+# 1.4142135623730951
+```
+Unary `+` and `-` keep the operand's rung. `+` writes the sign into an unsigned
+spelling and leaves a signed one alone, and a sequence keeps its spelling too
+```
+; + 1.5
+# +1.5
+; + (0 - 3)
+# -3
+; + (1 / 3)
+# +1/3
+; + (2 ** 1.5)
+# +2.8284271247461903
+; + 1.408.555
+# +1.408.555
+; - 1.5
+# -1.5
+; - (1 / 3)
+# -1/3
+; - (2 ** 1.5)
+# -2.8284271247461903
+```
+A quotient with a host-number side is computed from the exact operands when an
+operand is too large for a host number, and a quotient still too large for one
+is `Infinity`
+```
+; (10 ** 400) / 3.0
+# Infinity
+; ((10 ** 400) / 3) / 2.0
+# Infinity
 ```
 Numeric equality is exact. `=` asks for the same value, `==` also asks for the
 same rung, and `===` asks for the same frame, which for a number is `==`
@@ -108,7 +146,7 @@ or written and no element holds its own aggregate
 ; [(1 xs) = xs, (1 xs) === xs, ((3 [xs]) .2) === xs, (2 [[1, 2]]).##]
 # [<>, (), <>, 6]
 ```
-Cross-rung promotion and integer-only modulo
+Cross-rung promotion and modulo on every exact rung (#536)
 ```
 ; 1 + 2.5
 # 3.5
@@ -117,7 +155,17 @@ Cross-rung promotion and integer-only modulo
 ; 3.%%2
 # 1
 ; 3.0 %% 2
-# $!.numeric-domain %% FrameDecimal FrameCount
+# 1.0
+; [3.14 %% 1, (0 - 3.14) %% 1, (7 / 2) %% 1, (0 - 7) %% 2, 7 %% (0 - 2), 3.5 %% (1 / 3)]
+# [0.14, 0.86, 1/2, 1, -1, 1/6]
+; [3.14 - (3.14 %% 1), (7 / 2) - ((7 / 2) %% 1)]
+# [3.00, 3]
+; (1 / 3.0) %% 1
+# $!.numeric-domain %% FrameNumber FrameCount
+; 3.14 %% (1 / 3.0)
+# $!.numeric-domain %% FrameDecimal FrameNumber
+; 1.5 %% (1 - 1)
+# $!.modulo-by-zero %%
 ```
 Zero and unsupported domains return stable errors
 ```
@@ -133,6 +181,67 @@ Zero and unsupported domains return stable errors
 # ()
 ; -1.408.555
 # $!.numeric-domain property FrameDecimal
+```
+Operators with only a numeric meaning refuse any other operand (#361). `%%`,
+`**` and the ordering operators answer `$!.numeric-domain` naming the operator
+and both operand classes, where they answered nil. For ordering, nil already
+means false, so the refusal keeps a comparison that could not run apart from one
+that ran and does not hold. Ordering is written dotted, `1.< 3`, since bare `<`
+and `>` delimit schemas
+```
+; [2 %% “a”, “a” %% 2, [1, 2] %% 2]
+# [$!.numeric-domain %% FrameCount FrameString, $!.numeric-domain %% FrameString FrameCount, $!.numeric-domain %% FrameArray FrameCount]
+; [2 ** “a”, “a” ** 2, [1, 2] ** 2]
+# [$!.numeric-domain ** FrameCount FrameString, $!.numeric-domain ** FrameString FrameCount, $!.numeric-domain ** FrameArray FrameCount]
+; [1.< “a”, “a”.< 1, [1].< 2]
+# [$!.numeric-domain < FrameCount FrameString, $!.numeric-domain < FrameString FrameCount, $!.numeric-domain < FrameArray FrameCount]
+; [1.<= “a”, “a”.<= 1]
+# [$!.numeric-domain <= FrameCount FrameString, $!.numeric-domain <= FrameString FrameCount]
+; [1.> “a”, “a”.> 1]
+# [$!.numeric-domain > FrameCount FrameString, $!.numeric-domain > FrameString FrameCount]
+; [1.>= “a”, “a”.>= 1]
+# [$!.numeric-domain >= FrameCount FrameString, $!.numeric-domain >= FrameString FrameCount]
+```
+Scalar division refuses the same pairs as `$!.division-domain /`, the error a
+list's bad divisor answers. An operand that is already an error is answered
+first, left before right
+```
+; [1 / “text”, “text” / 1, “a” / “b”]
+# [$!.division-domain /, $!.division-domain /, $!.division-domain /]
+; [(1 / 0) %% “a”, “a”.< (1 / 0), (1 / 0) ** (2 %% “a”)]
+# [$!.division-by-zero /, $!.division-by-zero /, $!.division-by-zero /]
+```
+A program that used `:` as a fallback for one of these cases changes: the
+refusal is an error, so neither branch runs and the error is the answer. The
+catch operator `$!` recovers instead
+```
+; (2 %% “a”) : {“else”}
+# $!.numeric-domain %% FrameCount FrameString
+; (2 %% “a”) ? {“then”}
+# $!.numeric-domain %% FrameCount FrameString
+; (1.< “a”) ? {“then”} : {“else”}
+# $!.numeric-domain < FrameCount FrameString
+; (2 %% “a”) $! {“else”}
+# “else”
+```
+Two strings order by Unicode code point, character by character, and a proper
+prefix comes first (#568). This is not UTF-16 code-unit order: a character
+outside the Basic Multilingual Plane, such as `😀` (U+1F600), follows `｡`
+(U+FF61), though its first code unit is smaller. Locale-aware collation is not
+provided. Text against any other operand is refused as above
+```
+; [“a”.< “b”, “b”.< “a”, “a”.<= “a”, “a”.< “a”, “a”.>= “a”, “a”.> “a”]
+# [<>, (), <>, (), <>, ()]
+; [“ab”.< “abc”, “abc”.> “ab”, “abc”.< “ab”, “abc”.<= “abd”]
+# [<>, <>, (), <>]
+; [“”.< “a”, “”.<= “”, “a”.> “”, “”.> “”]
+# [<>, <>, <>, ()]
+; [“b”.> “abc”, “é”.> “z”, “B”.< “a”]
+# [<>, <>, <>]
+; [“｡”.< “😀”, “😀”.> “｡”, “a😀”.< “a｡”]
+# [<>, <>, ()]
+; [“1”.< 2, 1.>= “2”]
+# [$!.numeric-domain < FrameString FrameCount, $!.numeric-domain >= FrameCount FrameString]
 ```
 Repetition and exact powers fail before unsafe allocation
 ```
@@ -205,8 +314,9 @@ Mixed operands follow the ladder
 # -2
 ```
 Comparison and `=` compare values across rungs, so a count and a FrameInt of the
-same value are `=`. `==`, `===` and runtime types from `.<>` compare exact types, so the two are
-not `==`, just as `2` and `2.0` are not
+same value are `=`. `==` and `===` compare exact types, so the two are not `==`,
+just as `2` and `2.0` are not. A runtime type from `.<>` refuses a value from a
+higher rung, whatever its value, but admits a lower one (below)
 ```
 ; 2 = (5 - 3)
 # <>
@@ -223,7 +333,7 @@ not `==`, just as `2` and `2.0` are not
 ; (2).<> (5 - 3)
 # $!.type-error (2).<> 2
 ; (5 - 3).<> 2
-# $!.type-error (2).<> 2
+# 2
 ; (0 - 1).< 0
 # <>
 ; 2.<= (5 - 3)
@@ -241,3 +351,66 @@ Within one rung, `==` and type application hold as they always have
 # 3
 ; (0 - 1).<> (0 - 5)
 # -5
+```
+A numeric type admits a value from its own rung or any lower rung, on the ladder
+count, int, decimal, rational, number. `~` and a schema ask the same question,
+and the schema binds the value unchanged, so the declared type is a ceiling and
+arithmetic follows the value (#410)
+```
+; .IntType <(0 - 1).<>>;
+; .DecType <1.5.<>>;
+; .NumType <(1 / 3.0).<>>;
+; .CountType <2.<>>;
+; 5 ~ (0 - 1).<>
+# <>
+; .int-of-count <IntType> 5
+# .int-of-count 5
+; (0 - 5) ~ (0 - 1).<>
+# <>
+; .int-of-int <IntType> (0 - 5)
+# .int-of-int -5
+; 2 ~ 1.5.<>
+# <>
+; .dec-of-count <DecType> 2
+# .dec-of-count 2
+; 2 ~ (1 / 3.0).<>
+# <>
+; .num-of-count <NumType> 2
+# .num-of-count 2
+; (1 / 2) ~ 1.5.<>
+# ()
+; .dec-of-rational <DecType> (1 / 2)
+# $!.type-error .dec-of-rational <<(1.5).<>>> 1/2
+; (5 - 3) ~ 2.<>
+# ()
+; .count-of-int <CountType> (5 - 3)
+# $!.type-error .count-of-int <<(2).<>>> 2
+; (0 - 5) ~ 2.<>
+# ()
+; .count-of-negative <CountType> (0 - 5)
+# $!.type-error .count-of-negative <<(2).<>>> -5
+; 4.0 ~ (0 - 1).<>
+# ()
+; 5 == (0 - 1)
+# ()
+```
+A union of the count and int types still works, and now admits exactly what the
+int type alone admits
+```
+; [5 ~ <1.<>, (0 - 1).<>>, (0 - 5) ~ <1.<>, (0 - 1).<>>, 1.5 ~ <1.<>, (0 - 1).<>>]
+# [<>, <>, ()]
+; [5 ~ <(0 - 1).<>>, (0 - 5) ~ <(0 - 1).<>>, 1.5 ~ <(0 - 1).<>>]
+# [<>, <>, ()]
+; .union-of-count <1.<>, (0 - 1).<>> 5
+# .union-of-count 5
+; .union-of-decimal <1.<>, (0 - 1).<>> 1.5
+# $!.type-error .union-of-decimal <(1).<>, (-1).<>> 1.5
+```
+The bound value keeps its own class: a Count bound by an Int type is still
+admitted by the Count type, and a Count bound by a Decimal type divides exactly
+```
+; int-of-count ~ 2.<>
+# <>
+; .third <1.5.<>> 3;
+; 1 / third
+# 1/3

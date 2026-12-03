@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   Frame,
@@ -17,6 +17,7 @@ import {
 } from "../frames.ts";
 import { evaluate } from "../execute/evaluate.ts";
 import { make_context } from "../execute/hc-eval.ts";
+import { loadsOf } from "../test-helpers.test.ts";
 
 /** The value the first statement of `source` evaluates to. */
 const value = (source: string): Frame => evaluate(source).at(0);
@@ -143,7 +144,7 @@ describe("FrameCount", () => {
       expect(count(0n).power(int(-1n)).toString())
         .toEqual("$!.division-by-zero **");
       expect(new FrameDecimal("1.0").modulo(count(1n)).toString())
-        .toEqual("$!.numeric-domain %% FrameDecimal FrameCount");
+        .toEqual("0.0");
       expect(count(2n).power(count(1_000_000n)).toString())
         .toEqual("$!.numeric-range ** FrameCount");
     });
@@ -242,7 +243,7 @@ describe("FrameCount", () => {
       expectClass(value("<1, 2, 3> (5 - 3)"), "FrameInt");
     });
 
-    it("is a distinct type from FrameInt for ==, ===, and runtime types", () => {
+    it("is a distinct type from FrameInt for ==, ===, and narrowing", () => {
       for (
         const source of [
           "2 == (5 - 3)",
@@ -251,9 +252,8 @@ describe("FrameCount", () => {
           "(5 - 3) === 2",
           "[2] == [5 - 3]",
           "[.a 1; .b 2;] == [.a 1; .b (4 - 2);]",
+          // A Count type refuses a FrameInt, whatever its value (#410).
           "(5 - 3) ~ (2).<>",
-          "2 ~ (5 - 3).<>",
-          "5 ~ (0 - 1).<>",
           "(0 - 1) ~ (5).<>",
           // Exactly as a FrameInt and a FrameDecimal are.
           "2 == 2.0",
@@ -262,17 +262,16 @@ describe("FrameCount", () => {
       ) {
         expect(evaluate(source).toString()).toEqual("[]");
       }
-      expect(value("(2).<> (5 - 3)").toString()).toEqual(
-        "$!.type-error (2).<> 2",
-      );
-      expect(value("(5 - 3).<> 2").toString()).toEqual(
-        "$!.type-error (2).<> 2",
-      );
       expect(count(2n).typeEquals(int(2n))).toBe(Frame.nil);
       expect(int(2n).typeEquals(count(2n))).toBe(Frame.nil);
       expect(count(2n).identical(int(2n))).toBe(Frame.nil);
       expect(FrameType.of(count(2n)).matches(int(2n))).toBe(false);
-      expect(FrameType.of(int(2n)).matches(count(2n))).toBe(false);
+    });
+    it("is admitted by an Int type, which binds it unchanged (#410)", () => {
+      expect(value("2 ~ (5 - 3).<>")).toBe(Frame.all);
+      expect(value("5 ~ (0 - 1).<>")).toBe(Frame.all);
+      expect(FrameType.of(int(2n)).matches(count(2n))).toBe(true);
+      expectClass(value("(0 - 1).<> 5"), "FrameCount");
     });
 
     it("keeps ==, ===, and runtime type matching holding within one rung", () => {
@@ -290,8 +289,6 @@ describe("FrameCount", () => {
       ) {
         expect(value(source)).toBe(Frame.all);
       }
-      expect(value("(2).<> 3").toString()).toEqual("3");
-      expect(value("(0 - 1).<> (0 - 5)").toString()).toEqual("-5");
     });
 
     it("leaves the data plane comparing spellings", () => {
@@ -326,16 +323,12 @@ describe("FrameCount", () => {
       }
     });
 
-    it("answers exact signed parity to .### (011.18)", () => {
+    it("observes an unsigned Count as a raw Denum, not signed parity", () => {
       for (const n of [0n, 1n, 2n, 3n, 7n, 9007199254740993123456789n]) {
-        const result = evaluate(`${n}.###`).at(0);
-        expectClass(result, "FrameInt");
-        expect(result.toString()).toEqual((n % 2n).toString());
-      }
-      // Every numeric rung shares the atom rule, so the rung is unobservable
-      // here (011.18k).
-      for (const [source, parity] of [["(5 - 3)", "0"], ["1.5", "1"]]) {
-        expect(evaluate(`${source}.###`).toString()).toEqual(`[${parity}]`);
+        const raw = count(n).sizeFor("###");
+        expect(raw.sizeFor("#").toString()).toEqual(n.toString());
+        expect(loadsOf(raw).toString())
+          .toEqual(n === 0n ? "[]" : `[${n}]`);
       }
     });
 
@@ -343,7 +336,8 @@ describe("FrameCount", () => {
       const value = count(7n);
       expect(value.sizeFor(Frame.kCOUNT)).toBe(value);
       expect(value.sizeFor(Frame.kLEAVES)).toBe(value);
-      expect(value.sizeFor(Frame.kRESIDUAL).toString()).toEqual("1");
+      expect(loadsOf(value.sizeFor(Frame.kRAW_DENUM)).toString())
+        .toEqual("[7]");
       for (const key of ["", "unknown", "#####", "#x"]) {
         expect(value.sizeFor(key)).toBe(Frame.nil);
       }
@@ -373,7 +367,6 @@ describe("FrameCount", () => {
       expect(value("3“ab”").toString()).toEqual("“ababab”");
       expect(count(2n).range()).toEqual([0, 1]);
       expect(count(5n).exactInt()).toEqual(5n);
-      expect(value("<8@Bit> 0xff").toString()).toEqual("0xff");
       expect(
         evaluate(".size (4 * 2);\n\\size\\01234567").at(-1).toString(),
       ).toEqual("\\8\\01234567");

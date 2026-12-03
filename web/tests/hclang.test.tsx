@@ -1,6 +1,6 @@
 import "./setup.ts";
-import { afterEach, describe, it } from "jsr:@std/testing@1.0.15/bdd";
-import { expect } from "jsr:@std/expect@1.0.17";
+import { afterEach, describe, it } from "@std/testing/bdd";
+import { expect } from "@std/expect";
 
 const {
   cleanup,
@@ -62,8 +62,14 @@ describe("HC playground", () => {
     render(h(Main, {}));
     await submit("Figures <- './hc/figures.hc'");
     expect(screen.queryByRole("alert")).toBeNull();
+    await submit("Figures");
+    expect(screen.getByTestId("latest-output").textContent).toBe("[]");
 
-    await submit("([] * []) = []");
+    await submit("([] &|& []) = []");
     expect(screen.getByTestId("latest-output").textContent).toBe("<>");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset interpreter" }));
+    await submit("Figures");
+    expect(screen.getByRole("alert").textContent).toContain("name-missing");
   });
 });

@@ -1,6 +1,6 @@
-import { describe, it } from "jsr:@std/testing@1.0.15/bdd";
-import { expect } from "jsr:@std/expect@1.0.17";
-import { dirname, fromFileUrl, join } from "jsr:@std/path@1.1.6";
+import { describe, it } from "@std/testing/bdd";
+import { expect } from "@std/expect";
+import { dirname, fromFileUrl, join } from "@std/path";
 import { HC_SOURCES } from "../../lib/bundle/hc-sources.ts";
 
 const webDir = dirname(dirname(fromFileUrl(import.meta.url)));
@@ -72,7 +72,8 @@ describe("standalone artifact", () => {
   it("mirrors the artifact byte-for-byte as index.html", async () => {
     const mirror = await Deno.readFile(join(distDir, "index.html"));
     const artifact = await Deno.readFile(artifactPath);
-    expect(mirror).toEqual(artifact);
+    expect(mirror.length).toBe(artifact.length);
+    expect(mirror.every((byte, index) => byte === artifact[index])).toBe(true);
   });
 
   it("matches its published checksum", async () => {

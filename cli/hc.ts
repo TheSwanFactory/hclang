@@ -1,23 +1,23 @@
 import { visibleEnvironment } from "../lib/execute/env-visibility.ts";
 import { HCEval, make_context } from "../lib/execute/hc-eval.ts";
-import { HCLog } from "../lib/execute/hc-log.ts";
+import { HCLog } from "./hc-log.ts";
 import { HCTest } from "../lib/execute/hc-test.ts";
+import { countClaims } from "../lib/execute/testdoc-markers.ts";
 import { parseArgs } from "@std/cli/parse-args";
-import { runfile } from "./runfile.ts";
+import { isMarkdown, runfile } from "./runfile.ts";
 import { Prompt } from "./prompt.ts";
 import { DenoFileStore } from "./resource-store.ts";
-import { withHCBundle } from "../lib/bundle/hc-bundle.ts";
 import {
-  CLOCK_SCHEME,
-  ClockHandler,
+  describeRestConfig,
+  loadRestConfig,
+  oauthLogin,
+  readRestConfig,
+} from "./rest/rest-config.ts";
+import { hostHandlers, hostNamespace } from "../lib/execute/host-namespace.ts";
+import {
   type Context,
-  DISPATCH_KEY,
-  dispatchNamespace,
   Frame,
-  FrameResource,
-  RealClock,
-  RESOURCE_ROOT_KEY,
-  ResourceHandlers,
+  type ResourceHandlers,
   type StringMap,
 } from "../lib/frames.ts";
 
@@ -49,8 +49,8 @@ const aliases = {
 export function getOptions(args: string[]): ReturnType<typeof parseArgs> {
   return parseArgs(args, {
     alias: aliases,
-    boolean: ["help", "interactive", "testdoc", "verbose", "version"],
-    string: ["evaluate"],
+    boolean: ["help", "interactive", "testdoc", "verbose", "version", "grants"],
+    string: ["evaluate", "rest", "oauth-login"],
   });
 }
 
@@ -67,58 +67,52 @@ export function getOptions(args: string[]): ReturnType<typeof parseArgs> {
  *
  * @param env - An object containing key-value pairs of environment variables.
  * @param out - Optional output sink. Tests inject a capture frame; the CLI uses HCLog.
+ * @param rest - Optional `--rest` grants file (`cli/rest/rest-config.ts`).
  * @returns An instance of `HCEval` configured with the provided environment variables.
  */
-export function getEval(env: StringMap, out?: Frame): HCEval {
+export function getEval(env: StringMap, out?: Frame, rest?: string): HCEval {
   const context = make_context(env);
+  if (context.DEBUG_ENV) console.debug("DEBUG_ENV", context);
   const output = out ?? new HCLog(context);
-  return new HCEval(output, new Frame(), getHost(context));
+  return new HCEval(output, new Frame(), getHost(context, rest));
 }
 
 /**
- * Builds this harness's host namespace, root binding included.
+ * Builds this harness's host namespace, root binding included
+ * (`lib/execute/host-namespace.ts`).
  *
  * The root is a fresh temp directory with the bundled, read-only `hc/` files
  * laid over it, so a program can import them without reaching anything else.
- * The dispatcher is bound beside it (`$$.dispatch`), so a testdoc can hand
- * its own closures to each dispatch policy (`hc/art-dispatch-vact.hc`).
  *
  * Exported so a test can run a source unit under the authority the CLI actually
  * grants, rather than under an empty namespace that would make the resource
  * primitive invisible.
  *
- * @param context - Host bindings, which are copied rather than adopted.
+ * With `rest`, the scheme table also holds the REST grants that file names,
+ * built once here, before the first line runs. Startup throws, and installs
+ * nothing, when the file is refused (`loadRestConfig`).
+ *
+ * @param context - Host bindings, which are copied rather than adopted, because
+ *   the logger holds the same object.
+ * @param rest - Optional `--rest` grants file.
  * @returns A frame reachable from HC source through `$$`.
  */
-export function getHost(context: Context = {}): Frame {
-  // Copied, because a Frame adopts the Context object it is handed and the
-  // logger holds the same one: the root binding belongs to the host namespace
-  // and nowhere else.
-  const host = new Frame({ ...context });
-  host.set(
-    RESOURCE_ROOT_KEY,
-    FrameResource.root(withHCBundle(new DenoFileStore()), getHandlers()),
-  );
-  host.set(DISPATCH_KEY, dispatchNamespace());
-  return host;
+export function getHost(context: Context = {}, rest?: string): Frame {
+  const store = new DenoFileStore();
+  if (rest === undefined) return hostNamespace(context, store);
+  const install = loadRestConfig(rest, store.rootPath());
+  return hostNamespace(context, store, hostHandlers(install.handlers));
 }
 
 /**
- * This harness's scheme table.
- *
- * One entry, and the emptiness of every other slot is the point: `'https://…'`
- * refuses because nothing is bound to `https`, not because a rule forbids it.
- * The CLI installs the real clock, which is the only thing this harness can
- * honestly implement that the root binding does not already cover.
+ * This harness's scheme table, the real clock only (`hostHandlers`).
  *
  * Exported so a test can run under the table the CLI actually grants.
  *
  * @returns The scheme handlers reachable from a CLI evaluation.
  */
 export function getHandlers(): ResourceHandlers {
-  return ResourceHandlers.of({
-    [CLOCK_SCHEME]: new ClockHandler(new RealClock()),
-  });
+  return hostHandlers();
 }
 
 /**
@@ -132,6 +126,7 @@ export function getHandlers(): ResourceHandlers {
  * - Creates a context and output logger.
  * - Initializes the HCEval instance.
  * - If the testdoc option is set, initializes the HCTest instance and updates the HCEval instance.
+ *   The run then fails unless every claim written in its source executed.
  * - If the evaluate option is set, evaluates the provided code.
  * - Iterates over the files provided in the options and runs each file.
  * - If the interactive option is set or no evaluation has been performed, starts the REPL.
@@ -145,6 +140,9 @@ export async function main(
   let lexicalComplete = true;
   let runtimeFailed = false;
   let test: HCTest | undefined;
+  /** The source a testdoc run reads, to count the claims written in it. */
+  let written = "";
+  let interactive = false;
 
   if (options.verbose) {
     console.error("options", options);
@@ -160,7 +158,7 @@ export async function main(
     const complete = evaluator.finish();
     runtimeFailed ||= evaluator.hasFailures();
     if (!complete) {
-      const reason = evaluator.error() ?? "incomplete lexical input";
+      const reason = evaluator.incompleteReason();
       console.error(`HCEval.finish.failed: ${reason}`);
     }
     return complete;
@@ -168,6 +166,7 @@ export async function main(
 
   if (options.evaluate) {
     sourceStarted = true;
+    written += options.evaluate.toString() + "\n";
     hcEval.call(options.evaluate.toString());
     evaluated = true;
     lexicalComplete = finishSource(hcEval);
@@ -182,13 +181,21 @@ export async function main(
 
     if (sourceStarted) hcEval = hcEval.nextSourceUnit();
     sourceStarted = true;
-    evaluated = await runfile(hcEval, file);
+    if (test) test.failOnErrors = isMarkdown(file);
+    const reader = hcEval;
+    evaluated = await runfile({
+      call: (line: string, endOfLine = true): void => {
+        written += endOfLine ? line + "\n" : line;
+        reader.call(line, endOfLine);
+      },
+    }, file);
     lexicalComplete = finishSource(hcEval);
   }
 
   if (lexicalComplete && (options.interactive || !evaluated)) {
     if (sourceStarted) hcEval = hcEval.nextSourceUnit();
     sourceStarted = true;
+    interactive = true;
     if (hcEval.out instanceof HCLog) hcEval.out.prompt = true;
     await new Prompt(hcEval).repl();
     lexicalComplete = finishSource(hcEval);
@@ -200,6 +207,14 @@ export async function main(
 
   if (test && lexicalComplete) {
     test.finish();
+    const claims = countClaims(written);
+    if (!interactive && test.n.total !== claims) {
+      console.error(
+        `HCTest: ${claims} claim${claims === 1 ? " is" : "s are"} written ` +
+          `but ${test.n.total} ran`,
+      );
+      return 1;
+    }
   }
 
   return lexicalComplete ? test?.exitCode ?? (runtimeFailed ? 1 : 0) : 1;
@@ -211,7 +226,40 @@ if (import.meta.main) {
   // under are a derived artifact rather than the bound.
   const env = visibleEnvironment((name) => Deno.env.get(name));
   const options = getOptions(Deno.args);
-  const hc_eval = getEval(env);
+  if (options["oauth-login"]) {
+    try {
+      if (!options.rest) {
+        throw new Error("--oauth-login requires --rest <file>");
+      }
+      console.log(
+        await oauthLogin(options.rest, options["oauth-login"], {
+          prompt: (message) => console.error(message),
+          sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        }),
+      );
+      Deno.exit(0);
+    } catch (error) {
+      console.error((error as Error).message);
+      Deno.exit(1);
+    }
+  }
+  if (options.grants) {
+    try {
+      if (!options.rest) throw new Error("--grants requires --rest <file>");
+      console.log(describeRestConfig(readRestConfig(options.rest)));
+      Deno.exit(0);
+    } catch (error) {
+      console.error((error as Error).message);
+      Deno.exit(1);
+    }
+  }
+  let hc_eval: HCEval;
+  try {
+    hc_eval = getEval(env, undefined, options.rest);
+  } catch (error) {
+    console.error((error as Error).message);
+    Deno.exit(1);
+  }
   main(hc_eval, options).then((exitCode) => {
     Deno.exit(exitCode);
   }).catch((err) => {

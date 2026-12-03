@@ -1,13 +1,14 @@
 # Rationalizing Numbers
 
-**Status:** **Implemented except M-3.** The five frames, the rank-based dispatch
-of §5.0, both truth matrices, and ND-002 through ND-013 are built and covered by
+**Status:** **Implemented.** The five frames, the rank-based dispatch of §5.0,
+both truth matrices, and ND-002 through ND-013 are built and covered by
 exhaustive per-rung matrix tests. All four tensions (§6) and all six
 representation questions (§9) are settled. **M-3 — type mismatch returning an
-error frame instead of `nil` — is deliberately not shipped**, because its
-prerequisite (how error frames behave in conditional position) is still
-undefined; see T-4 and §11.1. Seven smaller divergences between this design and
-the code are recorded in §11.\
+error frame instead of `nil` — shipped last, in v0.55.34
+([#361](https://github.com/TheSwanFactory/hclang/issues/361))**, after its
+prerequisite (how error frames behave in conditional position) was settled by
+#360; see T-4 and §11.1. Seven smaller divergences between this design and the
+code are recorded in §11.\
 **Issues:** [#355](https://github.com/TheSwanFactory/hclang/issues/355) (this
 design), [#356](https://github.com/TheSwanFactory/hclang/issues/356) and
 [#357](https://github.com/TheSwanFactory/hclang/issues/357) (dependencies, both
@@ -26,10 +27,10 @@ a decision from a description.
 **Reading note.** Sections 1 through 10 are the design. §11 is the delta against
 the code as built, and it is the authoritative list of what is still open.
 
-**Open, blocking:** error frames in conditional position need defining before
-**M-3** can be implemented — filed as
-[#360](https://github.com/TheSwanFactory/hclang/issues/360) (T-4, §11.1).
-Nothing else in this document is blocked.
+**Nothing in this document is open.** Error frames in conditional position, the
+prerequisite for **M-3**, were settled by
+[#360](https://github.com/TheSwanFactory/hclang/issues/360), and M-3 shipped as
+[#361](https://github.com/TheSwanFactory/hclang/issues/361) (T-4, §11.1).
 
 ## 1. HC has no float literal
 
@@ -199,7 +200,10 @@ makes **Q3** a real question rather than a detail.
   identity that normally motivates truncated modulo does not exist here.
   `a %% n` therefore takes the sign of `n` and is always a proper residue:
   `-7 %% 3` is `2` and `7 %% -3` is `-2`. The code currently returns the host's
-  truncated `-1` and `1`; see §11.5 and §11.8.
+  truncated `-1` and `1`; see §11.5 and §11.8.\
+  _Relaxed by #536._ `%%` now accepts any two exact operands (Count, Int,
+  Decimal, Rational), joined like `+`, with the divisor-sign rule unchanged; the
+  Number rung is still refused. See §13.
 - **ND-007** — `**` stays exact where an exact answer exists: a non-negative
   integer exponent yields the base's own rung, a negative integer exponent
   yields `Rat↓`, and a genuinely fractional exponent yields `FrameNumber`.
@@ -342,7 +346,7 @@ per-operator logic in the system:
 | `+ - *`     | none — pure join                                                                                           |
 | `/`         | **ND-004**: the divisor's rank alone decides. Divisor `Dec` or `Num` → `Num`; otherwise `Rat`, then step 4 |
 | `**`        | **ND-007**: the exponent's _value_ selects the rule, not its rank                                          |
-| `%%`        | **ND-006**: both operands must be rank 0; no promotion is attempted                                        |
+| `%%`        | **ND-006**: joined over the exact rungs (Count..Rational); Number refused (#536)                           |
 | `< <= > >=` | join, then compare at that rank — "cross-multiplication" is what comparing at rank 2 means                 |
 
 Two mechanisms were considered and rejected. **Double dispatch** would need 25
@@ -360,6 +364,33 @@ Every `err` cell below is a **behavior change**, not the status quo. All ten
 gated operators in `lib/ops/math.ts` currently `return Frame.nil` when either
 operand fails the `instanceof` test, so today a type mismatch is silently empty
 rather than an error. See **T-4**.
+
+#### Membership follows the ladder (#410)
+
+The same ranks decide type membership. A numeric runtime type (`F.<>`) admits a
+value from its own rung or any lower rung, for `~` and for schema binding alike,
+and the schema binds the value unchanged. With §12's count below `Int`, the
+ladder is `Count 0 < Int 1 < Decimal 2 < Rational 3 < Number 4`:
+
+| Type                    | Admits                                |
+| ----------------------- | ------------------------------------- |
+| Count (`2.<>`)          | Count                                 |
+| Int (`(0 - 1).<>`)      | Count, Int                            |
+| Decimal (`1.5.<>`)      | Count, Int, Decimal                   |
+| Rational (`(1 / 2).<>`) | Count, Int, Decimal, Rational         |
+| Number (`(1 / 3.0).<>`) | Count, Int, Decimal, Rational, Number |
+
+- **No conversion on bind.** `.d <1.5.<>> 3` binds the count `3`, so `1 / d` is
+  the exact `1/3`. A declared numeric type is a ceiling, and arithmetic follows
+  the value. Promoting on bind would turn a count into `3/1`, which ND-005's
+  canonical form forbids.
+- **Narrowing is refused, whatever the value.** The Count type rejects `5 - 3`,
+  a FrameInt whose value is `2`, and the Int type rejects `4.0`. A schema never
+  truncates; a lower rung needs an explicit conversion.
+- **Exact elsewhere.** `==` stays an exact, symmetric type test (#409). Unranked
+  numerics (`Sequence`, typed numbers) and every other subclass pair
+  (`FrameResource`/`FrameURI`, `FrameOperator`/`FrameSymbol`) match only their
+  own class: widening comes from the ladder, not the class hierarchy.
 
 ### 5.1 Addition, subtraction, multiplication
 
@@ -441,11 +472,14 @@ alternative:
 The operator is `%%`, not `%` (`lib/ops.ts:38`); bare `%` is unbound in HC, so
 grepping for it will find nothing.
 
-Per **ND-006**, `Int %% Int → Int` and every other combination is `err`. Modulo
-is not a closure problem — it is definable on decimals and rationals via
-truncated division — but the sign and truncation conventions diverge across
-languages, and restricting the domain avoids specifying them. Note this narrows
-today's behavior, where `%%` accepts any two `FrameNumber` (**T-3**).
+Per **ND-006** as amended by §13 (#536), `Exact %% Exact → the joined rung`:
+both operands promote to the higher of Count, Int, Decimal and Rational, and any
+operand on the Number rung is `err`. The remainder takes the divisor's sign
+(`-7 %% 3` is `2`, `7 %% -3` is `-2`, `-3.14 %% 1` is `0.86`), so it is always a
+proper residue and `x - (x %% 1)` is the floor of `x` on every exact rung. As
+first decided, `Int %% Int → Int` was the only defined case and every other
+combination was `err`, which narrowed the earlier behavior where `%%` accepted
+any two `FrameNumber` (**T-3**).
 
 ### 5.5 Comparison and equality
 
@@ -1132,7 +1166,20 @@ ND-010, T-4's zero paragraph, Q4, and Q5 — were **edited after the fact to
 describe what had been built**. They read as decisions but were descriptions.
 Each is flagged in place, and the substantive consequences are below.
 
-### 11.1 M-3 is not shipped; it is #361, blocked by #360
+### 11.1 M-3 shipped as #361, after #360
+
+**Shipped in v0.55.34 (#361).** #360 closed after #472 (v0.39.0) made `?` and
+`:` answer an error operand unchanged without running either branch. FOIST 19a
+(#506) had meanwhile given `+`, `-`, `*` and list `/` structural meanings for
+non-numeric operands (Flop, Flop with a Denum half-turn, Cart, dealing into a
+`RotorRouter`), so M-3 narrowed to the operators with only a numeric meaning.
+`%%`, `**` and the four ordering operators now answer
+`$!.numeric-domain <op> <LeftClass> <RightClass>` for a pair that is not two
+numbers, and scalar `/` answers `$!.division-domain /`. Two strings are the one
+non-numeric pair that orders: by code point, in the same release (#568). The
+migration is the one this section predicted: `(2 %% “a”) : {“else”}` answered
+`“else”` and now answers the error; `hc/numerics.hc` asserts it and the `$!`
+recovery. The rest of this section is the record from before.
 
 `lib/ops/math.ts` still ends its single numeric gate with `: Frame.nil`, so
 `1 + “text”` evaluates to nil rather than an error frame naming the operator and
@@ -1284,7 +1331,7 @@ a test rather than a fix.
 | -------------------------- | ----------------------------------------------------------- |
 | Error propagation (§11.1)  | **Ratified.** Errors are terminal and never reach `?` / `:` |
 | Error detection (§11.1)    | **Deferred to #360**, reframed as one question              |
-| M-3 (§11.1)                | **Filed as #361**, blocked by #360                          |
+| M-3 (§11.1)                | **Shipped**, #361 in v0.55.34, after #360                   |
 | Host bridge (§11.3)        | Route non-`\p{Nd}` to `FrameString` — **done**, `407afc8`   |
 | Scale limit (§11.4)        | Separate scale constant — **done**, `407afc8`               |
 | Error text (§11.7)         | Name the lookup, not `unary-` — **done**, `407afc8`         |
@@ -1292,8 +1339,8 @@ a test rather than a fix.
 | Modulo sign (§11.5)        | Adopt floored, not host truncated — **done**, `325fdf4`     |
 | Zero-led spelling (§11.2)  | Preserved deliberately, tested — **done**, `325fdf4`        |
 
-**Nothing in this section is open.** Every item is either fixed or filed: #360
-for error detection, #361 for M-3 behind it.
+**Nothing in this section is open.** Every item is fixed: #360 settled error
+detection, and #361 shipped M-3 behind it in v0.55.34.
 
 Three of these need their reasoning on the record.
 
@@ -1364,11 +1411,42 @@ A count prints as the same integer does, so no printed value changes, but a
 domain error names its class: `1.408.555 + 1` is
 `$!.numeric-domain + FrameSequence FrameCount`. `=` is unchanged, so
 `2 = (5 - 3)` holds, but a count and a FrameInt are distinct types. `==` and
-`===` (spec a14) and runtime types from `.<>` compare exact types, so
-`2 == (5 - 3)` is nil, as `3 == 3.0` is, and `2.<>` does not match `5 - 3`.
-Promotion makes the rungs interoperate; it does not make them one type.
+`===` (spec a14) compare exact types, so `2 == (5 - 3)` is nil, as `3 == 3.0`
+is. A runtime type from `.<>` admits lower rungs but never a higher one (see
+"Membership follows the ladder" in §5.0, #410), so `2.<>` does not match
+`5 - 3`. Promotion makes the rungs interoperate; it does not make them one type.
 
 The language counts in one place today: a resource write answers the characters
 it wrote, which is now a count. `make_context` turns a host's digit string into
 a count, as the same digits in source would be. Element indices are not numbers
 at all (iteration addresses them as `.0`, `.1`, …), so nothing changes there.
+
+## 13. Amendment: modulo on every exact rung (#536)
+
+[#536](https://github.com/TheSwanFactory/hclang/issues/536) relaxes ND-006: `%%`
+accepts any two exact operands, Count, Int, Decimal or Rational. Both promote to
+the higher rung as `+` does, so two counts still answer a count, and the
+remainder keeps the floored, divisor-sign convention ND-006 picked for integers.
+
+Each rung computes the remainder on its own exact representation:
+
+- **Count and Int** are unchanged: `-7 %% 3` is `2` and `7 %% -3` is `-2`.
+- **Decimal** aligns both operands to the common scale, as `+` does, and takes
+  the integer remainder of the scaled numerators at that scale: `3.14 %% 1` is
+  `0.14`, `-3.14 %% 1` is `0.86`, `3.14 %% -1` is `-0.86`, and `3.0 %% 2` is
+  `1.0`.
+- **Rational** cross-multiplies over the product denominator and canonicalizes
+  the result per ND-005: `(7 / 2) %% 1` is `1/2`, `3.5 %% (1 / 3)` is `1/6`, and
+  `(7 / 2) %% (1 / 2)` collapses to the FrameInt `0`. Denominators are positive,
+  so the divisor's sign is its numerator's.
+
+The Number rung stays refused, `(1 / 3.0) %% 1` answering
+`$!.numeric-domain %% FrameNumber FrameCount`: a float remainder would hide the
+inexactness ND-004 makes visible. A zero divisor on any rung is still
+`$!.modulo-by-zero %%`.
+
+This partly undoes T-3's narrowing and M-2's migration: `3.0 %% 2` answers `1.0`
+again, now exactly, where it answered
+`$!.numeric-domain %% FrameDecimal FrameCount`. Since `x - (x %% 1)` is the
+floor of any exact `x`, HC code can truncate explicitly without a new operator;
+`hc/hlir.hc` builds its `floor`, `trunc` and `round` conversions on it.

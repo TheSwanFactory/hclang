@@ -1,13 +1,16 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   EvaluationScope,
   Frame,
+  FrameArray,
   FrameNumber,
   FrameScopeAnchor,
   FrameSymbol,
 } from "../frames.ts";
+import { HCEval } from "../execute/hc-eval.ts";
+import { lastResult } from "../test-helpers.test.ts";
 
 describe("FrameScopeAnchor", () => {
   const roots = (): {
@@ -89,5 +92,84 @@ describe("FrameScopeAnchor", () => {
 
     expect(result.is.error).toBe(true);
     expect(result.toString()).toEqual("$!.scope-not-callable $");
+  });
+});
+describe("FrameCatch", () => {
+  it("evaluates to itself outside expression reduction", () => {
+    // A walk holds `$!` as an atom; `{} [walk]` holds that aggregate as a
+    // term, and calling it evaluates each atom on its own.
+    const result = lastResult("({} [{1 $! 2} & {_}]) ()");
+    expect(result.toString()).toEqual("[1, $!, 2]");
+    const atom = result.at(1);
+    expect(atom.className()).toEqual("FrameCatch");
+    expect(atom.is.error).not.toBe(true);
+  });
+});
+describe("a dollar form at the end of input", () => {
+  // A source file whose last line has no newline reaches the end of input
+  // with the dollar form still being scanned (`runfile` calls the last line
+  // with `endOfLine` false), so `finish` completes it rather than a newline.
+  const finish = (source: string): {
+    complete: boolean;
+    error: string | null;
+    out: string;
+  } => {
+    const out = new FrameArray([]);
+    const evaluator = new HCEval(out);
+    evaluator.call(source, false);
+    const complete = evaluator.finish();
+    return { complete, error: evaluator.error(), out: out.toString() };
+  };
+  it("completes an anchor, an observation or the catch operator", () => {
+    expect(finish("$")).toEqual({ complete: true, error: null, out: "[$]" });
+    expect(finish("$$")).toEqual({ complete: true, error: null, out: "[$$]" });
+    expect(finish("$#")).toEqual({
+      complete: true,
+      error: null,
+      out: "[$!.observation-missing]",
+    });
+    expect(finish("$!")).toEqual({
+      complete: true,
+      error: null,
+      out: "[$!.catch-operand-missing]",
+    });
+  });
+  it("completes an error literal as the user error it raises", () => {
+    expect(finish("$!.x")).toEqual({
+      complete: true,
+      error: null,
+      out: "[$!!.x]",
+    });
+    expect(finish("$!!.y-1")).toEqual({
+      complete: true,
+      error: null,
+      out: "[$!!.y-1]",
+    });
+  });
+  it("rejects an unfinished form without a trailing newline in the message", () => {
+    // The same forms ended by a newline report `$!!\n`.
+    for (const source of ["$!!", "$!.", "$!!."]) {
+      expect(finish(source)).toEqual({
+        complete: false,
+        error: `invalid dollar form: ${source}`,
+        out: "[]",
+      });
+    }
+    for (const source of ["$=", "$=abc", "$+ok", "$-no", "$~"]) {
+      expect(finish(source)).toEqual({
+        complete: false,
+        error: `unterminated FrameNote: ${source}`,
+        out: "[]",
+      });
+    }
+  });
+  it("rejects a word character right after `$#` (#524)", () => {
+    for (const source of ["$#a", "$#1"]) {
+      expect(finish(source)).toEqual({
+        complete: false,
+        error: `invalid dollar form: ${source}`,
+        out: "[]",
+      });
+    }
   });
 });

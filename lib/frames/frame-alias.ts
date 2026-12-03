@@ -14,8 +14,62 @@ import {
 import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
 import { authorizedReceiverWriteTarget } from "./bound-method.ts";
 import type { AtomSyntax, ScanResult, SigilStart } from "../scan.ts";
+import type { ReceiverState } from "./bound-method.ts";
+
+/** The failures that mean an alias found no earlier definition at all. */
+const undefinedNames = new WeakSet<Frame>();
+
+/**
+ * What `@name` evaluates to (spec a21/17): a name that refers to the `name`
+ * defined earlier.
+ *
+ * Applied to a value it sets that earlier definition, and never makes one.
+ * Applied to a name it holds that name, `@plus .+`, which is the one thing a
+ * dot name cannot do, since a name applied to a name is a path. Holding a
+ * name may define the alias for the first time, in `local`. The earlier
+ * definition is looked up only when something is applied.
+ */
+export class AliasName extends FrameSymbol {
+  constructor(
+    key: string,
+    private readonly findSetter: () => Frame,
+    private readonly local: Frame,
+  ) {
+    super(key);
+    this.is.address = true;
+  }
+
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Frame {
+    const found = this.findSetter();
+    if (argument instanceof FrameSymbol && argument.is.address === true) {
+      const held = FrameSymbol.address(argument.spelling());
+      const setter = undefinedNames.has(found)
+        ? FrameSymbol.for(this.data).setter(this.local)
+        : found;
+      return setter.isFailedResult() ? setter : setter.apply(held, parameter);
+    }
+    // A failure is the answer as it is: calling it would collect the value.
+    return found.isFailedResult()
+      ? found
+      : found.call(argument, parameter, receiverState);
+  }
+
+  /** An alias is written as a name, so a name applied to it is a path. */
+  protected override isWrittenName(): boolean {
+    return true;
+  }
+
+  public override string_prefix(): string {
+    return FrameAlias.ALIAS_BEGIN;
+  }
+}
 
 export class FrameAlias extends FrameAtom {
+  public static override readonly TAG: string = "FrameAlias";
   public static readonly ALIAS_BEGIN = "@";
   public static readonly SIGIL_STARTS = [
     { key: FrameAlias.ALIAS_BEGIN, mode: "atom" },
@@ -43,8 +97,23 @@ export class FrameAlias extends FrameAtom {
     this.data = FrameSymbol.for(source);
   }
 
+  /** The alias as a name, with the binding it stands for in this scope. */
   public override in(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
+    // A bare `@` names nothing, so there is no name to keep or to resolve.
+    if (this.data.toString() === "") return FrameNote.key("", this);
+    return new AliasName(
+      this.data.toString(),
+      () => this.bindingSetter(scope),
+      scope.writeTarget,
+    );
+  }
+
+  /**
+   * The setter of the binding this alias stands for in `scope`, or the
+   * failure when it stands for none or may not write the one it found.
+   */
+  private bindingSetter(scope: EvaluationScope): Frame {
     const key = this.data.toString();
     const receiverState = scope.receiverState;
     const receiver = receiverState?.receiver;
@@ -82,7 +151,7 @@ export class FrameAlias extends FrameAtom {
           return this.setterFor(lexicalFound, key, receiverState?.copyOnWrite);
         }
       }
-      return FrameNote.key(key, this);
+      return this.undefinedName(key);
     }
 
     for (const context of scope.lookupFrames()) {
@@ -94,7 +163,14 @@ export class FrameAlias extends FrameAtom {
         return this.setterFor(found, key, receiverState?.copyOnWrite);
       }
     }
-    return FrameNote.key(key, this);
+    return this.undefinedName(key);
+  }
+
+  /** The failure of an alias that no earlier definition answers. */
+  private undefinedName(key: string): Frame {
+    const failure = FrameNote.key(key, this);
+    undefinedNames.add(failure);
+    return failure;
   }
 
   public override resolvesInScope(): boolean {

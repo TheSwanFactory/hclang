@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   FrameArg,
@@ -76,6 +76,18 @@ describe("getSyntax", () => {
 
     expect(() => getSyntax([FrameBytes.SYNTAX, clash])).toThrow(
       "Conflicting Sigil registration: \\",
+    );
+  });
+
+  it("rejects an atom family that claims a structural start (#524)", () => {
+    const structural: SyntaxFacet = {
+      ...FrameCount.SYNTAX,
+      NAME: "Structural",
+      SIGIL_STARTS: [{ key: "%%", mode: "push" }],
+    };
+
+    expect(() => getSyntax([structural])).toThrow(
+      "Atom registered a structural Sigil mode: %%",
     );
   });
 });

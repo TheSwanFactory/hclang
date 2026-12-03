@@ -16,8 +16,9 @@ import {
 
 /**
  * Inside a name, `#` is an operator character like `%`. Elsewhere it opens a
- * comment, but after the dot it spells the size operators `.#` … `.####`, the
- * Count binding `.#%` and the geometric observers, so it joins the run.
+ * comment, but after the dot it spells the size operators, such as `.#`,
+ * `.###`, so it joins the run. A spelling such as `.#%` is then one name, which nothing
+ * binds.
  */
 const isOperatorChar = (char: string): boolean =>
   char === Frame.kCOUNT || FrameOperator.Accepts(char);
@@ -101,12 +102,19 @@ export class FrameName extends FrameAtom implements ISourced {
   /** Resolves parameter reads or declarations through their named roles. */
   public override in(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
-    // A run of dots is the call-parameter ladder: `.` reads this call's index,
-    // key, or accumulator, `..` reads the enclosing call's, and so on. A miss
-    // is a read error; source syntax never turns an empty name into a setter.
+    // A run of dots is the call-parameter ladder: `.` reads this call's
+    // parameter, `..` the enclosing call's, and so on. A miss is a read error.
+    // TODO(#601): no operator has supplied a parameter since v0.15.0, so in a
+    // program every level misses. `.` in a method now begins a path through
+    // the receiver; `..`, and `.` outside a method, are still undecided.
     if (/^\.*$/.test(this.source)) {
       const target = scope.parameterAt(this.source.length + 1);
       if (target) return target;
+      // In a method, `.` is the first name of a path through the receiver
+      // (spec a21/19).
+      if (this.source === "" && scope.receiverState) {
+        return FrameSymbol.receiverName(scope.receiverState, scope);
+      }
 
       return FrameNote.key(this.toString(), this);
     }
@@ -119,15 +127,23 @@ export class FrameName extends FrameAtom implements ISourced {
       scope.writeTargetRole !== "construction"
     ) {
       if (!scope.receiverState) {
-        return Frame.error(`$!.parent-not-declarable .${this.source}`);
+        return FrameSymbol.parentName(
+          scope.writeTarget,
+          scope,
+          `$!.parent-not-declarable .${this.source}`,
+        );
       }
       const target = authorizedReceiverWriteTarget(scope.receiverState);
       if (!target) {
-        return Frame.error(`$!.method-not-mutating .${this.source}`);
+        return FrameSymbol.parentName(
+          scope.writeTarget,
+          scope,
+          `$!.method-not-mutating .${this.source}`,
+        );
       }
       return this.data.setter(target);
     }
-    return this.data.setter(scope.writeTarget);
+    return this.data.setter(scope.writeTarget, scope);
   }
 
   public override string_prefix(): string {

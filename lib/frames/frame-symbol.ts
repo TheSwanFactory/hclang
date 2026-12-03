@@ -1,19 +1,28 @@
-import { Frame } from "./frame.ts";
+import { declaredChain, Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { hasCharacterContent } from "./frame-text.ts";
 import { FrameWord } from "./frame-word.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameArray } from "./frame-array.ts";
-import { FrameSchema } from "./frame-schema.ts";
+import type { FrameSchema } from "./frame-schema.ts";
 import { FrameType } from "./frame-type.ts";
 import { FrameLazy } from "./frame-lazy.ts";
-import { BoundMethod } from "./bound-method.ts";
+import {
+  authorizedReceiverWriteTarget,
+  BoundMethod,
+  type ReceiverState,
+} from "./bound-method.ts";
 import { methodEffect, touchesIdentity } from "./effect-marker.ts";
 import { FrameCurry } from "../ops/frame-curry.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import { type Context, NilContext } from "./context.ts";
-import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import {
+  type EvaluationInput,
+  EvaluationScope,
+  isResumedLookup,
+} from "./evaluation-scope.ts";
+import { activeLookupProbe } from "./reference-tracking.ts";
 import {
   completeAtEnd,
   includeOrEnd,
@@ -82,7 +91,95 @@ export class FrameLiteral extends FrameAtom {
   }
 }
 
+/**
+ * The declaration each closure answered by a redeclaration records.
+ *
+ * Redeclaring a name answers the new value rather than an echo, so `.f f`
+ * still prints as the closure. A closure answer still has to name its binding,
+ * so that `.f f ^^ <…>` rebinds `f` (#485). The answer is a copy of the
+ * closure the name now holds: keyed by that one, the entry would also answer
+ * for every other name that holds it, and `g ^^ <…>` would rebind `f`.
+ */
+const redeclarations = new WeakMap<Frame, FrameBinding>();
+
+/** A copy of `closure`, the answer of a redeclaration recorded as `binding`. */
+const redeclaredClosure = (
+  closure: FrameLazy,
+  binding: FrameBinding,
+): FrameLazy => {
+  const answer = closure.boundCopy();
+  redeclarations.set(answer, binding);
+  return answer;
+};
+
+/**
+ * The declaration `answer` records: its echo's binding, or the binding of the
+ * redeclaration that answered it.
+ */
+export const declaredBinding = (answer: Frame): FrameBinding | undefined =>
+  answer instanceof FrameLiteral ? answer.binding : redeclarations.get(answer);
+
+/**
+ * Where a declaration writes: the key it assigns, and the value bound there
+ * now when the name already resolves to a binding.
+ */
+type DeclarationSlot = { key: string; bound?: Frame };
+
+/**
+ * What a member setter writes through (spec a21/14): the handle its path was
+ * read by, the name that read it, and the frame the write is made on behalf
+ * of, which grades visibility.
+ */
+type MemberPath = {
+  readonly holder: FrameHandle;
+  /** The name the holder was read by. */
+  readonly via: string;
+  /** The first name of the path, which carries the authority. */
+  readonly head: string;
+  readonly origin: Frame;
+  /** The scope the path was written in, which a longer path reads through. */
+  readonly scope: EvaluationScope;
+};
+
+/**
+ * Whether a dot name can extend a declaration's path. A run of dots is the
+ * parameter ladder and the schema observers `.<>` and `.<^>` are reserved, so
+ * none of them names a member.
+ */
+export const namesMember = (source: string): boolean =>
+  !/^\.*$/.test(source) && source !== "<>" && source !== "<^>";
+
+/**
+ * Whether the dot name `source` at the head of an expression can start a
+ * member path. An element key cannot: it is never declared, so `.1 .< .2`
+ * compares two keys.
+ */
+export const headsMemberPath = (source: string): boolean =>
+  namesMember(source) && !Frame.isIndexKey(source);
+
+/** One successful read of a bare name, before it is projected. */
+export interface NameRead {
+  /** The value lookup answered, an error included. */
+  readonly value: Frame;
+  /** The lookup frame the value was found through. */
+  readonly context: Frame;
+  /** The frame the lookup asked on behalf of, which grades visibility. */
+  readonly origin: Frame;
+}
+
+/**
+ * What a bare name reads through: the scope's lookup layers, which of them is
+ * the argument layer, and the receiver a method body runs on.
+ * `EvaluationScope` is one.
+ */
+export interface NameScope {
+  lookupFrames(): readonly Frame[];
+  isArgumentLayer(layer: Frame): boolean;
+  readonly receiverState?: { readonly receiver: Frame };
+}
+
 export class FrameSymbol extends FrameAtom {
+  public static override readonly TAG: string = "FrameSymbol";
   public override isSymbol(): this is FrameSymbol {
     return true;
   }
@@ -134,7 +231,61 @@ export class FrameSymbol extends FrameAtom {
     return symbol;
   }
 
+  /** The key that addresses the element at `position`, `.3` for 3. */
+  public static elementKey(position: bigint): FrameSymbol {
+    return FrameSymbol.address(position.toString());
+  }
+
+  /**
+   * The position an element key addresses, 3 for `.3`, or undefined when this
+   * symbol is not an element key.
+   */
+  public elementPosition(): bigint | undefined {
+    return this.is.address === true && /^\d+$/.test(this.data)
+      ? BigInt(this.data)
+      : undefined;
+  }
+
+  /**
+   * The name `position` places from the start, as key arithmetic answers it
+   * (spec a21/18). A name written in a program stays one, `.0 + n`, so a name
+   * applied to it is a path. A path stays a path through the same holder, so
+   * `.xs_ .0 + n` names element n of `xs_` (spec a21/22). A name some value
+   * holds stays a value.
+   */
+  public keyAt(position: bigint): FrameSymbol {
+    const key = FrameSymbol.elementKey(position);
+    if (!this.isPendingDeclaration()) return key;
+    const moved = FrameSymbol.for(key.data).setter(
+      this.get_here(Frame.kOUT),
+      this.writtenIn,
+    );
+    moved.member = this.member;
+    return moved;
+  }
+
   protected static symbols: { [key: string]: FrameSymbol } = {};
+
+  /** Set on a member setter: what `.name.member` writes through. */
+  private member?: MemberPath;
+
+  /**
+   * Set on the name `.` in a method: the receiver a path that begins with it
+   * goes through (spec a21/19).
+   */
+  private receiverPath?: ReceiverState;
+
+  /**
+   * Set on a name that may only continue a path, `.^` outside an aggregate:
+   * what a value applied to it directly answers.
+   */
+  private refusal?: string;
+
+  /**
+   * The scope a setter was written in. A setter that takes another setter
+   * reads its own name there, to find what the member belongs to.
+   */
+  private writtenIn?: EvaluationScope;
 
   constructor(protected data: string, meta: Context = NilContext) {
     super(meta);
@@ -142,12 +293,33 @@ export class FrameSymbol extends FrameAtom {
 
   public override in(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
-    const first = scope.argument;
+    const read = this.lookupIn(scope);
+    if (read === undefined) {
+      const first = scope.argument;
+      return FrameNote.key(first.id + "." + this.data, first);
+    }
+    if (read.value.is.error) return read.value;
+    return this.projectRead(read.value, read.context, read.origin, scope);
+  }
+
+  /**
+   * The one bare-name read: each lookup layer in turn, the argument layer by
+   * `getOwn` and the others by `get`, with visibility graded from the
+   * receiver when there is one. It answers the first value that is not
+   * missing, an error included, or undefined when every layer misses.
+   *
+   * The footprint walk (`access-footprint.ts`) runs this same read under a
+   * lookup probe, so a certificate lists exactly the frames it consults.
+   */
+  public lookupIn(scope: NameScope): NameRead | undefined {
     // A method body resolves against its receiver, so visibility asks the same
     // question no matter which path the access arrives by.
-    const receiverState = scope.receiverState;
-    const receiver = receiverState?.receiver;
+    const receiver = scope.receiverState?.receiver;
+    const probe = activeLookupProbe();
     for (const context of scope.lookupFrames()) {
+      // A probe's answer comes from the layer that answers, not from an
+      // earlier one that found a value and then missed.
+      probe?.startLayer();
       const explicitOrigin = this.get_here(Frame.kOUT);
       const origin = receiver ??
         (context instanceof FrameHandle && !explicitOrigin.is.missing
@@ -156,81 +328,104 @@ export class FrameSymbol extends FrameAtom {
       const value = scope.isArgumentLayer(context)
         ? context.getOwn(this.data, origin)
         : context.get(this.data, origin);
-      if (!value.is.missing) {
-        if (value.is.error) return value;
-
-        // Every successful read gets its own lexical projection. Closures bind
-        // a scoped copy, aggregates keep their exact identity behind a handle,
-        // and immutable values use a plumbing copy. The shared binding is never
-        // re-parented for the benefit of one reader, so only a projection this
-        // read created takes the read site as its `up`: a closure that is
-        // already bound answers itself and keeps the scope it was made in.
-        const isCanonicalBoolean = value === Frame.nil || value === Frame.all;
-        const continuation = context instanceof FrameHandle
-          ? context
-          : context.projectionContext();
-        const resolved = value instanceof FrameLazy
-          ? value.bind(scope.captureScope())
-          : value instanceof FrameArray || isCanonicalBoolean
-          ? value
-          : value.copy();
-        if (resolved !== value) {
-          resolved.up = continuation;
-        }
-
-        // Built-in control flow receives the exact active capability only for
-        // callbacks it invokes; ordinary closure calls do not inherit it.
-        if (resolved instanceof FrameCurry && receiverState) {
-          resolved.withReceiverState(receiverState);
-        }
-        if (resolved.is.immediate === true) {
-          return resolved.call(context);
-        }
-        // A bare method found through the active raw receiver must obey the same
-        // effect and copy rules as dotted lookup through a handle.
-        if (
-          resolved instanceof FrameLazy && receiverState &&
-          context === receiver &&
-          this.isReceiverPathValue(receiver, value, origin)
-        ) {
-          return new BoundMethod(
-            resolved,
-            receiver,
-            receiverState.mutable,
-            methodEffect(this.data),
-            receiverState.copyOnWrite,
-            receiverState.lexicalContext,
-          );
-        }
-        // A method read by dot from a value no name holds binds to that value
-        // as a name would, immutably: it may still be shared, so a mutating
-        // method answers a functional update rather than writing it.
-        if (
-          resolved instanceof FrameLazy && this.is.address === true &&
-          !(context instanceof FrameHandle) && context.ownsIdentity() &&
-          this.isReceiverPathValue(context, value, origin)
-        ) {
-          return new BoundMethod(
-            resolved,
-            context,
-            false,
-            methodEffect(this.data),
-          );
-        }
-        const copyOnWrite = context instanceof FrameHandle
-          ? context.copyOnWriteScope() ?? receiverState?.copyOnWrite
-          : receiverState?.copyOnWrite;
-        if (!(resolved instanceof FrameArray)) return resolved;
-        const handle = new FrameHandle(
-          resolved,
-          touchesIdentity(this.data),
-          copyOnWrite,
-          continuation,
-        );
-        return copyOnWrite ? handle.heldBy(context) : handle;
-      }
+      if (!value.is.missing) return { value, context, origin };
     }
-    return FrameNote.key(first.id + "." + this.data, first);
+    return undefined;
+  }
+
+  /**
+   * The projection one successful read of this name answers for `value`. It
+   * chooses between binding, copying and wrapping in a handle, and binds a
+   * method to the receiver it was found on.
+   *
+   * @param value The value found, neither missing nor an error.
+   * @param context The lookup frame the value was found through.
+   * @param origin The frame the lookup asked on behalf of.
+   * @param scope The scope the read evaluates in, which holds the receiver.
+   * @returns What the read answers.
+   */
+  private projectRead(
+    value: Frame,
+    context: Frame,
+    origin: Frame,
+    scope: EvaluationScope,
+  ): Frame {
+    const receiverState = scope.receiverState;
+    const receiver = receiverState?.receiver;
+    // Every successful read gets its own lexical projection. Closures bind
+    // a scoped copy, aggregates keep their exact identity behind a handle,
+    // and immutable values use a plumbing copy. The shared binding is never
+    // re-parented for the benefit of one reader, so only a projection this
+    // read created takes the read site as its `up`: a closure that is
+    // already bound answers itself and keeps the scope it was made in.
+    const isCanonicalBoolean = value === Frame.nil || value === Frame.all;
+    const continuation = context instanceof FrameHandle
+      ? context
+      : context.projectionContext();
+    const resolved = value instanceof FrameLazy
+      ? value.bind(scope.captureScope())
+      : value instanceof FrameArray || isCanonicalBoolean
+      ? value
+      : value.copy();
+    if (resolved !== value) {
+      resolved.up = continuation;
+    }
+
+    // Built-in control flow receives the exact active capability only for
+    // callbacks it invokes; ordinary closure calls do not inherit it.
+    if (resolved instanceof FrameCurry && receiverState) {
+      resolved.withReceiverState(receiverState);
+    }
+    if (resolved.is.immediate === true) {
+      return resolved.call(context);
+    }
+    // A bare method found through the active raw receiver must obey the same
+    // effect and copy rules as dotted lookup through a handle.
+    if (
+      resolved instanceof FrameLazy && receiverState &&
+      context === receiver &&
+      this.isReceiverPathValue(receiver, value, origin)
+    ) {
+      return new BoundMethod(
+        resolved,
+        receiver,
+        receiverState.mutable,
+        methodEffect(this.data),
+        receiverState.copyOnWrite,
+        receiverState.lexicalContext,
+      );
+    }
+    // A method read by dot from a value no name holds binds to that value
+    // as a name would, immutably: it may still be shared, so a mutating
+    // method answers a functional update rather than writing it.
+    if (
+      resolved instanceof FrameLazy && this.is.address === true &&
+      !(context instanceof FrameHandle) && context.ownsIdentity() &&
+      this.isReceiverPathValue(context, value, origin)
+    ) {
+      return new BoundMethod(
+        resolved,
+        context,
+        false,
+        methodEffect(this.data),
+      );
+    }
+    const copyOnWrite = context instanceof FrameHandle
+      ? context.copyOnWriteScope() ?? receiverState?.copyOnWrite
+      : receiverState?.copyOnWrite;
+    if (!(resolved instanceof FrameArray)) return resolved;
+    // The first name of a path sets its authority (spec a21/18): a member
+    // read through a handle has that handle's authority, whatever its own
+    // spelling, and only a name read from a scope is graded by its marker.
+    const handle = new FrameHandle(
+      resolved,
+      context instanceof FrameHandle
+        ? context.isMutable()
+        : touchesIdentity(this.data),
+      copyOnWrite,
+      continuation,
+    );
+    return copyOnWrite ? handle.heldBy(context) : handle;
   }
 
   /** Whether a method was found on the receiver or its declared parents. */
@@ -239,13 +434,10 @@ export class FrameSymbol extends FrameAtom {
     value: Frame,
     origin: Frame,
   ): boolean {
-    const seen = new Set<Frame>();
-    let current: Frame | undefined = receiver;
-    while (current && !current.is.missing && !seen.has(current)) {
-      seen.add(current);
-      const local = current.get_here(this.data, origin);
+    if (receiver.is.missing) return false;
+    for (const frame of declaredChain(receiver)) {
+      const local = frame.get_here(this.data, origin);
       if (!local.is.missing) return local === value;
-      current = current.hasDeclaredParent() ? current.parent : undefined;
     }
     return false;
   }
@@ -265,7 +457,12 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override apply(argument: Frame, _parameter: Frame): Frame {
-    const out = this.get(Frame.kOUT);
+    const out = this.member
+      ? this.memberTarget(this.member)
+      : this.get(Frame.kOUT);
+    if (this.member && out.is.error === true) return out;
+    if (this.receiverPath) return Frame.error("$!.not-declarable .");
+    if (this.refusal) return Frame.error(this.refusal);
     if (argument instanceof FrameHandle) {
       argument = argument.unwrap();
     }
@@ -279,7 +476,12 @@ export class FrameSymbol extends FrameAtom {
     // so the value cannot be well-formed at all. A schema mismatch, a constant,
     // or a visibility grade refuses one write to a slot that was fine, and
     // leaves a well-formed value with that write undone.
+    //
+    // A member setter is the exception, `.xs_.1 5`: its path already names
+    // the aggregate, so the key addresses that aggregate's element and the
+    // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
+      if (this.member) return this.writeElement(out, argument);
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -289,16 +491,15 @@ export class FrameSymbol extends FrameAtom {
       const previous = out.hasDeclaredParent() ? out.parent : Frame.missing;
       const refused = out.setParent(argument);
       if (refused) return refused;
-      return previous.is.missing
+      return previous.is.missing && !this.member
         ? new FrameLiteral(() => `.^ ${argument.toString()}`)
         : argument;
     }
-    const binding = out.resolve_here(this.data, out);
-    if (binding?.value.is.error) return binding.value;
-    const assignmentKey = binding?.key ?? this.data;
-    const schemaKey = `${assignmentKey}.<>`;
+    const slot = this.declarationSlot(out);
+    if (slot instanceof Frame) return slot;
+    const schemaKey = `${slot.key}.<>`;
 
-    if (argument instanceof FrameSchema) {
+    if (argument.isSchema()) {
       out.set(schemaKey, argument);
       return this;
     }
@@ -310,27 +511,199 @@ export class FrameSymbol extends FrameAtom {
       );
     }
 
-    const previous = binding?.value ?? out.get_here(this.data, out);
-    if (!previous.is.missing && this.isConstant(assignmentKey)) {
-      return Frame.error(`$error{$is-constant .${this.data}}`);
-    }
+    const prior = this.priorValue(out, slot);
+    if (prior instanceof Frame) return prior;
 
-    out.set(assignmentKey, argument);
-    return previous.is.missing
-      ? new FrameLiteral(() => `.${this.data} ${argument.toString()}`, {
-        target: out,
-        key: assignmentKey,
-        value: argument,
-      })
+    out.set(slot.key, argument);
+    const binding = { target: out, key: slot.key, value: argument };
+    // A member write declares nothing in the frame it was written in, so it
+    // answers its value as a redeclaration does, new member or not.
+    if (prior.previous.is.missing && !this.member) {
+      return new FrameLiteral(
+        () => `.${this.data} ${argument.toString()}`,
+        binding,
+      );
+    }
+    return argument instanceof FrameLazy
+      ? redeclaredClosure(argument, binding)
       : argument;
   }
 
-  public setter(out: Frame): FrameSymbol {
+  /**
+   * The slot a declaration of this name writes in `out`: the key of the
+   * binding the name resolves to there, with its value, or the name itself
+   * when it resolves to none.
+   *
+   * @returns The slot, or the error the binding resolves to.
+   */
+  private declarationSlot(out: Frame): DeclarationSlot | Frame {
+    const binding = out.resolve_here(this.data, this.member?.origin ?? out);
+    if (binding?.value.is.error) return binding.value;
+    return { key: binding?.key ?? this.data, bound: binding?.value };
+  }
+
+  /**
+   * The value a declaration into `slot` replaces, missing when there is
+   * none. Replacing a constant's value is refused.
+   *
+   * @returns The prior value, or `$error{$is-constant .name}`.
+   */
+  private priorValue(
+    out: Frame,
+    slot: DeclarationSlot,
+  ): { previous: Frame } | Frame {
+    const previous = slot.bound ??
+      out.get_here(this.data, this.member?.origin ?? out);
+    if (!previous.is.missing && this.isConstant(slot.key)) {
+      return Frame.error(`$error{$is-constant .${this.data}}`);
+    }
+    return { previous };
+  }
+
+  /**
+   * Replaces the element this member setter addresses, or appends when the
+   * position is one past the last element.
+   *
+   * @returns The value written, or `$!.bounds-exceeded` further out.
+   */
+  private writeElement(out: Frame, value: Frame): Frame {
+    const written = out instanceof FrameArray &&
+      out.writeElement(Number(this.data), value);
+    return written ? value : Frame.error(`$!.bounds-exceeded .${this.data}`);
+  }
+
+  /**
+   * Whether this is a setter: a declaration waiting for its value, which
+   * something handed to it can still be stored in or composed with.
+   *
+   * An element key at the head of a statement can never be declared, so it is
+   * not one, and `.1 .< .2` compares two keys. As a member, `.xs_.1`, it
+   * addresses an element and is a setter like any other.
+   */
+  private isSetter(): boolean {
+    return this.isPendingDeclaration() &&
+      (this.member !== undefined || this.elementPosition() === undefined);
+  }
+
+  /**
+   * The setter of `member` on what this setter's path holds, so
+   * `.name.member value` writes that member and leaves `name` bound as it was
+   * (spec a21/17).
+   *
+   * The path is read as `name.member` is read. Nothing is authorized or
+   * copied here: a longer path only reads through this step, so the setter
+   * asks for its authority when a value arrives (`memberTarget`).
+   *
+   * @returns The member's setter, or the failure the path read answered.
+   */
+  private memberSetter(member: string): Frame {
+    const scope = this.member?.scope ?? this.writtenIn ??
+      EvaluationScope.from([this.get(Frame.kOUT)]);
+    const held = this.pathRead(scope);
+    if (held.is.error === true || held.isFailedResult()) return held;
+    if (!(held instanceof FrameHandle)) {
+      return Frame.error(`$!.not-an-aggregate .${this.data}`);
+    }
+    const setter = FrameSymbol.for(member).setter(held.unwrap());
+    setter.member = {
+      holder: held,
+      via: this.data,
+      head: this.member?.head ?? this.data,
+      origin: scope.accessOrigin(),
+      scope,
+    };
+    return setter;
+  }
+
+  /**
+   * The aggregate a member setter may write, or the refusal.
+   *
+   * The first name of the path sets the authority (spec a21/18): it must
+   * carry the effect marker, and no later name grants or withholds any.
+   * A functional update forks what the write lands on, as it does for a
+   * method (`FrameHandle.copyOnWriteTarget`).
+   */
+  private memberTarget(path: MemberPath): Frame {
+    if (!path.holder.isMutable()) {
+      // A marked name read without authority was read through a scope that
+      // withholds it, as a named import's view of its caller does (#441).
+      if (path.head === "") return Frame.error("$!.method-not-mutating .");
+      return Frame.error(
+        touchesIdentity(path.head)
+          ? `$!.read-only-scope .${path.head}`
+          : `$!.not-mutable .${path.head}`,
+      );
+    }
+    return path.holder.copyOnWriteTarget() ??
+      Frame.error(`$!.copy-on-write-boundary .${this.data}`);
+  }
+
+  /** What this pending declaration's path holds now, read as a name is. */
+  private pathRead(scope: EvaluationScope): Frame {
+    if (this.receiverPath) {
+      // The receiver's authority is what the call was given: the receiver
+      // itself or its functional copy in a mutating method, and none else.
+      const state = this.receiverPath;
+      return new FrameHandle(
+        state.receiver.referent(),
+        authorizedReceiverWriteTarget(state) !== undefined,
+        state.copyOnWrite,
+      );
+    }
+    if (this.member) {
+      return FrameSymbol.for(this.data).setter(scope.writeTarget)
+        .called_by(this.member.holder);
+    }
+    const name = new FrameSymbol(this.data);
+    const read = name.lookupIn(scope);
+    if (read === undefined || read.value.is.error) return name.in(scope);
+    // A resumed walk reads its closure's scope and never writes it (a17).
+    if (isResumedLookup(read.context)) {
+      return Frame.error(`$!.resumed-write .${this.data}`);
+    }
+    return name.projectRead(read.value, read.context, read.origin, scope);
+  }
+
+  /**
+   * The name `.^` where no aggregate is being built and no method may write
+   * its receiver. A value applied to it is refused with `refusal`, but it is still a name, so a path may end
+   * in it: `.d_.^ base` declares the parent of what `d_` holds (spec a21/21).
+   */
+  public static parentName(
+    out: Frame,
+    scope: EvaluationScope,
+    refusal: string,
+  ): FrameSymbol {
+    const name = FrameSymbol.for("^").setter(out, scope);
+    name.refusal = refusal;
+    return name;
+  }
+
+  /**
+   * The name `.` in a method: the first name of a path through the receiver,
+   * so `. .x v` binds the receiver's member `x` (spec a21/19). It names no
+   * binding of its own, so a value applied to it binds nothing.
+   */
+  public static receiverName(
+    state: ReceiverState,
+    scope: EvaluationScope,
+  ): FrameSymbol {
+    const name = FrameSymbol.for("").setter(state.receiver, scope);
+    name.receiverPath = state;
+    return name;
+  }
+
+  /**
+   * The setter of this name in `out`, a declaration waiting for its value.
+   * `scope` is where it was written, when it was written in a program.
+   */
+  public setter(out: Frame, scope?: EvaluationScope): FrameSymbol {
     const meta: Context = {};
     if (!out.is.void) {
       meta[Frame.kOUT] = out;
     }
     const setter = new FrameSymbol(this.data, meta);
+    setter.writtenIn = scope;
     // An evaluated `.name` is in value position, so it prints as the address it
     // is rather than as the lookup its spelling alone would re-read as.
     setter.is.address = true;
@@ -339,59 +712,96 @@ export class FrameSymbol extends FrameAtom {
 
   /** Complete a statement whose declared value is the schema itself. */
   public defineSchema(schema: FrameSchema): Frame {
-    const out = this.get(Frame.kOUT);
-    const binding = out.resolve_here(this.data, out);
-    if (binding?.value.is.error) return binding.value;
-    const assignmentKey = binding?.key ?? this.data;
-    const previous = binding?.value ?? out.get_here(this.data, out);
-    if (!previous.is.missing && this.isConstant(assignmentKey)) {
-      return Frame.error(`$error{$is-constant .${this.data}}`);
+    // A name that only continues a path declares nothing, so it has no
+    // schema to define.
+    if (this.refusal || this.receiverPath) {
+      return Frame.error("$!.unsupported-schema-definition");
     }
-    out.set(assignmentKey, schema);
-    out.set(`${assignmentKey}.<>`, schema);
+    const out = this.get(Frame.kOUT);
+    const slot = this.declarationSlot(out);
+    if (slot instanceof Frame) return slot;
+    const prior = this.priorValue(out, slot);
+    if (prior instanceof Frame) return prior;
+    out.set(slot.key, schema);
+    out.set(`${slot.key}.<>`, schema);
     return new FrameLiteral(() => `.${this.data} ${schema.toString()}`, {
       target: out,
-      key: assignmentKey,
+      key: slot.key,
       value: schema,
     });
   }
 
+  /**
+   * A pending declaration takes nil as its value, so `.x ()` and `@x ()` bind
+   * the name to nil (spec a21/03). Nil applied to most receivers leaves them
+   * as they were, because `Frame.call` asks the argument and nil answers the
+   * receiver. A declaration decides for itself instead, as a closure does
+   * when it is called with nil. Only nil itself is taken: a comment is void
+   * too, and `.x #note#` is still a declaration waiting for its value.
+   */
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Frame {
+    if (argument === Frame.nil && this.isPendingDeclaration()) {
+      return this.apply(argument, parameter);
+    }
+    return super.call(argument, parameter, receiverState);
+  }
+
   public override called_by(context: Frame): Frame {
+    // `foo` is a value and `.foo` is a name, and this is where a name is
+    // applied to another name (spec a21/17). Nothing here depends on how the
+    // two were written. A name applied to a name written in the program,
+    // `.x` or `@x`, is a path: `.k .x` is member `x` of what `k` holds, so
+    // `.k .x v` binds it. A name that a value holds, as `k` does after
+    // `@k .x`, is a value, so the name binds it: `.j k`. It is bound as a
+    // fresh address, which carries no authority to bind anything itself.
+    // An element key at the head, `.1`, is never bound, so it takes neither:
+    // `.1 .< .2` compares two keys (spec a21/07).
+    if (
+      this.is.address === true && context instanceof FrameSymbol &&
+      context.isSetter()
+    ) {
+      return this.isWrittenName() && namesMember(this.data)
+        ? context.memberSetter(this.data)
+        : context.apply(FrameSymbol.address(this.data), Frame.nil);
+    }
     if (this.is.address === true && this.data === "<>") {
       return FrameType.of(context);
     }
+    // The explicit parent is a read in receiver position. Declaration
+    // paths were handled above; an ordinary unparented value answers nil.
+    if (this.is.address === true && this.data === "^") {
+      const receiver = context.referent();
+      return receiver.hasDeclaredParent()
+        ? receiver.parent.readOnly()
+        : Frame.nil;
+    }
     // A size operator answers for the receiver itself rather than looking a
     // name up, so the scope a value was read from never answers for it (#411).
-    // Only an address is one, since the lexer looks `#` up as the comment.
-    if (
-      this.is.address === true && Frame.SIZE_OPERATORS.includes(this.data)
-    ) {
-      return context.referent().sizeFor(this.data);
-    }
+    const sizeKey = this.sizeOperatorKey();
+    if (sizeKey !== undefined) return context.referent().sizeFor(sizeKey);
     // A dotted arithmetic operator is the operator itself: `xs ./ 3` is
     // `xs / 3` (GRAMMAR "Mathematical Operators"). Resolved as a name, it
     // missed a named aggregate and was found in the scope the name was read
     // in, so `xs .* 2` answered for that scope (007.27).
     if (
       this.is.address === true &&
-      FrameSymbol.DOTTED_OPERATORS.includes(this.data) &&
-      !(context instanceof FrameSymbol && context.isPendingDeclaration())
+      FrameSymbol.DOTTED_OPERATORS.includes(this.data)
     ) {
       return new FrameOperator(this.data).called_by(context);
     }
-    // An address applied by a receiver reads that member, `o .x`. Two
-    // receivers take the name itself instead (#429). A pending declaration
-    // stores it, so `.k .x` keeps the key and `o k` reads `o.x` later; the
-    // stored name is a fresh address, so it carries no write authority over
-    // the scope `.x` was written in. Text with no such member, which is all
-    // text but a document's `.body`, spells it: `“” .x` is `“.x”`.
-    if (this.is.address === true && FrameSymbol.isIdentifier(this.data)) {
-      if (context instanceof FrameSymbol && context.isPendingDeclaration()) {
-        return context.apply(FrameSymbol.address(this.data), Frame.nil);
-      }
-      if (hasCharacterContent(context) && context.get(this.data).is.missing) {
-        return context.apply(this, Frame.nil);
-      }
+    // An address applied by a receiver reads that member, `o .x`. A pending
+    // declaration takes the name itself instead (above), and so does text
+    // with no such member (#429), which is all text but a document's `.body`:
+    // `“” .x` is `“.x”`.
+    if (
+      this.is.address === true && FrameSymbol.isIdentifier(this.data) &&
+      hasCharacterContent(context) && context.get(this.data).is.missing
+    ) {
+      return context.apply(this, Frame.nil);
     }
     return this.in([context]);
   }
@@ -410,9 +820,28 @@ export class FrameSymbol extends FrameAtom {
     return super.equals(other);
   }
 
+  /**
+   * Whether this is a name as a program writes one, `.k` or `@k`, and not a
+   * name some value holds. A name applied to a name is a path.
+   */
+  protected isWrittenName(): boolean {
+    return this.isPendingDeclaration();
+  }
+
   /** Whether this is a declaration still waiting for its value, `.k`. */
   public isPendingDeclaration(): boolean {
     return this.is.address === true && !this.get_here(Frame.kOUT).is.missing;
+  }
+
+  /**
+   * The size operator this symbol is, `#` through `####` (#411), or
+   * undefined when it is none. Only an address is one, since the lexer looks
+   * a bare `#` up as the comment.
+   */
+  public sizeOperatorKey(): string | undefined {
+    return this.is.address === true && Frame.SIZE_OPERATORS.includes(this.data)
+      ? this.data
+      : undefined;
   }
 
   /**
@@ -432,10 +861,6 @@ export class FrameSymbol extends FrameAtom {
   /** Whether a spelling is an ordinary name rather than an operator or key. */
   public static isIdentifier(spelling: string): boolean {
     return /^[a-zA-Z][-\w]*$/.test(spelling);
-  }
-
-  public override string_start(): string {
-    return FrameSymbol.SYMBOL_BEGIN.toString();
   }
 
   /**
@@ -476,6 +901,56 @@ export class FrameSymbol extends FrameAtom {
     return /^_*\p{Lu}/u.test(key);
   }
 }
+
+/**
+ * A source character held as data, not a pending lookup. Its spelling is the
+ * same character the lexer consumes; its value-position projection must never
+ * resolve a name or execute an operator. Display it as character text, just
+ * as resource reads have always done, rather than as executable source.
+ *
+ * No new literal syntax: a one-character string remains a FrameString;
+ * enumerating it answers a FrameCharacter. Both contribute character content.
+ */
+export class FrameCharacter extends FrameSymbol {
+  public static override readonly TAG: string = "FrameCharacter";
+
+  public characterContent(): string {
+    return this.spelling();
+  }
+
+  public override in(): Frame {
+    return this;
+  }
+
+  public override called_by(context: Frame, parameter = Frame.nil): Frame {
+    return context.apply(this, parameter);
+  }
+
+  public override apply(argument: Frame): Frame {
+    return argument;
+  }
+
+  public override string_prefix(): string {
+    return "“";
+  }
+
+  public override string_suffix(): string {
+    return "”";
+  }
+
+  /** The original lexical protocol consumes UTF-16 units, including across
+   * transport chunk boundaries. Do not expose the quoted data spelling to it.
+   */
+  public sourceSymbols(): FrameSymbol[] {
+    return this.spelling().split("").map((unit) => FrameSymbol.for(unit));
+  }
+}
+
+/** The shared character stream of strings and text-backed resources.
+ * Enumerate Unicode code points (not UTF-16 units or grapheme clusters).
+ */
+export const characterElements = (content: string): FrameCharacter[] =>
+  Array.from(content, (character) => new FrameCharacter(character));
 
 export class FrameOperator extends FrameSymbol {
   /**
@@ -535,11 +1010,6 @@ export class FrameOperator extends FrameSymbol {
     this.is.operator = true;
   }
 
-  public static operator_chars(): string {
-    return "&|?:+\\-*%<>!";
-    // FrameOperator.OPERATOR_CHARS.source.slice(1, -1)
-  }
-
   public static Accepts(char: string): boolean {
     return FrameOperator.OPERATOR_CHARS.test(char);
   }
@@ -578,9 +1048,5 @@ export class FrameOperator extends FrameSymbol {
     return value instanceof FrameCurry && this.receiverState
       ? value.withReceiverState(this.receiverState)
       : value;
-  }
-
-  public override string_start(): string {
-    return FrameOperator.OPERATOR_CHARS.toString();
   }
 }

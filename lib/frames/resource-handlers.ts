@@ -20,7 +20,9 @@
  * @module
  */
 import { Frame } from "./frame.ts";
-import { FrameString } from "./frame-string.ts";
+import { characterElements } from "./frame-symbol.ts";
+import { characterCount } from "./frame-text.ts";
+export { characterElements } from "./frame-symbol.ts";
 import {
   normalizeReferencePath,
   type ReferenceParts,
@@ -46,6 +48,27 @@ export type HandlerWrite =
   | { readonly ok: true; readonly count: number }
   | Refusal;
 
+/**
+ * What a handler answers when a resource is applied to a request: one ordinary
+ * response value, or a refusal.
+ */
+export type HandlerExchange =
+  | { readonly ok: true; readonly response: Frame }
+  | Refusal;
+/**
+ * The whole content of a completed write fold (a20 record 20d, decision 1):
+ * `|` gives text, `||` gives named fields in order. A fold whose content could
+ * not be accumulated arrives as its refusal, so the handler still records it.
+ */
+export type FoldBody =
+  | { readonly ok: true; readonly mode: "text"; readonly text: string }
+  | { readonly ok: true; readonly mode: "bytes"; readonly bytes: Uint8Array }
+  | {
+    readonly ok: true;
+    readonly mode: "form";
+    readonly fields: readonly (readonly [string, string])[];
+  }
+  | Refusal;
 /** One scheme's implementation, held by a harness and never by a program. */
 export interface SchemeHandler {
   /** This entry's identity, for a harness or a test, never for a program. */
@@ -56,11 +79,29 @@ export interface SchemeHandler {
 
   /** Writes the reference, answering how many characters it accepted. */
   write(reference: ReferenceParts, content: string): HandlerWrite;
+  /**
+   * Applies the reference to a request, answering a response value.
+   *
+   * Optional. A handler that has it is not a store: application performs one
+   * exchange (`RestHandler`'s `GET`) instead of a write, and `write` is never
+   * reached through application.
+   */
+  exchange?(reference: ReferenceParts, request: Frame): HandlerExchange;
+  /**
+   * Receives a completed write fold, once, after its source is exhausted.
+   *
+   * Optional. A handler that has it is a completion-aware receiver: `|` and
+   * `||` into it accumulate the whole source and hand it here, instead of
+   * applying the resource to each element. Ordinary calls, maps and standalone
+   * application never reach it.
+   */
+  fold?(reference: ReferenceParts, body: FoldBody): HandlerWrite;
+  /**
+   * The most body bytes a fold into the reference may send, so a source
+   * that would exceed it is refused while it is accumulated. Optional.
+   */
+  foldLimit?(reference: ReferenceParts): number | undefined;
 }
-
-/** The character elements a text-backed handler answers. */
-export const characterElements = (content: string): Frame[] =>
-  [...content].map((character) => new FrameString(character));
 
 /**
  * An immutable scheme table.
@@ -148,7 +189,9 @@ export class StoreHandler implements SchemeHandler {
     if (typeof path !== "string") return path;
 
     const written = this.store.write(path, content);
-    return written.ok ? { ok: true, count: written.content.length } : written;
+    return written.ok
+      ? { ok: true, count: characterCount(written.content) }
+      : written;
   }
 
   /**

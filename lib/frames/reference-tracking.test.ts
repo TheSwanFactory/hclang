@@ -1,28 +1,28 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import { evaluate } from "../execute/evaluate.ts";
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameCount } from "./frame-count.ts";
-import { FrameSymbol } from "./frame-symbol.ts";
-import { EvaluationScope } from "./evaluation-scope.ts";
 import {
   AccessRecord,
+  activeLookupProbe,
+  guardAccess,
   holdersOf,
+  LookupProbe,
   mutableHoldersOf,
+  noteAnswer,
   noteRead,
   noteWrite,
   versionOf,
   withAccessRecord,
+  withLookupProbe,
 } from "./reference-tracking.ts";
+import { readName as read } from "../test-helpers.test.ts";
 
 const describeHolding = (holding: { key: string; mutable: boolean }): string =>
   `${holding.key}${holding.mutable ? "!" : ""}`;
-
-/** Reads a name as a statement would, so the answer is a handle. */
-const read = (scope: Frame, key: string): Frame =>
-  FrameSymbol.for(key).in(EvaluationScope.root(scope));
 
 describe("reference tracking: holders of an identity (ART inverse index)", () => {
   it("lists every binding that holds an aggregate, graded by its marker", () => {
@@ -271,5 +271,91 @@ describe("reference tracking: actual access of an active record", () => {
     const record = new AccessRecord();
     const frame = new Frame();
     expect(record.created.has(frame)).toBe(false);
+  });
+});
+
+describe("reference tracking: lookup probe", () => {
+  it("neither asks nor charges an outer record while a probe runs", () => {
+    const x = new FrameArray([]);
+    const outer = new AccessRecord();
+    outer.guard = () => false;
+    const probe = new LookupProbe();
+    withAccessRecord(outer, () =>
+      withLookupProbe(probe, () => {
+        guardAccess(x, "read");
+        noteRead(x);
+      }));
+    expect(probe.reads.has(x)).toBe(true);
+    expect(outer.reads.size).toBe(0);
+    // Once the probe ends, the outer record is active and guarding again.
+    expect(() => withAccessRecord(outer, () => guardAccess(x, "read")))
+      .toThrow();
+  });
+
+  it("restores the active records and probe when the work throws", () => {
+    const x = new FrameArray([]);
+    const outer = new AccessRecord();
+    const probe = new LookupProbe();
+    withAccessRecord(outer, () => {
+      expect(() =>
+        withLookupProbe(probe, () => {
+          throw new Error("boom");
+        })
+      ).toThrow("boom");
+      expect(activeLookupProbe()).toBeUndefined();
+      noteRead(x);
+    });
+    expect(outer.reads.has(x)).toBe(true);
+    expect(probe.reads.has(x)).toBe(false);
+  });
+
+  it("restores the outer probe after a nested one", () => {
+    const x = new FrameArray([]);
+    const first = new LookupProbe();
+    const second = new LookupProbe();
+    withLookupProbe(first, () => {
+      withLookupProbe(second, () => {
+        expect(activeLookupProbe()).toBe(second);
+        noteRead(x);
+      });
+      expect(activeLookupProbe()).toBe(first);
+    });
+    expect(activeLookupProbe()).toBeUndefined();
+    expect(second.reads.has(x)).toBe(true);
+    expect(first.reads.has(x)).toBe(false);
+  });
+
+  it("keeps the first answer and does nothing with no probe", () => {
+    const a = new FrameArray([]);
+    const b = new FrameArray([]);
+    const one = FrameCount.for("1");
+    const two = FrameCount.for("2");
+    noteAnswer(a, one);
+    const probe = new LookupProbe();
+    withLookupProbe(probe, () => {
+      noteAnswer(a, one);
+      noteAnswer(b, two);
+    });
+    expect(probe.owner).toBe(a);
+    expect(probe.answer).toBe(one);
+  });
+
+  it("throws at a commit under a probe, before the write lands", () => {
+    const x = new FrameArray([]);
+    const before = versionOf(x);
+    const probe = new LookupProbe();
+    expect(() => withLookupProbe(probe, () => x.set("k", FrameCount.for("1"))))
+      .toThrow("under a lookup probe");
+    expect(x.getOwn("k").is.missing).toBe(true);
+    expect(versionOf(x)).toBe(before);
+    expect(probe.writes.size).toBe(0);
+    expect(activeLookupProbe()).toBeUndefined();
+  });
+
+  it("refuses asynchronous work and restores the outer probe", () => {
+    const probe = new LookupProbe();
+    expect(() => withLookupProbe(probe, () => Promise.resolve(1)))
+      .toThrow("asynchronous");
+    expect(activeLookupProbe()).toBeUndefined();
   });
 });

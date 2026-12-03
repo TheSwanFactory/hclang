@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   Frame,
@@ -79,6 +79,26 @@ describe("Frame", () => {
       expect(error.isFailedResult()).toBe(true);
       expect(aggregate.isFailedResult()).toBe(true);
       expect(nested.isFailedResult()).toBe(false);
+    });
+    it("answers an error itself when it is called", () => {
+      // HC never calls an error: expression reduction skips the terms after a
+      // failed one. `Frame.error` is public, so this reads it through the API.
+      const error = Frame.error("$!.failure");
+      for (const argument of [new FrameInt("3"), Frame.all, Frame.nil]) {
+        const result = error.call(argument);
+        expect(result).toBe(error);
+        expect(result.isError()).toBe(true);
+      }
+      expect(error.toString()).toEqual("$!.failure");
+    });
+    it("observes the missing sentinel as a missing name (#524)", () => {
+      // A lookup answers the sentinel for a miss, and HC reports the miss
+      // rather than observing it, so this reads it through the API (011.18m).
+      for (const key of Frame.SIZE_OPERATORS) {
+        expect(Frame.missing.sizeFor(key).toString())
+          .toEqual("$!.name-missing");
+      }
+      expect(Frame.missing.sizeFor("x")).toBe(Frame.nil);
     });
   });
 

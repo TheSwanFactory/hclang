@@ -1,21 +1,19 @@
 {
-  "version": "0.53.0",
+  "version": "0.65.0",
   "description": "Homoiconic C command-line interface and REPL",
   "entry": "./hc.ts",
   "bin": {
     "hc": "./hc.ts"
   },
   "tasks": {
-    "build": "deno compile --allow-read --allow-write --allow-env --deny-run --deny-ffi --output ../scripts/hc ./hc.ts",
+    "build": "cd .. && deno compile --allow-read --allow-write --allow-env --deny-run --deny-ffi --node-modules-dir=none --output scripts/hc cli/hc.ts",
     "hc": "deno task --config ../deno.json bundle:embed && deno run --allow-read --allow-write --allow-env --deny-run --deny-ffi ./hc.ts",
-    "test": "deno test --allow-env --allow-read --allow-write",
+    "test": "deno test --allow-env --allow-read --allow-write --allow-run --ignore=rest/rest-loopback.test.ts",
     "test:bs": "deno task hc ../hc/BitScheme.hc -t",
     "test:classes": "deno task hc ../hc/class-support.hc -t",
     "test:doc": "deno run --allow-read --allow-write --allow-env --deny-run --deny-ffi ./test-docs.ts"
   },
   "imports": {
-    "@nothing628/chalk": "jsr:@nothing628/chalk@^1.0.1",
-    "@std/cli": "jsr:@std/cli@^1.0.13",
-    "@std/expect": "jsr:@std/expect@^0.219.1"
+    "@nothing628/chalk": "jsr:@nothing628/chalk@^1.0.1"
   }
 }

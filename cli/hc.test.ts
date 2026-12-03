@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 import { visibleEnvironment } from "../lib/execute/env-visibility.ts";
 import { HCEval } from "../lib/execute/hc-eval.ts";
 import {
@@ -9,10 +9,30 @@ import {
   RESOURCE_ROOT_KEY,
 } from "../lib/frames.ts";
 import { getEval, getHandlers, getHost, getOptions, main } from "./hc.ts";
+import { testdocRest } from "./test-docs.ts";
 
 // Malformed-input and no-authority tests intentionally bypass the CLI factory:
 // they exercise HCEval itself or prove behavior without a host root binding.
 const bareEval = (out = new FrameArray([])): HCEval => new HCEval(out);
+
+/**
+ * Registers `name`, which runs the bundled testdoc `file` under the CLI's real
+ * harness and expects it to pass with every written claim executed.
+ */
+const passesTestdoc = (name: string, file: string): void => {
+  it(name, async () => {
+    const out = new FrameArray([]);
+    const status = await main(
+      getEval({}, out, testdocRest(file)),
+      getOptions([
+        "--testdoc",
+        new URL(`../hc/${file}`, import.meta.url).pathname,
+      ]),
+    );
+
+    expect(status, `${file}: ${out.toString()}`).toEqual(0);
+  });
+};
 
 describe("getOptions", () => {
   it("is exported", () => {
@@ -207,6 +227,81 @@ describe("main", () => {
     }
   });
 
+  it("logs the options when verbose", async () => {
+    const originalError = console.error;
+    const diagnostics: unknown[][] = [];
+    console.error = (...args: unknown[]) => diagnostics.push(args);
+    try {
+      const options = getOptions(["-v", "-e", "1"]);
+      expect(await main(bareEval(), options)).toEqual(0);
+      expect(diagnostics).toEqual([["options", options]]);
+    } finally {
+      console.error = originalError;
+    }
+  });
+
+  it("logs the context when DEBUG_ENV is set", () => {
+    const originalDebug = console.debug;
+    const logged: unknown[][] = [];
+    console.debug = (...args: unknown[]) => logged.push(args);
+    try {
+      getEval({ DEBUG_ENV: "1", NAME: "hc" }, new FrameArray([]));
+      expect(logged.length).toEqual(1);
+      const [label, context] = logged[0] as [string, Record<string, unknown>];
+      expect(label).toEqual("DEBUG_ENV");
+      expect(Object.keys(context)).toEqual(["DEBUG_ENV", "NAME"]);
+      expect(String(context.NAME)).toEqual("“hc”");
+    } finally {
+      console.debug = originalDebug;
+    }
+  });
+
+  it("runs no file after an incomplete evaluated source", async () => {
+    const file = await Deno.makeTempFile({ suffix: ".hc" });
+    const out = new FrameArray([]);
+    const originalError = console.error;
+    const diagnostics: string[] = [];
+    console.error = (...args: unknown[]) => diagnostics.push(args.join(" "));
+    try {
+      await Deno.writeTextFile(file, "42\n");
+      const status = await main(bareEval(out), getOptions(["-e", "```", file]));
+      expect(status).toEqual(1);
+      expect(diagnostics).toEqual([
+        "HCEval.finish.failed: unterminated document string",
+      ]);
+      expect(out.asArray().map(String)).toEqual([]);
+    } finally {
+      console.error = originalError;
+      await Deno.remove(file);
+    }
+  });
+
+  it("skips a numeric file argument and runs the rest", async () => {
+    const file = await Deno.makeTempFile({ suffix: ".hc" });
+    const out = new FrameArray([]);
+    const originalError = console.error;
+    const diagnostics: string[] = [];
+    console.error = (...args: unknown[]) => diagnostics.push(args.join(" "));
+    try {
+      await Deno.writeTextFile(file, "42\n");
+      const status = await main(bareEval(out), getOptions(["7", file]));
+      expect(status).toEqual(0);
+      expect(diagnostics).toEqual(["Invalid file argument 7"]);
+      expect(out.asArray().map(String)).toEqual(["42"]);
+    } finally {
+      console.error = originalError;
+      await Deno.remove(file);
+    }
+  });
+
+  it("finishes an empty testdoc run with a zero summary", async () => {
+    const out = new FrameArray([]);
+    expect(await main(bareEval(out), getOptions(["--testdoc"]))).toEqual(0);
+    expect(out.asArray().map(String)).toEqual([
+      '$=.test-summary “HCTest”; .n “{"total":0,"pass":0,"fail":0,"unimplemented":0}”;',
+    ]);
+  });
+
   it("returns a non-zero status for a failed testdoc assertion", async () => {
     const file = await Deno.makeTempFile({ suffix: ".hc" });
     try {
@@ -323,118 +418,45 @@ describe("main", () => {
     }
   });
 
-  it("keeps the maintained testdoc fixture green with authoritative totals", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/testdoc.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
+  passesTestdoc(
+    "keeps the maintained testdoc fixture green with authoritative totals",
+    "testdoc.hc",
+  );
 
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":77,"pass":75,"fail":0,"unimplemented":2}”',
-    );
-  });
+  passesTestdoc(
+    "keeps the numeric acceptance testdoc green",
+    "numerics.hc",
+  );
 
-  it("keeps the numeric acceptance testdoc green", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/numerics.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
+  passesTestdoc(
+    "keeps the units acceptance testdoc green",
+    "units.hc",
+  );
 
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":84,"pass":84,"fail":0,"unimplemented":0}”',
-    );
-  });
+  passesTestdoc(
+    "keeps the Figures testdoc green",
+    "figures.hc",
+  );
 
-  it("keeps the units acceptance testdoc green", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/units.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
+  passesTestdoc(
+    "keeps the Denum class testdoc green (011.20)",
+    "denum.hc",
+  );
 
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":40,"pass":40,"fail":0,"unimplemented":0}”',
-    );
-  });
+  passesTestdoc(
+    "keeps the constructed-state VACT testdoc green (Explore 022.05a)",
+    "constructed-state.hc",
+  );
 
-  it("keeps the Figures testdoc green", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/figures.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
+  passesTestdoc(
+    "keeps the RotorRouter class testdoc green (011.21)",
+    "rotor-router.hc",
+  );
 
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":54,"pass":54,"fail":0,"unimplemented":0}”',
-    );
-  });
-
-  it("keeps the Denum class testdoc green (011.20)", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/denum.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
-
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":131,"pass":131,"fail":0,"unimplemented":0}”',
-    );
-  });
-
-  it("keeps the constructed-state VACT testdoc green (Explore 022.05a)", async () => {
-    const out = new FrameArray([]);
-    const file =
-      new URL("../hc/constructed-state.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
-
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":23,"pass":23,"fail":0,"unimplemented":0}”',
-    );
-  });
-
-  it("keeps the RotorRouter class testdoc green (011.21)", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/rotor-router.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
-
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":58,"pass":58,"fail":0,"unimplemented":0}”',
-    );
-  });
-
-  it("keeps the literal division testdoc green (007.27)", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/division.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
-
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":66,"pass":66,"fail":0,"unimplemented":0}”',
-    );
-  });
+  passesTestdoc(
+    "keeps the literal division testdoc green (007.27)",
+    "division.hc",
+  );
 
   /** Runs `source` as a temporary testdoc under the CLI's real harness. */
   const runTestdoc = async (source: string) => {
@@ -452,12 +474,43 @@ describe("main", () => {
     }
   };
 
+  it("fails a testdoc whose written claim does not run", async () => {
+    const originalError = console.error;
+    const diagnostics: string[] = [];
+    console.error = (...args: unknown[]) => diagnostics.push(args.join(" "));
+    try {
+      // A statement ends in `;`, so the expectation after it is never checked.
+      const { status, summary } = await runTestdoc("; .x 1;\n# 1\n");
+
+      expect(status).toEqual(1);
+      expect(summary).toContain(
+        '“{"total":0,"pass":0,"fail":0,"unimplemented":0}”',
+      );
+      expect(diagnostics).toEqual([
+        "HCTest: 1 claim is written but 0 ran",
+      ]);
+    } finally {
+      console.error = originalError;
+    }
+  });
+
+  it("does not count a claim inside a backtick run", async () => {
+    const { status, summary } = await runTestdoc(
+      "```\n; 1 + 1\n# 3\n```\n; 2 + 2\n# 4\n",
+    );
+
+    expect(status).toEqual(0);
+    expect(summary).toContain(
+      '“{"total":1,"pass":1,"fail":0,"unimplemented":0}”',
+    );
+  });
+
   it("imports a bundled testdoc and counts only the importer's claims", async () => {
     // figures.hc is itself a testdoc with dozens of claims. The import reads it
     // through the overlay the CLI installs and skips its examples, so the only
     // claim that counts is the one written here.
     const { status, summary } = await runTestdoc(
-      "Figures <- './hc/figures.hc';\n; ([] * []) = []\n# <>\n",
+      "Figures <- './hc/figures.hc';\n; ([] &|& []) = []\n# <>\n",
     );
 
     expect(status).toEqual(0);
@@ -500,103 +553,46 @@ describe("main", () => {
       expect(status).toEqual(0);
       expect(diagnostics).toEqual([]);
       expect(summaries.length).toEqual(1);
-      expect(summaries[0].toString()).toContain(
-        '“{"total":40,"pass":32,"fail":0,"unimplemented":8}”',
-      );
     } finally {
       console.error = originalError;
     }
   });
 
-  it("passes the white-paper core examples independently", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/white-paper-core.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
+  passesTestdoc(
+    "passes the white-paper core examples independently",
+    "white-paper-core.hc",
+  );
 
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":18,"pass":18,"fail":0,"unimplemented":0}”',
-    );
-  });
+  passesTestdoc(
+    "passes the annotated class-support examples independently",
+    "class-support.hc",
+  );
 
-  it("passes the annotated class-support examples independently", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/class-support.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
+  passesTestdoc(
+    "passes executable rendering coverage with authoritative totals",
+    "format.hc",
+  );
 
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":51,"pass":51,"fail":0,"unimplemented":0}”',
-    );
-  });
+  // Run under the namespace the CLI actually installs: an empty one would
+  // leave every identifier inert and assert nothing about the primitive.
+  passesTestdoc(
+    "keeps the resource acceptance testdoc green under real authority",
+    "resources.hc",
+  );
 
-  it("passes executable rendering coverage with authoritative totals", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/format.hc", import.meta.url).pathname;
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
+  // The clock is a handler entry, so this asserts the corpus under the table
+  // the CLI installs rather than under one arranged for the test.
+  passesTestdoc(
+    "keeps the time acceptance testdoc green under the installed clock",
+    "time.hc",
+  );
 
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":7,"pass":7,"fail":0,"unimplemented":0}”',
-    );
-  });
-
-  it("keeps the resource acceptance testdoc green under real authority", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/resources.hc", import.meta.url).pathname;
-    // Run under the namespace the CLI actually installs: an empty one would
-    // leave every identifier inert and assert nothing about the primitive.
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
-
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":34,"pass":34,"fail":0,"unimplemented":0}”',
-    );
-  });
-
-  it("keeps the time acceptance testdoc green under the installed clock", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/time.hc", import.meta.url).pathname;
-    // The clock is a handler entry, so this asserts the corpus under the table
-    // the CLI installs rather than under one arranged for the test.
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
-
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":47,"pass":47,"fail":0,"unimplemented":0}”',
-    );
-  });
-
-  it("keeps the apply-and-iterate decisions green under real authority", async () => {
-    const out = new FrameArray([]);
-    const file = new URL("../hc/apply.hc", import.meta.url).pathname;
-    // A root binding, because the resource decisions are part of the model this
-    // file pins. Every decision is executable, so nothing here is a promise.
-    const status = await main(
-      getEval({}, out),
-      getOptions(["--testdoc", file]),
-    );
-
-    expect(status).toEqual(0);
-    expect(out.at(-1).toString()).toContain(
-      '“{"total":76,"pass":76,"fail":0,"unimplemented":0}”',
-    );
-  });
+  // A root binding, because the resource decisions are part of the model this
+  // file pins. Every decision is executable, so nothing here is a promise.
+  passesTestdoc(
+    "keeps the apply-and-iterate decisions green under real authority",
+    "apply.hc",
+  );
 
   it("leaves a resource identifier inert with no root binding installed", () => {
     const out = new FrameArray([]);
@@ -625,9 +621,6 @@ describe("main", () => {
       expect(status).toEqual(0);
       expect(diagnostics).toEqual([]);
       expect(summaries.length).toEqual(1);
-      expect(summaries[0].toString()).toContain(
-        '“{"total":95,"pass":95,"fail":0,"unimplemented":0}”',
-      );
     } finally {
       console.error = originalError;
     }

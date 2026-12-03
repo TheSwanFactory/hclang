@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import { evaluate } from "../execute/evaluate.ts";
 import { HCEval } from "../execute/hc-eval.ts";
@@ -21,6 +21,7 @@ import {
   versionRead,
   versionWritten,
 } from "./event-dispatch.ts";
+import { dispatchEvent, readName } from "../test-helpers.test.ts";
 
 /**
  * The HC program every dispatch below runs against. Two mutable identities,
@@ -71,13 +72,11 @@ const program = (): Program => {
   const scope = evaluate(PROGRAM);
   const x = scope.get_here("x_");
   const y = scope.get_here("y_");
-  const read = (key: string): Frame =>
-    FrameSymbol.for(key).in(EvaluationScope.root(scope));
   const event = (
     label: string,
     key: string,
     argument?: Frame,
-  ): DispatchEvent => ({ label, target: read(key), argument });
+  ): DispatchEvent => dispatchEvent(scope, label, key, argument);
   const run = (labels: string[], policy: DispatchPolicy): DispatchReport =>
     dispatch(
       labels.map((label, index) => event(`${label}${index}`, label)),
@@ -111,6 +110,19 @@ describe("event dispatch: stepping", () => {
   });
 });
 
+describe("event dispatch: a host error (#524)", () => {
+  it("propagates a throw that is not its guard's refusal, under every policy", () => {
+    const thrower = new (class extends Frame {
+      public override call(_argument: Frame): Frame {
+        throw new Error("host bug");
+      }
+    })();
+    for (const policy of ["footprint", "sequential", "interleave"] as const) {
+      expect(() => dispatch([{ label: "a", target: thrower }], policy))
+        .toThrow("host bug");
+    }
+  });
+});
 describe("event dispatch: same-x write/write (lost update)", () => {
   it("sequential: two read-then-write events on x both land", () => {
     const { n, x, run } = program();
@@ -404,8 +416,7 @@ describe("event dispatch: admission cannot be narrowed by a declaration", () => 
 
   it("footprint: a closure passed as the argument is walked, so its writes are inferred", () => {
     const { n, x, event, scope } = program();
-    const read = (key: string): Frame =>
-      FrameSymbol.for(key).in(EvaluationScope.root(scope));
+    const read = (key: string): Frame => readName(scope, key);
     const applied = potentialFootprint(read("apply"), read("incr-x"));
     expect(applied.writes.has(x)).toBe(true);
     const report = dispatch([
@@ -464,8 +475,7 @@ describe("event dispatch: escapes on a plain scope Frame", () => {
 
   it("footprint: a writer and a reader of the plain scope are serialized", () => {
     const scope = plainScope(SOURCE);
-    const read = (key: string): Frame =>
-      FrameSymbol.for(key).in(EvaluationScope.root(scope));
+    const read = (key: string): Frame => readName(scope, key);
     const report = dispatch([
       { label: "bump", target: read("bump") },
       { label: "peek", target: read("peek") },

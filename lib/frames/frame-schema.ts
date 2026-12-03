@@ -1,14 +1,19 @@
-import { Frame } from "./frame.ts";
+import { Frame, propagatedRecursionLimit } from "./frame.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
+import { compileBitChoice, isBitChoice } from "./schema-bit-matcher.ts";
 import { type FrameMatcher, type MatchResult } from "./frame-match.ts";
 import {
   EnumerationSchemaMatcher,
   type SchemaMatcher,
+  schemaPredicateHasEffect,
+  schemaPredicateOf,
 } from "./schema-matcher.ts";
 import { NilContext } from "./context.ts";
-import type { EvaluationInput } from "./evaluation-scope.ts";
+import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import type { ReceiverState } from "./bound-method.ts";
 import type { SigilStart } from "../scan.ts";
 
 export class FrameSchema extends FrameList implements FrameMatcher {
@@ -24,6 +29,7 @@ export class FrameSchema extends FrameList implements FrameMatcher {
   ] as const satisfies readonly SigilStart[];
 
   private matcher: SchemaMatcher;
+  private compilationScope?: EvaluationScope;
 
   constructor(
     data: Array<Frame>,
@@ -42,18 +48,60 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     return FrameSchema.END_SCHEMA;
   }
 
+  /**
+   * A schema holding a predicate that may write is refused when built; a
+   * write the footprint cannot see is refused at the call (schema-predicate.ts),
+   * so matching stays read-only, as BitScheme requires (#536).
+   */
   public override in(input: EvaluationInput = []): Frame {
-    const matcher = compileSchemaMatcher(this.data);
-    if (matcher) {
-      return new FrameSchema([...this.data], NilContext, matcher);
+    try {
+      const scope = EvaluationScope.from(input);
+      const matcher = compileSchemaMatcher(this.data, scope);
+      if (matcher instanceof Frame) return matcher;
+      if (matcher) {
+        const result = new FrameSchema([...this.data], NilContext, matcher);
+        result.compilationScope = scope;
+        return result;
+      }
+      const array = this.array_eval(input);
+      const limit = propagatedRecursionLimit(array);
+      if (limit) return limit;
+      if (
+        array.some((term) => {
+          const predicate = schemaPredicateOf(term);
+          return predicate !== undefined && schemaPredicateHasEffect(predicate);
+        })
+      ) {
+        return Frame.error("$!.schema-predicate-effect");
+      }
+      // A schema of bit layouts parses and constructs as their choice (#312).
+      return new FrameSchema(array, NilContext, compileBitChoice(array));
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
     }
-    const array = this.array_eval(input);
-    return new FrameSchema(array);
   }
 
   public override apply(argument: Frame, parameter: Frame): Frame {
+    if (this.matcher.apply) {
+      return this.matcher.apply(this, argument, parameter);
+    }
     const result = this.match(argument, parameter);
     return result.matched ? result.evidence : result.error;
+  }
+
+  /** Reduce a bit layout to its ordered constructor captures. */
+  public override reduce(
+    receiver: Frame,
+    receiverState?: ReceiverState,
+  ): Frame {
+    return this.matcher.construct?.(receiver) ??
+      super.reduce(receiver, receiverState);
+  }
+
+  /** Inspect the immutable domain matcher without coupling storage to a domain. */
+  public compiledMatcher(): SchemaMatcher {
+    return this.matcher;
   }
 
   /**
@@ -76,21 +124,28 @@ export class FrameSchema extends FrameList implements FrameMatcher {
    */
   protected override finishRepetition(): Frame {
     if (this.size() === 0) return Frame.all;
-    if (!(this.matcher instanceof EnumerationSchemaMatcher)) {
-      this.matcher = compileSchemaMatcher(this.data) ??
-        new EnumerationSchemaMatcher();
+    if (isBitChoice(this.matcher)) {
+      // A choice's terms are its compiled options, so it repeats as one.
+      this.matcher = compileBitChoice(this.data) ?? this.matcher;
+    } else if (!(this.matcher instanceof EnumerationSchemaMatcher)) {
+      const matcher = compileSchemaMatcher(this.data, this.compilationScope);
+      if (matcher instanceof Frame) return matcher;
+      this.matcher = matcher ?? new EnumerationSchemaMatcher();
     }
     return this;
   }
 
-  protected override supportsResidual(): boolean {
-    return false;
+  /** A schema is a weighted terminal, never a walk through its candidates. */
+  public override nativeSizeShape(): bigint {
+    return this.nativeSize();
   }
 
   public override nativeSize(): bigint {
     // Empty enumeration means the total type, not an empty finite domain.
     // Inspect the installed matcher only; never traverse/compile candidates.
-    return this.matcher instanceof EnumerationSchemaMatcher &&
+    // A choice of bit layouts counts its options, as its enumeration did.
+    return (this.matcher instanceof EnumerationSchemaMatcher ||
+        isBitChoice(this.matcher)) &&
         this.data.length > 0
       ? BigInt(this.data.length)
       : 1n;
@@ -118,10 +173,6 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     }
     const n = this.data.length;
     return this.data[n + index];
-  }
-
-  public length(): number {
-    return this.data.length;
   }
 
   /** Whether matching succeeds when its evidence is discarded. */

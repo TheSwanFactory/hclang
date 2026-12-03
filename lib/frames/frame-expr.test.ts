@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   Frame,
@@ -9,10 +9,15 @@ import {
   FrameExpr,
   FrameLazy,
   FrameName,
+  FrameScoped,
   FrameString,
   FrameSymbol,
 } from "../frames.ts";
 import { evaluate } from "../execute/evaluate.ts";
+import {
+  lastResultText as text,
+  lastTermOfLast as last,
+} from "../test-helpers.test.ts";
 
 describe("FrameExpr", () => {
   const frame = new Frame();
@@ -131,5 +136,89 @@ describe("FrameExpr", () => {
       expect(new FrameString("ab").repetitionFor(3n)).toBeUndefined();
       expect(new FrameCount(2n).repetitionFor(3n)).toBeUndefined();
     });
+  });
+});
+
+describe("walking an expression (#429, spec a16, a17)", () => {
+  it("walks a codified expression as its atoms, statements kept", () => {
+    // A value's statement answers nothing, so `[1; 2]` iterated is `[2]`. An
+    // expression codified from it is code, and walks as a body does, with the
+    // statement's `;` kept as a word.
+    expect(text("({} [1; 2]) & {_}")).toEqual("[1, ;, 2]");
+  });
+  it("walks a source aggregate as a body, statements and separators kept", () => {
+    // Indexing a walked aggregate reaches the source aggregate nested in it,
+    // which no evaluation has made a value.
+    expect(text("((({[[a; b]]} & {_}) .0) .0) & {_}")).toEqual("[a, ;, b]");
+    expect(text("((({[[a b, c]]} & {_}) .0) .0) & {“” _}"))
+      .toEqual("[“a”, “b”, “,”, “c”]");
+  });
+  describe("a term held with its closure's scope", () => {
+    it("compares as its term does, by value", () => {
+      // `3 = 3.0`: the held source aggregate compares by its members' values,
+      // not by its text.
+      expect(last(".f {g [3]}; ((f & {_}) .1) = [3.0]").toString())
+        .toEqual("<>");
+      expect(last(".f {g [3]}; ((f & {_}) .1) = [4]").toString())
+        .toEqual("()");
+    });
+    it("is a plain expression when its term is one", () => {
+      const tight = last(".o [.x 5]; .f {g o.x}; (f & {_}) .1");
+      expect(tight).toBeInstanceOf(FrameScoped);
+      expect(tight.isPlainExpression()).toBe(true);
+      const aggregate = last(".f {g [3]}; (f & {_}) .1");
+      expect(aggregate).toBeInstanceOf(FrameScoped);
+      expect(aggregate.isPlainExpression()).toBe(false);
+    });
+    it("has its term's data plane", () => {
+      // Two walks that hold different aggregates have different data planes.
+      const walk = last(".f {g [3]}; f & {_}");
+      expect(walk.dataEquals(last(".f {g [3]}; f & {_}"))).toBe(Frame.all);
+      expect(walk.dataEquals(last(".f {g [4]}; f & {_}"))).toBe(Frame.nil);
+    });
+  });
+});
+describe("FrameExpr refusals (#524)", () => {
+  it("refuses a tight catcher that opens an expression, with nothing to guard", () => {
+    // After a leading space the tight `$!{0}` is the expression's first term.
+    expect(evaluate("( $!{0} 1)").at(0).toString())
+      .toEqual("$!.catch-operand-missing");
+    expect(evaluate("((1 / 0) $!{0})").at(0).toString()).toEqual("0");
+  });
+  it("refuses a tight catcher with no handler", () => {
+    // The parser unwraps a one-term tight expression, so only a host builds a
+    // catcher of the catch operator alone. The operator comes from a parse.
+    const find = (term: Frame, depth = 0): Frame | undefined =>
+      term.isClass("FrameCatch")
+        ? term
+        : depth > 3
+        ? undefined
+        : term.asArray().map((child) => find(child, depth + 1))
+          .find((found) => found !== undefined);
+    const operator = find(evaluate("{1 $! 2}").at(0))!;
+    expect(operator.isClass("FrameCatch")).toBe(true);
+    const failing = new FrameExpr([
+      FrameSymbol.for("nope"),
+      new FrameExpr([operator]),
+    ]);
+    expect(failing.in([new FrameArray([])]).toString())
+      .toEqual("$!.catch-handler-missing");
+  });
+  it("refuses a schema definition whose name is not a setter", () => {
+    // `.^` outside construction and `.` outside a call answer no setter.
+    expect(evaluate(".^ <1>;").toString())
+      .toEqual("[($!.unsupported-schema-definition);]");
+    expect(evaluate(". <1>;").toString())
+      .toEqual("[($!.unsupported-schema-definition);]");
+    expect(evaluate(".x <1>;").toString()).toEqual("[.x <1>; .x.<> <1>;]");
+  });
+  it("refuses the size of an expression wrapped in itself", () => {
+    // Built directly, since the cycle is the subject and not how one arises.
+    const terms: Frame[] = [];
+    const wrapper = new FrameExpr(terms);
+    terms.push(wrapper);
+    const expr = new FrameExpr([wrapper, new FrameCount(1n)]);
+    expect(expr.sizeFor("#").toString()).toEqual("$!.cyclic-aggregate .##");
+    expect(expr.sizeFor("##").toString()).toEqual("$!.cyclic-aggregate .##");
   });
 });

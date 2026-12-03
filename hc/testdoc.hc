@@ -122,6 +122,34 @@ Test types
 # “Doe, Jane”
 ; join-name (.middle “Q”)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
+```## A signature with one name names the whole argument```
+; .double .n^{n + n};
+; double 5
+# 10
+; double (.n 5)
+# 10
+; .size .xs^{xs.#};
+; [size [1, 2, 3], size [7]]
+# [3, 1]
+; double (.m 5)
+# $!invalid-argument-list (.m 5, $!missing-required-argument .n;)
+```## A signature with several names names the argument's elements```
+; .spread (.s, .ways) ^ {[s, ways]};
+; spread [10, 3]
+# [10, 3]
+; spread (.ways 3, 10)
+# [10, 3]
+; .args [10, 3];
+; spread args
+# [10, 3]
+; join-name [“John”, “Doe”]
+# “Doe, John”
+; spread [10]
+# $!invalid-argument-list ($!missing-required-argument .ways;)
+; spread [10, 3, 99]
+# $!invalid-argument-list ($!unexpected-argument 99;)
+; spread 10
+# $!invalid-argument-list ($!missing-required-argument .s;, $!missing-required-argument .ways;)
 ```
 Conditionals
 ```
@@ -212,14 +240,154 @@ String schemas
 ; .status <"ok"> "ok"
 # .status “ok”
 ```
-HLIR advanced types (aspirational)
+Predicate schema candidates
 ```
-; .x <i32> 42                           # Primitive types
-# $!.unimplemented .x 42
-; .mat <tensor<2x3xf32>> [[1,2,3]]      # Tensor types
-# $!.unimplemented .mat...
+; [5 ~ <{_.< 10}>, 50 ~ <{_.< 10}>]
+# [<>, ()]
+; [0 ~ <0, {_.> 100}>, 101 ~ <0, {_.> 100}>, 50 ~ <0, {_.> 100}>]
+# [<>, <>, ()]
+; .small-count <{_.< 10}> 5
+# .small-count 5
+; @small-count 50
+# $!.type-error .small-count <{ _ .< 10 }> 50
+; “a” ~ <{_.< 10}>
+# ()
+; <{$!!.too-big}> 5
+# $!!.too-big
+; .third <{_ ~ 1.5.<>}> 3;
+; 1 / third
+# 1/3
+; .tally 0;
+; .bump {@tally (tally + 1); <>};
+; <bump>
+# $!.schema-predicate-effect
 ```
-Function-signature notation such as \`.f <(.x <i32>) -> <i32>> {x + 1}\`
-remains a proposal and is not executable HC. Its arrow is not accepted by the
-current schema grammar.
+HLIR primitive types from hc/hlir.hc (#536)
 ```
+; HLIR <- './hc/hlir.hc';
+; .i8 HLIR.i8;
+; .i16 HLIR.i16;
+; .i32 HLIR.i32;
+; .i64 HLIR.i64;
+; .u8 HLIR.u8;
+; .u16 HLIR.u16;
+; .u32 HLIR.u32;
+; .u64 HLIR.u64;
+; .index HLIR.index;
+; .f64 HLIR.f64;
+; .int HLIR.int;
+; .uint HLIR.uint;
+; .floor HLIR.floor;
+; .trunc HLIR.trunc;
+; .round HLIR.round;
+; .record HLIR.record;
+; .tensor HLIR.tensor;
+; .x <i32> 42
+# 42
+; .mat <tensor [[2, 3], f64]> [[1, 2, 3], [4, 5, 6]]
+# .mat [[1, 2, 3], [4, 5, 6]]
+; .slice <tensor [[1, 2], f64]> [[1, 2]]
+# .slice [[1, 2]]
+; .idx <index> 0
+# .idx 0
+; .ratio <f64> 3.14
+# .ratio 3.14
+; .whole <i32> ratio
+# $!.type-error .whole <...
+; ratio ~ <i32>
+# ()
+; .truncated <i32> (trunc ratio)
+# .truncated 3
+; .small <i32> 42
+# .small 42
+; .wide <f64> small
+# .wide 42
+```
+Function signatures use `^` for the arguments and `^^` for the result
+contract. Argument schemas are not checked yet, and checking a closure
+value against a function type is a follow-up.
+```
+; .f (.x <i32>, .y <f64>) ^ {x + y} ^^ <i32>;
+; f (.x 1, .y 2)
+# 3
+; f (.x 1, .y 2.5)
+# $!.type-error <...
+```
+HLIR widths admit both boundaries and refuse one past each
+```
+; [127 ~ <i8>, 128 ~ <i8>, (0 - 128) ~ <i8>, (0 - 129) ~ <i8>]
+# [<>, (), <>, ()]
+; [32767 ~ <i16>, 32768 ~ <i16>, (0 - 32768) ~ <i16>, (0 - 32769) ~ <i16>]
+# [<>, (), <>, ()]
+; [2147483647 ~ <i32>, 2147483648 ~ <i32>, (0 - 2147483648) ~ <i32>, (0 - 2147483649) ~ <i32>]
+# [<>, (), <>, ()]
+; [9223372036854775807 ~ <i64>, 9223372036854775808 ~ <i64>, (0 - 9223372036854775808) ~ <i64>, (0 - 9223372036854775809) ~ <i64>]
+# [<>, (), <>, ()]
+; [255 ~ <u8>, 256 ~ <u8>, 0 ~ <u8>, (0 - 1) ~ <u8>]
+# [<>, (), <>, ()]
+; [65535 ~ <u16>, 65536 ~ <u16>, 0 ~ <u16>, (0 - 1) ~ <u16>]
+# [<>, (), <>, ()]
+; [4294967295 ~ <u32>, 4294967296 ~ <u32>, 0 ~ <u32>, (0 - 1) ~ <u32>]
+# [<>, (), <>, ()]
+; [18446744073709551615 ~ <u64>, 18446744073709551616 ~ <u64>, 0 ~ <u64>, (0 - 1) ~ <u64>]
+# [<>, (), <>, ()]
+; .top <i32> 2147483647
+# .top 2147483647
+; .over <i32> 2147483648
+# $!.type-error .over <...
+; [2047 ~ <int 12>, 2048 ~ <int 12>, 4095 ~ <uint 12>, 4096 ~ <uint 12>]
+# [<>, (), <>, ()]
+```
+HLIR widths refuse text
+```
+; [“42” ~ <i32>, “42” ~ <u8>, “42” ~ <index>, “42” ~ <f64>]
+# [(), (), (), ()]
+; .label <i32> “42”
+# $!.type-error .label <...
+```
+HLIR integer widths refuse non-integers; f64 admits them
+```
+; [3.14 ~ <i32>, (7 / 2) ~ <i64>, 3.14 ~ <u8>, 4.0 ~ <i32>, 3.14 ~ <index>]
+# [(), (), (), (), ()]
+; [(0 - 1) ~ <u8>, (5 - 3) ~ <u8>, 3.14 ~ <f64>, (7 / 2) ~ <f64>]
+# [(), (), <>, <>]
+```
+HLIR conversions answer the Int rung
+```
+; [floor 3.7, floor (0 - 3.7), trunc 3.7, trunc (0 - 3.7), round 2.5, round (0 - 2.5), round 2.4, round (7 / 2)]
+# [3, -4, 3, -3, 3, -3, 2, 4]
+```
+HLIR records admit exactly their properties
+```
+; .complex (record [.re f64; .im f64]);
+; .z <complex> [.re 1.5; .im 2;]
+# .z [.re 1.5; .im 2;]
+; [.re 1.5;] ~ <complex>
+# ()
+; [.re 1.5; .im 2; .k 0;] ~ <complex>
+# ()
+; [.re 1.5; .im “two”;] ~ <complex>
+# ()
+; [.re 1.5; .im 2; 7] ~ <complex>
+# ()
+; 1.5 ~ <complex>
+# ()
+; .pixel (record [.x i32; .y u8]);
+; [[.x (0 - 5); .y 255;] ~ <pixel>, [.x 1; .y 256;] ~ <pixel>]
+# [<>, ()]
+```
+HLIR tensors check shape and leaf
+```
+; .m23 (tensor [[2, 3], f64]);
+; [[1, 2, 3], [4, 5, 6]] ~ <m23>
+# <>
+; [[1, 2, 3]] ~ <m23>
+# ()
+; [[1, 2], [3, 4]] ~ <m23>
+# ()
+; [[1, 2, 3], [4, 5, “x”]] ~ <m23>
+# ()
+; 7 ~ <m23>
+# ()
+; [[[1, 2, 3], [4, 5, 6]] ~ <tensor [[2, 3], i32]>, [[1.5, 2, 3], [4, 5, 6]] ~ <tensor [[2, 3], i32]>]
+# [<>, ()]

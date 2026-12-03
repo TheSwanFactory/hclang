@@ -72,9 +72,11 @@ integer, decimal, rational, and inexact ranks; division is exact unless its
 divisor is a decimal or inexact number. Counts stay counts under `+`, `*`, `%%`,
 and a nonnegative integral `**`, while unary `-` and binary `-` answer an
 integer whatever the sign, and division answers a rational, or an integer when
-the quotient is whole. `%%` accepts counts and integers only. Sequences and
-typed numbers reject arithmetic, ordering, signs, and repetition; a typed number
-refuses even a same-unit operand.
+the quotient is whole. `%%` accepts any exact rung (count, integer, decimal,
+rational), promoted like `+`; the remainder takes the divisor's sign, so
+`(0 - 7) %% 2` is `1` and `3.14 %% 1` is `0.14`, and an inexact number is
+refused. Sequences and typed numbers reject arithmetic, ordering, signs, and
+repetition; a typed number refuses even a same-unit operand.
 
 #### Time Types
 
@@ -106,7 +108,9 @@ Reading the current instant is a grant rather than a literal. It is spelled
 ### BLOBs (Binary Large Objects)
 
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
-- **Base64**: `0sBASE64` (prefix: `0s`)
+- **Binary, octal and hex**: `0b101`, `0o755`, `0xDEADBEEF`. `0t` and `0s` are
+  reserved for base-32 and base-64 blobs, which are not implemented, so either
+  is a lexical error, as is a sigil with no digit after it (`0x`)
 
 ### Resources
 
@@ -135,7 +139,8 @@ binding itself is `$$.root`.
 
 - **Names** (setters): `.property` (leading dot)
 - **Values**: `variable` (no prefix)
-- **Controls**: `@control` (leading `@`)
+- **Aliases**: `@name` (leading `@`), a name that refers to the `name` defined
+  earlier, and the one kind of name that can hold a name
 - **Scope anchors**: `$.property` reads the current file/module namespace;
   `$$.property` reads the host-supplied namespace. A bare `$` or `$$` is the
   corresponding namespace reference. Dollar-family forms must begin at a token
@@ -172,7 +177,9 @@ complete at a colon with or without intervening space.
 - **Anonymous argument**: `_` (single underscore; `__` reaches the enclosing
   call's argument, and so on per underscore). An argument is read-only, as a
   name is: applying an aggregate read through `_` collects onto a copy
-- **Parent declaration**: `.^` (declares the parent; `.^ base`)
+- **Declared parent**: `.^ base` declares the parent; `value.^` reads that
+  explicit parent read-only, or nil if none is declared. The expression operator
+  `^` still binds a type or signature.
 - **Size and Denum**: `.#` counts immediate elements/represented words of lists,
   returns a Count's own magnitude, returns zero for `<>` and void comments, and
   returns nil for `()`, which has no Count. A missing kind-specific Count falls
@@ -180,35 +187,23 @@ complete at a colon with or without intervening space.
   exact truncated numeric magnitude, Unicode code points, blob bits, payload
   bytes, enumeration alternatives or one opaque occurrence. Lists sum complete
   child Sizes; empty lists retain Size 1. Metadata and declared parents are
-  excluded; sharing counts per occurrence. `.###` is the alternating sum of
-  immediate child Sizes on all non-schema lists, including stored source syntax
-  and closure words without execution, and FrameInt Count parity (`.# mod 2`) on
-  every other Frame with a Count, `<>` included. Schemas and nil have nil
-  residual. An aggregate may declare its own `.#`, `.##` and `.###` as methods
-  of those names. `.####` returns nil for no Count, zero Count or nil residual;
-  otherwise it derives the loads `(Size+residual)/2` and `(Size−residual)/2` and
-  answers an instance of the HC class `Denum` in `hc/denum.hc` that keeps the
-  whole Count (`Denum [Count, [load0, load1]]`). No class declares `.####`; an
+  excluded; sharing counts per occurrence. `.###` answers the raw Denum, an
+  instance of the HC class `Denum` in `hc/denum.hc`: an ordinary Frame supplies
+  its Count and the Size of each immediate child as the loads, unnormalized, so
+  `[3, 1].###` is the Denum of Count 2 and loads `[3, 1]`. `[]` and `<>` read as
+  the empty Denum `Denum [0, []]`, and `()`, with no Count, answers nil. An
   instance of `Denum` itself is recognized intrinsically and answers a fresh
-  equal Denum, so a Denum of Count zero is present while `[].####` stays nil.
-  Errors propagate, including cycles and nonfinite quantities; incoherent loads
-  are explicit errors. Four hashes form an observer name; a fifth continues it
-  as an unbound name. `.#%` is the Count binding of a Denum (007.40):
-  `(C; [a0, …]).#%` with C > 0 answers the Denum `(C; [b0, …, b(C−1)])`, `bj`
-  the sum of the loads at indices ≡ j mod C. Count zero, a non-Denum receiver
-  and a Count above 65536 are the named failures `$!.denum-binding-zero-count`,
-  `$!.denum-binding-receiver` and `$!.denum-binding-capacity`. After the dot,
-  `#` is an operator character, so an operator run such as `.##%`, `.#####` or
-  `.#+` is one name, never split, and an unbound spelling such as `.#%%` is
-  `$!.name-missing`; write `.# %%` for the modulo. Geometric observers read a
-  Denum's Count as the rank (007.41b, 007.43i): `.##%`/`.###%` (centered
-  simplex), `.##%%`/`.###%%` (KPSL, cross-polytope, `2r` slots) and
-  `.##%%%`/`.###%%%` (KDSL, Cayley–Dickson signed basis, `2^r` slots; 007.46).
-  The `##` spelling answers an exact squared magnitude, the `###` spelling a
-  list of signed coordinates. Each is one token, so `.##%%` is no longer `.##`
-  before `%%` (write `.## %%`). Earlier `.###` immediately followed by a hash
-  comment therefore changes tokenization. See `doc/FRAME-DENUM.md` for the Denum
-  class and compatibility matrix.
+  equal Denum. Arithmetic completes loads only when needed. An ordinary empty
+  array is one unit terminal; the canonical empty Denum has no terminals and
+  zero Magnitude. An aggregate may declare its own `.#` and `.##` as members
+  holding a Count or a method answering one. Declared Size makes the aggregate a
+  weighted terminal. Raw Denumeration is a native observation, not a declared
+  method. Errors propagate, including cycles and nonfinite quantities. After the
+  dot, `#` is an operator character, so an operator run such as `.##%`, `.#####`
+  or `.#+` is one name, never split, and an unbound spelling such as `.#%%` is
+  `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather than
+  `.##%%`. A `.###` immediately followed by a hash comment is therefore read as
+  a longer name. See [FRAME-DENUM](extra/FRAME-DENUM.md) for the Denum class.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
   closure was written, never on how it was invoked. `_`/`__` and `_^`/`_^^` are
@@ -218,12 +213,6 @@ complete at a colon with or without intervening space.
   written in is the method's receiver: `_^` from the body, `_^^` from a block
   one level in. So an inherited method or a functional copy reads its own
   fields, which a bare name cannot do when the argument has the same field.
-- **Iterator parameter**: `.` (dot by itself) reads the parameter supplied to
-  the current call: the element index for `|`, property key for `&&`, or running
-  accumulator for `&`, as in `[1, 2, 3] & { . + _ }`. Repeat the dot to walk
-  exact enclosing call levels: `..` is the enclosing call's parameter, `...` the
-  next one, and so on. A level without a parameter reports `$!.name-missing`;
-  bare `.` has no separate `this` meaning.
 
 A method reads its own and its inherited properties by plain name, so there is
 no reader spelled `^`: `^.property` is not a super reference.
@@ -234,32 +223,70 @@ no reader spelled `^`: `^.property` is not a super reference.
 
 All mathematical operators can use optional `.` prefix:
 
-- Addition: `+` or `.+`
-- Subtraction: `-` or `.-`
-- Multiplication: `*` or `.*`
+- Addition: `+` or `.+`. Two numbers add. Otherwise `x + y` applies each
+  immediate element of `y` to `x` in order (Flop): `[1, 2] + [3, 4]` is
+  `[1, 2, 3, 4]`.
+- Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
+  Denums and key arithmetic below, is `$!.flop-domain -`.
+- Multiplication: `*` or `.*`. Two numbers multiply. Otherwise `x * y` is
+  weighted Foliation: `y` is grafted at every terminal of `x`, scaled by that
+  terminal's weight, so `[1, [2, 3]] * [4, 5]` is
+  `[[4, 5], [[8, 10], [12, 15]]]`.
+- Two Denums add, subtract and multiply as signed loads, and `D.conjugate ()`
+  conjugates one: `[2, 3].### + [1, 1].###` is the Denum of Count 4 and loads
+  `[3, 4]`. A Denum with another value on the right adds by Flop and multiplies
+  its loads by Foliation. See [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:
   `([A, B, C, D, E] ./ 2).channels` is `[[A, C, E], [B, D]]` (007.27). Dividing
   that router again re-deals the same elements, so `(X ./ n) ./ m` is `X ./ m`
   (007.27c). `Denum` and `RotorRouter` declare their own `/`, which
-  redistributes into n channels (`doc/FRAME-DENUM.md`).
+  redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
 The dotted spellings dispatch exactly as the bare ones, on every receiver
 (`xs .* 2` is `xs * 2`).
 
+**Key arithmetic.** An element key such as `.1` is an address, not a number, but
+it has a position. A key plus a Count is the key that many places on, so
+`.0 + n` promotes a number to the key of position `n`, and `xs (.0 + n)` reads a
+computed position. A key minus a key is the distance between them as a number
+(`.2 - .0` is `2`, `.0 - .2` is `-2`), and a key minus a Count is the key that
+many places back, refused with `$!.bounds-exceeded` below `.0`. The answer is a
+name when the key was written as one, so `.xs_ (.0 + n) v` is a path and
+`@at (.0 + n)` is how a name holds it. The key is the left operand; `n + .0` is
+not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
+`.1 - “a”` are `$!.key-offset`. A key never equals its number: `.1 = 1` is nil.
+
 ### Comparison Operators
 
 - **Equality**: `=` (comparison only, never assignment)
-- **Greater than**: `>`
-- **Less than**: `<`
+- **Ordering**: `.<`, `.<=`, `.>`, `.>=` (dotted, since bare `<` and `>` delimit
+  schemas) answer `<>` when the comparison holds and nil when it does not. Two
+  numbers order by value, two strings by Unicode code point, a proper prefix
+  first, and two element keys by position (`.1 .< .2`). Any other pair is
+  `$!.numeric-domain <op> <LeftClass> <RightClass>`, so `1.< “a”` is
+  `$!.numeric-domain < FrameCount FrameString`
 - **Member of**: `~` (predicate/membership test)
 
 ### Logical Operators
 
 - **Not**: `!`
-- **Conditional (if)**: `?` (evaluates argument if truthy)
-- **Else**: `:` (evaluates argument if falsy)
+- **Conditional (and then)**: `?` evaluates its right operand when the left is
+  not nil, and answers nil otherwise
+- **Else (or else)**: `:` evaluates its right operand when the left is nil, and
+  answers the left otherwise
+
+Both are ordinary operators, not special forms, and each evaluates its right
+operand by applying it to nil. Nil calls a closure and leaves any other value as
+it is, so a branch may be a closure or a plain value: `5 ? 3 : 1` and
+`5 ? {3} : {1}` both answer `3`. A branch written as a closure is a closure like
+any other: its own `_` is that nil, the enclosing argument is `__`, and each `^`
+of `_^` counts it (see [Special Identifiers](#special-identifiers)).
+
+`c ? {x} : {y}` is the two operators in a row, so `:` tests what `?` answered,
+not `c`. It matches a ternary only while `x` does not answer nil:
+`5 ? {()} : {1}` answers `1`.
 
 ### Functional Operators
 
@@ -267,10 +294,25 @@ The dotted spellings dispatch exactly as the bare ones, on every receiver
 - **Reduce**: `|` applies each element to the answer before it
 - **Splice**: `&|` maps, then splices each answer's elements into one array
 - **Tuples**: `&&` and `||` map and reduce `[key, value]` tuples
+- **Cart**: `&|&` pairs every immediate element of the left with every one of
+  the right, keeping nested elements whole
+- **Zip**: `|&|` pairs immediate elements by position, stopping at the shorter
+- **Leaves**: `&&&` maps and `|||` reduces the weighted terminals that `.##`
+  counts, in the order it visits them
+
+```hc
+; [1, [2, 3]] &|& [4]
+# [[1, 4], [[2, 3], 4]]
+; [1, 2] |&| [3, 4, 5]
+# [[1, 3], [2, 4]]
+; [1, [2, 3]] &&& {_ * 10}
+# [10, 20, 30]
+```
 
 ### Type Operators
 
 - **Type specification**: `<` and `>` (used for static typing)
+- **Predicate candidate**: a closure inside a schema, `<{_.< 10}>`
 
 ## Named Error Literals
 
@@ -282,7 +324,7 @@ interpreter: `$!.division-by-zero`, `$!.name-missing`, `$!.bounds-exceeded`.
 `$!!.reason` constructs a flagged user error without a name lookup. The reason
 matches `[A-Za-z_][A-Za-z0-9_-]*`; a boundary or EOF ends the atom, and a
 following `;` is an ordinary statement terminator. For example,
-`{ $!!.invalid-scale }` is a closure whose call fails, while an untaken branch
+`{ $!!.invalid-denum }` is a closure whose call fails, while an untaken branch
 containing it does not run.
 
 Source code can write `$!.reason` but cannot raise a system error with it.
@@ -297,8 +339,7 @@ Every printed error begins with its namespace. Read back, a printed
 which answers that error: the reason survives and the subject is dropped.
 
 The other dollar notes are the testdoc reports `$+…;`, `$-…;`, `$~…;` and
-`$=…;`, which keep their semicolon-delimited syntax. The older `$!word;`, `$>…;`
-and `$<>…;` note forms were removed in v0.40.0 and are lexical errors.
+`$=…;`, which keep their semicolon-delimited syntax.
 
 Diagnostic failures propagate through expressions, closure sequences and
 imports; `:` falls back only on nil. An aggregate that collects a failure is
@@ -312,9 +353,12 @@ handler is not evaluated. On failure the handler is called with an
 is a recovery like any other.
 
 ```hc
-1 / 0 $! {0}                 # 0
-7 $! {0}                     # 7, and the handler never runs
-(1 / 0) $!{()}               # nil
+; 1 / 0 $! {0}
+# 0
+; 7 $! {0}
+# 7
+; (1 / 0) $!{()}
+# ()
 ```
 
 Spacing sets what is guarded:
@@ -325,11 +369,19 @@ Spacing sets what is guarded:
   guards the expression so far.
 
 ```hc
-1 + (1 / 0) $!{0}            # 1: only (1 / 0) is guarded
-1 + (1 / 0) $! {0}           # 0: the whole sum is guarded
-.x (1 / 0) $!{0}; x          # 0: x is bound to the recovered value
-.x (1 / 0) $! {0}; x         # the declaration itself fails, so x is missing
+; 1 + (1 / 0) $!{0}
+# 1
+; 1 + (1 / 0) $! {0}
+# 0
+; .x (1 / 0) $!{0}; x
+# ((.x 0); 0)
+; .y (1 / 0) $! {0}; y
+# ((0); $!.name-missing ...
 ```
+
+The first sum guards only `(1 / 0)` and the second guards the whole sum. The
+tight handler binds `x` to the recovered value. The spaced one guards the
+declaration itself, so the declaration fails and `y` is missing.
 
 Write the tight form in declarations. `x$!` with no space is a lexical error, as
 `x$` is. A tight handler starts with `{`, `(` or `[`; a handler held in a name
@@ -359,9 +411,13 @@ which an outer `$!` can catch. Handlers chain left to right, and each sees the
 error the previous one left:
 
 ```hc
-(1 / 0) $!{$#.!} $!{$#.#}        # “division-by-zero”: the first declines
-(1 / 0) $!{[].nope} $!{$#.#}     # “name-missing”: the first failed
+; (1 / 0) $!{$#.!} $!{$#.#}
+# “division-by-zero”
+; (1 / 0) $!{[].nope} $!{$#.#}
+# “name-missing”
 ```
+
+In the first line the first handler declines, and in the second it fails.
 
 An observation matches a schema of error kinds by namespace and reason, so
 `<$!.bounds-exceeded>` matches an interpreter bounds error and `<$!!.zero>`
@@ -369,12 +425,38 @@ matches the user error `$!!.zero`. To recover to nil only on a match, put nil in
 the else branch, because `:` tests the then-branch's answer:
 
 ```hc
-x $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
+; (1 / 0) $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
+# ()
+; ([] .nope) $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
+# $!.name-missing ...
 ```
 
 An aggregate that collected a failure is not one, so `[(1 / 0), 7] $! {0}` is
 the array. The guarded expression runs once, and recovery does not resume it:
-statements after the failure do not run.
+statements after the failure do not run. A group of two or more statements
+collects like an aggregate instead (a13/10 §4.2, a13/11 §3): `(1 / 0; 2) $!{0}`
+is `(($!.division-by-zero /); 2)`, and `2` runs. A one-term group answers its
+term, so `(1 / 0;) $!{0}` is `0` while `(1; 1 / 0;) $!{0}` is the group.
+
+A recursion that never ends is an error too. When a call runs out of the host's
+stack it answers `$!.recursion-limit`, which propagates and can be caught like
+any other system error. Two closures that call each other, and a class operator
+that calls itself, are that same limit. So is a comparison, or the evaluation of
+an array, group, or schema nested deeper than the host stack. Displaying a value
+that deep renders `$!.recursion-limit` in its place instead of crashing the
+host. The bound is the host's stack, not a depth the language defines: a
+recursion that ends still fails this way when the host runs out of stack, at a
+depth of several hundred calls. A walk that already stops at its own budget,
+such as weighted Foliation, answers that budget and does not reach this error.
+
+```hc
+; .loop {loop _}; (loop 1) $! {$#.#}
+# ((.loop { loop _ }); “recursion-limit”)
+; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
+# ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
+; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
+# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [1, 2]); ([.+ { _^ + _ };]); “recursion-limit”)
+```
 
 ## Special Values
 
@@ -408,6 +490,94 @@ object .property
 numbers .min
 ```
 
+### Member Writes
+
+A dot name after a declaration extends it into a path, so the declaration writes
+that member of what the name holds and leaves the name bound as it was. Spacing
+does not matter: `.name.member value` and `.name .member value` are the same.
+
+```hc
+.shelf_ [.label “a”; 10, 20];
+; .shelf_.1 5
+# 5
+; .shelf_.label “b”
+# “b”
+; shelf_
+# [.label “b”; 10, 5]
+```
+
+A member that is not there yet is declared, and the position one past the last
+element appends. A position further out is `$!.bounds-exceeded`.
+
+The first name of the path sets the authority, for a write and for a mutating
+method reached by the same path: it must carry the trailing underscore, and no
+later name grants or withholds any. So `.fixed.1 5` is `$!.not-mutable .fixed`
+and `.outer.inner_.n 5` is `$!.not-mutable .outer`, while `.outer_.inner.n 5`
+and `.rows_.0.n 5` write. A handle stored as an element is a value, and keeps
+the authority it was stored with. A name that holds no aggregate is
+`$!.not-an-aggregate`. The member's own rules still apply: its schema, its
+visibility, and its constancy. A constant name such as `Shelf_` still writes its
+members, because the write rebinds nothing.
+
+Inside a mutating method reached through an immutable handle the write lands on
+the copy the call answers, as the method's other writes do.
+
+In a method, the name `.` begins a path through the receiver, with the authority
+the call was given. So `. .x value` binds the receiver's member, `. .0 value`
+its element, and `. (.0 + (_^ .#)) value` appends. In a method that is not
+mutating it is `$!.method-not-mutating .`, and outside a method `.` names
+nothing. `@name value` still sets a member defined earlier.
+
+Parentheses only group, so `.name (.member) value` is the same write. A name
+plus a Count is a name, so a path may go through a computed one:
+`.xs_ (.0 + i) value` sets element `i`, and so does `.xs_ .0 + i value`.
+
+A path may end in the parent: `.name_.^ base` declares `base` as the parent of
+what `name_` holds. That is how a constructor collects elements as plain data
+first and names the class afterwards, so the class's own Apply does not take
+them. `.^ base` with no path is still only for an aggregate under construction
+or a mutating method.
+
+There are two kinds of thing, fixed by how they are written: `foo` is a value
+and `.foo` is a name. Everything else is one applied to the other:
+
+| Applied        | Written  | Meaning         |
+| -------------- | -------- | --------------- |
+| name to value  | `.foo 5` | bind            |
+| value to name  | `o .foo` | select a member |
+| name to name   | `.a .b`  | a path          |
+| value to value | `f 5`    | call            |
+
+### Aliases
+
+`@name` is a name too. It refers to the `name` defined earlier, and can set it:
+
+```hc
+.total 1;
+; @total 5
+# 5
+; total
+# 5
+```
+
+Applied to a value it never defines a name: `@nowhere 5` is `$!.name-missing`.
+In a method it sets the receiver's member, which needs a mutating method.
+
+An alias is also the one name that can hold a name. A dot name cannot, because a
+name applied to a name is a path. Since nothing else can do it, an alias applied
+to a name may define itself:
+
+```hc
+@plus .+;
+; 2 plus 3
+# 5
+.o [.x 5]; @k .x;
+; o k
+# 5
+```
+
+`k` holds the name `x`, not what any `x` is bound to.
+
 ### Function Application
 
 ```grammar
@@ -430,9 +600,11 @@ was given. The argument is read-only for the duration of the call:
 
 ```hc
 .f {.x _; x}
-f 3
-# 3 — `x` names the argument here; the argument itself is unchanged
+; f 3
+# 3
 ```
+
+`x` names the argument here, and the argument itself is unchanged.
 
 Those declarations live only for that call. They are visible to later statements
 in the same body, and they are gone once the call returns, because the body's
@@ -440,19 +612,85 @@ value is its last statement rather than the frame it declared into:
 
 ```hc
 .broken {.a 1; .b 2;}
-.o broken()
-# `o` is the last statement, so `o.a` is missing
+.made broken();
+; made.a
+# $!.name-missing ...
 ```
+
+`made` is the last statement, `(.b 2)`, so `made.a` is missing.
 
 To return something with reachable properties, construct and return an
 aggregate. This is the idiom for object factories and classes:
 
 ```hc
 .Point {[.X _; .getX {X}]}
-.first (Point 3)
-first.getX()
+.first (Point 3);
+; first.getX()
 # 3
 ```
+
+### Closure Signatures
+
+`^` gives a closure a signature: the names of its arguments. A bare name is
+required, and a name written with a value has that value as its default. The
+signature binds to the closure, and the result is a value, so a name can then be
+bound to it. Written tight, the two group before the declaration:
+`.double .n^{n + n}` is `.double (.n ^ {n + n})`. The signature is one name, a
+group or an array.
+
+```hc
+.join-name (.first “Jane”, .last) ^ {last “, ” first}
+; join-name (.first “John”, .last “Doe”)
+# “Doe, John”
+; join-name (.last “Doe”)
+# “Doe, Jane”
+; join-name (.middle “Q”)
+# $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
+```
+
+A closure takes one argument, and the signature says how that argument supplies
+the names. A name the argument carries as a property is always taken from it,
+and extra properties are allowed.
+
+**One name names the argument.** Whatever was passed is bound whole, so an array
+is not unwrapped and an object or a mutable handle reaches the body under that
+name. Nil is no argument, and a lone declaration such as `(.m 5)` is an argument
+given by name; with either, the name takes its default or is reported missing.
+
+```hc
+.double .n^{n + n}
+; double 5
+# 10
+.size .xs^{xs.#}
+; size [1, 2, 3]
+# 3
+```
+
+**Several names name the elements.** The elements of a group or an array fill,
+in written order, the names the argument did not give by name. A name with a
+default takes a position like any other, so write defaults last. An element left
+over is refused, and a value that is not a list supplies no positions.
+
+```hc
+.spread (.s, .ways) ^ {[s, ways]}
+; spread [10, 3]
+# [10, 3]
+; spread (.ways 3, 10)
+# [10, 3]
+; spread [10]
+# $!invalid-argument-list ($!missing-required-argument .ways;)
+; spread [10, 3, 99]
+# $!invalid-argument-list ($!unexpected-argument 99;)
+```
+
+So an array meant as one argument among several is wrapped or named:
+`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience; there
+is no way to skip one, and a name past a default is reached by naming it.
+
+The names a signature supplies are declared in the call's own frame, as if the
+body began `.n _;`. The body's `_` is the argument exactly as it was passed, so
+a write through `_` reaches a mutable argument. `^^` after the body declares the
+schema the result must conform to.
 
 ### Method Calls
 
@@ -475,9 +713,8 @@ parent_.helper_ 10
 - **Enclosing context**: `_^` (defined context; one lexical scope per caret,
   regardless of how the closure was invoked; in a method, the receiver stands in
   for the aggregate the method was written in)
-- **Declared parent**: `.^ base` (inheritance, read by plain name)
-- **Iterator parameter**: `.` is the current call's index, key, or accumulator;
-  repeat the dot for exact enclosing call levels (`..`, `...`, and so on)
+- **Declared parent**: `.^ base` (inheritance, read by plain name); `value.^`
+  reads the explicitly declared parent
 - **File/module scope**: `$`; read a top-level property with `$.property`
 - **Host namespace**: `$$`; read a host-supplied property with `$$.property`.
   Host bindings are not part of bare-name lookup and cannot be replaced by HC
@@ -535,7 +772,7 @@ parent_.helper_ 10
 ### Identifiers by Category
 
 - Names (setters): `\.\w+[:_]?`
-- Controls: `@\w+`
+- Aliases: `@\w+`
 - File/host anchors: `\$` and `\$\$` (normally followed by property syntax)
 - Diagnostic notes: `\$(?:!|\+|-|~|=|<>|>).*;`
 - Values: `\w+[:_]?`
@@ -546,7 +783,6 @@ parent_.helper_ 10
 - All: `<>`
 - Anonymous: `_`
 - Enclosing scope: `_^`
-- Iterator parameter: `.`
 - File/module scope: `$`
 - Host namespace: `$$`
 
@@ -554,44 +790,53 @@ parent_.helper_ 10
 
 ```hc
 # Dictionary with properties
-[.x 1; .y 2;]
+; [.x 1; .y 2;]
+# [.x 1; .y 2;]
 
 # Array with elements
-[1, 2, 3]
+; [1, 2, 3]
+# [1, 2, 3]
 
 # Composite (dictionary + array)
-[.name "weights"; 85, 110, 165]
+; [.name “weights”; 85, 110, 165]
+# [.name “weights”; 85, 110, 165]
 
 # Closure with anonymous argument
-.square {_ * _}
+.square {_ * _};
+; square 3
+# 9
 
 # Closure with named arguments
-.mag {(x * x) + (y * y)}
+.mag {(x * x) + (y * y)};
+; mag (.x 3; .y 4;)
+# 25
 
 # Conditional expression
-(1 > 5) ? 100 : 10
+; (1 .> 5) ? 100 : 10
+# 10
 
 # Map operation
-[1, 2, 3] | {_ + 1}
+; [1, 2, 3] & {_ + 1}
+# [2, 3, 4]
 
-# Reduce operation
-[1, 2, 3] & {. + _}
+# Reduce operation: a number multiplies
+; [1, 2, 3] | 1
+# 6
 
 # Class definition: a closure returning a fresh aggregate
-.my-class {
-  [._property _;
-   .getProperty {property}
-   .setProperty_ {@property _;}]
-}
+.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
 
-# Inheritance, declaring the parent
-.my-subclass {
-  [.^ my-class;
-   .describe {property}]
-}
+# Inheritance, declaring a parent instance
+.my-subclass {[.^ (my-class _); .describe {getProperty()}]};
+; (my-subclass 1).describe()
+# 1
 
 # Method call with mutating method
-my-instance.setProperty_ 42
+.my-instance_ (my-class 7);
+; my-instance_.setProperty_ 42
+# [._property 42; .getProperty { property }; .setProperty_ { @property _; };]
+; my-instance_.getProperty()
+# 42
 ```
 
 ## Notes for Syntax Highlighters
@@ -605,7 +850,6 @@ my-instance.setProperty_ 42
 4. **No keywords**: There are no reserved words; everything is an identifier or
    operator
 5. **Context matters**: The same character can mean different things:
-   - `.` alone = current call parameter; repeated dots walk enclosing calls
    - `.name` = property setter
    - `2.+` = method call on number
 6. **Operators are properties**: Math operators are just syntactic sugar for

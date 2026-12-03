@@ -1,16 +1,19 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
 import { FrameArray } from "../frames/frame-array.ts";
+import { FrameBlob } from "../frames/frame-blob.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { BoundMethod } from "../frames/bound-method.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
 import { FrameList } from "../frames/frame-list.ts";
 import { FrameResource } from "../frames/frame-resource.ts";
+import { FrameString } from "../frames/frame-string.ts";
 import { FrameWord } from "../frames/frame-word.ts";
 import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 import { closureFromAtoms } from "../frames/reread.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
+import { weightedLeaves } from "../frames/weighted-path.ts";
 
 /**
  * Iteration is application, twice.
@@ -38,8 +41,11 @@ const tuple = (key: string, value: Frame): FrameArray =>
  * canonical output re-readable as input.
  */
 const members = (source: Frame): Frame[] => {
-  const properties = source.visibleKeys().map((key) =>
-    tuple(key, source.get_here(key))
+  // A handle (a name, or a closure's argument) lists its target's keys but
+  // answers no keyed lookup of its own, so read the values from the target.
+  const owner = source.referent();
+  const properties = owner.visibleKeys().map((key) =>
+    tuple(key, owner.get_here(key))
   );
   const elements = source.elements().map((value, index) =>
     tuple(index.toString(), value)
@@ -87,7 +93,13 @@ export const SpliceElements = (
         Frame.nil,
         receiverState,
       );
-      return answer.is.void ? [] : answer.elements();
+      // A mapped string is still one result, not an aggregate to splice.
+      // String iteration as a *source* does not change &|'s scalar rule.
+      return answer.is.void
+        ? []
+        : answer.referent() instanceof FrameString
+        ? [answer]
+        : answer.elements();
     }),
   );
 
@@ -142,6 +154,19 @@ export const ReduceElements = (
       );
     }
   }
+  // A completion-aware receiver takes the whole stream once (a20 record 20d).
+  // HC's sources are finite: an aggregate, or a resource whose read is
+  // already buffered within its grant's budget, so `elements()` is bounded
+  // and the fold's byte budget then stops accumulation at the limit.
+  const writer = receiver.referent();
+  if (writer instanceof FrameResource && writer.writesOnCompletion()) {
+    // A blob enumerates its bits as counts, so a blob writer is written as
+    // the one blob it is, whose bits become bytes (20d decision 13).
+    const whole = source.referent();
+    return writer.foldText(
+      whole instanceof FrameBlob ? [whole] : source.elements(),
+    );
+  }
   return source.reduce(receiver, receiverState);
 };
 
@@ -162,4 +187,42 @@ export const ReduceMembers = (
   source: Frame,
   receiver: Frame,
   receiverState?: ReceiverState,
-): Frame => Frame.reduceInto(members(source), receiver, receiverState);
+): Frame => {
+  // A completion-aware receiver takes the named members once as a form, and
+  // refuses indexed ones rather than dropping them (a20 record 20d).
+  const writer = receiver.referent();
+  if (writer instanceof FrameResource && writer.writesOnCompletion()) {
+    const owner = source.referent();
+    return writer.foldForm(
+      owner.visibleKeys().map((key) => [key, owner.get_here(key)] as const),
+      source.elements(),
+    );
+  }
+  return Frame.reduceInto(members(source), receiver, receiverState);
+};
+
+/** `&&&` maps actual weighted terminals, in the order Size visits them. */
+export const MapLeaves = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): Frame => {
+  const leaves = weightedLeaves(source);
+  if (leaves instanceof Frame) return leaves;
+  return new FrameArray(
+    leaves.map((leaf) =>
+      receiver.collectingCopy().call(leaf, Frame.nil, receiverState)
+    ),
+  );
+};
+
+/** `|||` folds those same terminals through the receiver, without executing source code. */
+export const ReduceLeaves = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): Frame => {
+  const leaves = weightedLeaves(source);
+  if (leaves instanceof Frame) return leaves;
+  return Frame.reduceInto(leaves, receiver, receiverState);
+};

@@ -1,6 +1,12 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { beforeEach, describe, it } from "jsr:@std/testing@^1.0.10/bdd";
-import { runfile } from "./runfile.ts";
+import { expect } from "@std/expect";
+import { beforeEach, describe, it } from "@std/testing/bdd";
+import {
+  classifyMarkdown,
+  isMarkdown,
+  markdownLines,
+  markdownSource,
+  runfile,
+} from "./runfile.ts";
 import { HCEval } from "../lib/execute/hc-eval.ts";
 import { FrameArray, FrameDoc } from "../lib/frames.ts";
 
@@ -16,68 +22,83 @@ describe("runfile", () => {
   });
 
   it("calls hc_eval.call for each line in the file", async () => {
-    const file = "./testfile.test.txt";
-    await Deno.writeTextFile(file, "1 + 1\n2 + 2");
+    const file = await Deno.makeTempFile({ suffix: ".txt" });
+    try {
+      await Deno.writeTextFile(file, "1 + 1\n2 + 2");
 
-    let callCount = 0;
-    hc_eval.call = (_line: string) => {
-      callCount++;
-    };
+      let callCount = 0;
+      hc_eval.call = (_line: string) => {
+        callCount++;
+      };
 
-    await runfile(hc_eval, file);
+      await runfile(hc_eval, file);
 
-    expect(callCount).toBeGreaterThan(0);
-    await Deno.remove(file);
+      expect(callCount).toBeGreaterThan(0);
+    } finally {
+      await Deno.remove(file);
+    }
   });
 
   it("handles empty files", async () => {
-    const emptyFile = "./emptyfile.test.txt";
-    await Deno.writeTextFile(emptyFile, "");
+    const file = await Deno.makeTempFile({ suffix: ".txt" });
+    try {
+      await Deno.writeTextFile(file, "");
 
-    let callCount = 0;
-    hc_eval.call = (_line: string) => {
-      callCount++;
-    };
-    await runfile(hc_eval, emptyFile);
-    expect(callCount).toEqual(0);
-    await Deno.remove(emptyFile);
+      let callCount = 0;
+      hc_eval.call = (_line: string) => {
+        callCount++;
+      };
+      await runfile(hc_eval, file);
+      expect(callCount).toEqual(0);
+    } finally {
+      await Deno.remove(file);
+    }
   });
 
   it("handles files with a single line", async () => {
-    const singleLineFile = "./singlelinefile.test.txt";
-    await Deno.writeTextFile(singleLineFile, "1 + 1");
+    const file = await Deno.makeTempFile({ suffix: ".txt" });
+    try {
+      await Deno.writeTextFile(file, "1 + 1");
 
-    let callCount = 0;
-    hc_eval.call = (_line: string) => {
-      callCount++;
-    };
-    await runfile(hc_eval, singleLineFile);
-    expect(callCount).toEqual(1);
-    await Deno.remove(singleLineFile);
+      let callCount = 0;
+      hc_eval.call = (_line: string) => {
+        callCount++;
+      };
+      await runfile(hc_eval, file);
+      expect(callCount).toEqual(1);
+    } finally {
+      await Deno.remove(file);
+    }
   });
   it("handles files with multiple lines", async () => {
-    const multiLineFile = "./multilinefile.test.txt";
-    await Deno.writeTextFile(multiLineFile, "1 + 1\n2 + 2");
+    const file = await Deno.makeTempFile({ suffix: ".txt" });
+    try {
+      await Deno.writeTextFile(file, "1 + 1\n2 + 2");
 
-    let callCount = 0;
-    hc_eval.call = (_line: string) => {
-      callCount++;
-    };
-    await runfile(hc_eval, multiLineFile);
-    expect(callCount).toEqual(2);
-    await Deno.remove(multiLineFile);
+      let callCount = 0;
+      hc_eval.call = (_line: string) => {
+        callCount++;
+      };
+      await runfile(hc_eval, file);
+      expect(callCount).toEqual(2);
+    } finally {
+      await Deno.remove(file);
+    }
   });
   it("handles files with a trailing newline", async () => {
-    const trailingNewlineFile = "./trailingnewlinefile.test.txt";
-    await Deno.writeTextFile(trailingNewlineFile, "1 + 1\n");
+    const file = await Deno.makeTempFile({ suffix: ".txt" });
+    try {
+      await Deno.writeTextFile(file, "1 + 1\n");
 
-    let callCount = 0;
-    hc_eval.call = (_line: string) => {
-      callCount++;
-    };
-    await runfile(hc_eval, trailingNewlineFile);
-    expect(callCount).toEqual(1);
-    await Deno.remove(trailingNewlineFile);
+      let callCount = 0;
+      hc_eval.call = (_line: string) => {
+        callCount++;
+      };
+      await runfile(hc_eval, file);
+      expect(callCount).toEqual(1);
+    } finally {
+      await Deno.remove(file);
+    }
   });
 
   it("keeps inline backticks inside synthetic documentation wrappers", async () => {
@@ -151,6 +172,136 @@ describe("runfile", () => {
       expect(out.length()).toEqual(0);
       expect(evaluator.finish()).toEqual(true);
       expect(out.at(0).toString()).toEqual("123");
+    } finally {
+      await Deno.remove(file);
+    }
+  });
+
+  it("strips the carriage return from each CRLF line", async () => {
+    const file = await Deno.makeTempFile({ suffix: ".hc" });
+    try {
+      await Deno.writeTextFile(file, "1 + 1\r\n2 + 2\r\n");
+      const lines: string[] = [];
+      await runfile({ call: (line: string) => lines.push(line) }, file);
+      expect(lines).toEqual(["1 + 1", "2 + 2"]);
+    } finally {
+      await Deno.remove(file);
+    }
+  });
+});
+
+describe("markdown", () => {
+  it("knows Markdown by its extension", () => {
+    expect(isMarkdown("doc/GRAMMAR.md")).toBe(true);
+    expect(isMarkdown("doc/x.adoc")).toBe(false);
+    expect(isMarkdown("hc/apply.hc")).toBe(false);
+  });
+
+  it("splits lines without carriage returns or a final empty line", () => {
+    expect(markdownLines("a\r\nb\n")).toEqual(["a", "b"]);
+    expect(markdownLines("a\n\nb")).toEqual(["a", "", "b"]);
+  });
+
+  it("runs only fences tagged hc", () => {
+    expect(classifyMarkdown([
+      "prose",
+      "```hc",
+      "; 1",
+      "```",
+      "```css",
+      "; 2",
+      "```",
+      "```",
+      "; 3",
+      "```",
+      "~~~hc",
+      "; 4",
+      "~~~",
+      "    ```hc",
+      "``` hc title",
+      "x",
+      "```",
+    ])).toEqual([
+      "prose",
+      "open",
+      "code",
+      "close",
+      "prose",
+      "prose",
+      "prose",
+      "prose",
+      "prose",
+      "prose",
+      "prose",
+      "prose",
+      "prose",
+      "prose",
+      "open",
+      "code",
+      "close",
+    ]);
+  });
+
+  it("closes a fence only on a run at least as long as its opening", () => {
+    expect(classifyMarkdown(["````hc", "```", "````"])).toEqual([
+      "open",
+      "code",
+      "close",
+    ]);
+    expect(classifyMarkdown(["```hc", "``` x", "```"])).toEqual([
+      "open",
+      "code",
+      "close",
+    ]);
+  });
+
+  it("leaves an unclosed hc fence open to the end of the file", () => {
+    expect(classifyMarkdown(["```hc", "1"])).toEqual(["open", "code"]);
+    expect(markdownSource("```hc\n1\n")).toEqual([
+      "#!/usr/bin/env hc ",
+      "```",
+      "```",
+      "1",
+    ]);
+  });
+
+  it("keeps one line per line and drops the fence language", () => {
+    expect(markdownSource("# Title\n```hc\n; 1\n# 1\n```\nafter\n"))
+      .toEqual([
+        "#!/usr/bin/env hc ",
+        "```",
+        "# Title",
+        "```",
+        "; 1",
+        "# 1",
+        "```",
+        "after",
+        "```",
+      ]);
+  });
+
+  it("fences prose with a longer odd run than any run inside it", () => {
+    const source = markdownSource("````four```` and ```\n```hc\n1\n```\n");
+    expect(source[1]).toEqual("`````");
+    expect(source.at(-1)).toEqual("`````");
+    expect(markdownSource("`````\n")[1]).toEqual("```````");
+  });
+
+  it("evaluates hc fences, sharing names across them", async () => {
+    const file = await Deno.makeTempFile({ suffix: ".md" });
+    try {
+      await Deno.writeTextFile(
+        file,
+        "Use ````x```` here.\r\n```hc\r\n.n 2;\r\n```\r\n" +
+          "```grammar\r\na := b\r\n```\r\n```hc\r\nn + 1\r\n```\r\n",
+      );
+      const out = new FrameArray([]);
+      const evaluator = new HCEval(out);
+      await runfile(evaluator, file);
+      expect(evaluator.finish()).toEqual(true);
+      expect(out.toString()).toContain("````x````");
+      expect(out.toString()).toContain("a := b");
+      expect(out.at(-2).toString()).toEqual("3");
     } finally {
       await Deno.remove(file);
     }

@@ -2,8 +2,8 @@ import { Frame } from "./frame.ts";
 import { type Context, NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { FrameCount } from "./frame-count.ts";
-import { FrameInt } from "./frame-int.ts";
 import { REPETITION_ELEMENT_LIMIT } from "./frame-numeric.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import type { FrameBinding } from "./frame-symbol.ts";
 
@@ -39,6 +39,16 @@ export interface IArrayConstructor {
   new (data: Array<Frame>, meta: Context): Frame;
 }
 
+/** A term's text, or `$!.recursion-limit` when printing it exhausts the host stack. */
+const renderTerm = (render: () => string): string => {
+  try {
+    return render();
+  } catch (error) {
+    if (isStackOverflow(error)) return "$!.recursion-limit";
+    throw error;
+  }
+};
+
 const stripLastComma = (result: Array<string>): Array<string> => {
   if (!result || result.length < 1) {
     return result;
@@ -52,15 +62,22 @@ const stripLastComma = (result: Array<string>): Array<string> => {
   return result;
 };
 
+/**
+ * A frame built from an ordered list of terms, its data plane, beside its
+ * properties: the base of aggregates, groups, schemas and parsed expressions.
+ */
 export class FrameList extends Frame {
+  /** A list holding `data` as its terms and `meta` as its properties. */
   constructor(protected data: Array<Frame>, meta: Context = NilContext) {
     super(meta);
   }
 
+  /** A list begins with `(`. */
   public override string_open(): string {
     return Frame.BEGIN_EXPR;
   }
 
+  /** A list ends with `)`. */
   public override string_close(): string {
     return Frame.END_EXPR;
   }
@@ -78,6 +95,10 @@ export class FrameList extends Frame {
     return this.data.filter((item) => !this.holdsAsProperty(item));
   }
 
+  /**
+   * Each printed term with its separator: `;` after a statement and `,` after
+   * anything else.
+   */
   public toStringDataArray(): Array<string> {
     const result = this.renderedTerms().map((obj: Frame) => {
       const sep = (obj.is.statement) ? ";" : ",";
@@ -106,15 +127,44 @@ export class FrameList extends Frame {
     return elements;
   }
 
+  /** Whether the data plane holds no terms. */
   public isEmpty(): boolean {
     return (this.data.length === 0);
   }
 
+  /** The printed form: `toStringArray()` between the list's brackets. */
   public override toString(): string {
     return this.string_open() + this.toStringArray().join(" ") +
       this.string_close();
   }
 
+  /**
+   * One level of this list, with a term the host cannot print replaced by
+   * `$!.recursion-limit`. Deeper terms are not walked again, so display itself
+   * cannot overflow.
+   */
+  protected override renderOverflow(): string {
+    const parts: string[] = [];
+    if (this.meta_length() > 0) {
+      parts.push(renderTerm(() => this.meta_string()));
+    }
+    for (const term of this.renderedTerms()) {
+      const sep = term.is.statement ? ";" : ",";
+      const text = this.is.source === true && term.isPlainExpression()
+        ? renderTerm(() =>
+          term.asArray().map((item) => item.toString()).join(" ")
+        )
+        : renderTerm(() => renderNested(term, () => term.toString()));
+      parts.push(text + sep);
+    }
+    return this.string_open() + stripLastComma(parts).join(" ") +
+      this.string_close();
+  }
+
+  /**
+   * The data plane as data equality reads it: each term's `dataString`,
+   * without the echoes of evaluated property declarations.
+   */
   public override dataString(): string {
     // Evaluated property declarations are retained as data-plane assignment
     // echoes as well as metadata. Exclude those echoes from data-only equality.
@@ -135,6 +185,7 @@ export class FrameList extends Frame {
       this.string_close();
   }
 
+  /** The data plane itself, not a copy: every term, in order. */
   public override asArray(): Array<Frame> {
     return this.data;
   }
@@ -163,6 +214,11 @@ export class FrameList extends Frame {
    * which this module cannot import without closing a cycle.
    */
   public static walkSource?: (terms: readonly Frame[]) => Frame[];
+  /**
+   * How a size operator walks a source aggregate: the same words as
+   * `walkSource`, without recording scope sites or binding names. Also
+   * installed by `frame-expr.ts`.
+   */
   public static sizeSource?: (terms: readonly Frame[]) => Frame[] | Frame;
 
   /** Quantity walks must not record evaluation sites or bind source words. */
@@ -181,11 +237,14 @@ export class FrameList extends Frame {
   }
 
   /** Whether this term is one of the elements, as `elements()` reads them. */
-  private isElement(term: Frame): boolean {
+  protected isElement(term: Frame): boolean {
     return term.is.statement !== true && !this.holdsAsProperty(term);
   }
 
-  /** Immediate count is unchanged; Size and residual share native child sizes. */
+  /**
+   * Immediate count is unchanged; Size and the raw Denum's loads share native
+   * child sizes.
+   */
   public override sizeFor(key: string): Frame {
     const failure = this.observationError();
     if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
@@ -195,7 +254,15 @@ export class FrameList extends Frame {
         ? elements
         : new FrameCount(BigInt(elements.length));
     }
-    return key === Frame.kRESIDUAL ? this.residual() : super.sizeFor(key);
+    return super.sizeFor(key);
+  }
+
+  /** The same branch boundary is used by Size and native path readings. */
+  public override nativeSizeShape(): bigint | Frame[] | Frame {
+    const failure = this.observationError();
+    if (failure) return failure;
+    const elements = this.sizeElements();
+    return elements instanceof Frame || elements.length > 0 ? elements : 1n;
   }
 
   /** Empty aggregates retain one terminal; shared descendants count per occurrence. */
@@ -205,11 +272,10 @@ export class FrameList extends Frame {
     if (path.has(this)) return Frame.error("$!.cyclic-aggregate .##");
     path.add(this);
     try {
-      const elements = this.sizeElements();
-      if (elements instanceof Frame) return elements;
-      if (elements.length === 0) return 1n;
+      const shape = this.nativeSizeShape();
+      if (!Array.isArray(shape)) return shape;
       let size = 0n;
-      for (const element of elements) {
+      for (const element of shape) {
         const below = element.referent().nativeSize(path);
         if (typeof below !== "bigint") return below;
         size += below;
@@ -218,28 +284,6 @@ export class FrameList extends Frame {
     } finally {
       path.delete(this);
     }
-  }
-
-  /** Lists observe stored contents; schemas retain their separate semantics. */
-  protected supportsResidual(): boolean {
-    return true;
-  }
-
-  /** Alternate over immediate positions, using each child's complete Size. */
-  private residual(): Frame {
-    if (!this.supportsResidual()) return Frame.nil;
-    const elements = this.sizeElements();
-    if (elements instanceof Frame) return elements;
-    const path = new Set<Frame>([this]);
-    let signed = 0n;
-    let positive = true;
-    for (const element of elements) {
-      const size = element.referent().nativeSize(path);
-      if (typeof size !== "bigint") return size;
-      signed += positive ? size : -size;
-      positive = !positive;
-    }
-    return new FrameInt(signed);
   }
 
   /**
@@ -318,10 +362,15 @@ export class FrameList extends Frame {
     return binding !== undefined && binding.target === this;
   }
 
+  /** The number of terms in the data plane. */
   public size(): number {
     return this.data.length;
   }
 
+  /**
+   * The plumbing copy, holding the same terms. A declaration echo this list
+   * holds is re-issued for the copy (`itemsFor`).
+   */
   public override copy(): this {
     const clone = super.copy();
     clone.adoptData(this.itemsFor(clone, (item) => item));

@@ -1,9 +1,10 @@
 # Homoiconic C (HC): rules for this repository
 
 CLAUDE.md files hold policy and procedures that the code cannot tell you. How
-the interpreter is built is in [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md);
-anything the code itself states, such as which files, classes or operators
-exist, should be read from the code, never recorded here.
+the interpreter is built is in
+[doc/extra/ARCHITECTURE.md](doc/extra/ARCHITECTURE.md); anything the code itself
+states, such as which files, classes or operators exist, should be read from the
+code, never recorded here.
 
 ## Development Workflow
 
@@ -20,10 +21,21 @@ deno task test:compiled     # Build the CLI binary and run it from an empty dir
 ### Code Quality
 
 ```bash
-deno fmt                    # Format code
-deno lint --fix             # Lint and fix issues
-deno task setup             # Install pre-commit hooks
+deno task fix               # Format code and apply lint fixes
+deno task setup             # Install the git hooks from deno-hooks.yml
 ```
+
+`deno task setup` installs the hooks into the repository's shared hooks
+directory, which the main checkout and every worktree use. The pre-commit hook
+runs `deno fmt --check` and `deno lint` over the whole working tree. It checks
+and does not format, so run `deno task fix` when it refuses a commit. It judges
+the files on disk, not the staged copies: an unformatted file you have not
+staged still refuses the commit, and a file fixed after `git add` but not
+re-staged passes while its staged copy stays unformatted. Stage what you fix;
+CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`.
+The top-level `exclude` in `deno.json` lists `.agents/` and `.worktrees/`, so
+untracked agent notes and linked worktrees inside the checkout never fail fmt,
+lint or check.
 
 ### Formatting pull requests
 
@@ -63,49 +75,57 @@ A delimiter earns its keep only when it changes what the delimited text denotes:
 
 ### Iteration
 
-`hc/apply-tutorial.md` teaches iteration and `hc/apply.hc` is its executable
-corpus ([design](doc/ARCHITECTURE.md#iteration)). Before v0.15.0 `|` and `&`
-were assigned the other way around, so older papers and specs read reversed.
+`doc/apply-tutorial.md` teaches iteration and runs its examples, and
+`hc/apply.hc` holds the decisions behind them
+([design](doc/extra/ARCHITECTURE.md#iteration)). Before v0.15.0 `|` and `&` were
+assigned the other way around, so older papers and specs read reversed.
 
 ## Bundled `hc/` Files
 
 Every host that installs a root, the CLI and `HCLang` (and so the playground),
-lays the top-level `hc/` folder over it read-only. Those files are ordinary HC
-programs, modules and testdocs alike, and the package ships all of them so a
-session can include any one with `<-`: `Figures <- './hc/figures.hc'` imports
-`hc/figures.hc`. Nothing is in scope until a program imports it. The sources are
-compiled in from the generated, gitignored `lib/bundle/hc-sources.ts`. Build,
-test, and publishing tasks regenerate that module from `hc/*.hc` automatically
-before consuming it, including in CI. There is no checked-in bundle to maintain.
-`lib/deno.json` explicitly includes the generated module in JSR publication
-despite `.gitignore`. `deno task bundle:check` remains available to diagnose
-mismatches. A bare `evaluate` has no root, so it imports nothing, bundled or
-otherwise. The one exception is the Denum class that `.####` answers, which the
-evaluator reads from `hc/denum.hc` in the embed, in a namespace of its own
-(`lib/execute/denum-prologue.ts`), so that file's code must not import.
+lays the top-level `hc/*.hc` files over it read-only; other files in `hc/` are
+not served. Those files are ordinary HC programs, modules and testdocs alike,
+and the package ships every `hc/*.hc` file so a session can include any one with
+`<-`: `Figures <- './hc/figures.hc'` imports `hc/figures.hc`. Nothing is in
+scope until a program imports it. The sources are compiled in from the
+generated, gitignored `lib/bundle/hc-sources.ts`. Build, test, and publishing
+tasks regenerate that module from `hc/*.hc` automatically before consuming it,
+including in CI. There is no checked-in bundle to maintain. `lib/deno.json`
+explicitly includes the generated module in JSR publication despite
+`.gitignore`. `deno task bundle:check` remains available to diagnose mismatches.
+A bare `evaluate` has no root, so it imports nothing, bundled or otherwise. Two
+bundled classes are the exception: the Denum class that `.###` answers
+(`hc/denum.hc`, `lib/execute/denum-prologue.ts`) and the RotorRouter class
+(`hc/rotor-router.hc`, `lib/execute/router-prologue.ts`). The evaluator reads
+both from the embed through `lib/execute/class-prologue.ts`, each in a namespace
+of its own, so neither file's code may import.
 
 ## Project Guidelines
 
 ### Code Organization
 
-- **lib/** - Pure, reusable library code
-- **cli/** - Command-line interface wrapping lib
-- **web/** - Web interface wrapping lib
 - Keep lib/ independent of cli/ and web/
 
 ### Testing Standards
 
 - Write tests for all new functionality
-- Each file should have a corresponding `.test.ts`
+- Each module needs tests: a sibling `<name>.test.ts`, or a feature test that
+  the coverage report shows covering it.
 - Use `@std/expect` for assertions
-- Aim for high coverage
+- Keep each package at or above its line and branch coverage floors, which CI
+  checks with `deno task coverage:check`.
 
 ### Documentation
 
 - CLAUDE.md files hold only policy and non-obvious procedure. Never add file
   indexes, operator lists or other facts the code already states; they go stale,
   and the code is the authority.
-- Record design and its rationale in `doc/ARCHITECTURE.md` or a `spec/` file.
+- Record design and its rationale in `doc/extra/ARCHITECTURE.md` or a `spec/`
+  file.
+- A Markdown file directly in `doc/` is a marktest (spec a22): `test:doc` runs
+  its `hc` fences, and fails it without a claim, with a claim outside an `hc`
+  fence, or with an error answered outside a claim. Unchecked notes go in
+  `doc/extra/`.
 - Keep README.md in sync with capabilities
 - Document public APIs in JSDoc comments
 
@@ -121,19 +141,21 @@ evaluator reads from `hc/denum.hc` in the embed, in a namespace of its own
 
 ### Adding a Language Feature
 
-1. Read [the pipeline design](doc/ARCHITECTURE.md#pipeline)
+1. Read [the pipeline design](doc/extra/ARCHITECTURE.md#pipeline)
 2. Register source starts with the owning Frame's static `SIGIL_STARTS`
 3. Publish a static `SYNTAX` descriptor with `recognize`, `finish`, and
    `fromSource`, composing the shared rules in `lib/frames/atom-syntax.ts`
 4. Add structural actions in `lib/execute/terminals.ts` when applicable
 5. Register the descriptor in `lib/execute/syntax.ts`
-6. Implement evaluation in `lib/execute/hc-eval.ts` or `lib/execute/hc-lang.ts`
+6. Implement evaluation in the Frame's `in` and `call`, or in `lib/ops` for an
+   operator
 7. Add tests at each affected boundary
 
 ### Adding a Built-in Operation
 
-1. Implement it as a Frame subclass in the fitting `lib/ops/` module
-2. Register it in the language context
+1. Write it as an `ICurryFunction`, `(source, block) => Frame`, in the fitting
+   `lib/ops/` module
+2. Register it in the `Ops` table in `lib/ops.ts`
 3. Add tests
 
 ### Adding a Frame Type
@@ -141,7 +163,8 @@ evaluator reads from `hc/denum.hc` in the embed, in a namespace of its own
 1. Read the invariants in [lib/frames/CLAUDE.md](lib/frames/CLAUDE.md)
 2. Extend the appropriate base class (Frame, FrameAtom, etc.)
 3. For source syntax, follow Adding a Language Feature
-4. Implement `toString()` and `toStringArray()`
+4. Implement `toString()`, plus `toStringData()` for an atom or
+   `toStringArray()` for a list
 5. Add tests
 
 ## Publishing
@@ -153,8 +176,8 @@ deno task bump              # Bump the patch version everywhere and commit
 deno task bump --minor      # Bump the minor version instead, resetting the patch
 ```
 
-The task updates the five `deno.json` files and `lib/version.ts`, runs
-`deno install`, then stages and commits the result. Any other argument is
+The task updates every manifest that carries the version, and `lib/version.ts`,
+runs `deno install`, then stages and commits the result. Any other argument is
 refused rather than ignored.
 
 ### Publishing packages, releases, and the online demo
@@ -165,6 +188,10 @@ publishes hclang and hcweb to JSR, publishes the tested hclang npm tarball, and
 creates a GitHub Release tagged `v<version>` with generated notes and the tested
 `hcweb.html` download. Merges without a version bump do not publish packages,
 create a release, or deploy the demo; no manual tag is required.
+
+MAML ships as a bundled HC module (`hc/maml.hc`), so publishing hclang publishes
+it along with the other bundled HC sources. The MAML testdoc checks its public
+HC interface.
 
 The release workflow uploads `web/dist/` to GitHub Pages and verifies the public
 page's version, source commit, and HC evaluation in Chromium. A separate

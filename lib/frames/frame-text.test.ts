@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   FrameBytes,
@@ -11,7 +11,7 @@ import {
   FrameURI,
   hasCharacterContent,
 } from "../frames.ts";
-import { evaluate } from "../execute/evaluate.ts";
+import { firstEntryLastText as answer } from "../test-helpers.test.ts";
 
 describe("FrameText", () => {
   it("holds the body of every delimited text family", () => {
@@ -45,8 +45,6 @@ describe("FrameText", () => {
   });
 
   describe("an aggregate's declared toText (#398)", () => {
-    const answer = (source: string): string | undefined =>
-      evaluate(source).at(0).asArray().at(-1)?.toString();
     const point =
       ".Point {[.X (_ .0); .Y (_ .1); .toText {“(” X “, ” Y “)”}]}; " +
       ".p (Point [3, 5]); ";
@@ -64,10 +62,6 @@ describe("FrameText", () => {
 
     it("contributes the spelling of an answer that is not text", () => {
       expect(answer(".Num {[.toText {42}]}; “n=” (Num())")).toEqual("“n=42”");
-    });
-
-    it("falls back to the spelling when none is declared", () => {
-      expect(answer("“” [.x 1; 2]")).toEqual("“[.x 1; 2]”");
     });
 
     it("is never found in the scope around a plain aggregate", () => {

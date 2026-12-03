@@ -22,12 +22,19 @@
  * @module
  */
 import { Frame } from "./frame.ts";
+import { FrameBlob } from "./frame-blob.ts";
+import { FrameBytes } from "./frame-bytes.ts";
 import { FrameCount } from "./frame-count.ts";
-import { FrameString } from "./frame-string.ts";
+import { FrameList } from "./frame-list.ts";
+import { characterElements } from "./frame-symbol.ts";
 import { FrameURI } from "./frame-uri.ts";
-import { hasCharacterContent } from "./frame-text.ts";
+import { characterCount, hasCharacterContent } from "./frame-text.ts";
 import type { ResourceBinding } from "./resource-binding.ts";
-import { ResourceHandlers, type SchemeHandler } from "./resource-handlers.ts";
+import {
+  type FoldBody,
+  ResourceHandlers,
+  type SchemeHandler,
+} from "./resource-handlers.ts";
 import type { ResourceStore } from "./resource-store.ts";
 import {
   decomposeReference,
@@ -38,6 +45,32 @@ import {
 
 /** The reference a root binding prints and normalizes as itself. */
 const ROOT_REFERENCE = ".";
+const encoder = new TextEncoder();
+/**
+ * A blob's bits as bytes, most significant first, padded with zero bits at
+ * the end to a whole byte (20d decision 13): `0x00ff` is `00 ff`, `0xabc` is
+ * `ab c0`, `0b1` is `80`.
+ */
+const blobBytes = (blob: FrameBlob): Uint8Array => {
+  const width = blob.bitLength();
+  const pad = (8 - width % 8) % 8;
+  let value = blob.unsignedValue() << BigInt(pad);
+  const bytes = new Uint8Array((width + pad) / 8);
+  for (let index = bytes.length - 1; index >= 0; index--) {
+    bytes[index] = Number(value & 0xffn);
+    value >>= 8n;
+  }
+  return bytes;
+};
+/** A `|` fold whose source held something that is not body content. */
+const textRefusal: FoldBody = { ok: false, reason: "resource-request-shape" };
+/** A `||` fold whose source held something that is not a form field. */
+const formRefusal: FoldBody = { ok: false, reason: "resource-request-shape" };
+/** A fold whose body would pass the grant's byte budget. */
+const budgetRefusal: FoldBody = {
+  ok: false,
+  reason: "resource-budget request-size",
+};
 
 /**
  * Where a reference landed, decided before any access could happen.
@@ -56,6 +89,7 @@ type Placement =
   | { readonly kind: "refused"; readonly reason: string };
 
 export class FrameResource extends FrameURI implements ResourceBinding {
+  public static override readonly TAG: string = "FrameResource";
   /**
    * Creates the root binding a harness installs.
    *
@@ -108,6 +142,120 @@ export class FrameResource extends FrameURI implements ResourceBinding {
     );
   }
 
+  /**
+   * Whether `|` and `||` into this resource accumulate their whole source and
+   * write it once (a20 record 20d): true for a scheme whose handler has `fold`.
+   */
+  public writesOnCompletion(): boolean {
+    return this.placement.kind === "scheme" &&
+      this.placement.handler.fold !== undefined;
+  }
+  /**
+   * Completes a `|` fold into this resource: the elements are joined as text
+   * and handed to the handler once. This is 20d decision 1's completion
+   * session, scoped to completion-aware resources (a handler with `fold`):
+   * the operator hands over the whole source when it is exhausted, and no
+   * end note travels through the stream or reaches any other receiver. A
+   * source with bytestrings or blobs is binary instead: text is encoded as
+   * UTF-8 and joined with the bytes in source order (20d decisions 9, 12 and
+   * 13). An error element cannot be body content, so it ends the fold with
+   * its refusal and nothing is sent.
+   */
+  public foldText(values: readonly Frame[]): Frame {
+    const limit = this.foldLimit();
+    let text = "";
+    let size = 0;
+    const parts: Uint8Array[] = [];
+    let binary = false;
+    const flushText = () => {
+      if (text !== "") parts.push(encoder.encode(text));
+      text = "";
+    };
+    for (const value of values) {
+      if (value.is.error) return this.completeFold(textRefusal);
+      // A name, alias or argument holding a value is that value.
+      const item = value.referent();
+      if (item instanceof FrameBlob || item instanceof FrameBytes) {
+        // Counted before it is copied, a blob's padding included, so a large
+        // source is refused before it is accumulated (20d decision 6).
+        size += item instanceof FrameBytes
+          ? Number(item.nativeSize())
+          : Math.ceil(item.bitLength() / 8);
+        if (size > limit) return this.completeFold(budgetRefusal);
+        flushText();
+        binary = true;
+        parts.push(item instanceof FrameBytes ? item.bytes() : blobBytes(item));
+        continue;
+      }
+      const part = hasCharacterContent(item)
+        ? item.characterContent()
+        : value.toString();
+      size += encoder.encode(part).length;
+      if (size > limit) return this.completeFold(budgetRefusal);
+      text += part;
+    }
+    if (!binary) return this.completeFold({ ok: true, mode: "text", text });
+    flushText();
+    const bytes = new Uint8Array(
+      parts.reduce((sum, part) => sum + part.length, 0),
+    );
+    let offset = 0;
+    for (const part of parts) {
+      bytes.set(part, offset);
+      offset += part.length;
+    }
+    return this.completeFold({ ok: true, mode: "bytes", bytes });
+  }
+  /**
+   * Completes a `||` fold into this resource: named properties become form
+   * fields in order. An indexed member, an error or an aggregate value cannot
+   * be a field, so it ends the fold with its refusal and nothing is sent.
+   */
+  public foldForm(
+    properties: readonly (readonly [string, Frame])[],
+    elements: readonly Frame[],
+  ): Frame {
+    if (elements.length > 0) return this.completeFold(formRefusal);
+    const limit = this.foldLimit();
+    const fields: [string, string][] = [];
+    let size = 0;
+    for (const [name, value] of properties) {
+      if (value.is.error || value.referent() instanceof FrameList) {
+        return this.completeFold(formRefusal);
+      }
+      const field: [string, string] = [
+        name,
+        hasCharacterContent(value)
+          ? value.characterContent()
+          : value.toString(),
+      ];
+      // The encoded form's size, separators included, is what the budget
+      // limits; it is checked as each field is added.
+      size += (fields.length > 0 ? 1 : 0) +
+        new URLSearchParams([field]).toString().length;
+      if (size > limit) return this.completeFold(budgetRefusal);
+      fields.push(field);
+    }
+    return this.completeFold({ ok: true, mode: "form", fields });
+  }
+  /** The most body bytes the handler will send for this resource. */
+  private foldLimit(): number {
+    const placement = this.placement;
+    return placement.kind === "scheme"
+      ? placement.handler.foldLimit?.(placement.parts) ??
+        Number.POSITIVE_INFINITY
+      : Number.POSITIVE_INFINITY;
+  }
+  private completeFold(body: FoldBody): Frame {
+    const placement = this.placement;
+    if (placement.kind !== "scheme" || !placement.handler.fold) {
+      return this.storeRefusal("resource-request-shape");
+    }
+    const written = placement.handler.fold(placement.parts, body);
+    return written.ok
+      ? FrameCount.for(written.count.toString())
+      : this.storeRefusal(written.reason);
+  }
   /** A resource is a value, and evaluating one performs no access. */
   public override in(): Frame {
     return this;
@@ -115,6 +263,10 @@ export class FrameResource extends FrameURI implements ResourceBinding {
 
   /**
    * Application writes, and returns the evidence rather than the receiver.
+   *
+   * A scheme handler with an `exchange` is not a store, so for it application
+   * is that exchange instead: a REST resource applied to a request record
+   * answers a response record (`rest-handler.ts`).
    *
    * A receiver-returning call hides errors in its result, so the count of
    * characters written is the answer: it is checkable, and a refusal cannot
@@ -124,6 +276,12 @@ export class FrameResource extends FrameURI implements ResourceBinding {
     const placement = this.placement;
     if (placement.kind === "refused") {
       return this.storeRefusal(placement.reason);
+    }
+    if (placement.kind === "scheme" && placement.handler.exchange) {
+      const exchanged = placement.handler.exchange(placement.parts, argument);
+      return exchanged.ok
+        ? exchanged.response
+        : this.storeRefusal(exchanged.reason);
     }
 
     const content = hasCharacterContent(argument)
@@ -139,7 +297,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
 
     const written = this.store.write(placement.path, content);
     return written.ok
-      ? FrameCount.for(written.content.length.toString())
+      ? FrameCount.for(characterCount(written.content).toString())
       : this.storeRefusal(written.reason);
   }
 
@@ -168,7 +326,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
 
     const read = this.store.read(placement.path);
     if (!read.ok) return [this.storeRefusal(read.reason)];
-    return [...read.content].map((char) => new FrameString(char));
+    return characterElements(read.content);
   }
 
   /**

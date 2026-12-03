@@ -8,10 +8,14 @@ type Comparison = (candidate: Frame, element: Frame) => Frame;
 /** Only aggregates expose immediate elements; scalar iteration is not membership. */
 const member = (candidate: Frame, host: Frame, same: Comparison): Frame => {
   const right = host.referent();
-  return right instanceof FrameList &&
-      right.elements().some((element) => same(candidate, element) === Frame.all)
-    ? Frame.all
-    : Frame.nil;
+  if (!(right instanceof FrameList)) return Frame.nil;
+  for (const element of right.elements()) {
+    const compared = same(candidate, element);
+    // A comparison that exhausted the host stack is not "absent".
+    if (compared.is.recursionLimit === true) return compared;
+    if (compared === Frame.all) return Frame.all;
+  }
+  return Frame.nil;
 };
 
 /** `~` preserves rich type/schema matching on matcher hosts. */

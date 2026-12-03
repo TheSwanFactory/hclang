@@ -1,8 +1,916 @@
 # CHANGELOG
 
-> Create concise entries for changes since the last tag User-visible changes
-> only (ignore internal cleanup) one-line per change Ignore spec documents, and
-> deprioritize test-only changes
+> Record concise, user-facing changes since the previous release. Omit internal
+> cleanup, specification-only updates, and test-only changes, unless a release
+> contains nothing else; then describe it and say that nothing user-facing
+> changed.
+
+## Unreleased
+
+- **A testdoc run checks that every claim ran.** `hc --testdoc` fails, naming
+  the counts, when fewer claims run than are written outside backtick prose,
+  such as a statement ending in `;` followed by an expectation.
+
+## v0.65.0 2026-12-02
+
+- **MAML is a bundled HC module.** Import `MAML <- './hc/maml.hc'` and use
+  `MAML.render` to render an element tree or `MAML.doc [title, body-children]`
+  to build an HTML5 page. An array's `.tag` names the element, its visible
+  metadata supplies attributes, and its ordered elements supply children. Inline
+  SVG uses the same representation. Apply a writable resource to the rendered
+  text to publish it (#607).
+- **Markup escaping runs in HC.** `MAML.escape` maps Unicode character symbols
+  and folds their escaped text. The renderer escapes both text and attribute
+  values and refuses malformed names, raw-text elements and children of HTML
+  void elements. It is a serializer for trusted markup structure, not a
+  sanitizer (#607).
+- **The former TypeScript MAML subpath is removed.** The bundled module replaces
+  `@swanfactory/hclang/maml`; there is no compatibility alias for its old `maml`
+  or `tag` exports (#607).
+
+## v0.64.2 2026-12-02
+
+- **Strings enumerate characters, just as text resources do.** Ordinary
+  iteration now visits inert character symbols, one per Unicode code point:
+  `“abc” & {_}` answers `[“a”, “b”, “c”]`, and `“abc” | “”` rejoins them. Empty
+  strings contribute no elements. This changes maps, folds, Cart and Zip that
+  previously treated a string as a single element; to preserve the whole string
+  as one element, wrap it in an array. Characters never resolve names or execute
+  operators merely because they are iterated (#608).
+- **Text write counts agree with character iteration.** Writing `“é😀”` to a
+  file now answers `2`, not the UTF-16 length `3`, matching its Size and
+  readback. Binary write counts remain byte counts (#608).
+- **Testdoc expectations are opaque text.** Embedded `#` characters, such as
+  those in HTML numeric entities or quoted character results, no longer
+  terminate a pending expectation and accidentally execute its suffix as HC
+  source (#608).
+
+## v0.64.1 2026-12-02
+
+- **Runaway recursion is an HC error.** A recursion that exhausts the host's
+  stack answers the system error `$!.recursion-limit`, which a `$!` handler can
+  catch. It used to escape as a host exception, "Maximum call stack size
+  exceeded", which lost the whole submission's results. Comparing two values, or
+  evaluating an array, group, or schema, nested deeper than that stack answers
+  the same error. Displaying such a value renders the error in place of the
+  value instead of crashing. The bound is the host stack, not a fixed depth.
+
+## v0.64.0 2026-12-02
+
+Full Native (spec a23, #604): structural operators on Frames, signed arithmetic
+on Denums.
+
+- On Frames, `*` is weighted Foliation, `&|&` is Cart and `|&|` is Zip. Leaf map
+  `&&&` and leaf reduce `|||` visit the weighted terminals that `.##` counts.
+- Two Denums add, subtract and multiply as signed loads, at most 32 slots wide
+  (`$!!.denum-width`). `D.conjugate ()` conjugates one.
+- A Denum plus another value deposits each element's Size into a fresh Denum; a
+  Denum times another value multiplies its loads by Foliation.
+- `value.^` reads a value's declared parent, or nil.
+- The weighted walk refuses a branch wider than 65,536 with `$!.branch-width`.
+
+## v0.63.1 2026-11-29
+
+- **Markdown runs only its `hc` fences.** When the CLI runs a `.md` file, only
+  fences tagged `hc` are code. Prose, other fences, indented blocks and
+  backticks inside prose stay prose, where a fence's language used to be
+  evaluated as a name and a long backtick run in prose could fail the file. In
+  `--testdoc` mode an error answered outside a claim fails a Markdown file
+  (#600).
+- **The language guides are checked.** `deno task test:doc` runs every Markdown
+  file directly in `doc/`, and fails one that has no claim in an `hc` fence or a
+  claim outside one. `doc/LANGUAGE.md` was rewritten against the current
+  language and `doc/GRAMMAR.md`'s examples became claims. The iteration tutorial
+  moved to `doc/apply-tutorial.md`, and unchecked design notes moved to
+  `doc/extra/` (#600).
+- **The checked docs are published.** Each release renders them as HTML beside
+  the playground, at https://theswanfactory.github.io/hclang/docs/ (#600).
+- **A blob literal that cannot be built is a lexical error.** `0sAB` and `0t1`
+  (base-64 and base-32, which were never implemented) and a base sigil with no
+  digit, such as `0x`, used to crash the interpreter with an uncaught
+  `SyntaxError`. They now fail as lexical errors, `blob base not implemented`
+  and `blob literal needs a digit` (#603).
+
+## v0.63.0 2026-11-29
+
+- **A name can be bound to nil.** `.x ()` and `@x ()` bind `x` to nil, where
+  they used to leave the declaration unfinished. A test result can be named,
+  `.ok (a = b); ok ? {…}`, and a closure that names its argument, `{.a _; a}`,
+  answers nil for a nil or false argument instead of reading an outer `a`. A
+  field bound to nil prints as `.x ();`, adds no element, and streams as
+  `[.x, ()]`. A schema judges nil like any value: `.x <()> ()` binds and
+  `.x <1> ()` is a type error.
+- **An element key has a position.** `.0 + n` is the key of position `n`, so a
+  computed position reads an element, `xs (.0 + n)`, and a tuple map can change
+  one. `.2 - .0` is `2`, so `xs && {(_ .0) - .0}` answers the positions as
+  numbers, and keys order with `.<`, `.<=`, `.>` and `.>=`. A key is still not
+  its number: `.1 = 1` is nil. These were errors before. A key moves only by a
+  Count, so `.1 + .2` and `.0 + (0 - 1)` are `$!.key-offset`.
+- **A signature's names can be filled by position.** A closure takes one
+  argument, and its `^` signature says how that argument supplies the names.
+  With one name the argument is bound whole: `.double .n^{n + n}` answers `10`
+  for `double 5`. With several names the elements of a group or an array fill,
+  in written order, the names not given by name: `.spread (.s, .ways) ^ {…}`
+  takes `spread [10, 3]` and `spread (.ways 3, 10)`. A default takes a position
+  like any other name. These calls were refused before. A signature that
+  declares a name twice, `(.a, .a)^{…}`, is `$!.duplicate-argument-name .a`.
+- **A signature no longer copies the argument.** The names it supplies are
+  declared in the call's own frame, so `_` in the body is exactly what the
+  caller passed: it no longer shows the defaults, and a write through `_`
+  reaches a mutable argument.
+- **`^` records every signature it is given.** It kept only a parenthesised
+  group of two or more names. An array, `[.a, .b] ^ {…}`, and a single name were
+  silently dropped, so nothing was required of the caller.
+- **A signature reads an argument held under a name.**
+  `.args [.s 10; .ways 3];
+  spread args` reported both names missing, because
+  the signature did not look through the handle a name answers.
+- **A declaration through a path writes a member.** `.shelf_.1 5` replaces
+  element 1 of what `shelf_` holds, `.shelf_.label “b”` replaces a property, and
+  `shelf_` stays bound as it was. A member that is not there yet is declared,
+  and the position one past the last element appends. The first name of the path
+  carries the trailing underscore: `.fixed.1 5` is `$!.not-mutable .fixed`.
+  Inside a functional update it lands on the copy. Spacing does not matter, so
+  `.shelf_ .1 5` is the same write. A path may go through a computed name,
+  `.shelf_ (.0 + i) 5`, because parentheses only group.
+- **Breaking: the first name of a path sets its authority.** Each name used to
+  be graded by its own underscore, so the last one decided. Now
+  `h_.inner.set_ 9` and `.h_.inner.n 9` write in place through an unmarked
+  `inner`, and `h.inner_.set_ 9` is a functional update, with `.h.inner_.n 9`
+  refused as `$!.not-mutable .h`. A handle stored as an element keeps the
+  authority it was stored with.
+- **A size member may hold a value.** `[.# 2; 10, 20, 30].#` answers `2`, and
+  `.##` likewise. Only a method under that name was honoured before; a value was
+  ignored. A method can advance a held Count in place: `. .# ((_^ .#) + 1)`.
+- **A path may end in the parent.** `.d_.^ Base` declares `Base` as the parent
+  of what `d_` holds. A constructor can now collect elements as plain data and
+  name its class afterwards, so the class's Apply does not take them.
+- **Breaking: a Denum is an array of its loads.** A Denum is now
+  `[.^ denum-class; .# C; w0, w1, …]`: its loads are its elements, its Count is
+  the member `#`, and the class in `hc/denum.hc` is its declared parent. It no
+  longer has `count` and `loads` fields, so `d.count` is `d.#` and `d.loads` is
+  `d & {_}`. Its printed form through `“”`, and every operator and observer,
+  answer as before. Applying to a mutable Denum still advances it in place.
+- **`- d` through a name negates a Denum.** A named Denum answered `.- d`
+  unevaluated, because the unary operator did not look through the name.
+- **In a method, `.` begins a path through the receiver.** `. .x 5` binds the
+  receiver's member, `. .0 5` its element, and a position one past the end
+  appends, in place or on the copy a functional update answers. A method that is
+  not mutating answers `$!.method-not-mutating .`. Outside a method `.` still
+  names nothing (#601).
+- **An alias can hold a name.** `@plus .+` makes `plus` hold the name `+`, so
+  `2 plus 3` answers `5`, and `.o [.x 5]; @k .x; o k` answers `5`. Applied to a
+  name, an alias may define itself, since nothing else can hold a name. Applied
+  to a value it still sets the name defined earlier and never defines one:
+  `@x 5`, and `@nowhere 5` is `$!.name-missing`.
+- **A signature binds to the closure.** `.double .n^{n + n}` groups as
+  `.double (.n ^ {n + n})`: `^` answers the closure with that argument name, and
+  `double` is bound to it. `.small .x^{x}^^<1, 2, 3>` adds a return contract the
+  same way. The spaced form `.f (.a, .b) ^ {…}` works as before.
+- **Breaking: a name applied to a name is a path, not a binding.** `.k .x` used
+  to bind `k` to the name `.x` (#566). It is now member `x` of `k`, and
+  parentheses only group, so `.k (.x)` is too. Write `@k .x`, `@plus .+`. A
+  computed name is a name as well: `.at (.0 + i)` is a path, and `@at (.0 + i)`
+  holds it.
+- **Breaking: a single-name signature is written tight.** `.f (.x) ^ {…}` is
+  `.f .x ^ {…}`, and `.f .x` is a path. Write `.f .x^{…}`.
+- **Migration:** `.x ()` no longer leaves `x` unbound, so an inner `.x ()` now
+  hides an outer `x`, and `.x 1; .x ()` leaves `x` nil. Nothing removes a name.
+- **Migration:** a call that names every argument and also passes an element,
+  `f (.a 1, .b 2, 7)`, is now `$!invalid-argument-list` with
+  `$!unexpected-argument 7;`. A closure written with one name or
+  `[.a, .b] ^ {…}` now requires its names, where it used to accept any argument.
+- **The conditional docs are corrected.** `doc/LANGUAGE.md` showed `1 : {2 + 2}`
+  answering nil; it answers `1`, because `:` is "or else". The tutorial gains a
+  Conditionals section, and `doc/GRAMMAR.md` says why a branch may be a plain
+  value: `?` and `:` apply their right operand to nil.
+- **`doc/GRAMMAR.md` no longer documents the dot parameter.** Iteration stopped
+  supplying `.` in v0.15.0, so no program can read it; a key arrives as `_ .0`
+  of a `&&` or `||` tuple. Its map and reduce examples, which predated that
+  swap, are corrected.
+- **`hc/denum.hc` is rewritten for readability.** Its helper `redistribution` is
+  now `spread`, and its helpers declare their arguments with signatures.
+- **Breaking: the Denum class loses five members nothing used.** `scale_`,
+  `deposit_`, `size-ratio` and `residual-ratio` are gone, and so is the one-item
+  constructor `Denum [loads]`; write `Denum [1, loads]`. `Denum [C, loads]`,
+  Apply, `/`, the observers and the native operators are unchanged.
+
+## v0.62.7 2026-11-28
+
+- **A REST write fold sends bytestrings and blobs as bytes (#589).** In
+  `Writer | resource`, a `\nn\` bytestring contributes its bytes, a `0x…` or
+  `0b…` blob its bits as bytes, padded with zero bits at the end to a whole byte
+  (`0xabc` sends `ab c0`), and text is encoded as UTF-8 and joined with them in
+  source order. A binary body answers its byte count. A blob writer is written
+  as the one blob it is, so `0x00ff | resource` sends `00 ff`.
+
+## v0.62.6 2026-11-28
+
+- **Folding into a REST resource sends one POST (#589).**
+  `“a note” | 'https://…/notes'` accumulates the whole source and sends it once
+  as a text body, and `[.a “1”] || 'https://…/notes'` sends named properties as
+  a form; an indexed member, an error or an aggregate value is refused and
+  nothing is sent. The grant must allow `POST`, and it sets the content type
+  (`textType`, `formType`). A 2xx answers the characters sent, a 404
+  `$!.resource-absent`, any other status `$!.resource-status <code>`, decided
+  from the status without waiting for the body. No redirect is followed and
+  nothing is retried. Maps and plain application never write.
+- **Migration:** a `|` or `||` into a REST resource used to apply it to each
+  element, answering `$!.resource-request-shape`; it now writes.
+
+## v0.62.5 2026-11-28
+
+- **REST credentials support AWS Signature Version 4 (#588).** A `sigv4`
+  credential takes `ACCESS_KEY_ID:SECRET_ACCESS_KEY[:SESSION_TOKEN]` and
+  declares a `region` and `service`. The worker signs each request it sends,
+  every redirect hop included, over the final method, path, query, headers and
+  body hash. Keys never reach HC or evidence.
+
+## v0.62.4 2026-11-28
+
+- **REST credentials support OAuth (#588).** An `oauth` credential takes a
+  refresh token, and the worker exchanges it at `tokenUrl` for access tokens it
+  renews before they expire, sending `Authorization: Bearer`. Tokens never reach
+  HC or evidence. A refused refresh answers `$!.resource-credential-refused`
+  without sending the request. `hc --rest <file> --oauth-login <id>` acquires
+  the refresh token once, before any run, with the device grant (RFC 8628). With
+  `"keychain": true` the refresh token lives in the macOS or Linux keychain,
+  which the worker updates when the provider rotates it, so rotation survives
+  restarts.
+
+## v0.62.3 2026-11-28
+
+- **REST credentials support Basic, a named header, a query parameter and
+  cookies (#588).** A root's `credential.scheme` can now be `basic` (a
+  `user:password` value), `header` or `query` (with a `name`), or `cookie`,
+  besides `bearer` and `x-api-key`. The worker holds each one; HC never sees it,
+  and evidence records URLs before it is added. A `query` credential's name is
+  reserved: a request that sends it answers `$!.resource-query-forbidden`, and a
+  redirect that echoes it has it stripped. A `cookie` credential seeds a
+  worker-held jar that keeps `set-cookie` responses for the run, scoped by
+  Domain, Path, expiry and Secure as RFC 6265 scopes them.
+
+## v0.62.2 2026-11-28
+
+- **A REST read follows redirects inside its grant (#588).** A `301`, `302`,
+  `303`, `307` or `308` response to `'https://…' | “”` is followed with a `GET`,
+  up to five hops. Each hop is checked against the grant and its ancestors
+  before it is sent, spends a request, and shares the first request's timeout. A
+  hop that leaves the grant answers `$!.resource-escaped-root` and sends nothing
+  to its target; a redirect with no usable `location`, or a sixth, answers
+  `$!.resource-status <code>`. Each hop is recorded in evidence. Applying a
+  request record still never follows a redirect.
+- **Migration:** a read that met a redirect used to answer
+  `$!.resource-status <code>` and now follows it.
+
+## v0.62.1 2026-11-28
+
+- **A REST read answers text as characters and anything else as a bytestring
+  (#588).** A body whose `content-type` is `text/*` or a JSON type, or declares
+  any charset the Encoding Standard can decode (`utf-8`, `iso-8859-1`,
+  `shift_jis`, …), is translated from that charset to characters; bytes it
+  cannot decode, or non-ASCII bytes under `us-ascii`, answer
+  `$!.resource-text-invalid` instead of replacement characters. Any other body,
+  including one with no `content-type` or an unknown charset, is read as one
+  `\nn\` bytestring. A gzip or other `content-encoding` is decoded first. An
+  empty body is an empty read.
+- **Migration:** a read of a body with no `content-type`, or with an unknown
+  charset, used to answer characters and now answers a bytestring; a declared
+  non-UTF-8 charset is now decoded rather than read as UTF-8. Simulator fixtures
+  can give a binary body as `bytes`, a list of byte values.
+
+## v0.62.0 2026-11-28
+
+- **A REST read sends the URL its literal names (#588).**
+  `'https://…/base/issues/277?state=open' | “”` is a `GET` of that path and
+  query, sent as written, where only a grant's exact base used to read. The read
+  goes through the installed grant with the longest base containing the URL, so
+  that grant's budgets apply. A fragment is stripped, and host case or an
+  explicit `:443` names the same origin. A dot segment, an encoded `.`, `/` or
+  `\`, a malformed escape or userinfo in the literal is refused before anything
+  is sent. Applying a request record still needs the exact base literal.
+- **Migration:** reading a grant's base literal now sends the base with its
+  trailing slash (`GET /base/`), not without it. A read of a sub-path, or of a
+  host-case or `:443` spelling, used to answer `$!.resource-unbound` and now
+  reads; a read of a spelling with a dot segment now answers
+  `$!.resource-parent-escape`.
+
+## v0.61.3 2026-11-28
+
+- **Constructing a bit-layout choice names the right missing field.** When every
+  layout lacks a field, the error now names the field missing from the first
+  layout whose literal fields, such as an opcode, the object matches. An `addi`
+  encoding without `.rd` reduced into `RISC-V` answered
+  `$!.property-missing .funct7`, a field of the `Register` format; it now
+  answers `$!.property-missing .rd` (#585).
+
+## v0.61.2 2026-11-28
+
+- **A schema of bit layouts parses and constructs as their choice (#312).**
+  Applied on its own, `<X, Y>` tries each layout against the whole blob and
+  answers the first match's captures, where it used to answer the blob
+  unchanged. Reducing an object into it answers the capture list of the first
+  layout that has every field, where it used to fall back to ordinary reduction.
+  Membership, binding validation and `.#` are unchanged, and schemas of blobs
+  stay enumerations. The tutorial's RISC-V example now constructs an `addi`
+  instruction, parses it into named fields and generates its bits.
+- **Migration:** code that applied a schema of layouts to check a blob and use
+  it, such as `C 0xa3`, now gets the parsed captures; test membership with
+  `0xa3 ~ C` instead.
+
+## v0.61.1 2026-11-27
+
+- **BitScheme parses command streams (#311).** Inside a bit layout, a capture of
+  blobs is a literal field: `<[.op <0xa>; .w <4@Bit>;]> 0xa3` answers
+  `[.op 0xa; .w 0b0011;]`, comparing bits, so `0b1010` also matches. A schema of
+  layouts is an ordered choice, and `<[command]>` repeats a layout to the end of
+  the input, answering each element's captures; `<[<8@Bit>]> 0x1234` is
+  `[0b00010010, 0b00110100]`. Deferred captures see every earlier capture of the
+  same parse, so a data command can size its payload from width and height
+  commands before it; a payload that comes first answers
+  `$!.capture-missing .fb-data width`. No binding outside the parse is written.
+  Reducing an object into a choice or repetition answers
+  `$!.unsupported-bit-construct`. These forms used to answer
+  `$!.unsupported-schema-match` or `$!.type-error`. The tutorial's framebuffer
+  example now parses and symbolicates.
+- **`&&` and `||` stream property values through a name or an argument (#311).**
+  `.n [.a 4; .b 2;]; n && {_}` was `[[.a, ()], [.b, ()]]` and is now
+  `[[.a, 4], [.b, 2]]`; a closure's argument streams the same way.
+
+## v0.61.0 2026-11-27
+
+- **BitScheme constructs blobs and resolves deferred captures.** `<8@Bit> 5` now
+  answers `0b00000101` instead of `$!.bit-input-invalid 5`; computed nonnegative
+  integers work too, including `<8@Bit> (5 - 3)`. `<[@Bit]>` uses the minimum
+  width (one bit for zero). Overflow and zero-width captures report
+  `$!.bit-width`. Binding and membership still require blobs. A deterministic
+  bit layout reduces an object to its validated capture list in layout order,
+  ignoring extra fields. Deferred captures use earlier capture values as widths.
+  `@Byte` defaults to eight bits and honors an explicit exact `Byte` schema.
+  Width evaluation and deferred calls refuse writes to shared state. Parsing
+  consumes the entire input; declare a terminal remainder to keep trailing data
+  (#310).
+- **Blobs stream Count bits to every element consumer.** `0b101 | []` was
+  `[0b101]` and is now `[1, 0, 1]`; leading zeros are preserved. Map `&`, Zip
+  `|&|`, and Cartesian product `*` operate on bits; `0b101 |&| [7, 8, 9]` is
+  `[[1, 7], [0, 8], [1, 9]]`. `[] + 0b101` collects `[1, 0, 1]`, `“a” + 0b101`
+  is `“a101”`, and `1 + 0b101` and `0b101 | 0` answer `0`. Applying an integer
+  bit appends it (`0b101 1` is `0b1011`), so blob `+` still concatenates.
+  `.###.loads` now observes `[1, 0, 1]` instead of `[3]`, and `0b101.####` is
+  `[0, 0]` instead of `[3]` (#310).
+
+## v0.60.0 2026-11-26
+
+- **REST grants support credentials, writes and attenuation (#570).** A harness
+  can install only selected children while keeping ancestors private. Live Deno
+  workers hold bearer tokens or API keys and enforce shared budgets; HC cannot
+  choose or read credentials. `--grants` explains setup and `hc:rest-auth` runs
+  the shipped scoped config. Writes record intent and completion and report
+  uncertain outcomes without automatic retries. Existing public-read config
+  files still load; direct live launches now require `--unstable-worker-options`
+  and `--no-prompt`, including public grants. Shipped tasks supply both flags.
+  Existing private key names such as `FATHOM_API_KEY` are supported, and
+  `test:rest-fathom` checks a caller-selected recording without printing
+  content.
+
+## v0.59.0 2026-11-26
+
+- **`%%` works on every exact rung (#536).** Decimals and rationals now take a
+  remainder: `3.14 %% 1` is `0.14`, `(7 / 2) %% 1` is `1/2`, and
+  `3.5 %% (1 / 3)` is `1/6`. Mixed operands promote like `+`, and the remainder
+  takes the divisor's sign on every rung (`(0 - 3.14) %% 1` is `0.86`), so
+  `x - (x %% 1)` is the floor of `x`. An inexact number is still refused:
+  `(1 / 3.0) %% 1` answers `$!.numeric-domain %% FrameNumber FrameCount`.
+  `3.0 %% 2` now answers `1.0` where it answered
+  `$!.numeric-domain %% FrameDecimal FrameCount`.
+- **A closure in a schema is a predicate (#536).** The schema calls the closure
+  with the value and admits it unless the answer is nil or an error:
+  `5 ~ <{_.< 10}>` is `<>`, `.small <{_.< 10}> 5` binds 5 and a later
+  `@small 50` is refused with `$!.type-error`. Predicates join unions
+  (`<0, {_.> 100}>` admits 0 and 101), a predicate's error is the refusal reason
+  (`<{$!!.too-big}> 5` answers `$!!.too-big`), and binding never converts the
+  value. A schema whose predicate may write is refused when built with
+  `$!.schema-predicate-effect`. A write that analysis cannot see, such as a
+  predicate calling the matched value, is refused before it lands and fails the
+  match with the same error, so matching never writes shared state. Comparisons
+  inside a schema take the dot (`{_.> 100}`), since a bare `>` closes the
+  schema. `.s {_.< 10}; .z <s> 5` now binds 5 where it answered `$!.type-error`.
+- **HLIR primitive types are an HC module (#536).** `HLIR <- './hc/hlir.hc'`
+  provides `i8` `i16` `i32` `i64` `u8` `u16` `u32` `u64` `index` `f64`, the
+  width generators `int w` and `uint w`, the conversions `floor`, `trunc` and
+  `round` (half away from zero), and `record [.re f64; .im f64]` and
+  `tensor [[2, 3], f64]`. The widths, records and tensors are predicate schemas:
+  `.top <i32> 2147483647` binds, `2147483648 ~ <i32>` is nil, and text or `3.14`
+  is refused. Truncation is explicit: `<i32>` refuses 3.14 while
+  `.whole <i32> (trunc 3.14)` binds 3. The conversions take exact values only:
+  `floor (1 / 3.0)` answers `$!.numeric-domain %% FrameNumber FrameCount`. `f32`
+  and encode/decode against bit layouts are not included. The testdoc's HLIR
+  claims now pass.
+
+## v0.58.0 2026-11-26
+
+- **The KD sign and multiply kernel is written in HC (#576).**
+  `KD <- './hc/kd.hc'` imports `half`, `xor`, `width`, `bit`, `low`,
+  `cd_sign [u, v]` and `kd_multiply [left, right]`, using only Counts, recursion
+  and `%%`. `kd_multiply` answers the same loads as `&|&`, including lazy
+  completion, halfwise embedding and one-load unsigned scalars, and above
+  262,144 nonzero pairs it answers `$!.denum-product-budget &|&` as `&|&` does.
+  The module is the executable specification of `&|&`; a differential test
+  checks it against the native kernel, which is unchanged.
+
+## v0.57.2 2026-11-26
+
+- **`^` and `^^` no longer change other names holding the closure (#485).** Both
+  refine a copy of the closure and bind it only to the name being declared.
+  After `.f (.x) ^ {x}; .g f; .h f ^^ <1, 2, 3>`, `f (.x 9)` and `g (.x 9)`
+  answer `9` and only `h (.x 9)` answers `$!.type-error <1, 2, 3> 9`; before,
+  all three were refused. Likewise `.h (.x, .y) ^ f` no longer makes `f` and its
+  aliases demand `.y`. `.f f ^^ <…>` now binds the contract to `f` (it used to
+  bind nothing), and a name that held `f` before keeps the old behavior. A
+  closure under a `_` key is unaffected: `.set_ {…}` still declares a method
+  that may write its receiver.
+
+## v0.57.1 2026-11-26
+
+- **The AsciiDoc docs are now Markdown (#319).** The BitScheme tutorial,
+  Goldiware, honc, nasm and the two Zoasophy notes moved from `.adoc` to `.md`
+  with GFM headings, links, footnotes and code blocks, and the prose in
+  `hc/BitScheme.hc` is GFM too. The playground's "Homoiconic C Tutorial" link
+  now points at `doc/BitScheme.md`; the old `.adoc` link no longer resolves.
+
+## v0.57.0 2026-11-25
+
+- **A REST resource reads public resources (#277).** The CLI's new
+  `--rest <file>` flag installs REST grants, each with a base URI, budgets and
+  an evidence file. A program reaches a grant by writing its base as a resource
+  literal, `.api 'https://api.github.com/repos/TheSwanFactory/hclang/'`, and
+  applying it to a request record sends one `GET`:
+  `api [.path “issues/277”, .query [.state “open”]]` answers
+  `[.status 200; .headers […]; .body “…”]`. Only `.path`, `.query` and
+  `.headers` are accepted. A literal that names no grant answers
+  `$!.resource-unbound`, and a path that leaves the base, a forbidden header
+  (`authorization`, `cookie`, `host`, …) and an exhausted budget are refused by
+  name. Redirects are never followed. Every application, sent or refused, writes
+  one JSON line of evidence outside the program's root. `deno task hc:rest` runs
+  the CLI against the public GitHub API with network access to `api.github.com`
+  only, and `--rest` refuses to start when net permission is broader than its
+  grants. `hc/rest.hc` documents the protocol and runs unchanged against
+  simulated and live grants. The browser playground has no live REST.
+
+## v0.56.0 2026-11-25
+
+- **A numeric type admits values from lower rungs (#410).** On the ladder count,
+  int, decimal, rational, number, a runtime type from `.<>` now admits a value
+  from its own rung or any lower one, through `~` and through a schema:
+  `5 ~ (0 - 1).<>` is `<>`, and `.d <1.5.<>> 2` binds `2` where it answered
+  `$!.type-error`. The value is bound unchanged, so `.d <1.5.<>> 3` then `1 / d`
+  answers the exact `1/3`. Narrowing is still refused whatever the value: the
+  count type rejects `5 - 3`, and the int type rejects `4.0`. `==` stays an
+  exact type test, and other types, including sequences and typed numbers, still
+  match only their own class.
+- **Migration: a numeric schema no longer rejects lower rungs (#410).** A schema
+  that used an int, decimal, rational or number type to refuse a count, for
+  example to require a value computed by subtraction, now binds it. No bundled
+  module relied on that refusal.
+
+## v0.55.34 2026-11-25
+
+- **Numeric-only operators refuse other operands with an error (#361).** `%%`,
+  `**` and the ordering operators `.<`, `.<=`, `.>` and `.>=` answered nil when
+  an operand was not a number; they now answer
+  `$!.numeric-domain <op> <LeftClass> <RightClass>`, so `2 %% “a”` is
+  `$!.numeric-domain %% FrameCount FrameString`. Scalar `/` with such an
+  operand, such as `1 / “text”` or `“abcd” / 2`, answers `$!.division-domain /`.
+  Nil is not a number either, so `() %% 2` is
+  `$!.numeric-domain %% Frame FrameCount`. An operand that is already an error
+  is still answered first. `+`, `-`, `*`, list division and the equalities are
+  unchanged.
+- **Migration: `:` no longer catches these cases (#361).** Before, the nil let
+  `:` run its fallback: `(2 %% “a”) : {“else”}` answered `“else”`. Now the
+  answer is the error and neither `?` nor `:` runs a branch. Recover with the
+  catch operator instead: `(2 %% “a”) $! {“else”}` answers `“else”`.
+- **Ordering compares two strings (#568).** `“a”.< “b”` is `<>` and `“b”.< “a”`
+  is nil, comparing by Unicode code point, character by character, with a proper
+  prefix first (`“ab”.< “abc”` is `<>`). Code-point order is not UTF-16 order,
+  so `“｡”.< “😀”` is `<>`. A string against a non-string is the error above.
+
+## v0.55.33 2026-11-25
+
+- **A declaration keeps a dotted operator (#566).** `.k .+` now binds `k` to
+  `.+`, as `.k .x` binds `k` to `.x`, so `2 k 3` answers `5`. The same holds for
+  every dotted operator, among them `.*`, `.%%`, `.<`, `.>` and `.#`. Before,
+  the operator was applied to `.k` and `k` was never bound: `.k .+; k` answered
+  `$!.name-missing`.
+
+## v0.55.32 2026-11-25
+
+- **Fewer duplicated array, schema, resource and clock tests (#526).** The
+  TypeScript tests for arrays, counts, schemas, closures, resources, the clock
+  and text conversion no longer repeat the examples `hc/apply.hc`,
+  `hc/numerics.hc`, `hc/BitScheme.hc`, `hc/resources.hc`, `hc/time.hc`,
+  `hc/class-support.hc`, `hc/testdoc.hc` and `hc/white-paper.hc` already check;
+  those examples remain the tests for those answers. Nothing user-facing
+  changed.
+
+## v0.55.31 2026-11-25
+
+- **Fewer duplicated FOIST and figures tests (#526).** The TypeScript tests for
+  Cart, Flop and the fourth hash no longer repeat the examples
+  `hc/foist-19a.hc`, `hc/figures.hc`, `hc/constructed-state.hc` and
+  `hc/native-cart-zip.hc` already check; those examples remain the tests for
+  those answers. Nothing user-facing changed.
+
+## v0.55.30 2026-11-25
+
+- **Fewer duplicated time tests (#526).** The TypeScript tests for datetimes and
+  durations no longer repeat the examples `hc/time.hc` already checks; those
+  examples remain the tests for those answers. Nothing user-facing changed.
+
+## v0.55.29 2026-11-25
+
+- **A branch-coverage floor in CI (#543).** `deno task coverage:check` now
+  checks each package's branch coverage as well as its lines, with floors set
+  from the branches measured after #524's tests landed: lib 96%, cli 97%,
+  lib/maml 66%, scripts 87%, web 94%, and experiment 007 88%. Nothing
+  user-facing changed.
+
+## v0.55.28 2026-11-25
+
+- **Tests for the remaining refusals (#524).** New tests show what HC answers
+  for a declared Count that observes itself or nests too deep, a dispatch given
+  something other than a list of events, a tight catcher that opens an
+  expression, a schema declared under `.^`, `$#` followed by a word character,
+  an instant divided, the ratio to a zero duration, a remainder bit schema
+  applied to a number, an import whose last form a held `;` completes, a quoted
+  file left open or parsing to two closures, and subtracting a Denum too wide to
+  negate. Host-side tests cover the class loader's failure and reentry,
+  malformed lexer actions and spellings, and list division before the evaluator
+  installs its router. Nothing user-facing changed.
+
+## v0.55.27 2026-11-25
+
+- **Tests for the command line's rare paths (#524).** New CLI tests show what
+  `hc` answers for `--verbose`, a `DEBUG_ENV` environment, a file named after an
+  incomplete `-e` source, a numeric file argument, and `--testdoc` with no
+  source; what the file store answers for a file it may not read, a write under
+  a path that is a file, and a root the host cannot resolve; that a CRLF file
+  runs without its carriage returns; and that the testdoc runner counts a
+  testdoc whose run throws as failed. Nothing user-facing changed.
+
+## v0.55.26 2026-11-25
+
+- **Tests for how a name reads and declares in its rare cases (#524).** New
+  library tests show what a symbol answers for a control-flow operator read by
+  name in a method body, a schema read that meets a private binding or no
+  binding, a declaration of a handle or over a binding that holds an error, a
+  constant's schema redefined, an address compared with a walked word, an
+  operator when the globals have no operation table, and an operator followed by
+  a schema bracket. Nothing user-facing changed.
+
+## v0.55.25 2026-11-24
+
+- **Tests for how the footprint walk resolves names (#524).** New library tests
+  show what an event's potential footprint answers for an alias to a local, an
+  alias inside a functional update, an alias a class member inherits from its
+  declared parent, an alias whose binding holds an error or that only the
+  globals bind, a closure a method finds outside its receiver, a name bound to a
+  bound method, a member read through an argument handle or a group, an index
+  past the argument's end, and a missing argument. Nothing user-facing changed.
+
+## v0.55.24 2026-11-24
+
+- **Tests for the footprint walk's rare paths (#524).** New library tests show
+  what an event's potential footprint answers for a tuple or a one-term group, a
+  marked local handed on whole, an unknown value bound to a name, a refused path
+  carried through an operator, a group or a tight expression, an alias that
+  names no binding, the parameter ladder, `.^` off method position, `_^` in a
+  method, a call refused at the copy-on-write boundary, a walked closure handed
+  in as the argument, a body holding a walk's atom, an empty statement, and an
+  alias write that an import's read-only view refuses. Nothing user-facing
+  changed.
+
+## v0.55.23 2026-11-24
+
+- **A group of statements collects a failure like an aggregate (#555).** The
+  grammar now says that `$!` answers a group of two or more statements unchanged
+  when one of them failed, so `(1 / 0; 2) $!{0}` is the group and `2` still
+  runs, while a one-term group such as `(1 / 0;)` answers its term and is
+  caught. New library tests pin these cases. This documents today's behavior, so
+  nothing user-facing changed.
+
+## v0.55.22 2026-11-24
+
+- **Tests for the raw Denum's and the router's refusals (#524).** New testdoc
+  claims show that a record which only stores a Denum's `count` and `loads`, or
+  a router's `channels`, takes the derived `.###`, and that `.###` and `&|&`
+  answer a declared Count that is not a Count. New library tests cover a Denum
+  observation with no constructor installed, a constructor that builds no Denum,
+  Sizes that are not Counts, and a router class file that is missing or binds a
+  failed constructor. Nothing user-facing changed.
+
+## v0.55.21 2026-11-24
+
+- **A caught failed statement keeps its error kind (#550).** When a statement
+  ending in `;` fails, a handler now sees the failure's kind: `(1 / 0;) $!{$#}`
+  answers `$#.division-by-zero` instead of `$#.`, `$#.#` answers
+  `“division-by-zero”` instead of `“”`, and a kind pattern such as
+  `$# ~ <$!.division-by-zero>` matches.
+
+## v0.55.20 2026-11-24
+
+- **Applying a term a walk holds no longer rewrites the closure (#549).** An
+  aggregate taken from a closure's walk collected the argument into the
+  closure's own body, so after `.f {[1]}; ((f & {_}) .0) 2` the closure was
+  `{[1, 2]}` and `f ()` answered `[1, 2]`. The term now applies read-only, as a
+  name does: the call still answers `[1, 2]`, and `f ()` stays `[1]`.
+
+## v0.55.19 2026-11-24
+
+- **Tests for the remaining rare paths in the frames (#523).** New library tests
+  finish a file whose last line ends in a dollar form, with no newline, check
+  that calling an error answers the error, that an operator spelling outside the
+  global table such as `++` answers `$!.name-missing`, and that a catch handler
+  sees an observation called with a value, a host error with no kind, and a
+  handler that is itself an error. Nothing user-facing changed.
+
+## v0.55.18 2026-11-24
+
+- **Tests for walking expressions and held terms (#523).** New library tests
+  walk an expression codified with `{} [...]` and a source aggregate reached by
+  indexing a walk, which keep their statements' `;` and `,` as words, and check
+  that a term a walk holds with its closure's scope compares by value, answers
+  whether it is a plain expression, and has its term's data plane. Nothing
+  user-facing changed.
+
+## v0.55.17 2026-11-24
+
+- **Tests for evaluating and printing rare values (#523).** New library tests
+  evaluate a dispatch policy, an observation `$#` and the catch operator `$!` a
+  second time, which answers the value itself, and read the data plane of an
+  aggregate that holds an observation, a schema, a type or a note. Nothing
+  user-facing changed.
+
+## v0.55.16 2026-11-24
+
+- **Tests for the REPL and the untested numeric paths (#521, #522).** A `cli`
+  test drives `hc`'s REPL through piped stdin, one line per prompt, and checks
+  the banner, the `;` and `# #` prompts and the `#` results; two `hc --evaluate`
+  runs cover `DEBUG` logging and uncoloured output. 18 testdoc claims in
+  `hc/numerics.hc`, `hc/time.hc` and `hc/units.hc` pin unary `+` and `-`,
+  inexact quotients, non-integral exponents, `.<=` on durations and the refusal
+  to scale a duration by a sequence or typed number. Nothing user-facing
+  changed.
+
+## v0.55.15 2026-11-24
+
+- **The playground answers as the CLI does (#513).** The minified playground
+  bundle renames classes, so checks that recognized a class by its name never
+  matched there. In the playground, `$!!.zero $! 7` answered `$!!.zero` instead
+  of `7`, so no `$!` handler ran; `().!` and `<>.!` did not negate; a class's
+  declared `+`, `apply` or `toText` was ignored; `.v (<.x>)` did not declare a
+  schema; and `$$.dispatch.footprint` misread events' footprints. These checks
+  now use a class tag that survives minification. Error messages that name an
+  internal class, such as `$!.numeric-domain + FrameDecimal FrameCount`, still
+  show the minified name in the playground.
+
+## v0.55.14 2026-11-24
+
+- **Declaring a one-term closure or array of a schema binds that value (#428).**
+  `.s {<_, 1>}` used to define `s` as the schema inside the braces, so
+  `[s 1, s 2]` answered a type error; it now binds the closure and answers
+  `[<1, 1>, <2, 1>]`. Likewise `.u [<.x>]; [u, u.#]` answers `[[<.x>], 1]`
+  instead of `[<.x>, 1]`, and `.c {<.x>}; c` prints `{ <.x> }`. A schema in a
+  group, as in `.v (<.x>)`, still defines one.
+
+## v0.55.13 2026-11-23
+
+- **A Denum is recognized once per observation (#530).** `.####` and `&|&` no
+  longer rebuild a Denum a second time to recognize the reconstruction that
+  `.###` just made; they reuse the Count and loads it was built from. The
+  slowest library test drops from a median of 4.9 s to 3.3 s. No answers change,
+  and nothing user-facing changed.
+
+## v0.55.12 2026-11-23
+
+- **Smaller compiled `hc` binary (#517).** `deno task build:cli` no longer
+  embeds the workspace `node_modules/` or `dist/npm/node_modules/` in
+  `scripts/hc`, which imports no npm package. The binary shrinks from 181.5 MB
+  to 69.7 MB, and its embedded files from 107.63 MB to 1.86 MB.
+
+## v0.55.11 2026-11-23
+
+- **One copy of the cd-bit-kernel error witnesses (#528).**
+  `hc/cd-bit-kernel.hc` asserted the same three `cd_byte_index` error-contract
+  claims twice; it now asserts them once, under one introduction, and its pinned
+  testdoc total drops from 117 to 114. Nothing user-facing changed.
+
+## v0.55.10 2026-11-23
+
+- **Hook documentation (#539).** `CLAUDE.md` and `deno-hooks.yml` say that the
+  pre-commit hook checks the files on disk, not the staged copies, so stage what
+  you fix, and `CLAUDE.md` names the `.worktrees/` exclude. Nothing user-facing
+  changed.
+
+## v0.55.9 2026-11-23
+
+- **The git hooks run on deno-hooks 0.3.1 (#515).** `deno task setup` used to
+  install a yanked 0.2.1 pre-release; it now pins
+  `jsr:@theswanfactory/deno-hooks@0.3.1`, which also installs from a worktree.
+  The pre-commit hook now checks rather than formats: it runs `deno fmt --check`
+  and `deno lint` over the working tree and refuses the commit on a failure
+  without changing any file. It used to check only the staged files and format
+  the ones that failed. Run `deno task fix` to format. The pre-push hook still
+  runs `deno task test:all`. `.agents/` and `.worktrees/` join the root
+  `deno.json` exclude, so untracked agent notes and linked worktrees kept inside
+  the checkout never fail fmt, lint or check. Rerun `deno task setup` to pick up
+  the new hooks.
+
+## v0.55.8 2026-11-23
+
+- **MAML is published as `jsr:@swanfactory/hclang/maml` (#519).** The MAML
+  renderer now ships inside the hclang package as the `./maml` export, rather
+  than as a separate `@swanfactory/maml` package that was never published.
+  `import { maml, tag } from "@swanfactory/hclang/maml"` gives `maml`, which
+  renders a frame as an HTML document with its public metadata in `<head>` and
+  its contents in `<body>`, and `tag`, which wraps contents in a named element.
+  The sources moved from `maml/` to `lib/maml/`, and `maml/` is no longer a
+  workspace member. No HC answers change.
+
+## v0.55.7 2026-11-23
+
+- **The four skipped schema suites now run (#516).** No HC answer changes.
+  - `doc/LANGUAGE.md` "Nil (False)" now shows what `.nil ()` does: applying nil
+    to a declaration leaves it unchanged, so it answers `.nil` and binds
+    nothing. The page used to show `nil` reading back `()`.
+  - `hc/testdoc.hc` records the HLIR schema aspirations that the skipped suites
+    held as `$!.unimplemented` claims: `index`, `f32` and `f64`, nested tensors,
+    explicit conversion, numeric widening, and function signatures. Its summary
+    moves from 77 claims with 2 unimplemented to 84 claims with 9 unimplemented.
+    #536 tracks implementing them.
+
+## v0.55.6 2026-11-22
+
+- **Every committed mutation notifies effect subscribers (#529).** All seven
+  mutation commit sites in `lib/frames` now close through one helper that
+  records the write and notifies the frame's subscribers. Before, only
+  `MetaFrame.set` and `Frame.replaceMember` notified. Declaring an arrow still
+  fires nothing. A write that changes nothing is not a commit: re-setting the
+  parent a frame already has, or a pattern lookup that finds the bound name's
+  source already rewritten, neither notifies nor advances the version. Only
+  `MetaFrame.set` reaches a subscribed value from HC today, and it already
+  notified, so nothing user-facing changed: no HC answer or testdoc summary
+  changes.
+
+## v0.55.5 2026-11-22
+
+- **Dispatch certificates follow lookup (#527).** The walk that certifies an
+  event under `$$.dispatch.footprint` and `certified-sequential` now reads each
+  name through lookup's own traversal, so the certificate lists exactly the
+  frames lookup consults. These answers change:
+  - A method whose declared parent is a namespace imported inside a call, and a
+    namespace function that reads a name bound by the call that imported it,
+    answered `$!.uncertified-read`. They now answer the value, `7` in the
+    witness, as under `sequential`.
+  - An event whose argument is a closure made in another call answered
+    `$!.uncertified-read`. It now answers `1`, as under `sequential`.
+  - A closure event that calls a method of a namespace imported inside a call,
+    where the method is a closure made elsewhere and the importing call binds
+    the name it reads, answered `$!.uncertified-read`. The certificate listed
+    the importing call's frame, which a method call never reads. It now answers
+    the value, as under `sequential`.
+  - An event that calls a `__` method of its parent no longer certifies that
+    method's writes, which lookup refuses to reach, so a reader of `x_` no
+    longer waits for it: `.waited [[], []]`, was `[[], [0]]`.
+  - Events that resolve a name through an imported namespace are certified
+    rather than opaque, so they are no longer serialized against every other
+    event. Their results are unchanged.
+
+  Witness W19 in `hc/art-dispatch-vact.hc` pins these, with
+  `lib/frames/access-footprint.lookup.test.ts` for the namespace-function and
+  namespace-method cases, which need a module that is not bundled. No other
+  testdoc answer changes.
+
+## v0.55.4 2026-11-22
+
+- **Breaking: bundled examples removed (#525).** `hc/gerbil.hc` and
+  `hc/led_blink.hc` are no longer bundled, so `'./hc/gerbil.hc'` and
+  `'./hc/led_blink.hc'` no longer import in `hc`, the library or hcweb. Neither
+  ran: `gerbil.hc` failed with `$!.parse-unmatched-structure` and `led_blink.hc`
+  with `$!.resource-import-source-type`. `hc/hcsv.hc` stays. This ships as a
+  patch by the owner's decision; since neither file imported, no import that
+  worked before stops working, but a `^0.55` caller gets the removal without
+  opting in.
+- **Smaller JSR package (#532).** `@swanfactory/hclang` no longer ships its
+  `*.test.ts` files or `CLAUDE.md`; `bundle/hc-sources.ts` is still included.
+- **Dependency updates (#532).** `@swanfactory/hcweb` imports `@preact/signals`
+  2.11.4, up from 2.11.0. The npm package is built with `@deno/dnt` 0.44.0; its
+  emitted ESM is unchanged.
+- **Code-quality cleanup record (#532).** `spec/a19-code-quality/03-cleanup.md`
+  records spec a19's cleanup: docs, records and experiments brought up to date,
+  tooling fixes, a per-package line-coverage floor that CI checks, and the
+  re-baseline against v0.55.1. Apart from the removed examples, no runtime,
+  language, or public API change.
+
+## v0.55.3 2026-11-22
+
+- **Breaking: unused TypeScript API removed (#514).** Spec a19's refactor
+  (`spec/a19-code-quality/02-refactor.md`) removes `contextEqual`, which only
+  tests used and which logged every key it compared; the static
+  `MetaFrame.isAlphabetic`, which nothing called; and the static `Frame.signed`
+  hook, which nothing read. None has a replacement. This ships as a patch by the
+  owner's decision (decision 5 of `spec/a19-code-quality/README.md`): nothing in
+  this repository used the removed symbols except `contextEqual`'s own tests,
+  and callers on a `^0.55` range receive the removal without opting in.
+- **Type exports (#514).** `@swanfactory/hclang` exports `FrameArray`, the type
+  `evaluate` returns, its base class `FrameList`, and `EvaluationInput`, which
+  `Frame.in` takes, as types only. No run-time export is added.
+- **API docs (#514).** `deno doc` and JSR's docs now document `FrameArray`,
+  `FrameList`, `Frame.in` and `VERSION`. Members that name interpreter-internal
+  types carry `@ignore`, so the docs no longer list them: `Frame.call`, `scan`,
+  `finishInput`, `atSite`, `isName`, `isSymbol`, `isSchema`, `isClosure`,
+  `applicationMethod`, `reduce` and the static `reduceInto`;
+  `MetaFrame.receiverState`, `resolve_here`, `resolve` and `resolve_graph_on`;
+  `FrameArray.applicationMethod` and `declaredOperator`; and the
+  `EvaluationScope` class. They still exist and still type-check.
+- **`DEBUG_ENV` printing moves to the CLI (#514).** `make_context` and `HCLang`
+  no longer print the context when it holds `DEBUG_ENV`. The `hc` CLI and its
+  testdoc runner still do.
+- **Playground size observers fixed (#514).** In the hcweb playground, `<>.#`
+  and `<>.##` answer `0` and `1`, as `hc` and the library always did, instead of
+  `<>`. `$!` handlers still never run in the playground; #513 tracks that.
+- **No remote imports in `lib/` (#514).** No non-test `lib/` module imports a
+  remote package: the logger and its `chalk` import moved to the CLI, and the
+  unused `script-spec.ts`, which imported `@std/expect`, is deleted. The
+  package's JSR dependency list stays empty.
+- **Worktree pre-push fix (#514).** The `ci-format` integration test clears
+  git's repository variables before it runs git, so the pre-push hook no longer
+  sets `core.bare=true` on the repository when it runs from a linked worktree.
+  Refs #511.
+
+## v0.55.2 2026-11-22
+
+- **Code-quality audit record (#512).** `spec/a19-code-quality/01-audit.md`
+  measures the code at v0.55.1, covering coverage, size, dead code, duplication,
+  boundaries, tests, docs and tooling, and gives each of its 123 findings an
+  approved disposition for the refactor and cleanup that follow. No runtime,
+  language, or public API change.
+
+## v0.55.1 2026-11-20
+
+- **Kaylee–Dixon Step Ladder regression coverage (#509).** The executable
+  `hc/cd-bit-kernel.hc` testdoc checks counting-first opposition and XOR
+  routing, independently fixed Cayley–Dickson basis/vector fixtures, mixed
+  quaternion gauge equivalence, the nonempty 32-slot sedenion zero divisor whose
+  signed observation vanishes, and halfwise rank embedding. No `cd_sign` change
+  or new runtime, parser, language, or public API behavior.
+
+## v0.55.0 2026-11-20
+
+- **Breaking TypeScript API cleanup (#507).** Remove the retired `Frame.kBIND`,
+  `Frame.bindCount`, `Frame.observeGeometry`, `Frame.GEOMETRY_SUFFIXES`, and
+  `Frame.GEOMETRIC_OBSERVERS` members and their obsolete Count-binding and
+  geometry implementation. HC's `#%` observer spellings were already unbound in
+  0.54.0; the historical experiment retains its independent modulo-Count
+  binding.
+- **Breaking removal of legacy aliases and Star helpers (#507).** Remove
+  `Frame.kRESIDUAL`, `Frame.kDENUM`, `FrameArray.star`, and
+  `FrameArray.starCount` without compatibility aliases. Use `Frame.kRAW_DENUM`
+  for `.###`, `Frame.kKD_COORDINATES` for `.####`, and HC structural Cart for
+  `*`. The minor bump separates this incompatible TypeScript API change from the
+  0.54.x release line.
+
+## v0.54.0 2026-11-20
+
+- **Breaking: FOIST 19a Denum and KD observers (#506).** `.###` now constructs a
+  raw Denum, while `.####` reads its lazy power-of-two KD coordinates; unary
+  Denum `-` half-rotates loads. The `#%`-suffixed observer family is retired.
+- **Breaking: structural Cart and signed-XOR product (#506).** Frame `+` Flops,
+  aggregate `*` constructs ordered Cartesian pairs, and `&|&` multiplies KD
+  loads by signed-XOR routing into a new Denum. Scalar arithmetic retains its
+  existing meaning; the result Denum Count is the product of its operands'
+  construction Counts.
+- **Breaking operator examples:** `[1, 2] * 2` now pairs to `[[1, 2], [2, 2]]`
+  rather than scaling to `[2, 4]`; `2 * [1, 2]` pairs to `[[2, 1], [2, 2]]`
+  rather than repeating. `“ab” * 2` now pairs as `[[“ab”, 2]]` rather than
+  refusing Star's domain. `[1, 2] &|& [3, 4]` now gives `Denum(4,[11, 10])`
+  instead of four Cartesian pairs (Cart moved to `*`).
+- **Breaking observer and Flop examples:** `3.###` now answers `Denum(3,[3])`
+  rather than residual `1`, and `3.####` observes `[3]`. Mixed scalar/aggregate
+  `+` uses structural Flop: `3 + [2, 5] = 30` (formerly nil);
+  `5 - ([3,1].###) = 15`. Non-Denum binary subtraction refuses
+  `$!.flop-domain -`. The retired `.#%` and geometric suffixes are unbound names
+  (normally `$!.name-missing`, not the former Count-binding error).
+
+## v0.53.1 2026-11-20
+
+- **Flat Cayley–Dickson counting-number witness (#504).** The executable
+  `hc/cd-bit-kernel.hc` testdoc now treats one CD value as a flat sequence of
+  nonnegative counting magnitudes with positive/negative orientation halves;
+  negation is the half-rotation of that sequence. It witnesses gauge equivalence
+  and cancellation, value-preserving halfwise padding between CD rungs,
+  complex/quaternion products and multiplicative embedding; unequal-width
+  equality comparisons return false. Documentation/tests only: the existing
+  `cd_sign` rule, interpreter, parser, and public operators are unchanged.
 
 ## v0.53.0 2026-11-15
 

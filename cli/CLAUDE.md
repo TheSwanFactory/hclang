@@ -15,8 +15,11 @@ marks a testdoc. Every discovered file runs in an independent evaluator session,
 in sorted filename order. Do not add filenames to a task manifest. Files without
 executable expectations remain ordinary HC modules or examples. A new HC file
 with expectation pairs but without the HC shebang is rejected instead of
-silently skipped. The only legacy exceptions are `cqml.hc` (aspirational) and
-`white-paper-core.hc` (covered by the CLI test suite).
+silently skipped. The legacy exceptions are listed in `cli/test-docs.ts`.
+
+A `--testdoc` run fails unless every claim written in its source executes. A
+claim inside a backtick run is prose and is not counted, so a literate example
+that should not run belongs there.
 
 ## The compiled binary
 
@@ -47,7 +50,15 @@ never as the boundary.
 - `--deny-run` and `--deny-ffi` are a hard floor, because `--deny-*` beats
   `--allow-*` and either authority would void every path scope above.
 - Which schemes can reach a host is decided by `getHandlers()`, not by a flag.
-  Only the clock is bound; every other scheme is an empty slot and refuses.
+- **Network is granted only with `--rest` live grants.** `deno task hc:rest`
+  adds `--allow-net=api.github.com` and nothing else, and `--rest` refuses to
+  start when net permission is missing for a live grant host or granted for the
+  sentinel `example.invalid` (`rest/rest-config.ts`). The REST sources, their
+  tests, and the grant and fixture JSON all live in `rest/`.
+  `rest/rest-worker.ts` is the only file under `cli/` that may mention `fetch(`
+  or `new Worker` (`no-network-path.test.ts`). `rest/rest-loopback.test.ts`
+  needs `--allow-net=127.0.0.1`, so the `test` task ignores it and
+  `deno task test:rest-loopback` runs it.
 - `$$.dispatch` is part of the host surface of **every** program the CLI runs,
   not only `-t` testdocs. It grants no authority: each event is a closure the
   program already holds, run with the authority it already has. `HCLang`

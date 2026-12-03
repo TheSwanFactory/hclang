@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { beforeEach, describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { beforeEach, describe, it } from "@std/testing/bdd";
 import { HCLang } from "../mod.ts";
 
 describe("HCLang", () => {
@@ -66,7 +66,7 @@ describe("HCLang", () => {
       expect(imported).not.toContain("$!");
       expect(
         await session.call(
-          "([] * []) = []",
+          "([] &|& []) = []",
         ),
       ).toEqual("<>");
     });
@@ -90,7 +90,7 @@ describe("HCLang", () => {
       await session.call("Figures <- './hc/figures.hc'");
       expect(
         await session.call(
-          "([] * []) = []",
+          "([] &|& []) = []",
         ),
       ).toEqual("<>");
     });

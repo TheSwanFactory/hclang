@@ -1,5 +1,5 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   characterElements,
@@ -144,6 +144,14 @@ describe("StoreHandler", () => {
       count: 2,
     });
     expect(store.read("notes/a.txt")).toEqual({ ok: true, content: "hi" });
+  });
+
+  it("reports code-point counts for scheme writes", () => {
+    const handler = new StoreHandler(new MemoryStore());
+    const reference = parts("fixture:unicode.txt");
+    expect(handler.write(reference, "é😀")).toEqual({ ok: true, count: 2 });
+    const read = handler.read(reference);
+    expect(read.ok && read.elements.map(String)).toEqual(["“é”", "“😀”"]);
   });
 
   it("reads characters, so a text-backed scheme composes like a path", () => {

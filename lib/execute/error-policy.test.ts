@@ -1,4 +1,4 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
+import { expect } from "@std/expect";
 import {
   EvaluationScope,
   Frame,
@@ -15,16 +15,7 @@ import { evaluate } from "./evaluate.ts";
 import { evaluateResourceSource } from "./resource-import.ts";
 import { HCTest } from "./hc-test.ts";
 import { HCLang } from "./hc-lang.ts";
-
-class Counter extends Frame {
-  public readonly effects = { calls: 0 };
-  public get calls(): number {
-    return this.effects.calls;
-  }
-  public override call(_argument: Frame): Frame {
-    return Frame.count(BigInt(++this.effects.calls));
-  }
-}
+import { Counter } from "../test-helpers.test.ts";
 
 /** Look through the top-level group/statement, without evaluating again. */
 const answer = (source: string): Frame => {
@@ -255,16 +246,13 @@ Deno.test("mutating methods return failures without undoing completed writes", (
 Deno.test("bundled refusals are named errors even with colliding caller bindings", async () => {
   const session = new HCLang();
   await session.call(
-    ".unsupported-figure 7; .invalid-denum 8; .invalid-scale 9; .invalid-router 10;",
+    ".unsupported-figure 7; .invalid-denum 8; .invalid-router 10;",
   );
   await session.call(
     "Figures <- './hc/figures.hc'; Denums <- './hc/denum.hc'; Routers <- './hc/rotor-router.hc';",
   );
-  // A closure cannot bind a schema or nil argument, so no source input reaches
-  // Gap's refusing branch; check the literal it holds and the same refusal.
-  expect(await session.call("Figures"))
-    .toContain(": { $!!.unsupported-figure } };");
-  expect(await session.call("<2, 3>.### ? {<>} : {$!!.unsupported-figure}"))
+  // A named error cannot be shadowed by caller-supplied bindings.
+  expect(await session.call("$!!.unsupported-figure"))
     .toBe("$!!.unsupported-figure");
   for (
     const input of ["[2, 0]", "[2, 0, 0, 0]", "(2, 0, 0)", "“abc”", "()", "5"]
@@ -289,9 +277,7 @@ Deno.test("bundled refusals are named errors even with colliding caller bindings
     expect(await session.call(`Routers.RotorRouter ${input}`))
       .toBe("$!!.invalid-router");
   }
-  expect(await session.call("(Denums.Denum [2, [0, 0]]).scale_ (0 - 1)"))
-    .toContain("$!!.invalid-scale");
-  expect(await session.call("[5, 3].#### = (Denums.Denum [2, [5, 3]])"))
+  expect(await session.call("[5, 3].### = (Denums.Denum [2, [5, 3]])"))
     .toBe("<>");
 });
 
@@ -302,6 +288,15 @@ Deno.test("the bundled testdoc imports: its headings are text, not code", async 
   const result = await session.call("T <- './hc/testdoc.hc'");
   expect(result).not.toContain("$!");
   expect(await session.call("T.#")).not.toContain("$!");
+});
+Deno.test("the bundled HLIR module imports its primitive types (#536)", async () => {
+  const session = new HCLang();
+  expect(await session.call("HLIR <- './hc/hlir.hc'")).not.toContain("$!");
+  expect(
+    await session.call(
+      "[42 ~ <HLIR.i32>, 2147483648 ~ <HLIR.i32>, [[1, 2]] ~ <HLIR.tensor [[1, 2], HLIR.f64]>, HLIR.trunc (0 - 3.7)]",
+    ),
+  ).toBe("[<>, (), <>, -3]");
 });
 
 Deno.test("test reports retain failed, passed, unimplemented and summary notes", () => {

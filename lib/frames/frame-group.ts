@@ -1,21 +1,19 @@
 import { FrameExpr } from "./frame-expr.ts";
-import { Frame } from "./frame.ts";
+import { Frame, propagatedRecursionLimit } from "./frame.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameList } from "./frame-list.ts";
 import { NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import type { SigilStart } from "../scan.ts";
 
 export class FrameGroup extends FrameList {
+  public static override readonly TAG: string = "FrameGroup";
   public static readonly SIGIL_STARTS = [
     { key: Frame.BEGIN_EXPR, mode: "push" },
     { key: Frame.END_EXPR, mode: "pop" },
   ] as const satisfies readonly SigilStart[];
   constructor(data: Array<Frame>, meta = NilContext) {
     super(data, meta);
-  }
-
-  protected override supportsResidual(): boolean {
-    return true;
   }
 
   /**
@@ -39,6 +37,7 @@ export class FrameGroup extends FrameList {
     const target = this.copy();
     target.is.source = false;
     const result = this.data[0].in(this.scoped(input, target));
+    if (result.is.recursionLimit === true) return result;
 
     target.meta_pairs().forEach(([key, value]) => {
       result.set(key, value);
@@ -53,19 +52,27 @@ export class FrameGroup extends FrameList {
    * which every later call then answered again (#404).
    */
   public override in(input: EvaluationInput = []): Frame {
-    switch (this.size()) {
-      case 0: {
-        return Frame.nil;
+    try {
+      switch (this.size()) {
+        case 0: {
+          return Frame.nil;
+        }
+        case 1: {
+          return this.eval_one(input);
+        }
       }
-      case 1: {
-        return this.eval_one(input);
-      }
+      const result = this.copy();
+      result.is.source = false;
+      const scope = this.scoped(input, result);
+      const evaluated = this.data.map((frame: Frame) => frame.in(scope));
+      const limit = propagatedRecursionLimit(evaluated);
+      if (limit) return limit;
+      result.data = evaluated;
+      return result;
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
     }
-    const result = this.copy();
-    result.is.source = false;
-    const scope = this.scoped(input, result);
-    result.data = result.data.map((frame: Frame) => frame.in(scope));
-    return result;
   }
 
   /**

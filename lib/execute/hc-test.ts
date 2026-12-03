@@ -14,11 +14,27 @@ type PendingTest = {
   statement: boolean;
 };
 
+/**
+ * Strips the curly quotes a recorded string is rendered in.
+ *
+ * @param text A rendered value, quoted as `“…”` or bare.
+ * @returns The text between the quotes, or the text unchanged when unquoted.
+ */
+function unquote(text: string): string {
+  return text.startsWith("“") && text.endsWith("”") ? text.slice(1, -1) : text;
+}
+
 export class HCTest extends Frame {
   /** Marks an evaluated example whose correct result is not implemented yet. */
   public static readonly UNIMPLEMENTED = "$!.unimplemented";
 
   public n: Counts;
+  /**
+   * Whether an error answered outside a claim fails the run. Markdown
+   * testdocs set it, so a stale example that is not a claim cannot hide an
+   * error (#600).
+   */
+  public failOnErrors = false;
   private pending?: PendingTest;
   private finalSummary: Frame = Frame.missing;
 
@@ -56,6 +72,15 @@ export class HCTest extends Frame {
     return this;
   }
 
+  /** Consume a whole recorded expectation without passing it to the lexer.
+   * An orphan expectation-like line is still an ordinary HC comment.
+   */
+  public acceptExpectationLine(text: string): boolean {
+    if (!this.pending) return false;
+    this.complete(new FrameString(text).toString());
+    return true;
+  }
+
   public override apply(argument: Frame, _parameter = Frame.nil): Frame {
     const expected = this.get_here(HCEval.EXPECT);
     if (!expected.is.missing) {
@@ -72,23 +97,21 @@ export class HCTest extends Frame {
       if (this.pending.statement || argument.is.statement) {
         this.pending = undefined;
         this.clearMarkers();
+        this.checkUnclaimed(argument);
         return argument;
       }
       this.pending.actual = new FrameString(argument.toString()).toString();
       super.set(HCEval.SOURCE, Frame.missing);
+      return argument;
     }
+    if (!this.pending) this.checkUnclaimed(argument);
     return argument;
   }
-
-  public performTest(expected: Frame, actual: Frame, source: Frame): Frame {
-    const result = this.assertEqual(
-      expected.toString(),
-      actual.toString(),
-      source.toString(),
-    );
-    this.pending = undefined;
-    this.clearMarkers();
-    return result;
+  /** Fails an error answered outside a claim, when `failOnErrors` is set. */
+  private checkUnclaimed(argument: Frame): void {
+    if (this.failOnErrors && argument.is.error === true) {
+      this.emit(this.failure(`${argument.toString()} !error outside a claim`));
+    }
   }
 
   public assertEqual(expected: string, actual: string, source: string): Frame {
@@ -215,8 +238,8 @@ export class HCTest extends Frame {
   }
 
   private unimplementedExpected(expected: string): string | null {
-    const quoted = expected.startsWith("“") && expected.endsWith("”");
-    const marker = quoted ? expected.slice(1, -1) : expected;
+    const marker = unquote(expected);
+    const quoted = marker !== expected;
     if (marker === HCTest.UNIMPLEMENTED) return "";
 
     const prefix = `${HCTest.UNIMPLEMENTED} `;
@@ -228,17 +251,11 @@ export class HCTest extends Frame {
   }
 
   private hasContent(value: string): boolean {
-    const unquoted = value.startsWith("“") && value.endsWith("”")
-      ? value.slice(1, -1)
-      : value;
-    return unquoted.trim().length > 0;
+    return unquote(value).trim().length > 0;
   }
 
   private isStatementSource(source: string): boolean {
-    const unquoted = source.startsWith("“") && source.endsWith("”")
-      ? source.slice(1, -1)
-      : source;
-    return unquoted.trimEnd().endsWith(";");
+    return unquote(source).trimEnd().endsWith(";");
   }
 
   private clearMarkers(): void {

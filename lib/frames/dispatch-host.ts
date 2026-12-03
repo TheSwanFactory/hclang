@@ -10,6 +10,7 @@ import {
   type DispatchPolicy,
   type DispatchReport,
 } from "./event-dispatch.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 
 /**
  * The dispatcher as a host-namespace value, so an HC program can hand its
@@ -73,9 +74,16 @@ class DispatchPolicyFrame extends Frame {
   }
 
   public override call(argument: Frame): Frame {
-    const events = eventsOf(argument);
-    if (!Array.isArray(events)) return events;
-    return reportFrame(dispatch(events, this.policy));
+    try {
+      const events = eventsOf(argument);
+      if (!Array.isArray(events)) return events;
+      return reportFrame(dispatch(events, this.policy));
+    } catch (error) {
+      // Footprint walks and stepped bodies recurse in the host. A stack
+      // overflow there is the same limit a direct call answers.
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
+    }
   }
 }
 

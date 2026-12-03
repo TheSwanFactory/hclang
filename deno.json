@@ -1,43 +1,50 @@
 {
-  "version": "0.53.0",
+  "version": "0.65.0",
   "nodeModulesDir": "manual",
   "bin": {
     "hc": "scripts/hc"
   },
   "tasks": {
     "build": "deno task bundle:embed && deno task build:cli && deno task build:npm && deno task build:web",
-    "build:cli": "cd cli && deno task build",
-    "build:npm": "deno run -A scripts/build-npm.ts",
-    "build:web": "cd web && deno task build",
+    "build:cli": "deno task bundle:embed && cd cli && deno task build",
+    "build:npm": "deno task bundle:embed && deno run -A scripts/build-npm.ts",
+    "build:web": "deno task bundle:embed && cd web && deno task build",
     "build:web:release": "deno run -A scripts/build-hcweb.ts --jsr-version",
+    "build:docs": "deno run --allow-read --allow-write --allow-env scripts/build-docs.ts",
     "bump": "deno run -A scripts/bump-version.ts",
-    "clean": "rm deno.lock */deno.lock",
+    "clean": "rm -f deno.lock",
     "hc": "deno task bundle:embed && deno run --allow-read --allow-write --allow-env --deny-run --deny-ffi cli/hc.ts",
+    "hc:rest": "deno task bundle:embed && deno run --no-prompt --allow-read --allow-write --allow-env --unstable-worker-options --allow-net=api.github.com --deny-run --deny-ffi cli/hc.ts --rest cli/rest/github-live.json",
     "publish": "deno task publish:lib && deno task publish:web",
     "publish:lib": "deno task bundle:embed && cd lib && deno publish",
     "publish:npm": "npm publish",
     "publish:web": "deno task bundle:embed && cd web && deno publish",
     "setup": "deno task bundle:embed && deno run -A deno-hooks",
-    "test": "deno fmt --check && deno lint && deno task test:all",
-    "test:cli": "cd cli && deno task test",
+    "test": "deno fmt --check && deno lint && deno task check && deno task test:all",
+    "check": "deno task bundle:embed && deno check --frozen cli lib scripts web experiments/006-partition-check && deno check --frozen --doc-only README.md lib/README.md web/README.md && deno doc --lint lib/mod.ts",
+    "coverage:check": "deno task bundle:embed && deno run --allow-read --allow-write --allow-run --allow-env scripts/coverage-floor.ts",
+    "test:cli": "deno task bundle:embed && cd cli && deno task test",
     "test:doc": "deno task bundle:embed && cd cli && deno task test:doc",
-    "test:lib": "deno test --ignore=lib/load-order.test.ts lib && deno task test:load-order",
-    "test:load-order": "deno test --allow-env --allow-read lib/load-order.test.ts",
-    "test:maml": "deno test maml",
+    "test:rest-loopback": "deno task bundle:embed && deno test --no-prompt --allow-read --allow-write --allow-env --allow-run --unstable-worker-options --allow-net=127.0.0.1 cli/rest/rest-loopback.test.ts",
+    "test:rest-live": "deno task bundle:embed && deno run --no-prompt --allow-read --allow-run --allow-env=HC_GITHUB_TOKEN scripts/rest-live.ts",
+    "test:lib": "deno task bundle:embed && deno test --parallel --ignore=lib/load-order.test.ts lib && deno task test:load-order",
+    "test:load-order": "deno task bundle:embed && deno test --allow-read lib/load-order.test.ts",
+    "test:maml": "deno test lib/maml",
     "test:npm": "deno task build:npm && deno run -A scripts/test-npm.ts",
     "test:scripts": "deno test --allow-run --allow-read --allow-write --allow-env scripts",
-    "test:observer-algebras": "deno test --allow-read experiments/007-observer-algebras",
-    "experiment:observer-algebras": "deno run --allow-read experiments/007-observer-algebras/report.ts",
-    "test:web": "cd web && deno task test",
+    "test:partition-check": "deno test experiments/006-partition-check",
+    "test:web": "deno task bundle:embed && cd web && deno task test",
     "test:bs": "cd cli && deno task test:bs",
-    "test:compiled": "deno task build:cli && deno run --allow-read --allow-write --allow-env --allow-run scripts/test-compiled.ts",
+    "test:compiled": "deno run --allow-read --allow-write --allow-env --allow-run scripts/test-compiled.ts",
     "bundle:embed": "deno run --allow-read --allow-write scripts/embed-hc.ts && deno fmt --quiet lib/bundle/hc-sources.ts",
     "bundle:check": "deno run --allow-read scripts/embed-hc.ts --check",
-    "test:all": "deno task bundle:embed && deno task test:cli && deno task test:lib && deno task test:maml && deno task test:scripts && deno task test:observer-algebras && deno task test:web && deno task test:doc && deno task test:npm && deno task test:compiled",
-    "vscode:package": "cd vscode-extension && npx --yes @vscode/vsce@3.9.2 package",
-    "vscode:publish": "cd vscode-extension && npx --yes @vscode/vsce@3.9.2 publish",
-    "vscode:install": "cd vscode-extension && npx --yes @vscode/vsce@3.9.2 package && code --install-extension *.vsix",
-    "fix": "deno fmt && deno lint --fix"
+    "test:all": "deno task bundle:embed && deno task test:cli && deno task test:rest-loopback && deno task test:lib && deno task test:scripts && deno task test:partition-check && deno task test:web && deno task test:doc && deno task test:npm && deno task test:compiled",
+    "vscode:package": "cd vscode-extension && npx --yes @vscode/vsce@4.1.1 package",
+    "vscode:publish": "cd vscode-extension && npx --yes @vscode/vsce@4.1.1 publish",
+    "vscode:install": "cd vscode-extension && npx --yes @vscode/vsce@4.1.1 package && code --install-extension *.vsix",
+    "fix": "deno fmt && deno lint --fix",
+    "hc:rest-auth": "deno task bundle:embed && deno run --no-prompt --unstable-worker-options --allow-read --allow-write --allow-env=HOME,HOSTNAME,LANG,LC_ALL,LC_CTYPE,LOGNAME,PATH,PWD,SHELL,SHLVL,TMPDIR,TZ,USER,CI,COLORTERM,DEBUG,DEBUG_ENV,EDITOR,FORCE_COLOR,NO_COLOR,PAGER,TERM,TERM_PROGRAM,TERM_PROGRAM_VERSION,TF_BUILD,AGENT_NAME,GITHUB_ACTIONS,GITEA_ACTIONS,TRAVIS,CIRCLECI,APPVEYOR,GITLAB_CI,BUILDKITE,DRONE,CI_NAME,TEAMCITY_VERSION,HC_GITHUB_TOKEN --allow-net=api.github.com --deny-run --deny-ffi cli/hc.ts --rest cli/rest/github-auth.json",
+    "test:rest-fathom": "deno task bundle:embed && deno run --no-prompt --allow-read --allow-write --allow-run scripts/rest-fathom-live.ts"
   },
   "compilerOptions": {
     "lib": [
@@ -53,14 +60,17 @@
       "web/dist/",
       "**/_fresh/",
       "doc/out/",
-      "doc/no_equal.md",
-      "doc/shannon/1-shannon.md",
-      "hc/apply-tutorial.md"
+      "doc/extra/no_equal.md",
+      "doc/shannon/1-shannon.md"
     ]
   },
   "exclude": [
+    ".agents/",
+    ".worktrees/",
+    "dist/",
     "web/dist/",
-    "**/_fresh/"
+    "**/_fresh/",
+    "experiments/a13-recovery-spike/"
   ],
   "lint": {
     "rules": {
@@ -76,13 +86,17 @@
     }
   },
   "imports": {
-    "@theswanfactory/deno-hooks": "jsr:@theswanfactory/deno-hooks@0.2.1-dev.1765778019",
-    "deno-hooks": "jsr:@theswanfactory/deno-hooks@0.2.1-dev.1765778019"
+    "@deno/dnt": "jsr:@deno/dnt@0.44.0",
+    "@deno/gfm": "jsr:@deno/gfm@^0.12.0",
+    "@std/cli": "jsr:@std/cli@^1.0.13",
+    "@std/expect": "jsr:@std/expect@^1.0.20",
+    "@std/path": "jsr:@std/path@^1.1.6",
+    "@std/testing": "jsr:@std/testing@^1.0.21",
+    "deno-hooks": "jsr:@theswanfactory/deno-hooks@0.3.1"
   },
   "workspace": [
     "cli",
     "lib",
-    "maml",
     "web",
     "web/tests/consumer"
   ]

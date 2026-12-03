@@ -1,7 +1,8 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
-import { FrameLiteral } from "../frames/frame-symbol.ts";
+import { ClosureSignature } from "../frames/closure-signature.ts";
+import { declaredBinding, FrameLiteral } from "../frames/frame-symbol.ts";
 import { isFrameMatcher } from "../frames/frame-match.ts";
 import {
   installEffectInvoker,
@@ -17,10 +18,11 @@ installEffectInvoker((callback: Frame, managed: Frame): Frame =>
   callback.call(managed, Frame.nil)
 );
 
-/** The closure a declaration echo now names, if it names one. */
+/** The closure a declaration's answer now names, if it names one. */
 const boundClosure = (source: Frame): FrameLazy | undefined => {
-  if (!(source instanceof FrameLiteral) || !source.binding) return undefined;
-  const bound = source.binding.target.get(source.binding.key);
+  const binding = declaredBinding(source);
+  if (!binding) return undefined;
+  const bound = binding.target.get(binding.key);
   return bound instanceof FrameLazy ? bound : undefined;
 };
 
@@ -34,35 +36,55 @@ export const HasType = (source: Frame, type: Frame): Frame => {
   return Frame.nil;
 };
 
-/** Replace a provisional signature binding with its validated closure. */
+/**
+ * Replace a provisional signature binding with its validated closure. The
+ * signature is bound onto a copy of the closure, so a closure that another
+ * name already holds keeps its own signature there (#485).
+ */
 export const BindType = (source: Frame, body: Frame): Frame => {
-  if (
-    source instanceof FrameLiteral && source.binding &&
-    body instanceof FrameLazy
-  ) {
-    body.bindSignature(source.binding.value);
-    source.binding.target.set(source.binding.key, body);
+  if (!(body instanceof FrameLazy)) return source;
+  const declared = source instanceof FrameLiteral && source.binding
+    ? source.binding.value
+    : source;
+  const twice = ClosureSignature.duplicateName(declared);
+  if (twice !== undefined) {
+    return Frame.error(`$!.duplicate-argument-name .${twice}`);
   }
-  return source;
+  if (source instanceof FrameLiteral && source.binding) {
+    const { target, key, value } = source.binding;
+    target.set(key, body.withSignature(value));
+    return source;
+  }
+  // The signature binds to the closure (spec a21/17): `.n^{…}` and
+  // `(.a, .b)^{…}` answer the closure with those argument names, a value a
+  // name can then be bound to.
+  return body.withSignature(source);
 };
 
 /**
  * Attach an output-type contract to a declared closure, the `^^` complement of
- * the `^` input signature. The left operand is the declaration echo produced
- * by `^` (or by the declaration itself), whose name now holds the closure; the
- * right operand is the schema the closure's result must conform to. Binding a
- * return contract neither freezes nor rewrites the closure beyond recording the
- * schema it will check at call time, and the echo is returned unchanged so a
+ * the `^` input signature. The left operand is the declaration's answer: the
+ * echo produced by `^` or by the declaration itself, or the closure a
+ * redeclaration such as `.f f` answers. The right operand is the schema the
+ * closure's result must conform to. The contract is bound onto a copy of the
+ * closure the name holds, and the name is rebound to that copy, so any other
+ * name holding the original keeps its behavior (#485). Binding a return
+ * contract neither freezes nor rewrites the closure beyond recording the schema
+ * it will check at call time, and the left operand is returned unchanged so a
  * `^^` can follow a `^` in one left-associative expression. A `^^` with no
  * closure to bind, or a left operand that is not a live declaration, is left
  * alone rather than erroring, matching how `^` ignores a shape it cannot bind.
  */
 export const BindReturn = (source: Frame, returnType: Frame): Frame => {
+  const binding = declaredBinding(source);
   const closure = boundClosure(source);
-  if (closure) {
-    closure.bindReturn(returnType);
+  if (binding && closure) {
+    binding.target.set(binding.key, closure.withReturn(returnType));
+    return source;
   }
-  return source;
+  // A closure no declaration names yet, `.n^{…}^^<…>`: the contract binds to
+  // the closure, as its signature did (spec a21/17).
+  return source instanceof FrameLazy ? source.withReturn(returnType) : source;
 };
 
 /**

@@ -3,8 +3,10 @@ import { CartElements, ZipElements } from "./ops/pairings.ts";
 import { FrameOps } from "./ops/frame-ops.ts";
 import {
   MapElements,
+  MapLeaves,
   MapMembers,
   ReduceElements,
+  ReduceLeaves,
   ReduceMembers,
   SpliceElements,
 } from "./ops/iterators.ts";
@@ -26,12 +28,13 @@ import {
 import { IdenticalMember, Member, TypedMember } from "./ops/membership.ts";
 import { Arrow, BindReturn, BindType } from "./ops/type-operations.ts";
 
-export { FrameCurry } from "./ops/frame-curry.ts";
+import "./ops/frame-curry.ts";
 export type { ICurryFunction } from "./ops/frame-curry.ts";
 
 export const Ops = new FrameOps({
   "&": MapElements,
   "&&": MapMembers,
+  "&&&": MapLeaves,
   "&|": SpliceElements,
   "&|&": CartElements,
   "|&|": ZipElements,
@@ -39,6 +42,7 @@ export const Ops = new FrameOps({
   "?": IfThen,
   "|": ReduceElements,
   "||": ReduceMembers,
+  "|||": ReduceLeaves,
   "+": Add,
   "-": Subtract,
   "*": Multiply,

@@ -5,10 +5,14 @@ import {
   FrameText,
   hasCharacterContent,
 } from "./frame-text.ts";
-import { FrameSymbol } from "./frame-symbol.ts";
+import {
+  characterElements,
+  FrameCharacter,
+  FrameSymbol,
+} from "./frame-symbol.ts";
 import { NilContext } from "./context.ts";
 import type { Context } from "./context.ts";
-import { sigilizer } from "../execute/sigilizer.ts";
+import { sigilizer } from "../sigilizer.ts";
 import { nestingDepth, unterminatedAtEnd } from "./atom-syntax.ts";
 import {
   type AtomSyntax,
@@ -17,12 +21,6 @@ import {
   type ScanResult,
   type SigilStart,
 } from "../scan.ts";
-
-const reducer = (current: Frame, char: string): Frame => {
-  const symbol = FrameSymbol.for(char);
-  const result = sigilizer.scan(current, symbol);
-  return result;
-};
 
 /**
  * Joins one text value with a juxtaposed argument, yielding a string.
@@ -127,21 +125,24 @@ export class FrameString extends FrameText implements CharacterContent {
     return FrameString.STRING_END;
   }
 
+  /** Ordinary iteration exposes character symbols as inert data. */
+  public override elements(): FrameCharacter[] {
+    return characterElements(this.data);
+  }
+
   /**
-   * Scans these characters into a lexical receiver, one symbol at a time.
-   *
-   * This is the same shape as `Frame.reduce` — the receiver an early step
-   * answers is the receiver the next one advances — routed through the sigilizer
-   * so a syntax participant can consume, complete, redispatch, or transition
-   * rather than only answer a value. It is named for that contract, because the
-   * general fold is the language's and this one is the front end's.
-   *
-   * A string is one element to the language, so `reduce` is not this: `“abc”`
-   * does not enumerate its characters, and only a stream does.
+   * Fold the same character stream into the lexical receiver. Only this
+   * explicit boundary projects each character to source symbols and invokes
+   * the sigilizer. Preserve the existing UTF-16 chunk and EOF protocol.
    */
   public scanInto(receiver: Frame, finish = true): Frame {
-    const final = this.data.split("").reduce(reducer, receiver);
-    return finish ? sigilizer.scan(final, FrameSymbol.end()) : final;
+    let current = receiver;
+    for (const character of this.elements()) {
+      for (const symbol of character.sourceSymbols()) {
+        current = sigilizer.scan(current, symbol);
+      }
+    }
+    return finish ? sigilizer.scan(current, FrameSymbol.end()) : current;
   }
 }
 

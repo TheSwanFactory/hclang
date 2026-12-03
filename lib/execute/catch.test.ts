@@ -1,24 +1,14 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
+import { expect } from "@std/expect";
 import { evaluate } from "./evaluate.ts";
 import { Frame, FrameExpr, FrameObservation } from "../frames.ts";
 import { describedKind, kindOf } from "../frames/error-kind.ts";
+import { Counter } from "../test-helpers.test.ts";
 
 /**
  * The catch operator `$!` and observations `$#` (spec a13/14), with the
  * conformance cases of specs a13/12 through a13/13, ported from
  * `experiments/a13-recovery-spike/`.
  */
-
-/** Counts calls; host bindings are copied, so the count is shared. */
-class Counter extends Frame {
-  public readonly effects = { calls: 0 };
-  public get calls(): number {
-    return this.effects.calls;
-  }
-  public override call(_argument: Frame): Frame {
-    return Frame.count(BigInt(++this.effects.calls));
-  }
-}
 
 /** Records what it is applied to and answers it unchanged. */
 class Spy extends Frame {
@@ -138,6 +128,84 @@ Deno.test("$# is the innermost running handler's observation", () => {
     .toMatch(/^\$!\.name-missing/);
 });
 
+Deno.test("an observation called with a value, not a member name, answers no member", () => {
+  expect(answer("(1 / 0) $!{$# 3}").toString())
+    .toMatch(/^\$!\.name-missing \$#\.division-by-zero/);
+  expect(answer("(1 / 0) $!{$# [1]} $!{$#.#}").toString())
+    .toBe("“name-missing”");
+});
+Deno.test("an error whose rendering names no kind is observed with an empty reason", () => {
+  // Only a host can supply such an error; HC's own errors all have a kind.
+  const failure = Frame.error("boom");
+  expect(answer("$$.failure $!{$#}", { failure }).toString()).toBe("$#.");
+  expect(answer("$$.failure $!{$#.#}", { failure }).toString()).toBe("“”");
+  expect(answer("$$.failure $!{$#.!}", { failure })).toBe(failure);
+});
+Deno.test("a handler that is itself an error is the result (a13/12 §2.3)", () => {
+  expect(answer("(1 / 0) $! ($!!.boom)").toString()).toBe("$!!.boom");
+  expect(answer("((1 / 0) $! ($!!.boom)) $!{$#.#}").toString())
+    .toBe("“boom”");
+  expect(answer("(1 / 0) $! [].nope").toString())
+    .toMatch(/^\$!\.name-missing/);
+});
+Deno.test("a failed statement keeps its kind when caught (#550)", () => {
+  // `(1 / 0;)` answers the statement's wrapper, `($!.division-by-zero /);`.
+  expect(answer("(1 / 0;) $!{$#}").toString()).toBe("$#.division-by-zero");
+  expect(answer("(1 / 0;) $!{$#.#}").toString()).toBe("“division-by-zero”");
+  expect(answer("(1 / 0;) $! $#.#").toString()).toBe("“division-by-zero”");
+  expect(answer("(1 / 0;) $!{_}").toString()).toBe("$#.division-by-zero");
+  expect(answer("([].nope;) $!{$#}").toString()).toBe("$#.name-missing");
+  expect(answer("((1 / 0;);) $!{$#}").toString()).toBe("$#.division-by-zero");
+  expect(text("(1 / 0;) $!{$# ~ <$!.division-by-zero>}")).toBe("[<>]");
+  expect(text("(1 / 0;) $!{$# ~ <$!.name-missing>}")).toBe("[]");
+  expect(text("($!!.zero;) $!{$# ~ <$!!.zero>}")).toBe("[<>]");
+  // `$#.!` still answers the frame that was caught, wrapper and all, and the
+  // next handler in the chain reads its kind.
+  expect(text("(1 / 0;) $!{$#.!}")).toBe("[($!.division-by-zero /);]");
+  expect(answer("(1 / 0;) $!{$#.!} $!{$#.#}").toString())
+    .toBe("“division-by-zero”");
+});
+Deno.test("a multi-statement group collects like an aggregate (#555)", () => {
+  // a13/10 §4.2, a13/11 §3: the group holds the failure and is not an error.
+  const tick = new Counter();
+  const after = new Counter();
+  const meta = { tick, after };
+  expect(text("(1; 1 / 0) $!{$$.tick ()}", meta))
+    .toBe("[((1); $!.division-by-zero /)]");
+  expect(text("(1 / 0; 2) $!{$$.tick ()}", meta))
+    .toBe("[(($!.division-by-zero /); 2)]");
+  expect(text("(1; 1 / 0;) $!{$$.tick ()}", meta))
+    .toBe("[((1); ($!.division-by-zero /);)]");
+  expect(text("(1; 2) $!{$$.tick ()}", meta)).toBe("[((1); 2)]");
+  // The statements after the failure run.
+  expect(text("(1 / 0; $$.after ()) $!{$$.tick ()}", meta))
+    .toBe("[(($!.division-by-zero /); 1)]");
+  expect(after.calls).toBe(1);
+  expect(tick.calls).toBe(0);
+  // The same sources with `$#` answer the group too.
+  expect(text("(1; 1 / 0) $!{$#}")).toBe("[((1); $!.division-by-zero /)]");
+  expect(text("(1 / 0; 2) $!{$#}")).toBe("[(($!.division-by-zero /); 2)]");
+  expect(text("(1; 1 / 0;) $!{$#}"))
+    .toBe("[((1); ($!.division-by-zero /);)]");
+  expect(text("(1; 2) $!{$#}")).toBe("[((1); 2)]");
+  // A one-term group answers its term, so its failure is caught.
+  expect(text("(1 / 0;) $!{$#}")).toBe("[$#.division-by-zero]");
+});
+Deno.test("an observation evaluates to itself", () => {
+  // `{} [$#]` holds the observation as a term; calling it evaluates the term.
+  const seen = new Spy();
+  const result = answer("(1 / 0) $!{($$.seen $#), ({} [$#]) ()}", { seen });
+  expect(result).toBe(seen.seen[0]);
+  expect(result.toString()).toBe("$#.division-by-zero");
+  expect(answer("(1 / 0) $!{(({} [$#]) ()) .#}").toString())
+    .toBe("“division-by-zero”");
+});
+Deno.test("an observation inside an aggregate keeps its reason in the data plane", () => {
+  const division = answer("(1 / 0) $!{[$#]}");
+  expect(division.dataString()).toBe("[$#.division-by-zero]");
+  expect(division.dataEquals(answer("(1 / 0) $!{[$#]}"))).toBe(Frame.all);
+  expect(division.dataEquals(answer("[].nope $!{[$#]}"))).toBe(Frame.nil);
+});
 Deno.test("$# is current while the handler expression is evaluated, not only called", () => {
   // A non-closure handler reads the observation too (PR #473 review).
   expect(answer("(1 / 0) $! $#.#").toString()).toBe("“division-by-zero”");

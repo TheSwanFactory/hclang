@@ -1,6 +1,8 @@
 # Single-file hcweb deployment
 
-**Status:** Proposed\
+**Status:** Implemented in v0.9.4 (#315). The release job builds `hcweb.html`
+from the published JSR package (`deno task build:web:release`) and attaches it
+to the GitHub release (`.github/workflows/deno.js.yml`).\
 **Scope:** Production distribution of the hcweb playground\
 **Related:** [a01 — Re-publish hcweb on Fresh 2](a01-republish-hcweb.md),
 [#263 — Re-publish hcweb](https://github.com/TheSwanFactory/hclang/issues/263)
@@ -273,11 +275,19 @@ browser context is offline. The test MUST verify:
 6. keyboard submission, labels, focus indicators, and live result/error regions
    remain usable.
 
-Run the test in Chromium on every pull request and release. Before declaring the
-first release complete, manually smoke-test the downloaded release asset in
-current Chrome, Firefox, and Safari on macOS. Cross-browser automation MAY be
-added later, but the `file://` contract is not satisfied by testing through an
-HTTP server.
+Ordinary pull requests execute the built HTML in jsdom, with network permission
+denied, subresource loading left off, and `fetch`, XHR, and WebSocket refused.
+That run covers evaluation, diagnostics, recovery, bundled imports, reset,
+labels, the live result region, and CLI parity. It does not satisfy the
+`file://` contract, keyboard and focus behavior, or real request interception.
+
+Run the Chromium `file://` test in post-merge release CI on the release
+candidate before publishing and on the artifact rebuilt from the published
+package. No scheduled rebuild of the source artifact is required. Before
+declaring the first release complete, manually smoke-test the downloaded release
+asset in current Chrome, Firefox, and Safari on macOS. Cross-browser automation
+MAY be added later, but the `file://` contract is not satisfied by testing
+through an HTTP server or by jsdom.
 
 The release test SHOULD intercept all network attempts and fail on any request,
 rather than merely running with the network unavailable. This detects accidental

@@ -1,8 +1,13 @@
-import { expect } from "jsr:@std/expect@^0.219.1";
-import { describe, it } from "jsr:@std/testing@^1.0.10/bdd";
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
-import { FrameArray, FrameInt } from "../frames.ts";
-import { CartElements, ZipElements } from "./pairings.ts";
+import { Frame, FrameArray, FrameInt } from "../frames.ts";
+import {
+  CART_MAX_PAIRS,
+  CartElements,
+  FlopElements,
+  ZipElements,
+} from "./pairings.ts";
 
 const ints = (...values: number[]): FrameArray =>
   new FrameArray(values.map((value) => FrameInt.for(`${value}`)));
@@ -20,6 +25,16 @@ describe("native Cart &|&", () => {
       .toEqual("[[1, 2], [1, 2], [1, 2], [1, 2]]");
   });
 
+  it("rejects excessive public Cart allocation before enumerating pairs", () => {
+    const left = new FrameArray(
+      Array.from({ length: 513 }, () => FrameInt.for("1")),
+    );
+    expect(513 * 513).toBeGreaterThan(CART_MAX_PAIRS);
+    expect(CartElements(left, left).toString())
+      .toEqual("$!.cart-product-budget &|&");
+    expect(CartElements(ints(), left).toString()).toEqual("[]");
+  });
+
   it("returns empty when either input has no elements", () => {
     expect(CartElements(ints(), ints(1, 2)).toString()).toEqual("[]");
     expect(CartElements(ints(1, 2), ints()).toString()).toEqual("[]");
@@ -35,6 +50,19 @@ describe("native Cart &|&", () => {
   });
 });
 
+describe("native Flop", () => {
+  // `+` and `-` answer an error operand before they Flop. From HC, Flop meets
+  // an error only on the right, a Denum too wide for `-` to negate
+  // (`foist-19a.test.ts`), so a host hands it the rest (#524).
+  it("answers an error operand, the left first", () => {
+    const left = Frame.error("$!.left");
+    const right = Frame.error("$!.right");
+    expect(FlopElements(left, ints(1))).toBe(left);
+    expect(FlopElements(ints(1), right)).toBe(right);
+    expect(FlopElements(left, right)).toBe(left);
+    expect(FlopElements(ints(1), ints(2, 3)).toString()).toEqual("[1, 2, 3]");
+  });
+});
 describe("native Zip |&|", () => {
   it("pairs equal lengths positionally", () => {
     expect(ints(1, 2).get("|&|").call(ints(10, 20)).toString())
