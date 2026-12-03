@@ -33,7 +33,6 @@ F <- './hc/refinement.hc';
     [q, (signed r).##]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
 .fraction {.a _; Ratio [a .0, 0, a .1, 0]};
-.exact-group {.g (group _); ((g .1) = 0) ? {g .0} : {$!!.nonintegral-quotient}};
 
 ```
 ## C15, C22, C24, E22 — exact multiplicative relationships and proportion
@@ -120,6 +119,9 @@ bound. Time conversion reuses the quotient and remainder constructor.
 # [[[1], “neither”], [[1, 13], “prime”], [[1, 7, 13, 91], “composite”], [[1, 13, 169], “composite”]]
 ; [59, 60, 119, 120, 155] & {group [_, 60]}
 # [[0, 59], [1, 0], [1, 59], [2, 0], [2, 35]]
+; .multiples [1, 2, 7] & {.k _; ((tally 13) * (tally k)).##};
+; multiples
+# [13, 26, 91]
 ; factors 257
 # $!!.search-bound
 
@@ -145,6 +147,8 @@ bounded solver, not a general symbolic inverse.
 ; .a (Negate (Whole 12)); .b (Whole 3);
 ; [Value (Add [a, b]), Value (Subtract [a, b]), Value (Multiply [a, b]), Value (integer-divide [a, b])]
 # [-9, -15, -36, -4]
+; [Value (Subtract [Whole 17, Whole 9]), Value (integer-divide [Whole 35, Whole 5])]
+# [8, 7]
 ; integer-divide [Whole 7, Whole 2]
 # $!!.no-bounded-integer-solution
 
@@ -244,6 +248,10 @@ successful tolerance and exhausted budget on different targets.
 ; .r (F.Sqrt [7, fraction [1, 100], 1]);
 ; [r .0, F.SqrtEncloses [Whole 7, r .1]]
 # [“exhausted”, <>]
+.rounding-interval {.n (Whole _); .half (fraction [1, 2]);
+  F.Interval [Subtract [n, half], Add [n, half]]};
+; [F.Bounds (rounding-interval 23), F.Bounds (rounding-interval 7)]
+# [[45/2, 47/2], [13/2, 15/2]]
 
 ```
 ## C60 — canonical Roman numerals
@@ -264,7 +272,7 @@ spellings, and explicitly restrict the range to 1 through 3999.
     .next ((j = xs.#) ? {0} : {xs (.0 + j)});
     decode-from [xs, j, (n .< next) ? {sum - (oriented n)} : {sum + (oriented n)}]}};
 .encode-from {.a _; .v (a .0); .i (a .1);
-  (signed v = 0) ? {[]} : {
+  ((signed v) = 0) ? {[]} : {
     .row (roman-table (.0 + i)); .w (oriented (row .0));
     .r (v - w);
     ((r .0) .< (r .1)) ? {encode-from [v, i + 1]} :
