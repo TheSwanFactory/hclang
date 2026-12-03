@@ -2,6 +2,7 @@ import { visibleEnvironment } from "../lib/execute/env-visibility.ts";
 import { HCEval, make_context } from "../lib/execute/hc-eval.ts";
 import { HCLog } from "./hc-log.ts";
 import { HCTest } from "../lib/execute/hc-test.ts";
+import { countClaims } from "../lib/execute/testdoc-markers.ts";
 import { parseArgs } from "@std/cli/parse-args";
 import { isMarkdown, runfile } from "./runfile.ts";
 import { Prompt } from "./prompt.ts";
@@ -125,6 +126,7 @@ export function getHandlers(): ResourceHandlers {
  * - Creates a context and output logger.
  * - Initializes the HCEval instance.
  * - If the testdoc option is set, initializes the HCTest instance and updates the HCEval instance.
+ *   The run then fails unless every claim written in its source executed.
  * - If the evaluate option is set, evaluates the provided code.
  * - Iterates over the files provided in the options and runs each file.
  * - If the interactive option is set or no evaluation has been performed, starts the REPL.
@@ -138,6 +140,9 @@ export async function main(
   let lexicalComplete = true;
   let runtimeFailed = false;
   let test: HCTest | undefined;
+  /** The source a testdoc run reads, to count the claims written in it. */
+  let written = "";
+  let interactive = false;
 
   if (options.verbose) {
     console.error("options", options);
@@ -161,6 +166,7 @@ export async function main(
 
   if (options.evaluate) {
     sourceStarted = true;
+    written += options.evaluate.toString() + "\n";
     hcEval.call(options.evaluate.toString());
     evaluated = true;
     lexicalComplete = finishSource(hcEval);
@@ -176,13 +182,20 @@ export async function main(
     if (sourceStarted) hcEval = hcEval.nextSourceUnit();
     sourceStarted = true;
     if (test) test.failOnErrors = isMarkdown(file);
-    evaluated = await runfile(hcEval, file);
+    const reader = hcEval;
+    evaluated = await runfile({
+      call: (line: string, endOfLine = true): void => {
+        written += endOfLine ? line + "\n" : line;
+        reader.call(line, endOfLine);
+      },
+    }, file);
     lexicalComplete = finishSource(hcEval);
   }
 
   if (lexicalComplete && (options.interactive || !evaluated)) {
     if (sourceStarted) hcEval = hcEval.nextSourceUnit();
     sourceStarted = true;
+    interactive = true;
     if (hcEval.out instanceof HCLog) hcEval.out.prompt = true;
     await new Prompt(hcEval).repl();
     lexicalComplete = finishSource(hcEval);
@@ -194,6 +207,14 @@ export async function main(
 
   if (test && lexicalComplete) {
     test.finish();
+    const claims = countClaims(written);
+    if (!interactive && test.n.total !== claims) {
+      console.error(
+        `HCTest: ${claims} claim${claims === 1 ? " is" : "s are"} written ` +
+          `but ${test.n.total} ran`,
+      );
+      return 1;
+    }
   }
 
   return lexicalComplete ? test?.exitCode ?? (runtimeFailed ? 1 : 0) : 1;
