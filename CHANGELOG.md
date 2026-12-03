@@ -9,15 +9,15 @@
 
 ## v0.65.1 2026-12-02
 
-- **Seven mathematical modules are bundled with HC.** Import `./hc/ratio.hc`
-  for exact signed ratios, `./hc/rotation.hc` for planar KD composition and
+- **Seven mathematical modules are bundled with HC.** Import `./hc/ratio.hc` for
+  exact signed ratios, `./hc/rotation.hc` for planar KD composition and
   certified angle observations, `./hc/refinement.hc` for rational enclosures,
   `./hc/analysis.hc` for finite numerical analysis, `./hc/linear.hc` for
-  rational vectors and matrices, `./hc/statistics.hc` for finite probability
-  and statistics, and `./hc/constructive.hc` for counted e and pi enclosures.
-  The modules compose existing Denum operations; no interpreter operator
-  changes are required. The constructive observations retain stated domains,
-  analytic premises, and precision or resource limits (#610).
+  rational vectors and matrices, `./hc/statistics.hc` for finite probability and
+  statistics, and `./hc/constructive.hc` for counted e and pi enclosures. The
+  modules compose existing Denum operations; no interpreter operator changes are
+  required. The constructive observations retain stated domains, analytic
+  premises, and precision or resource limits (#610).
 
 - **A testdoc run checks that every claim ran.** `hc --testdoc` fails, naming
   the counts, when fewer claims run than are written outside backtick prose,
