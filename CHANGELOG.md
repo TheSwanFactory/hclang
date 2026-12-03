@@ -7,6 +7,13 @@
 
 ## Unreleased
 
+- **`hc/cd-elevator.hc` runs the Cayley–Dickson Space Elevator on the Denum
+  product.** It reads the basis sign law off the shipped Denum `*`, checks its
+  curvature successor, first positive square and a two-term zero divisor, then
+  disguises the completed curvature relation by a permutation and reconstructs,
+  from it alone, the zero, core, tail atoms, floors, addition and shell moduli
+  by one repeated rung, checking each through the permutation.
+
 ## v0.65.1 2026-12-02
 
 - **Seven mathematical modules are bundled with HC.** Import `./hc/ratio.hc` for
@@ -22,12 +29,6 @@
 - **A testdoc run checks that every claim ran.** `hc --testdoc` fails, naming
   the counts, when fewer claims run than are written outside backtick prose,
   such as a statement ending in `;` followed by an expectation.
-- **`hc/cd-elevator.hc` runs the Cayley–Dickson Space Elevator on the Denum
-  product.** It reads the basis sign law off the shipped Denum `*`, checks its
-  curvature successor, first positive square and a two-term zero divisor, then
-  disguises the completed curvature relation by a permutation and reconstructs,
-  from it alone, the zero, core, tail atoms, floors, addition and shell moduli
-  by one repeated rung, checking each through the permutation.
 
 ## v0.65.0 2026-12-02
 
