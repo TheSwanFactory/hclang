@@ -26,6 +26,7 @@
     "test:all:coverage": "deno task coverage:check --all",
     "test:cli": "deno task bundle:embed && cd cli && deno task test",
     "test:doc": "deno task bundle:embed && cd cli && deno task test:doc",
+    "test:recount": "deno task bundle:embed && cd cli && deno test --allow-env --allow-read --allow-write --allow-run recount.test.ts",
     "test:rest-loopback": "deno task bundle:embed && deno test --no-prompt --allow-read --allow-write --allow-env --allow-run --unstable-worker-options --allow-net=127.0.0.1 cli/rest/rest-loopback.test.ts",
     "test:rest-live": "deno task bundle:embed && deno run --no-prompt --allow-read --allow-run --allow-env=HC_GITHUB_TOKEN scripts/rest-live.ts",
     "test:lib": "deno task bundle:embed && deno test --parallel --ignore=lib/load-order.test.ts lib && deno task test:load-order",

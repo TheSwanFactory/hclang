@@ -1,0 +1,42 @@
+# Run the Recount curriculum testdocs in hc/math/ only when they change.
+#
+# They take minutes to evaluate and add no line or branch to any coverage row,
+# so the per-PR suite skips them. A change elsewhere (lib/, hc/denum.hc) that
+# breaks them surfaces the next time hc/math/ changes, or on a manual run.
+
+name: Recount
+
+on:
+  push:
+    branches: ["master"]
+    paths:
+      - "hc/math/**"
+      - "cli/recount.test.ts"
+      - ".github/workflows/recount.yml"
+  pull_request:
+    paths:
+      - "hc/math/**"
+      - "cli/recount.test.ts"
+      - ".github/workflows/recount.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recount:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Use Deno 2.9.8
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      - name: Generate HC source bundle before dependency resolution
+        run: deno task bundle:embed
+      - run: deno ci
+      - name: Run the Recount curriculum testdocs
+        run: deno task test:recount

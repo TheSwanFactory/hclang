@@ -59,6 +59,11 @@ never as the boundary.
   or `new Worker` (`no-network-path.test.ts`). `rest/rest-loopback.test.ts`
   needs `--allow-net=127.0.0.1`, so the `test` task ignores it and
   `deno task test:rest-loopback` runs it.
+- `recount.test.ts` evaluates every `hc/math/` testdoc, which takes minutes and
+  covers nothing the other tests miss, so the `test` task ignores it too.
+  `deno task test:recount` runs it, and the `Recount` workflow runs it in CI
+  only when `hc/math/` changes. Run it yourself after changing anything those
+  files depend on, such as `lib/` evaluation or `hc/denum.hc`.
 - `$$.dispatch` is part of the host surface of **every** program the CLI runs,
   not only `-t` testdocs. It grants no authority: each event is a closure the
   program already holds, run with the authority it already has. `HCLang`
