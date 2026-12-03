@@ -119,7 +119,7 @@ bound. Time conversion reuses the quotient and remainder constructor.
 # [[[1], “neither”], [[1, 13], “prime”], [[1, 7, 13, 91], “composite”], [[1, 13, 169], “composite”]]
 ; [59, 60, 119, 120, 155] & {group [_, 60]}
 # [[0, 59], [1, 0], [1, 59], [2, 0], [2, 35]]
-; .multiples [1, 2, 7] & {.k _; ((tally 13) * (tally k)).##};
+; .multiples ([1, 2, 7] & {.k _; ((tally 13) * (tally k)).##});
 ; multiples
 # [13, 26, 91]
 ; factors 257
@@ -226,7 +226,7 @@ independence criterion operate on exact counted events.
   Divide [probability [xs, {.x _; (p x) ? {q x} : {()}}], probability [xs, q]]};
 ; .bars (frequencies [[0, 1, 0, 2, 1, 0], [0, 1, 2, 3]]);
 ; [bars & {_.##}, bars & {(_.##) “*”}]
-# [[3, 2, 1, 0], [“***”, “**”, “*”, “”]]
+# [[3, 2, 1, 0], [“***”, “**”, “*”, ()]]
 ; .coin (Denum [0, [0, 1]]); .space (coin &|& coin);
 ; .p {(_ .0) = 0}; .q {(_ .1) = 0};
 ; [Value (probability [space, p]), Value (conditional [space, p, q]), independent [space, p, q], independent [space, p, p]]
@@ -259,10 +259,16 @@ canonical token table. Reject unrecognized symbols and noncanonical
 spellings, and explicitly restrict the range to 1 through 3999.
 ```
 .roman-table [[1000, [“M”]], [900, [“C”, “M”]], [500, [“D”]], [400, [“C”, “D”]], [100, [“C”]], [90, [“X”, “C”]], [50, [“L”]], [40, [“X”, “L”]], [10, [“X”]], [9, [“I”, “X”]], [5, [“V”]], [4, [“I”, “V”]], [1, [“I”]]];
-.roman-symbols [“I”, “V”, “X”, “L”, “C”, “D”, “M”];
-.roman-weights [1, 5, 10, 50, 100, 500, 1000];
-.symbol-value {.s _; .matches ((roman-symbols |&| roman-weights) &| {.p _; ((p .0) = s) ? {[p .1]} : {[]}});
-  (matches.# = 1) ? {matches .0} : {0}};
+.symbol-value {.s _;
+  (s = “I”) ? {1} : {(s = “V”) ? {5} : {(s = “X”) ? {10} : {
+    (s = “L”) ? {50} : {(s = “C”) ? {100} : {(s = “D”) ? {500} : {
+      (s = “M”) ? {1000} : {0}
+    }}
+  }}}}};
+.same-symbols {.a _; .x (a .0); .y (a .1);
+  ((x.#) = (y.#)) ? {
+    (((x |&| y) &| {.p _; ((p .0) = (p .1)) ? {[]} : {[1]}}).#) = 0
+  }};
 .oriented {Denum [0, [_, 0]]};
 .decode-from {.a _; .xs (a .0); .i (a .1); .sum (a .2);
   (i = xs.#) ? {sum} : {
@@ -278,9 +284,13 @@ spellings, and explicitly restrict the range to 1 through 3999.
   (((weights &| {(_ = 0) ? {[1]} : {[]}}).#) = 0) ? {
     .sum (decode-from [weights, 0, oriented 0]); .v (signed sum);
     (v .> 0) ? {(v .<= 3999) ? {
-      ((encode-from [sum, 0]) = xs) ? {v} : {$!!.invalid-roman}
+      (same-symbols [encode-from [sum, 0], xs]) ? {v} : {$!!.invalid-roman}
     } : {$!!.invalid-roman}} : {$!!.invalid-roman}
   } : {$!!.invalid-roman}};
+; [“I”, “V”, “M”, “Q”] & symbol-value
+# [1, 5, 1000, 0]
+; encode-from [oriented 4, 0]
+# [“I”, “V”]
 ; [[“I”, “V”], [“M”, “C”, “M”, “X”, “C”, “I”, “X”], [“M”, “M”, “X”, “X”, “V”, “I”]] & roman
 # [4, 1999, 2026]
 ; roman [“Q”]
