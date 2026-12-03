@@ -3,9 +3,9 @@
 # Recount review experiments — NOT part of the graded submission
 
 Follow-up to PR #610 and Figure 017.12c/017.12e. These are candidate
-constructions against v0.65.0, not executed in the authoring environment.
-Keep hc/math/MANIFEST.md and the original 56/133 grade unchanged until
-testdoc execution and independent review. Run from a v0.65.0 checkout:
+constructions against v0.65.0. The testdoc passes and stays outside
+hc/math/MANIFEST.md until independent review. The original 56/133 grade
+is unchanged. Run from a v0.65.0 checkout:
 
     deno task hc hc/math-review/recount-repairs.hc --testdoc
 
