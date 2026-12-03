@@ -205,9 +205,17 @@ use strictly greater. The median averages these two states.
     .x (xs (.0 + i)); maximum-from [xs, i + 1, (Less [best, x]) ? {x} : {best}]
   }};
 .active {.rows _; rows &| {.row _; ((row .1) .> 0) ? {[row .0]} : {[]}}};
+.cumulative-from {.a _; .rows (a .0); .candidate (a .1); .i (a .2); .acc (a .3);
+  (i = rows.#) ? {acc} : {
+    .row (rows (.0 + i));
+    (Less [candidate, row .0]) ? {cumulative-from [rows, candidate, i + 1, acc]} : {
+      cumulative-from [rows, candidate, i + 1, Add [acc, Whole (row .1)]]
+    }
+  }};
+.CumulativeWeight {.a _; cumulative-from [a .0, a .1, 0, Whole 0]};
 .median-candidates {.a _; .rows (a .0); .n (a .1); .xs (a .2); .strict (a .3);
   xs &| {.x _;
-    .cum (EventWeight [rows, {.y _; A.Nonnegative (Subtract [x, y])}]);
+    .cum (CumulativeWeight [rows, x]);
     .twice (Multiply [Whole 2, cum]);
     .good ((strict = 1) ? {(Less [n, twice]) ? {1} : {0}} : {(A.Nonnegative (Subtract [twice, n])) ? {1} : {0}});
     (good = 1) ? {[x]} : {[]}
@@ -218,6 +226,9 @@ use strictly greater. The median averages these two states.
   .med (Divide [Add [minimum-from [lower, 1, lower .0], minimum-from [upper, 1, upper .0]], Whole 2]);
   .mom (Moments rows);
   [mom .0, med, Subtract [hi, lo], mom .1]};
+; .sample (CountSample [9, 1, 5, 3]);
+; [Value (CumulativeWeight [sample, Whole 1]), Value (CumulativeWeight [sample, Whole 3]), Value (CumulativeWeight [sample, Whole 5])]
+# [1, 2, 3]
 ; (Summary (CountSample [9, 1, 5, 3])) & Value
 # [9/2, 4, 8, 35/4]
 ; (Summary [[Whole 8, 1], [Whole 2, 3], [Whole 99, 0]]) & Value
