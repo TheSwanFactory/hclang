@@ -65,20 +65,30 @@ coefficient by the next degree.
 ; [r .0,F.Within [r .1,tol],F.Nested [(K.ETo (Whole 1)) .1,r .1]]
 # [“converged”, <>, <>]
 ```
-## E44 — Logarithm as inverse exponent
+## E44 — Logarithm as inverse exponent and product law
 
-Multiply successive one-load Denums by two. Find the index at which the
-exponential reaches Size eight.
+Generate the exact integer logarithm by native powers, with an
+explicit finite index range. Nonpowers give no integer solution.
+A second procedure constructs natural-log intervals by quadrature
+on the declared domain [1,2]. Test the additive log law on
+arguments whose product remains in that domain.
 ```
-; .base (tally 2);
-; .square (base * base);
-; .cube (square * base);
-; .powers (loads [1, base.##, square.##, cube.##]);
-; .target ((tally 8).##);
-; .indexed ((powers & {_}) |&| [0, 1, 2, 3]);
-; indexed &| {.pair _; ((pair .0) = target) ? {[pair .1]} : {[]}}
-# [3]
-
+.IntegerLog {.a _; .base (a .0); .target (a .1);
+  ((Less [Whole 1,base]) ? {A.Positive target}) ? {
+    [0,1,2,3,4,5,6,7,8] &| {.k _; (Equal [A.Pow [base,k],target]) ? {[k]} : {[]}}
+  } : {$!!.log-domain}};
+; [IntegerLog [Whole 2,Whole 32],IntegerLog [Whole 3,Whole 27],IntegerLog [Whole 2,Whole 6],IntegerLog [Whole 2,Whole 1]]
+# [[5], [3], [], [0]]
+; .x (Ratio [4,0,3,0]); .y (Ratio [3,0,2,0]); .p (Multiply [x,y]);
+; .i (A.LogBounds [x,4]); .j (A.LogBounds [y,4]); .k (A.LogBounds [p,4]);
+; .sum (F.Interval [Add [i .0,j .0],Add [i .1,j .1]]);
+; [Value p,Less [sum .0,k .1],Less [k .0,sum .1],F.Nested [A.LogBounds [p,2],k]]
+# [2, <>, <>, <>]
+; .i (A.LogBounds [Ratio [3,0,2,0],2]); .j (A.LogBounds [Ratio [3,0,2,0],4]);
+; [F.Nested [i,j],Less [F.Width j,F.Width i]]
+# [<>, <>]
+; IntegerLog [Whole 1,Whole 2]
+# $!!.log-domain
 ```
 ## E45 — Compound growth and decay
 

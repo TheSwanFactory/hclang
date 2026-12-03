@@ -267,22 +267,70 @@ independence criterion operate on exact counted events.
 # $!!.ratio-zero-denominator
 
 ```
-## E4, E9 — certified irrational enclosures
+## E4 — Exact surd states and certified observations
 
-Use the refinement library rather than host square roots. Test both
-successful tolerance and exhausted budget on different targets.
+A surd state [coefficient, radicand] denotes c*sqrt(n), where
+c and n are exact nonnegative Counts. Extract square factors by
+bounded native grouping and compare exact squared magnitudes.
+For multiplication combine coefficients and radicands, then
+simplify the constructed result. Observation uses SqrtTo;
+the exact surd is not replaced by its approximation.
 ```
-; .tol (fraction [1, 4]); .a (F.Sqrt [2, tol, 8]); .b (F.Sqrt [3, tol, 8]);
-; [a .0, F.SqrtEncloses [Whole 2, a .1], F.Within [a .1, tol], b .0, F.SqrtEncloses [Whole 3, b .1], F.Within [b .1, tol]]
-# [“converged”, <>, <>, “converged”, <>, <>]
-; .r (F.Sqrt [7, fraction [1, 100], 1]);
-; [r .0, F.SqrtEncloses [Whole 7, r .1]]
-# [“exhausted”, <>]
-.rounding-interval {.n (Whole _); .half (fraction [1, 2]);
-  F.Interval [Subtract [n, half], Add [n, half]]};
-; [F.Bounds (rounding-interval 23), F.Bounds (rounding-interval 7)]
-# [[45/2, 47/2], [13/2, 15/2]]
+.square-factor {.a _; .n (a .0); .k (a .1);
+  (k = 1) ? {[1,n]} : {
+    .sq ((tally k) * (tally k)); .qr (group [n,sq.##]);
+    ((qr .1) = 0) ? {[k,qr .0]} : {square-factor [n,((k - 1).##)]}
+  }};
+.Surd {.a _; .c (a .0); .n (a .1);
+  ((is-count c) ? {(is-count n) ? {(n .<= 256)}}) ? {
+    (n = 0) ? {[0,1]} : {
+      .f (square-factor [n,16]); [((tally c) * (tally (f .0))).##,f .1]
+    }
+  } : {$!!.surd-domain}};
+.SurdProduct {.a _; .x (a .0); .y (a .1);
+  Surd [((tally (x .0)) * (tally (y .0))).##,((tally (x .1)) * (tally (y .1))).##]};
+.SurdSquare {.s _; Multiply [A.Square (Whole (s .0)),Whole (s .1)]};
+.SurdBounds {.a _; .s (a .0); .tol (a .1); .c (Whole (s .0));
+  (Equal [c,Whole 0]) ? {F.Interval [c,c]} : {
+    .r (F.SqrtTo [s .1,Divide [tol,c]]); .i (r .1);
+    F.Interval [Multiply [c,i .0],Multiply [c,i .1]]
+  }};
+; .s (Surd [1,72]); .p (SurdProduct [Surd [1,2],Surd [1,8]]);
+; [s,p,Value (SurdSquare s),Value (SurdSquare p)]
+# [[6, 2], [4, 1], 72, 16]
+; .s (Surd [2,12]); .p (SurdProduct [Surd [1,3],Surd [1,5]]);
+; [s,p,Value (SurdSquare s),Value (SurdSquare p)]
+# [[4, 3], [1, 15], 48, 15]
+; .s (Surd [1,2]); .i (SurdBounds [s,fraction [1,100]]);
+; [F.SqrtEncloses [SurdSquare s,i],F.Within [i,fraction [1,100]]]
+# [<>, <>]
+; Surd [1,257]
+# $!!.surd-domain
 
+```
+## E9 — Bounds, rounding and truncation
+
+Construct half-open rounding and truncation intervals from a displayed
+nonnegative reading and positive unit. Use native Ratio comparisons
+for endpoint inclusion and native interval width for absolute error.
+```
+.MeasurementBounds {.a _; .x (a .0); .unit (a .1); .mode (a .2);
+  ((Less [Whole 0,unit]) ? {A.Nonnegative x}) ? {
+    (mode = “round”) ? {
+      .half (Divide [unit,Whole 2]);
+      F.Interval [Subtract [x,half],Add [x,half]]
+    } : {(mode = “truncate”) ? {F.Interval [x,Add [x,unit]]} : {$!!.invalid-mode}}
+  } : {$!!.measurement-domain}};
+.InHalfOpen {.a _; .i (a .0); .x (a .1);
+  (((Less [x,i .0]) ? {0} : {1}) = 1) ? {Less [x,i .1]}};
+; .r (MeasurementBounds [Whole 23,Whole 1,“round”]); .t (MeasurementBounds [Whole 23,Whole 1,“truncate”]);
+; [F.Bounds r,F.Bounds t,InHalfOpen [r,fraction [45,2]],InHalfOpen [r,fraction [47,2]],InHalfOpen [t,Whole 23],InHalfOpen [t,Whole 24]]
+# [[45/2, 47/2], [23, 24], <>, (), <>, ()]
+; .r (MeasurementBounds [fraction [71,10],fraction [1,10],“round”]); .t (MeasurementBounds [fraction [71,10],fraction [1,10],“truncate”]);
+; [F.Bounds r,F.Bounds t,Value (F.Width r),Value (F.Width t)]
+# [[141/20, 143/20], [71/10, 36/5], 1/10, 1/10]
+; MeasurementBounds [Whole 1,Whole 0,“round”]
+# $!!.measurement-domain
 ```
 ## C60 — canonical Roman numerals
 

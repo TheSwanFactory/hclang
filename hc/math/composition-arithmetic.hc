@@ -198,6 +198,30 @@ as an external oracle.
 # [5/3, -4/3, -4/5, 1]
 
 ```
+## M14 — Direct argument enclosures
+
+For a supplied rational t in [-1,1], construct exp(t) and exp(-t)
+independently with certified series bounds. Addition and opposition
+then enclose cosh and sinh; dividing by the positive cosh interval
+encloses tanh. Use odd/even symmetry to extend the positive case.
+```
+.HyperbolicBounds {.a _; .t (a .0); .n (a .1); .x (A.Abs t);
+  .p (A.ExpBounds [x,n]); .q (A.ExpBounds [Negate x,n]);
+  .c (F.Interval [Divide [Add [p .0,q .0],Whole 2],Divide [Add [p .1,q .1],Whole 2]]);
+  .sl (Divide [Subtract [p .0,q .1],Whole 2]); .su (Divide [Subtract [p .1,q .0],Whole 2]);
+  .lo ((Less [sl,Whole 0]) ? {Whole 0} : {sl});
+  .s (F.Interval [lo,su]);
+  .u (F.Interval [Divide [lo,c .1],Divide [su,c .0]]);
+  (Less [t,Whole 0]) ? {[c,F.Interval [Negate (s .1),Negate (s .0)],F.Interval [Negate (u .1),Negate (u .0)]]} : {[c,s,u]}
+};
+; .p (HyperbolicBounds [fraction [1,2],3]); .q (HyperbolicBounds [Negate (fraction [1,2]),3]);
+; [Equal [(p .0) .0,(q .0) .0],Equal [(p .1) .0,Negate ((q .1) .1)],Equal [(p .2) .1,Negate ((q .2) .0)],Less [Whole 0,(p .1) .0]]
+# [<>, <>, <>, <>]
+; .p (HyperbolicBounds [Whole 0,3]);
+; p & F.Bounds
+# [[1, 1], [0, 0], [0, 0]]
+
+```
 ## M17 — method of differences
 
 Construct each successive difference of a numerical procedure

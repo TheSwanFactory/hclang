@@ -100,8 +100,8 @@ reconstruct both signed coordinates from the scaled direction.
 ## M16 — Ellipse and hyperbola
 
 Generate ordered rational points and verify the defining equations.
-The hyperbola pole is refused. At positive large t in the alternative
-parameterization, the asymptote is given by y/x=b/a.
+The hyperbola pole is refused. For parameter t approaching one from
+below, observe the exact separation from the positive asymptote y=b*x/a.
 ```
 ; .a (Whole 5); .b (Whole 3); .t (Ratio [1,0,2,0]); .p (L.ConicPoint [a,b,t,0]);
 ; [L.Read p,Value (L.ConicValue [a,b,p,0])]
@@ -111,3 +111,19 @@ parameterization, the asymptote is given by y/x=b/a.
 # [[5, 16/3], 1]
 ; L.ConicPoint [Whole 3,Whole 4,Whole 1,1]
 # $!!.conic-pole
+
+```
+## M16 — Ordered conic traces and hyperbola asymptote
+
+Construct several points on each curve. For the positive hyperbola
+branch, test the distance in the y direction from its asymptote
+at t=1/2 and t=3/4, with the axes fixed.
+```
+.AsymptoteGap {.a _; .u (a .0); .v (a .1); .t (a .2);
+  .p (L.ConicPoint [u,v,t,1]); R.Subtract [Multiply [R.Divide [v,u],p .0],p .1]};
+; .a (Whole 3); .b (Whole 4);
+; [Value (AsymptoteGap [a,b,Ratio [1,0,2,0]]),Value (AsymptoteGap [a,b,Ratio [3,0,4,0]])]
+# [4/3, 4/7]
+; .a (Whole 5); .b (Whole 3);
+; [Ratio [0,1,2,0],Whole 0,Ratio [1,0,2,0]] & {.t _; L.Read (L.ConicPoint [a,b,t,0])}
+# [[3, -12/5], [5, 0], [3, 12/5]]
