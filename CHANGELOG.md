@@ -10,13 +10,12 @@
 - **A testdoc run checks that every claim ran.** `hc --testdoc` fails, naming
   the counts, when fewer claims run than are written outside backtick prose,
   such as a statement ending in `;` followed by an expectation.
-- **`hc/cd-cable.hc` and `hc/cd-elevator.hc` run the Cayley–Dickson Space
-  Elevator on the Denum product.** The cable reads the basis sign law off the
-  shipped Denum `*` up to the sedenions and checks its curvature successor, its
-  first positive square at dimension 16 and a two-term zero divisor. The
-  elevator takes the Denum's sedenion curvature relation and reconstructs, from
-  it alone, the zero, Fano core, tail atom, floor, addition and shell modulus,
-  then checks them against the Denum's own octonion floor.
+- **`hc/cd-elevator.hc` runs the Cayley–Dickson Space Elevator on the Denum
+  product.** It reads the basis sign law off the shipped Denum `*`, checks its
+  curvature successor, first positive square and a two-term zero divisor, then
+  disguises the completed curvature relation by a permutation and reconstructs,
+  from it alone, the zero, core, tail atoms, floors, addition and shell moduli
+  by one repeated rung, checking each through the permutation.
 
 ## v0.65.0 2026-12-02
 
