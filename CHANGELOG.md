@@ -7,6 +7,8 @@
 
 ## Unreleased
 
+## v0.65.2 2026-12-03
+
 - **`hc/cd-elevator.hc` runs the Cayley–Dickson Space Elevator on the Denum
   product.** It reads the basis sign law off the shipped Denum `*`, checks its
   curvature successor, first positive square and a two-term zero divisor, then
