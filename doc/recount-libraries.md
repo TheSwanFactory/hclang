@@ -44,6 +44,8 @@ R <- './hc/ratio.hc';
 ## rotation
 
 ```hc
+Denums <- './hc/denum.hc';
+.Denum Denums.Denum;
 G <- './hc/rotation.hc';
 .Plane G.Plane;
 .Signed G.Signed;
