@@ -49,38 +49,92 @@ slope from two distinct points using native Ratio arithmetic.
 ```
 ## E12 — Identity and equation
 
-The distributive identity applies to every x. The equation 3(x+2)=15 picks out
-just x=3 from these candidates.
+An affine map is represented by its two exact coefficients, not by
+sampled values. Scaling a map constructs its slope and intercept.
+Equality of both coefficients is the criterion for equality of affine
+functions on the rational domain. An equation against a constant
+instead constructs a restricted solution by inversion.
 ```
-; .xs (point [1, 2, 3, 4]);
-; [xs & {.x _; (3 * (x + 2)) = ((3 * x) + 6)}, xs & {.x _; (3 * (x + 2)) = 15}]
-# [[<>, <>, <>, <>], [(), (), <>, ()]]
-
+.ScaleAffine {.a _; .k (a .0); .f (a .1);
+  [Multiply [k,f .0],Multiply [k,f .1]]};
+.SameAffine {.a _; .f (a .0); .g (a .1);
+  (Equal [f .0,g .0]) ? {Equal [f .1,g .1]}};
+.SolveAffine {.a _; .f (a .0); .y (a .1);
+  (Equal [f .0,Whole 0]) ? {
+    (Equal [f .1,y]) ? {[“all”]} : {[“none”]}
+  } : {[“one”,Divide [Subtract [y,f .1],f .0]]}};
+; .f (ScaleAffine [Whole 3,[Whole 1,Whole 2]]); .g (ScaleAffine [Whole 2,[Whole 1,Whole 3]]);
+; [f & Value,SameAffine [f,[Whole 3,Whole 6]],SameAffine [f,g],Value ((SolveAffine [f,Whole 15]) .1)]
+# [[3, 6], <>, (), 3]
+; .f (ScaleAffine [Negate (Whole 2),[Whole 3,Whole 4]]);
+; [f & Value,SameAffine [f,[Negate (Whole 6),Negate (Whole 8)]],Value ((SolveAffine [f,Whole 1]) .1)]
+# [[-6, -8], <>, -3/2]
+; [SolveAffine [[Whole 0,Whole 2],Whole 2],SolveAffine [[Whole 0,Whole 2],Whole 3]]
+# [[“all”], [“none”]]
 ```
-## E13 — Solving linear, quadratic, and simultaneous equations
+## E13 — Solving linear, quadratic and simultaneous equations
 
-Isolate x in 3x+2=14, find the two roots of (x−2)(x−3)=0 by search, then recover
-two unknowns from their sum and difference.
+Construct the inverse of a nonconstant affine relation. Solve a
+monic quadratic with an integer root in an explicitly finite search
+range by deriving the other root from the coefficient sum.
+A nonsingular 2 by 2 system uses the constructed matrix inverse.
+This is scoped numerical coefficient algebra, not a general symbolic
+equation solver.
 ```
-; .line (point [3, 2, 14]);
-; .c (point [1, 0, 6]);
-; .xs (point [0, 1, 2, 3, 4, 5]);
-; .roots (xs &| {.x _; ((((x ** 2) + (c .2)) - (5 * x)) = 0) ? {[x]} : {[]}});
-; .system (point [9, 3]);
-; [((line .2) - (line .1)) / (line .0), roots, ((system.##) / 2), (((system .0) - (system .1)) / 2)]
-# [4, [2, 3], 6, 3]
-
+.QuadraticAt {.a _; .b (a .0); .c (a .1); .x (a .2);
+  Add [Multiply [Add [x,b],x],c]};
+.find-root {.a _; .b (a .0); .c (a .1); .i (a .2);
+  (i .> 32) ? {[]} : {
+    .x (Ratio [i,16,1,0]);
+    (Equal [QuadraticAt [b,c,x],Whole 0]) ? {
+      [x,Negate (Add [b,x])]
+    } : {find-root [b,c,i + 1]}
+  }};
+.Roots {.a _; .b (a .0); .c (a .1);
+  ((Less [A.Abs b,Whole 17]) ? {Less [A.Abs c,Whole 17]}) ? {
+    find-root [b,c,0]
+  } : {$!!.quadratic-domain}};
+.SolveSystem {.a _; .m (a .0); .y (a .1); L.Apply [L.Inverse m,y]};
+; .f [Whole 3,Whole 2]; .r (SolveAffine [f,Whole 14]);
+; [r .0,Value (r .1),Equal [Affine [f .0,f .1,r .1],Whole 14],(Roots [Negate (Whole 5),Whole 6]) & Value]
+# [“one”, 4, <>, [2, 3]]
+; .f [Negate (Whole 2),Whole 5]; .r (SolveAffine [f,Whole 8]);
+; [Value (r .1),(Roots [Whole 1,Negate (Whole 6)]) & Value,Roots [Whole 0,Whole 2]]
+# [-3/2, [-3, 2], []]
+; .m (L.Matrix [[2,1],[1,3]]); .y (L.Vector [11,13]); .x (SolveSystem [m,y]);
+; [L.Read x,L.Read (L.Apply [m,x])]
+# [[4, 3], [11, 13]]
+; .m (L.Matrix [[1,2],[3,1]]); .y (L.Vector [7,11]); .x (SolveSystem [m,y]);
+; [L.Read x,L.Read (L.Apply [m,x])]
+# [[3, 2], [7, 11]]
 ```
 ## E14 — Inequality and solution set
 
-Find candidate Counts satisfying 2x+1 < 8. Isolating x gives the real solution x
-< 7/2.
+For a*x+b<c, construct an open rational half-line. Its orientation
+depends on the sign of a; constant cases give the entire domain or
+the empty set. Membership is evaluated on the constructed set.
 ```
-; .params (point [2, 1, 8]);
-; .limit (((params .2) - (params .1)) / (params .0));
-; [limit, (point [0, 1, 2, 3, 4, 5]) &| {.x _; (x .< limit) ? {[x]} : {[]}}]
-# [7/2, [0, 1, 2, 3]]
-
+.HalfLine {.a _; .m (a .0); .b (a .1); .c (a .2);
+  (Equal [m,Whole 0]) ? {
+    (Less [b,c]) ? {[“all”]} : {[“none”]}
+  } : {
+    .cut (Divide [Subtract [c,b],m]);
+    (Less [m,Whole 0]) ? {[“above”,cut]} : {[“below”,cut]}
+  }};
+.Member {.a _; .s (a .0); .x (a .1); .kind (s .0);
+  (kind = “all”) ? {<>} : {
+    (kind = “below”) ? {Less [x,s .1]} : {
+      (kind = “above”) ? {Less [s .1,x]} : {()}
+    }
+  }};
+; .s (HalfLine [Whole 2,Whole 1,Whole 8]);
+; [s .0,Value (s .1),Member [s,Whole 3],Member [s,Ratio [7,0,2,0]],Member [s,Whole 4]]
+# [“below”, 7/2, <>, (), ()]
+; .s (HalfLine [Negate (Whole 3),Whole 2,Whole 8]);
+; [s .0,Value (s .1),Member [s,Negate (Whole 3)],Member [s,Negate (Whole 2)],Member [s,Whole 0]]
+# [“above”, -2, (), (), <>]
+; [Member [HalfLine [Whole 0,Whole 1,Whole 2],Whole 100],Member [HalfLine [Whole 0,Whole 2,Whole 1],Whole 0]]
+# [<>, ()]
 ```
 ## E15 — Composition and inverse of affine functions
 
@@ -121,27 +175,65 @@ division by x−4 equals the value at 4.
 ```
 ## E18 — Quadratic discriminant and completing the square
 
-For x²−6x+5, use the unsigned magnitudes of the coefficients to build the
-discriminant and the vertex form (x−3)²−4.
+For a*x²+b*x+c with nonzero a, construct the vertex coordinates,
+discriminant and normalized square target. Return root brackets
+rather than a host square root. A negative discriminant returns
+no rationally enclosed real roots. The exact coefficient state
+remains available even for an irrational root.
 ```
-; .c (point [1, 6, 5]);
-; .b (c .1);
-; .d ((b ** 2) - ((4 * (c .0)) * (c .2)));
-; .h (b / 2);
-; [h, (c .2) - (h ** 2), d, h - ((d ** (1 / 2)) / 2), h + ((d ** (1 / 2)) / 2)]
-# [3, -4, 16, 1, 5]
-
+F <- './hc/refinement.hc';
+.QuadraticForm {.a _; .m (a .0); .b (a .1); .c (a .2);
+  (Equal [m,Whole 0]) ? {$!!.zero-leading-coefficient} : {
+    .h (Divide [Negate b,Multiply [Whole 2,m]]);
+    .k (Subtract [c,Multiply [m,A.Square h]]);
+    .disc (Subtract [A.Square b,Multiply [Whole 4,Multiply [m,c]]]);
+    [m,h,k,disc,Divide [Negate k,m]]
+  }};
+.VertexAt {.a _; .f (a .0); .x (a .1);
+  Add [Multiply [f .0,A.Square (Subtract [x,f .1])],f .2]};
+.RootBrackets {.a _; .f (a .0); .tol (a .1); .t (f .4); .h (f .1);
+  (Less [t,Whole 0]) ? {[]} : {
+    .r (F.Refine [F.Interval [Whole 0,Add [t,Whole 1]],tol,12,F.SqrtStep,t]); .i (r .1);
+    [F.Interval [Subtract [h,i .1],Subtract [h,i .0]],F.Interval [Add [h,i .0],Add [h,i .1]]]
+  }};
+; .f (QuadraticForm [Whole 1,Negate (Whole 6),Whole 5]);
+; .rs (RootBrackets [f,Ratio [1,0,8,0]]);
+; [f & Value,Value (VertexAt [f,Whole 4]),F.Nested [rs .0,F.Interval [Whole 1,Whole 1]],F.Nested [rs .1,F.Interval [Whole 5,Whole 5]],F.Within [rs .0,Ratio [1,0,8,0]]]
+# [[1, 3, -4, 16, 4], -3, <>, <>, <>]
+; .f (QuadraticForm [Whole 2,Whole 4,Whole 2]);
+; [f & Value,Value (VertexAt [f,Whole 0])]
+# [[2, -1, 0, 0, 0], 2]
+; .f (QuadraticForm [Whole 1,Whole 0,Whole 2]);
+; [Value (f .3),RootBrackets [f,Ratio [1,0,8,0]]]
+# [-8, []]
+; QuadraticForm [Whole 0,Whole 1,Whole 2]
+# $!!.zero-leading-coefficient
 ```
 ## E24 — Rational expressions and partial fractions
 
-For x=3, compare 1/(x(x+1)) and its decomposition. The identity follows by
-combining the two numerators over the original common denominator.
+For (p*x+q)/((x+a)(x+b)) with distinct a,b, construct coefficients
+A,B of A/(x+a)+B/(x+b) by solving the numerator coefficient equations
+A+B=p and b*A+a*B=q. Compare the reconstructed coefficients, then
+evaluate both procedures at nonsingular inputs. This is a finite
+coefficient construction for two distinct linear factors.
 ```
-; .x ((point [3]).##);
-; .next (x + 1);
-; [1 / (x * next), (1 / x) - (1 / next)]
-# [1/12, 1/12]
-
+.PartialFractions {.a _; .p (a .0); .q (a .1); .u (a .2); .v (a .3);
+  (Equal [u,v]) ? {$!!.repeated-factor} : {
+    .m [[Whole 1,Whole 1],[v,u]];
+    L.Apply [L.Inverse m,[p,q]]
+  }};
+.RationalAt {.a _; .f (a .0); .x (a .1);
+  Divide [Affine [f .0,f .1,x],Multiply [Add [x,f .2],Add [x,f .3]]]};
+.DecomposedAt {.a _; .f (a .0); .c (a .1); .x (a .2);
+  Add [Divide [c .0,Add [x,f .2]],Divide [c .1,Add [x,f .3]]]};
+; .f [Whole 0,Whole 1,Whole 0,Whole 1]; .c (PartialFractions f);
+; [c & Value,Equal [RationalAt [f,Whole 3],DecomposedAt [f,c,Whole 3]],Equal [RationalAt [f,Whole 2],DecomposedAt [f,c,Whole 2]]]
+# [[1, -1], <>, <>]
+; .f [Whole 3,Whole 7,Whole 1,Whole 4]; .c (PartialFractions f);
+; [c & Value,Equal [Add [c .0,c .1],f .0],Equal [Add [Multiply [f .3,c .0],Multiply [f .2,c .1]],f .1],Equal [RationalAt [f,Whole 2],DecomposedAt [f,c,Whole 2]]]
+# [[4/3, 5/3], <>, <>, <>]
+; PartialFractions [Whole 1,Whole 2,Whole 3,Whole 3]
+# $!!.repeated-factor
 ```
 ## E27 — Parametric and Cartesian equations
 
