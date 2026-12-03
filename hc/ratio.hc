@@ -42,3 +42,27 @@ Denums <- './hc/denum.hc';
 .Equal {.d (CrossDifference _); (d .0) = (d .1)};
 .Less {.d (CrossDifference _); (d .0) .< (d .1)};
 .Value {.a _; ((a .0) - (a .1)) / ((a .2) - (a .3))};
+
+```
+## Signed arithmetic, comparison and invalid ratios
+```
+; .a (Ratio [1, 0, 3, 0]);
+; .b (Ratio [1, 0, 6, 0]);
+; [Value (Add [a, b]), Value (Subtract [b, a]), Value (Multiply [a, b]), Value (Divide [a, b])]
+# [1/2, -1/6, 1/18, 2]
+; .a (Ratio [2, 0, 0, 4]);
+; .b (Ratio [0, 3, 0, 9]);
+; [Value a, Value b, Value (Reciprocal a), Value (Multiply [a, b])]
+# [-1/2, 1/3, -2, -1/6]
+; .a (Ratio [4, 2, 6, 2]);
+; .b (Ratio [1, 0, 2, 0]);
+; [Equal [a, b], Less [a, b], Less [Negate a, b], Equal [Subtract [a, b], Whole 0]]
+# [<>, (), <>, <>]
+; Ratio [1, 0, 2, 2]
+# $!!.ratio-zero-denominator
+; Reciprocal (Whole 0)
+# $!!.ratio-zero-denominator
+; Divide [Whole 2, Ratio [5, 5, 1, 0]]
+# $!!.ratio-zero-denominator
+; Ratio [1, 2, 3]
+# $!!.invalid-ratio
