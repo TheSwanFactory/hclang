@@ -44,3 +44,30 @@ Denums <- './hc/denum.hc';
   } : {$!!.not-unit-rotation}};
 .RotateScaled {.a _; .v (a .0); .rot (a .1);
   [Compose [v, rot .0], rot .1]};
+
+```
+## Quarter turns, metric witnesses and scaled rotations
+```
+; .a (Plane [3, 4, 0, 0]);
+; .b (QuarterTurn a);
+; .c (QuarterTurn b);
+; .d (QuarterTurn c);
+; .closed (((a + b) + c) + d);
+; [[a, b, c, d] & Coordinates, Coordinates (QuarterTurn d), Coordinates closed, [a, b, c, d] & {.v _; Signed (Norm2 v)}, [IsRight [a, b], IsRight [b, c], IsRight [c, d], IsRight [d, a]]]
+# [[[3, 4], [-4, 3], [-3, -4], [4, -3]], [3, 4], [0, 0], [25, 25, 25, 25], [<>, <>, <>, <>]]
+; .a (Plane [0, 7, 2, 0]);
+; .b (QuarterTurn a);
+; [Coordinates b, Coordinates (Conjugate a), Signed (Cross [a, b]), IsRight [a, b], IsRight [a, a], IsRight [a, Plane [0, 0, 0, 0]]]
+# [[-7, -2], [-2, -7], 53, <>, (), ()]
+
+; .u (Plane [3, 4, 0, 0]);
+; .v (Plane [2, 1, 0, 0]);
+; .r (ScaledRotation [u, 5]);
+; .out (RotateScaled [v, r]);
+; .s (Denum [0, [out .1, 0]]);
+; [Coordinates (out .0), out .1, Zero ((Norm2 (out .0)) - ((Norm2 v) * (s * s)))]
+# [[2, 11], 5, <>]
+; ScaledRotation [Plane [1, 1, 0, 0], 2]
+# $!!.not-unit-rotation
+; ScaledRotation [Plane [0, 0, 0, 0], 0]
+# $!!.not-unit-rotation
