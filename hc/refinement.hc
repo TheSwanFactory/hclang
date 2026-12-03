@@ -68,3 +68,38 @@ Ratios <- './hc/ratio.hc';
     .upper (Add [target, Whole 1]);
     Refine [Interval [Whole 0, upper], tol, budget, SqrtStep, target]
   } : {$!!.invalid-root-target}};
+
+```
+## Interval refinement, rejection and square-root certificates
+```
+; .a (Interval [Whole 0, Whole 2]);
+; .b (Interval [Ratio [1, 0, 2, 0], Whole 1]);
+; [Bounds b, Value (Width b), Nested [a, b], Nested [b, a], Within [b, Ratio [1, 0, 2, 0]]]
+# [[1/2, 1], 1/2, <>, (), <>]
+; .a (Interval [Whole 0, Whole 2]);
+; .result (Refine [a, Ratio [1, 0, 4, 0], 3, {_ .1}, 0]);
+; [result .0, Bounds (result .1), result .2]
+# [“invalid-step”, [0, 2], 3]
+; .a (Interval [Whole 0, Whole 2]);
+; .result (Refine [a, Ratio [1, 0, 4, 0], 3, {Interval [Whole 1, Whole 3]}, 0]);
+; [result .0, Bounds (result .1), result .2]
+# [“invalid-step”, [0, 2], 3]
+; Interval [Whole 2, Whole 1]
+# $!!.invalid-interval
+; Refine [Interval [Whole 0, Whole 1], Whole 0, 2, {_ .1}, 0]
+# $!!.invalid-tolerance
+
+; .tol (Ratio [1, 0, 4, 0]);
+; .r (Sqrt [2, tol, 8]);
+; .i (r .1);
+; [r .0, Bounds i, r .2, SqrtEncloses [Whole 2, i], Within [i, tol]]
+# [“converged”, [21/16, 3/2], 4, <>, <>]
+; .tol (Ratio [1, 0, 100, 0]);
+; .r (Sqrt [2, tol, 1]);
+; [r .0, Bounds (r .1), r .2, SqrtEncloses [Whole 2, r .1]]
+# [“exhausted”, [0, 3/2], 0, <>]
+; .i (SqrtStep [Whole 4, Interval [Whole 0, Whole 4]]);
+; [Bounds i, SqrtEncloses [Whole 4, i], Equal [Width i, Whole 0]]
+# [[2, 2], <>, <>]
+; Sqrt [Ratio [1, 0, 2, 0], Whole 1, 2]
+# $!!.invalid-root-target
