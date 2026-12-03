@@ -194,3 +194,71 @@ It returns a discrete trajectory endpoint, not an ODE error certificate.
 # [2, 6]
 ; Euler [rhs, Whole 0, Whole 3, Whole 0, 4]
 # $!!.invalid-step
+
+```
+## Tolerance-driven derivative refinement and an FTC witness
+
+A derivative certificate at a smaller step is intersected with its
+predecessor; empty intersection detects contradictory supplied premises.
+A successful certificate meets the tolerance, while exhaustion retains
+the best enclosure. The analytic derivative bound remains a premise.
+```
+.intersect {.a _; .x (a .0); .y (a .1);
+  Interval [max [x .0, y .0], min [x .1, y .1]]};
+.derivative-walk {.a _; .f (a .0); .x (a .1); .h (a .2); .m (a .3); .tol (a .4); .n (a .5); .i (a .6);
+  (F.Within [i, tol]) ? {[“converged”, i, h, n]} : {
+    (n = 0) ? {[“exhausted”, i, h, n]} : {
+      .step (Multiply [h, half]);
+      .next (intersect [i, DerivativeBounds [f, x, step, m]]);
+      derivative-walk [f, x, step, m, tol, ((n - 1).##), next]
+    }
+  }};
+.DerivativeRefine {.a _; .f (a .0); .x (a .1); .h (a .2); .m (a .3); .tol (a .4); .n (a .5);
+  (is-count n) ? {
+    (n .<= 8) ? {
+      (Positive tol) ? {
+        derivative-walk [f, x, h, m, tol, n, DerivativeBounds [f, x, h, m]]
+      } : {$!!.invalid-tolerance}
+    } : {$!!.step-bound}
+  } : {$!!.step-bound}};
+; .r (DerivativeRefine [Square, Whole 3, Whole 1, Whole 2, Ratio [1, 0, 4, 0], 4]);
+; [r .0, Bounds (r .1), Value (r .2), r .3]
+# [“converged”, [6, 25/4], 1/8, 1]
+; .r (DerivativeRefine [Square, Whole 3, Whole 1, Whole 2, Ratio [1, 0, 16, 0], 1]);
+; [r .0, Bounds (r .1), r .3]
+# [“exhausted”, [6, 7], 0]
+
+```
+Given an independently specified antiderivative g of f, g(b)-g(a)
+is the FTC area reading. Check that it falls in the independently
+constructed quadrature enclosure. This is a numerical consistency
+witness for the stated analytic relationship, not symbolic proof.
+```
+.FTCWitness {.a _; .f (a .0); .g (a .1); .l (a .2); .u (a .3); .n (a .4); .direction (a .5);
+  .area (Subtract [g u, g l]); .bracket (IntegralBounds [f, l, u, n, direction]);
+  [area, bracket, F.Nested [bracket, Interval [area, area]]]};
+.cube-third {.x _; Divide [Cube x, Whole 3]};
+; .a (FTCWitness [Square, cube-third, Whole 0, Whole 2, 4, 1]);
+; [Value (a .0), Bounds (a .1), a .2]
+# [8/3, [7/4, 15/4], <>]
+; .a (FTCWitness [Square, cube-third, Whole 1, Whole 3, 4, 1]);
+; [Value (a .0), a .2]
+# [26/3, <>]
+
+```
+## Certified constant-rate growth and decay
+
+For y'=k*y, y(0)=y0>=0 the admitted analytic solution is y0*exp(k*t).
+Compose its exponential enclosure without calling host exp. The scope
+is |k*t|<=1 and t>=0. The Euler method above remains a separate
+numerical approximation for general numerical right-hand sides.
+```
+.GrowthBounds {.a _; .y (a .0); .k (a .1); .t (a .2); .n (a .3);
+  ((Nonnegative y) ? {Nonnegative t}) ? {
+    .i (ExpBounds [Multiply [k, t], n]);
+    Interval [Multiply [y, i .0], Multiply [y, i .1]]
+  } : {$!!.growth-domain}};
+; Bounds (GrowthBounds [Whole 2, Whole 1, Whole 1, 3])
+# [16/3, 11/2]
+; Bounds (GrowthBounds [Whole 2, Negate (Whole 1), Whole 1, 3])
+# [8/11, 3/4]
