@@ -270,32 +270,61 @@ Cartesian equation, comparing it with the constructed y coordinate.
 ; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 1,Negate (Whole 3)]]]
 # [[-1, 1], <>]
 ```
-## E28 — Deduction, exhaustion, induction, and contradiction
+## E28 — Deduction, exhaustion, contradiction, counterexample
 
-The four pairs of residues modulo two exhaust the parity possibilities. The
-table establishes that a sum is even exactly when its residues agree. The middle
-rows refute the claim that every sum is even. For the induction example, the sum
-of the first n odd numbers equals n². The base case is the empty sum. If the sum
-after n arrivals is n², the next odd load 2n+1 makes the sum (n+1)². For
-contradiction, if both a Count and its successor were even, their difference
-would be divisible by two. The difference is one.
+Every Count n can be divided into pairs with residue 0 or 1:
+n=2q+r. Construct q by native spread, reconstruct n by product
+and addition, and verify the residue. The four residue pairs
+exhaust the possible parities of two Counts. Construct their sum
+and its parity, rather than entering the truth table. This is a
+finite certificate of the parity deduction: the quotient parts
+are even by construction and only the two residual parts can
+change parity. The same table exhibits a counterexample to
+"every sum is even". A successor has residue 1-r, so the
+hypothesis that both successive Counts are even is incompatible
+with every admissible residue. These are domain-specific proof
+constructions, not a general proof-search engine.
 
-The finite parity table is exhaustive for its residue domain. The odd-sum
-claims only check the base case and three steps; they do not construct the
-universal induction step. The successor example is one instance of the
-contradiction argument, not a native symbolic proof procedure.
+For the odd-sum induction step, partition the next square into
+four rectangles with edge lengths n and 1. Native Cart enumerates
+the four products; their sum reconstructs (n+1)^2. The three new
+parts are the next odd load. This constructs the induction step
+from an arbitrary Count n, conditional on distributivity of
+native tally multiplication; it does not infer induction from
+a finite list of observed examples.
 ```
-; .bits (point [0, 1]);
-; .pairs (bits &|& bits);
-; pairs & {.p _; .a (p .0); .b (p .1); [((a + b) %% 2) = 0, a = b]}
-# [[<>, <>], [(), ()], [(), ()], [<>, <>]]
-; .zero (point [0]);
-; .next-odd {.d _; d ((2 * (d.#)) + 1)};
-; .first (next-odd zero);
-; .second (next-odd first);
-; .third (next-odd second);
-; [zero, first, second, third] & {.d _; (d.##) = ((d.#) ** 2)}
-# [<>, <>, <>, <>]
-; .successive (point [6, 7]);
-; (((successive .1) - (successive .0)) %% 2) = 0
-# ()
+.is-count {_ ~ (0.<>)};
+.tally {Denum [0, [_]]};
+.PairDecompose {.n _; (is-count n) ? {
+  .t (tally n); .parts (t / 2); .q (tally (parts .1));
+  .used (q * (tally 2)); .diff (t - used);
+  .r (tally (((diff .0) - (diff .1)).##));
+  [q,r,((used + r).##) = n,(r.##) .< 2]
+} : {$!!.proof-domain}};
+.ResidueRow {.p _; .x (tally (p .0)); .y (tally (p .1));
+  .s (PairDecompose ((x + y).##));
+  [p,(s .1).##,((s .1).## = 0),((x.##) = (y.##))]};
+.ResidueTable { (point [0,1]) &|& (point [0,1]) };
+.SuccessorRow {.r _; .s (PairDecompose (((tally r) + (tally 1)).##));
+  [r,(s .1).##,((r = 0) ? {((s .1).## = 0)} : {()})]};
+.DeduceParity {.a _; .x (PairDecompose (a .0)); .y (PairDecompose (a .1));
+  .sum (PairDecompose (((tally (a .0)) + (tally (a .1))).##));
+  [((x .1).## = (y .1).##),((sum .1).## = 0),x .2,y .2,sum .2,x .3,y .3,sum .3]};
+.OddStep {.n _; (is-count n) ? {
+  .side (point [n,1]); .cells (side &|& side);
+  .areas (cells & {.p _; (tally (p .0)) * (tally (p .1))});
+  .old (areas .0); .border (((areas .1) + (areas .2)) + (areas .3));
+  .new (old + border); .edge ((tally n) + (tally 1));
+  .odd (((tally n) + (tally n)) + (tally 1));
+  [old.##,border.##,new.##,(border.## = odd.##),(new.## = (edge * edge).##)]
+} : {$!!.proof-domain}};
+; (ResidueTable ()) & ResidueRow
+# [[[0, 0], 0, <>, <>], [[0, 1], 1, (), ()], [[1, 0], 1, (), ()], [[1, 1], 0, <>, <>]]
+; [0,1] & SuccessorRow
+# [[0, 1, ()], [1, 0, ()]]
+; [DeduceParity [17,25],DeduceParity [18,25],DeduceParity [0,8]]
+# [[<>, <>, <>, <>, <>, <>, <>, <>], [(), (), <>, <>, <>, <>, <>, <>], [<>, <>, <>, <>, <>, <>, <>, <>]]
+; [OddStep 0,OddStep 4,OddStep 12]
+# [[0, 1, 1, <>, <>], [16, 9, 25, <>, <>], [144, 25, 169, <>, <>]]
+; PairDecompose (Ratio [1,0,2,0])
+# $!!.proof-domain
