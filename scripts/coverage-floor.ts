@@ -27,8 +27,6 @@ import { fromFileUrl, toFileUrl } from "@std/path";
 export interface Step {
   readonly cwd: string;
   readonly args: readonly string[];
-  /** Run this step without contributing to the row's coverage. */
-  readonly uncovered?: boolean;
 }
 
 /** A package, the tests that cover it, and the floors its coverage must reach. */
@@ -124,28 +122,20 @@ export type SuiteItem =
   | { readonly kind: "test"; readonly step: Step };
 
 /**
- * Retain the exact coverage sources and floors from PACKAGES. MAML's
- * isolated measurement intentionally overlaps test:lib; changing the
- * library or MAML coverage corpus would change the established baseline.
- * The web consumer build stays between components and artifact tests
- * but cannot contribute to the web row's coverage.
+ * The rows of PACKAGES, unchanged, and with `--all` the rest of `test:all`
+ * around them. MAML's isolated measurement intentionally overlaps test:lib;
+ * changing the library or MAML coverage corpus would change the established
+ * baseline. The web consumer build runs after the web row's report: its Vite
+ * build invalidates the emitted sources `deno coverage` reads, so run any
+ * earlier, it empties the report.
  */
 export const suitePlan = (full: boolean): SuiteItem[] =>
   PACKAGES.flatMap((row): SuiteItem[] => {
     if (full && row.name === "web") {
       return [
         { kind: "test", step: task("test:partition-check") },
-        {
-          kind: "coverage",
-          row: {
-            ...row,
-            steps: [
-              ...row.steps.slice(0, -1),
-              { ...task("test:consumer", "web"), uncovered: true },
-              ...row.steps.slice(-1),
-            ],
-          },
-        },
+        { kind: "coverage", row },
+        { kind: "test", step: task("test:consumer", "web") },
         { kind: "test", step: task("test:doc") },
         { kind: "test", step: task("test:npm") },
         { kind: "test", step: task("test:compiled") },
@@ -255,7 +245,7 @@ const deno = async (
   env: Record<string, string>,
   benign: (stderr: string) => boolean = () => false,
 ): Promise<{ code: number; stderr: string }> => {
-  const { code, stdout, stderr } = await new Deno.Command("deno", {
+  const { code, stdout, stderr } = await new Deno.Command(Deno.execPath(), {
     args: [...args],
     cwd,
     env,
@@ -272,9 +262,10 @@ const deno = async (
 };
 
 /**
- * Execute one test task, optionally streaming its output. An uncovered
- * step explicitly removes inherited instrumentation, including when this
- * runner is itself invoked under coverage by its unit tests.
+ * Execute one test task, optionally streaming its output, collecting coverage
+ * into `dir` when one is given. Without one, the step drops any inherited
+ * instrumentation, including when this runner is itself run under coverage
+ * by its unit tests.
  */
 export const runStep = async (
   root: string,
@@ -284,7 +275,7 @@ export const runStep = async (
 ): Promise<number> => {
   const env = Deno.env.toObject();
   delete env.DENO_COVERAGE_DIR;
-  if (dir !== undefined && !step.uncovered) env.DENO_COVERAGE_DIR = dir;
+  if (dir !== undefined) env.DENO_COVERAGE_DIR = dir;
   env.NO_COLOR = "1";
   const cmd = new Deno.Command(Deno.execPath(), {
     args: [...step.args],

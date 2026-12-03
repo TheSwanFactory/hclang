@@ -285,25 +285,31 @@ describe("full coverage suite", () => {
     expect(rows.map((row) => row.name)).toEqual(
       PACKAGES.map((row) => row.name),
     );
-    expect(rows.map((row) => ({
-      ...row,
-      steps: row.steps.filter((step) => !step.uncovered),
-    }))).toEqual(PACKAGES);
+    expect(rows).toEqual(PACKAGES);
     const extras = plan.flatMap((item) =>
       item.kind === "test" ? [item.step.args.join(" ")] : []
     );
     expect(extras).toEqual([
       "task test:partition-check",
+      "task test:consumer",
       "task test:doc",
       "task test:npm",
       "task test:compiled",
     ]);
-    expect(rows.find((row) => row.name === "web")?.steps).toEqual([
-      { cwd: ".", args: ["task", "build:web"] },
-      { cwd: "web", args: ["task", "test:components"] },
-      { cwd: "web", args: ["task", "test:consumer"], uncovered: true },
-      { cwd: "web", args: ["task", "test:artifact"] },
-    ]);
+  });
+
+  it("builds the web consumer only after the web row's report", () => {
+    // The consumer's Vite build invalidates the sources `deno coverage`
+    // reads, so run between the web steps it empties the web report.
+    const plan = suitePlan(true);
+    const web = plan.findIndex((item) =>
+      item.kind === "coverage" && item.row.name === "web"
+    );
+    const consumer = plan.findIndex((item) =>
+      item.kind === "test" && item.step.args.includes("test:consumer")
+    );
+    expect(web).toBeGreaterThanOrEqual(0);
+    expect(consumer).toBeGreaterThan(web);
   });
 
   it("runs each step once and isolates ordinary steps from coverage", async () => {
@@ -316,10 +322,9 @@ describe("full coverage suite", () => {
       ].join("\n");
       const step: Step = { cwd: ".", args: ["eval", script] };
       expect(await runStep(root, step, dir, true)).toEqual(0);
-      expect(await runStep(root, { ...step, uncovered: true }, dir)).toEqual(0);
       expect(await runStep(root, step, undefined)).toEqual(0);
       expect(await Deno.readTextFile(`${root}/calls`)).toEqual(
-        `${dir}\nnone\nnone\n`,
+        `${dir}\nnone\n`,
       );
       expect(
         await runStep(
