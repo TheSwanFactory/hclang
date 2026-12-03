@@ -32,9 +32,10 @@ F <- './hc/refinement.hc';
 .Cube {.x _; Multiply [Square x, x]};
 .PowFrom {.a _; .x (a .0); .n (a .1); .acc (a .2);
   (n = 0) ? {acc} : {PowFrom [x, ((n - 1).##), Multiply [acc, x]]}};
-.Pow {.a _; .n (a .1);
-  (is-count n) ? {(n .<= 16) ? {PowFrom [a .0, n, Whole 1]} :
-    {$!!.power-bound}} : {$!!.invalid-count}};
+.Pow {.a _; .x (a .0); .n (a .1);
+  (is-count n) ? {
+    (n .<= 16) ? {PowFrom [x, n, Whole 1]} : {$!!.power-bound}
+  } : {$!!.invalid-count}};
 
 ```
 ## Secants, continuity and a derivative enclosure
@@ -265,3 +266,6 @@ numerical approximation for general numerical right-hand sides.
 # [16/3, 11/2]
 ; Bounds (GrowthBounds [Whole 2, Negate (Whole 1), Whole 1, 3])
 # [8/11, 3/4]
+
+; [Value (Pow [Whole 2, 3]), Value (Pow [Whole 5, 0])]
+# [8, 1]
