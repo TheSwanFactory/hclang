@@ -44,23 +44,93 @@ enclosure to the requested tolerance, or report exhaustion.
 ; [Value (c .0),Value (c .1),c .2]
 # [17/64, 3/8, <>]
 ```
-## E49 — Product, quotient, and chain rules
+## E49 — Product, quotient, chain, implicit and parametric differentiation
 
-At x=2, combine the values and slopes of x² and x+1. For the chain rule use the
-derivative of (x+1)².
+A first-order jet is a pair of Ratio states [value, tangent]. Its
+tangent is the coefficient of a formal first-order perturbation.
+Lift constants with tangent zero and an independent variable with
+tangent one. Multiplication constructs the degree-zero and
+degree-one terms of the product, discarding the degree-two term.
+For division, solve the constant and first-order coefficients of
+the product of quotient and denominator. Thus the quotient
+rule follows by reconstruction. Composition is ordinary HC
+procedure composition on these jets: no derivative of a compound
+function is supplied as input.
 
-These are numerical instances with supplied slopes, not constructed general
-differentiation rules. Implicit and parametric differentiation are not
-exhibited. The general structural witnesses belong to the separate symbolic
-VACTing investigation.
+This is a forward differentiation algebra for functions constructed
+from these operations, not a symbolic AST rewriter or a differentiator
+for arbitrary opaque HC procedures. The ordinary first-order
+differentiability and implicit-function hypotheses are admitted.
+For implicit differentiation construct the two partial derivatives
+of the defining relation by independent tangent seeds. At a point
+of the zero set with nonzero second partial, solve the tangent
+constraint. For parametric curves take the ratio of the two
+tangents, refusing a zero horizontal derivative.
 ```
-; .x ((loads [2]).##);
-; .f (square x);
-; .df (2 * x);
-; .g (x + 1);
-; .dg 1;
-; [(df * g) + (f * dg), ((df * g) - (f * dg)) / (square g), (2 * g) * dg]
-# [16, 8/9, 6]
+.Jet {.a _; [a .0,a .1]};
+.Constant {.x _; Jet [x,Whole 0]};
+.Variable {.x _; Jet [x,Whole 1]};
+.JetAdd {.a _; .x (a .0); .y (a .1);
+  [Add [x .0,y .0],Add [x .1,y .1]]};
+.JetSubtract {.a _; .x (a .0); .y (a .1);
+  [Subtract [x .0,y .0],Subtract [x .1,y .1]]};
+.JetMultiply {.a _; .x (a .0); .y (a .1);
+  [Multiply [x .0,y .0],Add [Multiply [x .0,y .1],Multiply [x .1,y .0]]]};
+.JetDivide {.a _; .x (a .0); .y (a .1);
+  (Equal [y .0,Whole 0]) ? {$!!.jet-zero-denominator} : {
+    .q (Divide [x .0,y .0]);
+    [q,Divide [Subtract [x .1,Multiply [q,y .1]],y .0]]
+  }};
+.JetSquare {.x _; JetMultiply [x,x]};
+.JetCube {.x _; JetMultiply [JetSquare x,x]};
+.JetShift {.x _; JetAdd [x,Constant (Whole 1)]};
+.JetProduct {.x _; JetMultiply [JetSquare x,JetShift x]};
+.JetQuotient {.x _; JetDivide [JetSquare x,JetShift x]};
+.JetChain {.x _; JetSquare (JetShift x)};
+.SlopeOf {.a _; .f (a .0); .x (a .1); (f (Variable x)) .1};
+.JetRead {_ & Value};
+.circle-relation {.a _; JetSubtract [JetAdd [JetSquare (a .0),JetSquare (a .1)],Constant (a .2)]};
+.ImplicitSlope {.a _; .f (a .0); .x (a .1); .y (a .2); .context (a .3);
+  .u (f [Variable x,Constant y,context]); .v (f [Constant x,Variable y,context]);
+  (Equal [u .0,Whole 0]) ? {
+    (Equal [v .1,Whole 0]) ? {$!!.vertical-tangent} : {
+      .s (Divide [Negate (u .1),v .1]);
+      [u .1,v .1,s,Equal [Add [u .1,Multiply [v .1,s]],Whole 0]]
+    }
+  } : {$!!.not-on-curve}};
+.ParametricSlope {.a _; .f (a .0); .g (a .1); .t (a .2);
+  .u (f (Variable t)); .v (g (Variable t));
+  (Equal [u .1,Whole 0]) ? {$!!.vertical-tangent} : {
+    [u .0,v .0,u .1,v .1,Divide [v .1,u .1]]
+  }};
+; .x (Variable (Whole 2));
+; [JetRead (JetProduct x),JetRead (JetQuotient x),JetRead (JetChain x)]
+# [[12, 16], [4/3, 8/9], [9, 6]]
+; .x (Variable (Negate (Whole 2)));
+; [JetRead (JetProduct x),JetRead (JetQuotient x),JetRead (JetChain x)]
+# [[-4, 8], [-4, 0], [1, -2]]
+; .x (Variable (Ratio [1,0,2,0])); .q (JetQuotient x);
+; [JetRead q,JetRead (JetMultiply [q,JetShift x]),JetRead (JetSquare x)]
+# [[1/6, 5/9], [1/4, 1], [1/4, 1]]
+; .f {.x _; JetAdd [JetSquare x,Constant (Whole 3)]};
+; [Value (SlopeOf [f,Whole 4]),Value (SlopeOf [f,Negate (Whole 3)])]
+# [8, -6]
+; .r (ImplicitSlope [circle-relation,Whole 3,Whole 4,Whole 25]);
+; [Value (r .0),Value (r .1),Value (r .2),r .3]
+# [6, 8, -3/4, <>]
+; .r (ImplicitSlope [circle-relation,Negate (Whole 4),Whole 3,Whole 25]);
+; [Value (r .2),r .3]
+# [4/3, <>]
+; [(ParametricSlope [JetSquare,JetCube,Whole 2]) & Value,(ParametricSlope [JetSquare,JetCube,Negate (Whole 1)]) & Value]
+# [[4, 8, 4, 12, 3], [1, -1, -2, 3, -3/2]]
+; JetQuotient (Variable (Negate (Whole 1)))
+# $!!.jet-zero-denominator
+; ImplicitSlope [circle-relation,Whole 1,Whole 1,Whole 25]
+# $!!.not-on-curve
+; ImplicitSlope [circle-relation,Whole 5,Whole 0,Whole 25]
+# $!!.vertical-tangent
+; ParametricSlope [JetSquare,JetCube,Whole 0]
+# $!!.vertical-tangent
 
 ```
 ## E50 — Stationary point and convexity
