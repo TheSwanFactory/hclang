@@ -1,6 +1,8 @@
 # Composable Denum library checks
 
-The libraries are bundled HC resources. Their executable checks live here so the normal Markdown test suite runs them without inventing recorded HC testdoc summaries. All expectations must be verified by execution.
+The libraries are bundled HC resources. Their executable checks live here so the
+normal Markdown test suite runs them without inventing recorded HC testdoc
+summaries. All expectations must be verified by execution.
 
 ## ratio
 
