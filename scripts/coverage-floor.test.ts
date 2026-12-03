@@ -3,12 +3,15 @@ import { describe, it } from "@std/testing/bdd";
 import {
   branchTotals,
   failures,
+  fullSuite,
   lineTotals,
   measure,
   nothingToReport,
   type Package,
   PACKAGES,
   percent,
+  runStep,
+  suitePlan,
   type Step,
 } from "./coverage-floor.ts";
 
@@ -260,5 +263,59 @@ describe("PACKAGES", () => {
     const web = PACKAGES.find((each) => each.name === "web");
     const tasks = web?.steps.map((step) => step.args.join(" "));
     expect(tasks).not.toContain("task test:consumer");
+  });
+});
+
+describe("full coverage suite", () => {
+  it("keeps standalone coverage and rejects unknown flags", () => {
+    expect(fullSuite([])).toBe(false);
+    expect(fullSuite(["--all"])).toBe(true);
+    expect(() => fullSuite(["--al"])).toThrow("Usage:");
+    expect(() => fullSuite(["--all", "--all"])).toThrow("Usage:");
+    expect(suitePlan(false)).toEqual(
+      PACKAGES.map((row) => ({ kind: "coverage", row })),
+    );
+  });
+
+  it("runs every covered suite once with unchanged filters and floors", () => {
+    const plan = suitePlan(true);
+    const rows = plan.flatMap((item) => item.kind === "coverage" ? [item.row] : []);
+    expect(rows.map((row) => row.name)).toEqual(PACKAGES.map((row) => row.name));
+    expect(rows.map((row) => ({
+      ...row,
+      steps: row.steps.filter((step) => !step.uncovered),
+    }))).toEqual(PACKAGES);
+    const extras = plan.flatMap((item) => item.kind === "test" ? [item.step.args.join(" ")] : []);
+    expect(extras).toEqual([
+      "task test:partition-check",
+      "task test:doc",
+      "task test:npm",
+      "task test:compiled",
+    ]);
+    expect(rows.find((row) => row.name === "web")?.steps).toEqual([
+      { cwd: ".", args: ["task", "build:web"] },
+      { cwd: "web", args: ["task", "test:components"] },
+      { cwd: "web", args: ["task", "test:consumer"], uncovered: true },
+      { cwd: "web", args: ["task", "test:artifact"] },
+    ]);
+  });
+
+  it("runs each step once and isolates ordinary steps from coverage", async () => {
+    const root = Deno.realPathSync(await Deno.makeTempDir());
+    try {
+      const dir = await Deno.makeTempDir({ dir: root });
+      const script = [
+        'const dir = Deno.env.get("DENO_COVERAGE_DIR");',
+        'Deno.writeTextFileSync("calls", (dir ?? "none") + "\\n", { append: true });',
+      ].join("\n");
+      const step: Step = { cwd: ".", args: ["eval", script] };
+      expect(await runStep(root, step, dir, true)).toEqual(0);
+      expect(await runStep(root, { ...step, uncovered: true }, dir)).toEqual(0);
+      expect(await runStep(root, step, undefined)).toEqual(0);
+      expect(await Deno.readTextFile(`${root}/calls`)).toEqual(`${dir}\nnone\nnone\n`);
+      expect(await runStep(root, { cwd: ".", args: ["eval", "Deno.exit(3)"] }, undefined, true)).toEqual(3);
+    } finally {
+      await Deno.remove(root, { recursive: true });
+    }
   });
 });

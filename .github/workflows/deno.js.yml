@@ -98,7 +98,8 @@ jobs:
       - run: deno task build
       - run: deno lint
       - run: deno task check
-      - run: deno task test:all
+      - name: Run all tests and check coverage floors
+        run: deno task test:all:coverage
       - name: Upload candidate web artifact
         uses: actions/upload-artifact@v7
         with:
@@ -111,8 +112,6 @@ jobs:
           name: hclang-npm-candidate
           path: dist/hclang-*.tgz
           if-no-files-found: error
-      - name: Check the coverage floor
-        run: deno task coverage:check
       # When the format job pushed, this checkout was reformatted in place
       # above, so the tree is intentionally dirty with exactly that diff.
       - name: Validate hclang package
