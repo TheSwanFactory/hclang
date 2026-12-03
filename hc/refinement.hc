@@ -145,11 +145,15 @@ Counts and adequate execution resources.
   .raw (view [context, state]);
   (Less [raw .1, raw .0]) ? {$!!.invalid-interval} : {
     (Within [raw, rate]) ? {
-      .i (Intersection [prior, raw]);
-      (Within [i, tol]) ? {[“converged”, i, k, rate, state]} : {
-        (remaining = 0) ? {$!!.rate-contradiction} : {
-          observe-next [context, advance [context, state], view, advance,
-            Multiply [rate, half-rate], tol, ((remaining - 1).##), k + 1, i]
+      (Less [raw .1, prior .0]) ? {$!!.disjoint-enclosures} : {
+        (Less [prior .1, raw .0]) ? {$!!.disjoint-enclosures} : {
+          .i (Intersection [prior, raw]);
+          (Within [i, tol]) ? {[“converged”, i, k, rate, state]} : {
+            (remaining = 0) ? {$!!.rate-contradiction} : {
+              observe-next [context, advance [context, state], view, advance,
+                Multiply [rate, half-rate], tol, ((remaining - 1).##), k + 1, i]
+            }
+          }
         }
       }
     } : {$!!.rate-violation}
@@ -171,6 +175,9 @@ Counts and adequate execution resources.
 ; .bad {_ .1};
 ; Observe [0, Interval [Whole 0, Whole 2], view, bad, Whole 2, Whole 1]
 # $!!.rate-violation
+; .view {_ .1}; .disjoint {Interval [Whole 3, Whole 4]};
+; Observe [0, Interval [Whole 0, Whole 2], view, disjoint, Whole 2, Whole 1]
+# $!!.disjoint-enclosures
 ; RateSteps [Whole 1, Whole 0]
 # $!!.invalid-tolerance
 
