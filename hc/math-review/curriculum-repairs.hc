@@ -244,3 +244,67 @@ successful tolerance and exhausted budget on different targets.
 ; .r (F.Sqrt [7, fraction [1, 100], 1]);
 ; [r .0, F.SqrtEncloses [Whole 7, r .1]]
 # [“exhausted”, <>]
+
+```
+## C60 — canonical Roman numerals
+
+Decode by native signed tallies, then greedily re-encode using the
+canonical token table. Reject unrecognized symbols and noncanonical
+spellings, and explicitly restrict the range to 1 through 3999.
+```
+.roman-table [[1000, [“M”]], [900, [“C”, “M”]], [500, [“D”]], [400, [“C”, “D”]], [100, [“C”]], [90, [“X”, “C”]], [50, [“L”]], [40, [“X”, “L”]], [10, [“X”]], [9, [“I”, “X”]], [5, [“V”]], [4, [“I”, “V”]], [1, [“I”]]];
+.roman-symbols [“I”, “V”, “X”, “L”, “C”, “D”, “M”];
+.roman-weights [1, 5, 10, 50, 100, 500, 1000];
+.symbol-value {.s _; .matches ((roman-symbols |&| roman-weights) &| {.p _; ((p .0) = s) ? {[p .1]} : {[]}});
+  (matches.# = 1) ? {matches .0} : {0}};
+.oriented {Denum [0, [_, 0]]};
+.decode-from {.a _; .xs (a .0); .i (a .1); .sum (a .2);
+  (i = xs.#) ? {sum} : {
+    .n (xs (.0 + i)); .j (i + 1);
+    .next ((j = xs.#) ? {0} : {xs (.0 + j)});
+    decode-from [xs, j, (n .< next) ? {sum - (oriented n)} : {sum + (oriented n)}]}};
+.encode-from {.a _; .v (a .0); .i (a .1);
+  (signed v = 0) ? {[]} : {
+    .row (roman-table (.0 + i)); .w (oriented (row .0));
+    .r (v - w);
+    ((r .0) .< (r .1)) ? {encode-from [v, i + 1]} :
+      {(row .1) + (encode-from [r, i])}}};
+.roman {.xs _; .weights (xs & symbol-value);
+  (((weights &| {(_ = 0) ? {[1]} : {[]}}).#) = 0) ? {
+    .sum (decode-from [weights, 0, oriented 0]); .v (signed sum);
+    (v .> 0) ? {(v .<= 3999) ? {
+      ((encode-from [sum, 0]) = xs) ? {v} : {$!!.invalid-roman}
+    } : {$!!.invalid-roman}} : {$!!.invalid-roman}
+  } : {$!!.invalid-roman}};
+; [[“I”, “V”], [“M”, “C”, “M”, “X”, “C”, “I”, “X”], [“M”, “M”, “X”, “X”, “V”, “I”]] & roman
+# [4, 1999, 2026]
+; roman [“Q”]
+# $!!.invalid-roman
+; roman [“I”, “I”, “X”]
+# $!!.invalid-roman
+
+```
+## E17, M8 — bounded monic quadratic factor search
+
+For x²+b*x+c, construct b and c from signed integer loads. Search
+the integer root r and derive s=−b−r. Verify r*s=c and use Horner
+evaluation for the factor theorem. Coefficient magnitudes are bounded
+by code to 12; for nonzero c every integer root divides c and has
+magnitude <=12; for c=0 the other root is −b, also within the bound.
+Thus a failed search means no integer factorization in this domain.
+```
+.small-signed {.a _; (is-count (a .0)) ? {(is-count (a .1)) ? {
+  ((a .0) .<= 12) ? {((a .1) .<= 12) ? {Ratio [a .0, a .1, 1, 0]} :
+    {$!!.coefficient-bound}} : {$!!.coefficient-bound}
+} : {$!!.invalid-count}} : {$!!.invalid-count}};
+.find-root {.a _; .b (a .0); .c (a .1); .i (a .2);
+  (i .> 24) ? {[]} : {
+    .r (Ratio [i, 12, 1, 0]); .s (Negate (Add [b, r]));
+    (Equal [Multiply [r, s], c]) ? {[r, s]} : {find-root [b, c, i + 1]}}};
+.factor {.a _; find-root [small-signed (a .0), small-signed (a .1), 0]};
+.horner {.a _; .b (small-signed (a .0)); .c (small-signed (a .1)); .x (a .2);
+  Add [Multiply [Add [x, b], x], c]};
+; [factor [[0, 5], [6, 0]], factor [[4, 0], [4, 0]], factor [[0, 1], [0, 6]], factor [[0, 0], [2, 0]]] & {_ & Value}
+# [[2, 3], [-2, -2], [-2, 3], []]
+; [Value (horner [[0, 5], [6, 0], Whole 2]), Value (horner [[0, 5], [6, 0], Whole 4]), Value (horner [[4, 0], [4, 0], Negate (Whole 2)])]
+# [0, 2, 0]
