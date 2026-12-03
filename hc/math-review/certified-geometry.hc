@@ -195,10 +195,15 @@ constructed by a KD half turn. Measure the four consecutive angles,
 derive their sum and the adjacent straight angle, and check equality
 of the vertical pair. For polygons, form interior angles from the
 reverse incoming edge and outgoing edge, after checking closure.
-The polygon witnesses below are simple convex ordered edge lists;
-the helper computes local smaller angles, not reflex interior angles.
+PolygonAngles accepts only strictly convex closed polygons: every
+nonincident vertex must lie strictly on the same side of every edge.
+It refuses concave, degenerate, crossing, or open edge lists rather
+than reporting smaller angles as reflex interior angles.
 ```
 .around {.r _; [Angle [r .0, r .1, 7], Angle [r .1, r .2, 7], Angle [r .2, r .3, 7], Angle [r .3, r .0, 7]]};
+.same-relative {.a _; .u (a .0); .v (a .1);
+  .x (Compose [G.Conjugate u, v]); .y (Compose [G.Conjugate (reverse u), reverse v]);
+  ((zero (G.X (x - y))) ? {zero (G.Y (x - y))})};
 .same-angle {.a _; .x (a .0); .y (a .1);
   (Equal [x .0, y .0]) ? {Equal [x .1, y .1]}};
 .total {.xs _; sum-intervals [xs, 0, point (Whole 0)]};
@@ -210,8 +215,39 @@ the helper computes local smaller angles, not reflex interior angles.
 ; .r (around [a, b, reverse a, reverse b]);
 ; [Bounds (total r), Bounds (sum-interval [r .1, r .2]), same-angle [r .0, r .2]]
 # [[360, 360], [180, 180], <>]
+; .a (Plane [2, 1, 0, 0]); .b (Plane [3, 5, 0, 0]);
+; .r (around [a, b, reverse a, reverse b]);
+; [same-relative [a, b], same-angle [r .0, r .2], same-angle [r .1, r .3], covers [total r, 360], covers [sum-interval [r .0, r .1], 180]]
+# [<>, <>, <>, <>, <>]
 .edge-sum {.a _; .xs (a .0); .i (a .1); .acc (a .2);
   (i = xs.#) ? {acc} : {edge-sum [xs, i + 1, acc + (xs (.0 + i))]}};
+.vertices-from {.a _; .xs (a .0); .i (a .1); .acc (a .2);
+  (i = xs.#) ? {[]} : {
+    [acc] + (vertices-from [xs, i + 1, acc + (xs (.0 + i))])
+  }};
+.side-check {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .j (a .3); .sign (a .4);
+  (j = edges.#) ? {<>} : {
+    .next ((i + 1) %% edges.#);
+    ((((j = i) ? {1} : {(j = next) ? {1} : {0}})) = 1) ? {
+      side-check [edges, vertices, i, j + 1, sign]
+    } : {
+      .offset ((vertices (.0 + j)) - (vertices (.0 + i)));
+      .cross (G.Cross [edges (.0 + i), offset]);
+      .good ((sign = 1) ? {positive cross} : {negative cross});
+      (good) ? {side-check [edges, vertices, i, j + 1, sign]}
+    }
+  }};
+.convex-from {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .sign (a .3);
+  (i = edges.#) ? {<>} : {
+    ((nonzero (edges (.0 + i))) ? {side-check [edges, vertices, i, 0, sign]}) ? {
+      convex-from [edges, vertices, i + 1, sign]
+    }
+  }};
+.convex {.edges _; .v (vertices-from [edges, 0, Plane [0, 0, 0, 0]]);
+  .turn (G.Cross [edges .0, edges .1]);
+  (positive turn) ? {convex-from [edges, v, 0, 1]} : {
+    (negative turn) ? {convex-from [edges, v, 0, 0]}
+  }};
 .interior-from {.a _; .xs (a .0); .i (a .1);
   (i = xs.#) ? {[]} : {
     .next ((i + 1) %% xs.#);
@@ -220,7 +256,7 @@ the helper computes local smaller angles, not reflex interior angles.
 .PolygonAngles {.xs _; (xs.# .>= 3) ? {
   (xs.# .<= 8) ? {
     .sum (edge-sum [xs, 0, Plane [0, 0, 0, 0]]);
-    (nonzero sum) ? {$!!.open-polygon} : {interior-from [xs, 0]}
+    (nonzero sum) ? {$!!.open-polygon} : {(convex xs) ? {interior-from [xs, 0]} : {$!!.nonconvex-polygon}}
   } : {$!!.polygon-bound}
 } : {$!!.polygon-bound}};
 ; .triangle [Plane [1, 0, 0, 0], Plane [0, 1, 1, 0], Plane [0, 0, 0, 1]];
@@ -233,3 +269,5 @@ the helper computes local smaller angles, not reflex interior angles.
 # [[[90, 90], [90, 90], [90, 90], [90, 90]], [360, 360]]
 ; PolygonAngles [axis, axis, axis]
 # $!!.open-polygon
+; PolygonAngles [Plane [1, 1, 0, 0], Plane [0, 0, 1, 0], Plane [1, 0, 0, 1], Plane [0, 0, 1, 0]]
+# $!!.nonconvex-polygon
