@@ -8,9 +8,10 @@
  * row fails when its tests fail, when `deno coverage` fails, when its report is
  * empty, or when it is below either floor. Every row is
  * measured and printed before the check exits, so one failing row does not
- * hide the others. `deno task coverage:check` runs it, and so does CI's build
- * job; `deno task test` does not, because collecting coverage roughly doubles
- * the time of the tests it re-runs.
+ * hide the others. `deno task coverage:check` runs only these rows. CI instead uses
+ * `deno task test:all:coverage`, which runs the same rows and the remaining
+ * distribution tests once, rather than repeating the ordinary suite.
+ * Local `deno task test` remains uninstrumented.
  *
  * The filters follow the audit's coverage findings (spec/a19-code-quality,
  * 1.1 and 1.2): an `--include` per package, an exclude of `\.test\.` with the
@@ -115,6 +116,41 @@ export const PACKAGES: readonly Package[] = [
   },
 ];
 
+/** A full-suite item is either a coverage row or an ordinary test task. */
+export type SuiteItem =
+  | { readonly kind: "coverage"; readonly row: Package }
+  | { readonly kind: "test"; readonly step: Step };
+
+/**
+ * The rows of PACKAGES, unchanged, and with `--all` the rest of `test:all`
+ * around them. MAML's isolated measurement intentionally overlaps test:lib;
+ * changing the library or MAML coverage corpus would change the established
+ * baseline. The web consumer build runs after the web row's report: its Vite
+ * build invalidates the emitted sources `deno coverage` reads, so run any
+ * earlier, it empties the report.
+ */
+export const suitePlan = (full: boolean): SuiteItem[] =>
+  PACKAGES.flatMap((row): SuiteItem[] => {
+    if (full && row.name === "web") {
+      return [
+        { kind: "test", step: task("test:partition-check") },
+        { kind: "coverage", row },
+        { kind: "test", step: task("test:consumer", "web") },
+        { kind: "test", step: task("test:doc") },
+        { kind: "test", step: task("test:npm") },
+        { kind: "test", step: task("test:compiled") },
+      ];
+    }
+    return [{ kind: "coverage", row }];
+  });
+
+/** Accept only the optional full-suite flag; a typo must not omit tests. */
+export const fullSuite = (args: readonly string[]): boolean => {
+  if (args.length === 0) return false;
+  if (args.length === 1 && args[0] === "--all") return true;
+  throw new Error("Usage: coverage-floor.ts [--all]");
+};
+
 /** Test files, with the dot, so a module named `hc-test.ts` still counts. */
 const TEST_FILES = "\\.test\\.(js|mjs|ts|jsx|tsx)$";
 
@@ -209,7 +245,7 @@ const deno = async (
   env: Record<string, string>,
   benign: (stderr: string) => boolean = () => false,
 ): Promise<{ code: number; stderr: string }> => {
-  const { code, stdout, stderr } = await new Deno.Command("deno", {
+  const { code, stdout, stderr } = await new Deno.Command(Deno.execPath(), {
     args: [...args],
     cwd,
     env,
@@ -226,6 +262,42 @@ const deno = async (
 };
 
 /**
+ * Execute one test task, optionally streaming its output, collecting coverage
+ * into `dir` when one is given. Without one, the step drops any inherited
+ * instrumentation, including when this runner is itself run under coverage
+ * by its unit tests.
+ */
+export const runStep = async (
+  root: string,
+  step: Step,
+  dir: string | undefined,
+  verbose = false,
+): Promise<number> => {
+  const env = Deno.env.toObject();
+  delete env.DENO_COVERAGE_DIR;
+  if (dir !== undefined) env.DENO_COVERAGE_DIR = dir;
+  env.NO_COLOR = "1";
+  const cmd = new Deno.Command(Deno.execPath(), {
+    args: [...step.args],
+    cwd: `${root}/${step.cwd}`,
+    env,
+    clearEnv: true,
+    stdout: verbose ? "inherit" : "piped",
+    stderr: verbose ? "inherit" : "piped",
+  });
+  if (verbose) {
+    console.log(`Running deno ${step.args.join(" ")} in ${step.cwd}`);
+    return (await cmd.spawn().status).code;
+  }
+  const { code, stdout, stderr } = await cmd.output();
+  if (code !== 0) {
+    await Deno.stdout.write(stdout);
+    await Deno.stderr.write(stderr);
+  }
+  return code;
+};
+
+/**
  * Runs a row's tests under coverage and totals the lines and branches of its
  * report. A
  * failure of the tests or of `deno coverage` becomes the result's `error`.
@@ -233,12 +305,15 @@ const deno = async (
  * @param root The repository root, resolved, without a trailing slash.
  * @param row The package to measure.
  */
-export const measure = async (root: string, row: Package): Promise<Result> => {
+export const measure = async (
+  root: string,
+  row: Package,
+  verbose = false,
+): Promise<Result> => {
   const dir = await Deno.makeTempDir({ prefix: "hc-coverage-" });
   try {
-    const env = { DENO_COVERAGE_DIR: dir, NO_COLOR: "1" };
     for (const step of row.steps) {
-      const { code } = await deno(step.args, `${root}/${step.cwd}`, env);
+      const code = await runStep(root, step, dir, verbose);
       if (code !== 0) {
         return {
           name: row.name,
@@ -292,10 +367,22 @@ const main = async (): Promise<void> => {
   // unresolved root would match no file.
   const root = Deno.realPathSync(fromFileUrl(new URL("..", import.meta.url)))
     .replace(/\/$/, "");
+  const full = fullSuite(Deno.args);
   const results: Result[] = [];
-  for (const row of PACKAGES) {
+  const extraFailures: string[] = [];
+  for (const item of suitePlan(full)) {
+    if (item.kind === "test") {
+      const code = await runStep(root, item.step, undefined, true);
+      if (code !== 0) {
+        extraFailures.push(
+          `deno ${item.step.args.join(" ")} failed (exit ${code})`,
+        );
+      }
+      continue;
+    }
+    const row = item.row;
     const started = performance.now();
-    const result = await measure(root, row);
+    const result = await measure(root, row, full);
     results.push(result);
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     console.log(
@@ -310,7 +397,7 @@ const main = async (): Promise<void> => {
           `${row.branchFloor}% branches (${seconds} s)`,
     );
   }
-  const failed = failures(results, PACKAGES);
+  const failed = [...failures(results, PACKAGES), ...extraFailures];
   for (const message of failed) console.error(message);
   if (failed.length > 0) Deno.exit(1);
 };

@@ -205,6 +205,12 @@ The questions this proposal ended with were answered on 2026-11-29:
   value, so `[x, 1]` with `x` missing does not fail.
 - `cli/test-docs.ts` discovers `doc/*.md` and checks each file as described in
   "Discovery fails loudly".
+- An immediate subfolder of `doc/` may opt one file in by naming it `*.test.md`.
+  Discovery checks that file the same way. It does not scan deeper, follow a
+  symlink, or treat any other nested Markdown as a marktest. The published docs
+  site still renders only the top-level files (`scripts/build-docs.ts`). A file
+  with no claim is told to add one or to stop opting in: move a top-level file
+  out of `doc/`, or rename a nested file so it does not end in `.test.md`.
 - `hc/apply.hc` dropped 47 claims that were exact copies of tutorial claims,
   from 95 to 48. Where a block lost all its claims, its prose now points at the
   tutorial.

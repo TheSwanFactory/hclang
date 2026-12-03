@@ -113,7 +113,8 @@ of its own, so neither file's code may import.
   the coverage report shows covering it.
 - Use `@std/expect` for assertions
 - Keep each package at or above its line and branch coverage floors, which CI
-  checks with `deno task coverage:check`.
+  checks while testing with `deno task test:all:coverage`. Use
+  `deno task coverage:check` to run just the coverage suites.
 
 ### Documentation
 
@@ -122,10 +123,11 @@ of its own, so neither file's code may import.
   and the code is the authority.
 - Record design and its rationale in `doc/extra/ARCHITECTURE.md` or a `spec/`
   file.
-- A Markdown file directly in `doc/` is a marktest (spec a22): `test:doc` runs
-  its `hc` fences, and fails it without a claim, with a claim outside an `hc`
-  fence, or with an error answered outside a claim. Unchecked notes go in
-  `doc/extra/`.
+- A Markdown file directly in `doc/` is a marktest (spec a22). An immediate
+  subfolder may opt in individual files using the suffix `.test.md`. `test:doc`
+  runs their `hc` fences and fails them without a claim, with a claim outside an
+  `hc` fence, or with an error answered outside a claim. Other nested paper
+  drafts and notes are not marktests.
 - Keep README.md in sync with capabilities
 - Document public APIs in JSDoc comments
 
