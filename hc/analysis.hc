@@ -178,8 +178,11 @@ It returns a discrete trajectory endpoint, not an ODE error certificate.
     euler-from [f, Add [t, h], Add [y, Multiply [h, f [t, y]]], h, ((n - 1).##)]
   }};
 .Euler {.a _; .n (a .4); .h (a .3);
-  (is-count n) ? {(n .<= 16) ? {(Less [Whole 0, h]) ? {euler-from a} :
-    {$!!.invalid-step}} : {$!!.step-bound}} : {$!!.step-bound}};
+  (is-count n) ? {
+    (n .<= 16) ? {
+      (Less [Whole 0, h]) ? {euler-from a} : {$!!.invalid-step}
+    } : {$!!.step-bound}
+  } : {$!!.step-bound}};
 ; .t (Whole 2); .x (Ratio [3, 0, 2, 0]); .next (NewtonRoot [t, x]);
 ; [Value next, Bounds (RootBounds [t, next]), F.Nested [RootBounds [t, x], RootBounds [t, next]]]
 # [17/12, [24/17, 17/12], <>]
