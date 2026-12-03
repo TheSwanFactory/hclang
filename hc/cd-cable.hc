@@ -38,38 +38,52 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
 
 ## The sign law
 
+Labels are combined by XOR. `bitxor` computes it, and `xor` looks it up in a
+table of every pair below 32, computed once.
+
 `e [n, i]` is the basis list of width `n` with a single load at slot `i`, and
 its `.###` is that basis Denum. `product [N, a, c]` multiplies `e_a` by `e_c` in
 dimension N. `sign [N, a, c]` answers w(a, c): 0 when the product lands on
 `+e_{a⊕c}`, 1 when it lands on `-e_{a⊕c}`. `table N` is the whole law, a list
-of rows.
+of rows. `w16`, the sedenion law, is computed once, and `block [w, N]` is its
+restriction to the first N labels.
 ```
 .half {.n _; ((n - (n %% 2)) / 2).##};
-.xor {.a _; .u (a .0); .v (a .1);
-  ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (xor [half u, half v]))}};
+.bitxor {.a _; .u (a .0); .v (a .1);
+  ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
 .range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
+.xors ((range 32) & {.u _; (range 32) & {.v _; bitxor [u, v]}});
+.xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
 .product {.a _; .d (a .0); ((e [(2 * d), (a .1)]).###) * ((e [(2 * d), (a .2)]).###)};
 .sign {.a _; .d (a .0); .p ((product a) & {_});
   p (.0 + ((xor [(a .1), (a .2)]) + d))};
 .table {.d _; (range d) & {.x _; (range d) & {.y _; sign [d, x, y]}}};
+.w16 (table 16);
+.block {.a _; .w (a .0); (range (a .1)) & {.x _; .row (w (.0 + x)); (range (a .1)) & {.y _; row (.0 + y)}}};
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};
 .nu {.x _; (x = 0) ? {0} : {1}};
 ```
 `sign` reads only the negative slot of `e_{a⊕c}`, so first the whole product is
-checked: every basis product has Size 1, its one unit load at `+e_{a⊕c}` or
-`-e_{a⊕c}`, and no other load. `routed N` lists the pairs that break this.
+checked: every sedenion basis product has Size 1, its one unit load at
+`+e_{a⊕c}` or `-e_{a⊕c}`, and no other load. `routed N` lists the pairs that
+break this. A smaller algebra is the corner of a larger one: `corner N` counts
+where the law computed at width 2N differs from the corner of `w16`.
 ```
 .routed {.d _; (range d) &| {.x _; (range d) &| {.y _;
   .p (product [d, x, y]); .l (p & {_}); .k (xor [x, y]);
   .one (((p.##) = 1) ? {(((l (.0 + k)) + (l (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
   (one = 1) ? {[]} : {[[x, y]]}}}};
-; [(routed 2).#, (routed 4).#, (routed 8).#, (routed 16).#]
-# [0, 0, 0, 0]
+.corner {.d _; .w (table d); .c (block [w16, d]);
+  ((range d) &| {.x _; (range d) &| {.y _; ((at [w, x, y]) = (at [c, x, y])) ? {[]} : {[1]}}}).#};
+; (routed 16).#
+# 0
+; corner 8
+# 0
 ```
 The quaternions, with `e1 e2 = +e3` and `e2 e1 = -e3`:
 ```
-; table 4
+; block [w16, 4]
 # [[0, 0, 0, 0], [0, 1, 0, 1], [0, 1, 1, 0], [0, 0, 1, 1]]
 ```
 ## T01: the invariant class 𝒲
@@ -77,16 +91,17 @@ The quaternions, with `e1 e2 = +e3` and `e2 e1 = -e3`:
 A sign law is in 𝒲 when w(b, b) = ν(b), so every imaginary unit squares to
 -1, and w(c, a) = w(a, c) ⊕ δν(a, c), where ν(x) is 1 for x ≠ 0 and
 δν(a, c) = ν(a) ⊕ ν(c) ⊕ ν(a⊕c). `lawful N` lists the pairs that break either
-rule.
+rule. The rules restrict to every corner, so the sedenion law covers the
+smaller ones.
 ```
-.lawful {.d _; .w (table d);
+.lawful {.d _; .w (block [w16, d]);
   (range d) &| {.x _; (range d) &| {.y _;
     .diag ((x = y) ? {((at [w, x, x]) = (nu x)) ? {0} : {1}} : {0});
     .dnu ((((nu x) + (nu y)) + (nu (xor [x, y]))) %% 2);
     .tr ((((at [w, y, x]) + (at [w, x, y])) + dnu) %% 2);
     ((diag + tr) = 0) ? {[]} : {[[x, y]]}}}};
-; [(lawful 2).#, (lawful 4).#, (lawful 8).#, (lawful 16).#]
-# [0, 0, 0, 0]
+; (lawful 16).#
+# 0
 ```
 ## T01: the cable
 
@@ -95,9 +110,9 @@ K(w)(a, c; s) = w(a, c) ⊕ w(a⊕s, c) ⊕ w(a, c⊕s) ⊕ w(a⊕s, c⊕s). Dou
 dimension N to 2N acts on curvature by one successor: the new curvature is the
 old one, lifted by dropping the new top bit of each label, plus the reveal
 J(a, c; s) = σ([s = 0] ⊕ [rank{a, c, s} = 3]), where σ is the top bit of s.
-`cable [N, j]` compares the Denum's curvature at 2N with the successor of its
-curvature at N, on every triple, and lists the triples that disagree; `j` is 1
-to include the reveal and 0 to leave it out.
+`cable N` compares the Denum's curvature at 2N with the successor of its
+curvature at N, on every triple. It answers two counts of disagreeing triples:
+with the reveal, and without it.
 ```
 .curv {.a _; .w (a .0); .x (a .1); .y (a .2); .s (a .3);
   .xs (xor [x, s]); .ys (xor [y, s]);
@@ -106,27 +121,26 @@ to include the reveal and 0 to leave it out.
   .zero (((nu x) + (nu y)) + (nu z));
   .same ((x = y) ? {1} : {(x = z) ? {1} : {(y = z) ? {1} : {((xor [x, y]) = z) ? {1} : {0}}}});
   ((zero = 3) ? {(same = 0) ? {1} : {0}} : {0})};
-.cable {.a _; .n (a .0); .j (a .1); .lo (table n); .m (2 * n); .hi (table m);
-  (range m) &| {.s _; (range m) &| {.x _; (range m) &| {.y _;
+.cable {.n _; .lo (block [w16, n]); .m (2 * n); .hi (block [w16, m]);
+  .gaps ((range m) &| {.s _; (range m) &| {.x _; (range m) &| {.y _;
     .sl (s %% n); .xl (x %% n); .yl (y %% n);
     .sigma ((s .>= n) ? {1} : {0});
     .reveal (sigma * ((((sl = 0) ? {1} : {0}) + (indep [xl, yl, sl])) %% 2));
-    .lifted ((curv [lo, xl, yl, sl]) + (j * reveal));
-    (((curv [hi, x, y, s]) + lifted) %% 2 = 0) ? {[]} : {[[s, x, y]]}}}}};
+    .gap (((curv [hi, x, y, s]) + (curv [lo, xl, yl, sl])) %% 2);
+    [[((gap + reveal) %% 2), gap]]}}});
+  [(gaps &| {.g _; ((g .0) = 1) ? {[1]} : {[]}}).#, (gaps &| {.g _; ((g .1) = 1) ? {[1]} : {[]}}).#]};
 ```
-Every floor up to the sedenions satisfies K∘CD = S∘K, on 8, 64, 512 and 4096
-triples:
+With the reveal, the doubling from the octonions to the sedenions satisfies
+K∘CD = S∘K on all 4096 triples. Without it, the comparison fails exactly where
+the reveal is 1. That is its `[s = 0]` term on the 16² triples with s = 8,
+and its rank-three term once for each of the 168 ordered bases of 𝔽₂³ and each
+of the 4 lifts of a and c: 256 + 672 = 928. Below the octonions no three labels
+are independent, so only the `[s = 0]` term remains:
 ```
-; [(cable [1, 1]).#, (cable [2, 1]).#, (cable [4, 1]).#, (cable [8, 1]).#]
-# [0, 0, 0, 0]
-```
-Without the reveal the comparison fails exactly where the reveal is 1. Below
-the octonions that is only its `[s = 0]` term, on the (2N)² triples with s = N.
-From 8 to 16 the rank-three term appears too, once for each of the 168 ordered
-bases of 𝔽₂³ and each of the 4 lifts of a and c: 256 + 672 = 928.
-```
-; [(cable [1, 0]).#, (cable [2, 0]).#, (cable [4, 0]).#, (cable [8, 0]).#]
-# [4, 16, 64, 928]
+; cable 8
+# [0, 928]
+; [cable 1, cable 2, cable 4]
+# [[0, 4], [0, 16], [0, 64]]
 ```
 ## T02: the first crack
 
@@ -141,9 +155,10 @@ with L before R, so that each unordered square is counted once.
     (range n) &| {.x _; (x .< (xor [x, s])) ? {
       (range n) &| {.y _; .keep ((y .< (xor [y, s])) ? {(x = y) ? {0} : {1}} : {0});
         (keep = 1) ? {[[s, x, y, curv [w, x, y, s]]]} : {[]}}} : {[]}}}}};
-.positive {.d _; (squares [table d, d]) &| {.q _; ((q .3) = 0) ? {[q]} : {[]}}};
-.census {.d _; .pos (positive d);
-  [(squares [table d, d]).#, pos.#, (pos &| {.q _; ((q .1) .< (q .2)) ? {[q]} : {[]}}).#]};
+.positive {.sq _; sq &| {.q _; ((q .3) = 0) ? {[q]} : {[]}}};
+.census {.d _; .sq (squares [block [w16, d], d]); .pos (positive sq);
+  [sq.#, pos.#, (pos &| {.q _; ((q .1) .< (q .2)) ? {[q]} : {[]}}).#]};
+.sq16 (squares [w16, 16]);
 ```
 The complex numbers, quaternions and octonions have no positive square. The
 sedenions have 168 ordered and 84 unordered:
@@ -163,7 +178,7 @@ Every positive square crosses the two octonion halves with a basis below it,
 and every square whose lower data is a basis is positive:
 ```
 .basis {.q _; ((q .0) .>= 8) ? {indep [((q .0) %% 8), (q .1), (q .2)]} : {0}};
-; [((positive 16) &| {.q _; ((basis q) = 1) ? {[q]} : {[]}}).#, ((squares [table 16, 16]) &| {.q _; ((basis q) = 1) ? {[q]} : {[]}}).#]
+; [((positive sq16) &| {.q _; ((basis q) = 1) ? {[q]} : {[]}}).#, (sq16 &| {.q _; ((basis q) = 1) ? {[q]} : {[]}}).#]
 # [168, 168]
 ```
 ## T03: a two-term zero divisor

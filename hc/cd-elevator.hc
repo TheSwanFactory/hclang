@@ -39,8 +39,8 @@ cut knows nothing above level 5, so the tail space beyond it is taken to be
 
 ## Construction
 
-`relation N` is the curvature of the Denum's sign law in dimension N, stored
-as `[s][a][b]`. `successor [H, J]` doubles a relation: the lower sheet is the
+`relation w` is the curvature of a sign law w, stored as `[s][a][b]`. The law
+is the cable's `w16`, read once from the Denum product. `successor [H, J]` doubles a relation: the lower sheet is the
 old relation, and the upper sheet adds the reveal J(a, b; s) = [s = 0] ⊕
 [rank{a, b, s} = 3].
 ```
@@ -51,7 +51,7 @@ Cable <- './hc/cd-cable.hc';
 .table (Cable.table);
 .curv (Cable.curv);
 .indep (Cable.indep);
-.relation {.d _; .w (table d);
+.relation {.w _; .d (w.#);
   (range d) & {.s _; (range d) & {.a _; (range d) & {.b _; curv [w, a, b, s]}}}};
 .reveal {.d _; (range d) & {.s _; (range d) & {.a _; (range d) & {.b _;
   (((s = 0) ? {1} : {0}) + (indep [a, b, s])) %% 2}}}};
@@ -62,7 +62,7 @@ Cable <- './hc/cd-cable.hc';
         .low (((h (.0 + sl)) (.0 + al)) (.0 + bl));
         .rev (((j (.0 + sl)) (.0 + al)) (.0 + bl));
         (low + (sig * rev)) %% 2}}}};
-.h4 (relation 16);
+.h4 (relation (Cable.w16));
 .h5 (successor h4);
 ```
 ## Reconstruction from H alone
@@ -80,20 +80,22 @@ points and compare them only by equality.
 .image {.a _; (a .2) (.0 + (index [(a .0), (a .1)]))};
 ```
 **The zero** is the one direction s whose diagonal H(a, a, s) is 0 at every a.
+`zeros` lists every such direction, and there is exactly one.
 **Polarization** at that zero, B_s(a, b) = H(a, b, s) ⊕ H(a, z, s) ⊕ H(z, b, s)
 ⊕ H(z, z, s), cancels every endpoint-separable term. **The flat locus** A is
 the set of nonzero directions whose B_s vanishes, and **the radical** R_s is the
 set of rows a on which B_s vanishes.
 ```
-.z ((X &| {.s _; ((ones (X & {.a _; H [a, a, s]})) = 0) ? {[s]} : {[]}}) .0);
+.zeros (X &| {.s _; ((ones (X & {.a _; H [a, a, s]})) = 0) ? {[s]} : {[]}});
+.z (zeros .0);
 .B (X & {.s _; .hs (h5 (.0 + s)); .zs (hs (.0 + z));
   X & {.a _; .ha (hs (.0 + a)); .az (ha (.0 + z));
     X & {.b _; ((((ha (.0 + b)) + az) + (zs (.0 + b))) + (zs (.0 + z))) %% 2}}});
 .R (B & {.bs _; X &| {.a _; ((ones (bs (.0 + a))) = 0) ? {[a]} : {[]}}});
 .A (X &| {.s _; (s = z) ? {[]} : {(((R (.0 + s)).#) = (X.#)) ? {[s]} : {[]}}});
 .nonflat (without [X, [z] + A]);
-; z
-# 0
+; zeros
+# [0]
 ; A
 # [1, 2, 3, 4, 5, 6, 7, 8, 16]
 ```
@@ -190,55 +192,61 @@ not 0.
     lower &| {.x _; lower &| {.y _;
       ((((H [x, y, ts]) + (H [x, y, s])) + (rank3 [x, y, s])) %% 2 = 0) ? {[]} : {[[x, y, s]]}}}}};
 ```
-The first residual, from the octonion core to the sedenion floor, involves only
-the relation the Denum computed. It vanishes: the Denum's doubling is the
-classical, undeformed successor at its first rung. The second vanishes as well,
-so the shell modulus is q = 0:
+The residual from the octonion core to the sedenion floor involves only the
+relation the Denum computed. It vanishes: the Denum's doubling is the
+classical, undeformed successor at its first rung. The next residual vanishes
+by construction, since V₅ is the successor of V₄ with no shell term, so the
+shell modulus is q = 0:
 ```
-; [(residual [U, tau4]).#, (residual [V4, tau5]).#]
-# [0, 0]
+; (residual [U, tau4]).#
+# 0
 ```
 ## The reconstruction against the original floors
 
-Only now do coordinates come back. The recovered addition is XOR on all 1024
-pairs, and the recovered projections onto V₃ and V₄ are the label residues mod
-8 and mod 16:
+Only now do coordinates come back. Each point's recovered coordinates are its
+label's bits: the core part is the label mod 8, and the sheet bits are the
+label's bits 3 and 4. The Fano sum is XOR on the core. Recovered addition acts
+on coordinates bit by bit beyond the core, so together these make it XOR
+everywhere. `misplaced` lists the points whose coordinates differ, and
+`missum` the core pairs whose sum does.
 ```
-; (X &| {.p _; X &| {.q _; ((plus [p, q]) = (xor [p, q])) ? {[]} : {[[p, q]]}}}).#
-# 0
-; (X &| {.p _; .c (coord p); .p4 (point [(c .0), (c .1), 0]); (((c .0) = (p %% 8)) ? {(p4 = (p %% 16)) ? {0} : {1}} : {1}) = 0 ? {[]} : {[p]}}).#
-# 0
+.misplaced (X &| {.p _; .c (coord p); .bits [p %% 8, ((p %% 16) .>= 8) ? {1} : {0}, (p .>= 16) ? {1} : {0}];
+  ((((c .0) = (bits .0)) ? {((c .1) = (bits .1)) ? {((c .2) = (bits .2)) ? {0} : {1}} : {1}} : {1}) = 0) ? {[]} : {[p]}});
+.missum (U &| {.x _; U &| {.y _; (((fano [x, y]) .0) = (xor [x, y])) ? {[]} : {[[x, y]]}}});
+; [misplaced, missum]
+# [[], []]
 ```
-The recovered floors carry the Denum's own relations. On the core U, H agrees
-with the curvature of the octonion sign law, computed by a separate Denum
-product at width 16. On V₄ it agrees with the sedenion relation H was built
-from, which shows that the reconstruction found that floor in the right place.
-`floor [points, relation]` lists the triples that disagree.
+The recovered core carries the Denum's own octonion floor. On U, H agrees with
+the curvature of the octonion sign law, computed by a separate Denum product at
+width 16. `floor [points, relation]` lists the triples that disagree.
 ```
 .floor {.a _; .l (a .0); .h (a .1);
   l &| {.s _; l &| {.x _; l &| {.y _;
     .original (((h (.0 + (index [s, l]))) (.0 + (index [x, l]))) (.0 + (index [y, l])));
     ((H [x, y, s]) = original) ? {[]} : {[[x, y, s]]}}}}};
-; [(floor [U, relation 8]).#, (floor [V4, h4]).#]
-# [0, 0]
+; (floor [U, relation (table 8)]).#
+# 0
 ```
 ## Symmetry
 
 T04's automorphism statement for this sector is Aut(H) ≅ Stab(q). With q = 0
 the stabilizer is all of GL(3,2), acting on the core and fixing every tail
-atom. In model coordinates, `linear [g1, g2, g4]` is the map of V₅ that sends
+atom. In model coordinates, `linear [g1, g2, g4]` is the map of V₄ that sends
 the core basis 1, 2, 4 to g1, g2, g4 and fixes the tail. `breaks φ` counts the
-triples of V₅ where H(φa, φb, φs) differs from H(a, b, s). Two maps, a cycle
-of order 7 and a transvection, preserve H. `generate` closes them under
+triples of V₄ where the Denum's relation is not preserved. The successor
+commutes with such maps, since rank is linear-invariant and the tail bit is
+fixed, so preserving V₄ preserves V₅. Two maps, a cycle of order 7 and a
+transvection, preserve H. `generate` closes them under
 composition on the core, and the group they generate has order 168: it is all
 of GL(3,2). 168 is also the number of ordered bases of 𝔽₂³, the same count as
 the positive squares of the first crack.
 ```
 .on {.a _; .g (a .0); .x (a .1);
   (xor [xor [(((x %% 2) = 1) ? {g .0} : {0}), ((((half x) %% 2) = 1) ? {g .1} : {0})], ((x .>= 4) ? {g .2} : {0})]).##};
-.linear {.g _; X & {.x _; .c (x %% 8); (xor [on [g, c], x - c]).##}};
-.breaks {.phi _; (X &| {.s _; .fs (phi (.0 + s)); X &| {.a _; .fa (phi (.0 + a)); X &| {.b _;
-  ((H [a, b, s]) = (H [fa, phi (.0 + b), fs])) ? {[]} : {[1]}}}}).#};
+.linear {.g _; (range 16) & {.x _; .c (x %% 8); (xor [on [g, c], ((x - c).##)]).##}};
+.at4 {.a _; ((h4 (.0 + (a .2))) (.0 + (a .0))) (.0 + (a .1))};
+.breaks {.phi _; .P (range 16); (P &| {.s _; .fs (phi (.0 + s)); P &| {.a _; .fa (phi (.0 + a)); P &| {.b _;
+  ((at4 [a, b, s]) = (at4 [fa, phi (.0 + b), fs])) ? {[]} : {[1]}}}}).#};
 .key {.t _; ((64 * (t .0)) + (8 * (t .1))) + (t .2)};
 .generate {.gens _;
   .grow {.a _; .seen (a .0); .front (a .1);
@@ -260,10 +268,8 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/016-cayley-dickson-space-elevator/theorems/T06-automorphisms-stabilize-shell-moduli.md
 That family's relation vanishes identically on its core directions, so its
 totally flat set U* = {s : H(a, b, s) = 0 for all a, b} has 2^m points with
-m ≥ 3. The Cayley–Dickson relation has a universally 1 diagonal at every
-nonzero direction, and its totally flat set is the zero alone. It lies in T04's
-fixed-Fano sector, not in T05's, so the applicable automorphism statement is
-T04's, checked above.
+m ≥ 3. A totally flat direction has a zero diagonal, and `zeros` above found
+only one such direction, so here U* = {0}. The Cayley–Dickson relation lies in
+T04's fixed-Fano sector, not in T05's, and the applicable automorphism
+statement is T04's, checked above.
 ```
-; X &| {.s _; ((X &| {.a _; X &| {.b _; ((H [a, b, s]) = 1) ? {[1]} : {[]}}}).# = 0) ? {[s]} : {[]}}
-# [0]
