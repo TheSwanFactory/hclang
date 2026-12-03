@@ -40,10 +40,10 @@ F <- './hc/refinement.hc';
 
 Inject natural indices into exact rational states n/(n+1). Adjacent
 terms differ and approach one; indices are not bounded in the defining
-operation. The finite prefix is bounded for test execution. An
-irrational real is represented by a target and certified enclosures,
-not a host float. This demonstrates the constructors and an infinite
-family by its law, not a completed infinite set.
+operation. The finite prefix is bounded for test execution. A specified irrational quantity is a state family with a certified
+rate of approach, not a host float or an arbitrary real. The intended
+substitute is constructive sufficiency (Figure 017.08b §2.4 and
+017.08d), not completion of an infinite totality.
 ```
 .RationalTerm {.n _; (is-count n) ? {Divide [Whole n, Add [Whole n, Whole 1]]} : {$!!.invalid-count}};
 .prefix {.a _; .i (a .0); .n (a .1);
@@ -51,9 +51,9 @@ family by its law, not a completed infinite set.
 .Prefix {.n _; (is-count n) ? {(n .<= 8) ? {prefix [0, n]} : {$!!.prefix-bound}} : {$!!.prefix-bound}};
 ; [(Prefix 4) & Value, Less [RationalTerm 19, RationalTerm 20], Value (Subtract [Whole 1, RationalTerm 20])]
 # [[0, 1/2, 2/3, 3/4], <>, 1/21]
-; .r (F.Sqrt [2, fraction [1, 4], 8]);
-; [r .0, F.SqrtEncloses [Whole 2, r .1], F.Within [r .1, fraction [1, 4]]]
-# [“converged”, <>, <>]
+; .r (F.SqrtTo [2, fraction [1, 4]]); .s (F.SqrtTo [2, fraction [1, 100]]);
+; [r .0, F.SqrtEncloses [Whole 2, r .1], F.Within [r .1, fraction [1, 4]], s .0, F.Nested [r .1, s .1], F.Within [s .1, fraction [1, 100]]]
+# [“converged”, <>, <>, “converged”, <>, <>]
 
 ```
 ## E6 — standard form
