@@ -1,0 +1,129 @@
+#!/usr/bin/env hc
+```
+# Complex numbers and linear geometry
+
+Concepts from 017.09 — Recount: The Concept Bar.
+
+For the four-slot signed Denum product, place real and imaginary parts in slots
+zero and one. Slots two and three hold their opposed orientations. Other
+examples use Denum loads as coordinates or coefficients.
+```
+Denums <- './hc/denum.hc';
+.Denum Denums.Denum;
+G <- './hc/rotation.hc';
+L <- './hc/linear.hc';
+R <- './hc/ratio.hc';
+F <- './hc/refinement.hc';
+.Whole R.Whole;
+.Ratio R.Ratio;
+.Value R.Value;
+.Equal R.Equal;
+.Less R.Less;
+.Multiply R.Multiply;
+.Negate R.Negate;
+.loads {Denum [0, _]};
+.argand {.z _; [(z .0) - (z .2), (z .1) - (z .3)]};
+.norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
+.dot {.ab _; .a (ab .0); .b (ab .1); (((a .0) * (b .0)) + ((a .1) * (b .1))) + ((a .2) * (b .2))};
+
+```
+## M5 — Complex number, conjugate, modulus and argument
+
+Use native signed coordinate projections, conjugation and KD product.
+Angle is a certified counterclockwise degree enclosure from the real axis.
+The zero vector has no argument.
+```
+.ComplexObserve {.z _; .d (G.Norm2 z); .n (R.Pack [d,Denum [0,[1,0]]]);
+  (Equal [n,Whole 0]) ? {$!!.zero-argument} : {
+    .i (F.Refine [F.Interval [Whole 0,R.Add [n,Whole 1]],Ratio [1,0,8,0],12,F.SqrtStep,n]);
+    .theta (G.OrientedAngle [G.Plane [1,0,0,0],z,7]);
+    [z,G.Conjugate z,G.Compose [z,G.Conjugate z],i .1,theta]
+  }};
+; .a (ComplexObserve (G.Plane [3,4,0,0])); .b (ComplexObserve (G.Plane [0,4,3,0]));
+; [G.Coordinates (a .0),G.Coordinates (a .1),G.Coordinates (a .2),F.SqrtEncloses [Whole 25,a .3],G.Coordinates (b .0),G.Coordinates (b .1),G.Coordinates (b .2),F.SqrtEncloses [Whole 25,b .3],F.Bounds (a .4),F.Bounds (b .4)]
+# [[3, 4], [3, -4], [25, 0], <>, [-3, 4], [-3, -4], [25, 0], <>, [3375/64, 855/16], [2025/16, 8145/64]]
+; ComplexObserve (G.Plane [0,0,0,0])
+# $!!.zero-argument
+```
+## M6 — Euler form, de Moivre, and roots of unity
+
+Use i = exp(iπ/2). Repeated native Denum multiplication gives the four powers
+predicted by exp(ikπ/2).
+```
+; .i (loads [0, 1, 0, 0]);
+; .i2 (i * i);
+; .i3 (i2 * i);
+; .i4 (i3 * i);
+; [argand i, argand i2, argand i3, argand i4]
+# [[0, 1], [-1, 0], [0, -1], [1, 0]]
+
+```
+## M7 — Matrix, determinant, inverse and transformation
+```
+; .m (L.Matrix [[2,1],[1,3]]); .v (L.Vector [4,3]); .inv (L.Inverse m);
+; [Value (L.Determinant m),L.Read (L.Apply [m,v]),L.ReadMatrix inv,L.Read (L.Apply [inv,L.Apply [m,v]])]
+# [5, [11, 13], [[3/5, -1/5], [-1/5, 2/5]], [4, 3]]
+; .m (L.Matrix [[1,2,0],[0,1,1],[2,0,1]]); .v (L.Vector [2,1,3]); .inv (L.Inverse m);
+; [Value (L.Determinant m),L.Read (L.Apply [m,v]),L.Read (L.Apply [inv,L.Apply [m,v]]),L.ReadMatrix (L.Compose [m,inv])]
+# [5, [4, 4, 7], [2, 1, 3], [[1, 0, 0], [0, 1, 0], [0, 0, 1]]]
+; L.Inverse (L.Matrix [[1,2],[2,4]])
+# $!!.singular-matrix
+```
+## M12 — Dot and cross products, line and plane
+```
+; .x (L.Vector [2,1,0]); .y (L.Vector [1,0,1]); .n (L.Cross [x,y]);
+; [L.Read n,Value (L.Dot [x,n]),Value (L.Dot [y,n]),L.Read (L.LinePoint [x,y,Whole 2])]
+# [[1, -2, -1], 0, 0, [4, 1, 2]]
+; .o (L.Vector [1,2,3]); .u (L.Vector [1,0,0]); .v (L.Vector [0,1,0]); .p (L.PlanePoint [o,u,v,Whole 4,Negate (Whole 2)]);
+; [L.Read p,L.PlaneContains [o,u,v,p],L.PlaneContains [o,u,v,L.Vector [5,0,4]],L.Read (L.LinePoint [o,u,Whole 2])]
+# [[5, 0, 3], <>, (), [3, 2, 3]]
+```
+## M13 — Polar coordinates
+
+Return a certified radius and oriented angle. For integer radius
+unit directions, construct exact rational cosine and sine and
+reconstruct both signed coordinates from the scaled direction.
+```
+.Polar {.a _; .z (a .0); .radius (a .1); .r (Whole radius);
+  .d (G.Norm2 z); .target (R.Pack [d,Denum [0,[1,0]]]);
+  ((Less [Whole 0,r]) ? {Equal [target,Multiply [r,r]]}) ? {
+    .x (R.Pack [G.X z,Denum [0,[radius,0]]]); .y (R.Pack [G.Y z,Denum [0,[radius,0]]]);
+    [r,G.OrientedAngle [G.Plane [1,0,0,0],z,7],[x,y],[Multiply [r,x],Multiply [r,y]]]
+  } : {$!!.invalid-polar-radius}};
+; .a (Polar [G.Plane [3,4,0,0],5]); .b (Polar [G.Plane [0,0,3,4],5]);
+; [Value (a .0),F.Bounds (a .1),(a .2) & Value,(a .3) & Value,F.Bounds (b .1),(b .3) & Value]
+# [5, [3375/64, 855/16], [3/5, 4/5], [3, 4], [14895/64, 3735/16], [-3, -4]]
+; Polar [G.Plane [3,4,0,0],4]
+# $!!.invalid-polar-radius
+
+```
+## M16 — Ellipse and hyperbola
+
+Generate ordered rational points and verify the defining equations.
+The hyperbola pole is refused. For parameter t approaching one from
+below, observe the exact separation from the positive asymptote y=b*x/a.
+```
+; .a (Whole 5); .b (Whole 3); .t (Ratio [1,0,2,0]); .p (L.ConicPoint [a,b,t,0]);
+; [L.Read p,Value (L.ConicValue [a,b,p,0])]
+# [[3, 12/5], 1]
+; .a (Whole 3); .b (Whole 4); .p (L.ConicPoint [a,b,Ratio [1,0,2,0],1]);
+; [L.Read p,Value (L.ConicValue [a,b,p,1])]
+# [[5, 16/3], 1]
+; L.ConicPoint [Whole 3,Whole 4,Whole 1,1]
+# $!!.conic-pole
+
+```
+## M16 — Ordered conic traces and hyperbola asymptote
+
+Construct several points on each curve. For the positive hyperbola
+branch, test the distance in the y direction from its asymptote
+at t=1/2 and t=3/4, with the axes fixed.
+```
+.AsymptoteGap {.a _; .u (a .0); .v (a .1); .t (a .2);
+  .p (L.ConicPoint [u,v,t,1]); R.Subtract [Multiply [R.Divide [v,u],p .0],p .1]};
+; .a (Whole 3); .b (Whole 4);
+; [Value (AsymptoteGap [a,b,Ratio [1,0,2,0]]),Value (AsymptoteGap [a,b,Ratio [3,0,4,0]])]
+# [4/3, 4/7]
+; .a (Whole 5); .b (Whole 3);
+; [Ratio [0,1,2,0],Whole 0,Ratio [1,0,2,0]] & {.t _; L.Read (L.ConicPoint [a,b,t,0])}
+# [[3, -12/5], [5, 0], [3, 12/5]]
