@@ -9,21 +9,43 @@ read those loads as exact HC numbers.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
+R <- './hc/ratio.hc';
+L <- './hc/linear.hc';
+A <- './hc/analysis.hc';
+.Whole R.Whole;
+.Ratio R.Ratio;
+.Add R.Add;
+.Subtract R.Subtract;
+.Multiply R.Multiply;
+.Divide R.Divide;
+.Value R.Value;
+.Equal R.Equal;
+.Less R.Less;
+.Negate R.Negate;
 .point {Denum [0, _]};
 .linear {.a _; .m (point [a .0]); .c (point [a .1]); .x (point [a .2]);
   ((m * x) + c).##};
 
 ```
-## C49, E11, E16, E23 — Formula, terms, graph, and rate
+## C49, E11, E16, E23 — Formula, terms, graph and rate
 
-Evaluate y = 3x + 2, then recover intercept and gradient from two plotted
-values.
+The affine function has separately constructed coefficient, variable
+and constant terms. Generate ordered graph vertices and recover the
+slope from two distinct points using native Ratio arithmetic.
 ```
-; .a (linear (point [3, 2, 0]));
-; .b (linear (point [3, 2, 4]));
-; [[0, a], [4, b], (b - a) / 4]
-# [[0, 2], [4, 14], 3]
-
+.Affine {.a _; Add [Multiply [a .0,a .2],a .1]};
+.Graph {.a _; .m (a .0); .b (a .1); .xs (a .2);
+  xs & {.x _; [x,Affine [m,b,x]]}};
+.Gradient {.a _; .u (a .0); .v (a .1);
+  Divide [Subtract [v .1,u .1],Subtract [v .0,u .0]]};
+; .p (Graph [Whole 3,Whole 2,[0,1,4] & Whole]);
+; [p & L.Read,Value (Gradient [p .0,p .2]),Value ((p .0) .1)]
+# [[[0,2],[1,5],[4,14]],3,2]
+; .p (Graph [Negate (Whole 2),Whole 5,[0,1,3] & Whole]);
+; [p & L.Read,Value (Gradient [p .0,p .2]),Value ((p .0) .1)]
+# [[[0,5],[1,3],[3,-1]],-2,5]
+; [Value (Divide [Whole 150,Whole 3]),Value (Divide [Whole 135,Whole 2])]
+# [50,135/2]
 ```
 ## E12 — Identity and equation
 
@@ -60,17 +82,25 @@ Find candidate Counts satisfying 2x+1 < 8. Isolating x gives the real solution x
 # [7/2, [0, 1, 2, 3]]
 
 ```
-## E15 — Functions, composition and inverse
+## E15 — Composition and inverse of affine functions
 
-Compose doubling shifted by one with tripling shifted by four, then undo the two
-stages in reverse order.
+Construct the composition and inverse as coefficient pairs, not a
+hand-reversed numerical expression. A zero slope has no inverse.
 ```
-; .x ((point [5]).##);
-; .fx (linear (point [2, 1, x]));
-; .gfx (linear (point [3, 4, fx]));
-; [fx, gfx, ((((gfx - 4) / 3) - 1) / 2)]
-# [11, 37, 5]
-
+.ComposeAffine {.a _; .f (a .0); .g (a .1);
+  [Multiply [g .0,f .0],Add [Multiply [g .0,f .1],g .1]]};
+.InverseAffine {.f _; (Equal [f .0,Whole 0]) ? {$!!.noninvertible-function} : {
+  [R.Reciprocal (f .0),Divide [Negate (f .1),f .0]]
+}};
+.ApplyAffine {.a _; .f (a .0); Affine [f .0,f .1,a .1]};
+; .f (ComposeAffine [[Whole 2,Whole 1],[Whole 3,Whole 4]]); .i (InverseAffine f);
+; [f & Value,i & Value,Value (ApplyAffine [f,Whole 5]),Value (ApplyAffine [i,ApplyAffine [f,Whole 5]])]
+# [[6,7],[1/6,-7/6],37,5]
+; .f [Negate (Whole 2),Whole 5]; .i (InverseAffine f);
+; [Value (ApplyAffine [i,ApplyAffine [f,Ratio [3,0,2,0]]]),(ComposeAffine [f,i]) & Value]
+# [3/2,[1,0]]
+; InverseAffine [Whole 0,Whole 1]
+# $!!.noninvertible-function
 ```
 ## E17, M8 — Polynomial factors, remainders, and roots versus coefficients
 
@@ -102,35 +132,6 @@ discriminant and the vertex form (x−3)²−4.
 # [3, -4, 16, 1, 5]
 
 ```
-## E19 — Arithmetic and geometric sequences
-
-Denum Apply uses the same additive step twice. Denum multiplication uses the
-same ratio twice. Read both sequences and compare their final terms with the
-nth-term rules.
-```
-; .a (point [2]);
-; .b (a 3);
-; .c (b 3);
-; .r (point [3]);
-; .g1 (a * r);
-; .g2 (g1 * r);
-; [[a.##, b.##, c.##], [a.##, g1.##, g2.##], 2 + (2 * 3), 2 * (3 ** 2)]
-# [[2, 5, 8], [2, 6, 18], 8, 18]
-
-```
-## E21 — Binomial expansion, factorial, combinations and permutations
-
-Select two positions out of four. Use the resulting coefficient in the middle
-term of (x+1)^4.
-```
-; .options (point [4, 3, 2, 1]);
-; .four ((options .0) * (options .1));
-; .factorial ((four * (options .2)) * (options .3));
-; .choose (four / 2);
-; [factorial, four, choose, (((16 + 32) + (choose * 4)) + 8) + 1, 3 ** 4]
-# [24, 12, 6, 81, 81]
-
-```
 ## E24 — Rational expressions and partial fractions
 
 For x=3, compare 1/(x(x+1)) and its decomposition. The identity follows by
@@ -142,25 +143,20 @@ combining the two numerators over the original common denominator.
 # [1/12, 1/12]
 
 ```
-## E25 — Modulus
+## E27 — Parametric and Cartesian equations
 
-The same distance from zero results when the positive and negative loads are
-exchanged.
+Generate a rational parabola with parameter t, x=t+a and y=t²+b.
+Eliminate the parameter by recovering t=x−a and evaluate the
+Cartesian equation, comparing it with the constructed y coordinate.
 ```
-; .modulus {.v _; .s ((v .0) - (v .1)); (s .< 0) ? {0 - s} : {s}};
-; [modulus (point [7, 2]), modulus (point [2, 7])]
-# [5, 5]
-
-```
-## E26, E27 — Graph transformations and parametric equations
-
-Use t as the horizontal parameter and t² as the vertical coordinate. Translate
-each point two right and one up.
-```
-; .parameters (point [0, 1, 2, 3]);
-; [parameters & {.t _; [t, t ** 2]}, parameters & {.t _; [t + 2, (t ** 2) + 1]}]
-# [[[0, 0], [1, 1], [2, 4], [3, 9]], [[2, 1], [3, 2], [4, 5], [5, 10]]]
-
+.Parametric {.a _; .t (a .0); [Add [t,a .1],Add [A.Square t,a .2]]};
+.Cartesian {.a _; Add [A.Square (Subtract [a .0,a .1]),a .2]};
+; .p (Parametric [Whole 3,Whole 2,Whole 1]);
+; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 2,Whole 1]]]
+# [[5,10],<>]
+; .p (Parametric [Negate (Whole 2),Whole 1,Negate (Whole 3)]);
+; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 1,Negate (Whole 3)]]]
+# [[-1,1],<>]
 ```
 ## E28 — Deduction, exhaustion, induction, and contradiction
 

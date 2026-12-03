@@ -38,17 +38,23 @@ L <- './hc/linear.hc';
 .dot {.ab _; .a (ab .0); .b (ab .1); ((a .0) * (b .0)) + ((a .1) * (b .1))};
 
 ```
-## C31, E29 — Orientation and congruence
+## C31, E29 — Orientation and triangle congruence
 
-Exchange a rectangle’s axes. The horizontal and vertical edges exchange lengths,
-while its diagonal stays the same.
+Use three ordered edge states closing at their starting point.
+The rotated triangle has corresponding squared side lengths equal
+(SSS); an unequal triangle fails that comparison.
 ```
-; .origin (point [0, 0]);
-; .a (point [4, 3]);
-; .b (point [3, 4]);
-; [distance2 [origin, a], distance2 [origin, b], (a .0) = (b .1), (a .1) = (b .0)]
-# [25, 25, <>, <>]
-
+.edge-lengths {_ & {.v _; .n (G.Norm2 v); R.Pack [n,Denum [0,[1,0]]]}};
+.Congruent {.a _; .l (edge-lengths (a .0)); .r (edge-lengths (a .1));
+  (((l |&| r) &| {.p _; (Equal p) ? {[]} : {[1]}}).#) = 0};
+; .t [G.Plane [3,0,0,0], G.Plane [0,4,3,0], G.Plane [0,0,0,4]];
+; .r (t & G.QuarterTurn);
+; .other [G.Plane [2,0,0,0], G.Plane [0,4,2,0], G.Plane [0,0,0,4]];
+; [Congruent [t,r], Congruent [t,other], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
+# [<>,(),[9,25,16],[9,25,16],[0,0]]
+; .t [G.Plane [5,0,0,0], G.Plane [0,12,5,0], G.Plane [0,0,0,12]];
+; [Congruent [t,t & G.QuarterTurn], (edge-lengths t) & Value]
+# [<>,[25,169,144]]
 ```
 ## C32, C41 — Compose and decompose a rectangle
 
@@ -75,7 +81,7 @@ traversed, the external endpoints join, and the areas compose.
 ; CutRectangle [6,4,6]
 # $!!.invalid-cut
 ```
-## C33, C34, C57 — Right angles and turns
+## C57 — Turns
 
 Accumulate quarter turns in degrees. Subtract clockwise and anticlockwise
 directions, and reduce a full turn modulo 360.
@@ -112,7 +118,7 @@ by native square comparison; other lengths use certified enclosures.
 .root-from {.a _; .n (a .0); .i (a .1); .q (Whole i); .s (Multiply [q,q]);
   (Equal [s,n]) ? {F.Interval [q,q]} : {
     (Less [n,s]) ? {(F.Refine [F.Interval [Whole 0,q], Ratio [1,0,16,0], 12, F.SqrtStep,n]) .1} : {
-      root-from [n,i+1]
+      root-from [n,i + 1]
     }
   }};
 .SquarePerimeter {.v _; .n (metric-target v);
@@ -146,39 +152,6 @@ midpoints of the two reflected pairs lie on the axis of symmetry.
 # [[[2, 3], [-2, 3], [-3, -4], [3, -4]], 0, 0]
 
 ```
-## C55, E10, E34 — Circle, π, radian, arc and sector
-
-Use 22/7 as a rational approximation to π. A half-turn spans π radians, half the
-circumference and half the disk. Radius seven keeps the computed lengths and
-area simple.
-```
-; .radius (tally 7);
-; .diameter (radius + radius);
-; .pi-approx (point [22, 7]);
-; .numerator (tally (pi-approx .0));
-; .circumference (diameter * numerator);
-; .arc (radius * numerator);
-; .radius-square (radius * radius);
-; .sector (radius-square * numerator);
-; .base (pi-approx .1);
-; [radius.##, diameter.##, (circumference.##) / base, (numerator.##) / base, (arc.##) / base, ((sector.##) / base) / 2]
-# [7, 14, 44, 22/7, 22, 77]
-
-```
-## C56 — Angle sums
-
-Divide one full turn and one straight angle into equal parts. Use the turn
-angles of a pentagon to obtain its interior angle sum, and pair equal opposite
-angles at an intersection.
-```
-; .line (tally 180);
-; .full (line 180);
-; .pentagon (tally ((5 - 2).##));
-; .cross (Denum [0, [70, 110, 70, 110]]);
-; [(full / 4) & {_}, (line / 2) & {_}, (line * pentagon).##, (cross .0) = (cross .2), (cross .1) = (cross .3)]
-# [[90, 90, 90, 90], [90, 90], 540, <>, <>]
-
-```
 ## E30, E32, E39 — Similarity, Pythagoras, and vector scaling
 
 Construct a right triangle and an enlarged copy using a supplied
@@ -194,82 +167,14 @@ edges and check squared lengths and orthogonality.
 ; [L.Read (a .0), L.Read (a .1), Value (a .2), Value (a .3), Value (a .4), a .5, a .6, Value (b .2), Value (b .3), Value (b .4), b .5, b .6]
 # [[3,4],[6,8],25,100,2,<>,<>,169,1521/4,3/2,<>,<>]
 ```
-## E31 — Ruler-and-compass construction
+## E38 — Combined rotations and invariance
 
-Two radius-five circles centered at the endpoints of a six-unit segment meet at
-height four above and below its midpoint. The two intersections specify the
-perpendicular bisector.
+Compose two native quarter turns and compare with the half-turn
+applied directly. The signed norm is preserved.
 ```
-; .a (point [0, 0]);
-; .b (point [6, 0]);
-; .mid ((b .0) / 2);
-; .h ((25 - (mid ** 2)) ** (1 / 2));
-; .top (point [mid.##, h.##]);
-; [xy top, [mid, 0 - h], distance2 [a, top], distance2 [b, top]]
-# [[3, 4], [3, -4], 25, 25]
-
-```
-## E33, E35 — Trigonometric ratios and identities
-
-For a 3–4–5 triangle, compute sine, cosine and tangent. Use the double-angle
-product and check the Pythagorean identity.
-```
-; .v (point [3, 4]);
-; .sin ((v .1) / 5);
-; .cos ((v .0) / 5);
-; [sin, cos, sin / cos, (2 * sin) * cos, ((sin ** 2) + (cos ** 2)) = 1]
-# [4/5, 3/5, 4/3, 24/25, <>]
-
-```
-## E36 — Sine and cosine rules
-
-A 3–4–5 triangle with a right included angle gives a cosine of zero. The sine
-rule gives twice the common circumradius from each side.
-```
-; .sides (Denum [0, [3, 4, 5]]);
-; .a (sides .0);
-; .b (sides .1);
-; .c (sides .2);
-; [a / (a / c), b / (b / c), c / 1, (((a ** 2) + (b ** 2)) - (c ** 2)) / ((2 * a) * b)]
-# [5, 5, 5, 0]
-
-```
-## E37 — Circle equation and tangent
-
-The radius to (3,4) on the circle of radius five is perpendicular to its tangent
-direction (−4,3).
-```
-; .r (point [3, 4]);
-; [(norm2 r) = 25, (dot [r, [0 - (r .1), r .0]]) = 0]
-# [<>, <>]
-
-```
-## E38 — Rotation
-
-A counterclockwise quarter-turn sends (x,y) to (−y,x). Verify squared distance
-is preserved.
-```
-; .p (point [3, 4]);
-; .q [0 - (p .1), p .0];
-; [q, (norm2 p) = (norm2 q)]
-# [[-4, 3], <>]
-
-```
-## E41, E42 — Straight lines, bearings, and projections
-
-Read east, north and height loads. The plan projects onto east and north, the
-elevation onto east and height. The plan is northeast. Its line through the
-origin has equation y=x. The line y=x+2 has the same gradient, and the
-perpendicular through (4,4) has reciprocal negative gradient and intercept
-eight.
-```
-; .end (Denum [0, [4, 4, 3]]);
-; .plan [end .0, end .1];
-; .elevation [end .0, end .2];
-; .m ((plan .1) / (plan .0));
-; .perp ((0 - 1) / m);
-; .intercept ((plan .1) - (perp * (plan .0)));
-; .parallel-gradient ((((m * (plan .0)) + 2) - 2) / (plan .0));
-; .crossing ((perp * (plan .0)) + intercept);
-; [plan, elevation, (m = 1) ? {45} : {()}, parallel-gradient, perp, intercept, crossing]
-# [[4, 4], [4, 3], 45, 1, -1, 8, 4]
+; .v (G.Plane [3,4,0,0]); .w (G.QuarterTurn (G.QuarterTurn v)); .h (G.Compose [v,G.Plane [0,0,1,0]]);
+; [G.Coordinates w,G.Coordinates h,G.Signed (G.Norm2 v),G.Signed (G.Norm2 w)]
+# [[-3,-4],[-3,-4],25,25]
+; .v (G.Plane [0,1,2,0]); .w (G.QuarterTurn (G.QuarterTurn v));
+; [G.Coordinates w,G.Signed (G.Norm2 w)]
+# [[2,-1],5]

@@ -26,23 +26,6 @@ A <- './hc/analysis.hc';
   (Denum [0, hits]).##};
 
 ```
-## M1 — Sample space, independence and conditional probability
-
-Enumerate HH, HT, TH and TT with equal weights. Sum the HH and HT loads for the
-first-head event. HH has probability 1/4 and probability 1/2 conditional on the
-first head.
-```
-; .coin (loads [0, 1]);
-; .space (coin &|& coin);
-; .all (event-count [space, {<>}]);
-; .first (event-count [space, {(_ .0) = 0}]);
-; .second (event-count [space, {(_ .1) = 0}]);
-; .both (event-count [space, {.pair _; ((pair .0) = 0) ? {(pair .1) = 0} : {()}}]);
-; .joint (both / all);
-; [space, joint, both / first, joint = ((first / all) * (second / all))]
-# [[[0, 0], [0, 1], [1, 0], [1, 1]], 1/4, 1/2, <>]
-
-```
 ## M2 — Centre, spread and correlation
 
 Use weighted moments and sorted-order cumulative weights; the

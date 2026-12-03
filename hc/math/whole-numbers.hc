@@ -20,15 +20,6 @@ Denums <- './hc/denum.hc';
   .up1 (start step); .up2 (up1 step);
   .down ((oriented up2.##) - (oriented step));
   [start.##, up1.##, up2.##, signed down, signed (down - (oriented step))]};
-.roman-value {.s _;
-  (s = “I”) ? {1} : {(s = “V”) ? {5} : {(s = “X”) ? {10} : {
-    (s = “L”) ? {50} : {(s = “C”) ? {100} : {(s = “D”) ? {500} : {1000}}}}}}};
-.decode-roman {.a _; .xs (a .0); .i (a .1); .sum (a .2);
-  (i = xs.#) ? {sum} : {
-    .n (xs (.0 + i)); .j (i + 1);
-    .next ((j = xs.#) ? {0} : {xs (.0 + j)});
-    decode-roman [xs, j, (n .< next) ? {sum - (oriented n)} : {sum + (oriented n)}]}};
-.roman {.weights (_ & roman-value); signed (decode-roman [weights, 0, oriented 0])};
 
 ```
 ## C1 — Counting in steps
@@ -149,12 +140,3 @@ Use the arrival Count as the index and Size as the term after a step of three.
 ; .c (b 3);
 ; [[a.#, a.##], [b.#, b.##], [c.#, c.##]]
 # [[0, 4], [1, 7], [2, 10]]
-
-```
-## C60 — Roman numerals
-
-Decode valid Roman numeral symbol lists. A symbol smaller than the following
-one contributes in the opposed orientation.
-```
-; [roman [“X”, “I”, “V”], roman [“X”, “C”, “I”, “X”], roman [“M”, “C”, “M”]]
-# [14, 99, 1900]

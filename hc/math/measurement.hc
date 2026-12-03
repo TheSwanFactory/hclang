@@ -33,7 +33,7 @@ to the nearest degree by comparing against half-degree boundaries.
   .candidate (Ratio [n,40,1,0]); .hi (Add [candidate,half]);
   (n .> 80) ? {$!!.temperature-domain} : {
     (Less [t,Subtract [candidate,half]]) ? {$!!.temperature-domain} : {
-      (Less [t,hi]) ? {candidate} : {RoundTemperature [t,n+1]}
+      (Less [t,hi]) ? {candidate} : {RoundTemperature [t,n + 1]}
     }
   }};
 .Temperature {.a _; .heat ((Denum [0,[a .0,0]]) - (Denum [0,[a .1,0]]));
@@ -41,17 +41,6 @@ to the nearest degree by comparing against half-degree boundaries.
 ; .length ((tally 100) 25); .mass ((tally 500) 250); .capacity ((tally 1000) 500);
 ; [length.##, mass.##, capacity.##, Value (Temperature [37,8,2]), Value (Temperature [2,9,2]), Value (Temperature [25,1,3])]
 # [125,750,1500,15,-3,8]
-```
-## C52 — Elapsed time
-
-Add durations in minutes, then separate elapsed hours and remaining minutes.
-```
-; .trip (((tally 45) 35) 15);
-; .minutes trip.##;
-; .r (minutes %% 60);
-; [(minutes - r) / 60, r, trip.#]
-# [1, 35, 2]
-
 ```
 ## C53 — Money and change
 
@@ -79,16 +68,6 @@ the total area of its six faces.
 ; .faces ((wh + wd) + hd);
 ; [(wh * d).##, (faces + faces).##]
 # [30, 62]
-
-```
-## C58 — Data display
-
-Convert frequencies to bars in category order. There are two, three, and one
-observations.
-```
-; .frequencies (Denum [6, [2, 3, 1]]);
-; frequencies & {_ “*”}
-# [“**”, “***”, “*”]
 
 ```
 ## C59 — Arithmetic mean

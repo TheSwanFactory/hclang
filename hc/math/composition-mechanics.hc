@@ -47,3 +47,23 @@ A <- './hc/analysis.hc';
 # [[1, 0, 0], -6, -6, <>]
 ; Motion [Whole 0, L.Vector [0, 0, 0], L.Vector [1, 0, 0], Whole 2, L.Vector [0, 1, 0]]
 # $!!.mechanics-domain
+
+```
+## M18 — Momentum conservation in an inelastic collision
+
+Admit the isolated-system momentum balance and a common final
+velocity. Construct it from the two incoming momentum vectors,
+then check momentum is reconstructed. Energy need not be conserved.
+```
+.Collision {.a _; .m (a .0); .n (a .1); .u (a .2); .v (a .3);
+  ((A.Positive m) ? {A.Positive n}) ? {
+    .p (L.ZipAdd [L.Scale [m,u],L.Scale [n,v]]); .total (Add [m,n]);
+    .w (L.Scale [R.Reciprocal total,p]); .after (L.Scale [total,w]);
+    [w,p,after,Equal [L.Norm2 (L.ZipSubtract [p,after]),Whole 0]]
+  } : {$!!.mechanics-domain}};
+; .r (Collision [Whole 2,Whole 3,L.Vector [5,0,0],L.Vector [0,0,0]]);
+; [L.Read (r .0),L.Read (r .1),L.Read (r .2),r .3]
+# [[2,0,0],[10,0,0],[10,0,0],<>]
+; .r (Collision [Whole 1,Whole 2,L.Vector [4,0,0],[R.Negate (Whole 1),Whole 0,Whole 0]]);
+; [L.Read (r .0),L.Read (r .1),L.Read (r .2),r .3]
+# [[2/3,0,0],[2,0,0],[2,0,0],<>]

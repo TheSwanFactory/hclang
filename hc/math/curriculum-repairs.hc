@@ -20,6 +20,7 @@ R <- './hc/ratio.hc';
 .Less R.Less;
 .Value R.Value;
 G <- './hc/rotation.hc';
+A <- './hc/analysis.hc';
 .Plane G.Plane;
 F <- './hc/refinement.hc';
 .is-count {_ ~ (0.<>)};
@@ -151,23 +152,55 @@ bounded solver, not a general symbolic inverse.
 # $!!.no-bounded-integer-solution
 
 ```
-## C46 — a bounded precedence evaluator
+## C46 — Precedence, brackets, powers and four operations
 
-The input is exactly three nonnegative integer operands separated by two
-tokens, each either + or *. Multiplication is selected before addition;
-equal-priority operations associate left. This is not a general parser.
+Evaluate a bounded grammar: a Count operand, a parenthesized nested
+array, or a flat expression of two or three operands. Powers precede
+multiplication/division; these precede addition/subtraction. Equal
+priority associates left except successive powers, which associate right.
+Exponents must be whole integers between 0 and 16. All value arithmetic
+is on Ratio states, and invalid operators and divisors are refused.
 ```
-.op {.a _; .x (a .0); .token (a .1); .y (a .2);
-  (token = “+”) ? {x + y} : {(token = “*”) ? {x * y} : {$!!.invalid-operator}}};
-.precedence {.a _; (a.# = 5) ? {
-  .x (tally (a .0)); .y (tally (a .2)); .z (tally (a .4)); .p (a .1); .q (a .3);
-  ((p = “+”) ? {(q = “*”)} : {()}) ? {
-    op [x, p, op [y, q, z]]
-  } : {op [op [x, p, y], q, z]}
-} : {$!!.invalid-expression}};
-; [[2, “+”, 3, “*”, 4], [2, “*”, 3, “+”, 4], [5, “+”, 2, “+”, 6]] & {(precedence _).##}
-# [14, 10, 13]
-
+.rank {.t _; (t = “^”) ? {3} : {
+  ((t = “*”) ? {1} : {(t = “/”) ? {1} : {0}}) = 1 ? {2} : {
+    ((t = “+”) ? {1} : {(t = “-”) ? {1} : {0}}) = 1 ? {1} : {0}
+  }
+}};
+.exponent-index {.a _; .e (a .0); .i (a .1);
+  (i .> 16) ? {$!!.exponent-domain} : {
+    (Equal [e,Whole i]) ? {i} : {exponent-index [e,i + 1]}
+  }};
+.op {.a _; .x (a .0); .t (a .1); .y (a .2);
+  (t = “+”) ? {Add [x,y]} : {
+    (t = “-”) ? {Subtract [x,y]} : {
+      (t = “*”) ? {Multiply [x,y]} : {
+        (t = “/”) ? {Divide [x,y]} : {
+          (t = “^”) ? {A.Pow [x,exponent-index [y,0]]} : {$!!.invalid-operator}
+        }
+      }
+    }
+  }};
+.precedence {.a _; (is-count a) ? {Whole a} : {
+  (a ~ ([].<>)) ? {
+    (a.# = 3) ? {op [precedence (a .0),a .1,precedence (a .2)]} : {
+      (a.# = 5) ? {
+        .x (precedence (a .0)); .y (precedence (a .2)); .z (precedence (a .4)); .p (a .1); .q (a .3);
+        .rp (rank p); .rq (rank q);
+        ((rp .> 0) ? {rq .> 0}) ? {
+          ((rp .< rq) ? {1} : {((rp = 3) ? {(rq = 3)} : {()}) ? {1} : {0}}) = 1 ? {
+            op [x,p,op [y,q,z]]
+          } : {op [op [x,p,y],q,z]}
+        } : {$!!.invalid-operator}
+      } : {$!!.invalid-expression}
+    }
+  } : {$!!.invalid-expression}
+}};
+; [[2,“+”,3,“*”,4],[2,“*”,3,“+”,4],[8,“-”,6,“/”,3],[12,“/”,3,“*”,2],[[2,“+”,3],“*”,4],[2,“*”,3,“^”,2]] & {.x _; Value (precedence x)}
+# [14,10,6,8,20,18]
+; Value (precedence [2,“^”,3,“^”,2])
+# 512
+; precedence [4,“/”,0]
+# $!!.ratio-zero-denominator
 ```
 ## E19, E45 — recurrence and compound interest
 

@@ -83,6 +83,10 @@ Return coefficient, exponent and reconstructed value.
 # [21/5, 3, 4200]
 ; (Standard (Negate (fraction [7, 2000]))) & Value
 # [-7/2, -3, -7/2000]
+; (Standard (Multiply [Whole 4200,fraction [3,100]])) & Value
+# [63/50,2,126]
+; (Standard (Add [Whole 4200,Whole 800])) & Value
+# [5,3,5000]
 
 ```
 ## E7 — prime factorisation, HCF and LCM

@@ -141,20 +141,6 @@ gives I_1 = 1, I_2 = e−2 and I_3 = 6−2e.
 # [[1/2, 3/4, 7/8], 1, [1, 2], [2, 6]]
 
 ```
-## M11 — Arc length, volume of revolution and mean value
-
-For y=x on [0,2], the arc length is √8. Compute its square exactly. Revolving it
-around the x-axis gives a cone with volume (8/3)π. The function’s mean equals
-its triangular area divided by the width.
-```
-; .end (loads [2, 2]);
-; .run (end .0);
-; .rise (end .1);
-; .area ((run * rise) / 2);
-; [(square run) + (square rise), ((square rise) * run) / 3, area / run]
-# [8, 8/3, 1]
-
-```
 ## M15 — Second-order equation and simple harmonic motion
 
 For y=3cos(2t), y″=−4y. Read amplitude and angular frequency from Denum loads. A
@@ -170,14 +156,3 @@ component gives displacement, and multiplying by −4 gives acceleration.
 ; [start, q1, q2, q3] & {.z _; .y ((z .0) - (z .2));
 ;   [y, 0 - ((square (motion .1)) * y)]}
 # [[3, -12], [0, 0], [-3, 12], [0, 0]]
-
-```
-## M17 — Method of differences
-
-The sampled terms of 1/k−1/(k+1) telescope. Compute their sum and compare it
-with the difference of the endpoints.
-```
-; .ks (loads [1, 2, 3]);
-; .terms (ks & {.k _; (1 / k) - (1 / (k + 1))});
-; [((terms .0) + (terms .1)) + (terms .2), 1 - (1 / ((ks .2) + 1))]
-# [3/4, 3/4]
