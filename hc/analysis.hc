@@ -87,8 +87,8 @@ Log(x) on [1,2] is the integral of 1/t; no logarithm oracle is supplied.
 .sum-partition {.a _; .f (a .0); .x (a .1); .h (a .2); .n (a .3); .lo (a .4); .hi (a .5); .up (a .6);
   (n = 0) ? {[lo, hi]} : {
     .next (Add [x, h]); .p (f x); .q (f next);
-    .bad ((up = 1) ? {Less [q, p]} : {Less [p, q]});
-    (bad) ? {$!!.nonmonotone-samples} : {
+    .bad ((up = 1) ? {(Less [q, p]) ? {1} : {0}} : {(Less [p, q]) ? {1} : {0}});
+    (bad = 1) ? {$!!.nonmonotone-samples} : {
       .l (Multiply [h, min [p, q]]); .u (Multiply [h, max [p, q]]);
       sum-partition [f, next, h, ((n - 1).##), Add [lo, l], Add [hi, u], up]
     }
@@ -177,8 +177,8 @@ It returns a discrete trajectory endpoint, not an ODE error certificate.
   (n = 0) ? {[t, y]} : {
     euler-from [f, Add [t, h], Add [y, Multiply [h, f [t, y]]], h, ((n - 1).##)]
   }};
-.Euler {.a _; .n (a .4);
-  (is-count n) ? {(n .<= 16) ? {(Positive (a .3)) ? {euler-from a} :
+.Euler {.a _; .n (a .4); .h (a .3);
+  (is-count n) ? {(n .<= 16) ? {(Less [Whole 0, h]) ? {euler-from a} :
     {$!!.invalid-step}} : {$!!.step-bound}} : {$!!.step-bound}};
 ; .t (Whole 2); .x (Ratio [3, 0, 2, 0]); .next (NewtonRoot [t, x]);
 ; [Value next, Bounds (RootBounds [t, next]), F.Nested [RootBounds [t, x], RootBounds [t, next]]]
@@ -187,8 +187,10 @@ It returns a discrete trajectory endpoint, not an ODE error certificate.
 ; [Value next, F.Nested [RootBounds [t, x], RootBounds [t, next]]]
 # [9/4, <>]
 ; .grow {_ .1};
-; (Euler [grow, Whole 0, Whole 1, half, 2]) & Value
+; (Euler [grow, Whole 0, Whole 1, Ratio [1, 0, 2, 0], 2]) & Value
 # [1, 9/4]
 ; .rhs {.a _; Multiply [Whole 2, a .0]};
-; (Euler [rhs, Whole 0, Whole 3, half, 4]) & Value
+; (Euler [rhs, Whole 0, Whole 3, Ratio [1, 0, 2, 0], 4]) & Value
 # [2, 6]
+; Euler [rhs, Whole 0, Whole 3, Whole 0, 4]
+# $!!.invalid-step
