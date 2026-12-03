@@ -209,8 +209,8 @@ use strictly greater. The median averages these two states.
   xs &| {.x _;
     .cum (EventWeight [rows, {.y _; A.Nonnegative (Subtract [x, y])}]);
     .twice (Multiply [Whole 2, cum]);
-    .good ((strict = 1) ? {Less [n, twice]} : {A.Nonnegative (Subtract [twice, n])});
-    (good) ? {[x]} : {[]}
+    .good ((strict = 1) ? {(Less [n, twice]) ? {1} : {0}} : {(A.Nonnegative (Subtract [twice, n])) ? {1} : {0}});
+    (good = 1) ? {[x]} : {[]}
   }};
 .Summary {.rows _; .n (Weight rows); .xs (active rows);
   .lo (minimum-from [xs, 1, xs .0]); .hi (maximum-from [xs, 1, xs .0]);
@@ -256,7 +256,7 @@ unrestricted real domain is asserted.
     ((k .> 0) ? {(k .<= 4)}) ? {
       (n .<= 4) ? {A.Nonnegative (Subtract [Whole 2, A.Abs x])}
     }
-  }};
+  }}};
 .normalizer {.a _; .k (a .0); .n (a .1);
   .core (gauss-integral [Whole 2, k, n]); .edge (GaussianKernel [Whole 2, n]);
   F.Interval [Multiply [Whole 2, core .0], Add [Multiply [Whole 2, core .1], edge .1]]};
