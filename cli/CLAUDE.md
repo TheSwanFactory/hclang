@@ -17,10 +17,9 @@ executable expectations remain ordinary HC modules or examples. A new HC file
 with expectation pairs but without the HC shebang is rejected instead of
 silently skipped. The legacy exceptions are listed in `cli/test-docs.ts`.
 
-After a change that adds, removes or un-implements a claim in a bundled testdoc,
-run `cd cli && deno task testdoc:summaries` and commit the regenerated
-`cli/testdoc-summaries.json`; `cli/hc.test.ts` reads each expected summary from
-it.
+A `--testdoc` run fails unless every claim written in its source executes. A
+claim inside a backtick run is prose and is not counted, so a literate example
+that should not run belongs there.
 
 ## The compiled binary
 
