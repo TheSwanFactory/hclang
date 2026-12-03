@@ -27,31 +27,45 @@ https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/latest/issues/
 What is new here is the source of the tables. Explore 017.11 ran the same
 checks in HC on tables it built by its own doubling:
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/017-cayley-dickson-space-elevator-explained-linearly/017.11-Research-executed-classical-CD-HC-elevator-and-first-crack.md
-Here every sign comes from the Denum `*` that HC ships. The counts below are
-the theorems' own; no table or count is written into the code.
+Here every sign comes from the Denum `*` that HC ships. All measured signs and
+census counts are computed from the shipped Denum product; expected values are
+supplied independently by the audited theorems.
 
-This is the finite cable and its first crack. The Space Elevator proper, the
-completed relation reconstructing its floors (T04–T06), is not computed here.
+This is the finite cable and its first crack. `hc/cd-elevator.hc` builds on it
+to run the Space Elevator proper: the completed relation reconstructing its
+floors (T04).
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/016-cayley-dickson-space-elevator/theorems/README.md
 
 ## The sign law
 
 `e [n, i]` is the basis list of width `n` with a single load at slot `i`, and
-its `.###` is that basis Denum. `sign [N, a, c]` multiplies `e_a` by `e_c` in
-dimension N and answers w(a, c): 0 when the product lands on `+e_{a⊕c}`, 1 when
-it lands on `-e_{a⊕c}`. `table N` is the whole law, a list of rows.
+its `.###` is that basis Denum. `product [N, a, c]` multiplies `e_a` by `e_c` in
+dimension N. `sign [N, a, c]` answers w(a, c): 0 when the product lands on
+`+e_{a⊕c}`, 1 when it lands on `-e_{a⊕c}`. `table N` is the whole law, a list
+of rows.
 ```
 .half {.n _; ((n - (n %% 2)) / 2).##};
 .xor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (xor [half u, half v]))}};
 .range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
-.sign {.a _; .d (a .0); .x (a .1); .y (a .2);
-  .p ((((e [(2 * d), x]).###) * ((e [(2 * d), y]).###)) & {_});
-  p (.0 + ((xor [x, y]) + d))};
+.product {.a _; .d (a .0); ((e [(2 * d), (a .1)]).###) * ((e [(2 * d), (a .2)]).###)};
+.sign {.a _; .d (a .0); .p ((product a) & {_});
+  p (.0 + ((xor [(a .1), (a .2)]) + d))};
 .table {.d _; (range d) & {.x _; (range d) & {.y _; sign [d, x, y]}}};
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};
 .nu {.x _; (x = 0) ? {0} : {1}};
+```
+`sign` reads only the negative slot of `e_{a⊕c}`, so first the whole product is
+checked: every basis product has Size 1, its one unit load at `+e_{a⊕c}` or
+`-e_{a⊕c}`, and no other load. `routed N` lists the pairs that break this.
+```
+.routed {.d _; (range d) &| {.x _; (range d) &| {.y _;
+  .p (product [d, x, y]); .l (p & {_}); .k (xor [x, y]);
+  .one (((p.##) = 1) ? {(((l (.0 + k)) + (l (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
+  (one = 1) ? {[]} : {[[x, y]]}}}};
+; [(routed 2).#, (routed 4).#, (routed 8).#, (routed 16).#]
+# [0, 0, 0, 0]
 ```
 The quaternions, with `e1 e2 = +e3` and `e2 e1 = -e3`:
 ```
@@ -106,11 +120,13 @@ triples:
 ; [(cable [1, 1]).#, (cable [2, 1]).#, (cable [4, 1]).#, (cable [8, 1]).#]
 # [0, 0, 0, 0]
 ```
-Without the reveal the comparison fails on 4, 16 and 64 triples, so the
-agreement above is not empty:
+Without the reveal the comparison fails exactly where the reveal is 1. Below
+the octonions that is only its `[s = 0]` term, on the (2N)² triples with s = N.
+From 8 to 16 the rank-three term appears too, once for each of the 168 ordered
+bases of 𝔽₂³ and each of the 4 lifts of a and c: 256 + 672 = 928.
 ```
-; [(cable [1, 0]).#, (cable [2, 0]).#, (cable [4, 0]).#]
-# [4, 16, 64]
+; [(cable [1, 0]).#, (cable [2, 0]).#, (cable [4, 0]).#, (cable [8, 0]).#]
+# [4, 16, 64, 928]
 ```
 ## T02: the first crack
 
