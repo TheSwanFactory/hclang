@@ -19,8 +19,7 @@ Denums <- './hc/denum.hc';
 } : {()}};
 .Ratio {.a _; (valid-parts a) ? {
   ((a .2) = (a .3)) ? {$!!.ratio-zero-denominator} : {
-    ((a .2) .> (a .3)) ? {Denum [0, a]} :
-      {Denum [0, [a .1, a .0, a .3, a .2]]}
+    ((a .2) .> (a .3)) ? {Denum [0, a]} : {Denum [0, [a .1, a .0, a .3, a .2]]}
   }
 } : {$!!.invalid-ratio}};
 .Numerator {.a _; Denum [0, [a .0, a .1]]};
@@ -37,8 +36,7 @@ Denums <- './hc/denum.hc';
   Pack [(Numerator x) * (Numerator y), (Denominator x) * (Denominator y)]};
 .Reciprocal {.a _; Ratio [a .2, a .3, a .0, a .1]};
 .Divide {.a _; .x (a .0); .y (a .1);
-  ((y .0) = (y .1)) ? {$!!.ratio-zero-denominator} :
-    {Multiply [x, Reciprocal y]}};
+  ((y .0) = (y .1)) ? {$!!.ratio-zero-denominator} : {Multiply [x, Reciprocal y]}};
 .CrossDifference {.a _; .x (a .0); .y (a .1);
   ((Numerator x) * (Denominator y)) - ((Numerator y) * (Denominator x))};
 .Equal {.d (CrossDifference _); (d .0) = (d .1)};
