@@ -283,3 +283,221 @@ than reporting smaller angles as reflex interior angles.
 ; [convex clockwise, Bounds (total (PolygonAngles clockwise))]
 # [<>, [360, 360]]
 
+
+```
+## E31 — ruler-and-compass intersection and perpendicular-bisector locus
+
+Two equal-radius circles with centres at (−a,0) and (a,0) meet
+at (0,±sqrt(r²−a²)). Here a and r are positive Counts, a<r<=16.
+The squared height is constructed from the radii and the half-span.
+A rational bracket certifies the positive intersection; the other
+is its reflection. A candidate rational point on the locus can be
+checked by comparing squared distances to the two centres.
+```
+A <- './hc/analysis.hc';
+L <- './hc/linear.hc';
+.Negate R.Negate;
+.Square A.Square;
+.root-ratio {.a _; .t (a .0); .tol (a .1); .n (a .2);
+  F.Refine [F.Interval [Whole 0, Add [t, Whole 1]], tol, n, F.SqrtStep, t]};
+.Compass {.a _; .span (a .0); .r (a .1);
+  ((is-count span) ? {is-count r}) ? {
+    (((span .> 0) ? {(span .< r)}) ? {(r .<= 16)}) ? {
+      .t (Subtract [Square (Whole r), Square (Whole span)]);
+      .b (root-ratio [t, Ratio [1, 0, 4, 0], 12]);
+      [t, b .1, F.Interval [Negate ((b .1) .1), Negate ((b .1) .0)], F.SqrtEncloses [t, b .1]]
+    } : {$!!.compass-domain}
+  } : {$!!.compass-domain}};
+.BisectorLocus {.a _; .span (a .0); .p (a .1);
+  .left [Negate span, Whole 0]; .right [span, Whole 0];
+  Equal [L.Norm2 (L.ZipSubtract [p, left]), L.Norm2 (L.ZipSubtract [p, right])]};
+; .a (Compass [3, 5]);
+; [Value (a .0), a .3, F.Nested [a .1, point (Whole 4)], F.Nested [a .2, point (Negate (Whole 4))], BisectorLocus [Whole 3, L.Vector [0, 4]], BisectorLocus [Whole 3, L.Vector [1, 4]]]
+# [16, <>, <>, <>, <>, ()]
+; .a (Compass [5, 13]);
+; [Value (a .0), a .3, F.Nested [a .1, point (Whole 12)], BisectorLocus [Whole 5, [Whole 0, Negate (Whole 12)]]]
+# [144, <>, <>, <>]
+; Compass [5, 5]
+# $!!.compass-domain
+
+```
+## E33, E35 — trigonometric functions and compound angles
+
+A rational unit ray is [u,s] with norm²(u)=s² and s>0.
+Cosine and sine are its signed projected coordinates divided by s;
+tangent is their ratio and refuses a vertical ray. The angle reading
+is independently computed by Angle. Compound angles multiply D2
+rays, and their denominators multiply as Ratio states. The identities
+are checked on signed values, including non-axis rotations.
+```
+.UnitTrig {.a _; .u (a .0); .s (a .1);
+  (is-count s) ? {(s .> 0) ? {
+    (Equal [as-ratio (G.Norm2 u), Square (Whole s)]) ? {
+      [Divide [as-ratio (G.X u), Whole s], Divide [as-ratio (G.Y u), Whole s]]
+    } : {$!!.not-unit-rotation}
+  } : {$!!.not-unit-rotation}} : {$!!.not-unit-rotation}};
+.Tangent {.a _; .v (UnitTrig a); Divide [v .1, v .0]};
+.CompoundTrig {.a _; .u (a .0); .v (a .1);
+  .x (UnitTrig u); .y (UnitTrig v);
+  .raw (Compose [u .0, v .0]); .scale (Multiply [Whole (u .1), Whole (v .1)]);
+  .cos (Divide [as-ratio (G.X raw), scale]); .sin (Divide [as-ratio (G.Y raw), scale]);
+  .sumcos (Subtract [Multiply [x .0, y .0], Multiply [x .1, y .1]]);
+  .sumsin (Add [Multiply [x .1, y .0], Multiply [x .0, y .1]]);
+  [cos, sin, Equal [cos, sumcos], Equal [sin, sumsin], Equal [Add [Square cos, Square sin], Whole 1]]};
+; .a [Plane [3, 4, 0, 0], 5];
+; .b (UnitTrig a);
+; [b & Value, Value (Tangent a), F.Within [Angle [axis, a .0, 7], Whole 1], Equal [Add [Square (b .0), Square (b .1)], Whole 1]]
+# [[3/5, 4/5], 4/3, <>, <>]
+; .a [Plane [0, 5, 12, 0], 13]; .b (UnitTrig a);
+; [b & Value, Value (Tangent a), Equal [Add [Square (b .0), Square (b .1)], Whole 1]]
+# [[-12/13, 5/13], -5/12, <>]
+; .a [Plane [3, 4, 0, 0], 5]; .b (CompoundTrig [a, a]);
+; [Value (b .0), Value (b .1), b .2, b .3, b .4]
+# [-7/25, 24/25, <>, <>, <>]
+; .a [Plane [3, 4, 0, 0], 5]; .b (CompoundTrig [a, [G.Conjugate (a .0), 5]]);
+; [Value (b .0), Value (b .1), b .2, b .3, b .4]
+# [1, 0, <>, <>, <>]
+; UnitTrig [Plane [1, 1, 0, 0], 2]
+# $!!.not-unit-rotation
+
+```
+## E34 — radians, arc length and sector area; E10 — π reading
+
+Use the already-constructed Circle circumference bracket. A fraction
+q of a full turn corresponds to radians q*C/r, arc q*C, and sector
+area r*arc/2. The input degree Count is restricted to 0..360 and the
+radius to a positive Count. No π literal is used.
+```
+.scale-interval {.a _; .s (a .0); .i (a .1);
+  F.Interval [Multiply [s, i .0], Multiply [s, i .1]]};
+.PiBounds {.c (Circle 1); scale-interval [half, c .2]};
+.Sector {.a _; .r (a .0); .deg (a .1);
+  (is-count deg) ? {(deg .<= 360) ? {
+    .c (Circle r); .fraction (Ratio [deg, 0, 360, 0]);
+    .arc (scale-interval [fraction, c .2]);
+    [scale-interval [R.Reciprocal (c .0), arc], arc, scale-interval [Multiply [c .0, half], arc]]
+  } : {$!!.sector-domain}} : {$!!.sector-domain}};
+; .a (Sector [2, 90]); .b (Sector [4, 180]); .p (PiBounds ());
+; [F.Nested [scale-interval [half, p], a .0], F.Nested [p, b .0], Equal [((a .1) .0), ((a .2) .0)], Equal [((b .2) .1), Multiply [Whole 2, (b .1) .1]]]
+# [<>, <>, <>, <>]
+; .p (PiBounds ()); .a (Sector [3, 60]);
+; [Less [Whole 3, p .0], Less [p .1, Ratio [7, 0, 2, 0]], F.Nested [p, a .1], Equal [((a .2) .0), Multiply [Ratio [3, 0, 2, 0], (a .1) .0]]]
+# [<>, <>, <>, <>]
+; Sector [2, 361]
+# $!!.sector-domain
+
+```
+## E36 — sine and cosine rules, and triangle area
+
+Construct a triangle from two D2 sides u,v meeting at the origin.
+Positive Count lengths a,b,c must certify norm²(u), norm²(v),
+norm²(v-u). Noncollinear triangles only. Sines follow from the
+absolute cross product at each vertex divided by adjacent lengths;
+cosine follows from the dot product. The three sine-rule ratios,
+the cosine-law reconstructed opposite side squared, and the
+area (cross/2) are computed rather than entered.
+```
+.TriangleRules {.a _; .u (a .0); .v (a .1); .l (a .2); .m (a .3); .n (a .4);
+  .cross (A.Abs (as-ratio (G.Cross [u, v])));
+  .valid (((Equal [as-ratio (G.Norm2 u), Square l]) ? {Equal [as-ratio (G.Norm2 v), Square m]}) ? {Equal [as-ratio (G.Norm2 (v - u)), Square n]});
+  ((valid) ? {A.Positive cross}) ? {
+    ((A.Positive l) ? {((A.Positive m) ? {A.Positive n})}) ? {
+      .s0 (Divide [cross, Multiply [l, m]]); .s1 (Divide [cross, Multiply [l, n]]); .s2 (Divide [cross, Multiply [m, n]]);
+      .cos (Divide [as-ratio (G.Dot [u, v]), Multiply [l, m]]);
+      .c2 (Subtract [Add [Square l, Square m], Multiply [Whole 2, Multiply [Multiply [l, m], cos]]]);
+      [Divide [n, s0], Divide [m, s1], Divide [l, s2], c2, Multiply [cross, half], cos]
+    } : {$!!.triangle-domain}
+  } : {$!!.triangle-domain}};
+; (TriangleRules [Plane [3, 0, 0, 0], Plane [0, 4, 0, 0], Whole 3, Whole 4, Whole 5]) & Value
+# [5, 5, 5, 25, 6, 0]
+; (TriangleRules [Plane [14, 0, 0, 0], Plane [5, 12, 0, 0], Whole 14, Whole 13, Whole 15]) & Value
+# [65/4, 65/4, 65/4, 225, 84, 5/13]
+
+```
+## E37 — equation of a circle, tangent, and angle in a semicircle
+
+Points satisfy x²+y²=r² by native norm. At an admitted point the
+quarter-turned radius is tangent (zero dot). Construct antipodal
+diameter endpoints; their displacement rays from the given point
+are perpendicular by the same metric. Exclude diameter endpoints.
+```
+.CircleTheorem {.a _; .r (a .0); .p (a .1);
+  (is-count r) ? {(r .> 0) ? {
+    .endpoint (Plane [r, 0, 0, 0]); .other (reverse endpoint);
+    (Equal [as-ratio (G.Norm2 p), Square (Whole r)]) ? {
+      .u (endpoint - p); .v (other - p); .t (G.QuarterTurn p);
+      ((nonzero u) ? {nonzero v}) ? {
+        [as-ratio (G.Norm2 p), G.IsRight [p, t], G.IsRight [u, v], G.Coordinates t]
+      } : {$!!.diameter-endpoint}
+    } : {$!!.off-circle}
+  } : {$!!.invalid-radius}} : {$!!.invalid-radius}};
+; .a (CircleTheorem [5, Plane [3, 4, 0, 0]]);
+; [Value (a .0), a .1, a .2, a .3]
+# [25, <>, <>, [-4, 3]]
+; .a (CircleTheorem [13, Plane [0, 5, 12, 0]]);
+; [Value (a .0), a .1, a .2, a .3]
+# [169, <>, <>, [-5, -12]]
+
+```
+## E41, E42 — straight lines, gradients, bearing and projections
+
+Nonvertical lines are represented by [slope, intercept] in Ratio
+states. A parallel line preserves slope; a perpendicular line
+uses the negative reciprocal (horizontal/vertical cases refused
+by this representation). A bearing is clockwise from north,
+using the existing unsigned degree observer and the east sign.
+Plan/elevation are projections of [east,north,height]. Scale
+drawings use a positive Ratio factor.
+```
+.LineEquation {.a _; .p (a .0); .q (a .1);
+  .run (Subtract [q .0, p .0]); .rise (Subtract [q .1, p .1]);
+  (Equal [run, Whole 0]) ? {$!!.vertical-line} : {
+    .m (Divide [rise, run]); [m, Subtract [p .1, Multiply [m, p .0]]]
+  }};
+.LineY {.a _; .line (a .0); Add [Multiply [line .0, a .1], line .1]};
+.Through {.a _; .m (a .0); .p (a .1); [m, Subtract [p .1, Multiply [m, p .0]]]};
+.Perpendicular {.a _; .m (a .0);
+  (Equal [m, Whole 0]) ? {$!!.vertical-line} : {Through [Negate (R.Reciprocal m), a .1]}};
+; .m (LineEquation [L.Vector [1, 2], L.Vector [3, 6]]); .p (Through [m .0, L.Vector [0, 3]]); .q (Perpendicular [m .0, L.Vector [2, 4]]);
+; [m & Value, p & Value, q & Value, Value (LineY [q, Whole 2]), Value (Multiply [p .0, q .0])]
+# [[2, 0], [2, 3], [-1/2, 5], 4, -1]
+; .m (LineEquation [L.Vector [0, 3], L.Vector [2, 1]]); .q (Perpendicular [m .0, L.Vector [1, 2]]);
+; [m & Value, q & Value]
+# [[-1, 3], [1, 1]]
+.Bearing {.v _; .i (Angle [G.Quarter, v, 7]);
+  (negative (G.X v)) ? {F.Interval [Subtract [Whole 360, i .1], Subtract [Whole 360, i .0]]} : {i}};
+.Drawing {.a _; .v (a .0); .z (a .1); .scale (a .2);
+  (A.Positive scale) ? {
+    .plan [as-ratio (G.X v), as-ratio (G.Y v)]; .elev [plan .0, z];
+    [Bearing v, L.Scale [scale, plan], L.Scale [scale, elev]]
+  } : {$!!.scale-domain}};
+; .a (Drawing [Plane [3, 3, 0, 0], Whole 2, Ratio [1, 0, 2, 0]]);
+; [Bounds (a .0), (a .1) & Value, (a .2) & Value]
+# [[45, 45], [3/2, 3/2], [3/2, 1]]
+; .a (Drawing [Plane [0, 3, 3, 0], Whole 4, Ratio [1, 0, 4, 0]]);
+; [Bounds (a .0), (a .1) & Value, (a .2) & Value]
+# [[315, 315], [-3/4, 3/4], [-3/4, 1]]
+```
+## M11 — arc length, volume of revolution and mean of a function
+
+For a straight graph joining (0,y0) to (w,y1), w>0, y0,y1>=0,
+arc length is a norm enclosure. Revolving around the horizontal
+axis produces a frustum (including a cone or cylinder). Its volume
+is π*w*(y0²+y0*y1+y1²)/3, an admitted geometric formula; π is the
+constructed circle bracket. Mean value is the trapezium area divided
+by width, exact for this linear function. No general curved arc or
+arbitrary integration technique is claimed.
+```
+.RevolveLine {.a _; .w (a .0); .y0 (a .1); .y1 (a .2);
+  (((A.Positive w) ? {A.Nonnegative y0}) ? {A.Nonnegative y1}) ? {
+    .delta [w, Subtract [y1, y0]]; .len (L.NormBounds [delta, Ratio [1, 0, 4, 0], 12]);
+    .coefficient (Divide [Multiply [w, Add [Add [Square y0, Multiply [y0, y1]], Square y1]], Whole 3]);
+    .area (Multiply [w, Multiply [half, Add [y0, y1]]]);
+    [len .1, scale-interval [coefficient, PiBounds ()], Divide [area, w], coefficient, F.SqrtEncloses [L.Norm2 delta, len .1]]
+  } : {$!!.revolution-domain}};
+; .a (RevolveLine [Whole 3, Whole 0, Whole 4]);
+; [F.Nested [a .0, point (Whole 5)], Value (a .2), Value (a .3), a .4]
+# [<>, 2, 16, <>]
+; .a (RevolveLine [Whole 2, Whole 3, Whole 3]);
+; [F.Nested [a .0, point (Whole 2)], Value (a .2), Value (a .3), a .4]
+# [<>, 3, 18, <>]
