@@ -9,16 +9,16 @@
 
 ## v0.65.3 2026-12-04
 
-- **Retained polynomial states in `hc/polynomial.hc`.** Construct exact
-  Ratio coefficient arrays, products, compositions, derivatives,
-  antiderivatives and linear-factor quotients with coefficient reconstruction.
+- **Retained polynomial states in `hc/polynomial.hc`.** Construct exact Ratio
+  coefficient arrays, products, compositions, derivatives, antiderivatives and
+  linear-factor quotients with coefficient reconstruction.
 - **Precision-directed planar observations.** `rotation.AngleTo` and
   `OrientedAngleTo` derive their doubling budget from the requested tolerance,
-  refusing requests outside the stated resource envelope. Recount geometry
-  also uses counted pi enclosures for circumference and sectors.
-- Recount testdocs correct signed means, nonintegral scaling, triangle
-  closure and congruence, reflex gaps and quadratic-root reporting, and
-  verify polynomial antiderivatives by coefficient identity (#614).
+  refusing requests outside the stated resource envelope. Recount geometry also
+  uses counted pi enclosures for circumference and sectors.
+- Recount testdocs correct signed means, nonintegral scaling, triangle closure
+  and congruence, reflex gaps and quadratic-root reporting, and verify
+  polynomial antiderivatives by coefficient identity (#614).
 
 ## v0.65.2 2026-12-03
 
