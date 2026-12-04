@@ -41,20 +41,46 @@ L <- './hc/linear.hc';
 ## C31, E29 — Orientation and triangle congruence
 
 Use three ordered edge states closing at their starting point.
-The rotated triangle has corresponding squared side lengths equal
-(SSS); an unequal triangle fails that comparison.
+The SSS criterion compares the multiset of squared side lengths, independent of starting vertex or traversal direction. Refuse open or collinear edge lists. Test invalidity first: HC's fallback
+operator must not treat a valid nil (non-congruence) as an invalid triangle.
 ```
 .edge-lengths {_ & {.v _; .n (G.Norm2 v); R.Pack [n,Denum [0,[1,0]]]}};
-.Congruent {.a _; .l (edge-lengths (a .0)); .r (edge-lengths (a .1));
-  (((l |&| r) &| {.p _; (Equal p) ? {[]} : {[1]}}).#) = 0};
+.triangle-ok {.xs _; (xs.# = 3) ? {
+  .sum (((xs .0) + (xs .1)) + (xs .2));
+  ((G.Zero (G.Norm2 sum)) ? {((G.Zero (G.Cross [xs .0,xs .1])) ? {0} : {1}) = 1})
+}};
+.same-lengths {.a _; .x (a .0); .y (a .1);
+  (((x |&| y) &| {.p _; (Equal p) ? {[]} : {[1]}}).#) = 0};
+.valid-pair {.a _; (triangle-ok (a .0)) ? {triangle-ok (a .1)}};
+.Congruent {.a _; .x (a .0); .y (a .1);
+  .invalid (((valid-pair a) ? {1} : {0}) = 0);
+  invalid ? {$!!.invalid-triangle} : {
+    .l (edge-lengths x); .r (edge-lengths y); .u (r .0); .v (r .1); .w (r .2);
+    (([[u,v,w],[u,w,v],[v,u,w],[v,w,u],[w,u,v],[w,v,u]] &| {.p _; (same-lengths [l,p]) ? {[1]} : {[]}}).#) .> 0
+  }};
+
 ; .t [G.Plane [3,0,0,0], G.Plane [0,4,3,0], G.Plane [0,0,0,4]];
 ; .r (t & G.QuarterTurn);
-; .other [G.Plane [2,0,0,0], G.Plane [0,4,2,0], G.Plane [0,0,0,4]];
-; [Congruent [t,r], Congruent [t,other], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
+; .larger (t & {.v _; G.Compose [v,G.Plane [2,0,0,0]]});
+; .other [G.Plane [2,0,0,0],G.Plane [0,4,2,0],G.Plane [0,0,0,4]];
+; [triangle-ok other,Congruent [t,other],Congruent [other,other]]
+# [<>, (), <>]
+; [triangle-ok t,triangle-ok larger,G.Coordinates (((larger .0) + (larger .1)) + (larger .2))]
+# [<>, <>, [0, 0]]
+; [Congruent [t,r], Congruent [t,larger], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
 # [<>, (), [9, 25, 16], [9, 25, 16], [0, 0]]
 ; .t [G.Plane [5,0,0,0], G.Plane [0,12,5,0], G.Plane [0,0,0,12]];
 ; [Congruent [t,t & G.QuarterTurn], (edge-lengths t) & Value]
 # [<>, [25, 169, 144]]
+; .t [G.Plane [3,0,0,0],G.Plane [0,4,3,0],G.Plane [0,0,0,4]];
+; [Congruent [t,[t .1,t .2,t .0]],Congruent [t,[t .2,t .1,t .0]]]
+# [<>, <>]
+; .open [G.Plane [1,0,0,0],G.Plane [0,1,0,0],G.Plane [1,0,0,0]];
+; Congruent [open,open]
+# $!!.invalid-triangle
+; .t [G.Plane [3,0,0,0],G.Plane [0,4,3,0],G.Plane [0,0,0,4]];
+; Congruent [t,open]
+# $!!.invalid-triangle
 ```
 ## C32, C41 — Compose and decompose a rectangle
 

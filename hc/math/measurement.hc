@@ -72,14 +72,25 @@ the total area of its six faces.
 ```
 ## C59 — Arithmetic mean
 
-Build a one-load sum by applying each observation. Divide Size by the number of
-arrivals.
+Sum exact signed observations, counting each observation once,
+then share the signed sum equally. Refuse an empty sample.
 ```
-; .observations ((((tally 0) 3) 6) 12);
-; (observations.##) / (observations.#)
+.sum-from {.a _; .xs (a .0); .i (a .1); .s (a .2);
+  (i = xs.#) ? {s} : {sum-from [xs,i + 1,Add [s,xs (.0 + i)]]}};
+.Mean {.xs _; (xs.# .> 0) ? {
+  Divide [sum-from [xs,0,Whole 0],Whole (xs.#)]
+} : {$!!.empty-sample}};
+; Value (Mean ([3,6,12] & Whole))
 # 7
+; Value (Mean [R.Negate (Whole 8),Whole 2,Whole 3])
+# -1
+; Value (Mean [Ratio [0,1,2,0],Ratio [3,0,2,0]])
+# 1/2
+; Mean []
+# $!!.empty-sample
 
 ```
+
 ## E40 — Sphere and composite-solid surface area and volume
 
 Sphere radius is a positive Count. The pi enclosure is constructed by
