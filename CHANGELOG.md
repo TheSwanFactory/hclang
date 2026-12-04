@@ -7,6 +7,28 @@
 
 ## Unreleased
 
+## v0.65.3 2026-12-04
+
+- **Retained polynomial states in `hc/polynomial.hc`.** Construct exact
+  Ratio coefficient arrays, products, compositions, derivatives,
+  antiderivatives and linear-factor quotients with coefficient reconstruction.
+- **Precision-directed planar observations.** `rotation.AngleTo` and
+  `OrientedAngleTo` derive their doubling budget from the requested tolerance,
+  refusing requests outside the stated resource envelope. Recount geometry
+  also uses counted pi enclosures for circumference and sectors.
+- Recount testdocs correct signed means, nonintegral scaling, triangle
+  closure and congruence, reflex gaps and quadratic-root reporting, and
+  verify polynomial antiderivatives by coefficient identity (#614).
+
+## v0.65.2 2026-12-03
+
+- **`hc/cd-elevator.hc` runs the Cayley–Dickson Space Elevator on the Denum
+  product.** It reads the basis sign law off the shipped Denum `*`, checks its
+  curvature successor, first positive square and a two-term zero divisor, then
+  disguises the completed curvature relation by a permutation and reconstructs,
+  from it alone, the zero, core, tail atoms, floors, addition and shell moduli
+  by one repeated rung, checking each through the permutation.
+
 ## v0.65.1 2026-12-02
 
 - **Seven mathematical modules are bundled with HC.** Import `./hc/ratio.hc` for

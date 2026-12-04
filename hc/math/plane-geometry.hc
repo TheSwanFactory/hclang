@@ -58,8 +58,8 @@ The SSS criterion compares the multiset of squared side lengths, independent of 
 
 ; .t [G.Plane [3,0,0,0], G.Plane [0,4,3,0], G.Plane [0,0,0,4]];
 ; .r (t & G.QuarterTurn);
-; .other [G.Plane [2,0,0,0], G.Plane [0,4,2,0], G.Plane [0,0,0,4]];
-; [Congruent [t,r], Congruent [t,other], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
+; .larger (t & {.v _; G.Compose [v,G.Plane [2,0,0,0]]});
+; [Congruent [t,r], Congruent [t,larger], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
 # [<>, (), [9, 25, 16], [9, 25, 16], [0, 0]]
 ; .t [G.Plane [5,0,0,0], G.Plane [0,12,5,0], G.Plane [0,0,0,12]];
 ; [Congruent [t,t & G.QuarterTurn], (edge-lengths t) & Value]
