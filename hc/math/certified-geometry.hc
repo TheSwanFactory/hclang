@@ -184,7 +184,8 @@ opposition-stop PiTo enclosure, with the input tolerance divided by 2r.
 
 Cross two nonperpendicular lines at the origin. Opposite rays are
 constructed by a KD half turn. Measure consecutive counterclockwise angles in the supplied cyclic order, including reflex gaps,
-derive their sum and the adjacent straight angle, and check equality
+validate nonzero distinct rays and exactly one cyclic descent in the
+exact half-plane/cross-product ordering, then derive their sum and the adjacent straight angle, and check equality
 of the vertical pair. For polygons, form interior angles from the
 reverse incoming edge and outgoing edge, after checking closure.
 PolygonAngles accepts only strictly convex closed polygons: every
@@ -197,7 +198,22 @@ than reporting smaller angles as reflex interior angles.
     .next ((i + 1) %% r.#);
     [G.OrientedAngle [r (.0 + i),r (.0 + next),n]] + (around-from [r,i + 1,n])
   }};
-.around {.r _; (r.# .>= 2) ? {around-from [r,0,7]} : {$!!.ray-count}};
+.ray-half {.v _; .y (G.Y v);
+  (negative y) ? {1} : {((zero y) ? {negative (G.X v)}) ? {1} : {0}}};
+.ray-before {.a _; .u (a .0); .v (a .1); .h (ray-half u); .k (ray-half v);
+  (h = k) ? {positive (G.Cross [u,v])} : {h .< k}};
+.cycle-check {.a _; .r (a .0); .i (a .1); .wraps (a .2);
+  (i = r.#) ? {(wraps = 1) ? {<>} : {$!!.ray-order}} : {
+    .u (r (.0 + i)); .v (r (.0 + ((i + 1) %% r.#)));
+    (((ray-before [u,v]) ? {1} : {(ray-before [v,u]) ? {2} : {0}}) = 0) ? {$!!.duplicate-ray} : {
+      .w ((ray-before [u,v]) ? {wraps} : {wraps + 1});
+      cycle-check [r,i + 1,w]
+    }
+  }};
+.CyclicRays {.r _; (r.# .>= 2) ? {
+  (((r &| {.v _; (nonzero v) ? {[]} : {[1]}}).#) = 0) ? {cycle-check [r,0,0]} : {$!!.zero-ray}
+} : {$!!.ray-count}};
+.around {.r _; .valid (CyclicRays r); valid ? {around-from [r,0,7]}};
 ; .r (around [axis,Plane [1,1,0,0],Plane [0,1,0,0]]);
 ; [r & Bounds,Bounds (sum-intervals [r,0,point (Whole 0)])]
 # [[[45, 45], [45, 45], [270, 270]], [360, 360]]
@@ -284,20 +300,45 @@ than reporting smaller angles as reflex interior angles.
 # [<>, [360, 360]]
 
 
-.around-to-from {.a _; .r (a .0); .i (a .1); .tol (a .2);
-  (i = r.#) ? {[]} : {
+.failed {.v _; ((v $!{“$failed”}) = “$failed”)};
+.observed-from {.a _; .xs (a .0); .i (a .1); .acc (a .2);
+  (i = xs.#) ? {acc} : {
+    .obs (xs (.0 + i));
+    (failed obs) ? {obs} : {
+      ((obs .0) = “converged”) ? {observed-from [xs,i + 1,acc + [obs .1]]} : {$!!.observation-not-converged}
+    }
+  }};
+.Observations {.xs _; observed-from [xs,0,[]]};
+.around-to-from {.a _; .r (a .0); .i (a .1); .tol (a .2); .acc (a .3);
+  (i = r.#) ? {acc} : {
     .next ((i + 1) %% r.#);
     .obs (G.OrientedAngleTo [r (.0 + i),r (.0 + next),tol]);
-    [obs .1] + (around-to-from [r,i + 1,tol])
+    (failed obs) ? {obs} : {around-to-from [r,i + 1,tol,acc + [obs .1]]}
   }};
 .AroundTo {.a _; .r (a .0); .tol (a .1);
-  (r.# .>= 2) ? {
-    .parts (around-to-from [r,0,Divide [tol,Whole (r.#)]]);
-    [parts,total parts]
-  } : {$!!.ray-count}};
+  .valid (CyclicRays r);
+  (failed valid) ? {valid} : {
+    (Less [Whole 0,tol]) ? {
+      .parts (around-to-from [r,0,Divide [tol,Whole (r.#)],[]]);
+      (failed parts) ? {parts} : {[parts,total parts]}
+    } : {$!!.invalid-tolerance}
+  }};
 ; .r [axis,Plane [3,4,0,0],Plane [0,1,0,0]]; .a (AroundTo [r,Whole 3]);
 ; [F.Nested [a .1,point (Whole 360)],F.Within [a .1,Whole 3],Less [Whole 180,((a .0) .2) .0]]
 # [<>, <>, <>]
+; AroundTo [[axis,Plane [0,1,0,0],Plane [1,1,0,0]],Whole 3]
+# $!!.ray-order
+; AroundTo [[axis,Plane [2,0,0,0],Plane [0,1,0,0]],Whole 3]
+# $!!.duplicate-ray
+; AroundTo [[axis,Plane [0,0,0,0]],Whole 3]
+# $!!.zero-ray
+; AroundTo [[axis,Plane [0,1,0,0]],Whole 0]
+# $!!.invalid-tolerance
+; AroundTo [[axis,Plane [1,1,0,0]],Ratio [1,0,1000,0]]
+# $!!.angle-resource-bound
+; .r (AroundTo [[Plane [0,1,0,0],axis,Plane [1,1,0,0]],Whole 3]);
+; Bounds (r .1)
+# [360, 360]
 ```
 ## E31 — ruler-and-compass intersection and perpendicular-bisector locus
 
@@ -380,11 +421,15 @@ are checked on signed values, including non-axis rotations.
 .RayTrigTo {.a _; .u (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 u)).##);
   (n = 0) ? {$!!.zero-ray} : {
     .len (V.Root n); .x (V.Exact (as-ratio (G.X u))); .y (V.Exact (as-ratio (G.Y u)));
-    [(V.ReadTo [V.Divide [x,len],tol]) .1,(V.ReadTo [V.Divide [y,len],tol]) .1]
+    Observations [V.ReadTo [V.Divide [x,len],tol],V.ReadTo [V.Divide [y,len],tol]]
   }};
 ; .u (Plane [1,1,0,0]); .i (RayTrigTo [u,Ratio [1,0,8,0]]);
 ; [F.Within [i .0,Ratio [1,0,8,0]],F.Within [i .1,Ratio [1,0,8,0]],F.Nested [i .0,i .1],Less [half,(i .0) .0],Less [(i .0) .1,Whole 1]]
 # [<>, <>, <>, <>, <>]
+; RayTrigTo [Plane [0,0,0,0],Whole 1]
+# $!!.zero-ray
+; RayTrigTo [Plane [1,1,0,0],Whole 0]
+# $!!.invalid-tolerance
 ```
 ## E33 — Trigonometry of a degree request
 
@@ -506,11 +551,16 @@ area (cross/2) are computed rather than entered.
     .prod (V.Multiply [l,m]);
     .cos (V.Divide [V.Exact (as-ratio (G.Dot [u,v])),prod]);
     .sin (V.Divide [V.Exact cross,prod]);
-    [(V.ReadTo [l,tol]) .1,(V.ReadTo [m,tol]) .1,(V.ReadTo [n,tol]) .1,(V.ReadTo [cos,tol]) .1,(V.ReadTo [sin,tol]) .1,Multiply [cross,half]]
+    .reads (Observations [V.ReadTo [l,tol],V.ReadTo [m,tol],V.ReadTo [n,tol],V.ReadTo [cos,tol],V.ReadTo [sin,tol]]);
+    (failed reads) ? {reads} : {reads + [Multiply [cross,half]]}
   } : {$!!.triangle-domain}};
 ; .t (TriangleMetricTo [Plane [1,1,0,0],Plane [0,1,0,0],Ratio [1,0,4,0]]);
 ; [F.SqrtEncloses [Whole 2,t .0],F.Nested [t .1,point (Whole 1)],F.Nested [t .2,point (Whole 1)],F.Nested [t .3,t .4],Value (t .5)]
 # [<>, <>, <>, <>, 1/2]
+; TriangleMetricTo [Plane [0,0,0,0],Plane [0,1,0,0],Whole 1]
+# $!!.triangle-domain
+; TriangleMetricTo [Plane [1,1,0,0],Plane [0,1,0,0],Whole 0]
+# $!!.invalid-tolerance
 ```
 ## E37 — equation of a circle, tangent, and angle in a semicircle
 
@@ -563,7 +613,8 @@ drawings use a positive Ratio factor.
 ; [m & Value, q & Value]
 # [[-1, 3], [1, 1]]
 .BearingTo {.a _; .v (a .0); .reflected (G.Conjugate v);
-  (G.OrientedAngleTo [G.Plane [0,0,0,1],reflected,a .1]) .1};
+  .obs (G.OrientedAngleTo [G.Plane [0,0,0,1],reflected,a .1]);
+  (failed obs) ? {obs} : {obs .1}};
 .Bearing {.v _; BearingTo [v,Ratio [45,0,64,0]]};
 .Drawing {.a _; .v (a .0); .z (a .1); .scale (a .2);
   (A.Positive scale) ? {
@@ -588,6 +639,12 @@ drawings use a positive Ratio factor.
 ; .l (ImplicitLine [L.Vector [2,1],L.Vector [2,5]]);
 ; [l & Value,OnLine [l,L.Vector [2,7]],OnLine [l,L.Vector [3,7]]]
 # [[4, 0, 8], <>, ()]
+; BearingTo [Plane [0,0,0,0],Whole 1]
+# $!!.zero-ray
+; BearingTo [Plane [1,1,0,0],Whole 0]
+# $!!.invalid-tolerance
+; BearingTo [Plane [1,1,0,0],Ratio [1,0,1000,0]]
+# $!!.angle-resource-bound
 ```
 ## M11 — arc length, volume of revolution and mean of a function
 

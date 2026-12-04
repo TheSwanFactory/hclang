@@ -34,11 +34,22 @@ Use native signed coordinate projections, conjugation and KD product.
 Angle is a certified counterclockwise degree enclosure from the real axis.
 The zero vector has no argument.
 ```
+.failed {.v _; ((v $!{“$failed”}) = “$failed”)};
+.observed-from {.a _; .xs (a .0); .i (a .1); .acc (a .2);
+  (i = xs.#) ? {acc} : {
+    .obs (xs (.0 + i));
+    (failed obs) ? {obs} : {
+      ((obs .0) = “converged”) ? {observed-from [xs,i + 1,acc + [obs .1]]} : {$!!.observation-not-converged}
+    }
+  }};
+.Observations {.xs _; observed-from [xs,0,[]]};
 .ComplexObserveTo {.a _; .z (a .0); .d (G.Norm2 z); .n ((G.Signed d).##);
   (n = 0) ? {$!!.zero-argument} : {
-    .i (V.ReadTo [V.Root n,a .1]);
     .theta (G.OrientedAngleTo [G.Plane [1,0,0,0],z,a .2]);
-    [z,G.Conjugate z,G.Compose [z,G.Conjugate z],i .1,theta .1]
+    (failed theta) ? {theta} : {
+      .i (V.ReadTo [V.Root n,a .1]);
+      (failed i) ? {i} : {[z,G.Conjugate z,G.Compose [z,G.Conjugate z],i .1,theta .1]}
+    }
   }};
 .ComplexObserve {.z _; ComplexObserveTo [z,Ratio [1,0,8,0],Ratio [45,0,64,0]]};
 ; .a (ComplexObserve (G.Plane [3,4,0,0])); .b (ComplexObserve (G.Plane [0,4,3,0]));
@@ -49,6 +60,12 @@ The zero vector has no argument.
 ; .z (G.Plane [1,1,0,0]); .a (ComplexObserveTo [z,Ratio [1,0,4,0],Whole 1]); .b (ComplexObserveTo [z,Ratio [1,0,16,0],Ratio [1,0,4,0]]);
 ; [F.SqrtEncloses [Whole 2,b .3],F.Nested [a .3,b .3],F.Within [b .3,Ratio [1,0,16,0]],F.Bounds (b .4)]
 # [<>, <>, <>, [45, 45]]
+; ComplexObserveTo [G.Plane [1,1,0,0],Whole 0,Whole 1]
+# $!!.invalid-tolerance
+; ComplexObserveTo [G.Plane [1,1,0,0],Whole 1,Whole 0]
+# $!!.invalid-tolerance
+; ComplexObserveTo [G.Plane [1,1,0,0],Whole 1,Ratio [1,0,1000,0]]
+# $!!.angle-resource-bound
 ```
 ## M6 — Euler form, de Moivre, and roots of unity
 
@@ -100,6 +117,9 @@ predicted by exp(ikπ/2).
 Return a certified radius and oriented angle. For integer radius
 unit directions, construct exact rational cosine and sine and
 reconstruct both signed coordinates from the scaled direction.
+PolarTo normalizes a lattice ray with a refinable radius. Its last
+pair checks radius times the normalized ray, not inverse polar
+transformation from an angle. General angle-to-trig remains open.
 ```
 .Polar {.a _; .z (a .0); .radius (a .1); .r (Whole radius);
   .d (G.Norm2 z); .target (R.Pack [d,Denum [0,[1,0]]]);
@@ -118,13 +138,28 @@ reconstruct both signed coordinates from the scaled direction.
     .radius (V.Root n); .x (V.Exact (R.Pack [G.X z,Denum [0,[1,0]]])); .y (V.Exact (R.Pack [G.Y z,Denum [0,[1,0]]]));
     .cos (V.Divide [x,radius]); .sin (V.Divide [y,radius]);
     .angle (G.OrientedAngleTo [G.Plane [1,0,0,0],z,a .2]);
-    [(V.ReadTo [radius,tol]) .1,angle .1,[(V.ReadTo [cos,tol]) .1,(V.ReadTo [sin,tol]) .1],[(V.ReadTo [V.Multiply [radius,cos],tol]) .1,(V.ReadTo [V.Multiply [radius,sin],tol]) .1]]
+    (failed angle) ? {angle} : {
+      .reads (Observations [V.ReadTo [radius,tol],V.ReadTo [cos,tol],V.ReadTo [sin,tol],V.ReadTo [V.Multiply [radius,cos],tol],V.ReadTo [V.Multiply [radius,sin],tol]]);
+      (failed reads) ? {reads} : {[reads .0,angle .1,[reads .1,reads .2],[reads .3,reads .4]]}
+    }
   }};
 ; .z (G.Plane [1,1,0,0]); .tol (Ratio [1,0,4,0]); .p (PolarTo [z,tol,Whole 1]); .point (F.Interval [Whole 1,Whole 1]);
 ; [F.SqrtEncloses [Whole 2,p .0],F.Bounds (p .1),F.Within [(p .2) .0,tol],F.Nested [(p .3) .0,point],F.Nested [(p .3) .1,point]]
 # [<>, [45, 45], <>, <>, <>]
 ; PolarTo [G.Plane [0,0,0,0],Whole 1,Whole 1]
 # $!!.zero-argument
+; .z (G.Plane [0,1,2,0]); .p (PolarTo [z,Whole 1,Whole 2]); .a (p .1);
+; [Less [Whole 150,a .0],Less [a .1,Whole 180],Less [((p .2) .0) .1,Whole 0],Less [Whole 0,((p .2) .1) .0]]
+# [<>, <>, <>, <>]
+; .z (G.Plane [0,0,2,1]); .p (PolarTo [z,Whole 1,Whole 2]); .a (p .1);
+; [Less [Whole 180,a .0],Less [a .1,Whole 225],Less [((p .2) .0) .1,Whole 0],Less [((p .2) .1) .1,Whole 0]]
+# [<>, <>, <>, <>]
+; PolarTo [G.Plane [1,1,0,0],Whole 0,Whole 1]
+# $!!.invalid-tolerance
+; PolarTo [G.Plane [1,1,0,0],Whole 1,Whole 0]
+# $!!.invalid-tolerance
+; PolarTo [G.Plane [1,1,0,0],Whole 1,Ratio [1,0,1000,0]]
+# $!!.angle-resource-bound
 ```
 ## M16 — Ellipse and hyperbola
 
