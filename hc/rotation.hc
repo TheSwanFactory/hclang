@@ -129,3 +129,38 @@ F <- './hc/refinement.hc';
 ; .axis (Plane [1,0,0,0]);
 ; [F.Bounds (OrientedAngle [axis,Plane [0,4,3,0],7]),F.Bounds (OrientedAngle [axis,Plane [0,0,1,0],7])]
 # [[2025/16, 8145/64], [180, 180]]
+
+```
+## Requested-precision degree observation
+
+The same doubling construction has width at most 90/2^k degrees
+after k steps. Compute k from a positive requested tolerance instead
+of asking the caller to guess a budget. The explicit ten-step
+execution guard protects resources because raw KD loads grow rapidly;
+a request outside that envelope is refused, not returned as a
+converged observation. The mathematical rate is independent of the guard.
+```
+.AngleTo {.a _; .u (a .0); .v (a .1); .tol (a .2);
+  ((nonzero u) ? {nonzero v}) ? {
+    (R.Less [Whole 0,tol]) ? {
+      .n (F.RateSteps [Whole 90,tol]);
+      (n .<= 10) ? {
+        .i (relative-angle [Compose [Conjugate u,v],n]);
+        (F.Within [i,tol]) ? {[“converged”,i,n]} : {$!!.angle-rate}
+      } : {$!!.angle-resource-bound}
+    } : {$!!.invalid-tolerance}
+  } : {$!!.zero-ray}};
+.OrientedAngleTo {.a _; .r (AngleTo a); .i (r .1);
+  .raw (Compose [Conjugate (a .0),a .1]);
+  (negative (Y raw)) ? {
+    [r .0,F.Interval [Subtract [Whole 360,i .1],Subtract [Whole 360,i .0]],r .2]
+  } : {r}};
+; .axis (Plane [1,0,0,0]); .v (Plane [3,4,0,0]);
+; .r (AngleTo [axis,v,Whole 2]); .s (AngleTo [axis,v,R.Ratio [1,0,4,0]]);
+; [r .0,s .0,F.Nested [r .1,s .1],F.Within [s .1,R.Ratio [1,0,4,0]],r .2,s .2]
+# [“converged”, “converged”, <>, <>, 6, 9]
+; .axis (Plane [1,0,0,0]); .r (OrientedAngleTo [axis,Plane [0,0,0,1],Whole 1]);
+; F.Bounds (r .1)
+# [270, 270]
+; AngleTo [Plane [1,0,0,0],Plane [1,1,0,0],R.Ratio [1,0,1000,0]]
+# $!!.angle-resource-bound
