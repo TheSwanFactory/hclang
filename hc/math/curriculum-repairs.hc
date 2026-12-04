@@ -2,7 +2,7 @@
 ```
 # Recount 017.13 curriculum integration
 
-Run from the PR checkout (not the published v0.65.0 bundle). These
+Run with the bundled v0.65.4 libraries or a matching checkout. These
 checks deliberately exercise nonintegral shares, negative differences,
 zero refusals and varied input sizes. Bounds are executable, not promises in comments.
 ```
@@ -23,6 +23,7 @@ G <- './hc/rotation.hc';
 A <- './hc/analysis.hc';
 .Plane G.Plane;
 F <- './hc/refinement.hc';
+V <- './hc/refinable.hc';
 .is-count {_ ~ (0.<>)};
 .tally {Denum [0, [_]]};
 .signed {.d _; (d .0) - (d .1)};
@@ -229,6 +230,17 @@ the multiplicative recurrence with a fractional factor.
 ; [Value (compound [100, fraction [1, 10], 2]), Value (compound [100, Negate (fraction [1, 10]), 2]), Value (compound [50, fraction [1, 5], 1])]
 # [121, 81, 60]
 
+.InferArithmetic {.a _; .d (Subtract [a .1,a .0]);
+  (Equal [Subtract [a .2,a .1],d]) ? {[a .0,d]} : {$!!.not-arithmetic}};
+.InferGeometric {.a _; (Equal [a .0,Whole 0]) ? {$!!.zero-first-term} : {
+  .q (Divide [a .1,a .0]);
+  (Equal [Multiply [a .1,q],a .2]) ? {[a .0,q]} : {$!!.not-geometric}
+}};
+; .a (InferArithmetic [Whole 8,Whole 5,Whole 2]); .b (InferGeometric [Whole 8,Whole 4,Whole 2]);
+; [a & Value,b & Value,Value (nth [a .0,a .1,4,Add]),Value (nth [b .0,b .1,4,Multiply])]
+# [[8, -3], [8, 1/2], -4, 1/2]
+; InferArithmetic [Whole 1,Whole 2,Whole 4]
+# $!!.not-arithmetic
 ```
 ## C31, C33, C56 — finite geometry witnesses
 
@@ -302,11 +314,8 @@ the exact surd is not replaced by its approximation.
 .SurdProduct {.a _; .x (a .0); .y (a .1);
   Surd [((tally (x .0)) * (tally (y .0))).##,((tally (x .1)) * (tally (y .1))).##]};
 .SurdSquare {.s _; Multiply [A.Square (Whole (s .0)),Whole (s .1)]};
-.SurdBounds {.a _; .s (a .0); .tol (a .1); .c (Whole (s .0));
-  (Equal [c,Whole 0]) ? {F.Interval [c,c]} : {
-    .r (F.SqrtTo [s .1,Divide [tol,c]]); .i (r .1);
-    F.Interval [Multiply [c,i .0],Multiply [c,i .1]]
-  }};
+.SurdExpression {.s _; V.Multiply [V.Exact (Whole (s .0)),V.Root (s .1)]};
+.SurdBounds {.a _; (V.ReadTo [SurdExpression (a .0),a .1]) .1};
 ; .s (Surd [1,72]); .p (SurdProduct [Surd [1,2],Surd [1,8]]);
 ; [s,p,Value (SurdSquare s),Value (SurdSquare p)]
 # [[6, 2], [4, 1], 72, 16]
@@ -319,6 +328,15 @@ the exact surd is not replaced by its approximation.
 ; Surd [1,257]
 # $!!.surd-domain
 
+.SurdAdd {.a _; .x (a .0); .y (a .1);
+  ((x .1) = (y .1)) ? {Surd [(x .0) + (y .0),x .1]} : {$!!.unlike-surds}};
+; .a (SurdAdd [Surd [2,8],Surd [1,18]]);
+; [a,Value (SurdSquare a)]
+# [[7, 2], 98]
+; .a (V.Divide [V.Exact (Whole 1),V.Root 2]); .b (V.Divide [V.Root 2,V.Exact (Whole 2)]);
+; .i ((V.ReadTo [a,fraction [1,8]]) .1); .j ((V.ReadTo [b,fraction [1,8]]) .1);
+; [F.Within [i,fraction [1,8]],F.Within [j,fraction [1,8]],Less [i .0,j .1],Less [j .0,i .1]]
+# [<>, <>, <>, <>]
 ```
 ## E9 — Bounds, rounding and truncation
 
@@ -343,6 +361,9 @@ for endpoint inclusion and native interval width for absolute error.
 # [[141/20, 143/20], [71/10, 36/5], 1/10, 1/10]
 ; MeasurementBounds [Whole 1,Whole 0,“round”]
 # $!!.measurement-domain
+; .x (MeasurementBounds [Whole 3,Whole 1,“round”]); .y (MeasurementBounds [Whole 5,Whole 1,“round”]);
+; [F.Bounds (V.IntervalAdd [x,y]),F.Bounds (V.IntervalMultiply [x,y]),F.Bounds (V.IntervalSubtract [x,y])]
+# [[7, 9], [45/4, 77/4], [-3, -1]]
 ```
 ## C60 — canonical Roman numerals
 

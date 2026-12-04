@@ -12,6 +12,8 @@ D <- './hc/denum.hc';
 R <- './hc/ratio.hc';
 A <- './hc/analysis.hc';
 F <- './hc/refinement.hc';
+P <- './hc/polynomial.hc';
+V <- './hc/refinable.hc';
 .Denum D.Denum;
 .Whole R.Whole;
 .Ratio R.Ratio;
@@ -55,6 +57,12 @@ substitute is constructive sufficiency (Figure 017.08b §2.4 and
 ; [r .0, F.SqrtEncloses [Whole 2, r .1], F.Within [r .1, fraction [1, 4]], s .0, F.Nested [r .1, s .1], F.Within [s .1, fraction [1, 100]]]
 # [“converged”, <>, <>, “converged”, <>, <>]
 
+; .a (V.Add [V.Root 2,V.Root 3]); .r (V.ReadTo [a,fraction [1,8]]);
+; [r .0,F.Within [r .1,fraction [1,8]],Less [Whole 3,(r .1) .0],Less [(r .1) .1,Whole 4]]
+# [“converged”, <>, <>, <>]
+; .x (fraction [1,3]); .y (fraction [1,2]); .m (Divide [Add [x,y],Whole 2]);
+; [Value m,Less [x,m],Less [m,y]]
+# [5/12, <>, <>]
 ```
 ## E6 — standard form
 
@@ -153,6 +161,12 @@ to native repeated product. The bound on n is 8.
 ; [terms & Value, Value (Choose [7, 0]), Value (Choose [7, 7]), Equal [sum-from [terms, 0, Whole 0], Pow [Whole 4, 2]]]
 # [[1, 6, 9], 1, 1, <>]
 
+.binomial-from {.a _; .p (a .0); .n (a .1); .k (a .2);
+  (n = 0) ? {p} : {binomial-from [P.Multiply [p,k],((n - 1).##),k]}};
+.BinomialPolynomial {.a _; binomial-from [[Whole 1],a .2,[a .0,a .1]]};
+; .p (BinomialPolynomial [Whole 2,Whole 1,3]);
+; [P.Read p,Value (P.Evaluate [p,Whole 1]),P.Equal [p,[Whole 8,Whole 12,Whole 6,Whole 1]]]
+# [[8, 12, 6, 1], 27, <>]
 ```
 ## E25, E26 — modulus, asymptote and graph transformations
 
@@ -180,6 +194,9 @@ constructed coordinate pair for arbitrary supplied numerical f.
 ; [GraphPoint [Square, Whole 3, Whole 1, Whole 2, Whole 4], GraphPoint [Square, Whole 1, Whole 2, Negate (Whole 1), Whole 3]] & {_ & Value}
 # [[3, 12], [1, 2]]
 
+; .f (P.FromCounts [0,1,1]); .g (P.Compose [f,[Whole 0,Negate (Whole 2)]]);
+; [P.Read g,Value (P.Evaluate [g,Whole 3]),P.Equal [g,[Whole 0,Negate (Whole 2),Whole 4]]]
+# [[0, -2, 4], 30, <>]
 ```
 ## M14 — hyperbolic functions
 
@@ -242,3 +259,25 @@ difference. Bound the number of terms; no symbolic rewriting.
 ; .a (Telescope [R.Reciprocal, Whole 1, 3]); .b (Telescope [Square, Whole 2, 4]);
 ; [Value (a .0), a .2, Value (b .0), b .2]
 # [3/4, <>, -32, <>]
+
+```
+## M17 — Construct polynomial differences rather than assume the summand
+
+A retained polynomial antidifference is checked by coefficient equality.
+For degree at most two, solve the triangular coefficient equations for
+an antidifference of degree at most three, with constant zero. This
+constructs the difference for a supplied summand, not the other way round.
+```
+.ForwardDifference {.p _; P.Subtract [P.Compose [p,P.FromCounts [1,1]],p]};
+.AntiDifference {.p _; (p.# .<= 3) ? {
+  .a (Divide [P.Coefficient [p,2],Whole 3]);
+  .b (Divide [Subtract [P.Coefficient [p,1],Multiply [Whole 3,a]],Whole 2]);
+  .c (Subtract [Subtract [P.Coefficient [p,0],a],b]);
+  [Whole 0,c,b,a]
+} : {$!!.difference-degree}};
+; .p (P.FromCounts [0,0,1]); .q (AntiDifference p);
+; [P.Read q,P.Equal [ForwardDifference q,p],Value (Subtract [P.Evaluate [q,Whole 5],P.Evaluate [q,Whole 1]])]
+# [[0, 1/6, -1/2, 1/3], <>, 30]
+; .p (P.FromCounts [2,3]); .q (AntiDifference p);
+; [P.Read q,P.Equal [ForwardDifference q,p],Value (Subtract [P.Evaluate [q,Whole 4],P.Evaluate [q,Whole 0]])]
+# [[0, 1/2, 3/2, 0], <>, 26]
