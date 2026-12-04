@@ -75,7 +75,9 @@ R <- './hc/ratio.hc';
 .Multiply {.a _; .q (a .0); .p (a .1);
   Quantity [R.Multiply [q .0,p .0],UnitProduct [q .1,p .1]]};
 .Divide {.a _; .q (a .0); .p (a .1);
-  Quantity [R.Divide [q .0,p .0],UnitQuotient [q .1,p .1]]};
+  (R.Equal [p .0,Whole 0]) ? {$!!.ratio-zero-denominator} : {
+    Quantity [R.Divide [q .0,p .0],UnitQuotient [q .1,p .1]]
+  }};
 .Equal {.a _; (Compatible a) ? {R.Equal [Canonical (a .0),Canonical (a .1)]}};
 .Value {.q _; R.Value (q .0)};
 .Read {.q _; [Value q,((q .1) .0) & R.Value,R.Value ((q .1) .1)]};
@@ -105,4 +107,6 @@ R <- './hc/ratio.hc';
 ; Unit [Length,Whole 0]
 # $!!.unit-domain
 ; Divide [Quantity [Whole 1,Metre],Quantity [Whole 0,Second]]
+# $!!.ratio-zero-denominator
+; Divide [Quantity [Whole 1,Metre],Quantity [R.Ratio [3,3,2,0],Second]]
 # $!!.ratio-zero-denominator
