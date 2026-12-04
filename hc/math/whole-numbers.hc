@@ -9,6 +9,8 @@ as a tally, and an ordered vector of loads can hold digits or scale marks.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
+R <- './hc/ratio.hc';
+A <- './hc/analysis.hc';
 .tally {Denum [0, [_]]};
 .ten (tally 10);
 .hundred (ten * ten);
@@ -53,25 +55,40 @@ Interpret the three loads as hundreds, tens, and units.
 ```
 ## C4 — Powers of ten
 
-Build powers of ten and scale up and down by them.
+Scaling is multiplication or exact division by a counted power of ten,
+not the largest pile from a sharing operation.
 ```
-; .scaled ((tally 24) * hundred);
-; [ten.##, hundred.##, thousand.##, scaled.##, ((scaled / 100) .0)]
-# [10, 100, 1000, 2400, 24]
+.ScaleUp {.a _; R.Multiply [a .0,A.Pow [R.Whole 10,a .1]]};
+.ScaleDown {.a _; R.Divide [a .0,A.Pow [R.Whole 10,a .1]]};
+; [ten.##,hundred.##,thousand.##,R.Value (ScaleUp [R.Whole 24,2]),R.Value (ScaleDown [R.Whole 2450,2]),R.Value (ScaleDown [R.Whole 3,1])]
+# [10, 100, 1000, 2400, 49/2, 3/10]
+; R.Value (ScaleUp [R.Ratio [0,7,2,0],3])
+# -3500
 
 ```
+
 ## C5 — Reading equal divisions
 
-Spread one hundred units across four intervals and read the marks.
+Construct equal rational steps between two supplied readings, including
+a single whole divided into nonintegral marks.
 ```
-; .scale (hundred / 4);
-; .first (tally (scale .0));
-; .second (first (scale .1));
-; .third (second (scale .2));
-; [scale & {_}, [0, first.##, second.##, third.##, scale.##]]
-# [[25, 25, 25, 25], [0, 25, 50, 75, 100]]
+.marks-from {.a _; .x (a .0); .step (a .1); .n (a .2);
+  (n = 0) ? {[x]} : {[x] + (marks-from [R.Add [x,step],step,((n - 1).##)])}};
+.ScaleMarks {.a _; .n (a .2);
+  ((n ~ (0.<>)) ? {(n .> 0) ? {n .<= 32}}) ? {
+    marks-from [a .0,R.Divide [R.Subtract [a .1,a .0],R.Whole n],n]
+  } : {$!!.scale-domain}};
+; (ScaleMarks [R.Whole 0,R.Whole 100,4]) & R.Value
+# [0, 25, 50, 75, 100]
+; (ScaleMarks [R.Whole 0,R.Whole 1,4]) & R.Value
+# [0, 1/4, 1/2, 3/4, 1]
+; (ScaleMarks [R.Negate (R.Whole 2),R.Whole 1,2]) & R.Value
+# [-2, -1/2, 1]
+; ScaleMarks [R.Whole 0,R.Whole 1,0]
+# $!!.scale-domain
 
 ```
+
 ## C6 — Rounding
 
 Split 267 into a multiple of ten and a remainder, then round to the nearer
@@ -133,10 +150,14 @@ temperature after cooling through zero.
 ```
 ## C50 — Linear sequence
 
-Use the arrival Count as the index and Size as the term after a step of three.
+The index is a Count; the term is a signed Ratio. Apply to a tally
+cannot represent negative arrivals, so the state retains the direction.
 ```
-; .a (tally 4);
-; .b (a 3);
-; .c (b 3);
-; [[a.#, a.##], [b.#, b.##], [c.#, c.##]]
-# [[0, 4], [1, 7], [2, 10]]
+.LinearTerm {.a _; .n (a .2);
+  (n ~ (0.<>)) ? {R.Add [a .0,R.Multiply [a .1,R.Whole n]]} : {$!!.sequence-index}};
+; [0,1,2] & {.n _; R.Value (LinearTerm [R.Whole 4,R.Whole 3,n])}
+# [4, 7, 10]
+; [0,1,2,3] & {.n _; R.Value (LinearTerm [R.Whole 4,R.Negate (R.Whole 3),n])}
+# [4, 1, -2, -5]
+; [0,1,2,3] & {.n _; R.Value (LinearTerm [R.Whole 1,R.Ratio [0,1,2,0],n])}
+# [1, 1/2, 0, -1/2]

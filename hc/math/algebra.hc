@@ -12,6 +12,7 @@ Denums <- './hc/denum.hc';
 R <- './hc/ratio.hc';
 L <- './hc/linear.hc';
 A <- './hc/analysis.hc';
+P <- './hc/polynomial.hc';
 .Whole R.Whole;
 .Ratio R.Ratio;
 .Add R.Add;
@@ -112,15 +113,18 @@ equation solver.
   }};
 .Roots {.a _; .b (a .0); .c (a .1);
   ((Less [A.Abs b,Whole 17]) ? {Less [A.Abs c,Whole 17]}) ? {
-    find-root [b,c,0]
+    .disc (Subtract [A.Square b,Multiply [Whole 4,c]]);
+    (Less [disc,Whole 0]) ? {[“no-real-roots”,[]]} : {
+      .rs (find-root [b,c,0]); (rs.# = 0) ? {[“no-integer-root-in-range”,[]]} : {[“exact”,rs]}
+    }
   } : {$!!.quadratic-domain}};
 .SolveSystem {.a _; .m (a .0); .y (a .1); L.Apply [L.Inverse m,y]};
 ; .f [Whole 3,Whole 2]; .r (SolveAffine [f,Whole 14]);
-; [r .0,Value (r .1),Equal [Affine [f .0,f .1,r .1],Whole 14],(Roots [Negate (Whole 5),Whole 6]) & Value]
+; [r .0,Value (r .1),Equal [Affine [f .0,f .1,r .1],Whole 14],((Roots [Negate (Whole 5),Whole 6]) .1) & Value]
 # [“one”, 4, <>, [2, 3]]
 ; .f [Negate (Whole 2),Whole 5]; .r (SolveAffine [f,Whole 8]);
-; [Value (r .1),(Roots [Whole 1,Negate (Whole 6)]) & Value,Roots [Whole 0,Whole 2]]
-# [-3/2, [-3, 2], []]
+; [Value (r .1),((Roots [Whole 1,Negate (Whole 6)]) .1) & Value,Roots [Whole 0,Whole 2],Roots [Whole 0,Negate (Whole 2)]]
+# [-3/2, [-3, 2], [“no-real-roots”, []], [“no-integer-root-in-range”, []]]
 ; .m (L.Matrix [[2,1],[1,3]]); .y (L.Vector [11,13]); .x (SolveSystem [m,y]);
 ; [L.Read x,L.Read (L.Apply [m,x])]
 # [[4, 3], [11, 13]]
@@ -176,21 +180,35 @@ hand-reversed numerical expression. A zero slope has no inverse.
 ; InverseAffine [Whole 0,Whole 1]
 # $!!.noninvertible-function
 ```
-## E17, M8 — Polynomial factors, remainders, and roots versus coefficients
+## E17, M8 — Retained polynomial factors, remainders and roots
 
-The roots 2 and 3 give sum 5 and product 6, hence x²−5x+6. The remainder on
-division by x−4 equals the value at 4.
+Construct coefficient positions by multiplying linear factors, retain
+the polynomial, then match coefficients by synthetic division. The
+remainder theorem follows by substituting the divisor's root in the
+reconstructed identity p=(x-r)q+s, rather than assuming the remainder
+equals a separately evaluated value.
 ```
-; .roots (point [2, 3]);
-; .r1 (point [roots .0]);
-; .r2 (point [roots .1]);
-; .sum (r1 + r2);
-; .product (r1 * r2);
-; .signed {.d _; (d .0) - (d .1)};
-; .p {.x (point [_]); signed (((x * x) + product) - (sum * x))};
-; .factored {.x (point [_]); signed ((x - r1) * (x - r2))};
-; [sum.##, product.##, p (roots .0), p (roots .1), p 4, factored 1, p 1]
-# [5, 6, 0, 0, 2, 2, 2]
+; .p (P.FromRoots ([2,3,4] & Whole)); .d (P.DivideLinear [p,Whole 5]);
+; [P.Read p,P.Read (d .0),Value (d .1),P.Equal [p,P.Add [P.Multiply [P.FromRoots [Whole 5],d .0],[d .1]]],Equal [P.Evaluate [p,Whole 5],d .1]]
+# [[-24, 26, -9, 1], [6, -4, 1], 6, <>, <>]
+; .p (P.FromRoots ([1,2,3,4] & Whole)); .d (P.DivideLinear [p,Whole 2]);
+; [P.Read p,P.Read (d .0),Value (d .1),P.Equal [p,P.Multiply [P.FromRoots [Whole 2],d .0]]]
+# [[24, -50, 35, -10, 1], [-12, 19, -8, 1], 0, <>]
+
+```
+## E11, E12, E15, E21 — Polynomials as objects of terms
+
+The ordered position of a Ratio coefficient identifies a term's
+degree in the formal variable. Construct binomial expansions by
+multiplication, compose retained polynomials and compare every
+coefficient to establish polynomial identities, not sampled equality.
+```
+; .p (P.FromCounts [1,1]); .cube (P.Multiply [P.Multiply [p,p],p]); .q (P.FromCounts [1,3,3,1]);
+; [P.Read cube,P.Equal [cube,q],P.Equal [cube,P.FromCounts [1,3,2,1]],Value (P.Evaluate [cube,Whole 2])]
+# [[1, 3, 3, 1], <>, (), 27]
+; .p (P.FromCounts [0,0,1]); .q (P.FromCounts [1,2]); .f (P.Compose [p,q]);
+; [P.Read f,Value (P.Evaluate [f,Whole 3]),Equal [P.Evaluate [f,Whole 3],P.Evaluate [p,P.Evaluate [q,Whole 3]]]]
+# [[1, 4, 4], 49, <>]
 
 ```
 ## E18 — Quadratic discriminant and completing the square
@@ -212,20 +230,24 @@ F <- './hc/refinement.hc';
 .VertexAt {.a _; .f (a .0); .x (a .1);
   Add [Multiply [f .0,A.Square (Subtract [x,f .1])],f .2]};
 .RootBrackets {.a _; .f (a .0); .tol (a .1); .t (f .4); .h (f .1);
-  (Less [t,Whole 0]) ? {[]} : {
+  (Less [t,Whole 0]) ? {[“no-real-roots”,[]]} : {
     .r (F.Refine [F.Interval [Whole 0,Add [t,Whole 1]],tol,12,F.SqrtStep,t]); .i (r .1);
-    [F.Interval [Subtract [h,i .1],Subtract [h,i .0]],F.Interval [Add [h,i .0],Add [h,i .1]]]
+    [r .0,[F.Interval [Subtract [h,i .1],Subtract [h,i .0]],F.Interval [Add [h,i .0],Add [h,i .1]]]]
   }};
 ; .f (QuadraticForm [Whole 1,Negate (Whole 6),Whole 5]);
-; .rs (RootBrackets [f,Ratio [1,0,8,0]]);
-; [f & Value,Value (VertexAt [f,Whole 4]),F.Nested [rs .0,F.Interval [Whole 1,Whole 1]],F.Nested [rs .1,F.Interval [Whole 5,Whole 5]],F.Within [rs .0,Ratio [1,0,8,0]]]
-# [[1, 3, -4, 16, 4], -3, <>, <>, <>]
+; .result (RootBrackets [f,Ratio [1,0,8,0]]); .rs (result .1);
+; [f & Value,Value (VertexAt [f,Whole 4]),F.Nested [rs .0,F.Interval [Whole 1,Whole 1]],F.Nested [rs .1,F.Interval [Whole 5,Whole 5]],F.Within [rs .0,Ratio [1,0,8,0]],result .0]
+# [[1, 3, -4, 16, 4], -3, <>, <>, <>, “converged”]
 ; .f (QuadraticForm [Whole 2,Whole 4,Whole 2]);
 ; [f & Value,Value (VertexAt [f,Whole 0])]
 # [[2, -1, 0, 0, 0], 2]
 ; .f (QuadraticForm [Whole 1,Whole 0,Whole 2]);
 ; [Value (f .3),RootBrackets [f,Ratio [1,0,8,0]]]
-# [-8, []]
+# [-8, [“no-real-roots”, []]]
+; .f (QuadraticForm [Whole 1,Whole 0,Negate (Whole 2)]);
+; .r (RootBrackets [f,Ratio [1,0,100000,0]]);
+; r .0
+# “exhausted”
 ; QuadraticForm [Whole 0,Whole 1,Whole 2]
 # $!!.zero-leading-coefficient
 ```

@@ -22,6 +22,9 @@ Use the provided unit constructors and Ratio values. Extract errors before
 constructing pairs; an error stored in an array is otherwise ordinary data.
 One is the canonical dimensionless unit. Value reads the magnitude in the
 stored unit; convert to One to read an unscaled dimensionless number.
+The input pair is a collecting aggregate. Extract each component at
+a catch boundary before passing it to an operation. A Count sentinel
+cannot be confused with a valid Ratio, dimension, unit or quantity.
 ```
 R <- './hc/ratio.hc';
 .Whole R.Whole;
@@ -36,9 +39,6 @@ R <- './hc/ratio.hc';
   ((x.# = 5) ? {(y.# = 5)}) ? {
     (((x |&| y) &| {.p _; (R.Equal p) ? {[]} : {[1]}}).#) = 0
   }};
-// The input pair is a collecting aggregate. Extract each component at
-// a catch boundary before passing it to an operation. A Count sentinel
-// cannot be confused with a valid Ratio, dimension, unit or quantity.
 .with-pair {.a _; .p (a .0); .f (a .1);
   (((p .0) $!{0}) ~ (0.<>)) ? {p .0} : {
     (((p .1) $!{0}) ~ (0.<>)) ? {p .1} : {f p}

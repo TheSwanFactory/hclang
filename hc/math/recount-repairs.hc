@@ -2,14 +2,9 @@
 ```
 # Recount native repair witnesses
 
-Follow-up to PR #610 and Figure 017.12c/017.12e. These are candidate
-constructions against v0.65.0. The testdoc passes and stays outside
-hc/math/MANIFEST.md until independent review. The original 56/133 grade
-is unchanged. Run from a v0.65.0 checkout:
-
-    deno task hc hc/math-review/recount-repairs.hc --testdoc
-
-Count arithmetic for loop indices and signed load readouts is scaffolding.
+Follow-up to Figure 017.12c/017.12e and 017.17a. These are counted
+constructions in the unified hc/math submission. Machine instructions
+implement grouping and signed load readings.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
@@ -41,11 +36,17 @@ of divisors. Restrict this routine to positive integers.
   (k .> n.##) ? {[]} : {
     .qr (group [n, k]); .rest (factors-from [n, k + 1]);
     ((qr .1) = 0) ? {[k] + rest} : {rest}}};
-.factors {factors-from [tally _, 1]};
-.classify {.n _; .fs (factors n);
-  (n = 1) ? {“neither”} : {(fs.# = 2) ? {“prime”} : {“composite”}}};
+.factors {.n _; ((n ~ (0.<>)) ? {n .> 0}) ? {factors-from [tally n,1]} : {$!!.invalid-factor-target}};
+.classify {.n _; ((n ~ (0.<>)) ? {n .> 0}) ? {
+  .fs (factors n); (n = 1) ? {“neither”} : {(fs.# = 2) ? {“prime”} : {“composite”}}
+} : {$!!.invalid-factor-target}};
 ; [1, 13, 49, 91, 169] & {.n _; [factors n, classify n]}
 # [[[1], “neither”], [[1, 13], “prime”], [[1, 7, 49], “composite”], [[1, 7, 13, 91], “composite”], [[1, 13, 169], “composite”]]
+
+; classify 0
+# $!!.invalid-factor-target
+; factors 0
+# $!!.invalid-factor-target
 
 ```
 ## E19 — Parameterized nth terms
