@@ -58,11 +58,11 @@ Interpret the three loads as hundreds, tens, and units.
 Scaling is multiplication or exact division by a counted power of ten,
 not the largest pile from a sharing operation.
 ```
-.ScaleTen {.a _; .x (a .0); .p (A.Pow [R.Whole 10,a .1]);
-  ((a .2) = 1) ? {R.Multiply [x,p]} : {R.Divide [x,p]}};
-; [ten.##,hundred.##,thousand.##,R.Value (ScaleTen [R.Whole 24,2,1]),R.Value (ScaleTen [R.Whole 2450,2,0]),R.Value (ScaleTen [R.Whole 3,1,0])]
+.ScaleUp {.a _; R.Multiply [a .0,A.Pow [R.Whole 10,a .1]]};
+.ScaleDown {.a _; R.Divide [a .0,A.Pow [R.Whole 10,a .1]]};
+; [ten.##,hundred.##,thousand.##,R.Value (ScaleUp [R.Whole 24,2]),R.Value (ScaleDown [R.Whole 2450,2]),R.Value (ScaleDown [R.Whole 3,1])]
 # [10, 100, 1000, 2400, 49/2, 3/10]
-; R.Value (ScaleTen [R.Ratio [0,7,2,0],3,1])
+; R.Value (ScaleUp [R.Ratio [0,7,2,0],3])
 # -3500
 
 ```

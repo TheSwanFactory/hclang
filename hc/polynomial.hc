@@ -54,7 +54,9 @@ R <- './hc/ratio.hc';
     .i ((n - 1).##);
     eval-from [p,x,i,R.Add [p (.0 + i),R.Multiply [x,v]]]
   }};
-.Evaluate {.a _; eval-from [a .0,a .1,(a .0).#,Whole 0]};
+.Evaluate {.a _; ((a .0).# .> 0) ? {
+  eval-from [a .0,a .1,(a .0).#,Whole 0]
+} : {$!!.empty-polynomial}};
 .compose-from {.a _; .p (a .0); .q (a .1); .n (a .2); .v (a .3);
   (n = 0) ? {v} : {
     .i ((n - 1).##);
@@ -113,4 +115,6 @@ R <- './hc/ratio.hc';
 ; [Equal [Derivative (Integral [p,Whole 0]),p],Equal [Derivative (Add [Integral [p,Whole 0],wrong]),p]]
 # [<>, ()]
 ; Multiply [[],FromCounts [1]]
+# $!!.empty-polynomial
+; Evaluate [[],Whole 2]
 # $!!.empty-polynomial

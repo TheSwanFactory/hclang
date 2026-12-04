@@ -62,6 +62,9 @@ operator must not treat a valid nil (non-congruence) as an invalid triangle.
 ; .t [G.Plane [3,0,0,0], G.Plane [0,4,3,0], G.Plane [0,0,0,4]];
 ; .r (t & G.QuarterTurn);
 ; .larger (t & {.v _; G.Compose [v,G.Plane [2,0,0,0]]});
+; .other [G.Plane [2,0,0,0],G.Plane [0,4,2,0],G.Plane [0,0,0,4]];
+; [triangle-ok other,Congruent [t,other],Congruent [other,other]]
+# [<>, (), <>]
 ; [triangle-ok t,triangle-ok larger,G.Coordinates (((larger .0) + (larger .1)) + (larger .2))]
 # [<>, <>, [0, 0]]
 ; [Congruent [t,r], Congruent [t,larger], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
@@ -74,6 +77,9 @@ operator must not treat a valid nil (non-congruence) as an invalid triangle.
 # [<>, <>]
 ; .open [G.Plane [1,0,0,0],G.Plane [0,1,0,0],G.Plane [1,0,0,0]];
 ; Congruent [open,open]
+# $!!.invalid-triangle
+; .t [G.Plane [3,0,0,0],G.Plane [0,4,3,0],G.Plane [0,0,0,4]];
+; Congruent [t,open]
 # $!!.invalid-triangle
 ```
 ## C32, C41 — Compose and decompose a rectangle

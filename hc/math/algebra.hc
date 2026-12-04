@@ -113,7 +113,7 @@ equation solver.
   }};
 .Roots {.a _; .b (a .0); .c (a .1);
   ((Less [A.Abs b,Whole 17]) ? {Less [A.Abs c,Whole 17]}) ? {
-     .disc (Subtract [A.Square b,Multiply [Whole 4,c]]);
+    .disc (Subtract [A.Square b,Multiply [Whole 4,c]]);
     (Less [disc,Whole 0]) ? {[“no-real-roots”,[]]} : {
       .rs (find-root [b,c,0]); (rs.# = 0) ? {[“no-integer-root-in-range”,[]]} : {[“exact”,rs]}
     }
