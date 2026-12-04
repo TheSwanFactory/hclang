@@ -13,6 +13,7 @@ S <- './hc/statistics.hc';
 R <- './hc/ratio.hc';
 F <- './hc/refinement.hc';
 A <- './hc/analysis.hc';
+V <- './hc/refinable.hc';
 .Whole R.Whole;
 .Ratio R.Ratio;
 .Value R.Value;
@@ -37,6 +38,16 @@ correlation observer does not assume symmetry of the data.
 ; .b (S.Correlation [[1,2,3] & Whole,[6,4,2] & Whole]);
 ; [Less [a .1,Whole 1], Less [Whole 0,a .0], Value (b .0), Value (b .1)]
 # [<>, <>, -4/3, 1]
+.RatioRoot {.q _; V.Divide [V.Root (((q .0) - (q .1)).##),V.Root (((q .2) - (q .3)).##)]};
+.SignedCorrelationTo {.a _; .p (S.Correlation [a .0,a .1]); .r (RatioRoot (p .1));
+  .s ((Less [p .0,Whole 0]) ? {V.Multiply [V.Exact (Negate (Whole 1)),r]} : {r});
+  V.ReadTo [s,a .2]};
+; .a (S.Moments (S.CountSample [1,3])); .r (V.ReadTo [RatioRoot (a .1),Ratio [1,0,4,0]]);
+; [F.SqrtEncloses [Whole 1,r .1],F.Within [r .1,Ratio [1,0,4,0]]]
+# [<>, <>]
+; .a (SignedCorrelationTo [[1,2,3] & Whole,[6,4,2] & Whole,Ratio [1,0,4,0]]);
+; [F.Nested [a .1,F.Interval [Negate (Whole 1),Negate (Whole 1)]],F.Within [a .1,Ratio [1,0,4,0]]]
+# [<>, <>]
 ```
 ## M3 — Random variable, expectation, variance and distributions
 
@@ -71,3 +82,8 @@ all outcomes at least as extreme as the observed count.
 ; .c (S.BinomialTest [3,Ratio [1,0,2,0],2,Ratio [1,0,20,0]]);
 ; [Value (c .0),c .1]
 # [1/2, ()]
+
+; .law (S.Binomial [5,Ratio [1,0,2,0]]);
+; .observed (law .0); .tails (law &| {.p _; (Less [observed,p]) ? {[]} : {[p]}});
+; Value (Add [tails .0,tails .1])
+# 1/16

@@ -74,6 +74,16 @@ base share of three.
 ; [shares & {_}, group [fourteen, 4], group [tally 15, 5], group [tally 2, 4]]
 # [[4, 4, 3, 3], [3, 2], [3, 0], [0, 2]]
 
+.pack-groups {.a _; .left (a .0); .k (a .1);
+  (left .< k) ? {[[],left]} : {
+    .rest (pack-groups [((left - k).##),k]);
+    [[k] + (rest .0),rest .1]
+  }};
+.GroupBySize {.a _; ((a .1) .> 0) ? {pack-groups a} : {$!!.zero-divisor}};
+; [GroupBySize [14,4],GroupBySize [2,4],GroupBySize [15,5]]
+# [[[4, 4, 4], 2], [[], 2], [[5, 5, 5], 0]]
+; GroupBySize [5,0]
+# $!!.zero-divisor
 ```
 ## C19 — Distributivity
 

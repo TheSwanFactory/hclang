@@ -49,6 +49,9 @@ slope from two distinct points using native Ratio arithmetic.
 # [[[0, 5], [1, 3], [3, -1]], -2, 5]
 ; [Value (Divide [Whole 150,Whole 3]),Value (Divide [Whole 135,Whole 2])]
 # [50, 135/2]
+.PolynomialGraph {.a _; .p (a .0); .xs (a .1); xs & {.x _; [x,P.Evaluate [p,x]]}};
+; (PolynomialGraph [P.FromCounts [1,0,1],[0,1,2,3] & Whole]) & L.Read
+# [[0, 1], [1, 2], [2, 5], [3, 10]]
 ```
 ## E23 — Compound rate
 
@@ -162,6 +165,15 @@ the empty set. Membership is evaluated on the constructed set.
 # [“above”, -2, (), (), <>]
 ; [Member [HalfLine [Whole 0,Whole 1,Whole 2],Whole 100],Member [HalfLine [Whole 0,Whole 2,Whole 1],Whole 0]]
 # [<>, ()]
+.NonStrictMember {.a _; .s (a .0); .x (a .1); .kind (s .0);
+  (kind = “all”) ? {<>} : {
+    (kind = “none”) ? {()} : {
+      ((Member a) ? {1} : {(Equal [s .1,x]) ? {1} : {0}}) = 1
+    }
+  }};
+; .s (HalfLine [Whole 2,Whole 1,Whole 8]);
+; [NonStrictMember [s,Whole 3],NonStrictMember [s,Ratio [7,0,2,0]],NonStrictMember [s,Whole 4]]
+# [<>, <>, ()]
 ```
 ## E15 — Composition and inverse of affine functions
 
@@ -294,8 +306,10 @@ Eliminate the parameter by recovering t=x−a and evaluate the
 Cartesian equation, comparing it with the constructed y coordinate.
 ```
 .Parametric {.a _; .t (a .0); [Add [t,a .1],Add [A.Square t,a .2]]};
-.Eliminate {.a _; .x (a .0); .y (a .1); .inverse [Divide [Negate (x .0),x .1],R.Reciprocal (x .1)];
-  (Equal [x .1,Whole 0]) ? {$!!.constant-parameter} : {P.Compose [y,inverse]}};
+.Eliminate {.a _; .x (a .0); .y (a .1);
+  (Equal [x .1,Whole 0]) ? {$!!.constant-parameter} : {
+    .inverse [Divide [Negate (x .0),x .1],R.Reciprocal (x .1)]; P.Compose [y,inverse]
+  }};
 .Cartesian {.a _; .p (Eliminate [[a .1,Whole 1],[a .2,Whole 0,Whole 1]]); P.Evaluate [p,a .0]};
 ; .p (Parametric [Whole 3,Whole 2,Whole 1]);
 ; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 2,Whole 1]]]

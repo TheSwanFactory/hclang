@@ -14,6 +14,7 @@ R <- './hc/ratio.hc';
 G <- './hc/rotation.hc';
 F <- './hc/refinement.hc';
 L <- './hc/linear.hc';
+V <- './hc/refinable.hc';
 .Whole R.Whole;
 .Ratio R.Ratio;
 .Add R.Add;
@@ -81,6 +82,15 @@ operator must not treat a valid nil (non-congruence) as an invalid triangle.
 ; .t [G.Plane [3,0,0,0],G.Plane [0,4,3,0],G.Plane [0,0,0,4]];
 ; Congruent [t,open]
 # $!!.invalid-triangle
+.TriangleKind {.t _; (triangle-ok t) ? {
+  .ss (edge-lengths t); .a (ss .0); .b (ss .1); .c (ss .2);
+  ((Equal [a,b]) ? {Equal [b,c]}) ? {[“equilateral”]} : {
+    (((Equal [a,b]) ? {1} : {(Equal [a,c]) ? {1} : {(Equal [b,c]) ? {1} : {0}}}) = 1) ? {[“isosceles”]} : {[“scalene”]}
+  }
+} : {$!!.invalid-triangle}};
+; .t [G.Plane [1,1,0,0],G.Plane [0,0,2,0],G.Plane [1,0,0,1]];
+; [TriangleKind t,TriangleKind (t & G.QuarterTurn)]
+# [[“isosceles”], [“isosceles”]]
 ```
 ## C32, C41 — Compose and decompose a rectangle
 
@@ -106,6 +116,14 @@ traversed, the external endpoints join, and the areas compose.
 # [[[0, 0], [2, 0], [2, 4], [0, 4]], [[2, 0], [6, 0], [6, 4], [2, 4]], 24, <>, <>, <>, <>, <>, 15, 6, <>]
 ; CutRectangle [6,4,6]
 # $!!.invalid-cut
+.TriangleArea {.a _; .u (a .0); .v (a .1); .d (G.Cross [u,v]); .x (R.Pack [d,Denum [0,[1,0]]]);
+  Divide [(Less [x,Whole 0]) ? {R.Negate x} : {x},Whole 2]};
+.SplitParallelogram {.a _; .u (a .0); .v (a .1); .w (u + v);
+  .p (TriangleArea [u,w]); .q (TriangleArea [w,v]);
+  [p,q,Add [p,q],Equal [p,q]]};
+; .a (SplitParallelogram [G.Plane [4,0,0,0],G.Plane [1,3,0,0]]);
+; [Value (a .0),Value (a .1),Value (a .2),a .3]
+# [6, 6, 12, <>]
 ```
 ## C57 — Turns
 
@@ -161,6 +179,19 @@ by native square comparison; other lengths use certified enclosures.
 # [[24, 24], <>, <>, <>]
 ; SquarePerimeter (G.Plane [0,0,0,0])
 # $!!.square-domain
+.PerimeterTo {.a _; .edges (a .0); .tol (a .1);
+  .n (edges.#);
+  (n .> 0) ? {perimeter-from [edges,0,Divide [tol,Whole n],F.Interval [Whole 0,Whole 0]]} : {$!!.empty-edges}};
+.perimeter-from {.a _; .xs (a .0); .i (a .1); .tol (a .2); .acc (a .3);
+  (i = xs.#) ? {acc} : {
+    .n ((G.Signed (G.Norm2 (xs (.0 + i)))).##);
+    .r (V.ReadTo [V.Root n,tol]);
+    perimeter-from [xs,i + 1,tol,V.IntervalAdd [acc,r .1]]
+  }};
+; .edges [G.Plane [3,0,0,0],G.Plane [0,2,0,0],G.Plane [0,0,3,0],G.Plane [0,0,0,2]];
+; .r (PerimeterTo [edges,Ratio [1,0,4,0]]);
+; [F.Nested [r,F.Interval [Whole 10,Whole 10]],F.Within [r,Ratio [1,0,4,0]]]
+# [<>, <>]
 ```
 ## C37, C38, C39 — Coordinates, translation, and reflection
 
@@ -177,6 +208,13 @@ midpoints of the two reflected pairs lie on the axis of symmetry.
 ; [[p, mirrored, shifted, other] & {_ & read-signed}, read-signed sum1, read-signed sum2]
 # [[[2, 3], [-2, 3], [-3, -4], [3, -4]], 0, 0]
 
+.in-shape {.a _; .p (a .0); .xs (a .1);
+  ((xs &| {.q _; (same-point [p,q]) ? {[1]} : {[]}}).#) .> 0};
+.SymmetricVertical {.xs _; .miss (xs &| {.p _; .q [R.Negate (p .0),p .1]; (in-shape [q,xs]) ? {[]} : {[1]}});
+  (miss.# = 0)};
+; .a [[R.Negate (Whole 2),Whole 0],[Whole 2,Whole 0],[Whole 0,Whole 3]];
+; [SymmetricVertical a,SymmetricVertical [a .0,a .2]]
+# [<>, ()]
 ```
 ## E30, E32, E39 — Similarity, Pythagoras, and vector scaling
 
@@ -192,6 +230,25 @@ edges and check squared lengths and orthogonality.
 ; .a (SimilarRight [3,4,Whole 2]); .b (SimilarRight [5,12,Ratio [3,0,2,0]]);
 ; [L.Read (a .0), L.Read (a .1), Value (a .2), Value (a .3), Value (a .4), a .5, a .6, Value (b .2), Value (b .3), Value (b .4), b .5, b .6, F.Bounds (root-from [a .2, 1]), F.Bounds (root-from [b .2, 1])]
 # [[3, 4], [6, 8], 25, 100, 2, <>, <>, 169, 1521/4, 3/2, <>, <>, [5, 5], [13, 13]]
+.SimilarTriangles {.a _; .x (a .0); .y (a .1);
+  ((((valid-pair a) ? {1} : {0}) = 0)) ? {$!!.invalid-triangle} : {
+    .l (edge-lengths x); .r (edge-lengths y); .u (r .0); .v (r .1); .w (r .2);
+    (([[u,v,w],[u,w,v],[v,u,w],[v,w,u],[w,u,v],[w,v,u]] &| {.p _;
+      .k (Divide [p .0,l .0]); .scaled (l & {.s _; Multiply [k,s]});
+      (same-lengths [scaled,p]) ? {[1]} : {[]}}).#) .> 0
+  }};
+; .t [G.Plane [3,0,0,0],G.Plane [0,4,3,0],G.Plane [0,0,0,4]];
+; .larger (t & {.v _; G.Compose [v,G.Plane [2,0,0,0]]});
+; .other [G.Plane [2,0,0,0],G.Plane [0,4,2,0],G.Plane [0,0,0,4]];
+; [SimilarTriangles [t,[larger .2,larger .0,larger .1]],SimilarTriangles [t,other]]
+# [<>, ()]
+; .u (G.Plane [3,4,0,0]); .v (G.QuarterTurn u); .w (u + v);
+; [G.IsRight [u,v],G.Signed (G.Norm2 w),Equal [metric-target w,Add [metric-target u,metric-target v]]]
+# [<>, 50, <>]
+; .v (G.Plane [1,1,0,0]); .r (V.ReadTo [V.Root ((G.Signed (G.Norm2 v)).##),Ratio [1,0,8,0]]);
+; .a (G.OrientedAngleTo [G.Plane [1,0,0,0],v,Whole 1]);
+; [F.SqrtEncloses [Whole 2,r .1],F.Bounds (a .1)]
+# [<>, [45, 45]]
 ```
 ## E38 — Combined rotations and invariance
 
@@ -204,3 +261,8 @@ applied directly. The signed norm is preserved.
 ; .v (G.Plane [0,1,2,0]); .w (G.QuarterTurn (G.QuarterTurn v));
 ; [G.Coordinates w,G.Signed (G.Norm2 w)]
 # [[2, -1], 5]
+
+; .c (G.Plane [2,1,0,0]); .p (G.Plane [7,1,0,0]); .u (G.ScaledRotation [G.Plane [3,4,0,0],5]); .out (G.RotateScaled [p - c,u]);
+; .d (out .0); .k (Whole (out .1));
+; [Value (Add [Whole 2,Divide [R.Pack [G.X d,Denum [0,[1,0]]],k]]),Value (Add [Whole 1,Divide [R.Pack [G.Y d,Denum [0,[1,0]]],k]])]
+# [5, 5]
