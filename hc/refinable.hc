@@ -22,7 +22,10 @@ the denominator is zero. These are enclosure operations, not a
 decision procedure for equality of constructive real values.
 
 The leaf constructions' mathematical premises and practical exact-count
-resource limits still apply. In particular pi retains its admitted
+resource limits still apply. Product reads each operand twice; division
+can read its denominator up to eight times. Without shared observations
+or memoization, leaf reads can grow exponentially in expression depth.
+In particular pi retains its admitted
 Euclidean metric contract.
 ```
 R <- './hc/ratio.hc';

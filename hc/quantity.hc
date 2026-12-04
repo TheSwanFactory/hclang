@@ -18,7 +18,10 @@ conclusions. The constructors below compose these conventions.
 Absolute temperatures are affine points, not linear temperature
 differences; this module does not convert Celsius/Fahrenheit points.
 Currency is sterling only, not an exchange-rate oracle.
-Use the provided unit constructors and Ratio values.
+Use the provided unit constructors and Ratio values. Extract errors before
+constructing pairs; an error stored in an array is otherwise ordinary data.
+One is the canonical dimensionless unit. Value reads the magnitude in the
+stored unit; convert to One to read an unscaled dimensionless number.
 ```
 R <- './hc/ratio.hc';
 .Whole R.Whole;
@@ -33,8 +36,17 @@ R <- './hc/ratio.hc';
   ((x.# = 5) ? {(y.# = 5)}) ? {
     (((x |&| y) &| {.p _; (R.Equal p) ? {[]} : {[1]}}).#) = 0
   }};
-.Unit {.a _; .d (a .0); .s (a .1);
+// The input pair is a collecting aggregate. Extract each component at
+// a catch boundary before passing it to an operation. A Count sentinel
+// cannot be confused with a valid Ratio, dimension, unit or quantity.
+.with-pair {.a _; .p (a .0); .f (a .1);
+  (((p .0) $!{0}) ~ (0.<>)) ? {p .0} : {
+    (((p .1) $!{0}) ~ (0.<>)) ? {p .1} : {f p}
+  }};
+.unit-checked {.a _; .d (a .0); .s (a .1);
   ((d.# = 5) ? {R.Less [Whole 0,s]}) ? {[d,s]} : {$!!.unit-domain}};
+.Unit {.a _; with-pair [a,unit-checked]};
+.One (Unit [Dimensionless,Whole 1]);
 .Metre (Unit [Length,Whole 1]);
 .Centimetre (Unit [Length,R.Ratio [1,0,100,0]]);
 .Kilometre (Unit [Length,Whole 1000]);
@@ -56,29 +68,37 @@ R <- './hc/ratio.hc';
 .Millilitre (Unit [Litre .0,R.Ratio [1,0,1000000,0]]);
 .MetresPerSecond (UnitQuotient [Metre,Second]);
 .KilometresPerHour (UnitQuotient [Kilometre,Hour]);
-.Quantity {.a _; [a .0,Unit (a .1)]};
+.quantity-checked {.a _; with-pair [[a .0,Unit (a .1)],{_}]};
+.Quantity {.a _; with-pair [a,quantity-checked]};
 .Magnitude {_ .0};
 .Canonical {.q _; R.Multiply [q .0,(q .1) .1]};
 .Compatible {.a _; SameDimension [((a .0) .1) .0,((a .1) .1) .0]};
-.Convert {.a _; .q (a .0); .u (a .1);
+.convert-valid-unit {.a _; .q (a .0); .u (a .1);
   (SameDimension [(q .1) .0,u .0]) ? {
     Quantity [R.Divide [Canonical q,u .1],u]
   } : {$!!.dimension-mismatch}};
-.Add {.a _; .q (a .0); .p (a .1);
+.convert-checked {.a _; with-pair [[a .0,Unit (a .1)],convert-valid-unit]};
+.Convert {.a _; with-pair [a,convert-checked]};
+.add-checked {.a _; .q (a .0); .p (a .1);
   (Compatible a) ? {
     .r (Convert [p,q .1]); Quantity [R.Add [q .0,r .0],q .1]
   } : {$!!.dimension-mismatch}};
-.Subtract {.a _; .q (a .0); .p (a .1);
+.Add {.a _; with-pair [a,add-checked]};
+.subtract-checked {.a _; .q (a .0); .p (a .1);
   (Compatible a) ? {
     .r (Convert [p,q .1]); Quantity [R.Subtract [q .0,r .0],q .1]
   } : {$!!.dimension-mismatch}};
-.Multiply {.a _; .q (a .0); .p (a .1);
+.Subtract {.a _; with-pair [a,subtract-checked]};
+.multiply-checked {.a _; .q (a .0); .p (a .1);
   Quantity [R.Multiply [q .0,p .0],UnitProduct [q .1,p .1]]};
-.Divide {.a _; .q (a .0); .p (a .1);
+.Multiply {.a _; with-pair [a,multiply-checked]};
+.divide-checked {.a _; .q (a .0); .p (a .1);
   (R.Equal [p .0,Whole 0]) ? {$!!.ratio-zero-denominator} : {
     Quantity [R.Divide [q .0,p .0],UnitQuotient [q .1,p .1]]
   }};
-.Equal {.a _; (Compatible a) ? {R.Equal [Canonical (a .0),Canonical (a .1)]}};
+.Divide {.a _; with-pair [a,divide-checked]};
+.equal-checked {.a _; (Compatible a) ? {R.Equal [Canonical (a .0),Canonical (a .1)]}};
+.Equal {.a _; with-pair [a,equal-checked]};
 .Value {.q _; R.Value (q .0)};
 .Read {.q _; [Value q,((q .1) .0) & R.Value,R.Value ((q .1) .1)]};
 ```
@@ -110,3 +130,16 @@ R <- './hc/ratio.hc';
 # $!!.ratio-zero-denominator
 ; Divide [Quantity [Whole 1,Metre],Quantity [R.Ratio [3,3,2,0],Second]]
 # $!!.ratio-zero-denominator
+; .q (Divide [Quantity [Whole 6,Metre],Quantity [Whole 2,Centimetre]]);
+; [Value q,Value (Convert [q,One])]
+# [3, 300]
+; Quantity [R.Divide [Whole 1,Whole 0],Metre]
+# $!!.ratio-zero-denominator
+; Quantity [Whole 1,[Length,Whole 0]]
+# $!!.unit-domain
+; Add [Quantity [R.Divide [Whole 1,Whole 0],Metre],Quantity [Whole 1,Metre]]
+# $!!.ratio-zero-denominator
+; Multiply [Quantity [Whole 1,Metre],Divide [Quantity [Whole 1,Metre],Quantity [Whole 0,Second]]]
+# $!!.ratio-zero-denominator
+; Convert [Quantity [Whole 1,Metre],[Length,Whole 0]]
+# $!!.unit-domain
