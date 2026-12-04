@@ -27,23 +27,71 @@ F <- './hc/refinement.hc';
 .Equal R.Equal;
 
 ```
-## E47, E48 — Continuity and derivative
+## E47, E48 — Polynomial continuity and derivatives with derived bounds
 
-For the square procedure, use the Lipschitz bound on the stated
-neighbourhood and the second-derivative bound of 2. Refine the secant
-enclosure to the requested tolerance, or report exhaustion.
+Retain the coefficient state rather than trusting a numerical function
+and a supplied Lipschitz/curvature constant. On |x|<=B, the triangle
+inequality gives |p(x)|<=sum |c_k| B^k. Generate this bound on p'
+and p'' using the polynomial derivative map. For |h|<=rho,
+B=|x|+rho covers the neighbourhood. The mean-value and Taylor
+remainder inequalities for polynomials are admitted analytic facts;
+their constants are constructed from coefficients, not caller assertions.
+For requested width ε, use h=min(1,ε/(1+M)) with M the derived
+curvature bound on |h|<=1. The exact derivative is independently retained. This does not yet
+prove those inequalities for all constructive functions.
 ```
-; .r (A.DerivativeRefine [A.Square,Whole 3,Whole 1,Whole 2,Ratio [1,0,4,0],4]);
-; [r .0,F.Bounds (r .1),F.Within [r .1,Ratio [1,0,4,0]]]
-# [“converged”, [6, 25/4], <>]
-; F.Bounds (A.DerivativeBounds [A.Square,Negate (Whole 2),Ratio [1,0,2,0],Whole 2])
-# [-4, -3]
-; .c (A.ContinuityCheck [A.Square,Whole 2,Ratio [1,0,4,0],Whole 5]);
-; [Value (c .0),Value (c .1),c .2]
-# [17/16, 5/4, <>]
-; .c (A.ContinuityCheck [A.Square,Whole 1,Ratio [1,0,8,0],Whole 3]);
-; [Value (c .0),Value (c .1),c .2]
-# [17/64, 3/8, <>]
+.bound-from {.a _; .p (a .0); .b (a .1); .i (a .2); .acc (a .3);
+  (i = p.#) ? {acc} : {
+    bound-from [p,b,i + 1,Add [acc,Multiply [A.Abs (p (.0 + i)),A.Pow [b,i]]]]
+  }};
+.PolynomialBound {.a _; bound-from [a .0,a .1,0,Whole 0]};
+.LocalBounds {.a _; .p (a .0); .x (a .1); .rho (a .2);
+  (A.Positive rho) ? {
+    .d (P.Derivative p); .b (Add [A.Abs x,rho]);
+    [PolynomialBound [d,b],PolynomialBound [P.Derivative d,b]]
+  } : {$!!.neighbourhood-domain}};
+.ContinuityRadius {.a _; .p (a .0); .x (a .1); .eps (a .2);
+  (A.Positive eps) ? {
+    .b (LocalBounds [p,x,Whole 1]); .m (b .0);
+    .d (Divide [eps,Add [Whole 1,m]]);
+    .radius ((Less [d,Whole 1]) ? {d} : {Whole 1});
+    [radius,m,Multiply [m,radius]]
+  } : {$!!.invalid-tolerance}};
+.PolynomialSecant {.a _; .p (a .0); .x (a .1); .h (a .2);
+  (Equal [h,Whole 0]) ? {$!!.zero-step} : {
+    .b (LocalBounds [p,x,A.Abs h]); .m (b .1);
+    .s (Divide [Subtract [P.Evaluate [p,Add [x,h]],P.Evaluate [p,x]],h]);
+    .err (Divide [Multiply [m,A.Abs h],Whole 2]);
+    [F.Interval [Subtract [s,err],Add [s,err]],P.Evaluate [P.Derivative p,x],m]
+  }};
+; .p (P.FromCounts [0,0,0,1]); .r (PolynomialSecant [p,Whole 2,Ratio [1,0,16,0]]);
+; [Value (r .1),Value (r .2),F.Nested [r .0,F.Interval [Whole 12,Whole 12]],Less [F.Width (r .0),Whole 1]]
+# [12, 99/8, <>, <>]
+; .p (P.FromCounts [0,0,0,1]); .r (ContinuityRadius [p,Whole 2,Ratio [1,0,4,0]]);
+; [r & Value,Less [r .2,Ratio [1,0,4,0]],Less [Whole 0,r .0]]
+# [[1/112, 27, 27/112], <>, <>]
+; .p (P.FromCounts [5]); .r (ContinuityRadius [p,Whole 2,Whole 2]);
+; r & Value
+# [1, 0, 0]
+; PolynomialSecant [P.FromCounts [0,1],Whole 2,Whole 0]
+# $!!.zero-step
+
+.PolynomialDerivativeTo {.a _; .p (a .0); .x (a .1); .tol (a .2);
+  (A.Positive tol) ? {
+    .b (LocalBounds [p,x,Whole 1]); .m (b .1);
+    .candidate (Divide [tol,Add [Whole 1,m]]);
+    .h ((Less [candidate,Whole 1]) ? {candidate} : {Whole 1});
+    .obs (PolynomialSecant [p,x,h]); .i (obs .0);
+    (F.Within [i,tol]) ? {[“converged”,i,obs .1,h,m]} : {$!!.derivative-width}
+  } : {$!!.invalid-tolerance}};
+; .p (P.FromCounts [0,0,0,1]); .a (PolynomialDerivativeTo [p,Whole 2,Ratio [1,0,4,0]]); .b (PolynomialDerivativeTo [p,Whole 2,Ratio [1,0,16,0]]);
+; [a .0,b .0,Value (a .2),Value (b .2),F.Within [a .1,Ratio [1,0,4,0]],F.Within [b .1,Ratio [1,0,16,0]],F.Nested [a .1,F.Interval [a .2,a .2]],F.Nested [b .1,F.Interval [b .2,b .2]],Less [b .3,a .3]]
+# [“converged”, “converged”, 12, 12, <>, <>, <>, <>, <>]
+; .a (PolynomialDerivativeTo [P.FromCounts [5],Whole 2,Ratio [1,0,16,0]]); .b (PolynomialDerivativeTo [P.FromCounts [1,3],Whole 2,Ratio [1,0,16,0]]);
+; [F.Bounds (a .1),F.Bounds (b .1)]
+# [[0, 0], [3, 3]]
+; PolynomialDerivativeTo [P.FromCounts [1,3],Whole 2,Whole 0]
+# $!!.invalid-tolerance
 ```
 ## E49 — Product, quotient, chain, implicit and parametric differentiation
 
@@ -183,8 +231,9 @@ all integration techniques are not claimed.
 ```
 ## E53 — Numerical differential equation
 
-Apply the supplied slope function at each finite step, rather than
-supply a closed-form solution as input.
+Apply the supplied slope function at each finite step. The constant
+coefficient growth comparison below uses the admitted exponential
+solution; a general certified ODE construction remains open.
 ```
 ; .grow {_ .1};
 ; (A.Euler [grow,Whole 0,Whole 1,Ratio [1,0,2,0],2]) & Value
@@ -216,6 +265,18 @@ A separate Newton iteration supplies a nested root enclosure.
 ; .t (Whole 2); .x (Ratio [3,0,2,0]); .next (A.NewtonRoot [t,x]);
 ; [Value next,F.Nested [A.RootBounds [t,x],A.RootBounds [t,next]],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
 # [17/12, <>, 11/4]
+.PolynomialSignStep {.a _; .p (a .0); .i (a .1); .mid (F.Midpoint i);
+  .y (P.Evaluate [p,mid]); .lo (P.Evaluate [p,i .0]);
+  (Equal [y,Whole 0]) ? {F.Interval [mid,mid]} : {
+    (Less [Multiply [lo,y],Whole 0]) ? {F.Interval [i .0,mid]} : {F.Interval [mid,i .1]}
+  }};
+.PolynomialRootTo {.a _; .p (a .0); .i (a .1); .tol (a .2);
+  (Less [Multiply [P.Evaluate [p,i .0],P.Evaluate [p,i .1]],Whole 0]) ? {
+    F.Refine [i,tol,F.RateSteps [F.Width i,tol],PolynomialSignStep,p]
+  } : {$!!.no-sign-change}};
+; .p [Negate (Whole 2),Whole 0,Whole 0,Whole 1]; .i (F.Interval [Whole 1,Whole 2]); .r (PolynomialRootTo [p,i,Ratio [1,0,8,0]]);
+; [r .0,F.Within [r .1,Ratio [1,0,8,0]],Less [P.Evaluate [p,(r .1) .0],Whole 0],Less [Whole 0,P.Evaluate [p,(r .1) .1]]]
+# [“converged”, <>, <>, <>]
 ```
 ## M10 — Effective improper integrals and reduction formulae
 

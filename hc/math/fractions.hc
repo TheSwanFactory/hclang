@@ -124,3 +124,44 @@ denominators above 32 to bound the finite remainder search.
 # [[1, 2, 5], [], 0]
 ; DecimalCycle [1,0]
 # $!!.decimal-domain
+
+```
+## E8 — Reconstruct a recurring decimal
+
+For a prefix of m digits followed by a nonempty repeated block of k
+digits, multiply the repeated part by 10^k and subtract itself.
+The remaining counted block divided by 10^k−1 is its exact value;
+shift both prefix and repeated part by 10^m. Leading zeroes count
+as places. Digits supplied here are finite Counts in 0..9.
+```
+A <- './hc/analysis.hc';
+.digit-value {.a _; .ds (a .0); .i (a .1); .n (a .2);
+  (i = ds.#) ? {n} : {digit-value [ds,i + 1,Add [Multiply [n,Whole 10],Whole (ds (.0 + i))]]}};
+.RecurringFraction {.a _; .prefix (a .0); .cycle (a .1);
+  (cycle.# .> 0) ? {
+    .p (digit-value [prefix,0,Whole 0]); .q (digit-value [cycle,0,Whole 0]);
+    .repeat (Divide [q,R.Subtract [A.Pow [Whole 10,cycle.#],Whole 1]]);
+    Divide [Add [p,repeat],A.Pow [Whole 10,prefix.#]]
+  } : {$!!.empty-cycle}};
+; [Value (RecurringFraction [[],[2,8,5,7,1,4]]),Value (RecurringFraction [[1],[6]]),Value (RecurringFraction [[],[0,3]])]
+# [2/7, 1/6, 1/33]
+```
+## E22 — Direct and inverse proportion
+
+Construct the invariant k from a given paired observation; the
+relation is then retained as mode and coefficient. Predict a second
+observation using the constructed invariant, with positive inputs.
+```
+.Proportion {.a _; .x (a .0); .y (a .1); .mode (a .2);
+  (R.Less [Whole 0,x]) ? {
+    (mode = “direct”) ? {[mode,Divide [y,x]]} : {
+      (mode = “inverse”) ? {[mode,Multiply [x,y]]} : {$!!.proportion-mode}
+    }
+  } : {$!!.proportion-domain}};
+.Predict {.a _; .f (a .0); .x (a .1);
+  (R.Less [Whole 0,x]) ? {
+    ((f .0) = “direct”) ? {Multiply [f .1,x]} : {Divide [f .1,x]}
+  } : {$!!.proportion-domain}};
+; .f (Proportion [Whole 3,Whole 12,“direct”]); .g (Proportion [Whole 3,Whole 12,“inverse”]);
+; [Value (Predict [f,Whole 5]),Value (Predict [g,Whole 5])]
+# [20, 36/5]
