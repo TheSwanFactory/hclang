@@ -36,7 +36,8 @@ and p'' using the polynomial derivative map. For |h|<=rho,
 B=|x|+rho covers the neighbourhood. The mean-value and Taylor
 remainder inequalities for polynomials are admitted analytic facts;
 their constants are constructed from coefficients, not caller assertions.
-The exact derivative is independently retained. This does not yet
+For requested width ε, use h=min(1,ε/(1+M)) with M the derived
+curvature bound on |h|<=1. The exact derivative is independently retained. This does not yet
 prove those inequalities for all constructive functions.
 ```
 .bound-from {.a _; .p (a .0); .b (a .1); .i (a .2); .acc (a .3);
@@ -75,6 +76,22 @@ prove those inequalities for all constructive functions.
 ; PolynomialSecant [P.FromCounts [0,1],Whole 2,Whole 0]
 # $!!.zero-step
 
+.PolynomialDerivativeTo {.a _; .p (a .0); .x (a .1); .tol (a .2);
+  (A.Positive tol) ? {
+    .b (LocalBounds [p,x,Whole 1]); .m (b .1);
+    .candidate (Divide [tol,Add [Whole 1,m]]);
+    .h ((Less [candidate,Whole 1]) ? {candidate} : {Whole 1});
+    .obs (PolynomialSecant [p,x,h]); .i (obs .0);
+    (F.Within [i,tol]) ? {[“converged”,i,obs .1,h,m]} : {$!!.derivative-width}
+  } : {$!!.invalid-tolerance}};
+; .p (P.FromCounts [0,0,0,1]); .a (PolynomialDerivativeTo [p,Whole 2,Ratio [1,0,4,0]]); .b (PolynomialDerivativeTo [p,Whole 2,Ratio [1,0,16,0]]);
+; [a .0,b .0,Value (a .2),Value (b .2),F.Within [a .1,Ratio [1,0,4,0]],F.Within [b .1,Ratio [1,0,16,0]],F.Nested [a .1,F.Interval [a .2,a .2]],F.Nested [b .1,F.Interval [b .2,b .2]],Less [b .3,a .3]]
+# [“converged”, “converged”, 12, 12, <>, <>, <>, <>, <>]
+; .a (PolynomialDerivativeTo [P.FromCounts [5],Whole 2,Ratio [1,0,16,0]]); .b (PolynomialDerivativeTo [P.FromCounts [1,3],Whole 2,Ratio [1,0,16,0]]);
+; [F.Bounds (a .1),F.Bounds (b .1)]
+# [[0, 0], [3, 3]]
+; PolynomialDerivativeTo [P.FromCounts [1,3],Whole 2,Whole 0]
+# $!!.invalid-tolerance
 ```
 ## E49 — Product, quotient, chain, implicit and parametric differentiation
 

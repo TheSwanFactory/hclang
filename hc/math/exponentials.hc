@@ -34,7 +34,11 @@ V <- './hc/refinable.hc';
 
 The half-power series constructs a finite partial sum and its exact
 tail. The tail halves with each step. The reciprocal function on
-x>=2^k is bounded by the same rational tail.
+x>=2^k is bounded by the same rational tail. The generalized family
+starts with sum zero and next term one, adding actual powers. For
+0<=q<=1/2 the remaining tail is bounded by twice the next term, by
+comparison with the halving series. The exact reciprocal identity
+is only used as a check, not as the seed.
 ```
 .half (Ratio [1,0,2,0]);
 .series-view {.a _; .s (a .1); F.Interval [s .0,Add [s .0,s .1]]};
@@ -50,12 +54,12 @@ x>=2^k is bounded by the same rational tail.
 # [“converged”, 5, [31/32, 1], [0, 1/32]]
 ; ReciprocalLimit [Whole 2,Whole 4]
 # $!!.limit-domain
-.geometric-next {.a _; .q (a .0); .s (a .1); .tail (Multiply [s .1,q]);
-  [Add [s .0,Subtract [s .1,tail]],tail]};
+.geometric-view {.a _; .s (a .1); F.Interval [s .0,Add [s .0,Multiply [Whole 2,s .1]]]};
+.geometric-next {.a _; .q (a .0); .s (a .1);
+  [Add [s .0,s .1],Multiply [s .1,q]]};
 .GeometricSeriesTo {.a _; .q (a .0); .tol (a .1);
   ((A.Nonnegative q) ? {A.Nonnegative (Subtract [half,q])}) ? {
-    .cap (R.Reciprocal (Subtract [Whole 1,q]));
-    F.Observe [q,[Whole 0,cap],series-view,geometric-next,cap,tol]
+    F.Observe [q,[Whole 0,Whole 1],geometric-view,geometric-next,Whole 2,tol]
   } : {$!!.series-ratio-domain}};
 ; .r (GeometricSeriesTo [Ratio [1,0,3,0],Ratio [1,0,8,0]]);
 ; [r .0,F.Within [r .1,Ratio [1,0,8,0]],F.Nested [r .1,F.Interval [Ratio [3,0,2,0],Ratio [3,0,2,0]]]]
@@ -63,6 +67,11 @@ x>=2^k is bounded by the same rational tail.
 ; .x (Whole 40); .n (Whole 32); .y (R.Reciprocal x); .i (ReciprocalLimit [x,n]);
 ; [Value y,F.Nested [i,F.Interval [y,y]],Value (Subtract [i .1,y])]
 # [1/40, <>, 1/160]
+; .a (GeometricSeriesTo [Whole 0,Ratio [1,0,8,0]]); .b (GeometricSeriesTo [half,Ratio [1,0,8,0]]);
+; [a .0,F.Bounds (a .1),b .0,F.Within [b .1,Ratio [1,0,8,0]],F.Nested [b .1,F.Interval [Whole 2,Whole 2]]]
+# [“converged”, [1, 1], “converged”, <>, <>]
+; GeometricSeriesTo [Ratio [2,0,3,0],Whole 1]
+# $!!.series-ratio-domain
 ```
 ## E43, M9 — Exponential function and Maclaurin coefficients
 

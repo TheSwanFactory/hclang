@@ -73,7 +73,9 @@ enclosures through the reusable counted distribution procedures.
 ## M4 — Exact inclusive upper-tail hypothesis test
 
 Compute the Bernoulli law by repeated native composition, and sum
-all outcomes at least as extreme as the observed count.
+all outcomes at least as extreme as the observed count. The separate
+probability-ordered two-sided test sums every outcome whose mass is
+no greater than the observed mass, including all ties.
 ```
 ; .a (S.BinomialTest [5,Ratio [1,0,2,0],5,Ratio [1,0,20,0]]);
 ; .b (S.BinomialTest [5,Ratio [1,0,2,0],4,Ratio [1,0,20,0]]);
@@ -83,7 +85,17 @@ all outcomes at least as extreme as the observed count.
 ; [Value (c .0),c .1]
 # [1/2, ()]
 
-; .law (S.Binomial [5,Ratio [1,0,2,0]]);
-; .observed (law .0); .tails (law &| {.p _; (Less [observed,p]) ? {[]} : {[p]}});
-; Value (Add [tails .0,tails .1])
-# 1/16
+.probability-tail-from {.a _; .xs (a .0); .cut (a .1); .i (a .2); .sum (a .3);
+  (i = xs.#) ? {sum} : {
+    .p (xs (.0 + i)); .next ((Less [cut,p]) ? {sum} : {Add [sum,p]});
+    probability-tail-from [xs,cut,i + 1,next]
+  }};
+.TwoSidedBinomial {.a _; .n (a .0); .k (a .2);
+  ((k ~ (0.<>)) ? {k .<= n}) ? {
+    .law (S.Binomial [n,a .1]); .cut (law (.0 + k));
+    probability-tail-from [law,cut,0,Whole 0]
+  } : {$!!.observation-domain}};
+; [Value (TwoSidedBinomial [5,Ratio [1,0,2,0],0]),Value (TwoSidedBinomial [5,Ratio [1,0,2,0],2]),Value (TwoSidedBinomial [2,Ratio [1,0,3,0],2])]
+# [1/16, 1, 1/9]
+; TwoSidedBinomial [5,Ratio [1,0,2,0],6]
+# $!!.observation-domain
