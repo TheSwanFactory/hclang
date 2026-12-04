@@ -248,6 +248,18 @@ A separate Newton iteration supplies a nested root enclosure.
 ; .t (Whole 2); .x (Ratio [3,0,2,0]); .next (A.NewtonRoot [t,x]);
 ; [Value next,F.Nested [A.RootBounds [t,x],A.RootBounds [t,next]],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
 # [17/12, <>, 11/4]
+.PolynomialSignStep {.a _; .p (a .0); .i (a .1); .mid (F.Midpoint i);
+  .y (P.Evaluate [p,mid]); .lo (P.Evaluate [p,i .0]);
+  (Equal [y,Whole 0]) ? {F.Interval [mid,mid]} : {
+    (Less [Multiply [lo,y],Whole 0]) ? {F.Interval [i .0,mid]} : {F.Interval [mid,i .1]}
+  }};
+.PolynomialRootTo {.a _; .p (a .0); .i (a .1); .tol (a .2);
+  (Less [Multiply [P.Evaluate [p,i .0],P.Evaluate [p,i .1]],Whole 0]) ? {
+    F.Refine [i,tol,F.RateSteps [F.Width i,tol],PolynomialSignStep,p]
+  } : {$!!.no-sign-change}};
+; .p [Negate (Whole 2),Whole 0,Whole 0,Whole 1]; .i (F.Interval [Whole 1,Whole 2]); .r (PolynomialRootTo [p,i,Ratio [1,0,8,0]]);
+; [r .0,F.Within [r .1,Ratio [1,0,8,0]],Less [P.Evaluate [p,(r .1) .0],Whole 0],Less [Whole 0,P.Evaluate [p,(r .1) .1]]]
+# [“converged”, <>, <>, <>]
 ```
 ## M10 — Effective improper integrals and reduction formulae
 

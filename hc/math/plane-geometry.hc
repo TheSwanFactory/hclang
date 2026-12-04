@@ -266,3 +266,18 @@ applied directly. The signed norm is preserved.
 ; .d (out .0); .k (Whole (out .1));
 ; [Value (Add [Whole 2,Divide [R.Pack [G.X d,Denum [0,[1,0]]],k]]),Value (Add [Whole 1,Divide [R.Pack [G.Y d,Denum [0,[1,0]]],k]])]
 # [5, 5]
+
+```
+## C36 — Construct an equilateral triangle with an irrational coordinate
+
+The vertices (0,0), (2,0), (1,sqrt(3)) are retained as refinable
+coordinates. Both sloping edges have squared length 1+3=4 because
+the root satisfies r²=3, so the three edge lengths are equal.
+The certificate observes their common squared metric at requested
+precision. It does not rely on exact equality testing of reals.
+```
+.EquilateralTo {.tol _; .height (V.Root 3); .s (V.Add [V.Exact (Whole 1),V.Multiply [height,height]]);
+  [(V.ReadTo [height,tol]) .1,(V.ReadTo [s,tol]) .1]};
+; .r (EquilateralTo (Ratio [1,0,4,0]));
+; [F.SqrtEncloses [Whole 3,r .0],F.Nested [r .1,F.Interval [Whole 4,Whole 4]],F.Within [r .1,Ratio [1,0,4,0]]]
+# [<>, <>, <>]

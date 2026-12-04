@@ -284,6 +284,20 @@ than reporting smaller angles as reflex interior angles.
 # [<>, [360, 360]]
 
 
+.around-to-from {.a _; .r (a .0); .i (a .1); .tol (a .2);
+  (i = r.#) ? {[]} : {
+    .next ((i + 1) %% r.#);
+    .obs (G.OrientedAngleTo [r (.0 + i),r (.0 + next),tol]);
+    [obs .1] + (around-to-from [r,i + 1,tol])
+  }};
+.AroundTo {.a _; .r (a .0); .tol (a .1);
+  (r.# .>= 2) ? {
+    .parts (around-to-from [r,0,Divide [tol,Whole (r.#)]]);
+    [parts,total parts]
+  } : {$!!.ray-count}};
+; .r [axis,Plane [3,4,0,0],Plane [0,1,0,0]]; .a (AroundTo [r,Whole 3]);
+; [F.Nested [a .1,point (Whole 360)],F.Within [a .1,Whole 3],Less [Whole 180,((a .0) .2) .0]]
+# [<>, <>, <>]
 ```
 ## E31 — ruler-and-compass intersection and perpendicular-bisector locus
 
@@ -565,6 +579,15 @@ drawings use a positive Ratio factor.
 ; .a (BearingTo [Plane [1,100,0,0],Ratio [1,0,4,0]]); .b (BearingTo [Plane [3,100,0,0],Ratio [1,0,4,0]]);
 ; [Less [a .1,b .0],F.Within [a,Ratio [1,0,4,0]],F.Within [b,Ratio [1,0,4,0]]]
 # [<>, <>, <>]
+.ImplicitLine {.a _; .p (a .0); .q (a .1);
+  .u (Subtract [q .0,p .0]); .v (Subtract [q .1,p .1]);
+  ((Equal [u,Whole 0]) ? {Equal [v,Whole 0]}) ? {$!!.coincident-points} : {
+    .b (Negate u); [v,b,Add [Multiply [v,p .0],Multiply [b,p .1]]]
+  }};
+.OnLine {.a _; .l (a .0); .p (a .1); Equal [Add [Multiply [l .0,p .0],Multiply [l .1,p .1]],l .2]};
+; .l (ImplicitLine [L.Vector [2,1],L.Vector [2,5]]);
+; [l & Value,OnLine [l,L.Vector [2,7]],OnLine [l,L.Vector [3,7]]]
+# [[4, 0, 8], <>, ()]
 ```
 ## M11 — arc length, volume of revolution and mean of a function
 
