@@ -12,6 +12,7 @@ Denums <- './hc/denum.hc';
 .loads {Denum [0, _]};
 .square {_ ** 2};
 A <- './hc/analysis.hc';
+P <- './hc/polynomial.hc';
 R <- './hc/ratio.hc';
 F <- './hc/refinement.hc';
 .Whole R.Whole;
@@ -133,34 +134,52 @@ tangents, refusing a zero horizontal derivative.
 # $!!.vertical-tangent
 
 ```
-## E50 — Stationary point and convexity
+## E50 — Stationary points, tangents, normals and inflection
 
-For (x−2)², read first derivatives on each side of the minimum and at it. The
-second derivative is the constant positive slope of the first derivative.
+Compute derivative coefficients twice from the retained polynomial.
+At a supplied candidate, first derivative zero identifies stationarity;
+a positive or negative second derivative gives the usual local
+classification. A sign change of the second derivative of a cubic
+across its zero gives an inflection. The derivative defines the tangent
+and its reciprocal opposition defines the normal (vertical at zero slope).
 ```
-; .samples (loads [1, 2, 3]);
-; [samples & {2 * (_ - 2)}, 2]
-# [[-2, 0, 2], 2]
+.PointGeometry {.a _; .p (a .0); .x (a .1);
+  .d (P.Derivative p); .s (P.Evaluate [d,x]); .y (P.Evaluate [p,x]);
+  .c (P.Evaluate [P.Derivative d,x]);
+  .t [Subtract [y,Multiply [s,x]],s];
+  .normal ((Equal [s,Whole 0]) ? {[“vertical”,x]} : {
+    .m (R.Negate (R.Reciprocal s)); [“affine”,[Subtract [y,Multiply [m,x]],m]]
+  });
+  [y,s,c,t,normal]};
+; .p [Whole 4,Negate (Whole 4),Whole 1]; .a (PointGeometry [p,Whole 2]); .b (PointGeometry [p,Whole 3]);
+; [(P.Derivative p) & Value,[a .0,a .1,a .2] & Value,(a .4) .0,Value ((a .4) .1),P.Read (b .3),P.Read ((b .4) .1)]
+# [[-4, 2], [0, 0, 2], “vertical”, 2, [-5, 2], [5/2, -1/2]]
+; .p (P.FromCounts [0,0,0,1]); .dd (P.Derivative (P.Derivative p));
+; [Value (P.Evaluate [dd,Negate (Whole 1)]),Value (P.Evaluate [dd,Whole 0]),Value (P.Evaluate [dd,Whole 1]),Value (P.Evaluate [P.Derivative p,Whole 0])]
+# [-6, 0, 6, 0]
 
 ```
-## E51, E52 — Quadrature and Fundamental Theorem of Calculus
+## E51, E52 — Constructed polynomial antiderivative and quadrature
 
-Darboux sums enclose the integral on a monotone interval. A supplied
-candidate antiderivative is checked against both the area bounds and
-a finite derivative enclosure. This is a scoped consistency witness,
-not a universal proof of FTC or all integration techniques.
+Integrate a polynomial by inverting its derivative coefficient map;
+verify that differentiating the result reconstructs every original
+coefficient. Reject a purported antiderivative that fails this identity,
+even if its area lies inside a finite quadrature bracket. Compare the
+constructed area with independent monotone quadrature. The analytic
+FTC on polynomial functions is used here; arbitrary functions and
+all integration techniques are not claimed.
 ```
-.cube-third {.x _; Divide [A.Cube x,Whole 3]};
-; .a (A.IntegralBounds [A.Square,Whole 0,Whole 2,4,1]); .b (A.IntegralBounds [A.Square,Whole 0,Whole 2,8,1]);
-; [F.Bounds a,F.Bounds b,F.Nested [a,b],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
-# [[7/4, 15/4], [35/16, 51/16], <>, 11/4]
-; .a (A.FTCWitness [A.Square,cube-third,Whole 0,Whole 2,4,1]);
-; .b (A.FTCWitness [A.Square,cube-third,Whole 1,Whole 3,4,1]);
-; [Value (a .0),a .2,Value (b .0),b .2]
-# [8/3, <>, 26/3, <>]
-; .d (A.DerivativeBounds [cube-third,Whole 2,Ratio [1,0,8,0],Whole 5]);
-; [Less [(d .0),Whole 4],Less [Whole 4,(d .1)]]
-# [<>, <>]
+.AntiderivativeOK {.a _; P.Equal [a .0,P.Derivative (a .1)]};
+; .p (P.FromCounts [0,0,1]); .g (P.Integral [p,Whole 0]);
+; [P.Read g,AntiderivativeOK [p,g],Value (P.Area [p,Whole 0,Whole 2]),Value (P.Area [p,Whole 1,Whole 3])]
+# [[0, 0, 0, 1/3], <>, 8/3, 26/3]
+; .p (P.FromCounts [0,0,1]); .g (P.Integral [p,Whole 0]); .wrong (P.Add [g,[Whole 0,Ratio [1,0,8,0]]]);
+; [AntiderivativeOK [p,wrong],AntiderivativeOK [p,P.Add [g,[Whole 9]]]]
+# [(), <>]
+; .p (P.FromCounts [0,0,1]); .a (A.IntegralBounds [A.Square,Whole 0,Whole 2,4,1]); .b (A.IntegralBounds [A.Square,Whole 0,Whole 2,8,1]); .v (P.Area [p,Whole 0,Whole 2]);
+; [F.Bounds a,F.Bounds b,F.Nested [a,b],F.Nested [b,F.Interval [v,v]],Value (A.Trapezium [A.Square,Whole 0,Whole 2,4,1])]
+# [[7/4, 15/4], [35/16, 51/16], <>, <>, 11/4]
+
 ```
 ## E53 — Numerical differential equation
 

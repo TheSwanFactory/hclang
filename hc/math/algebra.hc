@@ -12,6 +12,7 @@ Denums <- './hc/denum.hc';
 R <- './hc/ratio.hc';
 L <- './hc/linear.hc';
 A <- './hc/analysis.hc';
+P <- './hc/polynomial.hc';
 .Whole R.Whole;
 .Ratio R.Ratio;
 .Add R.Add;
@@ -179,21 +180,35 @@ hand-reversed numerical expression. A zero slope has no inverse.
 ; InverseAffine [Whole 0,Whole 1]
 # $!!.noninvertible-function
 ```
-## E17, M8 — Polynomial factors, remainders, and roots versus coefficients
+## E17, M8 — Retained polynomial factors, remainders and roots
 
-The roots 2 and 3 give sum 5 and product 6, hence x²−5x+6. The remainder on
-division by x−4 equals the value at 4.
+Construct coefficient positions by multiplying linear factors, retain
+the polynomial, then match coefficients by synthetic division. The
+remainder theorem follows by substituting the divisor's root in the
+reconstructed identity p=(x-r)q+s, rather than assuming the remainder
+equals a separately evaluated value.
 ```
-; .roots (point [2, 3]);
-; .r1 (point [roots .0]);
-; .r2 (point [roots .1]);
-; .sum (r1 + r2);
-; .product (r1 * r2);
-; .signed {.d _; (d .0) - (d .1)};
-; .p {.x (point [_]); signed (((x * x) + product) - (sum * x))};
-; .factored {.x (point [_]); signed ((x - r1) * (x - r2))};
-; [sum.##, product.##, p (roots .0), p (roots .1), p 4, factored 1, p 1]
-# [5, 6, 0, 0, 2, 2, 2]
+; .p (P.FromRoots ([2,3,4] & Whole)); .d (P.DivideLinear [p,Whole 5]);
+; [P.Read p,P.Read (d .0),Value (d .1),P.Equal [p,P.Add [P.Multiply [P.FromRoots [Whole 5],d .0],[d .1]]],Equal [P.Evaluate [p,Whole 5],d .1]]
+# [[-24, 26, -9, 1], [6, -4, 1], 6, <>, <>]
+; .p (P.FromRoots ([1,2,3,4] & Whole)); .d (P.DivideLinear [p,Whole 2]);
+; [P.Read p,P.Read (d .0),Value (d .1),P.Equal [p,P.Multiply [P.FromRoots [Whole 2],d .0]]]
+# [[24, -50, 35, -10, 1], [-12, 19, -8, 1], 0, <>]
+
+```
+## E11, E12, E15, E21 — Polynomials as objects of terms
+
+The ordered position of a Ratio coefficient identifies a term's
+degree in the formal variable. Construct binomial expansions by
+multiplication, compose retained polynomials and compare every
+coefficient to establish polynomial identities, not sampled equality.
+```
+; .p (P.FromCounts [1,1]); .cube (P.Multiply [P.Multiply [p,p],p]); .q (P.FromCounts [1,3,3,1]);
+; [P.Read cube,P.Equal [cube,q],P.Equal [cube,P.FromCounts [1,3,2,1]],Value (P.Evaluate [cube,Whole 2])]
+# [[1, 3, 3, 1], <>, (), 27]
+; .p (P.FromCounts [0,0,1]); .q (P.FromCounts [1,2]); .f (P.Compose [p,q]);
+; [P.Read f,Value (P.Evaluate [f,Whole 3]),Equal [P.Evaluate [f,Whole 3],P.Evaluate [p,P.Evaluate [q,Whole 3]]]]
+# [[1, 4, 4], 49, <>]
 
 ```
 ## E18 — Quadratic discriminant and completing the square
