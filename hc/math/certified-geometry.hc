@@ -164,7 +164,7 @@ and radius yields lower/upper circumference bounds.
 ## C56 — angle facts from constructed rays and polygons
 
 Cross two nonperpendicular lines at the origin. Opposite rays are
-constructed by a KD half turn. Measure the four consecutive angles,
+constructed by a KD half turn. Measure consecutive counterclockwise angles in the supplied cyclic order, including reflex gaps,
 derive their sum and the adjacent straight angle, and check equality
 of the vertical pair. For polygons, form interior angles from the
 reverse incoming edge and outgoing edge, after checking closure.
@@ -173,7 +173,15 @@ nonincident vertex must lie strictly on the same side of every edge.
 It refuses concave, degenerate, crossing, or open edge lists rather
 than reporting smaller angles as reflex interior angles.
 ```
-.around {.r _; [Angle [r .0, r .1, 7], Angle [r .1, r .2, 7], Angle [r .2, r .3, 7], Angle [r .3, r .0, 7]]};
+.around-from {.a _; .r (a .0); .i (a .1); .n (a .2);
+  (i = r.#) ? {[]} : {
+    .next ((i + 1) %% r.#);
+    [G.OrientedAngle [r (.0 + i),r (.0 + next),n]] + (around-from [r,i + 1,n])
+  }};
+.around {.r _; (r.# .>= 2) ? {around-from [r,0,7]} : {$!!.ray-count}};
+; .r (around [axis,Plane [1,1,0,0],Plane [0,1,0,0]]);
+; [r & Bounds,Bounds (sum-intervals [r,0,point (Whole 0)])]
+# [[[45, 45], [45, 45], [270, 270]], [360, 360]]
 .same-relative {.a _; .u (a .0); .v (a .1);
   .x (Compose [G.Conjugate u, v]); .y (Compose [G.Conjugate (reverse u), reverse v]);
   ((zero (G.X (x - y))) ? {zero (G.Y (x - y))})};

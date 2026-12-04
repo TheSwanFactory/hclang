@@ -56,7 +56,7 @@ not rounded by spread. Direct and inverse scaling compose the ratios.
 ## C25, C26, C27, C28, C29, C48, E5 — ordered fractional states
 
 Advance the line by adding one fixed rational step; n is a bounded
-iteration index. Mixed numbers use grouping for any positive denominator.
+iteration index. Mixed numbers use grouping for any positive denominator; compose them back into improper fractions.
 Sign and zero-denominator behavior are handled by the ratio library.
 ```
 .line-from {.a _; .point (a .0); .step (a .1); .n (a .2);
@@ -66,6 +66,9 @@ Sign and zero-denominator behavior are handled by the ratio library.
     line-from [Whole 0, fraction [1, d], n]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.index-bound}} : {$!!.invalid-count}};
 .mixed {.a _; .g (group a); [g .0, g .1, a .1]};
+.Improper {.a _; Add [Whole (a .0),fraction [a .1,a .2]]};
+; [Value (Improper (mixed [9,5])),Value (Improper [3,2,7])]
+# [9/5, 23/7]
 ; .l (line [3, 5]);
 ; [l & Value, Less [l .2, l .3], Equal [l .3, Whole 1], mixed [9, 5], mixed [11, 3]]
 # [[0, 1/3, 2/3, 1, 4/3, 5/3], <>, <>, [1, 4, 5], [3, 2, 3]]
@@ -97,6 +100,13 @@ rounded. The requested number of places is bounded by code.
     [g .0, tail .0, tail .1]
   } : {$!!.index-bound}} : {$!!.invalid-count}};
 .percent {.a _; share [a .0, a .1, 100]};
+.decimal-compose {.a _; .ds (a .0); .i (a .1); .v (a .2); .place (a .3);
+  (i = ds.#) ? {v} : {
+    decimal-compose [ds,i + 1,Add [v,Multiply [Whole (ds (.0 + i)),place]],Divide [place,Whole 10]]
+  }};
+.FromDecimal {.a _; decimal-compose [a .1,0,Whole (a .0),fraction [1,10]]};
+; [Value (FromDecimal [2,[5,4]]),Value (FromDecimal [0,[0,7,5]]),Value (Multiply [Whole 100,Divide [Whole 3,Whole 8]])]
+# [127/50, 3/40, 75/2]
 ; [decimal [1, 4, 2], decimal [3, 8, 3], decimal [1, 3, 3], Value (percent [70, 15])]
 # [[0, [2, 5], 0], [0, [3, 7, 5], 0], [0, [3, 3, 3], 1], 21/2]
 
@@ -140,9 +150,11 @@ bounded solver, not a general symbolic inverse.
     (Equal [Multiply [q, y], x]) ? {q} : {find-quotient [x, y, i + 1]}}};
 .integer-divide {.a _; (Equal [a .1, Whole 0]) ? {$!!.zero-divisor} : {find-quotient [a .0, a .1, 0]}};
 .solve-sum-gap {.a _; .total (Whole (a .0)); .gap (Whole (a .1));
-  [integer-divide [Add [total, gap], Whole 2], integer-divide [Subtract [total, gap], Whole 2]]};
+  [Divide [Add [total, gap], Whole 2], Divide [Subtract [total, gap], Whole 2]]};
 ; [solve-sum-gap [11, 3], solve-sum-gap [8, 2]] & {_ & Value}
 # [[7, 4], [5, 3]]
+; (solve-sum-gap [10,3]) & Value
+# [13/2, 7/2]
 ; .a (Negate (Whole 12)); .b (Whole 3);
 ; [Value (Add [a, b]), Value (Subtract [a, b]), Value (Multiply [a, b]), Value (integer-divide [a, b])]
 # [-9, -15, -36, -4]
