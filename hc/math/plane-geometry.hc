@@ -157,6 +157,9 @@ perpendicular vectors.
 Construct a square by KD quarter turns. The Euclidean squared length is
 the signed norm, not the total raw loads. Integral lengths are recovered
 by native square comparison; other lengths use certified enclosures.
+PerimeterTo requires at least three nonzero edges and exact closure.
+The caller supplies a simple polygon; closure alone does not certify
+simplicity or exclude self-intersections.
 ```
 .metric-target {.v _; .d (G.Norm2 v); R.Ratio [d .0, d .1, 1, 0]};
 .root-from {.a _; .n (a .0); .i (a .1); .q (Whole i); .s (Multiply [q,q]);
@@ -179,19 +182,36 @@ by native square comparison; other lengths use certified enclosures.
 # [[24, 24], <>, <>, <>]
 ; SquarePerimeter (G.Plane [0,0,0,0])
 # $!!.square-domain
-.PerimeterTo {.a _; .edges (a .0); .tol (a .1);
-  .n (edges.#);
-  (n .> 0) ? {perimeter-from [edges,0,Divide [tol,Whole n],F.Interval [Whole 0,Whole 0]]} : {$!!.empty-edges}};
+.perimeter-sum {.a _; .xs (a .0); .i (a .1); .v (a .2);
+  (i = xs.#) ? {v} : {perimeter-sum [xs,i + 1,v + (xs (.0 + i))]}};
+.failed {.v _; ((v $!{“$failed”}) = “$failed”)};
+.PerimeterTo {.a _; .edges (a .0); .tol (a .1); .n (edges.#);
+  (n .>= 3) ? {
+    (G.Zero (G.Norm2 (perimeter-sum [edges,0,G.Plane [0,0,0,0]]))) ? {
+      (((edges &| {.v _; (G.Zero (G.Norm2 v)) ? {[1]} : {[]}}).#) = 0) ? {
+        (Less [Whole 0,tol]) ? {perimeter-from [edges,0,Divide [tol,Whole n],F.Interval [Whole 0,Whole 0]]} : {$!!.invalid-tolerance}
+      } : {$!!.zero-edge}
+    } : {$!!.open-polygon}
+  } : {$!!.polygon-bound}};
 .perimeter-from {.a _; .xs (a .0); .i (a .1); .tol (a .2); .acc (a .3);
   (i = xs.#) ? {acc} : {
     .n ((G.Signed (G.Norm2 (xs (.0 + i)))).##);
     .r (V.ReadTo [V.Root n,tol]);
-    perimeter-from [xs,i + 1,tol,V.IntervalAdd [acc,r .1]]
+    (failed r) ? {r} : {perimeter-from [xs,i + 1,tol,V.IntervalAdd [acc,r .1]]}
   }};
 ; .edges [G.Plane [3,0,0,0],G.Plane [0,2,0,0],G.Plane [0,0,3,0],G.Plane [0,0,0,2]];
 ; .r (PerimeterTo [edges,Ratio [1,0,4,0]]);
 ; [F.Nested [r,F.Interval [Whole 10,Whole 10]],F.Within [r,Ratio [1,0,4,0]]]
 # [<>, <>]
+; PerimeterTo [[G.Plane [1,0,0,0],G.Plane [0,1,0,0],G.Plane [1,0,0,0]],Whole 1]
+# $!!.open-polygon
+; PerimeterTo [[G.Plane [1,0,0,0]],Whole 1]
+# $!!.polygon-bound
+; PerimeterTo [[G.Plane [1,0,0,0],G.Plane [0,0,1,0],G.Plane [0,0,0,0]],Whole 1]
+# $!!.zero-edge
+; .e [G.Plane [1,0,0,0],G.Plane [0,1,0,0],G.Plane [0,0,1,1]]; .r (PerimeterTo [e,Ratio [1,0,4,0]]);
+; [F.Within [r,Ratio [1,0,4,0]],Less [Whole 3,r .0],Less [r .1,Whole 4]]
+# [<>, <>, <>]
 ```
 ## C37, C38, C39 — Coordinates, translation, and reflection
 
@@ -270,14 +290,43 @@ applied directly. The signed norm is preserved.
 ```
 ## C36 — Construct an equilateral triangle with an irrational coordinate
 
-The vertices (0,0), (2,0), (1,sqrt(3)) are retained as refinable
-coordinates. Both sloping edges have squared length 1+3=4 because
-the root satisfies r²=3, so the three edge lengths are equal.
-The certificate observes their common squared metric at requested
-precision. It does not rely on exact equality testing of reals.
+Retain three vertices and derive all three edge metrics from coordinate
+differences. The exact coordinates use a restricted root basis:
+[a,b] denotes a+b√3. Its addition and multiplication are closed,
+using the defining identity (√3)²=3. This supplies an exact metric
+certificate without deciding arbitrary real equality. Convert the
+actual coordinates and their differences to refinable expressions
+for independent requested-width observations.
 ```
-.EquilateralTo {.tol _; .height (V.Root 3); .s (V.Add [V.Exact (Whole 1),V.Multiply [height,height]]);
-  [(V.ReadTo [height,tol]) .1,(V.ReadTo [s,tol]) .1]};
-; .r (EquilateralTo (Ratio [1,0,4,0]));
-; [F.SqrtEncloses [Whole 3,r .0],F.Nested [r .1,F.Interval [Whole 4,Whole 4]],F.Within [r .1,Ratio [1,0,4,0]]]
-# [<>, <>, <>]
+.basis {.a _; [Whole (a .0),Whole (a .1)]};
+.basis-sub {.a _; .p (a .0); .q (a .1); [Subtract [p .0,q .0],Subtract [p .1,q .1]]};
+.basis-mul {.a _; .p (a .0); .q (a .1);
+  [Add [Multiply [p .0,q .0],Multiply [Whole 3,Multiply [p .1,q .1]]],Add [Multiply [p .0,q .1],Multiply [p .1,q .0]]]};
+.basis-add {.a _; .p (a .0); .q (a .1); [Add [p .0,q .0],Add [p .1,q .1]]};
+.basis-expr {.p _; (Equal [p .1,Whole 0]) ? {V.Exact (p .0)} : {
+  (Equal [p .0,Whole 0]) ? {
+    (Equal [p .1,Whole 1]) ? {V.Root 3} : {V.Multiply [V.Exact (p .1),V.Root 3]}
+  } : {V.Add [V.Exact (p .0),V.Multiply [V.Exact (p .1),V.Root 3]]}
+}};
+.edge-basis {.a _; .p (a .0); .q (a .1);
+  [basis-sub [q .0,p .0],basis-sub [q .1,p .1]]};
+.metric-basis {.e _; .x (e .0); .y (e .1); basis-add [basis-mul [x,x],basis-mul [y,y]]};
+.metric-expr {.e _; .x (basis-expr (e .0)); .y (basis-expr (e .1));
+  V.Add [V.Multiply [x,x],V.Multiply [y,y]]};
+.Equilateral {.z (basis [0,0]); .one (basis [1,0]); .two (basis [2,0]); .h (basis [0,1]);
+  [[z,z],[two,z],[one,h]]};
+.shape-edges {.p _; [edge-basis [p .0,p .1],edge-basis [p .1,p .2],edge-basis [p .2,p .0]]};
+.metric-reads {.a _; .xs (a .0); .tol (a .1); .i (a .2); .acc (a .3);
+  (i = xs.#) ? {acc} : {
+    .r (V.ReadTo [metric-expr (xs (.0 + i)),tol]);
+    (failed r) ? {r} : {metric-reads [xs,tol,i + 1,acc + [r .1]]}
+  }};
+.EquilateralTo {.a _; .p (a .0); .tol (a .1); .edges (shape-edges p);
+  .reads (metric-reads [edges,tol,0,[]]);
+  (failed reads) ? {reads} : {[p,edges,edges & metric-basis,reads]}};
+; .p (Equilateral ()); .a (EquilateralTo [p,Whole 1]); .b (EquilateralTo [p,Ratio [1,0,4,0]]);
+; [(a .2) & {_ & Value},(b .3) & {.i _; F.Nested [i,F.Interval [Whole 4,Whole 4]]},(b .3) & {.i _; F.Within [i,Ratio [1,0,4,0]]}]
+# [[[4, 0], [4, 0], [4, 0]], [<>, <>, <>], [<>, <>, <>]]
+; .p (Equilateral ()); .h (V.ReadTo [basis-expr ((p .2) .1),Ratio [1,0,4,0]]);
+; F.SqrtEncloses [Whole 3,h .1]
+# <>
