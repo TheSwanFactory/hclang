@@ -8,6 +8,8 @@ implement grouping and signed load readings.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
+R <- './hc/ratio.hc';
+Q <- './hc/quantity.hc';
 .tally {Denum [0, [_]]};
 .signed {.d _; (d .0) - (d .1)};
 .group {.a _; .n (a .0); .k (a .1); .shares (n / k);
@@ -21,8 +23,8 @@ Use spread by 60 to obtain the smallest share (whole hours); reconstruct
 the used minutes by native multiplication and read the residual. This is
 not a claim that arbitrary Denum spread is scalar division.
 ```
-; .duration (((tally 45) 35) 75);
-; [group [duration, 60], [59, 60, 119, 120] & {group [tally _, 60]}]
+; .duration (Q.Add [Q.Add [Q.Quantity [R.Whole 45,Q.Minute],Q.Quantity [R.Whole 35,Q.Minute]],Q.Quantity [R.Whole 75,Q.Minute]]);
+; [group [tally ((Q.Value duration).##), 60], [59, 60, 119, 120] & {group [tally _, 60]}]
 # [[2, 35], [[0, 59], [1, 0], [1, 59], [2, 0]]]
 
 ```

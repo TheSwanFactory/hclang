@@ -11,6 +11,7 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 A <- './hc/analysis.hc';
+Q <- './hc/quantity.hc';
 .tally {Denum [0, [_]]};
 .ten (tally 10);
 .hundred (ten * ten);
@@ -108,11 +109,9 @@ multiple.
 
 Convert three and a half metres into centimetres and back.
 ```
-; .centimetres ((tally 3) * hundred);
-; .half-metre (hundred / 2);
-; .total (centimetres (half-metre .0));
-; [total.##, (total.##) / (hundred.##)]
-# [350, 7/2]
+; .m (Q.Quantity [R.Ratio [7,0,2,0],Q.Metre]); .cm (Q.Convert [m,Q.Centimetre]);
+; [Q.Value cm,Q.Value (Q.Convert [cm,Q.Metre]),Q.Equal [m,cm]]
+# [350, 7/2, <>]
 
 ```
 ## C8 — Odd and even
