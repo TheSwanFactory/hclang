@@ -41,7 +41,8 @@ L <- './hc/linear.hc';
 ## C31, E29 — Orientation and triangle congruence
 
 Use three ordered edge states closing at their starting point.
-The SSS criterion compares the multiset of squared side lengths, independent of starting vertex or traversal direction. Refuse open or collinear edge lists.
+The SSS criterion compares the multiset of squared side lengths, independent of starting vertex or traversal direction. Refuse open or collinear edge lists. Test invalidity first: HC's fallback
+operator must not treat a valid nil (non-congruence) as an invalid triangle.
 ```
 .edge-lengths {_ & {.v _; .n (G.Norm2 v); R.Pack [n,Denum [0,[1,0]]]}};
 .triangle-ok {.xs _; (xs.# = 3) ? {
@@ -50,15 +51,19 @@ The SSS criterion compares the multiset of squared side lengths, independent of 
 }};
 .same-lengths {.a _; .x (a .0); .y (a .1);
   (((x |&| y) &| {.p _; (Equal p) ? {[]} : {[1]}}).#) = 0};
+.valid-pair {.a _; (triangle-ok (a .0)) ? {triangle-ok (a .1)}};
 .Congruent {.a _; .x (a .0); .y (a .1);
-  ((triangle-ok x) ? {triangle-ok y}) ? {
+  .invalid (((valid-pair a) ? {1} : {0}) = 0);
+  invalid ? {$!!.invalid-triangle} : {
     .l (edge-lengths x); .r (edge-lengths y); .u (r .0); .v (r .1); .w (r .2);
     (([[u,v,w],[u,w,v],[v,u,w],[v,w,u],[w,u,v],[w,v,u]] &| {.p _; (same-lengths [l,p]) ? {[1]} : {[]}}).#) .> 0
-  } : {$!!.invalid-triangle}};
+  }};
 
 ; .t [G.Plane [3,0,0,0], G.Plane [0,4,3,0], G.Plane [0,0,0,4]];
 ; .r (t & G.QuarterTurn);
 ; .larger (t & {.v _; G.Compose [v,G.Plane [2,0,0,0]]});
+; [triangle-ok t,triangle-ok larger,G.Coordinates (((larger .0) + (larger .1)) + (larger .2))]
+# [<>, <>, [0, 0]]
 ; [Congruent [t,r], Congruent [t,larger], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
 # [<>, (), [9, 25, 16], [9, 25, 16], [0, 0]]
 ; .t [G.Plane [5,0,0,0], G.Plane [0,12,5,0], G.Plane [0,0,0,12]];
