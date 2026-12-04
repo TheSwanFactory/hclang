@@ -7,6 +7,19 @@
 
 ## Unreleased
 
+## v0.65.4 2026-12-04
+
+- **`hc/quantity.hc` retains dimensions and exact unit scales.** Convert
+  compatible quantities, compose compound units through multiplication and
+  division, and refuse incompatible dimensions or zero divisors. Convert a
+  dimensionless quotient to `One` for its canonical numerical magnitude.
+- **`hc/refinable.hc` composes constructive observations.** Retain expressions
+  over exact ratios, counted roots, pi and e; propagate a requested rational
+  enclosure width through addition, subtraction, multiplication and division.
+  Division requires a sign-separated denominator. Deep expressions may repeat
+  leaf observations exponentially; the underlying mathematical premises and
+  resource limits still apply (#615).
+
 ## v0.65.3 2026-12-04
 
 - **Retained polynomial states in `hc/polynomial.hc`.** Construct exact Ratio

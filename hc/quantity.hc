@@ -23,8 +23,10 @@ constructing pairs; an error stored in an array is otherwise ordinary data.
 One is the canonical dimensionless unit. Value reads the magnitude in the
 stored unit; convert to One to read an unscaled dimensionless number.
 The input pair is a collecting aggregate. Extract each component at
-a catch boundary before passing it to an operation. A Count sentinel
-cannot be confused with a valid Ratio, dimension, unit or quantity.
+a catch boundary before passing it to an operation. Distinguish caught
+failures from accidental bare Counts, which are refused. A reserved
+string marker is outside the supported Ratio, dimension, unit and
+quantity input domains. This is not arbitrary malformed-state validation.
 ```
 R <- './hc/ratio.hc';
 .Whole R.Whole;
@@ -39,9 +41,15 @@ R <- './hc/ratio.hc';
   ((x.# = 5) ? {(y.# = 5)}) ? {
     (((x |&| y) &| {.p _; (R.Equal p) ? {[]} : {[1]}}).#) = 0
   }};
+.failed-at {.a _; .p (a .0); .i (a .1);
+  (((p (.0 + i)) $!{“$failed”}) = “$failed”) ? {0} : {1}};
 .with-pair {.a _; .p (a .0); .f (a .1);
-  (((p .0) $!{0}) ~ (0.<>)) ? {p .0} : {
-    (((p .1) $!{0}) ~ (0.<>)) ? {p .1} : {f p}
+  ((failed-at [p,0]) = 0) ? {p .0} : {
+    ((failed-at [p,1]) = 0) ? {p .1} : {
+      ((p .0) ~ (0.<>)) ? {$!!.quantity-domain} : {
+        ((p .1) ~ (0.<>)) ? {$!!.quantity-domain} : {f p}
+      }
+    }
   }};
 .unit-checked {.a _; .d (a .0); .s (a .1);
   ((d.# = 5) ? {R.Less [Whole 0,s]}) ? {[d,s]} : {$!!.unit-domain}};
@@ -143,3 +151,11 @@ R <- './hc/ratio.hc';
 # $!!.ratio-zero-denominator
 ; Convert [Quantity [Whole 1,Metre],[Length,Whole 0]]
 # $!!.unit-domain
+; Quantity [3,Metre]
+# $!!.quantity-domain
+; Unit [Length,2]
+# $!!.quantity-domain
+; Add [Quantity [Whole 1,Metre],3]
+# $!!.quantity-domain
+; Subtract [3,Quantity [Whole 1,Metre]]
+# $!!.quantity-domain

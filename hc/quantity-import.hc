@@ -15,3 +15,7 @@ R <- './hc/ratio.hc';
 # 300
 ; Q.Quantity [R.Divide [R.Whole 1,R.Whole 0],Q.Metre]
 # $!!.ratio-zero-denominator
+; Q.Quantity [3,Q.Metre]
+# $!!.quantity-domain
+; Q.Add [Q.Quantity [R.Whole 1,Q.Metre],3]
+# $!!.quantity-domain
