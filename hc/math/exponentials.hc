@@ -14,6 +14,8 @@ R <- './hc/ratio.hc';
 A <- './hc/analysis.hc';
 F <- './hc/refinement.hc';
 K <- './hc/constructive.hc';
+P <- './hc/polynomial.hc';
+V <- './hc/refinable.hc';
 .Whole R.Whole;
 .Ratio R.Ratio;
 .Value R.Value;
@@ -32,14 +34,18 @@ K <- './hc/constructive.hc';
 
 The half-power series constructs a finite partial sum and its exact
 tail. The tail halves with each step. The reciprocal function on
-x>=2^k is bounded by the same rational tail.
+x>=2^k is bounded by the same rational tail. The generalized family
+starts with sum zero and next term one, adding actual powers. For
+0<=q<=1/2 the remaining tail is bounded by twice the next term, by
+comparison with the halving series. The exact reciprocal identity
+is only used as a check, not as the seed.
 ```
 .half (Ratio [1,0,2,0]);
 .series-view {.a _; .s (a .1); F.Interval [s .0,Add [s .0,s .1]]};
 .series-next {.a _; .s (a .1); .tail (Multiply [s .1,half]); [Add [s .0,tail],tail]};
 .GeometricTo {.tol _; F.Observe [0,[Whole 0,Whole 1],series-view,series-next,Whole 1,tol]};
 .ReciprocalLimit {.a _; .x (a .0); .n (a .1);
-  (Less [x,n]) ? {$!!.limit-domain} : {F.Interval [Whole 0,R.Reciprocal n]}};
+  ((A.Positive n) ? {A.Nonnegative (Subtract [x,n])}) ? {F.Interval [Whole 0,R.Reciprocal n]} : {$!!.limit-domain}};
 ; .r (GeometricTo (Ratio [1,0,8,0]));
 ; [r .0,r .2,F.Bounds (r .1),F.Bounds (ReciprocalLimit [Whole 10,Whole 8])]
 # [“converged”, 3, [7/8, 1], [0, 1/8]]
@@ -48,6 +54,24 @@ x>=2^k is bounded by the same rational tail.
 # [“converged”, 5, [31/32, 1], [0, 1/32]]
 ; ReciprocalLimit [Whole 2,Whole 4]
 # $!!.limit-domain
+.geometric-view {.a _; .s (a .1); F.Interval [s .0,Add [s .0,Multiply [Whole 2,s .1]]]};
+.geometric-next {.a _; .q (a .0); .s (a .1);
+  [Add [s .0,s .1],Multiply [s .1,q]]};
+.GeometricSeriesTo {.a _; .q (a .0); .tol (a .1);
+  ((A.Nonnegative q) ? {A.Nonnegative (Subtract [half,q])}) ? {
+    F.Observe [q,[Whole 0,Whole 1],geometric-view,geometric-next,Whole 2,tol]
+  } : {$!!.series-ratio-domain}};
+; .r (GeometricSeriesTo [Ratio [1,0,3,0],Ratio [1,0,8,0]]);
+; [r .0,F.Within [r .1,Ratio [1,0,8,0]],F.Nested [r .1,F.Interval [Ratio [3,0,2,0],Ratio [3,0,2,0]]]]
+# [“converged”, <>, <>]
+; .x (Whole 40); .n (Whole 32); .y (R.Reciprocal x); .i (ReciprocalLimit [x,n]);
+; [Value y,F.Nested [i,F.Interval [y,y]],Value (Subtract [i .1,y])]
+# [1/40, <>, 1/160]
+; .a (GeometricSeriesTo [Whole 0,Ratio [1,0,8,0]]); .b (GeometricSeriesTo [half,Ratio [1,0,8,0]]);
+; [a .0,F.Bounds (a .1),b .0,F.Within [b .1,Ratio [1,0,8,0]],F.Nested [b .1,F.Interval [Whole 2,Whole 2]]]
+# [“converged”, [1, 1], “converged”, <>, <>]
+; GeometricSeriesTo [Ratio [2,0,3,0],Whole 1]
+# $!!.series-ratio-domain
 ```
 ## E43, M9 — Exponential function and Maclaurin coefficients
 
@@ -64,6 +88,17 @@ coefficient by the next degree.
 ; .tol (Ratio [1,0,10,0]); .r (K.ETo tol);
 ; [r .0,F.Within [r .1,tol],F.Nested [(K.ETo (Whole 1)) .1,r .1]]
 # [“converged”, <>, <>]
+; .state (V.Multiply [V.E,V.E]); .a (V.ReadTo [state,Whole 2]);
+; [a .0,F.Within [a .1,Whole 2],Less [Whole 6,(a .1) .0],Less [(a .1) .1,Whole 9]]
+# [“converged”, <>, <>, <>]
+.taylor-from {.a _; .p (a .0); .x (a .1); .n (a .2); .k (a .3); .fact (a .4);
+  (k = n) ? {[]} : {
+    [Divide [P.Evaluate [p,x],fact]] + (taylor-from [P.Derivative p,x,n,k + 1,Multiply [fact,Whole (k + 1)]])
+  }};
+.TaylorPolynomial {.a _; taylor-from [a .0,a .1,(a .0).#,0,Whole 1]};
+; .p (P.FromCounts [1,2,3]); .q (TaylorPolynomial [p,Whole 2]);
+; [P.Read q,P.Equal [q,P.Compose [p,[Whole 2,Whole 1]]]]
+# [[17, 14, 3], <>]
 ```
 ## E44 — Logarithm as inverse exponent and product law
 

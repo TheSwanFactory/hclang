@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Publish JSR, npm CLI, and the hcweb release artifact"
+        description: "Publish JSR, npm CLI, hcweb and the optional Recount archive"
         type: boolean
         default: false
       publish_extension:
@@ -111,6 +111,16 @@ jobs:
         with:
           name: hclang-npm-candidate
           path: dist/hclang-*.tgz
+          if-no-files-found: error
+      - name: Package and smoke-test optional Recount archive
+        run: bash scripts/package-recount.sh
+      - name: Upload tested Recount archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: recount-candidate
+          path: |
+            dist/recount-*.tar.gz
+            dist/recount-*.tar.gz.sha256
           if-no-files-found: error
       # When the format job pushed, this checkout was reformatted in place
       # above, so the tree is intentionally dirty with exactly that diff.
@@ -264,6 +274,16 @@ jobs:
         with:
           name: hclang-npm-candidate
           path: dist
+      - name: Download tested Recount archive
+        uses: actions/download-artifact@v7
+        with:
+          name: recount-candidate
+          path: dist
+      - name: Verify Recount archive checksum
+        working-directory: dist
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: sha256sum --check "recount-$VERSION.tar.gz.sha256"
       - name: Publish missing JSR packages
         env:
           DENO_AUTH_TOKEN: ${{ secrets.DENO_AUTH_TOKEN }}
@@ -327,7 +347,7 @@ jobs:
           generateReleaseNotes: true
           allowUpdates: true
           replacesArtifacts: true
-          artifacts: web/dist/hcweb.html,web/dist/hcweb.html.sha256
+          artifacts: web/dist/hcweb.html,web/dist/hcweb.html.sha256,dist/recount-${{ needs.build.outputs.version }}.tar.gz,dist/recount-${{ needs.build.outputs.version }}.tar.gz.sha256
           artifactErrorsFailBuild: true
       - name: Render the checked docs into the Pages artifact
         run: deno task build:docs

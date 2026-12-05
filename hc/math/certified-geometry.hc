@@ -30,6 +30,8 @@ R <- './hc/ratio.hc';
 .Value R.Value;
 F <- './hc/refinement.hc';
 K <- './hc/constructive.hc';
+V <- './hc/refinable.hc';
+P <- './hc/polynomial.hc';
 .Bounds F.Bounds;
 .is-count {_ ~ (0.<>)};
 .half (Ratio [1, 0, 2, 0]);
@@ -182,7 +184,8 @@ opposition-stop PiTo enclosure, with the input tolerance divided by 2r.
 
 Cross two nonperpendicular lines at the origin. Opposite rays are
 constructed by a KD half turn. Measure consecutive counterclockwise angles in the supplied cyclic order, including reflex gaps,
-derive their sum and the adjacent straight angle, and check equality
+validate nonzero distinct rays and exactly one cyclic descent in the
+exact half-plane/cross-product ordering, then derive their sum and the adjacent straight angle, and check equality
 of the vertical pair. For polygons, form interior angles from the
 reverse incoming edge and outgoing edge, after checking closure.
 PolygonAngles accepts only strictly convex closed polygons: every
@@ -195,7 +198,22 @@ than reporting smaller angles as reflex interior angles.
     .next ((i + 1) %% r.#);
     [G.OrientedAngle [r (.0 + i),r (.0 + next),n]] + (around-from [r,i + 1,n])
   }};
-.around {.r _; (r.# .>= 2) ? {around-from [r,0,7]} : {$!!.ray-count}};
+.ray-half {.v _; .y (G.Y v);
+  (negative y) ? {1} : {((zero y) ? {negative (G.X v)}) ? {1} : {0}}};
+.ray-before {.a _; .u (a .0); .v (a .1); .h (ray-half u); .k (ray-half v);
+  (h = k) ? {positive (G.Cross [u,v])} : {h .< k}};
+.cycle-check {.a _; .r (a .0); .i (a .1); .wraps (a .2);
+  (i = r.#) ? {(wraps = 1) ? {<>} : {$!!.ray-order}} : {
+    .u (r (.0 + i)); .v (r (.0 + ((i + 1) %% r.#)));
+    (((ray-before [u,v]) ? {1} : {(ray-before [v,u]) ? {2} : {0}}) = 0) ? {$!!.duplicate-ray} : {
+      .w ((ray-before [u,v]) ? {wraps} : {wraps + 1});
+      cycle-check [r,i + 1,w]
+    }
+  }};
+.CyclicRays {.r _; (r.# .>= 2) ? {
+  (((r &| {.v _; (nonzero v) ? {[]} : {[1]}}).#) = 0) ? {cycle-check [r,0,0]} : {$!!.zero-ray}
+} : {$!!.ray-count}};
+.around {.r _; .valid (CyclicRays r); valid ? {around-from [r,0,7]}};
 ; .r (around [axis,Plane [1,1,0,0],Plane [0,1,0,0]]);
 ; [r & Bounds,Bounds (sum-intervals [r,0,point (Whole 0)])]
 # [[[45, 45], [45, 45], [270, 270]], [360, 360]]
@@ -282,6 +300,45 @@ than reporting smaller angles as reflex interior angles.
 # [<>, [360, 360]]
 
 
+.failed {.v _; ((v $!{“$failed”}) = “$failed”)};
+.observed-from {.a _; .xs (a .0); .i (a .1); .acc (a .2);
+  (i = xs.#) ? {acc} : {
+    .obs (xs (.0 + i));
+    (failed obs) ? {obs} : {
+      ((obs .0) = “converged”) ? {observed-from [xs,i + 1,acc + [obs .1]]} : {$!!.observation-not-converged}
+    }
+  }};
+.Observations {.xs _; observed-from [xs,0,[]]};
+.around-to-from {.a _; .r (a .0); .i (a .1); .tol (a .2); .acc (a .3);
+  (i = r.#) ? {acc} : {
+    .next ((i + 1) %% r.#);
+    .obs (G.OrientedAngleTo [r (.0 + i),r (.0 + next),tol]);
+    (failed obs) ? {obs} : {around-to-from [r,i + 1,tol,acc + [obs .1]]}
+  }};
+.AroundTo {.a _; .r (a .0); .tol (a .1);
+  .valid (CyclicRays r);
+  (failed valid) ? {valid} : {
+    (Less [Whole 0,tol]) ? {
+      .parts (around-to-from [r,0,Divide [tol,Whole (r.#)],[]]);
+      (failed parts) ? {parts} : {[parts,total parts]}
+    } : {$!!.invalid-tolerance}
+  }};
+; .r [axis,Plane [3,4,0,0],Plane [0,1,0,0]]; .a (AroundTo [r,Whole 3]);
+; [F.Nested [a .1,point (Whole 360)],F.Within [a .1,Whole 3],Less [Whole 180,((a .0) .2) .0]]
+# [<>, <>, <>]
+; AroundTo [[axis,Plane [0,1,0,0],Plane [1,1,0,0]],Whole 3]
+# $!!.ray-order
+; AroundTo [[axis,Plane [2,0,0,0],Plane [0,1,0,0]],Whole 3]
+# $!!.duplicate-ray
+; AroundTo [[axis,Plane [0,0,0,0]],Whole 3]
+# $!!.zero-ray
+; AroundTo [[axis,Plane [0,1,0,0]],Whole 0]
+# $!!.invalid-tolerance
+; AroundTo [[axis,Plane [1,1,0,0]],Ratio [1,0,1000,0]]
+# $!!.angle-resource-bound
+; .r (AroundTo [[Plane [0,1,0,0],axis,Plane [1,1,0,0]],Whole 3]);
+; Bounds (r .1)
+# [360, 360]
 ```
 ## E31 — ruler-and-compass intersection and perpendicular-bisector locus
 
@@ -302,7 +359,7 @@ L <- './hc/linear.hc';
   ((is-count span) ? {is-count r}) ? {
     (((span .> 0) ? {(span .< r)}) ? {(r .<= 16)}) ? {
       .t (Subtract [Square (Whole r), Square (Whole span)]);
-      .b (root-ratio [t, Ratio [1, 0, 4, 0], 12]);
+      .b (F.SqrtTo [(((t .0) - (t .1)).##),Ratio [1,0,4,0]]);
       [t, b .1, F.Interval [Negate ((b .1) .1), Negate ((b .1) .0)], F.SqrtEncloses [t, b .1]]
     } : {$!!.compass-domain}
   } : {$!!.compass-domain}};
@@ -318,6 +375,9 @@ L <- './hc/linear.hc';
 ; Compass [5, 5]
 # $!!.compass-domain
 
+; .a (Compass [1,2]);
+; [Value (a .0),a .3,F.Within [a .1,Ratio [1,0,4,0]]]
+# [3, <>, <>]
 ```
 ## E33, E35 — trigonometric functions and compound angles
 
@@ -358,6 +418,18 @@ are checked on signed values, including non-axis rotations.
 ; UnitTrig [Plane [1, 1, 0, 0], 2]
 # $!!.not-unit-rotation
 
+.RayTrigTo {.a _; .u (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 u)).##);
+  (n = 0) ? {$!!.zero-ray} : {
+    .len (V.Root n); .x (V.Exact (as-ratio (G.X u))); .y (V.Exact (as-ratio (G.Y u)));
+    Observations [V.ReadTo [V.Divide [x,len],tol],V.ReadTo [V.Divide [y,len],tol]]
+  }};
+; .u (Plane [1,1,0,0]); .i (RayTrigTo [u,Ratio [1,0,8,0]]);
+; [F.Within [i .0,Ratio [1,0,8,0]],F.Within [i .1,Ratio [1,0,8,0]],F.Nested [i .0,i .1],Less [half,(i .0) .0],Less [(i .0) .1,Whole 1]]
+# [<>, <>, <>, <>, <>]
+; RayTrigTo [Plane [0,0,0,0],Whole 1]
+# $!!.zero-ray
+; RayTrigTo [Plane [1,1,0,0],Whole 0]
+# $!!.invalid-tolerance
 ```
 ## E33 — Trigonometry of a degree request
 
@@ -454,7 +526,10 @@ norm²(v-u). Noncollinear triangles only. Sines follow from the
 absolute cross product at each vertex divided by adjacent lengths;
 cosine follows from the dot product. The three sine-rule ratios,
 the cosine-law reconstructed opposite side squared, and the
-area (cross/2) are computed rather than entered.
+area (cross/2) are computed rather than entered. In TriangleMetricTo,
+construct the product of the two positive lengths as sqrt(uu*vv)
+from their counted squared metrics. This avoids recursively rereading
+a product of two roots inside each normalized coordinate.
 ```
 .TriangleRules {.a _; .u (a .0); .v (a .1); .l (a .2); .m (a .3); .n (a .4);
   .cross (A.Abs (as-ratio (G.Cross [u, v])));
@@ -472,6 +547,26 @@ area (cross/2) are computed rather than entered.
 ; (TriangleRules [Plane [14, 0, 0, 0], Plane [5, 12, 0, 0], Whole 14, Whole 13, Whole 15]) & Value
 # [65/4, 65/4, 65/4, 225, 84, 5/13]
 
+.TriangleMetricTo {.a _; .u (a .0); .v (a .1); .tol (a .2);
+  .cross (A.Abs (as-ratio (G.Cross [u,v])));
+  (A.Positive cross) ? {
+    (A.Positive tol) ? {
+      .uu ((G.Signed (G.Norm2 u)).##); .vv ((G.Signed (G.Norm2 v)).##);
+      .l (V.Root uu); .m (V.Root vv); .n (V.Root ((G.Signed (G.Norm2 (v - u))).##));
+      .prod (V.Root (uu * vv));
+      .cos (V.Divide [V.Exact (as-ratio (G.Dot [u,v])),prod]);
+      .sin (V.Divide [V.Exact cross,prod]);
+      .reads (Observations [V.ReadTo [l,tol],V.ReadTo [m,tol],V.ReadTo [n,tol],V.ReadTo [cos,tol],V.ReadTo [sin,tol]]);
+      (failed reads) ? {reads} : {reads + [Multiply [cross,half]]}
+    } : {$!!.invalid-tolerance}
+  } : {$!!.triangle-domain}};
+; .t (TriangleMetricTo [Plane [1,1,0,0],Plane [0,1,0,0],Ratio [1,0,2,0]]);
+; [F.SqrtEncloses [Whole 2,t .0],F.Nested [t .1,point (Whole 1)],F.Nested [t .2,point (Whole 1)],F.Nested [t .3,t .4],Value (t .5)]
+# [<>, <>, <>, <>, 1/2]
+; TriangleMetricTo [Plane [0,0,0,0],Plane [0,1,0,0],Whole 1]
+# $!!.triangle-domain
+; TriangleMetricTo [Plane [1,1,0,0],Plane [0,1,0,0],Whole 0]
+# $!!.invalid-tolerance
 ```
 ## E37 — equation of a circle, tangent, and angle in a semicircle
 
@@ -523,8 +618,10 @@ drawings use a positive Ratio factor.
 ; .m (LineEquation [L.Vector [0, 3], L.Vector [2, 1]]); .q (Perpendicular [m .0, L.Vector [1, 2]]);
 ; [m & Value, q & Value]
 # [[-1, 3], [1, 1]]
-.Bearing {.v _; .i (Angle [G.Quarter, v, 7]);
-  (negative (G.X v)) ? {F.Interval [Subtract [Whole 360, i .1], Subtract [Whole 360, i .0]]} : {i}};
+.BearingTo {.a _; .v (a .0); .reflected (G.Conjugate v);
+  .obs (G.OrientedAngleTo [G.Plane [0,0,0,1],reflected,a .1]);
+  (failed obs) ? {obs} : {obs .1}};
+.Bearing {.v _; BearingTo [v,Ratio [45,0,64,0]]};
 .Drawing {.a _; .v (a .0); .z (a .1); .scale (a .2);
   (A.Positive scale) ? {
     .plan [as-ratio (G.X v), as-ratio (G.Y v)]; .elev [plan .0, z];
@@ -536,23 +633,44 @@ drawings use a positive Ratio factor.
 ; .a (Drawing [Plane [0, 3, 3, 0], Whole 4, Ratio [1, 0, 4, 0]]);
 ; [Bounds (a .0), (a .1) & Value, (a .2) & Value]
 # [[315, 315], [-3/4, 3/4], [-3/4, 1]]
+; .a (BearingTo [Plane [1,100,0,0],Ratio [1,0,4,0]]); .b (BearingTo [Plane [3,100,0,0],Ratio [1,0,4,0]]);
+; [Less [a .1,b .0],F.Within [a,Ratio [1,0,4,0]],F.Within [b,Ratio [1,0,4,0]]]
+# [<>, <>, <>]
+.ImplicitLine {.a _; .p (a .0); .q (a .1);
+  .u (Subtract [q .0,p .0]); .v (Subtract [q .1,p .1]);
+  ((Equal [u,Whole 0]) ? {Equal [v,Whole 0]}) ? {$!!.coincident-points} : {
+    .b (Negate u); [v,b,Add [Multiply [v,p .0],Multiply [b,p .1]]]
+  }};
+.OnLine {.a _; .l (a .0); .p (a .1); Equal [Add [Multiply [l .0,p .0],Multiply [l .1,p .1]],l .2]};
+; .l (ImplicitLine [L.Vector [2,1],L.Vector [2,5]]);
+; [l & Value,OnLine [l,L.Vector [2,7]],OnLine [l,L.Vector [3,7]]]
+# [[4, 0, 8], <>, ()]
+; BearingTo [Plane [0,0,0,0],Whole 1]
+# $!!.zero-ray
+; BearingTo [Plane [1,1,0,0],Whole 0]
+# $!!.invalid-tolerance
+; BearingTo [Plane [1,1,0,0],Ratio [1,0,1000,0]]
+# $!!.angle-resource-bound
 ```
 ## M11 — arc length, volume of revolution and mean of a function
 
 For a straight graph joining (0,y0) to (w,y1), w>0, y0,y1>=0,
 arc length is a norm enclosure. Revolving around the horizontal
 axis produces a frustum (including a cone or cylinder). Its volume
-is π*w*(y0²+y0*y1+y1²)/3, an admitted geometric formula; π is the
-constructed circle bracket. Mean value is the trapezium area divided
-by width, exact for this linear function. No general curved arc or
+is constructed by integrating the squared retained linear polynomial
+and multiplying by a retained π expression. Mean value is the
+constructed polynomial integral divided by width. Disk area and
+slicing are admitted analytic premises. No general curved arc or
 arbitrary integration technique is claimed.
 ```
 .RevolveLine {.a _; .w (a .0); .y0 (a .1); .y1 (a .2);
   (((A.Positive w) ? {A.Nonnegative y0}) ? {A.Nonnegative y1}) ? {
     .delta [w, Subtract [y1, y0]]; .len (L.NormBounds [delta, Ratio [1, 0, 4, 0], 12]);
-    .coefficient (Divide [Multiply [w, Add [Add [Square y0, Multiply [y0, y1]], Square y1]], Whole 3]);
-    .area (Multiply [w, Multiply [half, Add [y0, y1]]]);
-    [len .1, scale-interval [coefficient, PiBounds ()], Divide [area, w], coefficient, F.SqrtEncloses [L.Norm2 delta, len .1]]
+    .p [y0,Divide [Subtract [y1,y0],w]];
+    .coefficient (P.Area [P.Multiply [p,p],Whole 0,w]);
+    .area (P.Area [p,Whole 0,w]);
+    .volume (V.Multiply [V.Exact coefficient,V.Pi]);
+    [len .1,(V.ReadTo [volume,Whole 4]) .1,Divide [area,w],coefficient,F.SqrtEncloses [L.Norm2 delta,len .1]]
   } : {$!!.revolution-domain}};
 ; .a (RevolveLine [Whole 3, Whole 0, Whole 4]);
 ; [F.Nested [a .0, point (Whole 5)], Value (a .2), Value (a .3), a .4]
@@ -568,9 +686,9 @@ For the parabola y=x² on [0,b], b a positive Count, use the admitted
 arc integrand sqrt(1+4x²). Partition at x=b*k/n. Its metric values
 are sqrt(n²+4b²k²)/n and monotonically increase, so lower and upper
 rectangle sums using their certified rational bounds enclose the
-arc length. Volume about the x axis uses the admitted integral
-of y²: pi*b^5/5. Mean value is b²/3. Independently check both
-polynomial integrals against the monotone quadrature observer.
+arc length. Construct the volume coefficient by integrating the
+squared polynomial; construct its mean by integration. Admit the
+disk/arc integral contracts, but not their closed-form coefficients.
 ```
 .metric-at {.a _; .b (a .0); .n (a .1); .k (a .2);
   .bk (b * k);
@@ -594,12 +712,13 @@ polynomial integrals against the monotone quadrature observer.
   } : {()}};
 .parabola-answer {.a _; .b (a .0); .n (a .1); .arc (a .2);
   .r (Whole b);
-  .vol (Divide [A.Pow [r, 5], Whole 5]);
-  .area (Divide [A.Pow [r, 3], Whole 3]);
+  .p (P.FromCounts [0,0,1]);
+  .vol (P.Area [P.Multiply [p,p],Whole 0,r]);
+  .area (P.Area [p,Whole 0,r]);
   .mean (Divide [area, r]);
   .vol-check (F.Nested [A.IntegralBounds [fourth, Whole 0, r, n, 1], point vol]);
   .area-check (F.Nested [A.IntegralBounds [Square, Whole 0, r, n, 1], point area]);
-  [arc, scale-interval [vol, PiBounds ()], mean, vol-check, area-check]};
+  [arc,(V.ReadTo [V.Multiply [V.Exact vol,V.Pi],Whole 1]) .1,mean,vol-check,area-check]};
 .ParabolaRevolution {.a _; .b (a .0); .n (a .1);
   (parabola-domain [b, n]) ? {
     parabola-answer [b, n, arc-from [b, n, 0, metric-at [b, n, 0], Whole 0, Whole 0]]
@@ -610,3 +729,16 @@ polynomial integrals against the monotone quadrature observer.
 ; .a (ParabolaRevolution [2,2]);
 ; [Value (a .2),a .3,a .4,Less [Whole 19,(a .1) .0]]
 # [4/3, <>, <>, <>]
+
+```
+## E10, E34 — Exact retained π expressions for a sector
+
+A fraction of a full turn yields a retained π multiple, not a
+fixed decimal bracket. The coefficient follows from radius and
+turn fraction. Read the same state at different requested widths.
+```
+.SectorExpressions {.a _; .r (a .0); .q (a .1); .two (Multiply [Whole 2,q]);
+  [V.Multiply [V.Exact two,V.Pi],V.Multiply [V.Exact (Multiply [two,r]),V.Pi],V.Multiply [V.Exact (Multiply [q,Square r]),V.Pi]]};
+; .s (SectorExpressions [Whole 2,Ratio [1,0,4,0]]); .a (V.ReadTo [s .2,Whole 1]); .b (V.ReadTo [s .2,half]);
+; [a .0,b .0,F.Within [b .1,half],Less [Whole 3,(b .1) .0],Less [(b .1) .1,Whole 4]]
+# [“converged”, “converged”, <>, <>, <>]

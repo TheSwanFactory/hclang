@@ -13,6 +13,8 @@ R <- './hc/ratio.hc';
 L <- './hc/linear.hc';
 A <- './hc/analysis.hc';
 P <- './hc/polynomial.hc';
+Q <- './hc/quantity.hc';
+V <- './hc/refinable.hc';
 .Whole R.Whole;
 .Ratio R.Ratio;
 .Add R.Add;
@@ -47,18 +49,22 @@ slope from two distinct points using native Ratio arithmetic.
 # [[[0, 5], [1, 3], [3, -1]], -2, 5]
 ; [Value (Divide [Whole 150,Whole 3]),Value (Divide [Whole 135,Whole 2])]
 # [50, 135/2]
+.PolynomialGraph {.a _; .p (a .0); .xs (a .1); xs & {.x _; [x,P.Evaluate [p,x]]}};
+; (PolynomialGraph [P.FromCounts [1,0,1],[0,1,2,3] & Whole]) & L.Read
+# [[0, 1], [1, 2], [2, 5], [3, 10]]
 ```
 ## E23 — Compound rate
 
-Keep distance and duration as Ratio states. The rate constructed
+Keep distance and duration as dimensional states. The rate constructed
 from metres and seconds is converted to kilometres per hour by
-native scaling of the two units. Recover distance by multiplying
+composing unit scales. Recover distance by multiplying
 the rate by the duration.
 ```
 .Rate {.a _; .distance (a .0); .seconds (a .1);
   (Less [Whole 0,seconds]) ? {
-    .speed (Divide [distance,seconds]); .kmh (Multiply [speed,Ratio [3600,0,1000,0]]);
-    [speed,kmh,Multiply [speed,seconds]]
+    .d (Q.Quantity [distance,Q.Metre]); .t (Q.Quantity [seconds,Q.Second]);
+    .speed (Q.Divide [d,t]); .kmh (Q.Convert [speed,Q.KilometresPerHour]);
+    [Q.Magnitude speed,Q.Magnitude kmh,Q.Magnitude (Q.Convert [Q.Multiply [speed,t],Q.Metre])]
   } : {$!!.duration-domain}};
 ; (Rate [Whole 150,Whole 30]) & Value
 # [5, 18, 150]
@@ -136,7 +142,12 @@ equation solver.
 
 For a*x+b<c, construct an open rational half-line. Its orientation
 depends on the sign of a; constant cases give the entire domain or
-the empty set. Membership is evaluated on the constructed set.
+the empty set. Membership is evaluated on the constructed set. NonStrictMember
+includes a finite boundary, while preserving the all/none tags.
+It closes an existing strict solution set; it is not a separate solver
+for a nonstrict constant inequality when b=c. The numeric guard in
+NonStrictMember keeps the empty-set nil result in the final branch, avoiding
+HC's `?:` nil fall-through.
 ```
 .HalfLine {.a _; .m (a .0); .b (a .1); .c (a .2);
   (Equal [m,Whole 0]) ? {
@@ -159,6 +170,16 @@ the empty set. Membership is evaluated on the constructed set.
 # [“above”, -2, (), (), <>]
 ; [Member [HalfLine [Whole 0,Whole 1,Whole 2],Whole 100],Member [HalfLine [Whole 0,Whole 2,Whole 1],Whole 0]]
 # [<>, ()]
+.NonStrictMember {.a _; .s (a .0); .x (a .1);
+  ((((s .0) = “none”) ? {0} : {1}) = 1) ? {(Member a) ? {<>} : {Equal [s .1,x]}} : {()}};
+; .s (HalfLine [Whole 2,Whole 1,Whole 8]);
+; [NonStrictMember [s,Whole 3],NonStrictMember [s,Ratio [7,0,2,0]],NonStrictMember [s,Whole 4]]
+# [<>, <>, ()]
+; [NonStrictMember [HalfLine [Whole 0,Whole 2,Whole 1],Whole 5],NonStrictMember [HalfLine [Whole 0,Whole 1,Whole 2],Whole 5]]
+# [(), <>]
+; .s (HalfLine [Negate (Whole 1),Whole 0,Whole 2]);
+; [NonStrictMember [s,Negate (Whole 2)],NonStrictMember [s,Negate (Whole 3)],NonStrictMember [s,Whole 0]]
+# [<>, (), <>]
 ```
 ## E15 — Composition and inverse of affine functions
 
@@ -250,6 +271,9 @@ F <- './hc/refinement.hc';
 # “exhausted”
 ; QuadraticForm [Whole 0,Whole 1,Whole 2]
 # $!!.zero-leading-coefficient
+; .f (QuadraticForm [Whole 2,Whole 3,Whole 1]); .h (f .1); .p (P.Add [P.Multiply [[f .0],P.Multiply [[Negate h,Whole 1],[Negate h,Whole 1]]],[f .2]]);
+; [P.Read p,P.Equal [p,[Whole 1,Whole 3,Whole 2]]]
+# [[1, 3, 2], <>]
 ```
 ## E24 — Rational expressions and partial fractions
 
@@ -276,6 +300,10 @@ coefficient construction for two distinct linear factors.
 # [[4/3, 5/3], <>, <>, <>]
 ; PartialFractions [Whole 1,Whole 2,Whole 3,Whole 3]
 # $!!.repeated-factor
+; .f [Whole 3,Whole 7,Whole 1,Whole 4]; .c (PartialFractions f);
+; .u [f .2,Whole 1]; .v [f .3,Whole 1]; .den (P.Multiply [u,v]); .num (P.Add [P.Multiply [[c .0],v],P.Multiply [[c .1],u]]);
+; [P.Read den,P.Read num,P.Equal [num,[f .1,f .0]]]
+# [[4, 5, 1], [7, 3], <>]
 ```
 ## E27 — Parametric and Cartesian equations
 
@@ -284,13 +312,20 @@ Eliminate the parameter by recovering t=x−a and evaluate the
 Cartesian equation, comparing it with the constructed y coordinate.
 ```
 .Parametric {.a _; .t (a .0); [Add [t,a .1],Add [A.Square t,a .2]]};
-.Cartesian {.a _; Add [A.Square (Subtract [a .0,a .1]),a .2]};
+.Eliminate {.a _; .x (a .0); .y (a .1);
+  (Equal [x .1,Whole 0]) ? {$!!.constant-parameter} : {
+    .inverse [Divide [Negate (x .0),x .1],R.Reciprocal (x .1)]; P.Compose [y,inverse]
+  }};
+.Cartesian {.a _; .p (Eliminate [[a .1,Whole 1],[a .2,Whole 0,Whole 1]]); P.Evaluate [p,a .0]};
 ; .p (Parametric [Whole 3,Whole 2,Whole 1]);
 ; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 2,Whole 1]]]
 # [[5, 10], <>]
 ; .p (Parametric [Negate (Whole 2),Whole 1,Negate (Whole 3)]);
 ; [L.Read p,Equal [p .1,Cartesian [p .0,Whole 1,Negate (Whole 3)]]]
 # [[-1, 1], <>]
+; .p (Eliminate [[Whole 2,Whole 3],[Whole 1,Whole 2,Whole 1]]);
+; [P.Read p,Value (P.Evaluate [p,Whole 8]),P.Equal [P.Compose [p,[Whole 2,Whole 3]],[Whole 1,Whole 2,Whole 1]]]
+# [[1/9, 2/9, 1/9], 9, <>]
 ```
 ## E28 — Deduction, exhaustion, contradiction, counterexample
 
@@ -350,3 +385,24 @@ a finite list of observed examples.
 # [[0, 1, 1, <>, <>], [16, 9, 25, <>, <>], [144, 25, 169, <>, <>]]
 ; PairDecompose (Ratio [1,0,2,0])
 # $!!.proof-domain
+
+```
+## E13, E18 — Retained quadratic root expressions
+
+Complete the square and retain the root as an expression over an
+integer numerator and denominator. The rational square-root identity
+sqrt(p/q)=sqrt(p)/sqrt(q) holds for p>=0 and q>0. Negative discriminant
+is distinguished from an irrational but constructible solution.
+```
+.QuadraticExpressions {.a _; .f (QuadraticForm a); .t (f .4); .h (V.Exact (f .1));
+  (Less [t,Whole 0]) ? {[“no-real-roots”,[]]} : {
+    .p (((t .0) - (t .1)).##); .q (((t .2) - (t .3)).##);
+    .root (V.Divide [V.Root p,V.Root q]);
+    [“real”,[V.Subtract [h,root],V.Add [h,root]]]
+  }};
+; .rs (QuadraticExpressions [Whole 1,Whole 0,Negate (Whole 2)]); .roots (rs .1);
+; .a (V.ReadTo [roots .0,Ratio [1,0,4,0]]); .b (V.ReadTo [roots .1,Ratio [1,0,4,0]]);
+; [rs .0,a .0,b .0,Less [(a .1) .1,Negate (Whole 1)],F.SqrtEncloses [Whole 2,b .1],F.Within [b .1,Ratio [1,0,4,0]]]
+# [“real”, “converged”, “converged”, <>, <>, <>]
+; QuadraticExpressions [Whole 1,Whole 0,Whole 2]
+# [“no-real-roots”, []]
