@@ -145,7 +145,9 @@ depends on the sign of a; constant cases give the entire domain or
 the empty set. Membership is evaluated on the constructed set. NonStrictMember
 includes a finite boundary, while preserving the all/none tags.
 It closes an existing strict solution set; it is not a separate solver
-for a nonstrict constant inequality when b=c.
+for a nonstrict constant inequality when b=c. The numeric guard in
+NonStrictMember keeps the empty-set nil result in the final branch, avoiding
+HC's `?:` nil fall-through.
 ```
 .HalfLine {.a _; .m (a .0); .b (a .1); .c (a .2);
   (Equal [m,Whole 0]) ? {

@@ -7,6 +7,10 @@ cd "$(dirname "$0")/.."
 version=$(jq -er '.version' deno.json)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 commit=$(git rev-parse HEAD)
+dirty=false
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+  dirty=true
+fi
 name="recount-$version"
 mkdir -p dist
 out="$(pwd)/dist"
@@ -29,9 +33,9 @@ done
 cp hc/math/README.md "$root/README.md"
 cp LICENSE "$root/LICENSE"
 printf '%s\n' "${files[@]}" | LC_ALL=C sort > "$root/witnesses.txt"
-jq -n --arg version "$version" --arg commit "$commit" \
+jq -n --arg version "$version" --arg commit "$commit" --argjson dirty "$dirty" \
   --rawfile witnesses "$root/witnesses.txt" \
-  '{name:"recount",version:$version,requires:{hclang:$version},sourceCommit:$commit,witnesses:($witnesses|split("\n")|map(select(length>0)))}' \
+  '{name:"recount",version:$version,requires:{hclang:$version},sourceCommit:$commit,dirty:$dirty,witnesses:($witnesses|split("\n")|map(select(length>0)))}' \
   > "$root/manifest.json"
 
 # Publish the exact archive inspected and tested below, not a release-time
