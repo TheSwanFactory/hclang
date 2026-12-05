@@ -9,14 +9,13 @@
 
 ## v0.65.5 2026-12-05
 
-- **Recount is a separately downloadable curriculum archive.** The GitHub
-  release includes editable witnesses, an inventory, a manifest pinning the HC
-  CLI version and source commit, and the license, with a separate SHA-256
-  checksum. The witnesses are not embedded in the runtime or its standard
-  library.
-- Migrate curriculum constructions to retained polynomials, dimensional
-  quantities, and requested-precision observations. Correct and strengthen
-  inequality, geometry, calculus, and probability witnesses (#616).
+- **Recount is available as an optional release archive.** Download
+  `recount-0.65.5.tar.gz` with its SHA-256 checksum. The archive contains
+  executable curriculum witnesses and a manifest pinning the HC version
+  and source commit. No repository checkout is needed.
+- Recount witnesses now use retained polynomials, dimensional quantities,
+  and precision-directed observations, with stronger constructions across
+  arithmetic, algebra, geometry, calculus, and probability (#616).
 
 ## v0.65.4 2026-12-04
 
