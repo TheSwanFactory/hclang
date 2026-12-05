@@ -1,8 +1,8 @@
 # Recount — executable curriculum witnesses
 
 This optional archive is a consumer of HC, not a runtime component. It contains
-the exact curriculum testdocs from the release source, without the HC interpreter,
-standard library, repository history, or build tools.
+the exact curriculum testdocs from the release source, without the HC
+interpreter, standard library, repository history, or build tools.
 
 ## Inspect and run
 
