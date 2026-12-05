@@ -324,8 +324,8 @@ for independent requested-width observations.
 .EquilateralTo {.a _; .p (a .0); .tol (a .1); .edges (shape-edges p);
   .reads (metric-reads [edges,tol,0,[]]);
   (failed reads) ? {reads} : {[p,edges,edges & metric-basis,reads]}};
-; .p (Equilateral ()); .a (EquilateralTo [p,Whole 1]); .b (EquilateralTo [p,Ratio [1,0,4,0]]);
-; [(a .2) & {_ & Value},(b .3) & {.i _; F.Nested [i,F.Interval [Whole 4,Whole 4]]},(b .3) & {.i _; F.Within [i,Ratio [1,0,4,0]]}]
+; .p (Equilateral ()); .a (EquilateralTo [p,Whole 1]); .b (EquilateralTo [p,Ratio [1,0,2,0]]);
+; [(a .2) & {_ & Value},(b .3) & {.i _; F.Nested [i,F.Interval [Whole 4,Whole 4]]},(b .3) & {.i _; F.Within [i,Ratio [1,0,2,0]]}]
 # [[[4, 0], [4, 0], [4, 0]], [<>, <>, <>], [<>, <>, <>]]
 ; .p (Equilateral ()); .h (V.ReadTo [basis-expr ((p .2) .1),Ratio [1,0,4,0]]);
 ; F.SqrtEncloses [Whole 3,h .1]

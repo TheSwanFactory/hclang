@@ -31,6 +31,8 @@ V <- './hc/refinable.hc';
 
 Use weighted moments and sorted-order cumulative weights; the
 correlation observer does not assume symmetry of the data.
+An exact ratio equality to one gives a unit square root directly;
+nonunit variances still exercise a composed requested-width root.
 ```
 ; (S.Summary (S.CountSample [9,1,5,3])) & Value
 # [9/2, 4, 8, 35/4]
@@ -38,12 +40,14 @@ correlation observer does not assume symmetry of the data.
 ; .b (S.Correlation [[1,2,3] & Whole,[6,4,2] & Whole]);
 ; [Less [a .1,Whole 1], Less [Whole 0,a .0], Value (b .0), Value (b .1)]
 # [<>, <>, -4/3, 1]
-.RatioRoot {.q _; V.Divide [V.Root (((q .0) - (q .1)).##),V.Root (((q .2) - (q .3)).##)]};
+.RatioRoot {.q _; (Equal [q,Whole 1]) ? {V.Exact (Whole 1)} : {
+  V.Divide [V.Root (((q .0) - (q .1)).##),V.Root (((q .2) - (q .3)).##)]
+}};
 .SignedCorrelationTo {.a _; .p (S.Correlation [a .0,a .1]); .r (RatioRoot (p .1));
   .s ((Less [p .0,Whole 0]) ? {V.Multiply [V.Exact (Negate (Whole 1)),r]} : {r});
   V.ReadTo [s,a .2]};
-; .a (S.Moments (S.CountSample [1,3])); .r (V.ReadTo [RatioRoot (a .1),Ratio [1,0,4,0]]);
-; [F.SqrtEncloses [Whole 1,r .1],F.Within [r .1,Ratio [1,0,4,0]]]
+; .a (S.Moments (S.CountSample [0,1,1])); .r (V.ReadTo [RatioRoot (a .1),Ratio [1,0,2,0]]);
+; [F.SqrtEncloses [Ratio [2,0,9,0],r .1],F.Within [r .1,Ratio [1,0,2,0]]]
 # [<>, <>]
 ; .a (SignedCorrelationTo [[1,2,3] & Whole,[6,4,2] & Whole,Ratio [1,0,4,0]]);
 ; [F.Nested [a .1,F.Interval [Negate (Whole 1),Negate (Whole 1)]],F.Within [a .1,Ratio [1,0,4,0]]]

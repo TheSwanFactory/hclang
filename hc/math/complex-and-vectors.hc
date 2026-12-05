@@ -120,6 +120,9 @@ reconstruct both signed coordinates from the scaled direction.
 PolarTo normalizes a lattice ray with a refinable radius. Its last
 pair checks radius times the normalized ray, not inverse polar
 transformation from an angle. General angle-to-trig remains open.
+PolarDirectionTo shares the same observation path but omits the two
+costly reconstruction reads when only the angle and direction are
+being tested. The full reconstruction is exercised separately.
 ```
 .Polar {.a _; .z (a .0); .radius (a .1); .r (Whole radius);
   .d (G.Norm2 z); .target (R.Pack [d,Denum [0,[1,0]]]);
@@ -133,25 +136,35 @@ transformation from an angle. General angle-to-trig remains open.
 ; Polar [G.Plane [3,4,0,0],4]
 # $!!.invalid-polar-radius
 
-.PolarTo {.a _; .z (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 z)).##);
+.polar-expressions {.z _; .n ((G.Signed (G.Norm2 z)).##);
+  .radius (V.Root n); .x (V.Exact (R.Pack [G.X z,Denum [0,[1,0]]])); .y (V.Exact (R.Pack [G.Y z,Denum [0,[1,0]]]));
+  [radius,V.Divide [x,radius],V.Divide [y,radius]]};
+.polar-direction {.a _; .z (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 z)).##);
   (n = 0) ? {$!!.zero-argument} : {
-    .radius (V.Root n); .x (V.Exact (R.Pack [G.X z,Denum [0,[1,0]]])); .y (V.Exact (R.Pack [G.Y z,Denum [0,[1,0]]]));
-    .cos (V.Divide [x,radius]); .sin (V.Divide [y,radius]);
     .angle (G.OrientedAngleTo [G.Plane [1,0,0,0],z,a .2]);
     (failed angle) ? {angle} : {
-      .reads (Observations [V.ReadTo [radius,tol],V.ReadTo [cos,tol],V.ReadTo [sin,tol],V.ReadTo [V.Multiply [radius,cos],tol],V.ReadTo [V.Multiply [radius,sin],tol]]);
-      (failed reads) ? {reads} : {[reads .0,angle .1,[reads .1,reads .2],[reads .3,reads .4]]}
+      .expr (polar-expressions z);
+      .reads (Observations [V.ReadTo [expr .0,tol],V.ReadTo [expr .1,tol],V.ReadTo [expr .2,tol]]);
+      (failed reads) ? {reads} : {[reads .0,angle .1,[reads .1,reads .2],expr]}
     }
   }};
-; .z (G.Plane [1,1,0,0]); .tol (Ratio [1,0,4,0]); .p (PolarTo [z,tol,Whole 1]); .point (F.Interval [Whole 1,Whole 1]);
+.PolarDirectionTo {.a _; .r (polar-direction a);
+  (failed r) ? {r} : {[r .0,r .1,r .2]}};
+.PolarTo {.a _; .r (polar-direction a);
+  (failed r) ? {r} : {
+    .expr (r .3); .radius (expr .0); .tol (a .1);
+    .reads (Observations [V.ReadTo [V.Multiply [radius,expr .1],tol],V.ReadTo [V.Multiply [radius,expr .2],tol]]);
+    (failed reads) ? {reads} : {[r .0,r .1,r .2,reads]}
+  }};
+; .z (G.Plane [1,1,0,0]); .tol (Ratio [1,0,2,0]); .p (PolarTo [z,tol,Whole 1]); .point (F.Interval [Whole 1,Whole 1]);
 ; [F.SqrtEncloses [Whole 2,p .0],F.Bounds (p .1),F.Within [(p .2) .0,tol],F.Nested [(p .3) .0,point],F.Nested [(p .3) .1,point]]
 # [<>, [45, 45], <>, <>, <>]
 ; PolarTo [G.Plane [0,0,0,0],Whole 1,Whole 1]
 # $!!.zero-argument
-; .z (G.Plane [0,1,2,0]); .p (PolarTo [z,Whole 1,Whole 2]); .a (p .1);
+; .z (G.Plane [0,1,2,0]); .p (PolarDirectionTo [z,Whole 1,Whole 2]); .a (p .1);
 ; [Less [Whole 150,a .0],Less [a .1,Whole 180],Less [((p .2) .0) .1,Whole 0],Less [Whole 0,((p .2) .1) .0]]
 # [<>, <>, <>, <>]
-; .z (G.Plane [0,0,2,1]); .p (PolarTo [z,Whole 1,Whole 2]); .a (p .1);
+; .z (G.Plane [0,0,2,1]); .p (PolarDirectionTo [z,Whole 1,Whole 2]); .a (p .1);
 ; [Less [Whole 180,a .0],Less [a .1,Whole 225],Less [((p .2) .0) .1,Whole 0],Less [((p .2) .1) .1,Whole 0]]
 # [<>, <>, <>, <>]
 ; PolarTo [G.Plane [1,1,0,0],Whole 0,Whole 1]

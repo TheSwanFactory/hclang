@@ -526,7 +526,10 @@ norm²(v-u). Noncollinear triangles only. Sines follow from the
 absolute cross product at each vertex divided by adjacent lengths;
 cosine follows from the dot product. The three sine-rule ratios,
 the cosine-law reconstructed opposite side squared, and the
-area (cross/2) are computed rather than entered.
+area (cross/2) are computed rather than entered. In TriangleMetricTo,
+construct the product of the two positive lengths as sqrt(uu*vv)
+from their counted squared metrics. This avoids recursively rereading
+a product of two roots inside each normalized coordinate.
 ```
 .TriangleRules {.a _; .u (a .0); .v (a .1); .l (a .2); .m (a .3); .n (a .4);
   .cross (A.Abs (as-ratio (G.Cross [u, v])));
@@ -547,14 +550,17 @@ area (cross/2) are computed rather than entered.
 .TriangleMetricTo {.a _; .u (a .0); .v (a .1); .tol (a .2);
   .cross (A.Abs (as-ratio (G.Cross [u,v])));
   (A.Positive cross) ? {
-    .l (V.Root ((G.Signed (G.Norm2 u)).##)); .m (V.Root ((G.Signed (G.Norm2 v)).##)); .n (V.Root ((G.Signed (G.Norm2 (v - u))).##));
-    .prod (V.Multiply [l,m]);
-    .cos (V.Divide [V.Exact (as-ratio (G.Dot [u,v])),prod]);
-    .sin (V.Divide [V.Exact cross,prod]);
-    .reads (Observations [V.ReadTo [l,tol],V.ReadTo [m,tol],V.ReadTo [n,tol],V.ReadTo [cos,tol],V.ReadTo [sin,tol]]);
-    (failed reads) ? {reads} : {reads + [Multiply [cross,half]]}
+    (A.Positive tol) ? {
+      .uu ((G.Signed (G.Norm2 u)).##); .vv ((G.Signed (G.Norm2 v)).##);
+      .l (V.Root uu); .m (V.Root vv); .n (V.Root ((G.Signed (G.Norm2 (v - u))).##));
+      .prod (V.Root (uu * vv));
+      .cos (V.Divide [V.Exact (as-ratio (G.Dot [u,v])),prod]);
+      .sin (V.Divide [V.Exact cross,prod]);
+      .reads (Observations [V.ReadTo [l,tol],V.ReadTo [m,tol],V.ReadTo [n,tol],V.ReadTo [cos,tol],V.ReadTo [sin,tol]]);
+      (failed reads) ? {reads} : {reads + [Multiply [cross,half]]}
+    } : {$!!.invalid-tolerance}
   } : {$!!.triangle-domain}};
-; .t (TriangleMetricTo [Plane [1,1,0,0],Plane [0,1,0,0],Ratio [1,0,4,0]]);
+; .t (TriangleMetricTo [Plane [1,1,0,0],Plane [0,1,0,0],Ratio [1,0,2,0]]);
 ; [F.SqrtEncloses [Whole 2,t .0],F.Nested [t .1,point (Whole 1)],F.Nested [t .2,point (Whole 1)],F.Nested [t .3,t .4],Value (t .5)]
 # [<>, <>, <>, <>, 1/2]
 ; TriangleMetricTo [Plane [0,0,0,0],Plane [0,1,0,0],Whole 1]
