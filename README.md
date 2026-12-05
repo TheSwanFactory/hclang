@@ -90,6 +90,15 @@ deno task hc
 This will launch the interactive HC interpreter. The `hc` task regenerates the
 local, gitignored HC bundle automatically on a fresh clone.
 
+### Optional Recount curriculum
+
+Download `recount-<version>.tar.gz` and its SHA-256 checksum from the
+[matching GitHub release](https://github.com/TheSwanFactory/hclang/releases).
+The archive includes editable HC witnesses, a manifest pinning the required
+npm CLI version, and grader instructions. Extract it and run the included
+testdocs using the pinned CLI; no source checkout is needed. Recount is not
+embedded in or installed with HC. See [the curriculum README](hc/math/README.md).
+
 ### Use a REST Grant
 
 Live REST runs from source under Deno. The harness selects authority; HC
