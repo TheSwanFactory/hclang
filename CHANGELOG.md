@@ -11,10 +11,10 @@
 
 - **Recount is available as an optional release archive.** Download
   `recount-0.65.5.tar.gz` with its SHA-256 checksum. The archive contains
-  executable curriculum witnesses and a manifest pinning the HC version
-  and source commit. No repository checkout is needed.
-- Recount witnesses now use retained polynomials, dimensional quantities,
-  and precision-directed observations, with stronger constructions across
+  executable curriculum witnesses and a manifest pinning the HC version and
+  source commit. No repository checkout is needed.
+- Recount witnesses now use retained polynomials, dimensional quantities, and
+  precision-directed observations, with stronger constructions across
   arithmetic, algebra, geometry, calculus, and probability (#616).
 
 ## v0.65.4 2026-12-04
