@@ -10,8 +10,8 @@ A Denum retains a nonnegative Count and ordered whole loads.
 - Naturals: a single load counts units.
 - Integers: opposed loads [p,n] read as p−n; [2,5] and [0,3] both read −3.
 - Rationals: `Ratio [p,n,q,r]` reads (p−n)/(q−r), with positive denominator.
-- Complex numbers: D₂ loads [x⁺,y⁺,x⁻,y⁻] read as
-  (x⁺−x⁻)+i(y⁺−y⁻). KD multiplication composes planar states.
+- Complex numbers: D₂ loads [x⁺,y⁺,x⁻,y⁻] read as (x⁺−x⁻)+i(y⁺−y⁻). KD
+  multiplication composes planar states.
 - Specified real quantities: generative finite states with certified rational
   enclosures and effective refinement rates, rather than arbitrary completed
   real numbers.
