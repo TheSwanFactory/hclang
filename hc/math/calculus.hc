@@ -249,6 +249,8 @@ solution; a general certified ODE construction remains open.
 Bracket a sign-changing root of the continuous increasing function
 x²−target on the nonnegative axis, then refine with native products.
 A separate Newton iteration supplies a nested root enclosure.
+The polynomial bracket accepts an exact endpoint zero as a point
+interval, otherwise requires opposite endpoint signs.
 ```
 .SignRoot {.a _; .t (a .0); .lo (a .1); .hi (a .2);
   ((Less [A.Square lo,t]) ? {Less [t,A.Square hi]}) ? {
@@ -271,12 +273,28 @@ A separate Newton iteration supplies a nested root enclosure.
     (Less [Multiply [lo,y],Whole 0]) ? {F.Interval [i .0,mid]} : {F.Interval [mid,i .1]}
   }};
 .PolynomialRootTo {.a _; .p (a .0); .i (a .1); .tol (a .2);
-  (Less [Multiply [P.Evaluate [p,i .0],P.Evaluate [p,i .1]],Whole 0]) ? {
-    F.Refine [i,tol,F.RateSteps [F.Width i,tol],PolynomialSignStep,p]
-  } : {$!!.no-sign-change}};
+  (Less [Whole 0,tol]) ? {
+    (Less [i .1,i .0]) ? {$!!.invalid-interval} : {
+      .lo (P.Evaluate [p,i .0]); .hi (P.Evaluate [p,i .1]);
+      (Equal [lo,Whole 0]) ? {[“converged”,F.Interval [i .0,i .0],0]} : {
+        (Equal [hi,Whole 0]) ? {[“converged”,F.Interval [i .1,i .1],0]} : {
+          (Less [Multiply [lo,hi],Whole 0]) ? {
+            F.Refine [i,tol,F.RateSteps [F.Width i,tol],PolynomialSignStep,p]
+          } : {$!!.no-sign-change}
+        }
+      }
+    }
+  } : {$!!.invalid-tolerance}};
 ; .p [Negate (Whole 2),Whole 0,Whole 0,Whole 1]; .i (F.Interval [Whole 1,Whole 2]); .r (PolynomialRootTo [p,i,Ratio [1,0,8,0]]);
 ; [r .0,F.Within [r .1,Ratio [1,0,8,0]],Less [P.Evaluate [p,(r .1) .0],Whole 0],Less [Whole 0,P.Evaluate [p,(r .1) .1]]]
 # [“converged”, <>, <>, <>]
+; .p [Negate (Whole 1),Whole 1]; .a (PolynomialRootTo [p,F.Interval [Whole 1,Whole 2],Whole 1]); .b (PolynomialRootTo [p,F.Interval [Whole 0,Whole 1],Whole 1]);
+; [a .0,F.Bounds (a .1),b .0,F.Bounds (b .1)]
+# [“converged”, [1, 1], “converged”, [1, 1]]
+; PolynomialRootTo [[Negate (Whole 1),Whole 1],F.Interval [Whole 1,Whole 2],Whole 0]
+# $!!.invalid-tolerance
+; PolynomialRootTo [[Negate (Whole 1),Whole 1],F.Interval [Whole 2,Whole 3],Whole 1]
+# $!!.no-sign-change
 ```
 ## M10 — Effective improper integrals and reduction formulae
 

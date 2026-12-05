@@ -142,7 +142,10 @@ equation solver.
 
 For a*x+b<c, construct an open rational half-line. Its orientation
 depends on the sign of a; constant cases give the entire domain or
-the empty set. Membership is evaluated on the constructed set.
+the empty set. Membership is evaluated on the constructed set. NonStrictMember
+includes a finite boundary, while preserving the all/none tags.
+It closes an existing strict solution set; it is not a separate solver
+for a nonstrict constant inequality when b=c.
 ```
 .HalfLine {.a _; .m (a .0); .b (a .1); .c (a .2);
   (Equal [m,Whole 0]) ? {
@@ -165,15 +168,16 @@ the empty set. Membership is evaluated on the constructed set.
 # [“above”, -2, (), (), <>]
 ; [Member [HalfLine [Whole 0,Whole 1,Whole 2],Whole 100],Member [HalfLine [Whole 0,Whole 2,Whole 1],Whole 0]]
 # [<>, ()]
-.NonStrictMember {.a _; .s (a .0); .x (a .1); .kind (s .0);
-  (kind = “all”) ? {<>} : {
-    (kind = “none”) ? {()} : {
-      ((Member a) ? {1} : {(Equal [s .1,x]) ? {1} : {0}}) = 1
-    }
-  }};
+.NonStrictMember {.a _; .s (a .0); .x (a .1);
+  ((((s .0) = “none”) ? {0} : {1}) = 1) ? {(Member a) ? {<>} : {Equal [s .1,x]}} : {()}};
 ; .s (HalfLine [Whole 2,Whole 1,Whole 8]);
 ; [NonStrictMember [s,Whole 3],NonStrictMember [s,Ratio [7,0,2,0]],NonStrictMember [s,Whole 4]]
 # [<>, <>, ()]
+; [NonStrictMember [HalfLine [Whole 0,Whole 2,Whole 1],Whole 5],NonStrictMember [HalfLine [Whole 0,Whole 1,Whole 2],Whole 5]]
+# [(), <>]
+; .s (HalfLine [Negate (Whole 1),Whole 0,Whole 2]);
+; [NonStrictMember [s,Negate (Whole 2)],NonStrictMember [s,Negate (Whole 3)],NonStrictMember [s,Whole 0]]
+# [<>, (), <>]
 ```
 ## E15 — Composition and inverse of affine functions
 
