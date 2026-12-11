@@ -7,6 +7,15 @@
 
 ## Unreleased
 
+- **`hc/bsp-select.hc` shows what selects the Cayley–Dickson sign law.** On
+  every Floor the Denum reaches, the sign law of the shipped Denum `*` is the
+  only one, up to a change of reference, with four properties: every nonzero
+  Room squares to -1, no dependent triple carries Contrast, every newly
+  independent triple does, and each Floor keeps the law of the Floor below. One
+  pass of forced deduction rebuilds all 214 free cells of the sedenion law, and
+  for each property a flipped law that keeps the other three shows it is needed
+  (Explore 024.34).
+
 ## v0.65.5 2026-12-05
 
 - **Recount is available as an optional release archive.** Download
