@@ -7,12 +7,14 @@
 
 ## Unreleased
 
+## v0.65.6 2026-12-11
+
 - **`hc/hotel-pull.hc` tests Shannon's Hotel Pull as a reversible HC
   construction on ordered comparison labels.** It records newest occupied
   Refinements and remainders, replays each pair, and derives Merge, Cliff and CD
   as distinct readings. Exhaustive Floor 1–4 comparison tests, the shipped Denum
   product check, and the Floor-5 forgotten-provenance witness establish the
-  scope (Explore 024.31). This is a testdoc, not a new runtime primitive.
+  scope (Explore 024.31, #618). This bundled example adds no runtime primitive.
 
 - **`hc/bsp-select.hc` shows what selects the Cayley–Dickson sign law.** On
   every Floor the Denum reaches, the sign law of the shipped Denum `*` is the
@@ -21,7 +23,7 @@
   independent triple does, and each Floor keeps the law of the Floor below. One
   pass of forced deduction rebuilds all 214 free cells of the sedenion law, and
   for each property a flipped law that keeps the other three shows it is needed
-  (Explore 024.34).
+  (Explore 024.34, #618).
 
 ## v0.65.5 2026-12-05
 

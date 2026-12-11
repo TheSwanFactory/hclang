@@ -129,14 +129,14 @@ convention; Pull by itself does not force that convention.
   (tr.# = 0) ? {0} : {
     .a (tr .1); .b (tr .2); .v (tr .4);
     .unit (pow2 (((tr .0) - 1).##));
-    (((a * (parity v)) + ((a * b) * (has [Q, unit]))) +
-      (cliff [(tr .5), Q])) %% 2
+    .twist ((a * (parity v)) + ((a * b) * (has [Q, unit])));
+    (twist + (cliff [(tr .5), Q])) %% 2
   }};
 .cd {.tr _;
   (tr.# = 0) ? {0} : {
     .a (tr .1); .b (tr .2); .u (tr .3); .v (tr .4);
-    ((((b * (ordinary [u, v])) + (a * (nz v))) + (a * b)) +
-      (cd (tr .5))) %% 2
+    .twist (((b * (ordinary [u, v])) + (a * (nz v))) + (a * b));
+    (twist + (cd (tr .5))) %% 2
   }};
 ```
 As an independent check for Cliff, `cliffDirect` counts every reversed
@@ -166,9 +166,7 @@ The width-32 raw Denums below represent the sixteen directions of Floor 4.
   ((e [(2 * d), (p .1)]).###) * ((e [(2 * d), (p .2)]).###)};
 .sgn {.p _; .d (p .0); .a (p .1); .b (p .2);
   ((product [d, a, b]) & {_}) (.0 + ((bitxor [a, b]) + d))};
-; (pairs &| {.p _;
-    ((cd (pull p)) = (sgn [16, (p .0), (p .1)])) ? {[]} : {[p]}
-  }).#
+; (pairs &| {.p _; ((cd (pull p)) = (sgn [16, (p .0), (p .1)])) ? {[]} : {[p]}}).#
 # 0
 ```
 # 4. The Floor-5 forgotten-provenance witness
@@ -211,6 +209,6 @@ through this Merge quotient on all input pairs.
 - Finite claims cover comparison labels through Floor 4 exhaustively and
   the documented Floor-5 counterexample. The general mathematical
   derivation and all-Floor status belong to the linked Explore entries.
-- This testdoc is discovered by the standard shebang/claim-pair mechanism.
-  No new operator, version bump, or source package change is proposed.
+- This testdoc is bundled with HC and discovered by the standard
+  shebang/claim-pair mechanism. It adds no interpreter operator.
 ```
