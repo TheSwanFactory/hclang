@@ -112,6 +112,18 @@ Denum methods bound its domain to 32 completed slots.
 .kd_subtract {.a _; .left (a .0); .right (a .1);
   (kd_overwidth [(left & {_}), (right & {_})]) ? {$!!.denum-width} : {
     kd_add [left, kd_orientation [right, 1]]}};
+.canonical {.d _; (is-denum d) ? {((d.#) = ((d & {_}).#))}};
+.occurrence_add {.a _; .l (a .0); .r (a .1);
+  ((canonical l) ? {canonical r}) ? {
+    .w ((l & {_}) + (r & {_})); Denum [(w.#), w]
+  } : {$!!.occurrence-denum-domain}};
+.occurrence_multiply {.a _; .l (a .0); .r (a .1);
+  ((canonical l) ? {canonical r}) ? {
+    .x (l & {_}); .y (r & {_});
+    (((x.#) * (y.#)) .> 1000000) ? {$!!.occurrence-product-budget} : {
+      .w (x &| {y}); Denum [(w.#), w]
+    }
+  } : {$!!.occurrence-denum-domain}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (x & {_.##}) | (Denum [(d.#), (d & {_})])};
 
@@ -134,6 +146,13 @@ as it reads any Frame.
     # [] / ways refuses a bad arity, so its refusal is answered as it is.
     ./ {.ways _; .count (_^ .#); .size (_^ .##); .refusal ([] / ways);
       (is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}};
+    # Explicit occurrence arithmetic on raw-shadow-shaped Denum pairs.
+    .occurrenceAdd {occurrence_add [_^, _]};
+    .occurrenceMultiply {occurrence_multiply [_^, _]};
+    # Explicit geometry: retain the same algorithms as the legacy operators.
+    .kdAdd {.x _; (is-denum x) ? {kd_add [_^, x]} : {$!!.kd-domain}};
+    .kdStar {.x _; (is-denum x) ? {kd_star [_^, x]} : {$!!.kd-domain}};
+    .kdSubtract {.x _; (is-denum x) ? {kd_subtract [_^, x]} : {$!!.kd-domain}};
     # Denum pairs use signed load arithmetic; other pairs remain structural.
     .+ {.x _; .d _^; (is-denum x) ? {kd_add [d, x]} : {mixed_flop [d, x]}};
     .* {.x _; .d _^; (is-denum x) ? {kd_star [d, x]} : {

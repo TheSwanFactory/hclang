@@ -7,6 +7,11 @@
 
 ## Unreleased
 
+- Stage occurrence arithmetic alignment: explicit raw-shadow Denum addition
+  and multiplication methods, explicit KD methods, and a weighted Foliation
+  entrance. Existing arithmetic operators retain their semantics during
+  migration.
+
 ## v0.65.6 2026-12-11
 
 - **`hc/hotel-pull.hc` tests Shannon's Hotel Pull as a reversible HC

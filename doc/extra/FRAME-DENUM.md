@@ -57,3 +57,22 @@ See
 as revised by [16c](../../spec/a23-criss-cross/16c-Claude-answers-to-16b.md),
 and the executable witnesses in `hc/denum.hc` and
 `lib/execute/full-native-denum.test.ts`.
+
+## Occurrence arithmetic migration (Shtuka 002.06)
+
+The draft migration introduces explicit Denum methods `D.occurrenceAdd E`
+and `D.occurrenceMultiply E` for pairs whose declared Counts equal their
+raw load arities. They append or repeat the ordered load stream and observe
+its Count, without padding, merging, or weighting. Noncanonical states
+refuse with `$!!.occurrence-denum-domain`. A product exceeding 1,000,000
+loads refuses with `$!!.occurrence-product-budget`.
+
+The geometric methods `D.kdAdd E`, `D.kdStar E`, `D.kdSubtract E` keep
+the original algorithms. The proposed explicit weighted-tree operator
+`*|*` does not invoke the Denum's KD product. Existing `+`, `*`, and
+`-` dispatch remains in place in this migration stage. On ordinary passive
+arrays, `X &| {Y}` expresses the intended occurrence product; the
+native candidate is OccurrenceMultiply.
+
+See [Shtuka 002.06](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/f74a3b11174313f681b327659bf9b569152df4ec55c030b304dbcd8ffd5d8bc0/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06-Precis-Arithmetic-Alignment-across-Frames-and-Denums.md) for the commuting equations and the remaining
+operator switch, caller migration, and validation requirements.

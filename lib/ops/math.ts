@@ -164,6 +164,39 @@ export const Subtract = (source: Frame, block: Frame): Frame =>
     () => Frame.error("$!.flop-domain -"),
   );
 
+/**
+ * Candidate occurrence product (Shtuka 002.06): repeat the right immediate
+ * stream once per left occurrence. No member is evaluated or measured.
+ * This is a separate entrance during migration; Multiply remains legacy.
+ */
+export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
+  const left = source.referent();
+  const right = block.referent();
+  const refused = left.observationError() ?? right.observationError();
+  if (refused) return refused;
+  if (
+    !(left instanceof FrameArray) || !(right instanceof FrameArray) ||
+    left.hasDeclaredParent() || right.hasDeclaredParent()
+  ) {
+    return Frame.error("$!.occurrence-product-domain");
+  }
+  const xs = left.elements();
+  const ys = right.elements();
+  if (BigInt(xs.length) * BigInt(ys.length) > REPETITION_ELEMENT_LIMIT) {
+    return Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`);
+  }
+  const out: Frame[] = [];
+  if (ys.length > 0) {
+    for (const _ of xs) {
+      for (const child of ys) out.push(child);
+    }
+  }
+  return new FrameArray(out);
+};
+
+/** Explicit weighted tree product, independent of the arithmetic operator. */
+export const Foliation = weightedFoliation;
+
 /** Weighted Foliation is the aggregate product; numeric pairs stay numeric. */
 export const Multiply = (source: Frame, block: Frame): Frame =>
   arithmeticOr(
