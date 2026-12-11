@@ -121,9 +121,11 @@ For a Pull step `[h,alpha,beta,u,v,...]`, Cliff adds
 coincidence indices is *supplied*: it is not inferred from Pull.
 
 CD instead adds
-`beta * ordinary(u,v) + alpha * present(v) + alpha * beta` modulo 2.
+`beta * ordinary(u,v) + alpha * nz(v) + alpha * beta` modulo 2.
 The use of presence and ordinary-Suite divergence is a specified BSP
-convention; Pull by itself does not force that convention.
+convention; Pull by itself does not force that convention. The faithfulness
+conditions checked in `hc/bsp-select.hc` select this law up to reference
+choice through Floor 4 (Explore 024.34).
 ```
 .cliff {.z _; .tr (z .0); .Q (z .1);
   (tr.# = 0) ? {0} : {
@@ -179,7 +181,9 @@ Pull/reader functions above are used here.
 
 Both Merge quotients keep exactly the same indices 4 and 5, yet Cliff
 and CD distinguish the pairs. No Cliff or CD reading can therefore factor
-through this Merge quotient on all input pairs.
+through this Merge quotient on all input pairs. For Cliff, the distinction
+holds for every Floor-5 coincidence selection Q: the added index 3 has no
+Contrast in a, so it changes only the cross count, not the coincidence term.
 ```
 ; [steps (pull [10, 17]), steps (pull [10, 21])]
 # [4, 5]
@@ -191,6 +195,8 @@ through this Merge quotient on all input pairs.
 # [0, 1]
 ; [cliff [(pull [10, 17]), 31], cliff [(pull [10, 21]), 31]]
 # [0, 1]
+; ((range 32) &| {.q _; ((cliff [(pull [10, 17]), q]) = (cliff [(pull [10, 21]), q])) ? {[q]} : {[]}}).#
+# 0
 ; [cd (pull [10, 17]), cd (pull [10, 21])]
 # [1, 0]
 ```

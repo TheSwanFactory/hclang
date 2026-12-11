@@ -11,8 +11,8 @@
 
 - **`hc/hotel-pull.hc` tests Shannon's Hotel Pull as a reversible HC
   construction on ordered comparison labels.** It records newest occupied
-  Refinements and remainders, replays each pair, and derives Merge, Cliff and CD
-  as distinct readings. Exhaustive Floor 1–4 comparison tests, the shipped Denum
+  Refinements and remainders, replays each pair, and reads Merge, Cliff and CD
+  from the same trace. Exhaustive Floor 1–4 comparison tests, the shipped Denum
   product check, and the Floor-5 forgotten-provenance witness establish the
   scope (Explore 024.31, #618). This bundled example adds no runtime primitive.
 

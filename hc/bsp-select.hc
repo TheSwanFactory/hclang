@@ -8,7 +8,7 @@ Skew-Parity) is the only sign law that satisfies four conditions on every
 Floor. That entry checks the answer by linear algebra over 𝔽₂ in Python. This
 testdoc checks it in HC, on the sign law the shipped Denum `*` computes, for
 every Floor the Denum reaches (up to Floor 4, the sedenions):
-https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/024-denum-elevator/024.34-HCL-Opus55-What-selects-BSP.md
+https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/latest/issues/024-denum-elevator/024.34-HCL-Opus55-What-selects-BSP.md
 
 ## The setting
 
