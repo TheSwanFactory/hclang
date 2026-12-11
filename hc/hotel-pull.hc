@@ -12,7 +12,7 @@ https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/lates
 This testdoc constructs Pull directly in HC using finite comparison labels,
 XOR, newest occupied Refinement, and retained remainders. It does **not** use
 the Denum's multiplication to construct Pull or supply its twist. Only the
-last test uses the existing Denum \`*\` as an **independent comparison** for
+last test uses the existing Denum `*` as an **independent comparison** for
 the resulting CD bit. There is no new interpreter primitive, material Figure
 history, or Denum-native Pull claim.
 
@@ -23,13 +23,13 @@ signed integers or a numerical multiplication of Rooms.
 # 1. Lossless constructive Pull
 
 The returned trace is a nested record
-\`[h, alpha, beta, u, v, rest]\`: the newest occupied Refinement h
+`[h, alpha, beta, u, v, rest]`: the newest occupied Refinement h
 (counted from 1), the two Contrast bits, the two remainders after cancelling
 the single-Contrast comparison e_h, and the remaining Pull trace. Empty
-\`[]\` terminates the trace. This representation retains the *remainder* at
+`[]` terminates the trace. This representation retains the *remainder* at
 each step, not just the final observation.
 
-\`replay\` reconstructs both inputs from the retained trace. \`descending\`
+`replay` reconstructs both inputs from the retained trace. `descending`
 checks that every step removes the newest occupied Refinement. Neither
 construction asks for Merge's stopping threshold or a sign convention.
 ```
@@ -97,8 +97,8 @@ and repeated inputs. The Floor-4 census has 256 pairs and 768 Pull steps.
 
 The full Suite support is 1, 2, or 4. Starting at the newest Pull step,
 accumulate the extracted comparisons until their Suite has the original
-support. Then keep \`[h, kept-a, kept-b]\`, with lower indices forgotten.
-For a singleton the convention is \`[0,0,0]\`.
+support. Then keep `[h, kept-a, kept-b]`, with lower indices forgotten.
+For a singleton the convention is `[0,0,0]`.
 
 This is the Merge-selected *suffix quotient*, not the complete provenance.
 ```
@@ -116,12 +116,12 @@ This is the Merge-selected *suffix quotient*, not the complete provenance.
 ```
 # 3. Cliff and CD read the same Pull, differently
 
-For a Pull step \`[h,alpha,beta,u,v,...]\`, Cliff adds
-\`alpha * parity(v) + alpha * beta * q_h\` modulo 2. The set Q of
+For a Pull step `[h,alpha,beta,u,v,...]`, Cliff adds
+`alpha * parity(v) + alpha * beta * q_h` modulo 2. The set Q of
 coincidence indices is *supplied*: it is not inferred from Pull.
 
 CD instead adds
-\`beta * ordinary(u,v) + alpha * present(v) + alpha * beta\` modulo 2.
+`beta * ordinary(u,v) + alpha * present(v) + alpha * beta` modulo 2.
 The use of presence and ordinary-Suite divergence is a specified BSP
 convention; Pull by itself does not force that convention.
 ```
@@ -139,7 +139,7 @@ convention; Pull by itself does not force that convention.
       (cd (tr .5))) %% 2
   }};
 ```
-As an independent check for Cliff, \`cliffDirect\` counts every reversed
+As an independent check for Cliff, `cliffDirect` counts every reversed
 index pair and selected coincidence from the **original comparison inputs**,
 rather than walking Pull. Check both Q=empty and Q=all on Floor 4.
 ```
@@ -156,7 +156,7 @@ rather than walking Pull. Check both Q=empty and Q=all on Floor 4.
 ; (pairs &| {.p _; ((cliff [(pull p), 15]) = (cliffDirect [4, (p .0), (p .1), 15])) ? {[]} : {[p]}}).#
 # 0
 ```
-As an independent check for CD, \`sgn\` observes the negative slot of the
+As an independent check for CD, `sgn` observes the negative slot of the
 **shipped Denum product** on each basis pair, not the Pull recursion.
 The width-32 raw Denums below represent the sixteen directions of Floor 4.
 ```
@@ -174,8 +174,8 @@ The width-32 raw Denums below represent the sixteen directions of Floor 4.
 # 4. The Floor-5 forgotten-provenance witness
 
 Explore 024.30b/31 supplies two pairs of comparisons, written oldest to
-newest: \`a=01010\`, \`b=10001\`, \`b'=10101\`. With the oldest index
-as the least significant bit they are \`a=10\`, \`b=17\`, \`b'=21\`.
+newest: `a=01010`, `b=10001`, `b'=10101`. With the oldest index
+as the least significant bit they are `a=10`, `b=17`, `b'=21`.
 Floor 5 is beyond the shipped Denum product, so only the constructive
 Pull/reader functions above are used here.
 
@@ -205,8 +205,8 @@ through this Merge quotient on all input pairs.
 - Pull's replay is lossless only relative to its ordered comparison pair.
   Merge's quotient preserves Suite support; neither Cliff nor CD can be
   reconstructed from that quotient in general.
-- \`cliff\` and \`cd\` remain separately specified observational contracts.
-  The independent CD oracle uses the shipped Denum \`*\` and does not
+- `cliff` and `cd` remain separately specified observational contracts.
+  The independent CD oracle uses the shipped Denum `*` and does not
   construct the sign law from bare counts.
 - Finite claims cover comparison labels through Floor 4 exhaustively and
   the documented Floor-5 counterexample. The general mathematical
