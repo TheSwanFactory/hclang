@@ -39,7 +39,15 @@ Deno.test("002.06: occurrence candidate refuses before excessive allocation", ()
 });
 
 Deno.test("002.06: full raw shadows commute with Flop and Map-Splice", () => {
-  const specimens = ["[]", "[[]]", "[[],[]]", "[[],[[]]]", "[[[],[]]]", "[0,[0,0]]", "[3,1]"];
+  const specimens = [
+    "[]",
+    "[[]]",
+    "[[],[]]",
+    "[[],[[]]]",
+    "[[[],[]]]",
+    "[0,[0,0]]",
+    "[3,1]",
+  ];
   for (const x of specimens) {
     for (const y of specimens) {
       const setup = `.x ${x}; .y ${y}; .dx (x.###); .dy (y.###); `;
@@ -48,7 +56,9 @@ Deno.test("002.06: full raw shadows commute with Flop and Map-Splice", () => {
       expect(plus).toBeDefined();
       expect(product).toBeDefined();
       expect(tryDenumState(read(setup + "dx.occurrenceAdd dy"))).toEqual(plus);
-      expect(tryDenumState(read(setup + "dx.occurrenceMultiply dy"))).toEqual(product);
+      expect(tryDenumState(read(setup + "dx.occurrenceMultiply dy"))).toEqual(
+        product,
+      );
     }
   }
 });
@@ -65,7 +75,9 @@ Deno.test("002.06: occurrence methods do not reinterpret routed loads", () => {
 
 Deno.test("002.06: explicit geometry agrees with legacy arithmetic", () => {
   const setup = ".a ([3,1].###); .b ([1,2].###); ";
-  for (const [method, op] of [["kdAdd", "+"], ["kdStar", "*"], ["kdSubtract", "-"]]) {
+  for (
+    const [method, op] of [["kdAdd", "+"], ["kdStar", "*"], ["kdSubtract", "-"]]
+  ) {
     const legacy = tryDenumState(read(setup + `a ${op} b`));
     expect(legacy).toBeDefined();
     expect(tryDenumState(read(setup + `a.${method} b`))).toEqual(legacy);

@@ -7,8 +7,8 @@
 
 ## Unreleased
 
-- Stage occurrence arithmetic alignment: explicit raw-shadow Denum addition
-  and multiplication methods, explicit KD methods, and a weighted Foliation
+- Stage occurrence arithmetic alignment: explicit raw-shadow Denum addition and
+  multiplication methods, explicit KD methods, and a weighted Foliation
   entrance. Existing arithmetic operators retain their semantics during
   migration.
 
