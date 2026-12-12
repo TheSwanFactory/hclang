@@ -106,3 +106,19 @@ Deno.test("002.11: plain operands refuse ranked Denums and rank zero has no anti
   expect(natural.sizeFor("####").toString()).not.toBe("[2]");
   expect(value("$$.a.####", natural).toString()).not.toBe("[2]");
 });
+
+Deno.test("002.11: a parameter binding naming the Denum itself is no edit", () => {
+  // Binding `{.x _; …}` on a fresh Denum names the argument inside itself.
+  const bound = denum(1n, 1n, [3n, 5n]);
+  bound.set("x", bound);
+  expect(bound.sizeFor("####").toString()).toBe("[-2]");
+  expect(tryDenumState(bound)).toEqual(state(1n, 1n, [3n, 5n]));
+  // Any other member, or a self-binding that shadows a class method, refuses.
+  const edited = denum(1n, 1n, [3n, 5n]);
+  edited.set("x", edited);
+  edited.set("y", count(3n));
+  expect(tryDenumState(edited)).toBeUndefined();
+  const shadowing = denum(1n, 1n, [3n, 5n]);
+  shadowing.set("conjugate", shadowing);
+  expect(tryDenumState(shadowing)).toBeUndefined();
+});

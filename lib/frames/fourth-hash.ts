@@ -132,6 +132,29 @@ interface DenumState {
 }
 
 /**
+ * The rebuilt Denum as the host's own scope would hold it. Binding a closure
+ * parameter, `{.x _; …}`, names the argument inside itself, so a Denum read
+ * through a parameter carries `.x` referring to itself. Such a member is no
+ * edit: it adds no state and, since the class declares no such name, shadows
+ * no method. A fresh copy of the rebuild carries the same self-references, so
+ * the typed comparison still refuses any other member. The rebuild itself is
+ * left unchanged.
+ */
+function withSelfBindings(host: Frame, rebuilt: Frame): Frame {
+  const own = new Set(rebuilt.visibleKeys());
+  const extra = host.visibleKeys().filter((key) => !own.has(key));
+  if (extra.length === 0) return rebuilt;
+  const selfOnly = extra.every((key) =>
+    host.get_here(key).referent() === host &&
+    host.parent.get_here(key).is.missing
+  );
+  if (!selfOnly) return rebuilt;
+  const probe = rebuilt.copy();
+  for (const key of extra) probe.set(key, probe);
+  return probe;
+}
+
+/**
  * Reconstructs a shipped Denum with its stored Count and loads.
  */
 function recognizeDenum(source: Frame): DenumState | undefined {
@@ -159,7 +182,7 @@ function recognizeDenum(source: Frame): DenumState | undefined {
   const rebuilt = candidate.referent();
   const sameClass = rebuilt.hasDeclaredParent() &&
     rebuilt.parent.typeEquals(host.parent) === Frame.all;
-  return sameClass && isShippedInstance(host, candidate)
+  return sameClass && isShippedInstance(host, withSelfBindings(host, rebuilt))
     ? {
       denum: candidate,
       count: count.data as bigint,
