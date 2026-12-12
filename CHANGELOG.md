@@ -8,9 +8,9 @@
 ## Unreleased
 
 - Shtuka 002.11: fixed-rank Denums with normalized zero, modular Count,
-  represented Size, ranked antipodal observation and BSP-routed product.
-  Natural Star constructs retained joint relations and numerical load tensors
-  instead of flattened right repetition. Rank conversion is excluded.
+  represented Size, ranked antipodal observation and BSP-routed product. Natural
+  Star constructs retained joint relations and numerical load tensors instead of
+  flattened right repetition. Rank conversion is excluded.
 
 - Literal Count zero is a unit Size terminal, directly and inside aggregates:
   `0.#` is 0 and `0.##` is 1. Numerical value and raw scalar Denumeration remain
