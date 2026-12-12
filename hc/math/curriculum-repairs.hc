@@ -29,7 +29,7 @@ V <- './hc/refinable.hc';
 .signed {.d _; (d .0) - (d .1)};
 .group {.a _; .n (a .0); .k (a .1);
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
-    .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).##)));
+    .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).#)));
     .r (t - ((tally q) * (tally k)));
     [q, (signed r).##]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
@@ -61,7 +61,7 @@ iteration index. Mixed numbers use grouping for any positive denominator; compos
 Sign and zero-denominator behavior are handled by the ratio library.
 ```
 .line-from {.a _; .point (a .0); .step (a .1); .n (a .2);
-  (n = 0) ? {[point]} : {[point] + (line-from [Add [point, step], step, ((n - 1).##)])}};
+  (n = 0) ? {[point]} : {[point] + (line-from [Add [point, step], step, ((n - 1).#)])}};
 .line {.a _; .d (a .0); .n (a .1);
   (is-count n) ? {(n .<= 8) ? {(is-count d) ? {(d .> 0) ? {
     line-from [Whole 0, fraction [1, d], n]
@@ -93,7 +93,7 @@ rounded. The requested number of places is bounded by code.
 .digits {.a _; .r (a .0); .d (a .1); .n (a .2);
   (n = 0) ? {[[], r]} : {
     .g (group [((tally r) * (tally 10)).##, d]);
-    .next (digits [g .1, d, ((n - 1).##)]);
+    .next (digits [g .1, d, ((n - 1).#)]);
     [[g .0] + (next .0), next .1]}};
 .decimal {.a _; .n (a .2);
   (is-count n) ? {(n .<= 8) ? {
@@ -222,7 +222,7 @@ and geometric sequences use the same driver; growth and decay reuse
 the multiplicative recurrence with a fractional factor.
 ```
 .iterate {.a _; .v (a .0); .p (a .1); .n (a .2); .step (a .3);
-  (n = 0) ? {v} : {iterate [step [v, p], p, ((n - 1).##), step]}};
+  (n = 0) ? {v} : {iterate [step [v, p], p, ((n - 1).#), step]}};
 .nth {.a _; .n (a .2); (is-count n) ? {(n .<= 8) ? {iterate a} : {$!!.index-bound}} : {$!!.invalid-count}};
 .compound {.a _; nth [Whole (a .0), Add [Whole 1, a .1], a .2, Multiply]};
 ; [Value (nth [Whole 2, Negate (Whole 3), 5, Add]), Value (nth [Whole 8, fraction [1, 2], 3, Multiply]), Value (nth [Whole 5, Whole 7, 0, Add])]
@@ -303,7 +303,7 @@ the exact surd is not replaced by its approximation.
 .square-factor {.a _; .n (a .0); .k (a .1);
   (k = 1) ? {[1,n]} : {
     .sq ((tally k) * (tally k)); .qr (group [n,sq.##]);
-    ((qr .1) = 0) ? {[k,qr .0]} : {square-factor [n,((k - 1).##)]}
+    ((qr .1) = 0) ? {[k,qr .0]} : {square-factor [n,((k - 1).#)]}
   }};
 .Surd {.a _; .c (a .0); .n (a .1);
   ((is-count c) ? {(is-count n) ? {(n .<= 256)}}) ? {

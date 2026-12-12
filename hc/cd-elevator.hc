@@ -47,7 +47,7 @@ is a law's restriction to the first N labels.
 .half {.n _; ((n - (n %% 2)) / 2).##};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
-.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
+.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
 .xors ((range 32) & {.u _; (range 32) & {.v _; bitxor [u, v]}});
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
@@ -329,7 +329,7 @@ pairing, and the top floor is the last rung's floor with its image.
   (i = n) ? {[]} : {.c (rung [floor, i]); .tau (c & {_ .0});
     [[floor, c, tau]] + (climb [floor + tau, (i + 1)])}};
 .rungs (climb [U, 0]);
-.last (rungs (.0 + ((n - 1).##)));
+.last (rungs (.0 + ((n - 1).#)));
 .top ((last .0) + (last .2));
 ```
 Every candidate set has one member, every image misses its floor, and no two
@@ -363,9 +363,9 @@ reads the Fano table and every point's peeled form, each computed once.
 .coresum (fanot & {.row _; row & {.c _; index [(c .0), U]}});
 .down {.a _; .p (a .0); .i (a .1);
   (i = 0) ? {[index [p, U], 0]} : {
-    .rg (rungs (.0 + ((i - 1).##))); .e (has [p, rg .2]);
-    .d (down [((e = 1) ? {image [p, rg .2, rg .0]} : {p}), ((i - 1).##)]);
-    [d .0, (d .1) + (e * ((2 ** ((i - 1).##)).##))]}};
+    .rg (rungs (.0 + ((i - 1).#))); .e (has [p, rg .2]);
+    .d (down [((e = 1) ? {image [p, rg .2, rg .0]} : {p}), ((i - 1).#)]);
+    [d .0, (d .1) + (e * ((2 ** ((i - 1).#)).##))]}};
 .info (X & {.p _; down [p, n]});
 .keys (info & {.c _; (c .0) + (8 * (c .1))});
 .labelled ((range (X.#)) & {.k _; index [k, keys]});
@@ -444,7 +444,7 @@ the first crack.
 ```
 .on {.a _; .g (a .0); .x (a .1);
   (xor [xor [(((x %% 2) = 1) ? {g .0} : {0}), ((((half x) %% 2) = 1) ? {g .1} : {0})], ((x .>= 4) ? {g .2} : {0})]).##};
-.linear {.g _; (range 16) & {.x _; .c (x %% 8); (xor [on [g, c], ((x - c).##)]).##}};
+.linear {.g _; (range 16) & {.x _; .c (x %% 8); (xor [on [g, c], ((x - c).#)]).##}};
 .breaks {.phi _; .P (range 16); (P &| {.s _; .fs (phi (.0 + s)); P &| {.a _; .fa (phi (.0 + a)); P &| {.b _;
   ((kat [a, b, s]) = (kat [fa, phi (.0 + b), fs])) ? {[]} : {[1]}}}}).#};
 .key {.t _; ((64 * (t .0)) + (8 * (t .1))) + (t .2)};

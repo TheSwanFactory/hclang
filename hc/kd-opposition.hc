@@ -63,7 +63,7 @@ No huge integer is converted to a floating-point number.
 };
 .decimal8 {.v _; .rem (v %% scale);
   .whole (((v - rem) / scale).##); .digits (“” rem);
-  “” whole “.” (((8 - digits.##).##) “0”) digits
+  “” whole “.” (((8 - digits.##).#) “0”) digits
 };
 .row {.n _; .s (stop n); .m (balance s); .k s.k;
   [n, k, round8 [k,n],

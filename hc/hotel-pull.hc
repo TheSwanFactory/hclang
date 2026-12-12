@@ -33,11 +33,11 @@ each step, not just the final observation.
 checks that every step removes the newest occupied Refinement. Neither
 construction asks for Merge's stopping threshold or a sign convention.
 ```
-.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
+.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
 .half {.n _; ((n - (n %% 2)) / 2).##};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
-.pow2 {.n _; (n = 0) ? {1} : {2 * (pow2 ((n - 1).##))}};
+.pow2 {.n _; (n = 0) ? {1} : {2 * (pow2 ((n - 1).#))}};
 .high {.x _; (x = 0) ? {0} : {1 + (high (half x))}};
 .has {.p _; .x (p .0); .unit (p .1);
   ((x %% (2 * unit)) .>= unit) ? {1} : {0}};
@@ -50,7 +50,7 @@ construction asks for Merge's stopping threshold or a sign convention.
 .pull {.p _; .a (p .0); .b (p .1);
   ((a + b) = 0) ? {[]} : {
     .h (((high a) .>= (high b)) ? {high a} : {high b});
-    .unit (pow2 ((h - 1).##));
+    .unit (pow2 ((h - 1).#));
     .alpha (has [a, unit]); .beta (has [b, unit]);
     .u (bitxor [a, (alpha * unit)]); .v (bitxor [b, (beta * unit)]);
     [h, alpha, beta, u, v, (pull [u, v])]
@@ -104,7 +104,7 @@ This is the Merge-selected *suffix quotient*, not the complete provenance.
 ```
 .mergeWalk {.q _; .tr (q .0); .aa (q .1); .bb (q .2); .target (q .3);
   (tr.# = 0) ? {[0, 0, 0]} : {
-    .h (tr .0); .unit (pow2 ((h - 1).##));
+    .h (tr .0); .unit (pow2 ((h - 1).#));
     .a2 (bitxor [aa, ((tr .1) * unit)]);
     .b2 (bitxor [bb, ((tr .2) * unit)]);
     ((support [a2, b2]) = target) ? {[h, a2, b2]} : {

@@ -57,7 +57,7 @@ product lands on the negative slot of e_{x⊕y}. `w` is the sedenion sign law,
 16 × 16, computed once. A smaller Floor's law is its corner, and `at [w, x, y]`
 reads w(x, y).
 ```
-.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
+.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
 .half {.n _; ((n - (n %% 2)) / 2).##};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};

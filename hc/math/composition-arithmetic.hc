@@ -33,7 +33,7 @@ V <- './hc/refinable.hc';
 .fraction {.a _; Ratio [a .0, 0, a .1, 0]};
 .group {.a _; .n (a .0); .k (a .1);
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
-    .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).##)));
+    .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).#)));
     .r (t - (D.kd_star [tally q, tally k]));
     [q, (signed r).##]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
@@ -75,12 +75,12 @@ Return coefficient, exponent and reconstructed value.
   .mag (A.Abs x);
   (Less [mag, Whole 1]) ? {
     (n = 0) ? {$!!.standard-bound} : {
-      standard-from [Multiply [x, Whole 10], Subtract [e, Whole 1], Divide [scale, Whole 10], ((n - 1).##)]
+      standard-from [Multiply [x, Whole 10], Subtract [e, Whole 1], Divide [scale, Whole 10], ((n - 1).#)]
     }
   } : {
     (Less [mag, Whole 10]) ? {[x, e, Multiply [x, scale]]} : {
       (n = 0) ? {$!!.standard-bound} : {
-        standard-from [Divide [x, Whole 10], Add [e, Whole 1], Multiply [scale, Whole 10], ((n - 1).##)]
+        standard-from [Divide [x, Whole 10], Add [e, Whole 1], Multiply [scale, Whole 10], ((n - 1).#)]
       }
     }
   }};
@@ -137,16 +137,16 @@ factorials. Expand (x+y)^n via constructed coefficients and compare
 to native repeated product. The bound on n is 8.
 ```
 .fact-from {.a _; .n (a .0); .acc (a .1);
-  (n = 0) ? {acc} : {fact-from [((n - 1).##), Multiply [acc, Whole n]]}};
+  (n = 0) ? {acc} : {fact-from [((n - 1).#), Multiply [acc, Whole n]]}};
 .Factorial {.n _; (is-count n) ? {(n .<= 8) ? {fact-from [n, Whole 1]} : {$!!.factorial-bound}} : {$!!.factorial-bound}};
 .Choose {.a _; .n (a .0); .k (a .1);
   (is-count k) ? {(is-count n) ? {(k .<= n) ? {
-    Divide [Factorial n, Multiply [Factorial k, Factorial ((n - k).##)]]
+    Divide [Factorial n, Multiply [Factorial k, Factorial ((n - k).#)]]
   } : {$!!.choose-domain}} : {$!!.choose-domain}} : {$!!.choose-domain}};
 .expand-from {.a _; .x (a .0); .y (a .1); .n (a .2); .k (a .3);
   (k .> n) ? {[]} : {
     .c (Choose [n, k]);
-    .term (Multiply [c, Multiply [Pow [x, ((n - k).##)], Pow [y, k]]]);
+    .term (Multiply [c, Multiply [Pow [x, ((n - k).#)], Pow [y, k]]]);
     [term] + (expand-from [x, y, n, k + 1])
   }};
 .Expansion {.a _; .n (a .2); (is-count n) ? {(n .<= 8) ? {expand-from [a .0, a .1, n, 0]} : {$!!.factorial-bound}} : {$!!.factorial-bound}};
@@ -162,7 +162,7 @@ to native repeated product. The bound on n is 8.
 # [[1, 6, 9], 1, 1, <>]
 
 .binomial-from {.a _; .p (a .0); .n (a .1); .k (a .2);
-  (n = 0) ? {p} : {binomial-from [P.Multiply [p,k],((n - 1).##),k]}};
+  (n = 0) ? {p} : {binomial-from [P.Multiply [p,k],((n - 1).#),k]}};
 .BinomialPolynomial {.a _; binomial-from [[Whole 1],a .2,[a .0,a .1]]};
 ; .p (BinomialPolynomial [Whole 2,Whole 1,3]);
 ; [P.Read p,Value (P.Evaluate [p,Whole 1]),P.Equal [p,[Whole 8,Whole 12,Whole 6,Whole 1]]]
@@ -248,7 +248,7 @@ difference. Bound the number of terms; no symbolic rewriting.
 .telescope-from {.a _; .f (a .0); .i (a .1); .n (a .2); .acc (a .3);
   (n = 0) ? {acc} : {
     .j (Add [i, Whole 1]); .d (Subtract [f i, f j]);
-    telescope-from [f, j, ((n - 1).##), Add [acc, d]]
+    telescope-from [f, j, ((n - 1).#), Add [acc, d]]
   }};
 .Telescope {.a _; .f (a .0); .start (a .1); .n (a .2);
   (is-count n) ? {(n .<= 8) ? {

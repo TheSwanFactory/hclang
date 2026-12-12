@@ -1115,6 +1115,10 @@ export class Frame extends MetaFrame {
 
   /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
   public static denum: (source: Frame) => Frame;
+  /**
+   * Installed by `fourth-hash.ts`: a ranked Denum's antipodal signed vector
+   * for `.####`, or `undefined` to leave other fourth-hash lookups alone.
+   */
   public static diaphoric?: (source: Frame) => Frame | undefined;
 
   /**

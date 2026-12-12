@@ -43,7 +43,7 @@ Ratios <- './hc/ratio.hc';
       .next (step [context, current]);
       (Nested [current, next]) ? {
         (Less [Width next, Width current]) ? {
-          walk [next, tol, ((budget - 1).##), step, context]
+          walk [next, tol, ((budget - 1).#), step, context]
         } : {[“invalid-step”, current, budget]}
       } : {[“invalid-step”, current, budget]}
     }
@@ -151,7 +151,7 @@ Counts and adequate execution resources.
           (Within [i, tol]) ? {[“converged”, i, k, rate, state]} : {
             (remaining = 0) ? {$!!.rate-contradiction} : {
               observe-next [context, advance [context, state], view, advance,
-                Multiply [rate, half-rate], tol, ((remaining - 1).##), k + 1, i]
+                Multiply [rate, half-rate], tol, ((remaining - 1).#), k + 1, i]
             }
           }
         }

@@ -86,7 +86,7 @@ segments from the common origin, and certify their measured angle
 bracket intersects the requested degree. Refuse a request if the
 grid cannot meet it; do not silently round the desired degree.
 ```
-.grid-ray {.a _; .sector (a .0); .k (a .1); .j ((64 - k).##);
+.grid-ray {.a _; .sector (a .0); .k (a .1); .j ((64 - k).#);
   (sector = 0) ? {Plane [64, k, 0, 0]} : {
     (sector = 1) ? {Plane [j, 64, 0, 0]} : {
       (sector = 2) ? {Plane [0, 64, k, 0]} : {Plane [0, j, 64, 0]}
@@ -100,7 +100,7 @@ grid cannot meet it; do not silently round the desired degree.
       draw-search [goal, sector, mid + 1, hi]
     } : {
       (Less [goal, bounds .0]) ? {
-        (mid = 0) ? {$!!.angle-grid-exhausted} : {draw-search [goal, sector, lo, ((mid - 1).##)]}
+        (mid = 0) ? {$!!.angle-grid-exhausted} : {draw-search [goal, sector, lo, ((mid - 1).#)]}
       } : {[ray, bounds]}
     }
   }};

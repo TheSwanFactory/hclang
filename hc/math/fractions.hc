@@ -98,7 +98,7 @@ the cycle and distinguishes it from a terminating expansion. Return
 denominators above 32 to bound the finite remainder search.
 ```
 .group-digit {.a _; .n (a .0); .d (a .1); .t (tally n); .spread (t / d);
-  .q (spread (.0 + ((d - 1).##))); .rem (t - ((tally q) * (tally d)));
+  .q (spread (.0 + ((d - 1).#))); .rem (t - ((tally q) * (tally d)));
   [q, (((rem .0) - (rem .1)).##)]};
 .remainder-index {.a _; .xs (a .0); .r (a .1); .i (a .2);
   (i = xs.#) ? {i} : {((xs (.0 + i)) = r) ? {i} : {remainder-index [xs,r,i + 1]}}};

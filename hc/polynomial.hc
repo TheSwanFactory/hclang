@@ -37,7 +37,7 @@ R <- './hc/ratio.hc';
 .Equal {.a _; ((is-zero (Subtract a)).#) = 0};
 .convolve {.a _; .p (a .0); .q (a .1); .k (a .2); .i (a .3); .sum (a .4);
   (i .> k) ? {sum} : {
-    .j ((k - i).##);
+    .j ((k - i).#);
     .term (R.Multiply [Coefficient [p,i],Coefficient [q,j]]);
     convolve [p,q,k,i + 1,R.Add [sum,term]]
   }};
@@ -51,7 +51,7 @@ R <- './hc/ratio.hc';
   } : {$!!.empty-polynomial}};
 .eval-from {.a _; .p (a .0); .x (a .1); .n (a .2); .v (a .3);
   (n = 0) ? {v} : {
-    .i ((n - 1).##);
+    .i ((n - 1).#);
     eval-from [p,x,i,R.Add [p (.0 + i),R.Multiply [x,v]]]
   }};
 .Evaluate {.a _; ((a .0).# .> 0) ? {
@@ -59,12 +59,12 @@ R <- './hc/ratio.hc';
 } : {$!!.empty-polynomial}};
 .compose-from {.a _; .p (a .0); .q (a .1); .n (a .2); .v (a .3);
   (n = 0) ? {v} : {
-    .i ((n - 1).##);
+    .i ((n - 1).#);
     compose-from [p,q,i,Add [[p (.0 + i)],Multiply [q,v]]]
   }};
 .Compose {.a _; .p (a .0); .q (a .1);
   ((p.# .> 0) ? {q.# .> 0}) ? {
-    .i ((p.# - 1).##); compose-from [p,q,i,[p (.0 + i)]]
+    .i ((p.# - 1).#); compose-from [p,q,i,[p (.0 + i)]]
   } : {$!!.empty-polynomial}};
 .from-roots {.a _; .xs (a .0); .i (a .1); .p (a .2);
   (i = xs.#) ? {p} : {
@@ -74,10 +74,10 @@ R <- './hc/ratio.hc';
 .divide-from {.a _; .p (a .0); .r (a .1); .i (a .2); .v (a .3); .q (a .4);
   (i = 0) ? {[q,R.Add [p .0,R.Multiply [r,v]]]} : {
     .next (R.Add [p (.0 + i),R.Multiply [r,v]]);
-    divide-from [p,r,((i - 1).##),next,[next] + q]
+    divide-from [p,r,((i - 1).#),next,[next] + q]
   }};
 .DivideLinear {.a _; .p (a .0); .r (a .1);
-  (p.# .> 1) ? {divide-from [p,r,((p.# - 1).##),Whole 0,[]]} : {
+  (p.# .> 1) ? {divide-from [p,r,((p.# - 1).#),Whole 0,[]]} : {
     (p.# = 1) ? {[[Whole 0],p .0]} : {$!!.empty-polynomial}
   }};
 .derivative-from {.a _; .p (a .0); .i (a .1);

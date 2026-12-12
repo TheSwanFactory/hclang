@@ -74,7 +74,7 @@ Construct equal rational steps between two supplied readings, including
 a single whole divided into nonintegral marks.
 ```
 .marks-from {.a _; .x (a .0); .step (a .1); .n (a .2);
-  (n = 0) ? {[x]} : {[x] + (marks-from [R.Add [x,step],step,((n - 1).##)])}};
+  (n = 0) ? {[x]} : {[x] + (marks-from [R.Add [x,step],step,((n - 1).#)])}};
 .ScaleMarks {.a _; .n (a .2);
   ((n ~ (0.<>)) ? {(n .> 0) ? {n .<= 32}}) ? {
     marks-from [a .0,R.Divide [R.Subtract [a .1,a .0],R.Whole n],n]

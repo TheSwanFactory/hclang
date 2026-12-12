@@ -58,7 +58,7 @@ Deno.test("002.06: full raw shadows commute with Flop and joint Star", () => {
   ];
   for (const x of specimens) {
     for (const y of specimens) {
-      const setup = `.x ${x}; .y ${y}; .dx (x.###); .dy (y.###); `;
+      const setup = `.x ${x}; .y ${y}; .dx (x.###); .dy (y.###);\n`;
       const plus = tryDenumState(read(setup + "(x + y).###"));
       const product = tryDenumState(read(setup + "(x * y).###"));
       expect(plus).toBeDefined();
@@ -72,7 +72,7 @@ Deno.test("002.06: full raw shadows commute with Flop and joint Star", () => {
 });
 
 Deno.test("002.06: natural operators do not reinterpret routed loads", () => {
-  const setup = ".d ([3,1].### / 3); .e ([1].###); ";
+  const setup = ".d ([3,1].### / 3); .e ([1].###);\n";
   expect(read(setup + "d + e").toString()).toBe(
     "$!!.occurrence-denum-domain",
   );
@@ -82,7 +82,7 @@ Deno.test("002.06: natural operators do not reinterpret routed loads", () => {
 });
 
 Deno.test("002.06a: public Denum operators implement natural arithmetic", () => {
-  const setup = ".a ([3,1].###); .b ([1,2].###); ";
+  const setup = ".a ([3,1].###); .b ([1,2].###);\n";
   expect(tryDenumState(read(setup + "a + b"))).toEqual({
     count: 4n,
     loads: [3n, 1n, 1n, 2n],

@@ -13,7 +13,7 @@ Q <- './hc/quantity.hc';
 .tally {Denum [0, [_]]};
 .signed {.d _; (d .0) - (d .1)};
 .group {.a _; .n (a .0); .k (a .1); .shares (n / k);
-  .q (shares (.0 + ((k - 1).##))); .used ((tally q) * (tally k));
+  .q (shares (.0 + ((k - 1).#))); .used ((tally q) * (tally k));
   [q, signed (n - used)]};
 
 ```
@@ -59,9 +59,9 @@ here is nonnegative initial values, differences, ratios and indices.
 The index is external scaffolding, not the Count returned by KD product.
 ```
 .arithmetic-at {.a _; .v (a .0); .step (a .1); .n (a .2);
-  (n = 0) ? {v} : {arithmetic-at [v step, step, ((n - 1).##)]}};
+  (n = 0) ? {v} : {arithmetic-at [v step, step, ((n - 1).#)]}};
 .geometric-at {.a _; .v (a .0); .ratio (a .1); .n (a .2);
-  (n = 0) ? {v} : {geometric-at [v * ratio, ratio, ((n - 1).##)]}};
+  (n = 0) ? {v} : {geometric-at [v * ratio, ratio, ((n - 1).#)]}};
 ; [0, 1, 5] & {.n _; [(arithmetic-at [tally 2, 3, n]).##, (geometric-at [tally 2, tally 3, n]).##]}
 # [[2, 2], [5, 6], [17, 486]]
 

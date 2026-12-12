@@ -111,14 +111,14 @@ no two-sided or composite-null claim is made.
   (i .< xs.#) ? {xs (.0 + i)} : {Whole 0}};
 .bernoulli-from {.a _; .xs (a .0); .p (a .1); .q (a .2); .i (a .3);
   (i .> xs.#) ? {[]} : {
-    .left ((i = 0) ? {Whole 0} : {slot [xs, ((i - 1).##)]});
+    .left ((i = 0) ? {Whole 0} : {slot [xs, ((i - 1).#)]});
     .right (slot [xs, i]);
     .mass (Add [Multiply [p, left], Multiply [q, right]]);
     [mass] + (bernoulli-from [xs, p, q, i + 1])
   }};
 .binomial-from {.a _; .p (a .0); .q (a .1); .n (a .2); .xs (a .3);
   (n = 0) ? {xs} : {
-    binomial-from [p, q, ((n - 1).##), bernoulli-from [xs, p, q, 0]]
+    binomial-from [p, q, ((n - 1).#), bernoulli-from [xs, p, q, 0]]
   }};
 .Binomial {.a _; .n (a .0); .p (a .1);
   (is-count n) ? {(n .<= 8) ? {
@@ -257,7 +257,7 @@ unrestricted real domain is asserted.
   (k = 0) ? {F.Interval [lo, hi]} : {
     .next (Add [x, h]);
     .left (GaussianKernel [x, n]); .right (GaussianKernel [next, n]);
-    gauss-from [next, h, ((k - 1).##), n,
+    gauss-from [next, h, ((k - 1).#), n,
       Add [lo, Multiply [h, right .0]], Add [hi, Multiply [h, left .1]]]
   }};
 .gauss-integral {.a _; .x (a .0); .k (a .1); .n (a .2);

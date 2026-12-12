@@ -61,7 +61,7 @@ Denum methods bound its domain to 32 completed slots.
   (loads | cursor) .out};
 .gather {.a _; .cs (a .0); .lo (a .1); .n (a .2);
   (cs.# = 0) ? {n [0]} : {(n = 1) ? {[(cs & {_ .1}).##]} : {
-    .h ((n / 2).##);
+    .h ((n / 2).#);
     .mid (lo + h);
     .below (cs &| {.c _; ((c .0) .< mid) ? {[c]} : {[]}});
     .above (cs &| {.c _; ((c .0) .< mid) ? {[]} : {[c]}});
@@ -72,15 +72,15 @@ Denum methods bound its domain to 32 completed slots.
 .kd_multiply {.a _; .left (a .0); .right (a .1);
   .slots (kd_slots [left, right]);
   (slots = 1) ? {[(left .0) * (right .0)]} : {
-    .ml (pow2 (left.#)); .mr (pow2 (right.#)); .d ((slots / 2).##);
-    .xs (active [left, ((ml = 1) ? {1} : {(ml / 2).##})]);
-    .ys (active [right, ((mr = 1) ? {1} : {(mr / 2).##})]);
+    .ml (pow2 (left.#)); .mr (pow2 (right.#)); .d ((slots / 2).#);
+    .xs (active [left, ((ml = 1) ? {1} : {(ml / 2).#})]);
+    .ys (active [right, ((mr = 1) ? {1} : {(mr / 2).#})]);
     gather [xs &| {.p _; ys & {.q _; .u (p .0); .v (q .0);
       [(xor [u, v]) + (d * ((((p .1) + (q .1)) + (cd_sign [u, v])) %% 2)), (p .2) * (q .2)]}}, 0, slots]}};
 .kd_embed {.a _; .w (a .0); .n (a .1); .m (pow2 (w.#));
   (m = n) ? {w + (((n - (w.#)).#) [0])} : {
-    .h ((m = 1) ? {1} : {(m / 2).##});
-    .d ((n / 2).##);
+    .h ((m = 1) ? {1} : {(m / 2).#});
+    .d ((n / 2).#);
     gather [(active [w, h]) & { [(_ .0) + (d * (_ .1)), _ .2] }, 0, n]}};
 .is-denum {.x _; (is-array x) ? {(x .^) == denum-class}};
 .kd_overwidth {.a _; (((a .0).#) .> 32) ? {<>} : {((a .1).#) .> 32}};
@@ -103,7 +103,7 @@ Denum methods bound its domain to 32 completed slots.
       .n ((k = 1) ? {(opposition = 1) ? {2} : {1}} : {pow2 k});
       .count ((d.#) + ((n - k).#));
       (n = 1) ? {Denum [count, w]} : {
-        .h ((n / 2).##);
+        .h ((n / 2).#);
         .loads (w + (((n - k).#) [0]));
         .cs ((active [loads, h]) & {.p _; .u (p .0);
           .flip ((opposition = 1) ? {1} : {(u = 0) ? {0} : {1}});
@@ -140,16 +140,16 @@ numerical sum floored at one, not the structural Size of the stored zeros.
     .## {.s (load_sum (_^ & {_})); (s = 0) ? {1} : {s}};
     # Applying a Frame deposits its Size on load C mod arity and advances C.
     # A Size that is not a Count is answered as it is, and nothing changes.
-    .apply_ {.s (_.##); .count (_^ .#); .loads (_^ & {_}); .k (loads.#);
+    .apply_ {.s (_.##); .count (_^ .#); .rank (_^ .rank); .loads (_^ & {_}); .k (loads.#);
       (is-count s) ? {
         .i ((k = 0) ? 0 : {count %% k});
         . (.0 + i) (((k = 0) ? 0 : {loads (.0 + i)}) + s);
-        . .# (((_^ .rank) = 0) ? {count + 1} : {((count + 1) %% k)});
+        . .# ((rank = 0) ? {count + 1} : {((count + 1) %% k)});
       } : {s}};
     # / ways keeps C and spreads the Size over ways loads. The native
     # [] / ways refuses a bad arity, so its refusal is answered as it is.
-    ./ {.ways _; .count (_^ .#); .size (_^ .##); .refusal ([] / ways);
-      ((_^ .rank) = 0) ? {(is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}} : {$!!.denum-rank-domain}};
+    ./ {.ways _; .count (_^ .#); .rank (_^ .rank); .size (_^ .##); .refusal ([] / ways);
+      (rank = 0) ? {(is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}} : {$!!.denum-rank-domain}};
     # Natural arithmetic on raw-shadow-shaped Denum pairs.
     .+ {.x _; .d _^; (is-denum x) ? {
       ((d.rank) = (x.rank)) ? {((d.rank) = 0) ? {occurrence_add [d, x]} : {ranked_add [d, x]}} : {$!!.denum-rank-domain}
@@ -160,9 +160,9 @@ numerical sum floored at one, not the structural Size of the stored zeros.
     .- {.x _; .d _^; ((d.rank) = 0) ? {
       (is-denum x) ? {((x.rank) = 0) ? {kd_subtract [d, x]} : {$!!.denum-rank-domain}} : {(d & {_}) - x}
     } : {$!!.denum-rank-domain}};
-    .conjugate {((_^ .rank) = 0) ? {kd_orientation [_^, 0]} : {$!!.denum-rank-domain}};
-    .toText {((_^ .rank) = 0) ? {“Denum(” (_^ .#) “,” (_^ & {_}) “)”} :
-      {“Denum(” (_^ .#) “,” (_^ .rank) “,” (_^ & {_}) “)”}}
+    .conjugate {.d _^; ((d.rank) = 0) ? {kd_orientation [d, 0]} : {$!!.denum-rank-domain}};
+    .toText {.d _^; .count (d.#); .rank (d.rank); .loads (d & {_});
+      (rank = 0) ? {“Denum(” count “,” loads “)”} : {“Denum(” count “,” rank “,” loads “)”}}
   ];
 
 ```
@@ -235,7 +235,7 @@ phase below that width, and normalize the empty phase-zero seed.
 ; [0.#, 0.##, [0].##, [0, 0].##]
 # [0, 1, 1, 2]
 ; [(Denum [0, []]).#, (Denum [0, []]).##, [].#, [].##]
-# [0, 0, 0, 1]
+# [0, 1, 0, 1]
 ; [(Denum [0, [0]]).##, [Denum [0, []], []].##]
 # [1, 2]
 ```
@@ -256,7 +256,7 @@ phase below that width, and normalize the empty phase-zero seed.
 ; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
 # “Denum(4,[0, 0, 0, 1])”
 ; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
-# [0, 1, 0, 1]
+# [0, 0, 0, 1]
 ```
 
 ## Fixed-rank public arithmetic

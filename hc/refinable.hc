@@ -73,7 +73,7 @@ K <- './hc/constructive.hc';
   .i (read [y,tol]);
   (separated i) ? {i} : {
     (n = 0) ? {$!!.unresolved-denominator} : {
-      separate-from [y,R.Multiply [tol,half],((n - 1).##)]
+      separate-from [y,R.Multiply [tol,half],((n - 1).#)]
     }
   }};
 .quotient-read {.a _; .x (a .0); .y (a .1); .tol (a .2);

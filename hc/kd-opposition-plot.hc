@@ -9,7 +9,7 @@ Independent conventional limits are labeled reference lines only.
 ```
 .xs [70,135,200,265,330,395,460,525,590];
 .y (.v, .top, .unit) ^ {
-  .delta ((top - v).##);
+  .delta ((top - v).#);
   40 + (((delta - (delta %% unit)) / unit).##)
 };
 .points {.args _; .vs (args .0); .top (args .1); .unit (args .2);

@@ -31,7 +31,7 @@ F <- './hc/refinement.hc';
 .Square {.x _; Multiply [x, x]};
 .Cube {.x _; Multiply [Square x, x]};
 .PowFrom {.a _; .x (a .0); .n (a .1); .acc (a .2);
-  (n = 0) ? {acc} : {PowFrom [x, ((n - 1).##), Multiply [acc, x]]}};
+  (n = 0) ? {acc} : {PowFrom [x, ((n - 1).#), Multiply [acc, x]]}};
 .Pow {.a _; .x (a .0); .n (a .1);
   (is-count n) ? {
     (n .<= 16) ? {PowFrom [x, n, Whole 1]} : {$!!.power-bound}
@@ -91,7 +91,7 @@ Log(x) on [1,2] is the integral of 1/t; no logarithm oracle is supplied.
     .bad ((up = 1) ? {(Less [q, p]) ? {1} : {0}} : {(Less [p, q]) ? {1} : {0}});
     (bad = 1) ? {$!!.nonmonotone-samples} : {
       .l (Multiply [h, min [p, q]]); .u (Multiply [h, max [p, q]]);
-      sum-partition [f, next, h, ((n - 1).##), Add [lo, l], Add [hi, u], up]
+      sum-partition [f, next, h, ((n - 1).#), Add [lo, l], Add [hi, u], up]
     }
   }};
 .IntegralBounds {.a _; .f (a .0); .left (a .1); .right (a .2); .n (a .3); .up (a .4);
@@ -176,7 +176,7 @@ It returns a discrete trajectory endpoint, not an ODE error certificate.
   } : {$!!.root-domain}};
 .euler-from {.a _; .f (a .0); .t (a .1); .y (a .2); .h (a .3); .n (a .4);
   (n = 0) ? {[t, y]} : {
-    euler-from [f, Add [t, h], Add [y, Multiply [h, f [t, y]]], h, ((n - 1).##)]
+    euler-from [f, Add [t, h], Add [y, Multiply [h, f [t, y]]], h, ((n - 1).#)]
   }};
 .Euler {.a _; .n (a .4); .h (a .3);
   (is-count n) ? {
@@ -214,7 +214,7 @@ the best enclosure. The analytic derivative bound remains a premise.
     (n = 0) ? {[“exhausted”, i, h, n]} : {
       .step (Multiply [h, half]);
       .next (intersect [i, DerivativeBounds [f, x, step, m]]);
-      derivative-walk [f, x, step, m, tol, ((n - 1).##), next]
+      derivative-walk [f, x, step, m, tol, ((n - 1).#), next]
     }
   }};
 .DerivativeRefine {.a _; .f (a .0); .x (a .1); .h (a .2); .m (a .3); .tol (a .4); .n (a .5);

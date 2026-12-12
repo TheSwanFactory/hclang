@@ -14,7 +14,7 @@ V <- './hc/refinable.hc';
 F <- './hc/refinement.hc';
 .tally {Denum [0, [_]]};
 .power {.a _; .base (a .0); .n (a .1);
-  (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).##)])}};
+  (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).#)])}};
 .whole-roots {.a _; .target (a .0); .degree (a .1); .candidates (a .2);
   candidates &| {.n _; .result (power [tally n, degree]);
     ((result.##) = (target.##)) ? {[n]} : {[]}}};

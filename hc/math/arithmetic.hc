@@ -14,7 +14,7 @@ R <- './hc/ratio.hc';
 .tally {Denum [0, [_]]};
 .signed {.d _; (d .0) - (d .1)};
 .group {.a _; .n (a .0); .k (a .1); .shares (n / k);
-  .q (shares (.0 + ((k - 1).##))); .used ((tally q) * (tally k));
+  .q (shares (.0 + ((k - 1).#))); .used ((tally q) * (tally k));
   [q, signed (n - used)]};
 
 ```
@@ -76,7 +76,7 @@ base share of three.
 
 .pack-groups {.a _; .left (a .0); .k (a .1);
   (left .< k) ? {[[],left]} : {
-    .rest (pack-groups [((left - k).##),k]);
+    .rest (pack-groups [((left - k).#),k]);
     [[k] + (rest .0),rest .1]
   }};
 .GroupBySize {.a _; ((a .1) .> 0) ? {pack-groups a} : {$!!.zero-divisor}};

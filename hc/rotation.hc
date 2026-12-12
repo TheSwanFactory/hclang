@@ -96,7 +96,7 @@ F <- './hc/refinement.hc';
 .quarter-angle {.a _; .v (a .0); .lo (a .1); .w (a .2); .n (a .3);
   (Zero (Y v)) ? {angle-point lo} : {
     (n = 0) ? {F.Interval [lo, Add [lo, w]]} : {
-      .sq (Compose [v, v]); .next-w (Multiply [w, half]); .next-n ((n - 1).##);
+      .sq (Compose [v, v]); .next-w (Multiply [w, half]); .next-n ((n - 1).#);
       (positive (X sq)) ? {
         quarter-angle [sq, lo, next-w, next-n]
       } : {quarter-angle [Compose [sq, cw], Add [lo, next-w], next-w, next-n]}

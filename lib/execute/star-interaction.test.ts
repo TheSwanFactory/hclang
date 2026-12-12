@@ -56,12 +56,12 @@ Deno.test("002.07: exact finite tensor laws and their equality levels", () => {
 });
 
 Deno.test("002.07: HC Map-Splice of scalar encounters, not bare repetition", () => {
-  const setup = ".x [3,5]; .y [7,2]; ";
+  const setup = ".x [3,5]; .y [7,2];\n";
   expect(read(setup + "x &| {.a _; y & {a * _}}").toString())
     .toBe("[21, 6, 35, 10]");
-  expect(read(".x []; .y [7,2]; x &| {.a _; y & {a * _}}").toString())
+  expect(read(".x []; .y [7,2];\nx &| {.a _; y & {a * _}}").toString())
     .toBe("[]");
-  expect(read(".x [0]; .y [2]; x &| {.a _; y & {a * _}}").toString())
+  expect(read(".x [0]; .y [2];\nx &| {.a _; y & {a * _}}").toString())
     .toBe("[0]");
   expect(read("(0 * 3).##").toString()).toBe("1");
   expect(read("(0.##) * (3.##)").toString()).toBe("3");
@@ -80,7 +80,7 @@ Deno.test("002.07: one constructive encounter witness on positive Size children"
   const specimens = ["[]", "[[]]", "[[],[[],[]]]", "[0,3]", "[[0,0],[2,3]]"];
   for (const x of specimens) {
     for (const y of specimens) {
-      const setup = `.x ${x}; .y ${y}; `;
+      const setup = `.x ${x}; .y ${y};\n`;
       const a = tryDenumState(read(setup + "x.###"))!;
       const b = tryDenumState(read(setup + "y.###"))!;
       const product = read(setup + "(x &| {.a _; y & {(a.##) [_]}}).###");
