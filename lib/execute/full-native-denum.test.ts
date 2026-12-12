@@ -6,7 +6,11 @@ import { evaluate } from "./evaluate.ts";
 import { classOnce } from "./class-prologue.ts";
 
 // Exercise the retained CD helpers directly, not the natural operators.
-const loadKD = classOnce({file: "hc/denum.hc", names: ["kd_add", "kd_star"], prefix: "test-kd"});
+const loadKD = classOnce({
+  file: "hc/denum.hc",
+  names: ["kd_add", "kd_star"],
+  prefix: "test-kd",
+});
 const kdMeta = (): Record<string, Frame> => {
   const loaded = loadKD();
   if (!Array.isArray(loaded)) throw new Error(String(loaded));
@@ -109,7 +113,16 @@ Deno.test("spec 16: retained CD arithmetic, padding and fresh Counts", () => {
   for (const [l, r, op, count, loads] of cases) {
     const a = denumOf(l.length ? 9n : 0n, l);
     const b = denumOf(r.length ? 7n : 0n, r);
-    expect(tryDenumState(run(op === "*" ? "$.kdstar [$.a, $.b]" : op === "+" ? "$.kdadd [$.a, $.b]" : "$.a - $.b", { a, b })))
+    expect(
+      tryDenumState(run(
+        op === "*"
+          ? "$.kdstar [$.a, $.b]"
+          : op === "+"
+          ? "$.kdadd [$.a, $.b]"
+          : "$.a - $.b",
+        { a, b },
+      )),
+    )
       .toEqual({ count, loads });
     expect(tryDenumState(a)).toEqual({ count: l.length ? 9n : 0n, loads: l });
     expect(tryDenumState(b)).toEqual({ count: r.length ? 7n : 0n, loads: r });
@@ -164,7 +177,9 @@ for (const n of [8, 16, 32]) {
           run("$.kdstar [(($.b).conjugate ()), (($.a).conjugate ())]", meta),
         ),
       );
-    const self = tryDenumState(run("$.kdstar [$.a, (($.a).conjugate ())]", { a }))!;
+    const self = tryDenumState(
+      run("$.kdstar [$.a, (($.a).conjugate ())]", { a }),
+    )!;
     expect(self.count).toEqual(BigInt(n * n));
     expect(self.loads.length).toEqual(n);
     expect(total([...self.loads])).toEqual(total(left) ** 2n);

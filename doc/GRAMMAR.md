@@ -233,12 +233,12 @@ All mathematical operators can use optional `.` prefix:
   `[1, [2, 3]] * [4, 5]` is `[4, 5, 4, 5]`. Either empty array absorbs. Weighted
   Foliation is retired; other nonnumeric products without a declared operator
   refuse.
-- Two raw-shadow-shaped Denums use the same natural `+` and `*`:
-  concatenate loads or repeat the right loads, counting the emitted loads.
-  Noncanonical Denum pairs refuse these operations. Subtraction and
-  conjugation retain their existing CD meaning; the existing CD addition and
-  product helpers are no longer dispatched by `+` and `*`. Mixed Denum
-  products refuse. See [FRAME-DENUM](extra/FRAME-DENUM.md).
+- Two raw-shadow-shaped Denums use the same natural `+` and `*`: concatenate
+  loads or repeat the right loads, counting the emitted loads. Noncanonical
+  Denum pairs refuse these operations. Subtraction and conjugation retain their
+  existing CD meaning; the existing CD addition and product helpers are no
+  longer dispatched by `+` and `*`. Mixed Denum products refuse. See
+  [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:

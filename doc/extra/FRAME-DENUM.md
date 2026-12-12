@@ -24,10 +24,12 @@ and preserves C. Router division instead redeals whole Frames.
 
 ## Signed arithmetic
 
-The retained CD algorithms in the Denum module are `kd_add`, `kd_star`, and `kd_subtract`. Only subtraction still dispatches through its operator; natural addition and Star do not call CD.
-Each nonempty load list is completed to its own power-of-two width by appending
-zeros, then included in the larger width, preserving orientation halves. Width
-one is a scalar; the right operand of subtraction promotes it to width two.
+The retained CD algorithms in the Denum module are `kd_add`, `kd_star`, and
+`kd_subtract`. Only subtraction still dispatches through its operator; natural
+addition and Star do not call CD. Each nonempty load list is completed to its
+own power-of-two width by appending zeros, then included in the larger width,
+preserving orientation halves. Width one is a scalar; the right operand of
+subtraction promotes it to width two.
 
 At common width N, addition combines corresponding loads and answers Count 2N.
 Star routes every pair by signed XOR and adds their nonnegative products; its
@@ -60,12 +62,11 @@ and the executable witnesses in `hc/denum.hc` and
 ## Natural arithmetic
 
 For pairs of raw-shadow-shaped Denums (declared Count equals raw load arity),
-`+` concatenates the ordered load streams and `*` repeats the right stream
-once per left occurrence. The result declares the emitted load Count.
-Raw Denumeration commutes with these two operations on ordinary passive
-arrays. Noncanonical states refuse with `$!!.occurrence-denum-domain`; a
-product exceeding 1,000,000 loads refuses with `$!!.occurrence-product-budget`.
-There are no parallel named natural operators. The CD algorithms are unchanged;
-existing geometric callers use the retained module helpers until their
-interface is decided separately. Noncanonical natural arithmetic remains
-open.
+`+` concatenates the ordered load streams and `*` repeats the right stream once
+per left occurrence. The result declares the emitted load Count. Raw
+Denumeration commutes with these two operations on ordinary passive arrays.
+Noncanonical states refuse with `$!!.occurrence-denum-domain`; a product
+exceeding 1,000,000 loads refuses with `$!!.occurrence-product-budget`. There
+are no parallel named natural operators. The CD algorithms are unchanged;
+existing geometric callers use the retained module helpers until their interface
+is decided separately. Noncanonical natural arithmetic remains open.
