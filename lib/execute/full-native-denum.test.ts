@@ -44,14 +44,14 @@ Deno.test("spec 16: octonion associator fixed full-load witness", () => {
     b: denumOf(16n, unit(16, 2)),
     c: denumOf(16n, unit(16, 4)),
   };
-  expect(tryDenumState(run("$.kdstar [$.kdstar [$.a, $.b], $.c]", meta)))
+  expect(tryDenumState(run("$$.kdstar [$$.kdstar [$$.a, $$.b], $$.c]", meta)))
     .toEqual({ count: 256n, loads: unit(16, 7) });
-  expect(tryDenumState(run("$.kdstar [$.a, $.kdstar [$.b, $.c]]", meta)))
+  expect(tryDenumState(run("$$.kdstar [$$.a, $$.kdstar [$$.b, $$.c]]", meta)))
     .toEqual({ count: 256n, loads: unit(16, 15) });
 });
 
 Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
-  const result = run("$.kdstar [$.a, $.b]", {
+  const result = run("$$.kdstar [$$.a, $$.b]", {
     a: denumOf(32n, unit(32, 3, 10)),
     b: denumOf(32n, unit(32, 6, 31)),
   });
@@ -85,7 +85,7 @@ Deno.test("spec 16: retained CD scalar helper and public natural Star", () => {
   const a = denumOf(9n, [1n]);
   const b = denumOf(7n, [1n]);
   expect(a instanceof FrameArray).toBe(true);
-  expect(tryDenumState(run("$.kdstar [$.a, $.b]", { a, b })))
+  expect(tryDenumState(run("$$.kdstar [$$.a, $$.b]", { a, b })))
     .toEqual({ count: 1n, loads: [1n] });
   expect(tryDenumState(run("([1].###) * ([1].###)", {})))
     .toEqual({ count: 1n, loads: [1n] });
@@ -116,10 +116,10 @@ Deno.test("spec 16: retained CD arithmetic, padding and fresh Counts", () => {
     expect(
       tryDenumState(run(
         op === "*"
-          ? "$.kdstar [$.a, $.b]"
+          ? "$$.kdstar [$$.a, $$.b]"
           : op === "+"
-          ? "$.kdadd [$.a, $.b]"
-          : "$.a - $.b",
+          ? "$$.kdadd [$$.a, $$.b]"
+          : "$$.a - $$.b",
         { a, b },
       )),
     )
@@ -145,14 +145,14 @@ Deno.test("spec 16: retained CD arithmetic, padding and fresh Counts", () => {
 Deno.test("spec 16: conjugation and magnitude identities", () => {
   const a = denumOf(9n, [1n, 1n, 0n, 0n]);
   const b = denumOf(7n, [2n, 3n, 4n, 5n]);
-  const self = run("$.kdstar [$.a, (($.a).conjugate ())]", { a });
+  const self = run("$$.kdstar [$$.a, (($$.a).conjugate ())]", { a });
   expect(tryDenumState(self)).toEqual({ count: 16n, loads: [2n, 1n, 0n, 1n] });
-  const p = run("$.kdstar [$.a, $.b]", { a, b });
-  expect(p.sizeFor("##").toString()).toEqual("28");
-  expect(tryDenumState(run("($.kdstar [$.a, $.b]).conjugate ()", { a, b })))
+  const p = run("$$.kdstar [$$.a, $$.b]", { a, b });
+  expect(tryDenumState(p)!.loads.reduce((sum, w) => sum + w, 0n)).toEqual(28n);
+  expect(tryDenumState(run("($$.kdstar [$$.a, $$.b]).conjugate ()", { a, b })))
     .toEqual(
       tryDenumState(
-        run("$.kdstar [(($.b).conjugate ()), (($.a).conjugate ())]", { a, b }),
+        run("$$.kdstar [(($$.b).conjugate ()), (($$.a).conjugate ())]", { a, b }),
       ),
     );
 });
@@ -165,20 +165,18 @@ for (const n of [8, 16, 32]) {
     const a = denumOf(9n, left);
     const b = denumOf(7n, right);
     const meta = { a, b };
-    const p = run("$.kdstar [$.a, $.b]", meta);
+    const p = run("$$.kdstar [$$.a, $$.b]", meta);
     const total = (loads: bigint[]) => loads.reduce((sum, w) => sum + w, 0n);
-    expect(p.sizeFor("##").toString()).toEqual(
-      String(total(left) * total(right)),
-    );
+    expect(total([...tryDenumState(p)!.loads])).toEqual(total(left) * total(right));
     expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
-    expect(tryDenumState(run("($.kdstar [$.a, $.b]).conjugate ()", meta)))
+    expect(tryDenumState(run("($$.kdstar [$$.a, $$.b]).conjugate ()", meta)))
       .toEqual(
         tryDenumState(
-          run("$.kdstar [(($.b).conjugate ()), (($.a).conjugate ())]", meta),
+          run("$$.kdstar [(($$.b).conjugate ()), (($$.a).conjugate ())]", meta),
         ),
       );
     const self = tryDenumState(
-      run("$.kdstar [$.a, (($.a).conjugate ())]", { a }),
+      run("$$.kdstar [$$.a, (($$.a).conjugate ())]", { a }),
     )!;
     expect(self.count).toEqual(BigInt(n * n));
     expect(self.loads.length).toEqual(n);
@@ -208,10 +206,10 @@ Deno.test("spec 16: width cap does not limit raw Denums or mixed operations", ()
     FrameExpr.answeredValue(evaluateKD(source, { a, b }).at(-1)).toString();
   for (
     const source of [
-      "$.kdstar [$.a, $.b]",
-      "$.kdstar [$.b, $.a]",
-      "$.kdadd [$.a, $.b]",
-      "$.kdadd [$.b, $.a]",
+      "$$.kdstar [$$.a, $$.b]",
+      "$$.kdstar [$$.b, $$.a]",
+      "$$.kdadd [$$.a, $$.b]",
+      "$$.kdadd [$$.b, $$.a]",
       "$$.a - $$.b",
       "$$.b - $$.a",
       "($$.a).conjugate ()",

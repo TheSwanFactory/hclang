@@ -184,7 +184,8 @@ complete at a colon with or without intervening space.
   returns a Count's own magnitude, returns zero for `<>` and void comments, and
   returns nil for `()`, which has no Count. A missing kind-specific Count falls
   back to `.##`; an explicit Count wins. `.##` measures represented quantity:
-  exact truncated numeric magnitude, Unicode code points, blob bits, payload
+  exact truncated numeric magnitude (Count zero is a unit terminal), Unicode
+  code points, blob bits, payload
   bytes, enumeration alternatives or one opaque occurrence. Lists sum complete
   child Sizes; empty lists retain Size 1. Metadata and declared parents are
   excluded; sharing counts per occurrence. `.###` answers the raw Denum, an

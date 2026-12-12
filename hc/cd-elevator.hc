@@ -52,7 +52,7 @@ is a law's restriction to the first N labels.
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
 KD <- './hc/denum.hc';
-.product {.a _; .d (a .0); KD.kd_star [((e [(2 * d), (a .1)]).###), ((e [(2 * d), (a .2)]).###)]};
+.product {.a _; .d (a .0); KD.kd_star [(KD.Denum [(2 * d), e [(2 * d), (a .1)]]), (KD.Denum [(2 * d), e [(2 * d), (a .2)]])]};
 .law {.d _; (range d) & {.x _; (range d) & {.y _; .p (product [d, x, y]); [p.##, p & {_}]}}};
 .signs {.l _; .d (l.#); (range d) & {.x _; .row (l (.0 + x)); (range d) & {.y _;
   ((row (.0 + y)) .1) (.0 + ((xor [x, y]) + d))}}};
@@ -207,9 +207,9 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
 ```
 .pair {.a _; .i (a .1); .j (a .2);
   (range (a .0)) & {.k _; ((k = i) ? {1} : {(k = j) ? {1} : {0}})}};
-.zero-divisor {.zx ((pair [32, 1, 10]).###); .zy ((pair [32, 4, 31]).###);
+.zero-divisor {.zx (KD.Denum [32, pair [32, 1, 10]]); .zy (KD.Denum [32, pair [32, 4, 31]]);
   .zxy ((KD.kd_star [zx, zy]) & {_});
-  [(KD.kd_star [zx, zy]).##, (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
+  [(zxy | 0), (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
     ((p + m) = 0) ? {[]} : {[[k, p, m]]}}]};
 ; zero-divisor ()
 # [4, [[5, 1, 1], [14, 1, 1]]]

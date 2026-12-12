@@ -10,7 +10,9 @@ implements natural occurrence arithmetic and retains CD load algorithms.
   Size 1.
 - `.###` constructs the raw Denum of Count and ordered nonnegative child Sizes.
   A Denum itself answers a fresh equal Denum. No completion occurs here. The
-  canonical empty Denum has Count 0, no loads and Size 1.
+  canonical empty Denum has Count 0, no loads and Size 1. Literal Count zero
+  likewise has Count 0 and Size 1; a zero load is a unit terminal for Size,
+  although its numerical weight remains zero.
 
 Declared parents and properties are not children. Errors propagate unchanged.
 

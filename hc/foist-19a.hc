@@ -76,9 +76,9 @@ Two raw-shadow Denums multiply by repeating the right load stream.
 The Count is the number of emitted loads.
 ```
 ; “” (([0, 1].###) * ([0, 1].###))
-# “Denum(4,[0, 1, 0, 1])”
+# “Denum(4,[1, 1, 1, 1])”
 ; (([0, 1].###) * ([0, 1].###)) & {_}
-# [0, 1, 0, 1]
+# [1, 1, 1, 1]
 
 ```
 Standalone modulo remains.

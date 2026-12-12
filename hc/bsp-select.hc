@@ -66,7 +66,7 @@ reads w(x, y).
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
 KD <- './hc/denum.hc';
-.product {.a _; .d (a .0); KD.kd_star [((e [(2 * d), (a .1)]).###), ((e [(2 * d), (a .2)]).###)]};
+.product {.a _; .d (a .0); KD.kd_star [(KD.Denum [(2 * d), e [(2 * d), (a .1)]]), (KD.Denum [(2 * d), e [(2 * d), (a .2)]])]};
 .sgn {.a _; .d (a .0); ((product a) & {_}) (.0 + ((xor [(a .1), (a .2)]) + d))};
 .w ((range N) & {.x _; (range N) & {.y _; sgn [N, x, y]}});
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};

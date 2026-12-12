@@ -94,7 +94,7 @@ Deno.test("002.06a: public Denum operators implement natural arithmetic", () => 
   expect(read("2 * 3").toString()).toBe("6");
 });
 
-Deno.test("002.06b: Denumeration preserves Count and Size at the empty boundary", () => {
+Deno.test("002.06c: Denumeration preserves Count and Size at the zero boundary", () => {
   for (
     const x of [
       "0",

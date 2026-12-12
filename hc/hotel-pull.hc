@@ -166,7 +166,7 @@ The width-32 raw Denums below represent the sixteen directions of Floor 4.
   ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
 KD <- './hc/denum.hc';
 .product {.p _; .d (p .0);
-  KD.kd_star [((e [(2 * d), (p .1)]).###), ((e [(2 * d), (p .2)]).###)]};
+  KD.kd_star [(KD.Denum [(2 * d), e [(2 * d), (p .1)]]), (KD.Denum [(2 * d), e [(2 * d), (p .2)]])]};
 .sgn {.p _; .d (p .0); .a (p .1); .b (p .2);
   ((product [d, a, b]) & {_}) (.0 + ((bitxor [a, b]) + d))};
 ; (pairs &| {.p _; ((cd (pull p)) = (sgn [16, (p .0), (p .1)])) ? {[]} : {[p]}}).#
