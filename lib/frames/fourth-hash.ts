@@ -1,7 +1,6 @@
 import { Frame } from "./frame.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameArray } from "./frame-array.ts";
-import { collectWeightedTree, foliateWeighted } from "./weighted-path.ts";
 
 /**
  * Builds a Denum from its Count and ordered loads, including zero arity.
@@ -16,7 +15,7 @@ export type DenumConstructor = (
 let construct: DenumConstructor | undefined;
 
 /**
- * Installs the constructor for raw `.###` and empty Foliation grafts.
+ * Installs the constructor for raw `.###`.
  * The Denum is an HC class,
  * `Denum` in `hc/denum.hc`, so the frames package, which cannot run HC, takes
  * its constructor from the evaluator (`lib/execute/denum-prologue.ts`).
@@ -264,21 +263,6 @@ function isEmptyDenum(source: Frame): boolean {
   return source instanceof FrameArray && source.hasDeclaredParent() &&
     source.elements().length === 0 &&
     recognizeDenum(source)?.loads.length === 0;
-}
-
-/** Weighted Foliation, the structural product (a23/14b). */
-export function weightedFoliation(left: Frame, right: Frame): Frame {
-  const a = collectWeightedTree(left);
-  if (a instanceof Frame) return a;
-  const b = collectWeightedTree(right);
-  if (b instanceof Frame) return b;
-  return foliateWeighted(
-    a,
-    b,
-    () =>
-      construct?.(new FrameCount(0n), []) ??
-        Frame.error("$!.denum-unavailable"),
-  );
 }
 
 Frame.denum = observeDenum;

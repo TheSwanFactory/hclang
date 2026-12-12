@@ -77,7 +77,7 @@ Deno.test("spec 16: declared parent recognition reaches public Star", () => {
   expect(
     FrameExpr.answeredValue(evaluate("$$.a * [1]", { a }).at(-1)).toString(),
   )
-    .toEqual("[[1]]");
+    .toEqual("$!!.occurrence-product-domain");
 });
 
 Deno.test("spec 16: fixed public arithmetic, padding and fresh Counts", () => {
@@ -200,8 +200,8 @@ Deno.test("spec 16: width cap does not limit raw Denums or mixed operations", ()
   expect(tryDenumState(d)).toEqual({ count: 9n, loads: [3n, 1n] });
   const mixed = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d }).at(-1)).toString();
-  expect(mixed("$$.d * [2, 3]")).toEqual("[[6, 9], [2, 3]]");
-  expect(mixed("[2, 3] * $$.d")).toEqual("[[6, 2], [9, 3]]");
+  expect(mixed("$.d * [2, 3]")).toEqual("$!!.occurrence-product-domain");
+  expect(mixed("[2, 3] * $.d")).toEqual("$!.occurrence-product-domain");
   expect(mixed("[2, 3] + $$.d")).toEqual("[2, 3, 3, 1]");
   expect(mixed("$$.d - [2, 3]")).toEqual("$!.flop-domain -");
 });
@@ -215,17 +215,12 @@ Deno.test("spec 16: mixed operations preserve empty and positional domains", () 
     .toEqual({ count: 11n, loads: [7n, 6n] });
   expect(tryDenumState(run("$$.e + [2, 3]", { e })))
     .toEqual({ count: 2n, loads: [5n] });
-  expect(tryDenumState(run("$$.e * [2, 3]", { e })))
-    .toEqual({ count: 0n, loads: [] });
-  expect(tryDenumState(run("[] * $$.e", { e })))
-    .toEqual({ count: 0n, loads: [] });
   const mixed = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d, e }).at(-1)).toString();
   expect(mixed("[2, 3] - $$.d")).toEqual("$!.flop-domain -");
   expect(mixed("1 - $$.d")).toEqual("$!.flop-domain -");
   expect(mixed("[2, 3] - $$.e")).toEqual("$!.flop-domain -");
   expect(mixed("[2, 3] + $$.e")).toEqual("[2, 3]");
-  expect(mixed("$$.e * [.# {0}; [ .## {-1}; 2]]")).toContain(
-    "$!.declared-observation",
-  );
+  expect(mixed("$.e * [2, 3]")).toEqual("$!!.occurrence-product-domain");
+  expect(mixed("[] * $.e")).toEqual("$!.occurrence-product-domain");
 });

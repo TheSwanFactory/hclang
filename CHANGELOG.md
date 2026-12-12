@@ -7,10 +7,11 @@
 
 ## Unreleased
 
-- Stage occurrence arithmetic alignment: explicit raw-shadow Denum addition and
-  multiplication methods, explicit KD methods, and a weighted Foliation
-  entrance. Existing arithmetic operators retain their semantics during
-  migration.
+- Ordinary array multiplication now repeats the right immediate children once
+  per left occurrence, rather than multiplying terminal weights. Weighted
+  Foliation is retired. Mixed nonnumeric products outside the ordinary array
+  domain refuse. Numeric multiplication and Denum-pair CD arithmetic remain
+  unchanged. Natural Denum methods append and repeat raw-shadow load streams.
 
 ## v0.65.6 2026-12-11
 
