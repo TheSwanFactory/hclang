@@ -874,8 +874,8 @@ without descending into their candidate graphs.
 
 `.###` answers the raw Denum of the host's Count, with each immediate child's
 **complete** Size as a load. The loads are never padded by observation.
-Arithmetic completes them only when needed. The canonical empty Denum, like an ordinary empty Frame, has Count 0
-and unit terminal Size 1. See
+Arithmetic completes them only when needed. The canonical empty Denum, like an
+ordinary empty Frame, has Count 0 and unit terminal Size 1. See
 [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed
 observation of the host or of a child propagates unchanged. No closure
 execution, resource read, stream consumption or schema match is needed for these
