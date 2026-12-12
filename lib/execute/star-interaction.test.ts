@@ -16,8 +16,11 @@ const ordered = (a: readonly bigint[]): bigint[] =>
 
 Deno.test("002.07: exact finite tensor laws and their equality levels", () => {
   const digits = [0n, 1n, 2n];
-  const streams = [[], ...digits.map((a) => [a]),
-    ...digits.flatMap((a) => digits.map((b) => [a, b]))];
+  const streams = [
+    [],
+    ...digits.map((a) => [a]),
+    ...digits.flatMap((a) => digits.map((b) => [a, b])),
+  ];
   for (const a of streams) {
     expect(tensor(a, [1n])).toEqual(a);
     expect(tensor([1n], a)).toEqual(a);
@@ -35,7 +38,10 @@ Deno.test("002.07: exact finite tensor laws and their equality levels", () => {
       }
       for (const c of streams) {
         expect(tensor(tensor(a, b), c)).toEqual(tensor(a, tensor(b, c)));
-        expect(tensor([...a, ...b], c)).toEqual([...tensor(a, c), ...tensor(b, c)]);
+        expect(tensor([...a, ...b], c)).toEqual([
+          ...tensor(a, c),
+          ...tensor(b, c),
+        ]);
         expect(ordered(tensor(a, [...b, ...c]))).toEqual(
           ordered([...tensor(a, b), ...tensor(a, c)]),
         );
@@ -79,7 +85,8 @@ Deno.test("002.07: one constructive encounter witness on positive Size children"
       const b = tryDenumState(read(setup + "y.###"))!;
       const product = read(setup + "(x &| {.a _; y & {(a.##) [_]}}).###");
       expect(tryDenumState(product)).toEqual({
-        count: a.count * b.count, loads: tensor(a.loads, b.loads),
+        count: a.count * b.count,
+        loads: tensor(a.loads, b.loads),
       });
     }
   }
@@ -103,7 +110,9 @@ Deno.test("002.07/07a: routing needs the encounter domain and orientation", () =
 // using its sign law, not a proposed replacement for BSP. Only completed
 // equal widths are considered here; padding and mixed rank are separate.
 const loadCD = classOnce({
-  file: "hc/denum.hc", names: ["kd_star", "cd_sign"], prefix: "test-star-interaction",
+  file: "hc/denum.hc",
+  names: ["kd_star", "cd_sign"],
+  prefix: "test-star-interaction",
 });
 Deno.test("002.07: aligned tensor routing matches retained CD helpers", () => {
   const loaded = loadCD();
@@ -113,12 +122,12 @@ Deno.test("002.07: aligned tensor routing matches retained CD helpers", () => {
     FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
   for (const n of [2, 4, 8, 16]) {
     const d = n / 2;
-    const a = Array.from({length: n}, (_, i) => BigInt((i + 3) % 5));
-    const b = Array.from({length: n}, (_, i) => BigInt((i + 1) % 3));
-    const signs: number[][] = Array.from({length: d}, () => []);
+    const a = Array.from({ length: n }, (_, i) => BigInt((i + 3) % 5));
+    const b = Array.from({ length: n }, (_, i) => BigInt((i + 1) % 3));
+    const signs: number[][] = Array.from({ length: d }, () => []);
     for (let u = 0; u < d; u++) {
       for (let v = 0; v < d; v++) {
-        const bit = answer(`$$.sgn [${u}, ${v}]`, {sgn: sign}).toString();
+        const bit = answer(`$$.sgn [${u}, ${v}]`, { sgn: sign }).toString();
         expect(["0", "1"]).toContain(bit);
         signs[u].push(Number(bit));
       }
@@ -128,13 +137,18 @@ Deno.test("002.07: aligned tensor routing matches retained CD helpers", () => {
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
         const u = i % d, v = j % d;
-        const orientation = (Math.floor(i / d) ^ Math.floor(j / d) ^ signs[u][v]);
+        const orientation = Math.floor(i / d) ^ Math.floor(j / d) ^ signs[u][v];
         routed[(u ^ v) + d * orientation] += encounters[i * n + j];
       }
     }
     const result = answer("$$.star [$$.a, $$.b]", {
-      star, a: denumOf(BigInt(n), a), b: denumOf(BigInt(n), b),
+      star,
+      a: denumOf(BigInt(n), a),
+      b: denumOf(BigInt(n), b),
     });
-    expect(tryDenumState(result)).toEqual({count: BigInt(n * n), loads: routed});
+    expect(tryDenumState(result)).toEqual({
+      count: BigInt(n * n),
+      loads: routed,
+    });
   }
 });
