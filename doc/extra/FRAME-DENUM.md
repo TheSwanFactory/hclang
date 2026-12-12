@@ -1,7 +1,7 @@
 # Frame and Denum — Full Native (a23/16c)
 
 The runtime observes Frames; the class in [hc/denum.hc](../../hc/denum.hc)
-implements signed load arithmetic.
+implements natural occurrence arithmetic and retains CD load algorithms.
 
 ## Raw observations
 
@@ -24,7 +24,7 @@ and preserves C. Router division instead redeals whole Frames.
 
 ## Signed arithmetic
 
-Two Denums dispatch to their class for addition, subtraction and Star (`*`).
+The retained CD algorithms in the Denum module are `kd_add`, `kd_star`, and `kd_subtract`. Only subtraction still dispatches through its operator; natural addition and Star do not call CD.
 Each nonempty load list is completed to its own power-of-two width by appending
 zeros, then included in the larger width, preserving orientation halves. Width
 one is a scalar; the right operand of subtraction promotes it to width two.
@@ -57,21 +57,15 @@ as revised by [16c](../../spec/a23-criss-cross/16c-Claude-answers-to-16b.md),
 and the executable witnesses in `hc/denum.hc` and
 `lib/execute/full-native-denum.test.ts`.
 
-## Occurrence arithmetic migration (Shtuka 002.06)
+## Natural arithmetic
 
-The draft migration introduces explicit Denum methods `D.occurrenceAdd E` and
-`D.occurrenceMultiply E` for pairs whose declared Counts equal their raw load
-arities. They append or repeat the ordered load stream and observe its Count,
-without padding, merging, or weighting. Noncanonical states refuse with
-`$!!.occurrence-denum-domain`. A product exceeding 1,000,000 loads refuses with
-`$!!.occurrence-product-budget`.
-
-Denum-pair signed arithmetic and its existing operator dispatch remain unchanged
-in this phase. No new geometric methods or operators are introduced. Ordinary
-array Star now uses bounded flattened repetition; the raw shadow commutes with
-the explicit natural Denum methods.
-
-See
-[Shtuka 002.06a](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/b3c287aa7208249446cf9fa43e41b9230fe3580f091069fb220a30fa59fef72a/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06a-Precis-Natural-Arithmetic-First.md)
-for the narrowed scope. Natural arithmetic on noncanonical Denums and the
-eventual choice of Denum operator dispatch remain open.
+For pairs of raw-shadow-shaped Denums (declared Count equals raw load arity),
+`+` concatenates the ordered load streams and `*` repeats the right stream
+once per left occurrence. The result declares the emitted load Count.
+Raw Denumeration commutes with these two operations on ordinary passive
+arrays. Noncanonical states refuse with `$!!.occurrence-denum-domain`; a
+product exceeding 1,000,000 loads refuses with `$!!.occurrence-product-budget`.
+There are no parallel named natural operators. The CD algorithms are unchanged;
+existing geometric callers use the retained module helpers until their
+interface is decided separately. Noncanonical natural arithmetic remains
+open.
