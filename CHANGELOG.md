@@ -7,11 +7,12 @@
 
 ## Unreleased
 
-- Ordinary array multiplication now repeats the right immediate children once
-  per left occurrence, rather than multiplying terminal weights. Weighted
-  Foliation is retired. Mixed nonnumeric products outside the ordinary array
-  domain refuse. Numeric multiplication and Denum-pair CD arithmetic remain
-  unchanged. Natural Denum methods append and repeat raw-shadow load streams.
+- Natural addition and multiplication use `+` and `*` on both ordinary
+  arrays and raw-shadow-shaped Denums. Addition concatenates occurrences;
+  multiplication repeats right occurrences. Weighted Foliation is retired.
+  Noncanonical Denum pairs refuse natural arithmetic pending a separate
+  design. The underlying CD algorithms remain unchanged; their former
+  addition and multiplication dispatch is no longer natural arithmetic.
 
 ## v0.65.6 2026-12-11
 

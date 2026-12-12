@@ -146,12 +146,9 @@ as it reads any Frame.
     # [] / ways refuses a bad arity, so its refusal is answered as it is.
     ./ {.ways _; .count (_^ .#); .size (_^ .##); .refusal ([] / ways);
       (is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}};
-    # Explicit occurrence arithmetic on raw-shadow-shaped Denum pairs.
-    .occurrenceAdd {occurrence_add [_^, _]};
-    .occurrenceMultiply {occurrence_multiply [_^, _]};
-    # CD pair dispatch is unchanged. Mixed products have no defined natural rule.
-    .+ {.x _; .d _^; (is-denum x) ? {kd_add [d, x]} : {mixed_flop [d, x]}};
-    .* {.x _; .d _^; (is-denum x) ? {kd_star [d, x]} : {$!!.occurrence-product-domain}};
+    # Natural arithmetic on raw-shadow-shaped Denum pairs.
+    .+ {.x _; .d _^; (is-denum x) ? {occurrence_add [d, x]} : {mixed_flop [d, x]}};
+    .* {.x _; .d _^; (is-denum x) ? {occurrence_multiply [d, x]} : {$!!.occurrence-product-domain}};
     .- {.x _; .d _^; (is-denum x) ? {kd_subtract [d, x]} : {(d & {_}) - x}};
     .conjugate {kd_orientation [_^, 0]};
     .toText {“Denum(” (_^ .#) “,” (_^ & {_}) “)”}
@@ -216,11 +213,11 @@ deposits it.
 # [0, 1, 0]
 ```
 
-## Flop, Cart, subtraction and KD product
+## Natural Flop and Star, Cart and retained CD subtraction
 
 ```
 ; “” ((Denum [2, [3, 1]]) + (Denum [2, [1, 2]]))
-# “Denum(4,[4, 3])”
+# “Denum(4,[3, 1, 1, 2])”
 ; (Denum [2, [3, 1]]) &|& (Denum [2, [1, 2]])
 # [[3, 1], [3, 2], [1, 1], [1, 2]]
 ; “” ((Denum [0, []]) - (Denum [2, [3, 1]]))
@@ -230,19 +227,21 @@ deposits it.
 ; “” ((Denum [2, [3, 1]]) - (Denum [2, [1, 2]]))
 # “Denum(4,[5, 2])”
 ; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
-# “Denum(4,[1, 0])”
+# “Denum(4,[0, 1, 0, 1])”
 ; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
-# [1, 0]
+# [0, 1, 0, 1]
 ```
 
-## Full Native arithmetic (spec 16c)
+## Retained CD algorithms (spec 16c), called directly
+
+CD is not the public natural + or *; these witnesses call the existing helpers.
 
 ```
-; “” ((Denum [9, [3, 1]]) + (Denum [7, [1, 2]]))
+; “” (kd_add [Denum [9, [3, 1]], Denum [7, [1, 2]]])
 # “Denum(4,[4, 3])”
-; “” ((Denum [9, [3, 1]]) * (Denum [7, [1, 2]]))
+; “” (kd_star [Denum [9, [3, 1]], Denum [7, [1, 2]]])
 # “Denum(4,[5, 7])”
-; “” ((Denum [9, [3, 1, 5]]) + (Denum [7, [2, 4, 0, 0]]))
+; “” (kd_add [Denum [9, [3, 1, 5]], Denum [7, [2, 4, 0, 0]]])
 # “Denum(8,[5, 5, 5, 0])”
 ; “” ((Denum [0, []]) - (Denum [9, [3, 1, 5]]))
 # “Denum(10,[5, 0, 3, 1])”
@@ -254,15 +253,15 @@ deposits it.
 # “Denum(10,[0, 3])”
 ; “” ((Denum [9, [3, 1]]) + [2, 3])
 # “Denum(11,[6, 3])”
-; “” ((Denum [9, [3, 1]]) * (Denum [7, [0, 0]]))
+; “” (kd_star [Denum [9, [3, 1]], Denum [7, [0, 0]]])
 # “Denum(4,[0, 0])”
-; “” ((Denum [9, [3, 1]]) + (Denum [0, []]))
+; “” (kd_add [Denum [9, [3, 1]], Denum [0, []]])
 # “Denum(9,[3, 1])”
-; “” ((Denum [0, []]) * (Denum [7, [3, 1]]))
+; “” (kd_star [Denum [0, []], Denum [7, [3, 1]]])
 # “Denum(0,[])”
 ; “” (((Denum [0, []]) - (Denum [9, [3, 1, 5]])) 7)
 # “Denum(11,[5, 0, 10, 1])”
-; (Denum [0, 33 [0]]) * (Denum [0, []])
+; kd_star [Denum [0, 33 [0]], Denum [0, []]]
 # $!!.denum-width
 ```
 

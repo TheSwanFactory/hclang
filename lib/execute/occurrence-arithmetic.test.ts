@@ -58,33 +58,33 @@ Deno.test("002.06: full raw shadows commute with Flop and Map-Splice", () => {
       );
       expect(plus).toBeDefined();
       expect(product).toBeDefined();
-      expect(tryDenumState(read(setup + "dx.occurrenceAdd dy"))).toEqual(plus);
-      expect(tryDenumState(read(setup + "dx.occurrenceMultiply dy"))).toEqual(
+      expect(tryDenumState(read(setup + "dx + dy"))).toEqual(plus);
+      expect(tryDenumState(read(setup + "dx * dy"))).toEqual(
         product,
       );
     }
   }
 });
 
-Deno.test("002.06: occurrence methods do not reinterpret routed loads", () => {
+Deno.test("002.06: natural operators do not reinterpret routed loads", () => {
   const setup = ".d ([3,1].### / 3); .e ([1].###); ";
-  expect(read(setup + "d.occurrenceAdd e").toString()).toBe(
+  expect(read(setup + "d + e").toString()).toBe(
     "$!!.occurrence-denum-domain",
   );
-  expect(read(setup + "e.occurrenceMultiply d").toString()).toBe(
+  expect(read(setup + "e * d").toString()).toBe(
     "$!!.occurrence-denum-domain",
   );
 });
 
-Deno.test("002.06a: CD dispatch stays unchanged", () => {
+Deno.test("002.06a: public Denum operators implement natural arithmetic", () => {
   const setup = ".a ([3,1].###); .b ([1,2].###); ";
   expect(tryDenumState(read(setup + "a + b"))).toEqual({
     count: 4n,
-    loads: [4n, 3n],
+    loads: [3n, 1n, 1n, 2n],
   });
   expect(tryDenumState(read(setup + "a * b"))).toEqual({
     count: 4n,
-    loads: [5n, 7n],
+    loads: [1n, 2n, 1n, 2n],
   });
   expect(tryDenumState(read(setup + "a - b"))).toEqual({
     count: 4n,
