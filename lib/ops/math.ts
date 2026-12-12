@@ -154,9 +154,15 @@ const keyMinus = (source: Frame, block: Frame): Frame | undefined => {
 /** Exact numeric arithmetic survives for the core scalar ladder. */
 export const Add = (source: Frame, block: Frame): Frame =>
   keyPlus(source, block) ??
-    arithmeticOr(source, block, (left, right) => left.add(right), (a,b) =>
-      (tryDenumState(b)?.rank ?? 0n) > 0n
-        ? Frame.error("$!.denum-rank-domain") : FlopElements(a,b));
+    arithmeticOr(
+      source,
+      block,
+      (left, right) => left.add(right),
+      (a, b) =>
+        (tryDenumState(b)?.rank ?? 0n) > 0n
+          ? Frame.error("$!.denum-rank-domain")
+          : FlopElements(a, b),
+    );
 
 /** Numeric pairs subtract; other pairs without a declared operator refuse. */
 export const Subtract = (source: Frame, block: Frame): Frame =>

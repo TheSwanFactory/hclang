@@ -26,10 +26,12 @@ function jointTally(value: FrameArray): bigint | undefined {
   const left = value.get_here("leftTally").referent();
   const right = value.get_here("rightTally").referent();
   const size = value.get_here("##").referent();
-  if (!(left instanceof FrameCount) || !(right instanceof FrameCount) ||
-      !(size instanceof FrameCount) || left.data === 0n || right.data === 0n ||
-      value.get_here("left").is.missing || value.get_here("right").is.missing ||
-      value.elements().length !== 0 || size.data !== left.data * right.data) {
+  if (
+    !(left instanceof FrameCount) || !(right instanceof FrameCount) ||
+    !(size instanceof FrameCount) || left.data === 0n || right.data === 0n ||
+    value.get_here("left").is.missing || value.get_here("right").is.missing ||
+    value.elements().length !== 0 || size.data !== left.data * right.data
+  ) {
     return undefined;
   }
   return left.data * right.data;
@@ -47,13 +49,21 @@ export function jointProduct(left: FrameArray, right: FrameArray): Frame {
     if (active.has(node)) return Frame.error("$!.cyclic-aggregate .##");
     if (++nodes > MAX_NODES || depth > MAX_DEPTH) return budget();
     if (node instanceof FrameCount) {
-      return { value: node, children: [], tally: node.data === 0n ? 1n : node.data };
+      return {
+        value: node,
+        children: [],
+        tally: node.data === 0n ? 1n : node.data,
+      };
     }
-    if (!(node instanceof FrameArray) || node.hasDeclaredParent() ||
-        node.is.source === true || !node.get_here("#").is.missing) return domain();
+    if (
+      !(node instanceof FrameArray) || node.hasDeclaredParent() ||
+      node.is.source === true || !node.get_here("#").is.missing
+    ) return domain();
     if (!node.get_here("##").is.missing) {
       const tally = jointTally(node);
-      return tally === undefined ? domain() : { value: node, children: [], tally };
+      return tally === undefined
+        ? domain()
+        : { value: node, children: [], tally };
     }
     active.add(node);
     try {
@@ -78,8 +88,14 @@ export function jointProduct(left: FrameArray, right: FrameArray): Frame {
   if (b instanceof Frame) return b;
   if (a.children.length * b.children.length > MAX_NODES) return budget();
   const path = (indices: readonly number[]) =>
-    new FrameArray(indices.map(i => new FrameCount(BigInt(i))));
-  function join(x: Tree, y: Tree, p: number[], q: number[], depth: number): Frame {
+    new FrameArray(indices.map((i) => new FrameCount(BigInt(i))));
+  function join(
+    x: Tree,
+    y: Tree,
+    p: number[],
+    q: number[],
+    depth: number,
+  ): Frame {
     if (++nodes > MAX_NODES || depth > MAX_DEPTH) return budget();
     if (x.children.length || y.children.length) {
       const useLeft = x.children.length !== 0;
