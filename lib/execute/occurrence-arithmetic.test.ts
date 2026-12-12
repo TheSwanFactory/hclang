@@ -97,6 +97,7 @@ Deno.test("002.06a: public Denum operators implement natural arithmetic", () => 
 Deno.test("002.06b: Denumeration preserves Count and Size at the empty boundary", () => {
   for (
     const x of [
+      "0",
       "[]",
       "[[]]",
       "[[[]]]",
@@ -121,7 +122,12 @@ Deno.test("002.06b: Denumeration preserves Count and Size at the empty boundary"
   expect(tryDenumState(empty)).toEqual({ count: 0n, loads: [] });
   expect(tryDenumState(empty.sizeFor("###"))).toEqual({ count: 0n, loads: [] });
   expect(empty.sizeFor("##").toString()).toBe("1");
-  expect(read("([0].###).##").toString()).toBe("0");
+  expect(read("([0].###).##").toString()).toBe("1");
+  expect(tryDenumState(read("[0].###"))).toEqual({ count: 1n, loads: [1n] });
+  expect(tryDenumState(read("0.###"))).toEqual({ count: 0n, loads: [] });
+  expect(read("0.#").toString()).toBe("0");
+  expect(read("0.##").toString()).toBe("1");
+  expect(read("[0,0].##").toString()).toBe("2");
   expect(read("(([] * [2,3]).###).##").toString()).toBe("1");
   expect(read("((([2,3].###) * ([].###))).##").toString()).toBe("1");
 });

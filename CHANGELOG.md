@@ -7,6 +7,10 @@
 
 ## Unreleased
 
+- Literal Count zero is a unit Size terminal, directly and inside aggregates:
+  `0.#` is 0 and `0.##` is 1. Numerical value and raw scalar Denumeration
+  remain unchanged.
+
 - Empty Denums follow the same unit-terminal Size rule as empty Frames: Count 0,
   Size 1. Raw Denumeration is unchanged.
 
