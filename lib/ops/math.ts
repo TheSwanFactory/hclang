@@ -8,6 +8,8 @@ import { FrameString } from "../frames/frame-string.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
+import { jointProduct } from "../frames/joint-interaction.ts";
+import { tryDenumState } from "../frames/fourth-hash.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -152,7 +154,9 @@ const keyMinus = (source: Frame, block: Frame): Frame | undefined => {
 /** Exact numeric arithmetic survives for the core scalar ladder. */
 export const Add = (source: Frame, block: Frame): Frame =>
   keyPlus(source, block) ??
-    arithmeticOr(source, block, (left, right) => left.add(right), FlopElements);
+    arithmeticOr(source, block, (left, right) => left.add(right), (a,b) =>
+      (tryDenumState(b)?.rank ?? 0n) > 0n
+        ? Frame.error("$!.denum-rank-domain") : FlopElements(a,b));
 
 /** Numeric pairs subtract; other pairs without a declared operator refuse. */
 export const Subtract = (source: Frame, block: Frame): Frame =>
@@ -164,8 +168,8 @@ export const Subtract = (source: Frame, block: Frame): Frame =>
   );
 
 /**
- * Occurrence product (Shtuka 002.06a): repeat the right immediate
- * stream once per left occurrence. No member is evaluated or measured.
+ * Occurrence product (Shtuka 002.11): retain the ordered joint relation
+ * of each immediate Cart encounter.
  */
 export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
   const left = source.referent();
@@ -183,16 +187,10 @@ export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
   if (BigInt(xs.length) * BigInt(ys.length) > REPETITION_ELEMENT_LIMIT) {
     return Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`);
   }
-  const out: Frame[] = [];
-  if (ys.length > 0) {
-    for (const _ of xs) {
-      for (const child of ys) out.push(child);
-    }
-  }
-  return new FrameArray(out);
+  return jointProduct(left, right);
 };
 
-/** Numeric pairs stay numeric; ordinary arrays repeat immediate children. */
+/** Numeric pairs stay numeric; ordinary arrays construct joint encounters. */
 export const Multiply = (source: Frame, block: Frame): Frame =>
   arithmeticOr(
     source,
