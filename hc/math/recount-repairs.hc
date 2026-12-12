@@ -13,7 +13,7 @@ Q <- './hc/quantity.hc';
 .tally {Denum [0, [_]]};
 .signed {.d _; (d .0) - (d .1)};
 .group {.a _; .n (a .0); .k (a .1); .shares (n / k);
-  .q (shares (.0 + ((k - 1).#))); .used ((tally q) * (tally k));
+  .q (shares (.0 + ((k - 1).#))); .used (Denums.kd_star [tally q, tally k]);
   [q, signed (n - used)]};
 
 ```
@@ -35,7 +35,7 @@ The recursion is finite and not capped at 12. Classify by the number
 of divisors. Restrict this routine to positive integers.
 ```
 .factors-from {.a _; .n (a .0); .k (a .1);
-  (k .> n.##) ? {[]} : {
+  (k .> (Denums.kd_total n)) ? {[]} : {
     .qr (group [n, k]); .rest (factors-from [n, k + 1]);
     ((qr .1) = 0) ? {[k] + rest} : {rest}}};
 .factors {.n _; ((n ~ (0.<>)) ? {n .> 0}) ? {factors-from [tally n,1]} : {$!!.invalid-factor-target}};
@@ -61,7 +61,7 @@ The index is external scaffolding, not the Count returned by KD product.
 .arithmetic-at {.a _; .v (a .0); .step (a .1); .n (a .2);
   (n = 0) ? {v} : {arithmetic-at [v step, step, ((n - 1).#)]}};
 .geometric-at {.a _; .v (a .0); .ratio (a .1); .n (a .2);
-  (n = 0) ? {v} : {geometric-at [v * ratio, ratio, ((n - 1).#)]}};
+  (n = 0) ? {v} : {geometric-at [Denums.kd_star [v, ratio], ratio, ((n - 1).#)]}};
 ; [0, 1, 5] & {.n _; [(arithmetic-at [tally 2, 3, n]).##, (geometric-at [tally 2, tally 3, n]).##]}
 # [[2, 2], [5, 6], [17, 486]]
 
@@ -76,13 +76,13 @@ observer. No supplied degree value is used as proof.
 .x-state {.v _; Denum [0, [v .0, v .2]]};
 .y-state {.v _; Denum [0, [v .1, v .3]]};
 .dot {.a _; .u (a .0); .v (a .1);
-  signed (((x-state u) * (x-state v)) + ((y-state u) * (y-state v)))};
+  signed (Denums.kd_add [Denums.kd_star [x-state u, x-state v], Denums.kd_star [y-state u, y-state v]])};
 ; .edge (Denum [0, [3, 4, 0, 0]]);
 ; .quarter (Denum [0, [0, 1, 0, 0]]);
-; .b (edge * quarter);
-; .c (b * quarter);
-; .d (c * quarter);
-; .loop (((edge + b) + c) + d);
+; .b (Denums.kd_star [edge, quarter]);
+; .c (Denums.kd_star [b, quarter]);
+; .d (Denums.kd_star [c, quarter]);
+; .loop (Denums.kd_add [Denums.kd_add [Denums.kd_add [edge, b], c], d]);
 ; [dot [edge, b], dot [b, c], dot [c, d], dot [d, edge], [edge, b, c, d] & {.v _; dot [v, v]}, signed (x-state loop), signed (y-state loop)]
 # [0, 0, 0, 0, [25, 25, 25, 25], 0, 0]
 
@@ -96,7 +96,7 @@ retains its remainder rather than silently treating the quotient as exact.
 ; .small (tally 4);
 ; .large (tally 12);
 ; .qr (group [large, small.##]);
-; [signed (large - small), qr, ((tally (qr .0)) * small).## = large.##, group [tally 13, small.##]]
+; [signed (large - small), qr, (Denums.kd_total (Denums.kd_star [tally (qr .0), small])) = (Denums.kd_total large), group [tally 13, small.##]]
 # [8, [3, 0], <>, [3, 1]]
 
 ```
@@ -112,9 +112,9 @@ inferred from a quadratic norm.
 ```
 .event-count {.a _; .space (a .0); .event (a .1);
   .hits (space &| {.outcome _; (event outcome) ? {[1]} : {[]}});
-  (Denum [0, hits]).##};
+  Denums.kd_total (Denum [0, hits])};
 .independent {.a _; .joint (a .0); .total (a .1); .left (a .2); .right (a .3);
-  ((tally joint) * (tally total)).## = ((tally left) * (tally right)).##};
+  (Denums.kd_total (Denums.kd_star [tally joint, tally total])) = (Denums.kd_total (Denums.kd_star [tally left, tally right]))};
 ; .coin (Denum [0, [0, 1]]);
 ; .space (coin &|& coin);
 ; .all (event-count [space, {<>}]);

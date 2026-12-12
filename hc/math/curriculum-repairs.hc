@@ -30,8 +30,8 @@ V <- './hc/refinable.hc';
 .group {.a _; .n (a .0); .k (a .1);
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
     .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).#)));
-    .r (t - ((tally q) * (tally k)));
-    [q, (signed r).##]
+    .r (t - (Denums.kd_star [tally q, tally k]));
+    [q, (signed r).#]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
 .fraction {.a _; Ratio [a .0, 0, a .1, 0]};
 
@@ -92,7 +92,7 @@ rounded. The requested number of places is bounded by code.
 ```
 .digits {.a _; .r (a .0); .d (a .1); .n (a .2);
   (n = 0) ? {[[], r]} : {
-    .g (group [((tally r) * (tally 10)).##, d]);
+    .g (group [Denums.kd_total (Denums.kd_star [tally r, tally 10]), d]);
     .next (digits [g .1, d, ((n - 1).#)]);
     [[g .0] + (next .0), next .1]}};
 .decimal {.a _; .n (a .2);
@@ -130,7 +130,7 @@ bound. Time conversion reuses the quotient and remainder constructor.
 # [[[1], “neither”], [[1, 13], “prime”], [[1, 7, 13, 91], “composite”], [[1, 13, 169], “composite”]]
 ; [59, 60, 119, 120, 155] & {group [_, 60]}
 # [[0, 59], [1, 0], [1, 59], [2, 0], [2, 35]]
-; .multiples ([1, 2, 7] & {.k _; ((tally 13) * (tally k)).##});
+; .multiples ([1, 2, 7] & {.k _; Denums.kd_total (Denums.kd_star [tally 13, tally k])});
 ; multiples
 # [13, 26, 91]
 ; factors 257
@@ -249,7 +249,7 @@ Derive opposite rays from multiplication by -1 instead of entering equal
 angles. The crossing witness compares dot and cross states; it is not
 yet the entire C56 bundle or an arbitrary degree measurement.
 ```
-.shape-properties {.edges _; .closed (((edges .0) + (edges .1)) + (edges .2));
+.shape-properties {.edges _; .closed (Denums.kd_add [Denums.kd_add [edges .0, edges .1], edges .2]);
   [edges & {.e _; G.Signed (G.Norm2 e)}, G.Coordinates closed]};
 ; .edges [Plane [3, 0, 0, 0], Plane [0, 4, 3, 0], Plane [0, 0, 0, 4]];
 ; [shape-properties edges, shape-properties (edges & G.QuarterTurn)]
@@ -274,14 +274,14 @@ independence criterion operate on exact counted events.
 .frequencies {.a _; .xs (a .0); .cats (a .1);
   cats & {.c _; count [xs, {_ = c}]}};
 .probability {.a _; .n (count [a .0, a .1]); .d (count [a .0, {<>}]);
-  fraction [n.##, d.##]};
+  fraction [Denums.kd_total n, Denums.kd_total d]};
 .independent {.a _; .xs (a .0); .p (a .1); .q (a .2);
   .both (probability [xs, {.x _; (p x) ? {q x} : {()}}]);
   Equal [both, Multiply [probability [xs, p], probability [xs, q]]]};
 .conditional {.a _; .xs (a .0); .p (a .1); .q (a .2);
   Divide [probability [xs, {.x _; (p x) ? {q x} : {()}}], probability [xs, q]]};
 ; .bars (frequencies [[0, 1, 0, 2, 1, 0], [0, 1, 2, 3]]);
-; [bars & {_.##}, bars & {(_.##) “*”}]
+; [bars & {Denums.kd_total _}, bars & {(Denums.kd_total _) “*”}]
 # [[3, 2, 1, 0], [“***”, “**”, “*”, ()]]
 ; .coin (Denum [0, [0, 1]]); .space (coin &|& coin);
 ; .p {(_ .0) = 0}; .q {(_ .1) = 0};
@@ -302,17 +302,17 @@ the exact surd is not replaced by its approximation.
 ```
 .square-factor {.a _; .n (a .0); .k (a .1);
   (k = 1) ? {[1,n]} : {
-    .sq ((tally k) * (tally k)); .qr (group [n,sq.##]);
+    .sq (Denums.kd_star [tally k, tally k]); .qr (group [n,Denums.kd_total sq]);
     ((qr .1) = 0) ? {[k,qr .0]} : {square-factor [n,((k - 1).#)]}
   }};
 .Surd {.a _; .c (a .0); .n (a .1);
   ((is-count c) ? {(is-count n) ? {(n .<= 256)}}) ? {
     (n = 0) ? {[0,1]} : {
-      .f (square-factor [n,16]); [((tally c) * (tally (f .0))).##,f .1]
+      .f (square-factor [n,16]); [Denums.kd_total (Denums.kd_star [tally c, tally (f .0)]),f .1]
     }
   } : {$!!.surd-domain}};
 .SurdProduct {.a _; .x (a .0); .y (a .1);
-  Surd [((tally (x .0)) * (tally (y .0))).##,((tally (x .1)) * (tally (y .1))).##]};
+  Surd [Denums.kd_total (Denums.kd_star [tally (x .0), tally (y .0)]),Denums.kd_total (Denums.kd_star [tally (x .1), tally (y .1)])]};
 .SurdSquare {.s _; Multiply [A.Square (Whole (s .0)),Whole (s .1)]};
 .SurdExpression {.s _; V.Multiply [V.Exact (Whole (s .0)),V.Root (s .1)]};
 .SurdBounds {.a _; (V.ReadTo [SurdExpression (a .0),a .1]) .1};
@@ -387,7 +387,7 @@ spellings, and explicitly restrict the range to 1 through 3999.
   (i = xs.#) ? {sum} : {
     .n (xs (.0 + i)); .j (i + 1);
     .next ((j = xs.#) ? {0} : {xs (.0 + j)});
-    decode-from [xs, j, (n .< next) ? {sum - (oriented n)} : {sum + (oriented n)}]}};
+    decode-from [xs, j, (n .< next) ? {sum - (oriented n)} : {Denums.kd_add [sum, oriented n]}]}};
 .encode-from {.a _; .v (a .0); .i (a .1);
   ((signed v) = 0) ? {[]} : {
     .row (roman-table (.0 + i)); .w (oriented (row .0));
