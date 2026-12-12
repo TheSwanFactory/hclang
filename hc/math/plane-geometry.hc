@@ -36,7 +36,7 @@ V <- './hc/refinable.hc';
 .delta {.ab _; .a (ab .0); .b (ab .1); [(b .0) - (a .0), (b .1) - (a .1)]};
 .norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
 .distance2 {.ab _; norm2 (delta ab)};
-.dot {.ab _; .a (ab .0); .b (ab .1); ((a .0) * (b .0)) + ((a .1) * (b .1))};
+.dot {.ab _; .a (ab .0); .b (ab .1); Denums.kd_add [Denums.kd_star [a .0, b .0], Denums.kd_star [a .1, b .1]]};
 
 ```
 ## C31, E29 — Orientation and triangle congruence
@@ -47,7 +47,7 @@ operator must not treat a valid nil (non-congruence) as an invalid triangle.
 ```
 .edge-lengths {_ & {.v _; .n (G.Norm2 v); R.Pack [n,Denum [0,[1,0]]]}};
 .triangle-ok {.xs _; (xs.# = 3) ? {
-  .sum (((xs .0) + (xs .1)) + (xs .2));
+  .sum (Denums.kd_add [Denums.kd_add [xs .0,xs .1],xs .2]);
   ((G.Zero (G.Norm2 sum)) ? {((G.Zero (G.Cross [xs .0,xs .1])) ? {0} : {1}) = 1})
 }};
 .same-lengths {.a _; .x (a .0); .y (a .1);
@@ -66,9 +66,9 @@ operator must not treat a valid nil (non-congruence) as an invalid triangle.
 ; .other [G.Plane [2,0,0,0],G.Plane [0,4,2,0],G.Plane [0,0,0,4]];
 ; [triangle-ok other,Congruent [t,other],Congruent [other,other]]
 # [<>, (), <>]
-; [triangle-ok t,triangle-ok larger,G.Coordinates (((larger .0) + (larger .1)) + (larger .2))]
+; [triangle-ok t,triangle-ok larger,G.Coordinates (Denums.kd_add [Denums.kd_add [larger .0,larger .1],larger .2])]
 # [<>, <>, [0, 0]]
-; [Congruent [t,r], Congruent [t,larger], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (((r .0) + (r .1)) + (r .2))]
+; [Congruent [t,r], Congruent [t,larger], (edge-lengths t) & Value, (edge-lengths r) & Value, G.Coordinates (Denums.kd_add [Denums.kd_add [r .0,r .1],r .2])]
 # [<>, (), [9, 25, 16], [9, 25, 16], [0, 0]]
 ; .t [G.Plane [5,0,0,0], G.Plane [0,12,5,0], G.Plane [0,0,0,12]];
 ; [Congruent [t,t & G.QuarterTurn], (edge-lengths t) & Value]
@@ -118,7 +118,7 @@ traversed, the external endpoints join, and the areas compose.
 # $!!.invalid-cut
 .TriangleArea {.a _; .u (a .0); .v (a .1); .d (G.Cross [u,v]); .x (R.Pack [d,Denum [0,[1,0]]]);
   Divide [(Less [x,Whole 0]) ? {R.Negate x} : {x},Whole 2]};
-.SplitParallelogram {.a _; .u (a .0); .v (a .1); .w (u + v);
+.SplitParallelogram {.a _; .u (a .0); .v (a .1); .w (Denums.kd_add [u,v]);
   .p (TriangleArea [u,w]); .q (TriangleArea [w,v]);
   [p,q,Add [p,q],Equal [p,q]]};
 ; .a (SplitParallelogram [G.Plane [4,0,0,0],G.Plane [1,3,0,0]]);
@@ -146,8 +146,8 @@ perpendicular vectors.
 ; .a (vector [2, 0]);
 ; .b (vector [7, 0]);
 ; .c (vector [0, 3]);
-; .det (((a .0) * (b .1)) - ((a .1) * (b .0)));
-; .inner (((a .0) * (c .0)) + ((a .1) * (c .1)));
+; .det ((Denums.kd_star [a .0,b .1]) - (Denums.kd_star [a .1,b .0]));
+; .inner (Denums.kd_add [Denums.kd_star [a .0,c .0],Denums.kd_star [a .1,c .1]]);
 ; [(read-signed det) = 0, (read-signed inner) = 0]
 # [<>, <>]
 
@@ -171,7 +171,7 @@ simplicity or exclude self-intersections.
 .SquarePerimeter {.v _; .n (metric-target v);
   ((Less [Whole 0,n]) ? {Less [n,Whole 257]}) ? {
     .b (G.QuarterTurn v); .c (G.QuarterTurn b); .d (G.QuarterTurn c);
-    .loop (((v + b) + c) + d); .i (root-from [n,1]);
+    .loop (Denums.kd_add [Denums.kd_add [Denums.kd_add [v,b],c],d]); .i (root-from [n,1]);
     [ [v,b,c,d], loop, F.Interval [Multiply [Whole 4,i .0], Multiply [Whole 4,i .1]], G.IsRight [v,b] ]
   } : {$!!.square-domain}};
 ; .a (SquarePerimeter (G.Plane [5,0,0,0])); .b (SquarePerimeter (G.Plane [3,4,0,0]));
@@ -183,7 +183,7 @@ simplicity or exclude self-intersections.
 ; SquarePerimeter (G.Plane [0,0,0,0])
 # $!!.square-domain
 .perimeter-sum {.a _; .xs (a .0); .i (a .1); .v (a .2);
-  (i = xs.#) ? {v} : {perimeter-sum [xs,i + 1,v + (xs (.0 + i))]}};
+  (i = xs.#) ? {v} : {perimeter-sum [xs,i + 1,Denums.kd_add [v,xs (.0 + i)]]}};
 .failed {.v _; ((v $!{“$failed”}) = “$failed”)};
 .PerimeterTo {.a _; .edges (a .0); .tol (a .1); .n (edges.#);
   (n .>= 3) ? {
@@ -223,8 +223,8 @@ midpoints of the two reflected pairs lie on the axis of symmetry.
 ; .shifted (translate [p, vector [5, 7]]);
 ; .mirrored (reflect p);
 ; .other (reflect shifted);
-; .sum1 ((p .0) + (mirrored .0));
-; .sum2 ((shifted .0) + (other .0));
+; .sum1 (Denums.kd_add [p .0,mirrored .0]);
+; .sum2 (Denums.kd_add [shifted .0,other .0]);
 ; [[p, mirrored, shifted, other] & {_ & read-signed}, read-signed sum1, read-signed sum2]
 # [[[2, 3], [-2, 3], [-3, -4], [3, -4]], 0, 0]
 
@@ -262,7 +262,7 @@ edges and check squared lengths and orthogonality.
 ; .other [G.Plane [2,0,0,0],G.Plane [0,4,2,0],G.Plane [0,0,0,4]];
 ; [SimilarTriangles [t,[larger .2,larger .0,larger .1]],SimilarTriangles [t,other]]
 # [<>, ()]
-; .u (G.Plane [3,4,0,0]); .v (G.QuarterTurn u); .w (u + v);
+; .u (G.Plane [3,4,0,0]); .v (G.QuarterTurn u); .w (Denums.kd_add [u,v]);
 ; [G.IsRight [u,v],G.Signed (G.Norm2 w),Equal [metric-target w,Add [metric-target u,metric-target v]]]
 # [<>, 50, <>]
 ; .v (G.Plane [1,1,0,0]); .r (V.ReadTo [V.Root ((G.Signed (G.Norm2 v)).##),Ratio [1,0,8,0]]);

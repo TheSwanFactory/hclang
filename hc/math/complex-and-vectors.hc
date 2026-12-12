@@ -25,7 +25,7 @@ V <- './hc/refinable.hc';
 .loads {Denum [0, _]};
 .argand {.z _; [(z .0) - (z .2), (z .1) - (z .3)]};
 .norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
-.dot {.ab _; .a (ab .0); .b (ab .1); (((a .0) * (b .0)) + ((a .1) * (b .1))) + ((a .2) * (b .2))};
+.dot {.ab _; .a (ab .0); .b (ab .1); Denums.kd_add [Denums.kd_add [Denums.kd_star [a .0, b .0], Denums.kd_star [a .1, b .1]], Denums.kd_star [a .2, b .2]]};
 
 ```
 ## M5 — Complex number, conjugate, modulus and argument
@@ -43,7 +43,7 @@ The zero vector has no argument.
     }
   }};
 .Observations {.xs _; observed-from [xs,0,[]]};
-.ComplexObserveTo {.a _; .z (a .0); .d (G.Norm2 z); .n ((G.Signed d).##);
+.ComplexObserveTo {.a _; .z (a .0); .d (G.Norm2 z); .n ((G.Signed d).#);
   (n = 0) ? {$!!.zero-argument} : {
     .theta (G.OrientedAngleTo [G.Plane [1,0,0,0],z,a .2]);
     (failed theta) ? {theta} : {
@@ -73,9 +73,9 @@ Use i = exp(iπ/2). Repeated native Denum multiplication gives the four powers
 predicted by exp(ikπ/2).
 ```
 ; .i (loads [0, 1, 0, 0]);
-; .i2 (i * i);
-; .i3 (i2 * i);
-; .i4 (i3 * i);
+; .i2 (Denums.kd_star [i, i]);
+; .i3 (Denums.kd_star [i2, i]);
+; .i4 (Denums.kd_star [i3, i]);
 ; [argand i, argand i2, argand i3, argand i4]
 # [[0, 1], [-1, 0], [0, -1], [1, 0]]
 
@@ -136,10 +136,10 @@ being tested. The full reconstruction is exercised separately.
 ; Polar [G.Plane [3,4,0,0],4]
 # $!!.invalid-polar-radius
 
-.polar-expressions {.z _; .n ((G.Signed (G.Norm2 z)).##);
+.polar-expressions {.z _; .n ((G.Signed (G.Norm2 z)).#);
   .radius (V.Root n); .x (V.Exact (R.Pack [G.X z,Denum [0,[1,0]]])); .y (V.Exact (R.Pack [G.Y z,Denum [0,[1,0]]]));
   [radius,V.Divide [x,radius],V.Divide [y,radius]]};
-.polar-direction {.a _; .z (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 z)).##);
+.polar-direction {.a _; .z (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 z)).#);
   (n = 0) ? {$!!.zero-argument} : {
     .angle (G.OrientedAngleTo [G.Plane [1,0,0,0],z,a .2]);
     (failed angle) ? {angle} : {
