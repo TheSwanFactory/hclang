@@ -1,23 +1,24 @@
 # Natural arithmetic first (Shtuka 002.06a)
 
-Source decision: [002.06a](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/b3c287aa7208249446cf9fa43e41b9230fe3580f091069fb220a30fa59fef72a/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06a-Precis-Natural-Arithmetic-First.md).
+Source decision:
+[002.06a](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/b3c287aa7208249446cf9fa43e41b9230fe3580f091069fb220a30fa59fef72a/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06a-Precis-Natural-Arithmetic-First.md).
 
 Ordinary array `*` repeats the right immediate children once per left
-occurrence, equivalent to `X &| {Y}`. Empty arrays absorb; numeric pairs
-retain numeric arithmetic. The product is bounded to 1,000,000 emitted
-children. Weighted Foliation is retired, not renamed. Size and weighted
-leaf enumeration remain independent observations.
+occurrence, equivalent to `X &| {Y}`. Empty arrays absorb; numeric pairs retain
+numeric arithmetic. The product is bounded to 1,000,000 emitted children.
+Weighted Foliation is retired, not renamed. Size and weighted leaf enumeration
+remain independent observations.
 
 For raw-shadow-shaped Denum pairs (declared Count equals raw load arity),
-`occurrenceAdd` appends load streams and `occurrenceMultiply` repeats the
-right stream. Count is the resulting load count. Raw Denumeration commutes
-with the two corresponding Frame constructions when observations succeed.
-Noncanonical Denums refuse these explicit methods; mixed products refuse.
-The meaning of natural operations on compressed/routed states is deferred.
+`occurrenceAdd` appends load streams and `occurrenceMultiply` repeats the right
+stream. Count is the resulting load count. Raw Denumeration commutes with the
+two corresponding Frame constructions when observations succeed. Noncanonical
+Denums refuse these explicit methods; mixed products refuse. The meaning of
+natural operations on compressed/routed states is deferred.
 
 CD algorithms and Denum-pair operator dispatch are unchanged. No alternate
-geometric methods are introduced. The later public Denum arithmetic
-dispatch decision is not part of this change.
+geometric methods are introduced. The later public Denum arithmetic dispatch
+decision is not part of this change.
 
-The PR remains draft until native regression tests, documentation and
-repository CI are validated.
+The PR remains draft until native regression tests, documentation and repository
+CI are validated.

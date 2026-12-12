@@ -228,15 +228,15 @@ All mathematical operators can use optional `.` prefix:
   `[1, 2, 3, 4]`.
 - Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
   Denums and key arithmetic below, is `$!.flop-domain -`.
-- Multiplication: `*` or `.*`. Two numbers multiply. Two ordinary arrays
-  repeat the right immediate children once per left occurrence, so
-  `[1, [2, 3]] * [4, 5]` is `[4, 5, 4, 5]`. Either empty array absorbs.
-  Weighted Foliation is retired; other nonnumeric products without a declared
-  operator refuse.
+- Multiplication: `*` or `.*`. Two numbers multiply. Two ordinary arrays repeat
+  the right immediate children once per left occurrence, so
+  `[1, [2, 3]] * [4, 5]` is `[4, 5, 4, 5]`. Either empty array absorbs. Weighted
+  Foliation is retired; other nonnumeric products without a declared operator
+  refuse.
 - Two Denums still add, subtract and multiply as signed loads, and
-  `D.conjugate ()` conjugates one. Natural Denum arithmetic has explicit
-  methods `occurrenceAdd` and `occurrenceMultiply` on raw-shadow-shaped
-  Denums. Mixed Denum products refuse. See [FRAME-DENUM](extra/FRAME-DENUM.md).
+  `D.conjugate ()` conjugates one. Natural Denum arithmetic has explicit methods
+  `occurrenceAdd` and `occurrenceMultiply` on raw-shadow-shaped Denums. Mixed
+  Denum products refuse. See [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:
@@ -448,7 +448,8 @@ that deep renders `$!.recursion-limit` in its place instead of crashing the
 host. The bound is the host's stack, not a depth the language defines: a
 recursion that ends still fails this way when the host runs out of stack, at a
 depth of several hundred calls. A walk that already stops at its own budget,
-such as weighted leaf traversal, answers that budget and does not reach this error.
+such as weighted leaf traversal, answers that budget and does not reach this
+error.
 
 ```hc
 ; .loop {loop _}; (loop 1) $! {$#.#}

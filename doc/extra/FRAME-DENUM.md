@@ -46,11 +46,10 @@ observation and Apply do not impose this arithmetic bound.
 
 Ordinary numeric pairs keep numeric arithmetic. Outside Denum pairs, `+` applies
 the right immediate children to the left receiver in order (Flop), and `*` is
-flattened repetition on ordinary array pairs, equivalent to `X &| {Y}`.
-Weighted Foliation is retired. Mixed Denum products refuse. Subtraction outside
-numeric or Denum pairs refuses. Cart `&|&` and Zip `|&|` always pair immediate
-children. Leaf map `&&&` and leaf reduce `|||` enumerate the weighted Size
-terminals.
+flattened repetition on ordinary array pairs, equivalent to `X &| {Y}`. Weighted
+Foliation is retired. Mixed Denum products refuse. Subtraction outside numeric
+or Denum pairs refuses. Cart `&|&` and Zip `|&|` always pair immediate children.
+Leaf map `&&&` and leaf reduce `|||` enumerate the weighted Size terminals.
 
 See
 [spec a23/16](../../spec/a23-criss-cross/16-FOIST-Full-Native-implementation-handoff.md)
@@ -67,11 +66,12 @@ without padding, merging, or weighting. Noncanonical states refuse with
 `$!!.occurrence-denum-domain`. A product exceeding 1,000,000 loads refuses with
 `$!!.occurrence-product-budget`.
 
-Denum-pair signed arithmetic and its existing operator dispatch remain
-unchanged in this phase. No new geometric methods or operators are introduced.
-Ordinary array Star now uses bounded flattened repetition; the raw shadow
-commutes with the explicit natural Denum methods.
+Denum-pair signed arithmetic and its existing operator dispatch remain unchanged
+in this phase. No new geometric methods or operators are introduced. Ordinary
+array Star now uses bounded flattened repetition; the raw shadow commutes with
+the explicit natural Denum methods.
 
-See [Shtuka 002.06a](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/b3c287aa7208249446cf9fa43e41b9230fe3580f091069fb220a30fa59fef72a/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06a-Precis-Natural-Arithmetic-First.md) for the narrowed scope. Natural arithmetic on
-noncanonical Denums and the eventual choice of Denum operator dispatch remain
-open.
+See
+[Shtuka 002.06a](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/b3c287aa7208249446cf9fa43e41b9230fe3580f091069fb220a30fa59fef72a/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06a-Precis-Natural-Arithmetic-First.md)
+for the narrowed scope. Natural arithmetic on noncanonical Denums and the
+eventual choice of Denum operator dispatch remain open.
