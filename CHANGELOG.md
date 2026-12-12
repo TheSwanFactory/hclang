@@ -7,6 +7,20 @@
 
 ## Unreleased
 
+- Literal Count zero is a unit Size terminal, directly and inside aggregates:
+  `0.#` is 0 and `0.##` is 1. Numerical value and raw scalar Denumeration remain
+  unchanged.
+
+- Empty Denums follow the same unit-terminal Size rule as empty Frames: Count 0,
+  Size 1. Raw Denumeration is unchanged.
+
+- Natural addition and multiplication use `+` and `*` on both ordinary arrays
+  and raw-shadow-shaped Denums. Addition concatenates occurrences;
+  multiplication repeats right occurrences. Weighted Foliation is retired.
+  Noncanonical Denum pairs refuse natural arithmetic pending a separate design.
+  The underlying CD algorithms remain unchanged; their former addition and
+  multiplication dispatch is no longer natural arithmetic.
+
 ## v0.65.6 2026-12-11
 
 - **`hc/hotel-pull.hc` tests Shannon's Hotel Pull as a reversible HC

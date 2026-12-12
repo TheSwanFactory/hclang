@@ -29,7 +29,7 @@ order and identity. `.###` is the native observer.
       @ok ((((c = (lo + 1)) ? {seen = 0} : {c = lo}) ? {fine = 1}) ? {1} : {0}); @short ((c = lo) ? {1} : {seen});}]};
 .router-instance {.cs _; [
     .channels cs;
-    .apply_ {.x _; .cs (_^ .channels); .n ((cs & {_.#}).##);
+    .apply_ {.x _; .cs (_^ .channels); .n ((cs &| {_}).#);
       @at (.0 + (n %% (cs.#))); .item [x];
       @channels (cs && {.key (_ .0); .ch (_ .1); (key = at) ? {item | ch} : {ch}});};
     .# {((_^ .channels) &| {_}).#};
@@ -46,7 +46,7 @@ The empty router has Count 0 and two empty stored channels.
 ```
 ; .r0 (RotorRouter [[], []]);
 ; [r0.#, r0.##, (r0.channels .0), (r0.channels .1)]
-# [0, 0, [], []]
+# [0, 2, [], []]
 ; “” r0
 # “RotorRouter([[], []])”
 

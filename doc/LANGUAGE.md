@@ -808,7 +808,7 @@ executable incidence examples in `hc/figures.hc` and Fano points in
 
 | Runtime family                                          | Size                                                                                                                                      |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| FrameCount                                              | Its count, including zero; `.#` still answers that same count                                                                             |
+| FrameCount                                              | Its count except that zero has Size 1; `.#` still answers the numerical count                                                             |
 | FrameInt, FrameDecimal, FrameRational                   | `trunc(∣x∣)`, using exact bigint ratios                                                                                                   |
 | FrameNumber                                             | Truncated absolute stored host value; nonfinite values refuse with `$!.nonquantifiable-size .##`                                          |
 | FrameString, FrameDoc                                   | Represented Unicode code-point count via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
@@ -874,8 +874,8 @@ without descending into their candidate graphs.
 
 `.###` answers the raw Denum of the host's Count, with each immediate child's
 **complete** Size as a load. The loads are never padded by observation.
-Arithmetic completes them only when needed. The canonical empty Denum is a
-zero-occurrence branch, unlike an ordinary empty Frame. See
+Arithmetic completes them only when needed. The canonical empty Denum, like an
+ordinary empty Frame, has Count 0 and unit terminal Size 1. See
 [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed
 observation of the host or of a child propagates unchanged. No closure
 execution, resource read, stream consumption or schema match is needed for these

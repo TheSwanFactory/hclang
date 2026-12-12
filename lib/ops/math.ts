@@ -8,7 +8,6 @@ import { FrameString } from "../frames/frame-string.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
-import { weightedFoliation } from "../frames/fourth-hash.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -164,13 +163,42 @@ export const Subtract = (source: Frame, block: Frame): Frame =>
     () => Frame.error("$!.flop-domain -"),
   );
 
-/** Weighted Foliation is the aggregate product; numeric pairs stay numeric. */
+/**
+ * Occurrence product (Shtuka 002.06a): repeat the right immediate
+ * stream once per left occurrence. No member is evaluated or measured.
+ */
+export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
+  const left = source.referent();
+  const right = block.referent();
+  const refused = left.observationError() ?? right.observationError();
+  if (refused) return refused;
+  if (
+    !(left instanceof FrameArray) || !(right instanceof FrameArray) ||
+    left.hasDeclaredParent() || right.hasDeclaredParent()
+  ) {
+    return Frame.error("$!.occurrence-product-domain");
+  }
+  const xs = left.elements();
+  const ys = right.elements();
+  if (BigInt(xs.length) * BigInt(ys.length) > REPETITION_ELEMENT_LIMIT) {
+    return Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`);
+  }
+  const out: Frame[] = [];
+  if (ys.length > 0) {
+    for (const _ of xs) {
+      for (const child of ys) out.push(child);
+    }
+  }
+  return new FrameArray(out);
+};
+
+/** Numeric pairs stay numeric; ordinary arrays repeat immediate children. */
 export const Multiply = (source: Frame, block: Frame): Frame =>
   arithmeticOr(
     source,
     block,
     (left, right) => left.multiply(right),
-    weightedFoliation,
+    OccurrenceMultiply,
   );
 
 /**

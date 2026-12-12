@@ -7,8 +7,8 @@ constructor. The immediate child Count is .#, and the structural terminal
 Size is .##. The third hash .### now constructs the raw Denum of immediate
 child Sizes. Signed arithmetic belongs to the Denum class.
 
-Structural + Flops; &|& pairs immediate children; * constructs weighted
-Foliation unless both operands are Denums.
+Structural + Flops; &|& pairs immediate children; * repeats the right
+immediate children for ordinary array pairs. Denum pairs keep signed arithmetic.
 ```
 
 ```
