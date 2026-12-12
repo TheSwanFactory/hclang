@@ -1115,8 +1115,6 @@ export class Frame extends MetaFrame {
 
   /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
   public static denum: (source: Frame) => Frame;
-  /** Recognizes the canonical zero-occurrence Denum without a subclass import. */
-  public static isEmptyDenum?: (source: Frame) => boolean;
 
   /**
    * Whether this value is itself an error, flagged as such. A diagnostic

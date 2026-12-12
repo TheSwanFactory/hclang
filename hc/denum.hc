@@ -210,7 +210,11 @@ deposits it.
 ; ((Denum [0, []]).###) & {_}
 # []
 ; [(Denum [0, []]).##, [].##, [0].##]
-# [0, 1, 0]
+# [1, 1, 0]
+; [(Denum [0, []]).#, (Denum [0, []]).##, [].#, [].##]
+# [0, 1, 0, 1]
+; [(Denum [0, [0]]).##, [Denum [0, []], []].##]
+# [0, 2]
 ```
 
 ## Natural Flop and Star, Cart and retained CD subtraction

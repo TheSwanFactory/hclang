@@ -258,12 +258,4 @@ export function tryDenumState(
   return state && { count: state.count, loads: state.loads };
 }
 
-/** Recognize the zero-occurrence Denum, distinct from an ordinary empty Frame. */
-function isEmptyDenum(source: Frame): boolean {
-  return source instanceof FrameArray && source.hasDeclaredParent() &&
-    source.elements().length === 0 &&
-    recognizeDenum(source)?.loads.length === 0;
-}
-
 Frame.denum = observeDenum;
-Frame.isEmptyDenum = isEmptyDenum;

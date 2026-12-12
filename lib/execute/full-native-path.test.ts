@@ -64,17 +64,21 @@ Deno.test("14b: public pairing, repetition and leaf iteration are distinct", () 
     .toBe("[[1, 4], [2, 5]]");
   expect(read("[“ab”,[0,3]] &&& {_}").toString()).toBe("[“ab”, 0, 3]");
   expect(read("[] &&& {_}").toString()).toBe("[[]]");
-  expect(read("([].###) &&& {_}").toString()).toBe("[]");
-  expect(read("([].###) ||| [9]").toString()).toBe("[9]");
+  expect(read("([].###) &&& {_}").elements()).toHaveLength(1);
+  expect(read("([].###) ||| [9]").elements()).toHaveLength(2);
   expect(read("2 * 3").toString()).toBe("6");
 });
 
-Deno.test("14b: empty Denum is a zero-occurrence branch, not a zero-weight leaf", () => {
+Deno.test("002.06b: empty Denum is a unit terminal", () => {
   const empty = denumOf(0n, []);
-  const unit = new FrameCount(1n);
-  expect(empty.sizeFor("##").toString()).toBe("0");
+  expect(empty.sizeFor("#").toString()).toBe("0");
+  expect(empty.sizeFor("##").toString()).toBe("1");
   const nested = new FrameArray([empty, new FrameCount(3n)]);
-  expect(nested.sizeFor("##").toString()).toBe("3");
+  expect(nested.sizeFor("##").toString()).toBe("4");
   const leaves = weightedLeaves(nested);
-  expect(Array.isArray(leaves) && leaves.map(String)).toEqual(["3"]);
+  expect(Array.isArray(leaves) && leaves.length).toBe(2);
+  if (Array.isArray(leaves)) {
+    expect(leaves[0]).toBe(empty);
+    expect(leaves[1].toString()).toBe("3");
+  }
 });

@@ -6,11 +6,11 @@ implements natural occurrence arithmetic and retains CD load algorithms.
 ## Raw observations
 
 - `.#` counts immediate children, or answers a declared Count.
-- `.##` measures Size: lists sum child Sizes; an ordinary empty Frame has
-  Size 1.
+- `.##` measures Size: lists sum child Sizes; empty Frames and empty Denums
+  have Size 1.
 - `.###` constructs the raw Denum of Count and ordered nonnegative child Sizes.
   A Denum itself answers a fresh equal Denum. No completion occurs here. The
-  canonical empty Denum has Count 0, no loads and Size 0.
+  canonical empty Denum has Count 0, no loads and Size 1.
 
 Declared parents and properties are not children. Errors propagate unchanged.
 

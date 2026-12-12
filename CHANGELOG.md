@@ -7,6 +7,9 @@
 
 ## Unreleased
 
+- Empty Denums follow the same unit-terminal Size rule as empty Frames: Count 0,
+  Size 1. Raw Denumeration is unchanged.
+
 - Natural addition and multiplication use `+` and `*` on both ordinary arrays
   and raw-shadow-shaped Denums. Addition concatenates occurrences;
   multiplication repeats right occurrences. Weighted Foliation is retired.
