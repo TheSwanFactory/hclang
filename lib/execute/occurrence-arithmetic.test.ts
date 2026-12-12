@@ -4,7 +4,7 @@ import { tryDenumState } from "../frames/fourth-hash.ts";
 import { OccurrenceMultiply } from "../ops/math.ts";
 import { answerOfLast as read } from "../test-helpers.test.ts";
 
-Deno.test("002.06: native occurrence candidate repeats right children, not pairs", () => {
+Deno.test("002.06: native occurrence product repeats right children, not pairs", () => {
   const x = read("[[],[[]]]");
   const y = read("[[[],[]]]");
   const result = OccurrenceMultiply(x, y);
@@ -21,7 +21,7 @@ Deno.test("002.06: native occurrence candidate repeats right children, not pairs
   );
 });
 
-Deno.test("002.06: occurrence candidate refuses before excessive allocation", () => {
+Deno.test("002.06: occurrence product refuses before excessive allocation", () => {
   const child = new FrameCount(1n);
   const wide = new FrameArray(Array<Frame>(1001).fill(child));
   expect(OccurrenceMultiply(wide, wide).toString()).toBe(
@@ -52,7 +52,10 @@ Deno.test("002.06: full raw shadows commute with Flop and Map-Splice", () => {
     for (const y of specimens) {
       const setup = `.x ${x}; .y ${y}; .dx (x.###); .dy (y.###); `;
       const plus = tryDenumState(read(setup + "(x + y).###"));
-      const product = tryDenumState(read(setup + "(x &| {y}).###"));
+      const product = tryDenumState(read(setup + "(x * y).###"));
+      expect(read(setup + "x * y").toString()).toBe(
+        read(setup + "x &| {y}").toString(),
+      );
       expect(plus).toBeDefined();
       expect(product).toBeDefined();
       expect(tryDenumState(read(setup + "dx.occurrenceAdd dy"))).toEqual(plus);
@@ -73,17 +76,17 @@ Deno.test("002.06: occurrence methods do not reinterpret routed loads", () => {
   );
 });
 
-Deno.test("002.06: explicit geometry agrees with legacy arithmetic", () => {
+Deno.test("002.06a: CD dispatch stays unchanged", () => {
   const setup = ".a ([3,1].###); .b ([1,2].###); ";
-  for (
-    const [method, op] of [["kdAdd", "+"], ["kdStar", "*"], ["kdSubtract", "-"]]
-  ) {
-    const legacy = tryDenumState(read(setup + `a ${op} b`));
-    expect(legacy).toBeDefined();
-    expect(tryDenumState(read(setup + `a.${method} b`))).toEqual(legacy);
-  }
-  expect(read("[1,[2,3]] *|* [4,5]").toString()).toBe(
-    "[[4, 5], [[8, 10], [12, 15]]]",
-  );
+  expect(tryDenumState(read(setup + "a + b"))).toEqual({
+    count: 4n, loads: [4n, 3n],
+  });
+  expect(tryDenumState(read(setup + "a * b"))).toEqual({
+    count: 4n, loads: [5n, 7n],
+  });
+  expect(tryDenumState(read(setup + "a - b"))).toEqual({
+    count: 4n, loads: [5n, 2n],
+  });
+  expect(read("[1,[2,3]] * [4,5]").toString()).toBe("[4, 5, 4, 5]");
   expect(read("2 * 3").toString()).toBe("6");
 });

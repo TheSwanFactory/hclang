@@ -149,14 +149,9 @@ as it reads any Frame.
     # Explicit occurrence arithmetic on raw-shadow-shaped Denum pairs.
     .occurrenceAdd {occurrence_add [_^, _]};
     .occurrenceMultiply {occurrence_multiply [_^, _]};
-    # Explicit geometry: retain the same algorithms as the legacy operators.
-    .kdAdd {.x _; (is-denum x) ? {kd_add [_^, x]} : {$!!.kd-domain}};
-    .kdStar {.x _; (is-denum x) ? {kd_star [_^, x]} : {$!!.kd-domain}};
-    .kdSubtract {.x _; (is-denum x) ? {kd_subtract [_^, x]} : {$!!.kd-domain}};
-    # Denum pairs use signed load arithmetic; other pairs remain structural.
+    # CD pair dispatch is unchanged. Mixed products have no defined natural rule.
     .+ {.x _; .d _^; (is-denum x) ? {kd_add [d, x]} : {mixed_flop [d, x]}};
-    .* {.x _; .d _^; (is-denum x) ? {kd_star [d, x]} : {
-      .w (d & {_}); (w.# = 0) ? {.checked (x &&& {_}); Denum [0, []]} : {w * x}}};
+    .* {.x _; .d _^; (is-denum x) ? {kd_star [d, x]} : {$!!.occurrence-product-domain}};
     .- {.x _; .d _^; (is-denum x) ? {kd_subtract [d, x]} : {(d & {_}) - x}};
     .conjugate {kd_orientation [_^, 0]};
     .toText {“Denum(” (_^ .#) “,” (_^ & {_}) “)”}

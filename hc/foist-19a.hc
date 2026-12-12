@@ -4,7 +4,7 @@ FOIST 19a — executable operator/observer witnesses
 
 The raw Denum observer returns Count and ordered load magnitudes;
 signed arithmetic completes orientation halves only when needed. Cart preserves ordered pairing;
-weighted Foliation multiplies terminal weights.
+Star repeats the right immediate children.
 ```
 
 ```
@@ -49,7 +49,7 @@ Flop and structural Cartesian product are distinct.
 ; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
 ; [1, 2] * [3, 4]
-# [[3, 4], [6, 8]]
+# [3, 4, 3, 4]
 
 ```
 Denum addition aligns loads independently of the receiver's Count phase.
