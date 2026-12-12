@@ -31,3 +31,10 @@ Count 0 and Size 1. Keep raw Denumeration unchanged. This restores Count and
 Size preservation on ordinary positional arrays, including the empty boundary. A
 nonempty zero-weight load remains zero. Scalar Count zero and custom observers
 need separate investigation; no general proof is claimed.
+
+## Count zero is a unit terminal (002.06c)
+
+Literal Count zero retains numerical value and Count 0, but has Size 1,
+including when nested. Its raw Denum remains D(0,[]). A stored zero load
+also contributes unit Size; use numerical Count arithmetic, not Size, for
+geometric sums of loads. Positive Counts retain their existing weight.

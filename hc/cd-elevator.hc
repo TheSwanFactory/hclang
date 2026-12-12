@@ -209,7 +209,7 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
   (range (a .0)) & {.k _; ((k = i) ? {1} : {(k = j) ? {1} : {0}})}};
 .zero-divisor {.zx (KD.Denum [32, pair [32, 1, 10]]); .zy (KD.Denum [32, pair [32, 4, 31]]);
   .zxy ((KD.kd_star [zx, zy]) & {_});
-  [(zxy | 0), (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
+  [((zxy &| {_ [1]}).#), (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
     ((p + m) = 0) ? {[]} : {[[k, p, m]]}}]};
 ; zero-divisor ()
 # [4, [[5, 1, 1], [14, 1, 1]]]
