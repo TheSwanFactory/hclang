@@ -4,21 +4,19 @@ import { tryDenumState } from "../frames/fourth-hash.ts";
 import { OccurrenceMultiply } from "../ops/math.ts";
 import { answerOfLast as read } from "../test-helpers.test.ts";
 
-Deno.test("002.06: native occurrence product repeats right children, not pairs", () => {
+Deno.test("002.11: joint occurrence product retains both source participants", () => {
   const x = read("[[],[[]]]");
   const y = read("[[[],[]]]");
   const result = OccurrenceMultiply(x, y);
-  expect(result.toString()).toBe("[[[], []], [[], []]]");
-  expect(result.elements()[0]).toBe(y.elements()[0]);
-  expect(result.elements()[1]).toBe(y.elements()[0]);
-  expect(OccurrenceMultiply(y, x).toString()).toBe("[[], [[]]]");
+  expect(result.sizeFor("#").toString()).toBe("2");
+  expect(tryDenumState(result.sizeFor("###"))).toEqual({count: 2n, loads: [2n, 2n]});
+  expect(result.elements()[0].get_here("left")).toBe(x.elements()[0].referent());
+  expect(result.elements()[0].get_here("right")).toBe(y.elements()[0].referent());
+  expect(tryDenumState(OccurrenceMultiply(y, x).sizeFor("###"))).toEqual({count: 2n, loads: [2n, 2n]});
   expect(OccurrenceMultiply(read("[]"), y).toString()).toBe("[]");
   expect(OccurrenceMultiply(x, read("[]")).toString()).toBe("[]");
   expect(x.toString()).toBe("[[], [[]]]");
   expect(y.toString()).toBe("[[[], []]]");
-  expect(result.toString()).toBe(
-    read(".x [[],[[]]]; .y [[[],[]]]; x &| {y}").toString(),
-  );
 });
 
 Deno.test("002.06: occurrence product refuses before excessive allocation", () => {
@@ -38,7 +36,7 @@ Deno.test("002.06: occurrence product refuses before excessive allocation", () =
   expect(OccurrenceMultiply(wide, error)).toBe(error);
 });
 
-Deno.test("002.06: full raw shadows commute with Flop and Map-Splice", () => {
+Deno.test("002.06: full raw shadows commute with Flop and joint Star", () => {
   const specimens = [
     "[]",
     "[[]]",
@@ -53,9 +51,6 @@ Deno.test("002.06: full raw shadows commute with Flop and Map-Splice", () => {
       const setup = `.x ${x}; .y ${y}; .dx (x.###); .dy (y.###); `;
       const plus = tryDenumState(read(setup + "(x + y).###"));
       const product = tryDenumState(read(setup + "(x * y).###"));
-      expect(read(setup + "x * y").toString()).toBe(
-        read(setup + "x &| {y}").toString(),
-      );
       expect(plus).toBeDefined();
       expect(product).toBeDefined();
       expect(tryDenumState(read(setup + "dx + dy"))).toEqual(plus);
@@ -84,13 +79,13 @@ Deno.test("002.06a: public Denum operators implement natural arithmetic", () => 
   });
   expect(tryDenumState(read(setup + "a * b"))).toEqual({
     count: 4n,
-    loads: [1n, 2n, 1n, 2n],
+    loads: [3n, 6n, 1n, 2n],
   });
   expect(tryDenumState(read(setup + "a - b"))).toEqual({
     count: 4n,
     loads: [5n, 2n],
   });
-  expect(read("[1,[2,3]] * [4,5]").toString()).toBe("[4, 5, 4, 5]");
+  expect(tryDenumState(read("([1,[2,3]] * [4,5]).###"))).toEqual({count:4n, loads:[4n,5n,20n,25n]});
   expect(read("2 * 3").toString()).toBe("6");
 });
 

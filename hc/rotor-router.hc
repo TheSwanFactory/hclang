@@ -17,6 +17,7 @@ the original Frames across channels without measuring them, keeping routing
 order and identity. `.###` is the native observer.
 ```
 .channel-load {.c _; (c.# = 0) ? {0} : {c.##}};
+.load-total {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
 .history {.cs _; .k (cs.#); .w ((cs .0).#); .pad [];
   (k = 1) ? {cs .0} : {(w = 0) ? {[]} : {
     .even ((((cs &| {_}).#) = (k * w)) ? {1} : {0});
@@ -33,7 +34,7 @@ order and identity. `.###` is the native observer.
       @at (.0 + (n %% (cs.#))); .item [x];
       @channels (cs && {.key (_ .0); .ch (_ .1); (key = at) ? {item | ch} : {ch}});};
     .# {((_^ .channels) &| {_}).#};
-    .## {((_^ .channels) & {channel-load _}).##};
+    .## {.s (load-total ((_^ .channels) & {channel-load _})); (s = 0) ? {1} : {s}};
     ./ {.ways _; ((_^^ .history) (_^ .channels)) / ways};
     .toText {“RotorRouter(” (_^ .channels) “)”}
   ]};
@@ -46,7 +47,7 @@ The empty router has Count 0 and two empty stored channels.
 ```
 ; .r0 (RotorRouter [[], []]);
 ; [r0.#, r0.##, (r0.channels .0), (r0.channels .1)]
-# [0, 2, [], []]
+# [0, 1, [], []]
 ; “” r0
 # “RotorRouter([[], []])”
 

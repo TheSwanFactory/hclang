@@ -2,7 +2,7 @@
 ```
 Native Cart &|& and Zip |&| — Full Native (a23/14b)
 
-Cart and Zip pair immediate children; * repeats the right occurrence stream.
+Cart and Zip pair immediate children; * constructs joint encounters.
 The former derived Cart and Zip design patterns are tested in cart-zip.hc.
 These operators pair immediate positional elements as values, without
 evaluating or descending into nested children. Cart enumerates a flat
@@ -88,7 +88,7 @@ Closure elements are source-code atoms, not evaluated closure results.
 # [[1, _], [1, +], [1, 1]]
 
 ```
-Leaf enumeration derives Cross and Criss; Star repeats immediate children.
+Leaf enumeration derives Cross and Criss; Star constructs joint encounters.
 ```
 ; [1,[2,3]] &&& {_}
 # [1, 2, 3]
@@ -98,7 +98,7 @@ Leaf enumeration derives Cross and Criss; Star repeats immediate children.
 # [[1, 4], [1, 5], [2, 4], [2, 5], [3, 4], [3, 5]]
 ; ([1,[2,3]] &&& {_}) |&| [4,5]
 # [[1, 4], [2, 5]]
-; [1,[2,3]] * [4,5]
-# [4, 5, 4, 5]
+; (([1,[2,3]] * [4,5]).###) & {_}
+# [4, 5, 20, 25]
 ; ([1,[2,3]] * [4,5]).##
-# 18
+# 54

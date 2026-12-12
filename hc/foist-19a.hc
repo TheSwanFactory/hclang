@@ -4,7 +4,7 @@ FOIST 19a — executable operator/observer witnesses
 
 The raw Denum observer returns Count and ordered load magnitudes;
 signed arithmetic completes orientation halves only when needed. Cart preserves ordered pairing;
-Star repeats the right immediate children.
+Star constructs joint encounters.
 ```
 
 ```
@@ -48,8 +48,8 @@ Flop and structural Cartesian product are distinct.
 # [1, 2, 3, 4]
 ; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
-; [1, 2] * [3, 4]
-# [3, 4, 3, 4]
+; (([1, 2] * [3, 4]).###) & {_}
+# [3, 4, 6, 8]
 
 ```
 Natural Denum addition concatenates loads; noncanonical input refuses.
@@ -72,7 +72,7 @@ Mixed scalar Flop follows numeric Apply; subtraction outside numeric or Denum pa
 # $!.flop-domain -
 
 ```
-Two raw-shadow Denums multiply by repeating the right load stream.
+Two raw-shadow Denums multiply by the ordered numerical tensor.
 The Count is the number of emitted loads.
 ```
 ; “” (([0, 1].###) * ([0, 1].###))

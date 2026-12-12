@@ -49,9 +49,8 @@ Deno.test("Full Native refuses overwide branches", () => {
 });
 
 Deno.test("14b: public pairing, repetition and leaf iteration are distinct", () => {
-  expect(read("[1,[2,3]] * [4,5]").toString())
-    .toBe("[4, 5, 4, 5]");
-  expect(read("([1,[2,3]] * [4,5]).##").toString()).toBe("18");
+  expect(read("([1,[2,3]] * [4,5]).#").toString()).toBe("4");
+  expect(read("([1,[2,3]] * [4,5]).##").toString()).toBe("54");
   expect(read("[1,[2,3]] &|& [4,5]").toString())
     .toBe("[[1, 4], [1, 5], [[2, 3], 4], [[2, 3], 5]]");
   expect(read("[1,[2,3]] |&| [4,5]").toString())

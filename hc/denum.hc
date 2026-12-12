@@ -11,7 +11,7 @@ The third hash answers a raw Denum (Shtuka 002.11).
 ```
 `spread` deals a Size as evenly as it can over `ways` loads, the larger loads
 first. `-` and `/` answer an Integer and a load is a Count, so `.##` turns the
-whole quotient back into one.
+whole quotient back into a Count. Use .# (not Size) for numerical zero.
 ```
 .spread (.s, .ways) ^ {.r (s %% ways); .q (((s - r) / ways).#);
   ((ways - r) [q]) | (r [(q + 1)])};
@@ -235,7 +235,7 @@ phase below that width, and normalize the empty phase-zero seed.
 ; [0.#, 0.##, [0].##, [0, 0].##]
 # [0, 1, 1, 2]
 ; [(Denum [0, []]).#, (Denum [0, []]).##, [].#, [].##]
-# [0, 1, 0, 1]
+# [0, 0, 0, 1]
 ; [(Denum [0, [0]]).##, [Denum [0, []], []].##]
 # [1, 2]
 ```
@@ -254,9 +254,29 @@ phase below that width, and normalize the empty phase-zero seed.
 ; “” ((Denum [2, [3, 1]]) - (Denum [2, [1, 2]]))
 # “Denum(4,[5, 2])”
 ; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
-# “Denum(4,[0, 1, 0, 1])”
+# “Denum(4,[0, 0, 0, 1])”
 ; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
 # [0, 1, 0, 1]
+```
+
+## Fixed-rank public arithmetic
+
+```
+; “” (Denum [0, 1, []])
+# “Denum(0,1,[0, 0])”
+; .a (Denum [1, 1, [3, 5]]); .b (Denum [1, 1, [7, 2]]);
+; “” (a + b)
+# “Denum(0,1,[10, 7])”
+; “” (a * b)
+# “Denum(1,1,[31, 41])”
+; (a * b).####
+# [-10]
+; (a * b).##
+# 72
+; “” ((a * b) 1)
+# “Denum(0,1,[31, 42])”
+; a + (Denum [0, 2, []])
+# $!!.denum-rank-domain
 ```
 
 ## Retained CD algorithms (spec 16c), called directly
