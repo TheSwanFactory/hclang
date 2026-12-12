@@ -1,5 +1,6 @@
 import { expect } from "@std/expect";
-import { FrameArray, FrameCount, FrameExpr, FrameHandle } from "../frames.ts";
+import { FrameArray, FrameCount, FrameExpr } from "../frames.ts";
+import { FrameHandle } from "../frames/frame-handle.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
 import { constructDenum } from "./denum-prologue.ts";
 import { evaluate } from "./evaluate.ts";
