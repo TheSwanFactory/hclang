@@ -16,9 +16,9 @@ two corresponding Frame constructions when observations succeed. Noncanonical
 Denums refuse these explicit methods; mixed products refuse. The meaning of
 natural operations on compressed/routed states is deferred.
 
-CD algorithms remain unchanged. The public Denum `+` and `*` now mean
-natural arithmetic; CD callers must use the retained helpers pending a
-separate interface decision. Subtraction and conjugation are unchanged.
+CD algorithms remain unchanged. The public Denum `+` and `*` now mean natural
+arithmetic; CD callers must use the retained helpers pending a separate
+interface decision. Subtraction and conjugation are unchanged.
 
 The PR remains draft until native regression tests, documentation and repository
 CI are validated.
