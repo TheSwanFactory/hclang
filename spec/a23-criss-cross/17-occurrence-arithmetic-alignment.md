@@ -62,3 +62,15 @@ semantics. A zero-Size child (e.g. empty text) requires a separate rule. A flat
 stream alone also cannot determine its encounter domain. 002.07a cyclic rank is
 a conjectural receiver contract, not established by the tensor laws. Neither CD
 nor the Size/Count observers are changed by this audit.
+
+## Positive Size of every present Frame (Executive ruling, 002.08c)
+
+Count zero does not imply Size zero. Empty character content, empty byte
+payloads, and numeric magnitudes that truncate to zero retain their existing
+Count but have unit Size. An explicitly declared zero Size on a present array
+also reads as unit Size, directly and when nested. Existing errors/refusals
+remain refusals. Nil is the only possible exception to positive Size; this
+change leaves its existing observations intact. Numerical zero loads remain
+zero for channel arithmetic, not for Size. No Star or rank migration is part
+of this correction. The genuine-zero-Size example in the earlier audit was
+an implementation inconsistency, not a new class of arithmetic operands.

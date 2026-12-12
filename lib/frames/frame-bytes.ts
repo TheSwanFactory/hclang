@@ -116,8 +116,15 @@ export class FrameBytes extends FrameAtom {
     this.length = values.length;
   }
 
+  public override sizeFor(key: string): Frame {
+    if (key === Frame.kCOUNT) {
+      return this.observationError() ?? Frame.count(BigInt(this.data.length));
+    }
+    return super.sizeFor(key);
+  }
+
   public override nativeSize(): bigint {
-    return BigInt(this.data.length);
+    return BigInt(Math.max(1, this.data.length));
   }
 
   /** A copy of the bytes this bytestring holds. */

@@ -804,16 +804,17 @@ executable incidence examples in `hc/figures.hc` and Fano points in
 
 #### Native Size (v0.37.0)
 
-`.##` observes nonnegative integral represented quantity as a FrameCount:
+`.##` observes positive integral represented quantity on present Frames as a
+FrameCount. Empty content is still a unit terminal; Count and Size are distinct:
 
 | Runtime family                                          | Size                                                                                                                                      |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | FrameCount                                              | Its count except that zero has Size 1; `.#` still answers the numerical count                                                             |
-| FrameInt, FrameDecimal, FrameRational                   | `trunc(∣x∣)`, using exact bigint ratios                                                                                                   |
-| FrameNumber                                             | Truncated absolute stored host value; nonfinite values refuse with `$!.nonquantifiable-size .##`                                          |
-| FrameString, FrameDoc                                   | Represented Unicode code-point count via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
+| FrameInt, FrameDecimal, FrameRational                   | `max(1, trunc(∣x∣))`, using exact bigint ratios                                                                                                   |
+| FrameNumber                                             | Truncated absolute stored host value, at least 1; nonfinite values refuse with `$!.nonquantifiable-size .##`                                          |
+| FrameString, FrameDoc                                   | Represented Unicode code-point count (at least 1) via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
 | FrameBlob                                               | Stored bit width, including leading zero bits; `0x00ff.##` is 16                                                                          |
-| FrameBytes                                              | Stored byte length; an empty payload has Size 0                                                                                           |
+| FrameBytes                                              | Stored byte length, at least 1; an empty payload has Count 0                                                                                           |
 | FrameType, non-enumerated FrameSchema                   | One represented type description                                                                                                          |
 | Enumeration FrameSchema                                 | Number of declared alternatives, including duplicates and each nested candidate once; `<2, 2, [3, 5]>.##` is 3                            |
 | Empty schema `<>` / Frame.all                           | One total type description, not a zero-alternative domain                                                                                 |
@@ -839,7 +840,7 @@ existing evaluation rules. Source structural schemas are recognized by the same
 pure compiler that selects their matcher, without executing terms.
 
 Aggregate Size includes each child's native quantity: `[5, “hello”].##` is 10
-and `[<1, 2>, 3].##` is 5. `[].##` is 1, but `[0, 0].##` is 0. A closure's Size
+and `[<1, 2>, 3].##` is 5. `[].##` is 1, and `[0, 0].##` is 2. A closure's Size
 is the Size of its stored body (`{4 + 5}.##` is 10), without executing that
 body. A nonfinite child propagates a Size refusal. Properties and declared
 parents are excluded. Handles observe their referents; repeated shared
