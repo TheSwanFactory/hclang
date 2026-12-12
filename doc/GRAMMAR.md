@@ -193,9 +193,8 @@ complete at a colon with or without intervening space.
   `[3, 1].###` is the Denum of Count 2 and loads `[3, 1]`. `[]` and `<>` read as
   the empty Denum `Denum [0, []]`, and `()`, with no Count, answers nil. An
   instance of `Denum` itself is recognized intrinsically and answers a fresh
-  equal Denum. Arithmetic completes loads only when needed. An ordinary empty
-  array is one unit terminal; the canonical empty Denum has no terminals and
-  zero Magnitude. An aggregate may declare its own `.#` and `.##` as members
+  equal Denum. Arithmetic completes loads only when needed. An empty array and the canonical empty Denum are both unit terminals of
+  Size 1. An aggregate may declare its own `.#` and `.##` as members
   holding a Count or a method answering one. Declared Size makes the aggregate a
   weighted terminal. Raw Denumeration is a native observation, not a declared
   method. Errors propagate, including cycles and nonfinite quantities. After the
