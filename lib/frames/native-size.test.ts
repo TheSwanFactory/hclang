@@ -193,3 +193,8 @@ Deno.test("zero Count does not mean zero Size on present values", () => {
   expect(last("[.# 0; .## 0].##").toString()).toEqual("1");
   expect(last("[[.# 0; .## 0]].##").toString()).toEqual("1");
 });
+
+Deno.test("a nested declared zero Size is a unit terminal", () => {
+  expect(last("[[.## 0]].##").toString()).toBe("1");
+  expect(last("[[.## 0], [.## 0]].##").toString()).toBe("2");
+});

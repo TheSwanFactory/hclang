@@ -97,3 +97,12 @@ Deno.test("002.11: rank two and octonion basis products use pinned BSP", () => {
     tryDenumState(basis(4n, 15)),
   );
 });
+
+Deno.test("002.11: plain operands refuse ranked Denums and rank zero has no antipode", () => {
+  expect(value("[1, 2] + $$.a").toString()).toBe("$!.denum-rank-domain");
+  // A plain right operand still Flops without Denum recognition.
+  expect(value("[1, 2] + [3]").toString()).toBe("[1, 2, 3]");
+  const natural = denum(2n, 0n, [3n, 1n]);
+  expect(natural.sizeFor("####").toString()).not.toBe("[2]");
+  expect(value("$$.a.####", natural).toString()).not.toBe("[2]");
+});

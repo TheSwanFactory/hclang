@@ -160,11 +160,13 @@ export const Add = (source: Frame, block: Frame): Frame =>
       (left, right) => left.add(right),
       // Only a classed array can be a ranked Denum; recognizing one builds a
       // candidate Denum, so plain operands skip it.
-      (a, b) =>
-        b instanceof FrameArray && b.hasDeclaredParent() &&
-          (tryDenumState(b)?.rank ?? 0n) > 0n
+      (a, b) => {
+        const right = b.referent();
+        return right instanceof FrameArray && right.hasDeclaredParent() &&
+            (tryDenumState(right)?.rank ?? 0n) > 0n
           ? Frame.error("$!.denum-rank-domain")
-          : FlopElements(a, b),
+          : FlopElements(a, b);
+      },
     );
 
 /** Numeric pairs subtract; other pairs without a declared operator refuse. */
