@@ -6,7 +6,7 @@ Explore 024.34 asks why the Denum Elevator uses this particular sign law. Up to
 a change of reference, it finds that the Cayley–Dickson law (BSP, Bitwise
 Skew-Parity) is the only sign law that satisfies four conditions on every
 Floor. That entry checks the answer by linear algebra over 𝔽₂ in Python. This
-testdoc checks it in HC, on the sign law the shipped Denum `*` computes, for
+testdoc checks it in HC, on the sign law the shipped Denum CD helper `kd_star` computes, for
 every Floor the Denum reaches (up to Floor 4, the sedenions):
 https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/latest/issues/024-denum-elevator/024.34-HCL-Opus55-What-selects-BSP.md
 
@@ -65,7 +65,8 @@ reads w(x, y).
 .xors ((range N) & {.u _; (range N) & {.v _; bitxor [u, v]}});
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
-.product {.a _; .d (a .0); ((e [(2 * d), (a .1)]).###) * ((e [(2 * d), (a .2)]).###)};
+KD <- './hc/denum.hc';
+.product {.a _; .d (a .0); KD.kd_star [((e [(2 * d), (a .1)]).###), ((e [(2 * d), (a .2)]).###)]};
 .sgn {.a _; .d (a .0); ((product a) & {_}) (.0 + ((xor [(a .1), (a .2)]) + d))};
 .w ((range N) & {.x _; (range N) & {.y _; sgn [N, x, y]}});
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};

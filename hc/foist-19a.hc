@@ -52,12 +52,12 @@ Flop and structural Cartesian product are distinct.
 # [3, 4, 3, 4]
 
 ```
-Denum addition aligns loads independently of the receiver's Count phase.
+Natural Denum addition concatenates loads; noncanonical input refuses.
 ```
 ; ([3, 1].### + [1, 2].###) & {_}
-# [4, 3]
-; ((([3, 1].###) 0) + [1, 2].###) & {_}
-# [4, 3]
+# [3, 1, 1, 2]
+; (([3, 1].###) 0) + [1, 2].###
+# $!!.occurrence-denum-domain
 
 ```
 Mixed scalar Flop follows numeric Apply; subtraction outside numeric or Denum pairs refuses.
@@ -72,13 +72,13 @@ Mixed scalar Flop follows numeric Apply; subtraction outside numeric or Denum pa
 # $!.flop-domain -
 
 ```
-Two Denums multiply directly with signed-XOR Star.
-The Count is the completed width squared.
+Two raw-shadow Denums multiply by repeating the right load stream.
+The Count is the number of emitted loads.
 ```
 ; “” (([0, 1].###) * ([0, 1].###))
-# “Denum(4,[1, 0])”
+# “Denum(4,[0, 1, 0, 1])”
 ; (([0, 1].###) * ([0, 1].###)) & {_}
-# [1, 0]
+# [0, 1, 0, 1]
 
 ```
 Standalone modulo remains.

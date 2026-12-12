@@ -12,7 +12,7 @@ https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/lates
 This testdoc constructs Pull directly in HC using finite comparison labels,
 XOR, newest occupied Refinement, and retained remainders. It does **not** use
 the Denum's multiplication to construct Pull or supply its twist. Only the
-last test uses the existing Denum `*` as an **independent comparison** for
+last test uses the existing Denum CD helper `kd_star` as an **independent comparison** for
 the resulting CD bit. There is no new interpreter primitive, material Figure
 history, or Denum-native Pull claim.
 
@@ -164,8 +164,9 @@ The width-32 raw Denums below represent the sixteen directions of Floor 4.
 ```
 .e {.a _; .n (a .0); .i (a .1);
   ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
+KD <- './hc/denum.hc';
 .product {.p _; .d (p .0);
-  ((e [(2 * d), (p .1)]).###) * ((e [(2 * d), (p .2)]).###)};
+  KD.kd_star [((e [(2 * d), (p .1)]).###), ((e [(2 * d), (p .2)]).###)]};
 .sgn {.p _; .d (p .0); .a (p .1); .b (p .2);
   ((product [d, a, b]) & {_}) (.0 + ((bitxor [a, b]) + d))};
 ; (pairs &| {.p _; ((cd (pull p)) = (sgn [16, (p .0), (p .1)])) ? {[]} : {[p]}}).#
@@ -210,7 +211,7 @@ Contrast in a, so it changes only the cross count, not the coincidence term.
   Merge's quotient preserves Suite support; neither Cliff nor CD can be
   reconstructed from that quotient in general.
 - `cliff` and `cd` remain separately specified observational contracts.
-  The independent CD oracle uses the shipped Denum `*` and does not
+  The independent CD oracle uses the shipped Denum CD helper `kd_star` and does not
   construct the sign law from bare counts.
 - Finite claims cover comparison labels through Floor 4 exhaustively and
   the documented Floor-5 counterexample. The general mathematical
