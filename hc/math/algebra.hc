@@ -352,28 +352,31 @@ a finite list of observed examples.
 ```
 .is-count {_ ~ (0.<>)};
 .tally {Denum [0, [_]]};
+.add {Denums.kd_add _};
+.times {Denums.kd_star _};
+.amount {Denums.kd_total _};
 .PairDecompose {.n _; (is-count n) ? {
   .t (tally n); .parts (t / 2); .q (tally (parts .1));
-  .used (q * (tally 2)); .diff (t - used);
+  .used (times [q, tally 2]); .diff (t - used);
   .r (tally (((diff .0) - (diff .1)).#));
-  [q,r,((used + r).##) = n,(r.##) .< 2]
+  [q,r,(amount (add [used, r])) = n,(amount r) .< 2]
 } : {$!!.proof-domain}};
 .ResidueRow {.p _; .x (tally (p .0)); .y (tally (p .1));
-  .s (PairDecompose ((x + y).##));
-  [p,(s .1).##,((s .1).## = 0),((x.##) = (y.##))]};
+  .s (PairDecompose (amount (add [x, y])));
+  [p,amount (s .1),((amount (s .1)) = 0),((amount x) = (amount y))]};
 .ResidueTable { (point [0,1]) &|& (point [0,1]) };
-.SuccessorRow {.r _; .s (PairDecompose (((tally r) + (tally 1)).##));
-  [r,(s .1).##,((r = 0) ? {((s .1).## = 0)} : {()})]};
+.SuccessorRow {.r _; .s (PairDecompose (amount (add [tally r, tally 1])));
+  [r,amount (s .1),((r = 0) ? {((amount (s .1)) = 0)} : {()})]};
 .DeduceParity {.a _; .x (PairDecompose (a .0)); .y (PairDecompose (a .1));
-  .sum (PairDecompose (((tally (a .0)) + (tally (a .1))).##));
-  [((x .1).## = (y .1).##),((sum .1).## = 0),x .2,y .2,sum .2,x .3,y .3,sum .3]};
+  .sum (PairDecompose (amount (add [tally (a .0), tally (a .1)])));
+  [((amount (x .1)) = (amount (y .1))),((amount (sum .1)) = 0),x .2,y .2,sum .2,x .3,y .3,sum .3]};
 .OddStep {.n _; (is-count n) ? {
   .side (point [n,1]); .cells (side &|& side);
-  .areas (cells & {.p _; (tally (p .0)) * (tally (p .1))});
-  .old (areas .0); .border (((areas .1) + (areas .2)) + (areas .3));
-  .new (old + border); .edge ((tally n) + (tally 1));
-  .odd (((tally n) + (tally n)) + (tally 1));
-  [old.##,border.##,new.##,(border.## = odd.##),(new.## = (edge * edge).##)]
+  .areas (cells & {.p _; times [tally (p .0), tally (p .1)]});
+  .old (areas .0); .border (add [add [areas .1, areas .2], areas .3]);
+  .new (add [old, border]); .edge (add [tally n, tally 1]);
+  .odd (add [add [tally n, tally n], tally 1]);
+  [amount old,amount border,amount new,((amount border) = (amount odd)),((amount new) = (amount (times [edge, edge])))]
 } : {$!!.proof-domain}};
 ; (ResidueTable ()) & ResidueRow
 # [[[0, 0], 0, <>, <>], [[0, 1], 1, (), ()], [[1, 0], 1, (), ()], [[1, 1], 0, <>, <>]]

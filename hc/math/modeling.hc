@@ -12,7 +12,7 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 .tally {Denum [0, [_]]};
 .signed {.d _; (d .0) - (d .1)};
-.distance {.a _; (tally (a .0)) * (tally (a .1))};
+.distance {.a _; Denums.kd_star [tally (a .0), tally (a .1)]};
 .elapsed (Denum [4, [12, 12, 8, 8]]);
 .early (distance [elapsed .0, 2]);
 .first-estimate (distance [elapsed .0, 3]);
@@ -21,6 +21,6 @@ Denums <- './hc/denum.hc';
 # [36, 32, 4]
 ; .fourth-observed (third-observed (elapsed .3));
 ; .baseline (distance [elapsed .0, 4]);
-; .refined (early + (distance [elapsed .2, 2]));
+; .refined (Denums.kd_add [early, distance [elapsed .2, 2]]);
 ; [fourth-observed.##, signed (baseline - fourth-observed), signed (refined - fourth-observed)]
 # [40, 8, 0]

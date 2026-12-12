@@ -14,10 +14,10 @@ V <- './hc/refinable.hc';
 F <- './hc/refinement.hc';
 .tally {Denum [0, [_]]};
 .power {.a _; .base (a .0); .n (a .1);
-  (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).#)])}};
+  (n = 0) ? {tally 1} : {Denums.kd_star [base, power [base, ((n - 1).#)]]}};
 .whole-roots {.a _; .target (a .0); .degree (a .1); .candidates (a .2);
   candidates &| {.n _; .result (power [tally n, degree]);
-    ((result.##) = (target.##)) ? {[n]} : {[]}}};
+    ((Denums.kd_total result) = (Denums.kd_total target)) ? {[n]} : {[]}}};
 
 ```
 ## E3 — Powers, roots, and index laws
@@ -33,7 +33,7 @@ of 64 is witnessed by cubing four.
 ; .cube-square (power [cube, 2]);
 ; .direct (power [base, 3 * 2]);
 ; .half-power (whole-roots [tally 25, 2, candidates]);
-; [(square * cube).##, fifth.##, cube-square.## = direct.##, 1 / cube.##, whole-roots [tally 64, 3, candidates], half-power]
+; [(Denums.kd_star [square, cube]).##, fifth.##, cube-square.## = direct.##, 1 / cube.##, whole-roots [tally 64, 3, candidates], half-power]
 # [32, 32, <>, 1/8, [4], [5]]
 
 ; .a (V.Root 2); .b (V.Divide [V.Exact (R.Whole 1),a]);

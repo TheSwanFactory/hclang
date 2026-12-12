@@ -35,7 +35,7 @@ V <- './hc/refinable.hc';
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
     .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).#)));
     .r (t - (D.kd_star [tally q, tally k]));
-    [q, (signed r).##]
+    [q, (signed r).#]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
 ```
 ## E2 — rational, real and infinite-set witnesses
