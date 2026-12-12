@@ -150,19 +150,21 @@ the domain too (#361)
 
 The summed Size of the dealt children is the list's Size: each child is in
 exactly one channel. Each channel's load is the sum of its children's Sizes,
-and an empty channel's load is 0. The router's `.##` is that sum. The `.##`
-of its channels taken as a plain list of lists is not, because an empty array
-has Size 1, so an empty channel adds one
+and an empty channel's load is 0. The router's `.##` is that numerical sum.
+Size of a plain list is not: an empty array and a Count zero each have Size 1,
+so the list of loads and the list of channels each gain one for the empty
+channel
 ```
 ; .load {.c _; (c.# = 0) ? {0} : {c.##}};
 ; .loads {_ & {load _}};
 ; [loads ([5, 2] ./ 2).channels, loads ([5, 2] ./ 3).channels, (loads ([5, 2] ./ 3).channels).##, [5, 2].##, ([5, 2] ./ 3).##, ([5, 2] ./ 3).channels.##]
-# [[5, 2], [5, 2, 0], 7, 7, 7, 8]
+# [[5, 2], [5, 2, 0], 8, 7, 7, 8]
 ```
-Zero-Size children take a slot, and empty children count their own Size 1
+Count zero and the empty array are both unit-Size terminals (Shtuka 002.06c),
+so each such child takes a slot and adds 1 to its channel
 ```
 ; [loads ([0, 0, 0] ./ 2).channels, loads ([[], [], 0] ./ 2).channels, [[], [], 0].##]
-# [[0, 0], [1, 1], 2]
+# [[2, 1], [2, 1], 3]
 ```
 Dealing measures nothing, so a child whose Size fails is dealt like any other.
 Its failure shows where the channel is measured
@@ -217,17 +219,20 @@ the canonical zero-load empty ordinary array.
 ```
 ## Flop, Cart, and signed-XOR product
 
-Ordinary Frames use weighted Foliation; two Denums use signed-XOR Star.
-The result Count is the completed width squared.
+Rank-zero Denums use natural arithmetic (Shtuka 002.11): `+` concatenates
+loads and `*` is their left-major tensor. The signed-XOR Star is still
+available as `Denums.kd_star`, whose Count is the completed width squared.
 ```
 ; “” ((Denum [2, [5, 3]]) + (Denum [2, [1, 2]]))
-# “Denum(4,[6, 5])”
+# “Denum(4,[5, 3, 1, 2])”
 ; (Denum [2, [5, 3]]) &|& (Denum [2, [1, 2]])
 # [[5, 1], [5, 2], [3, 1], [3, 2]]
 ; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
-# “Denum(4,[1, 0])”
+# “Denum(4,[0, 0, 0, 1])”
 ; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
-# [1, 0]
+# [0, 0, 0, 1]
+; “” (Denums.kd_star [Denum [2, [0, 1]], Denum [2, [0, 1]]])
+# “Denum(4,[1, 0])”
 ```
 ## Importing
 
