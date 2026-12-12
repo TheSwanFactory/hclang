@@ -1,6 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameArray } from "./frame-array.ts";
+import { FrameInt } from "./frame-int.ts";
 
 /**
  * Builds a Denum from its Count and ordered loads, including zero arity.
@@ -10,6 +11,7 @@ import { FrameArray } from "./frame-array.ts";
 export type DenumConstructor = (
   count: FrameCount,
   loads: readonly FrameCount[],
+  rank?: FrameCount,
 ) => Frame;
 
 let construct: DenumConstructor | undefined;
@@ -125,6 +127,7 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
 interface DenumState {
   readonly denum: Frame;
   readonly count: bigint;
+  readonly rank: bigint;
   readonly loads: readonly bigint[];
 }
 
@@ -139,11 +142,13 @@ function recognizeDenum(source: Frame): DenumState | undefined {
     return undefined;
   }
   const count = exactCount(host.get_here(Frame.kCOUNT));
+  const rank = exactCount(host.get_here("rank"));
   const loads = storedLoads(host);
-  if (!count || !loads) return undefined;
+  if (!count || !rank || !loads) return undefined;
   const candidate = construct(
     new FrameCount(count.data),
     loads.map((load) => new FrameCount(load.data)),
+    new FrameCount(rank.data),
   );
   // The parent and the stored loads alone are not enough: an instance edited
   // to carry another member, or to shadow one of the class's methods, has
@@ -158,6 +163,7 @@ function recognizeDenum(source: Frame): DenumState | undefined {
     ? {
       denum: candidate,
       count: count.data as bigint,
+      rank: rank.data as bigint,
       loads: loads.map((load) => load.data as bigint),
     }
     : undefined;
@@ -253,9 +259,23 @@ export function observeDenum(source: Frame): Frame {
 /** An unforgeable Denum's stored Count and loads, without reconstructing it. */
 export function tryDenumState(
   source: Frame,
-): { count: bigint; loads: readonly bigint[] } | undefined {
+): { count: bigint; rank?: bigint; loads: readonly bigint[] } | undefined {
   const state = recognizeDenum(source);
-  return state && { count: state.count, loads: state.loads };
+  // Keep the native rank-zero fixture shape; absent rank means zero.
+  return state && { count: state.count, ...(state.rank === 0n ? {} : {rank: state.rank}), loads: state.loads };
+}
+
+/** Ranked antipodal observation. Leave other fourth-hash lookups alone. */
+export function observeDiaphoric(source: Frame): Frame | undefined {
+  const state = recognizeDenum(source);
+  if (!state || state.rank === 0n) return undefined;
+  const d = state.loads.length / 2;
+  return new FrameArray(state.loads.slice(0, d).map((w, i) => {
+    const difference = w - state.loads[i + d];
+    return difference >= 0n ? new FrameCount(difference) : new FrameInt(difference);
+  }));
 }
 
 Frame.denum = observeDenum;
+
+Frame.diaphoric = observeDiaphoric;

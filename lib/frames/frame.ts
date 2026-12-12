@@ -1115,6 +1115,7 @@ export class Frame extends MetaFrame {
 
   /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
   public static denum: (source: Frame) => Frame;
+  public static diaphoric?: (source: Frame) => Frame | undefined;
 
   /**
    * Whether this value is itself an error, flagged as such. A diagnostic

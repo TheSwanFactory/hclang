@@ -783,6 +783,10 @@ export class FrameSymbol extends FrameAtom {
     // name up, so the scope a value was read from never answers for it (#411).
     const sizeKey = this.sizeOperatorKey();
     if (sizeKey !== undefined) return context.referent().sizeFor(sizeKey);
+    if (this.is.address === true && this.data === "####") {
+      const ranked = Frame.diaphoric?.(context.referent());
+      if (ranked !== undefined) return ranked;
+    }
     // A dotted arithmetic operator is the operator itself: `xs ./ 3` is
     // `xs / 3` (GRAMMAR "Mathematical Operators"). Resolved as a name, it
     // missed a named aggregate and was found in the scope the name was read

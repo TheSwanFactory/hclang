@@ -94,12 +94,13 @@ export function denumClass(): Frame {
 export function constructDenum(
   count: FrameCount,
   loads: readonly FrameCount[],
+  rank = new FrameCount(0n),
 ): Frame {
   const constructor = denumClass();
   if (constructor.isFailedResult() || constructor.observationError()) {
     return constructor;
   }
-  const state = new FrameArray([count, new FrameArray([...loads])]);
+  const state = new FrameArray([count, rank, new FrameArray([...loads])]);
   return FrameExpr.answeredValue(constructor.call(state)).referent();
 }
 

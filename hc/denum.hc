@@ -1,8 +1,8 @@
 #!/usr/bin/env hc
 ```
-A Denum is a nonnegative counting state: a Count C and ordered whole loads
-(FOIST 19a). The third hash answers a raw Denum. Its signed arithmetic is implemented by
-the HC class below.
+A Denum is a nonnegative receiving state D(Count; rank; loads).
+Rank zero is natural; positive rank fixes a binary receiving width.
+The third hash answers a raw Denum (Shtuka 002.11).
 ```
 
 .is-count {_ ~ (0.<>)};
@@ -13,7 +13,7 @@ the HC class below.
 first. `-` and `/` answer an Integer and a load is a Count, so `.##` turns the
 whole quotient back into one.
 ```
-.spread (.s, .ways) ^ {.r (s %% ways); .q (((s - r) / ways).##);
+.spread (.s, .ways) ^ {.r (s %% ways); .q (((s - r) / ways).#);
   ((ways - r) [q]) | (r [(q + 1)])};
 
 ```
@@ -24,7 +24,7 @@ the source's own rung; inclusion preserves orientation halves. The sparse
 product below is the sole HC BSP/XOR walk. The public
 Denum methods bound its domain to 32 completed slots.
 ```
-.half {.n _; ((n - (n %% 2)) / 2).##};
+.half {.n _; ((n - (n %% 2)) / 2).#};
 .xor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (xor [half u, half v]))}};
 .width {.n _; (n = 0) ? {0} : {1 + (width (half n))}};
@@ -32,7 +32,7 @@ Denum methods bound its domain to 32 completed slots.
 .low {.a _; .x (a .0); .k (a .1); ((x %% (2 ** k)) .> 0) ? {1} : {0}};
 .cd_walk {.a _; .u (a .0); .v (a .1); .k (a .2); .parity (a .3); .swapped (a .4);
   (k = 0) ? {parity} : {
-    .i ((k - 1).##);
+    .i ((k - 1).#);
     .x ((swapped = 0) ? {u} : {v});
     .y ((swapped = 0) ? {v} : {u});
     .xb (bit [x, i]);
@@ -52,7 +52,7 @@ Denum methods bound its domain to 32 completed slots.
 .cd_sign {.a _; .u (a .0); .v (a .1); .wu (width u); .wv (width v);
   (((u = 0) ? {1} : {(v = 0) ? {1} : {0}}) = 1) ? {0} : {
     cd_walk [u, v, ((wu .>= wv) ? {wu} : {wv}), 0, 0]}};
-.pow2 {.n _; 2 ** (width ((n - 1).##))};
+.pow2 {.n _; 2 ** (width ((n - 1).#))};
 .active {.a _; .loads (a .0); .h (a .1);
   .cursor [.index 0; .size h; .out [];
     .apply_ {.m _; .i (_^ .index); .z (_^ .size); .o (_^ .out);
@@ -78,7 +78,7 @@ Denum methods bound its domain to 32 completed slots.
     gather [xs &| {.p _; ys & {.q _; .u (p .0); .v (q .0);
       [(xor [u, v]) + (d * ((((p .1) + (q .1)) + (cd_sign [u, v])) %% 2)), (p .2) * (q .2)]}}, 0, slots]}};
 .kd_embed {.a _; .w (a .0); .n (a .1); .m (pow2 (w.#));
-  (m = n) ? {w + (((n - (w.#)).##) [0])} : {
+  (m = n) ? {w + (((n - (w.#)).#) [0])} : {
     .h ((m = 1) ? {1} : {(m / 2).##});
     .d ((n / 2).##);
     gather [(active [w, h]) & { [(_ .0) + (d * (_ .1)), _ .2] }, 0, n]}};
@@ -101,10 +101,10 @@ Denum methods bound its domain to 32 completed slots.
   (k .> 32) ? {$!!.denum-width} : {
     (k = 0) ? {Denum [0, []]} : {
       .n ((k = 1) ? {(opposition = 1) ? {2} : {1}} : {pow2 k});
-      .count ((d.#) + ((n - k).##));
+      .count ((d.#) + ((n - k).#));
       (n = 1) ? {Denum [count, w]} : {
         .h ((n / 2).##);
-        .loads (w + (((n - k).##) [0]));
+        .loads (w + (((n - k).#) [0]));
         .cs ((active [loads, h]) & {.p _; .u (p .0);
           .flip ((opposition = 1) ? {1} : {(u = 0) ? {0} : {1}});
           [u + (h * (((p .1) + flip) %% 2)), p .2]});
@@ -121,51 +121,72 @@ Denum methods bound its domain to 32 completed slots.
   ((canonical l) ? {canonical r}) ? {
     .x (l & {_}); .y (r & {_});
     (((x.#) * (y.#)) .> 1000000) ? {$!!.occurrence-product-budget} : {
-      .w (x &| {y}); Denum [(w.#), w]
+      .w (x &| {.a _; y & {a * _}}); Denum [(w.#), w]
     }
   } : {$!!.occurrence-denum-domain}};
+.load_sum {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
+.ranked_add {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);
+  Denum [(((l.#) + (r.#)) %% n), rank, (((l & {_}) |&| (r & {_})) & {(_ .0) + (_ .1)})]};
+.ranked_star {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);
+  Denum [(((l.#) * (r.#)) %% n), rank, kd_multiply [(l & {_}), (r & {_})]]};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (x & {_.##}) | (Denum [(d.#), (d & {_})])};
 
 ```
-A Denum is an array of its loads that declares its Count, with the class as its
-parent: `[.^ denum-class; .# C; w0, w1, …]`. The class supplies Apply,
-arithmetic, and the printed form. Nothing is kept in a field, so every observer reads a Denum
-as it reads any Frame.
+A Denum stores numerical loads, Count and rank; represented Size is the
+numerical sum floored at one, not the structural Size of the stored zeros.
 ```
 .denum-class [
+    .## {.s (load_sum (_^ & {_})); (s = 0) ? {1} : {s}};
     # Applying a Frame deposits its Size on load C mod arity and advances C.
     # A Size that is not a Count is answered as it is, and nothing changes.
     .apply_ {.s (_.##); .count (_^ .#); .loads (_^ & {_}); .k (loads.#);
       (is-count s) ? {
         .i ((k = 0) ? 0 : {count %% k});
         . (.0 + i) (((k = 0) ? 0 : {loads (.0 + i)}) + s);
-        . .# (count + 1);
+        . .# (((_^ .rank) = 0) ? {count + 1} : {((count + 1) %% k)});
       } : {s}};
     # / ways keeps C and spreads the Size over ways loads. The native
     # [] / ways refuses a bad arity, so its refusal is answered as it is.
     ./ {.ways _; .count (_^ .#); .size (_^ .##); .refusal ([] / ways);
-      (is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}};
+      ((_^ .rank) = 0) ? {(is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}} : {$!!.denum-rank-domain}};
     # Natural arithmetic on raw-shadow-shaped Denum pairs.
-    .+ {.x _; .d _^; (is-denum x) ? {occurrence_add [d, x]} : {mixed_flop [d, x]}};
-    .* {.x _; .d _^; (is-denum x) ? {occurrence_multiply [d, x]} : {$!!.occurrence-product-domain}};
-    .- {.x _; .d _^; (is-denum x) ? {kd_subtract [d, x]} : {(d & {_}) - x}};
-    .conjugate {kd_orientation [_^, 0]};
-    .toText {“Denum(” (_^ .#) “,” (_^ & {_}) “)”}
+    .+ {.x _; .d _^; (is-denum x) ? {
+      ((d.rank) = (x.rank)) ? {((d.rank) = 0) ? {occurrence_add [d, x]} : {ranked_add [d, x]}} : {$!!.denum-rank-domain}
+    } : {((d.rank) = 0) ? {mixed_flop [d, x]} : {$!!.denum-rank-domain}}};
+    .* {.x _; .d _^; (is-denum x) ? {
+      ((d.rank) = (x.rank)) ? {((d.rank) = 0) ? {occurrence_multiply [d, x]} : {ranked_star [d, x]}} : {$!!.denum-rank-domain}
+    } : {$!!.occurrence-product-domain}};
+    .- {.x _; .d _^; ((d.rank) = 0) ? {
+      (is-denum x) ? {((x.rank) = 0) ? {kd_subtract [d, x]} : {$!!.denum-rank-domain}} : {(d & {_}) - x}
+    } : {$!!.denum-rank-domain}};
+    .conjugate {((_^ .rank) = 0) ? {kd_orientation [_^, 0]} : {$!!.denum-rank-domain}};
+    .toText {((_^ .rank) = 0) ? {“Denum(” (_^ .#) “,” (_^ & {_}) “)”} :
+      {“Denum(” (_^ .#) “,” (_^ .rank) “,” (_^ & {_}) “)”}}
   ];
 
 ```
-`Denum [C, loads]` constructs a Denum. The loads must be whole, and an empty
-load list only counts zero. The loads are collected as plain data and the class
-is named as their parent afterwards, because once it is, applying a load
-deposits it.
+`Denum [C, r, loads]` constructs a fixed-rank Denum. The legacy two-argument
+form selects rank zero. Positive ranks 1–5 have exactly 2^r logical slots,
+phase below that width, and normalize the empty phase-zero seed.
 ```
 .valid-denum (.count, .loads) ^ {
   ((is-count count) ? {is-array loads}) ? {
     (all-counts loads) ? {(count = 0) : {(loads.#) .> 0}}}};
-.Denum {.args _;
-  (((is-array args) ? {(args.#) = 2}) ? {valid-denum args}) ? {
-    .d_ ((args .1) | [.# (args .0)]); .d_.^ denum-class; d_
+.make-denum {.a _; .d_ ((a .2) | [.# (a .0); .rank (a .1)]); .d_.^ denum-class; d_};
+.ranked-denum {.a _; .c (a .0); .r (a .1); .w (a .2);
+  ((is-count c) ? {(is-count r) ? {(is-array w) ? {all-counts w}}}) ? {
+    (r = 0) ? {(valid-denum [c, w]) ? {make-denum [c, 0, w]} : {$!!.invalid-denum}} : {
+      (r .> 5) ? {$!!.denum-width} : {
+        .n (2 ** r);
+        (c .< n) ? {
+          ((w.#) = n) ? {make-denum [c, r, w]} : {
+            (((w.#) = 0) ? {c = 0}) ? {make-denum [c, r, n [0]]} : {$!!.invalid-denum}}
+        } : {$!!.invalid-denum}}}
+  } : {$!!.invalid-denum}};
+.Denum {.args _; (is-array args) ? {
+  ((args.#) = 2) ? {ranked-denum [(args .0), 0, (args .1)]} : {
+    ((args.#) = 3) ? {ranked-denum args} : {$!!.invalid-denum}}
   } : {$!!.invalid-denum}};
 ```
 

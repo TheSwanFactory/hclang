@@ -331,6 +331,10 @@ export class FrameArray extends FrameList {
   public override sizeFor(key: string): Frame {
     const failure = this.observationError();
     if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
+    if (key === "####") {
+      const ranked = Frame.diaphoric?.(this);
+      if (ranked !== undefined) return ranked;
+    }
     const declared = observationDeclaredBy(this, key);
     // A declared Count zero is valid; a present Frame has at least unit Size.
     if (
