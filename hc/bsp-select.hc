@@ -58,13 +58,13 @@ product lands on the negative slot of e_{x⊕y}. `w` is the sedenion sign law,
 reads w(x, y).
 ```
 .range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
-.half {.n _; ((n - (n %% 2)) / 2).##};
+.half {.n _; ((n - (n %% 2)) / 2).#};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
 .N 16;
 .xors ((range N) & {.u _; (range N) & {.v _; bitxor [u, v]}});
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
-.e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
+.e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).#) [0])};
 KD <- './hc/denum.hc';
 .product {.a _; .d (a .0); KD.kd_star [(KD.Denum [(2 * d), e [(2 * d), (a .1)]]), (KD.Denum [(2 * d), e [(2 * d), (a .2)]])]};
 .sgn {.a _; .d (a .0); ((product a) & {_}) (.0 + ((xor [(a .1), (a .2)]) + d))};

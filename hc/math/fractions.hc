@@ -26,7 +26,7 @@ R <- './hc/ratio.hc';
 .add-fractions {.c (cross _); .n ((c .0) + (c .1));
   Denum [0, [n.##, (c .2).##]]};
 .subtract-fractions {.c (cross _); .n ((c .0) - (c .1));
-  Denum [0, [(((n .0) - (n .1)).##), (c .2).##]]};
+  Denum [0, [(((n .0) - (n .1)).#), (c .2).##]]};
 .multiply-fractions {.a _; .p (a .0); .q (a .1);
   Denum [0, [(times [p .0, q .0]).##, (times [p .1, q .1]).##]]};
 .reciprocal {.p _; Denum [0, [p .1, p .0]]};
@@ -99,7 +99,7 @@ denominators above 32 to bound the finite remainder search.
 ```
 .group-digit {.a _; .n (a .0); .d (a .1); .t (tally n); .spread (t / d);
   .q (spread (.0 + ((d - 1).#))); .rem (t - ((tally q) * (tally d)));
-  [q, (((rem .0) - (rem .1)).##)]};
+  [q, (((rem .0) - (rem .1)).#)]};
 .remainder-index {.a _; .xs (a .0); .r (a .1); .i (a .2);
   (i = xs.#) ? {i} : {((xs (.0 + i)) = r) ? {i} : {remainder-index [xs,r,i + 1]}}};
 .cycle-from {.a _; .r (a .0); .d (a .1); .seen (a .2); .digits (a .3);

@@ -47,7 +47,7 @@ R <- './hc/ratio.hc';
   }};
 .Multiply {.a _; .p (a .0); .q (a .1);
   ((p.# .> 0) ? {q.# .> 0}) ? {
-    product-from [p,q,0,(((p.# + q.#) - 1).##)]
+    product-from [p,q,0,(((p.# + q.#) - 1).#)]
   } : {$!!.empty-polynomial}};
 .eval-from {.a _; .p (a .0); .x (a .1); .n (a .2); .v (a .3);
   (n = 0) ? {v} : {

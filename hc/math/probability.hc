@@ -41,7 +41,7 @@ nonunit variances still exercise a composed requested-width root.
 ; [Less [a .1,Whole 1], Less [Whole 0,a .0], Value (b .0), Value (b .1)]
 # [<>, <>, -4/3, 1]
 .RatioRoot {.q _; (Equal [q,Whole 1]) ? {V.Exact (Whole 1)} : {
-  V.Divide [V.Root (((q .0) - (q .1)).##),V.Root (((q .2) - (q .3)).##)]
+  V.Divide [V.Root (((q .0) - (q .1)).#),V.Root (((q .2) - (q .3)).#)]
 }};
 .SignedCorrelationTo {.a _; .p (S.Correlation [a .0,a .1]); .r (RatioRoot (p .1));
   .s ((Less [p .0,Whole 0]) ? {V.Multiply [V.Exact (Negate (Whole 1)),r]} : {r});

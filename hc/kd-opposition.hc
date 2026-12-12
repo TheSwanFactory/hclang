@@ -39,15 +39,15 @@ products is separate from multiplication. Differences below count
 unmatched excess on the known larger side and convert to Count.
 ```
 .balance {.s _; .p s.previous; .q s.w;
-  .a (((p .1) - (p .3)).##);
-  .b (((q .3) - (q .1)).##);
+  .a (((p .1) - (p .3)).#);
+  .b (((q .3) - (q .1)).#);
   .mixed [
     ((p .0) * b) + ((q .0) * a),
     ((p .1) * b) + ((q .1) * a),
     ((p .2) * b) + ((q .2) * a),
     ((p .3) * b) + ((q .3) * a)
   ];
-  .g (((mixed .2) - (mixed .0)).##);
+  .g (((mixed .2) - (mixed .0)).#);
   [.g g; .h mixed; .e [(mixed .0) + g, mixed .1, mixed .2, mixed .3]]
 };
 ```
@@ -59,10 +59,10 @@ No huge integer is converted to a floating-point number.
 .round8 (.numerator, .denominator) ^ {
   .top ((2 * numerator * scale) + denominator);
   .bottom (2 * denominator);
-  (((top - (top %% bottom)) / bottom).##)
+  (((top - (top %% bottom)) / bottom).#)
 };
 .decimal8 {.v _; .rem (v %% scale);
-  .whole (((v - rem) / scale).##); .digits (“” rem);
+  .whole (((v - rem) / scale).#); .digits (“” rem);
   “” whole “.” (((8 - digits.##).#) “0”) digits
 };
 .row {.n _; .s (stop n); .m (balance s); .k s.k;

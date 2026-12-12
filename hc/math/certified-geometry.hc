@@ -359,7 +359,7 @@ L <- './hc/linear.hc';
   ((is-count span) ? {is-count r}) ? {
     (((span .> 0) ? {(span .< r)}) ? {(r .<= 16)}) ? {
       .t (Subtract [Square (Whole r), Square (Whole span)]);
-      .b (F.SqrtTo [(((t .0) - (t .1)).##),Ratio [1,0,4,0]]);
+      .b (F.SqrtTo [(((t .0) - (t .1)).#),Ratio [1,0,4,0]]);
       [t, b .1, F.Interval [Negate ((b .1) .1), Negate ((b .1) .0)], F.SqrtEncloses [t, b .1]]
     } : {$!!.compass-domain}
   } : {$!!.compass-domain}};
@@ -552,7 +552,7 @@ a product of two roots inside each normalized coordinate.
   (A.Positive cross) ? {
     (A.Positive tol) ? {
       .uu ((G.Signed (G.Norm2 u)).##); .vv ((G.Signed (G.Norm2 v)).##);
-      .l (V.Root uu); .m (V.Root vv); .n (V.Root ((G.Signed (G.Norm2 (v - u))).##));
+      .l (V.Root uu); .m (V.Root vv); .n (V.Root ((G.Signed (G.Norm2 (v - u))).#));
       .prod (V.Root (uu * vv));
       .cos (V.Divide [V.Exact (as-ratio (G.Dot [u,v])),prod]);
       .sin (V.Divide [V.Exact cross,prod]);

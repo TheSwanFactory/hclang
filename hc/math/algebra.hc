@@ -355,7 +355,7 @@ a finite list of observed examples.
 .PairDecompose {.n _; (is-count n) ? {
   .t (tally n); .parts (t / 2); .q (tally (parts .1));
   .used (q * (tally 2)); .diff (t - used);
-  .r (tally (((diff .0) - (diff .1)).##));
+  .r (tally (((diff .0) - (diff .1)).#));
   [q,r,((used + r).##) = n,(r.##) .< 2]
 } : {$!!.proof-domain}};
 .ResidueRow {.p _; .x (tally (p .0)); .y (tally (p .1));
@@ -396,7 +396,7 @@ is distinguished from an irrational but constructible solution.
 ```
 .QuadraticExpressions {.a _; .f (QuadraticForm a); .t (f .4); .h (V.Exact (f .1));
   (Less [t,Whole 0]) ? {[“no-real-roots”,[]]} : {
-    .p (((t .0) - (t .1)).##); .q (((t .2) - (t .3)).##);
+    .p (((t .0) - (t .1)).#); .q (((t .2) - (t .3)).#);
     .root (V.Divide [V.Root p,V.Root q]);
     [“real”,[V.Subtract [h,root],V.Add [h,root]]]
   }};

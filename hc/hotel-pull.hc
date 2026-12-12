@@ -34,7 +34,7 @@ checks that every step removes the newest occupied Refinement. Neither
 construction asks for Merge's stopping threshold or a sign convention.
 ```
 .range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
-.half {.n _; ((n - (n %% 2)) / 2).##};
+.half {.n _; ((n - (n %% 2)) / 2).#};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
 .pow2 {.n _; (n = 0) ? {1} : {2 * (pow2 ((n - 1).#))}};
@@ -57,7 +57,7 @@ construction asks for Merge's stopping threshold or a sign convention.
   }};
 .replay {.tr _;
   (tr.# = 0) ? {[0, 0]} : {
-    .r (replay (tr .5)); .unit (pow2 (((tr .0) - 1).##));
+    .r (replay (tr .5)); .unit (pow2 (((tr .0) - 1).#));
     [bitxor [(r .0), ((tr .1) * unit)], bitxor [(r .1), ((tr .2) * unit)]]
   }};
 .steps {.tr _; (tr.# = 0) ? {0} : {1 + (steps (tr .5))}};
@@ -130,7 +130,7 @@ choice through Floor 4 (Explore 024.34).
 .cliff {.z _; .tr (z .0); .Q (z .1);
   (tr.# = 0) ? {0} : {
     .a (tr .1); .b (tr .2); .v (tr .4);
-    .unit (pow2 (((tr .0) - 1).##));
+    .unit (pow2 (((tr .0) - 1).#));
     .twist ((a * (parity v)) + ((a * b) * (has [Q, unit])));
     (twist + (cliff [(tr .5), Q])) %% 2
   }};
@@ -163,7 +163,7 @@ As an independent check for CD, `sgn` observes the negative slot of the
 The width-32 raw Denums below represent the sixteen directions of Floor 4.
 ```
 .e {.a _; .n (a .0); .i (a .1);
-  ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
+  ((i [0]) + [1]) + ((((n - i) - 1).#) [0])};
 KD <- './hc/denum.hc';
 .product {.p _; .d (p .0);
   KD.kd_star [(KD.Denum [(2 * d), e [(2 * d), (p .1)]]), (KD.Denum [(2 * d), e [(2 * d), (p .2)]])]};
