@@ -125,6 +125,11 @@ Denum methods bound its domain to 32 completed slots.
     }
   } : {$!!.occurrence-denum-domain}};
 .load_sum {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
+```
+`kd_total` is a legacy caller's exact load total, zero for an empty Denum,
+where represented Size `.##` is at least one.
+```
+.kd_total {.d _; load_sum (d & {_})};
 .ranked_add {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);
   Denum [(((l.#) + (r.#)) %% n), rank, (((l & {_}) |&| (r & {_})) & {(_ .0) + (_ .1)})]};
 .ranked_star {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);

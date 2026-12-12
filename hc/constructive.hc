@@ -41,7 +41,7 @@ F <- './hc/refinement.hc';
   .done ((mode = 0) ? {(j = n) ? {1} : {0}} : {(Crossed w) ? {1} : {0}});
   (done = 1) ? {[n, j, w, base, previous]} : {
     (j .>= (5 * n)) ? {$!!.opposition-not-reached} : {
-      product-from [n, mode, j + 1, w * factor, base * (tally n), factor, w]
+      product-from [n, mode, j + 1, D.kd_star [w, factor], D.kd_star [base, tally n], factor, w]
     }
   }};
 .Product {.a _; .n (a .0); .mode (a .1);
@@ -54,7 +54,7 @@ F <- './hc/refinement.hc';
     } : {$!!.invalid-resolution}
   } : {$!!.invalid-resolution}};
 .EInterval {.a _; .s (a .1); .n (Whole (s .0)); .w (s .2); .base (s .3);
-  .e (Ratio [w.##, 0, base.##, 0]); .twon (Add [n, n]);
+  .e (Ratio [D.kd_total w, 0, D.kd_total base, 0]); .twon (Add [n, n]);
   F.Interval [e, Multiply [e, Divide [twon, Subtract [twon, Whole 1]]]]};
 .PiInterval {.a _; .s (a .1); .n (Whole (s .0)); .k (Whole (s .1));
   .den (Add [n, Divide [Whole 1, Add [n, n]]]);

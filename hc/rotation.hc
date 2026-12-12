@@ -23,14 +23,14 @@ Denums <- './hc/denum.hc';
 .Y {.v _; Denum [0, [v .1, v .3]]};
 .Signed {.d _; (d .0) - (d .1)};
 .Coordinates {.v _; [Signed (X v), Signed (Y v)]};
-.Compose {.a _; (a .0) * (a .1)};
+.Compose {.a _; Denums.kd_star [a .0, a .1]};
 .Quarter (Plane [0, 1, 0, 0]);
 .QuarterTurn {.v _; Compose [v, Quarter]};
 .Conjugate {.v _; v.conjugate ()};
 .Dot {.a _; .u (a .0); .v (a .1);
-  ((X u) * (X v)) + ((Y u) * (Y v))};
+  Denums.kd_add [Denums.kd_star [X u, X v], Denums.kd_star [Y u, Y v]]};
 .Cross {.a _; .u (a .0); .v (a .1);
-  ((X u) * (Y v)) - ((Y u) * (X v))};
+  (Denums.kd_star [X u, Y v]) - (Denums.kd_star [Y u, X v])};
 .Norm2 {.v _; Dot [v, v]};
 .Zero {.d _; (d .0) = (d .1)};
 .IsRight {.a _; .nu (Norm2 (a .0)); .nv (Norm2 (a .1));
@@ -39,7 +39,7 @@ Denums <- './hc/denum.hc';
   (is-count s) ? {
     (s .> 0) ? {
       .t (Denum [0, [s, 0]]);
-      (Zero ((Norm2 u) - (t * t))) ? {[u, s]} : {$!!.not-unit-rotation}
+      (Zero ((Norm2 u) - (Denums.kd_star [t, t]))) ? {[u, s]} : {$!!.not-unit-rotation}
     } : {$!!.not-unit-rotation}
   } : {$!!.not-unit-rotation}};
 .RotateScaled {.a _; .v (a .0); .rot (a .1);
@@ -52,7 +52,7 @@ Denums <- './hc/denum.hc';
 ; .b (QuarterTurn a);
 ; .c (QuarterTurn b);
 ; .d (QuarterTurn c);
-; .closed (((a + b) + c) + d);
+; .closed (Denums.kd_add [Denums.kd_add [Denums.kd_add [a, b], c], d]);
 ; [[a, b, c, d] & Coordinates, Coordinates (QuarterTurn d), Coordinates closed, [a, b, c, d] & {.v _; Signed (Norm2 v)}, [IsRight [a, b], IsRight [b, c], IsRight [c, d], IsRight [d, a]]]
 # [[[3, 4], [-4, 3], [-3, -4], [4, -3]], [3, 4], [0, 0], [25, 25, 25, 25], [<>, <>, <>, <>]]
 ; .a (Plane [0, 7, 2, 0]);
@@ -65,7 +65,7 @@ Denums <- './hc/denum.hc';
 ; .r (ScaledRotation [u, 5]);
 ; .out (RotateScaled [v, r]);
 ; .s (Denum [0, [out .1, 0]]);
-; [Coordinates (out .0), out .1, Zero ((Norm2 (out .0)) - ((Norm2 v) * (s * s)))]
+; [Coordinates (out .0), out .1, Zero ((Norm2 (out .0)) - (Denums.kd_star [Norm2 v, Denums.kd_star [s, s]]))]
 # [[2, 11], 5, <>]
 ; ScaledRotation [Plane [1, 1, 0, 0], 2]
 # $!!.not-unit-rotation

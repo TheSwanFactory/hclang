@@ -197,18 +197,20 @@ real-valued root operator. This is the scoped witness for E2.
 ```
 Denums <- './hc/denum.hc';
 .tally {Denums.Denum [0, [_]]};
-.root-view {.a _; .s (a .1); .d ((s .2).##);
-  Interval [Ratio [(s .0).##, 0, d, 0], Ratio [(s .1).##, 0, d, 0]]};
+.root-view {.a _; .s (a .1); .d (Denums.kd_total (s .2));
+  Interval [Ratio [Denums.kd_total (s .0), 0, d, 0], Ratio [Denums.kd_total (s .1), 0, d, 0]]};
 .root-advance {.a _; .n (a .0); .s (a .1);
   .lo (s .0); .hi (s .1); .d (s .2);
-  .dd (d + d); .mid (lo + hi); .square (mid * mid); .target (n * (dd * dd));
-  ((square.##) = (target.##)) ? {[mid, mid, dd]} : {
-    ((square.##) .< (target.##)) ? {[mid, hi + hi, dd]} : {[lo + lo, mid, dd]}
+  .dd (Denums.kd_add [d, d]); .mid (Denums.kd_add [lo, hi]);
+  .square (Denums.kd_total (Denums.kd_star [mid, mid]));
+  .target (Denums.kd_total (Denums.kd_star [n, Denums.kd_star [dd, dd]]));
+  (square = target) ? {[mid, mid, dd]} : {
+    (square .< target) ? {[mid, Denums.kd_add [hi, hi], dd]} : {[Denums.kd_add [lo, lo], mid, dd]}
   }};
 .SqrtTo {.a _; .n (a .0); .tol (a .1);
   (is-count n) ? {
-    .upper ((tally n) + (tally 1));
-    Observe [tally n, [tally 0, upper, tally 1], root-view, root-advance, Whole (upper.##), tol]
+    .upper (Denums.kd_add [tally n, tally 1]);
+    Observe [tally n, [tally 0, upper, tally 1], root-view, root-advance, Whole (Denums.kd_total upper), tol]
   } : {$!!.invalid-root-target}};
 ; .tol (Ratio [1, 0, 100, 0]); .r (SqrtTo [2, tol]);
 ; [r .0, r .2, Bounds (r .1), SqrtEncloses [Whole 2, r .1], Within [r .1, tol]]
