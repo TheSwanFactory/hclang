@@ -38,3 +38,11 @@ Literal Count zero retains numerical value and Count 0, but has Size 1,
 including when nested. Its raw Denum remains D(0,[]). A stored zero load also
 contributes unit Size; use numerical Count arithmetic, not Size, for geometric
 sums of loads. Positive Counts retain their existing weight.
+
+## 002.07 — flattened interaction audit
+
+The exact finite tensor identities in [002.07](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/a34b41e4a09fc9fa15e3120c2df1c380e33afa5294fb024d169ba8b0990fedc9/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.07-Precis-Star-as-Flattened-Interaction.md) hold: ordered associativity, left-stream distributivity, unit and empty identities, multiplicative arity and numerical load total. Right-stream distributivity and commutativity hold up to permutation, not raw equality. A finite independent JavaScript audit of 13 streams of length zero through two over {0,1,2} passed 7,231 checks.
+
+The new executable audit `lib/execute/star-interaction.test.ts` includes HC scalar encounter construction, a constructive Count-Apply witness for positive Size children, explicit zero-boundary counterexamples, the rank-one oriented routing example, and aligned-width routing comparisons with the retained CD helpers. Native execution remains to be verified.
+
+**No public Star migration yet.** Direct scalar child multiplication fails full Q commutation: 0*3=0 has Size 1, whereas S(0)*S(3)=3. Boxed repetition supplies a positive-Size witness but does not establish the intended general payload semantics. A zero-Size child (e.g. empty text) requires a separate rule. A flat stream alone also cannot determine its encounter domain. 002.07a cyclic rank is a conjectural receiver contract, not established by the tensor laws. Neither CD nor the Size/Count observers are changed by this audit.
