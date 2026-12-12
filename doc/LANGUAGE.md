@@ -770,19 +770,24 @@ each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
 positive ranks merge and use BSP-routed multiplication with modular phase.
 Otherwise non-numeric `x + y` Flops, applying y's children to x in order.
 `x &|& y` is child Cart; `x |&| y` is truncating child Zip. Outside Denum pairs,
-non-numeric `x * y` is weighted Foliation: graft y at every terminal of x,
-scaling its terminal weights. Numeric pairs keep ordinary arithmetic. Leaf map
-`&&&` and leaf reduce `|||` visit the same weighted terminals as the Size walk,
-passing the actual terminal values. Leaf Cross and Criss are derived by
-enumerating leaves before Cart and Zip.
+non-numeric `x * y` on ordinary arrays constructs ordered joint encounters
+(Shtuka 002.11): one record per pair of immediate children, retaining both
+participants and their paths. Other domains, scalars included, refuse. Numeric
+pairs keep ordinary arithmetic. Leaf map `&&&` and leaf reduce `|||` visit the
+same weighted terminals as the Size walk, passing the actual terminal values.
+Leaf Cross and Criss are derived by enumerating leaves before Cart and Zip.
 
 ```hc
 ; ([3, 1].###) & {_}
 # [3, 1]
 ; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
-; [1, [2, 3]] * [4, 5]
-# [[4, 5], [[8, 10], [12, 15]]]
+; ([1, [2, 3]] * [4, 5]).#
+# 4
+; [(([1, [2, 3]] * [4, 5]) .0).left, (([1, [2, 3]] * [4, 5]) .0).right]
+# [1, 4]
+; [1, 2] * 2
+# $!.occurrence-product-domain
 ```
 
 Single-point incidence is `point ~~~ line`. Whether every requested element
@@ -869,7 +874,7 @@ without descending into their candidate graphs.
 ; [].##
 # 1
 ; [0, 0].##
-# 0
+# 2
 ; {4 + 5}.##
 # 10
 ```
