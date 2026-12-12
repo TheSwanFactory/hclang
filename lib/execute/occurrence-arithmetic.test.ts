@@ -9,10 +9,20 @@ Deno.test("002.11: joint occurrence product retains both source participants", (
   const y = read("[[[],[]]]");
   const result = OccurrenceMultiply(x, y);
   expect(result.sizeFor("#").toString()).toBe("2");
-  expect(tryDenumState(result.sizeFor("###"))).toEqual({count: 2n, loads: [2n, 2n]});
-  expect(result.elements()[0].get_here("left")).toBe(x.elements()[0].referent());
-  expect(result.elements()[0].get_here("right")).toBe(y.elements()[0].referent());
-  expect(tryDenumState(OccurrenceMultiply(y, x).sizeFor("###"))).toEqual({count: 2n, loads: [2n, 2n]});
+  expect(tryDenumState(result.sizeFor("###"))).toEqual({
+    count: 2n,
+    loads: [2n, 2n],
+  });
+  expect(result.elements()[0].get_here("left")).toBe(
+    x.elements()[0].referent(),
+  );
+  expect(result.elements()[0].get_here("right")).toBe(
+    y.elements()[0].referent(),
+  );
+  expect(tryDenumState(OccurrenceMultiply(y, x).sizeFor("###"))).toEqual({
+    count: 2n,
+    loads: [2n, 2n],
+  });
   expect(OccurrenceMultiply(read("[]"), y).toString()).toBe("[]");
   expect(OccurrenceMultiply(x, read("[]")).toString()).toBe("[]");
   expect(x.toString()).toBe("[[], [[]]]");
@@ -85,7 +95,10 @@ Deno.test("002.06a: public Denum operators implement natural arithmetic", () => 
     count: 4n,
     loads: [5n, 2n],
   });
-  expect(tryDenumState(read("([1,[2,3]] * [4,5]).###"))).toEqual({count:4n, loads:[4n,5n,20n,25n]});
+  expect(tryDenumState(read("([1,[2,3]] * [4,5]).###"))).toEqual({
+    count: 4n,
+    loads: [4n, 5n, 20n, 25n],
+  });
   expect(read("2 * 3").toString()).toBe("6");
 });
 
