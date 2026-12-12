@@ -79,13 +79,16 @@ Deno.test("002.06: occurrence methods do not reinterpret routed loads", () => {
 Deno.test("002.06a: CD dispatch stays unchanged", () => {
   const setup = ".a ([3,1].###); .b ([1,2].###); ";
   expect(tryDenumState(read(setup + "a + b"))).toEqual({
-    count: 4n, loads: [4n, 3n],
+    count: 4n,
+    loads: [4n, 3n],
   });
   expect(tryDenumState(read(setup + "a * b"))).toEqual({
-    count: 4n, loads: [5n, 7n],
+    count: 4n,
+    loads: [5n, 7n],
   });
   expect(tryDenumState(read(setup + "a - b"))).toEqual({
-    count: 4n, loads: [5n, 2n],
+    count: 4n,
+    loads: [5n, 2n],
   });
   expect(read("[1,[2,3]] * [4,5]").toString()).toBe("[4, 5, 4, 5]");
   expect(read("2 * 3").toString()).toBe("6");
