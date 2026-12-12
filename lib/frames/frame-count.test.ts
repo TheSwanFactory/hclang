@@ -312,13 +312,16 @@ describe("FrameCount", () => {
     });
 
     it("uses absolute truncated magnitude for Count and Size on other numeric rungs", () => {
+      // Count keeps the truncated magnitude; Size floors it at one (002.06c).
       for (
-        const [source, size] of [["(5 - 3)", "2"], ["(0 - 5)", "5"], [
-          "1.5",
-          "1",
-        ], ["(1 / 3)", "0"]]
+        const [source, count, size] of [
+          ["(5 - 3)", "2", "2"],
+          ["(0 - 5)", "5", "5"],
+          ["1.5", "1", "1"],
+          ["(1 / 3)", "0", "1"],
+        ]
       ) {
-        expect(evaluate(`${source}.#`).at(0).toString()).toEqual(size);
+        expect(evaluate(`${source}.#`).at(0).toString()).toEqual(count);
         expect(evaluate(`${source}.##`).at(0).toString()).toEqual(size);
       }
     });

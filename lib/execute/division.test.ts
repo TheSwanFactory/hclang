@@ -58,8 +58,9 @@ Deno.test("routing a channel router grows linearly (PR #482 review)", async () =
 Deno.test("dotted arithmetic operators dispatch as the bare operator", async () => {
   await answers([
     // Resolved as a name, `.*` missed the named array and was found in the
-    // scope the name was read in, so `ys .* 2` refused that scope's Star.
-    ["ys .* 2", "[2, 4]"],
+    // scope the name was read in. Native Star now refuses a scalar operand
+    // (Shtuka 002.11), so the bare operator's own refusal proves dispatch.
+    ["ys .* 2", "$!.occurrence-product-domain"],
     ["[(ys ./ 2).channels]", "[[[1], [2]]]"],
     // A class's declared operator still answers its dotted spelling.
     ["plus .+ 5", "[“plus”, 5]"],
