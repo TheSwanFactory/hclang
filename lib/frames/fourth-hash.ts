@@ -262,7 +262,12 @@ export function tryDenumState(
 ): { count: bigint; rank?: bigint; loads: readonly bigint[] } | undefined {
   const state = recognizeDenum(source);
   // Keep the native rank-zero fixture shape; absent rank means zero.
-  return state && { count: state.count, ...(state.rank === 0n ? {} : {rank: state.rank}), loads: state.loads };
+  return state &&
+    {
+      count: state.count,
+      ...(state.rank === 0n ? {} : { rank: state.rank }),
+      loads: state.loads,
+    };
 }
 
 /** Ranked antipodal observation. Leave other fourth-hash lookups alone. */
@@ -270,10 +275,14 @@ export function observeDiaphoric(source: Frame): Frame | undefined {
   const state = recognizeDenum(source);
   if (!state || state.rank === 0n) return undefined;
   const d = state.loads.length / 2;
-  return new FrameArray(state.loads.slice(0, d).map((w, i) => {
-    const difference = w - state.loads[i + d];
-    return difference >= 0n ? new FrameCount(difference) : new FrameInt(difference);
-  }));
+  return new FrameArray(
+    state.loads.slice(0, d).map((w, i) => {
+      const difference = w - state.loads[i + d];
+      return difference >= 0n
+        ? new FrameCount(difference)
+        : new FrameInt(difference);
+    }),
+  );
 }
 
 Frame.denum = observeDenum;
