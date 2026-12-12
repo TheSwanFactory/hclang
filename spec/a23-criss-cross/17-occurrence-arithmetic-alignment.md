@@ -70,7 +70,7 @@ payloads, and numeric magnitudes that truncate to zero retain their existing
 Count but have unit Size. An explicitly declared zero Size on a present array
 also reads as unit Size, directly and when nested. Existing errors/refusals
 remain refusals. Nil is the only possible exception to positive Size; this
-change leaves its existing observations intact. Numerical zero loads remain
-zero for channel arithmetic, not for Size. No Star or rank migration is part
-of this correction. The genuine-zero-Size example in the earlier audit was
-an implementation inconsistency, not a new class of arithmetic operands.
+change leaves its existing observations intact. Numerical zero loads remain zero
+for channel arithmetic, not for Size. No Star or rank migration is part of this
+correction. The genuine-zero-Size example in the earlier audit was an
+implementation inconsistency, not a new class of arithmetic operands.

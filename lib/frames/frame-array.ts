@@ -333,8 +333,10 @@ export class FrameArray extends FrameList {
     if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
     const declared = observationDeclaredBy(this, key);
     // A declared Count zero is valid; a present Frame has at least unit Size.
-    if (key === Frame.kLEAVES && declared instanceof FrameCount &&
-      declared.data === 0n) {
+    if (
+      key === Frame.kLEAVES && declared instanceof FrameCount &&
+      declared.data === 0n
+    ) {
       return Frame.count(1n);
     }
     return declared ?? super.sizeFor(key);

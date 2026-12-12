@@ -807,19 +807,19 @@ executable incidence examples in `hc/figures.hc` and Fano points in
 `.##` observes positive integral represented quantity on present Frames as a
 FrameCount. Empty content is still a unit terminal; Count and Size are distinct:
 
-| Runtime family                                          | Size                                                                                                                                      |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| FrameCount                                              | Its count except that zero has Size 1; `.#` still answers the numerical count                                                             |
-| FrameInt, FrameDecimal, FrameRational                   | `max(1, trunc(∣x∣))`, using exact bigint ratios                                                                                                   |
-| FrameNumber                                             | Truncated absolute stored host value, at least 1; nonfinite values refuse with `$!.nonquantifiable-size .##`                                          |
+| Runtime family                                          | Size                                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FrameCount                                              | Its count except that zero has Size 1; `.#` still answers the numerical count                                                                          |
+| FrameInt, FrameDecimal, FrameRational                   | `max(1, trunc(∣x∣))`, using exact bigint ratios                                                                                                        |
+| FrameNumber                                             | Truncated absolute stored host value, at least 1; nonfinite values refuse with `$!.nonquantifiable-size .##`                                           |
 | FrameString, FrameDoc                                   | Represented Unicode code-point count (at least 1) via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
-| FrameBlob                                               | Stored bit width, including leading zero bits; `0x00ff.##` is 16                                                                          |
+| FrameBlob                                               | Stored bit width, including leading zero bits; `0x00ff.##` is 16                                                                                       |
 | FrameBytes                                              | Stored byte length, at least 1; an empty payload has Count 0                                                                                           |
-| FrameType, non-enumerated FrameSchema                   | One represented type description                                                                                                          |
-| Enumeration FrameSchema                                 | Number of declared alternatives, including duplicates and each nested candidate once; `<2, 2, [3, 5]>.##` is 3                            |
-| Empty schema `<>` / Frame.all                           | One total type description, not a zero-alternative domain                                                                                 |
-| FrameArray, FrameGroup and other FrameList syntax hosts | Sum of native child Sizes; an empty element plane retains Size 1                                                                          |
-| Other atoms                                             | One opaque occurrence; includes symbols/operators, errors, nil, URI/resource references, comments and parser/control tokens               |
+| FrameType, non-enumerated FrameSchema                   | One represented type description                                                                                                                       |
+| Enumeration FrameSchema                                 | Number of declared alternatives, including duplicates and each nested candidate once; `<2, 2, [3, 5]>.##` is 3                                         |
+| Empty schema `<>` / Frame.all                           | One total type description, not a zero-alternative domain                                                                                              |
+| FrameArray, FrameGroup and other FrameList syntax hosts | Sum of native child Sizes; an empty element plane retains Size 1                                                                                       |
+| Other atoms                                             | One opaque occurrence; includes symbols/operators, errors, nil, URI/resource references, comments and parser/control tokens                            |
 
 Temporal values (FrameDateTime and FrameDuration), unit-bearing
 FrameTypedNumber, and dotted FrameSequence are opaque one-occurrence atoms. Time
