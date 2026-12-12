@@ -152,7 +152,10 @@ Deno.test("spec 16: conjugation and magnitude identities", () => {
   expect(tryDenumState(run("($$.kdstar [$$.a, $$.b]).conjugate ()", { a, b })))
     .toEqual(
       tryDenumState(
-        run("$$.kdstar [(($$.b).conjugate ()), (($$.a).conjugate ())]", { a, b }),
+        run("$$.kdstar [(($$.b).conjugate ()), (($$.a).conjugate ())]", {
+          a,
+          b,
+        }),
       ),
     );
 });
@@ -167,7 +170,9 @@ for (const n of [8, 16, 32]) {
     const meta = { a, b };
     const p = run("$$.kdstar [$$.a, $$.b]", meta);
     const total = (loads: bigint[]) => loads.reduce((sum, w) => sum + w, 0n);
-    expect(total([...tryDenumState(p)!.loads])).toEqual(total(left) * total(right));
+    expect(total([...tryDenumState(p)!.loads])).toEqual(
+      total(left) * total(right),
+    );
     expect(tryDenumState(p)?.count).toEqual(BigInt(n * n));
     expect(tryDenumState(run("($$.kdstar [$$.a, $$.b]).conjugate ()", meta)))
       .toEqual(

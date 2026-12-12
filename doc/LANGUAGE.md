@@ -808,7 +808,7 @@ executable incidence examples in `hc/figures.hc` and Fano points in
 
 | Runtime family                                          | Size                                                                                                                                      |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| FrameCount                                              | Its count except that zero has Size 1; `.#` still answers the numerical count                                                                             |
+| FrameCount                                              | Its count except that zero has Size 1; `.#` still answers the numerical count                                                             |
 | FrameInt, FrameDecimal, FrameRational                   | `trunc(∣x∣)`, using exact bigint ratios                                                                                                   |
 | FrameNumber                                             | Truncated absolute stored host value; nonfinite values refuse with `$!.nonquantifiable-size .##`                                          |
 | FrameString, FrameDoc                                   | Represented Unicode code-point count via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
