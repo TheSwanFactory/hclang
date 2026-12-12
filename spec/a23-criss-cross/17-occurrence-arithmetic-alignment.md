@@ -1,24 +1,23 @@
-# Occurrence arithmetic alignment (draft, Shtuka 002.06)
+# Natural arithmetic first (Shtuka 002.06a)
 
-Source proposal:
-[002.06](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/f74a3b11174313f681b327659bf9b569152df4ec55c030b304dbcd8ffd5d8bc0/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06-Precis-Arithmetic-Alignment-across-Frames-and-Denums.md).
+Source decision: [002.06a](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/b3c287aa7208249446cf9fa43e41b9230fe3580f091069fb220a30fa59fef72a/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06a-Precis-Natural-Arithmetic-First.md).
 
-For finite ordinary passive positional arrays, the intended new product is
-`X &| {Y}`, not Cart and not weighted Foliation. The desired raw Denum
-equalities are Q(X+Y)=Q(X)+Q(Y) and Q(X*Y)=Q(X)*Q(Y). Append the two load
-streams for addition; repeat the right load stream for each left occurrence for
-multiplication. Observe the resulting Count, without weight arithmetic.
+Ordinary array `*` repeats the right immediate children once per left
+occurrence, equivalent to `X &| {Y}`. Empty arrays absorb; numeric pairs
+retain numeric arithmetic. The product is bounded to 1,000,000 emitted
+children. Weighted Foliation is retired, not renamed. Size and weighted
+leaf enumeration remain independent observations.
 
-This first stage deliberately does not switch the existing operators. It
-implements the bounded native product candidate, explicit occurrence methods on
-raw-shadow-shaped Denums, and explicit KD and Foliation entrances. The
-provisional spelling of the explicit weighted tree operator is `*|*`.
-Noncanonical Denums refuse occurrence arithmetic because declared Count and load
-arity may differ; geometry remains available.
+For raw-shadow-shaped Denum pairs (declared Count equals raw load arity),
+`occurrenceAdd` appends load streams and `occurrenceMultiply` repeats the
+right stream. Count is the resulting load count. Raw Denumeration commutes
+with the two corresponding Frame constructions when observations succeed.
+Noncanonical Denums refuse these explicit methods; mixed products refuse.
+The meaning of natural operations on compressed/routed states is deferred.
 
-Before switching: adjudicate mixed operands and noncanonical states; migrate all
-intended geometric callers (including Ratio, composition testdocs, figures, BSP
-and Hotel Pull); update tests and documentation for the public operator
-contract; run the full repository gate; decide the breaking release version. No
-switch or release is claimed in this stage. Keep this PR draft until the
-migration is complete.
+CD algorithms and Denum-pair operator dispatch are unchanged. No alternate
+geometric methods are introduced. The later public Denum arithmetic
+dispatch decision is not part of this change.
+
+The PR remains draft until native regression tests, documentation and
+repository CI are validated.
