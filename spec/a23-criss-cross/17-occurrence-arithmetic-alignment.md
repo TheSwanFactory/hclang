@@ -26,8 +26,8 @@ CI are validated.
 ## Empty Size boundary (002.06b)
 
 [Executive ruling](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/2272125dbce2afbcd5f661371ec73f6cbbb5640786d791f066f0fe832000a35c/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.06b-Precis-Empty-Denums-and-Size-Invariance.md):
-empty Denums follow the ordinary recursive Size rule. Both [] and D(0,[])
-have Count 0 and Size 1. Keep raw Denumeration unchanged. This restores Count
-and Size preservation on ordinary positional arrays, including the empty
-boundary. A nonempty zero-weight load remains zero. Scalar Count zero and
-custom observers need separate investigation; no general proof is claimed.
+empty Denums follow the ordinary recursive Size rule. Both [] and D(0,[]) have
+Count 0 and Size 1. Keep raw Denumeration unchanged. This restores Count and
+Size preservation on ordinary positional arrays, including the empty boundary. A
+nonempty zero-weight load remains zero. Scalar Count zero and custom observers
+need separate investigation; no general proof is claimed.
