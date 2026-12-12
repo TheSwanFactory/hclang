@@ -13,16 +13,19 @@ R <- './hc/ratio.hc';
 A <- './hc/analysis.hc';
 Q <- './hc/quantity.hc';
 .tally {Denum [0, [_]]};
+.plus Denums.kd_add;
+.times Denums.kd_star;
+.amount Denums.kd_total;
 .ten (tally 10);
-.hundred (ten * ten);
-.thousand (hundred * ten);
-.place {.d _; ((tally (d .0)) * hundred) + (((tally (d .1)) * ten) + (tally (d .2)))};
+.hundred (times [ten, ten]);
+.thousand (times [hundred, ten]);
+.place {.d _; plus [times [tally (d .0), hundred], plus [times [tally (d .1), ten], tally (d .2)]]};
 .oriented {Denum [0, [_, 0]]};
 .signed {.d _; (d .0) - (d .1)};
 .steps {.a _; .start (a .0); .step (a .1);
   .up1 (start step); .up2 (up1 step);
-  .down ((oriented up2.##) - (oriented step));
-  [start.##, up1.##, up2.##, signed down, signed (down - (oriented step))]};
+  .down ((oriented (amount up2)) - (oriented step));
+  [amount start, amount up1, amount up2, signed down, signed (down - (oriented step))]};
 
 ```
 ## C1 — Counting in steps
@@ -50,7 +53,7 @@ Locate 47 between consecutive tens and compare its position to both marks.
 Interpret the three loads as hundreds, tens, and units.
 ```
 ; .n (place (Denum [0, [2, 0, 7]]));
-; [n.##, (n + hundred).##]
+; [amount n, amount (plus [n, hundred])]
 # [207, 307]
 
 ```
@@ -97,7 +100,7 @@ multiple.
 ```
 ; .n (tally 267);
 ; .tens (n / 10);
-; .lower ((tally (tens .9)) * ten);
+; .lower (times [tally (tens .9), ten]);
 ; .upper (lower 10);
 ; .down (signed (n - lower));
 ; .up (signed (upper - n));
@@ -125,12 +128,13 @@ Even quantities split into two equal groups. Odd quantities leave one extra unit
 ```
 ## C42 — Zero
 
-Zero arrivals and zero total Size are independent observations.
+Zero arrivals and a zero load total are independent observations; a present
+Denum's represented Size is still at least one.
 ```
 ; .empty (Denum [0, []]);
 ; .seven (tally 7);
-; [empty.#, empty.##, (empty + seven).##, (seven * (tally 0)).##]
-# [0, 0, 7, 0]
+; [empty.#, empty.##, amount empty, amount (plus [empty, seven]), amount (times [seven, tally 0])]
+# [0, 1, 0, 7, 0]
 
 ```
 ## C43 — Negative positions
@@ -139,7 +143,7 @@ Keep positive and negative steps in two loads. Their difference gives a
 temperature after cooling through zero.
 ```
 ; .one (oriented 1);
-; .two (one + one);
+; .two (plus [one, one]);
 ; .zero (two - one - one);
 ; .below (zero - one);
 ; .next (below - one);

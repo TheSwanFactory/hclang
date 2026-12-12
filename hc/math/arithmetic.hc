@@ -12,17 +12,21 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 .tally {Denum [0, [_]]};
+.plus Denums.kd_add;
+.times Denums.kd_star;
+.amount Denums.kd_total;
 .signed {.d _; (d .0) - (d .1)};
 .group {.a _; .n (a .0); .k (a .1); .shares (n / k);
-  .q (shares (.0 + ((k - 1).#))); .used ((tally q) * (tally k));
+  .q (shares (.0 + ((k - 1).#))); .used (times [tally q, tally k]);
   [q, signed (n - used)]};
 
 ```
 ## C9 — Addition
 
-Combine two positive tallies with native Denum addition.
+Combine two positive tallies with signed Denum addition (`kd_add`); public
+`+` on Denums is natural concatenation.
 ```
-; ((tally 4) + (tally 7)).##
+; amount (plus [tally 4, tally 7])
 # 11
 
 ```
@@ -40,7 +44,7 @@ Check that restoring the removed amount recovers the original represented value.
 ```
 ; .a (Denum [0, [9, 0]]);
 ; .b (Denum [0, [4, 0]]);
-; (signed ((a - b) + b)) = (signed a)
+; (signed (plus [a - b, b])) = (signed a)
 # <>
 
 ```
@@ -50,17 +54,17 @@ Exchange the operands of the scalar tally sum and product.
 ```
 ; .a (tally 3);
 ; .b (tally 7);
-; [(a + b).## = (b + a).##, (a * b).## = (b * a).##]
+; [(amount (plus [a, b])) = (amount (plus [b, a])), (amount (times [a, b])) = (amount (times [b, a]))]
 # [<>, <>]
 
 ```
 ## C16 — Repeated addition and equal groups
 
-Use Denum Apply for the repeated sum and Denum multiplication for the grouped
-product.
+Use Denum Apply for the repeated sum and signed Denum multiplication
+(`kd_star`) for the grouped product.
 ```
 ; .row (tally 0);
-; [(((row 4) 4) 4).##, ((tally 3) * (tally 4)).##]
+; [(((row 4) 4) 4).##, amount (times [tally 3, tally 4])]
 # [12, 12]
 
 ```
@@ -92,7 +96,7 @@ Distribute a scalar multiplier across two Denum tallies.
 ; .a (tally 3);
 ; .b (tally 4);
 ; .c (tally 5);
-; (a * (b + c)).## = ((a * b) + (a * c)).##
+; (amount (times [a, plus [b, c]])) = (amount (plus [times [a, b], times [a, c]]))
 # <>
 
 ```
@@ -104,8 +108,8 @@ their difference.
 ; .total (Denum [0, [11, 0]]);
 ; .known (Denum [0, [4, 0]]);
 ; .gap (Denum [0, [3, 0]]);
-; .twice-left (tally ((signed (total + gap)).##));
-; .twice-right (tally ((signed (total - gap)).##));
+; .twice-left (tally ((signed (plus [total, gap])).#));
+; .twice-right (tally ((signed (total - gap)).#));
 ; [signed (total - known), (group [twice-left, 2] .0), (group [twice-right, 2] .0), (group [tally 12, 3] .0)]
 # [7, 7, 4, 4]
 
@@ -117,7 +121,7 @@ Build square and cube tallies, then compare two groupings of the same Sizes.
 ; .a (tally 3);
 ; .b (tally 4);
 ; .two (tally 2);
-; [(a * a).##, ((a * a) * a).##, (two + (a * b)).##, ((two + a) * b).##]
+; [amount (times [a, a]), amount (times [times [a, a], a]), amount (plus [two, times [a, b]]), amount (times [plus [two, a], b])]
 # [9, 27, 14, 20]
 
 ```
