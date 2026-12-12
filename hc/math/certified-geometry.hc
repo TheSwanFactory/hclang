@@ -236,10 +236,10 @@ than reporting smaller angles as reflex interior angles.
 ; [same-relative [a, b], same-angle [r .0, r .2], same-angle [r .1, r .3], covers [total r, 360], covers [sum-interval [r .0, r .1], 180]]
 # [<>, <>, <>, <>, <>]
 .edge-sum {.a _; .xs (a .0); .i (a .1); .acc (a .2);
-  (i = xs.#) ? {acc} : {edge-sum [xs, i + 1, acc + (xs (.0 + i))]}};
+  (i = xs.#) ? {acc} : {edge-sum [xs, i + 1, D.kd_add [acc, xs (.0 + i)]]}};
 .vertices-from {.a _; .xs (a .0); .i (a .1); .acc (a .2);
   (i = xs.#) ? {[]} : {
-    [acc] + (vertices-from [xs, i + 1, acc + (xs (.0 + i))])
+    [acc] + (vertices-from [xs, i + 1, D.kd_add [acc, xs (.0 + i)]])
   }};
 .side-faults {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .j (a .3); .sign (a .4);
   (j = edges.#) ? {0} : {
@@ -418,7 +418,7 @@ are checked on signed values, including non-axis rotations.
 ; UnitTrig [Plane [1, 1, 0, 0], 2]
 # $!!.not-unit-rotation
 
-.RayTrigTo {.a _; .u (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 u)).##);
+.RayTrigTo {.a _; .u (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 u)).#);
   (n = 0) ? {$!!.zero-ray} : {
     .len (V.Root n); .x (V.Exact (as-ratio (G.X u))); .y (V.Exact (as-ratio (G.Y u)));
     Observations [V.ReadTo [V.Divide [x,len],tol],V.ReadTo [V.Divide [y,len],tol]]
@@ -551,7 +551,7 @@ a product of two roots inside each normalized coordinate.
   .cross (A.Abs (as-ratio (G.Cross [u,v])));
   (A.Positive cross) ? {
     (A.Positive tol) ? {
-      .uu ((G.Signed (G.Norm2 u)).##); .vv ((G.Signed (G.Norm2 v)).##);
+      .uu ((G.Signed (G.Norm2 u)).#); .vv ((G.Signed (G.Norm2 v)).#);
       .l (V.Root uu); .m (V.Root vv); .n (V.Root ((G.Signed (G.Norm2 (v - u))).#));
       .prod (V.Root (uu * vv));
       .cos (V.Divide [V.Exact (as-ratio (G.Dot [u,v])),prod]);
