@@ -191,7 +191,7 @@ phase below that width, and normalize the empty phase-zero seed.
         } : {$!!.invalid-denum}}}
   } : {$!!.invalid-denum}};
 .Denum {.args _; (is-array args) ? {
-  ((args.#) = 2) ? {ranked-denum [(args .0), 0, (args .1)]} : {
+  ((args.#) = 2) ? {(valid-denum args) ? {make-denum [(args .0), 0, (args .1)]} : {$!!.invalid-denum}} : {
     ((args.#) = 3) ? {ranked-denum args} : {$!!.invalid-denum}}
   } : {$!!.invalid-denum}};
 ```
