@@ -151,9 +151,10 @@ numerical sum floored at one, not the structural Size of the stored zeros.
         . (.0 + i) (((k = 0) ? 0 : {loads (.0 + i)}) + s);
         . .# ((rank = 0) ? {count + 1} : {((count + 1) %% k)});
       } : {s}};
-    # / ways keeps C and spreads the Size over ways loads. The native
+    # / ways keeps C and spreads the load total over ways loads; an empty
+    # Denum spreads zero, not its unit Size. The native
     # [] / ways refuses a bad arity, so its refusal is answered as it is.
-    ./ {.ways _; .count (_^ .#); .rank (_^ .rank); .size (_^ .##); .refusal ([] / ways);
+    ./ {.ways _; .count (_^ .#); .rank (_^ .rank); .size (load_sum (_^ & {_})); .refusal ([] / ways);
       (rank = 0) ? {(is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}} : {$!!.denum-rank-domain}};
     # Natural arithmetic on raw-shadow-shaped Denum pairs.
     .+ {.x _; .d _^; (is-denum x) ? {
