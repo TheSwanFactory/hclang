@@ -5,26 +5,43 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## Unreleased
+## v0.66.0 2026-12-13
 
-- Shtuka 002.11: fixed-rank Denums with normalized zero, modular Count,
-  represented Size, ranked antipodal observation and BSP-routed product. Natural
-  Star constructs retained joint relations and numerical load tensors instead of
-  flattened right repetition. Rank conversion is excluded.
+This release changes what Size and Denum arithmetic mean; programs that used
+`.##` as an integer cast, or Denum `+` and `*` for signed arithmetic, need the
+migrations below (Shtuka 002.11, #619).
 
-- Literal Count zero is a unit Size terminal, directly and inside aggregates:
-  `0.#` is 0 and `0.##` is 1. Numerical value and raw scalar Denumeration remain
-  unchanged.
+- **Fixed-rank Denums.** `Denum [C, r, loads]` builds a Denum of rank 1–5 with
+  exactly 2^r loads and phase below that width; the empty phase-zero seed
+  normalizes to the zero vector. Ranked `+` merges loads and adds phases, `*`
+  uses the BSP-routed product and multiplies phases, and Apply deposits at the
+  phase and advances it modulo the width. `.####` reads a ranked Denum's signed
+  antipodal vector. Mixed ranks refuse, and subtraction, conjugation and
+  division refuse on ranked Denums. `Denum [C, loads]` is rank 0, and raw Denums
+  now print their `.rank`.
 
-- Empty Denums follow the same unit-terminal Size rule as empty Frames: Count 0,
-  Size 1. Raw Denumeration is unchanged.
+- **Count zero has Size 1.** Every present Frame has Size at least 1: `0.##`,
+  `[].##` and an empty Denum's `.##` are 1, and `[0, 0].##` is 2. `.#` keeps the
+  truncated magnitude, so `0.#` is 0 and `(1 / 3).#` is 0. Use `.#`, not `.##`,
+  to turn an integer into a Count; a countdown such as `(n - 1).##` no longer
+  reaches zero. Dealing zeros with `./` adds 1 per child to a channel.
 
-- Natural addition and multiplication use `+` and `*` on both ordinary arrays
-  and raw-shadow-shaped Denums. Addition concatenates occurrences;
-  multiplication repeats right occurrences. Weighted Foliation is retired.
-  Noncanonical Denum pairs refuse natural arithmetic pending a separate design.
-  The underlying CD algorithms remain unchanged; their former addition and
-  multiplication dispatch is no longer natural arithmetic.
+- **Denum `+` and `*` are natural arithmetic.** On rank-zero Denums `+`
+  concatenates loads and `*` forms their left-major tensor; Denums whose Count
+  differs from their load count refuse. The signed Cayley–Dickson operations
+  remain available as `kd_add`, `kd_star` and `kd_subtract` (or `-`), and the
+  new `kd_total` reads a Denum's exact load total, 0 when empty. The bundled
+  geometry, rotation, refinement and Recount modules use them.
+
+- **Native `*` constructs joint encounters.** `x * y` on two ordinary arrays
+  answers one record per pair of immediate children, retaining both participants
+  and their paths; Count terminals keep compact ordinal ranges. Weighted
+  Foliation is retired: `[1, 2] * 2` and `0b101 * 0b11` now refuse with
+  `$!.occurrence-product-domain`.
+
+- **`hc/hotel-opposed-histories.hc` counts opposed Hotel histories** and checks
+  that fixed-rank `+` and `*` agree with the counted occurrences (Explore
+  024.38).
 
 ## v0.65.6 2026-12-11
 
