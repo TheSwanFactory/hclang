@@ -25,6 +25,8 @@ novelty.
    comparison using common criteria and counterexamples.
 3. [03 — Analysis](03-analysis.md): synthesize 01 and 02 into HC's positive
    contributions, lessons from prior art, and a prioritized development agenda.
+   - [03a — Prioritized recommendations](03a-prioritized-recommendations.md):
+     eight actionable follow-ups with acceptance criteria.
 
 01 records the source audit and canonical documentation disposition. 02 records
 a bounded comparison of eighteen primary cases plus a browser control, with
