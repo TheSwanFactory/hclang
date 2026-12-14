@@ -85,5 +85,5 @@ implementation or new requirement is adopted by this record.
 Pin the implementation revision, assumptions and observable acceptance test for
 each task. Improve the enclosure before adding guest syntax; preserve the
 ordinary Frame algebra unless evidence shows it prevents assurance. Prioritize
-observed gaps over feature parity. R3's documentation reconciliation is complete; the other seven tasks remain
-proposals, not completed work.
+observed gaps over feature parity. R3's documentation reconciliation is
+complete; the other seven tasks remain proposals, not completed work.
