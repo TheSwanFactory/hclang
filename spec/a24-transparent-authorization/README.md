@@ -1,7 +1,8 @@
 # a24 — Transparent authorization and credential-blind computation
 
-**Status:** 01 source audit and documentation edits complete; fresh execution
-and general security certification outstanding. 02 and 03 remain open.
+**Status:** 01 source audit and documentation edits and 02 primary-source
+survey complete. Fresh test execution and general security certification remain
+outstanding. 03 comparative synthesis remains open.
 
 ## Question
 
@@ -25,7 +26,8 @@ novelty.
 3. [03 — Analysis](03-analysis.md): synthesize only after 01 and 02; identify
    the smallest defensible distinction and its security implications.
 
-01 now records the source audit, existing executable assertions, limitations and
-canonical documentation disposition. 02 and 03 are still research briefs, not
-survey findings or synthesis. No fresh test pass, general security certification
-or novelty claim is implied.
+01 records the source audit and canonical documentation disposition. 02 records
+a bounded comparison of eighteen primary cases plus a browser control, with
+explicit coverage limitations and disconfirming prior art. 03 remains a research
+brief, not a synthesis. No fresh test pass, general security certification or
+novelty claim is implied.
