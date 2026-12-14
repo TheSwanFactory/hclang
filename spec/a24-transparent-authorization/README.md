@@ -1,8 +1,8 @@
 # a24 — Transparent authorization and credential-blind computation
 
-**Status:** 01 source audit and documentation edits and 02 primary-source survey
-complete. Fresh test execution and general security certification remain
-outstanding. 03 comparative synthesis remains open.
+**Status:** 01 source audit and documentation edits, 02 primary-source survey,
+and 03 comparative synthesis complete. Fresh test execution, independent review
+and general security certification remain outstanding.
 
 ## Question
 
@@ -23,11 +23,12 @@ novelty.
    corrections.
 2. [02 — Language survey](02-language-survey.md): independent, primary-source
    comparison using common criteria and counterexamples.
-3. [03 — Analysis](03-analysis.md): synthesize only after 01 and 02; identify
-   the smallest defensible distinction and its security implications.
+3. [03 — Analysis](03-analysis.md): synthesize 01 and 02 into HC's positive
+   contributions, lessons from prior art, and a prioritized development agenda.
 
 01 records the source audit and canonical documentation disposition. 02 records
 a bounded comparison of eighteen primary cases plus a browser control, with
-explicit coverage limitations and disconfirming prior art. 03 remains a research
-brief, not a synthesis. No fresh test pass, general security certification or
-novelty claim is implied.
+explicit coverage limitations and disconfirming prior art. 03 records the
+integrated contribution and eight proposed follow-up tasks. No fresh test pass,
+general security certification or novelty claim is implied. Follow-up proposals
+are not adopted implementation requirements.
