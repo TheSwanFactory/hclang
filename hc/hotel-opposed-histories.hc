@@ -47,8 +47,7 @@ introduce a new direction or a new Hotel Refinement.
 # [3, 1]
 ; observeHistory (opposed (opposed [3]))
 # [3, 0]
-; ((Hotel.range 16) &| {.a _;
-  ((observeHistory (opposed [a])) = [a, 1]) ? {[]} : {[a]}}).#
+; ((Hotel.range 16) &| {.a _; ((observeHistory (opposed [a])) = [a, 1]) ? {[]} : {[a]}}).#
 # 0
 ```
 The scalar subcarrier uses only the two histories of Zero, realized on
@@ -82,6 +81,82 @@ observation, not merely the final gap.
 # [1, 1]
 ; snapshot (historyDenum [1, []])
 # [0, 1, [0, 0], 1, [0]]
+```
+The exact twenty-encounter example. A has three Stay and two Return
+histories; B has one Stay and three Return histories. Stay deposits on
+the positive slot and Return on the negative slot of the rank-one
+receiver, so the counted tallies are A = [3, 2] and B = [1, 3]: Natural
+totals 5 and 4. Concatenation counts 9 occurrences with loads [4, 5]
+and signed excess -1. Phase is the occurrence count modulo 2.
+```
+.A5 [stay, stay, stay, ret, ret];
+.B4 [stay, ret, ret, ret];
+.x5 (historyDenum [1, A5]);
+.y4 (historyDenum [1, B4]);
+; [A5.#, B4.#, (A5 + B4).#, (A5 &|& B4).#]
+# [5, 4, 9, 20]
+; snapshot x5
+# [1, 1, [3, 2], 5, [1]]
+; snapshot y4
+# [0, 1, [1, 3], 4, [-2]]
+; snapshot (historyDenum [1, (A5 + B4)])
+# [1, 1, [4, 5], 9, [-1]]
+```
+Cart builds 20 actual ordered encounters. Classified by their two
+factors (Stay-Stay, Stay-Return, Return-Stay, Return-Return) they form
+blocks 3, 9, 2, 6. Matching readings route to the positive slot (3+6)
+and opposed readings to the negative slot (9+2), giving loads [9, 11]
+and signed excess -2. Ranked `+` and `*` reproduce every field, with
+phase 1+0 = 1 and 1*0 = 0 modulo 2.
+```
+.block {.h _; (2 * ((observeHistory (h .0)) .1)) + ((observeHistory (h .1)) .1)};
+.blocks {.hs _; (Hotel.range 4) & {.k _; (hs &| {.h _; ((block h) = k) ? {[1]} : {[]}}).#}};
+; blocks (A5 &|& B4)
+# [3, 9, 2, 6]
+; snapshot (historyDenum [1, (A5 &|& B4)])
+# [0, 1, [9, 11], 20, [-2]]
+; [x5.#, y4.#, (x5 + y4).#, (x5 * y4).#, (x5 * y4) & {_}, (x5 * y4).####]
+# [1, 0, 1, 0, [9, 11], [-2]]
+; checkArithmetic [1, A5, B4]
+# [1, 1]
+```
+With an empty factor Cart has no encounters: the tally is zero
+occurrences and zero loads, although the receiver's structural Size
+(`.##`) is still 1.
+```
+; [([] &|& B4).#, snapshot (historyDenum [1, ([] &|& B4)])]
+# [0, [0, 1, [0, 0], 1, [0]]]
+```
+Continuing from the source and from the summary. A ranked Denum is a
+summary of addressed histories, and ranked `+` and `*` continue it: one
+more Cart over the source histories counts the same receiver as one
+more ranked product of the summary, 80 encounters with loads [38, 42].
+The summary is enough for this arithmetic, but it forgets the source:
+A5r reorders A5, has the same summary and continues the same way, yet
+its encounters are different histories.
+```
+.A5r [ret, stay, stay, ret, stay];
+.zA (historyDenum [1, A]);
+; [snapshot (historyDenum [1, ((A5 &|& B4) &|& A)]), snapshot ((x5 * y4) * zA)]
+# [[0, 1, [38, 42], 80, [-4]], [0, 1, [38, 42], 80, [-4]]]
+; [snapshot (historyDenum [1, ((A5 + B4) &|& B)]), snapshot ((x5 + y4) * (historyDenum [1, B]))]
+# [[1, 1, [14, 13], 27, [1]], [1, 1, [14, 13], 27, [1]]]
+; [A5 = A5r, (snapshot x5) = (snapshot (historyDenum [1, A5r]))]
+# [(), <>]
+; [(snapshot (historyDenum [1, (A5r &|& B4)])) = (snapshot (historyDenum [1, (A5 &|& B4)])), ((A5r &|& B4) &| {[_ .0]}) = ((A5 &|& B4) &| {[_ .0]})]
+# [<>, ()]
+```
+Native Star records are observations, not operands (Shtuka 002.11):
+`A5 * B4` answers 20 joint encounter records, and Star refuses to take
+them back in. Continue from the source instead: Cart keeps the
+histories as plain pairs, so a further Star counts all 80 encounters.
+The supported Star domain is ordinary finite arrays of Counts and
+nested arrays; records, scalars and declared Counts refuse. Provenance
+of an edited record is deferred: a record is ordinary data, and only
+its re-entry into Star is refused.
+```
+; [(A5 * B4).#, (A5 * B4) * A, ((A5 &|& B4) * A).#]
+# [20, $!.joint-product-domain, 80]
 ```
 Full Floor-2 and Floor-3 examples. Non-scalar directions are the
 Xorridor destinations; the extra slot distinction records history.
