@@ -316,7 +316,7 @@ identities and series-tail justification are analytic premises,
 not results inferred from sample agreement.
 ```
 .is-count {_ ~ (0.<>)};
-.improper-view {.a _; .p (a .0); .b (a .1); .m ((p - 1).##);
+.improper-view {.a _; .p (a .0); .b (a .1); .m ((p - 1).#);
   .cap (R.Reciprocal (Whole m));
   .tail (Divide [cap,A.Pow [b,m]]);
   F.Interval [Subtract [cap,tail],cap]};
@@ -324,7 +324,7 @@ not results inferred from sample agreement.
 .ImproperTo {.a _; .p (a .0); .tol (a .1);
   (is-count p) ? {
     ((p .>= 2) ? {(p .<= 8)}) ? {
-      F.Observe [p,Whole 1,improper-view,improper-advance,R.Reciprocal (Whole ((p - 1).##)),tol]
+      F.Observe [p,Whole 1,improper-view,improper-advance,R.Reciprocal (Whole ((p - 1).#)),tol]
     } : {$!!.improper-domain}
   } : {$!!.improper-domain}};
 .ReductionStep {.a _; .n (Whole (a .0)); .prev (a .1);

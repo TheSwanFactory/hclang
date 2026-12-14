@@ -21,10 +21,10 @@ Deno.test("Size evaluates exact truncated magnitudes without Number projection",
       ["7.9", "7"],
       ["(-7.9)", "7"],
       ["(-3)", "3"],
-      ["0.9", "0"],
-      ["0", "0"],
+      ["0.9", "1"],
+      ["0", "1"],
       ["(-7 / 2)", "3"],
-      ["(-1 / 2)", "0"],
+      ["(-1 / 2)", "1"],
       ["(7 / -2)", "3"],
       ["9007199254740993123456789", "9007199254740993123456789"],
       ["(-9007199254740993123456789.99)", "9007199254740993123456789"],
@@ -37,7 +37,7 @@ Deno.test("Size evaluates exact truncated magnitudes without Number projection",
   }
   for (const value of [7.9, -7.9, 0.9, -0, 1e100]) {
     expect(new FrameNumber(value).sizeFor("##").toString())
-      .toEqual(BigInt(Math.trunc(Math.abs(value))).toString());
+      .toEqual(BigInt(Math.max(1, Math.trunc(Math.abs(value)))).toString());
   }
   for (const value of [NaN, Infinity, -Infinity]) {
     const atom = new FrameNumber(value);
@@ -54,20 +54,20 @@ Deno.test("Size evaluates exact truncated magnitudes without Number projection",
 Deno.test("text uses native Unicode code points; blobs use bits and payloads bytes", () => {
   for (
     const [source, size] of [
-      ['""', "0"],
+      ['""', "1"],
       ['"hello"', "5"],
       ['"é😀"', "2"],
       ['"é"', "2"],
       ["`é😀`", "2"],
       ["0b0001", "4"],
       ["0x00ff", "16"],
-      ["\\0\\", "0"],
+      ["\\0\\", "1"],
       ["\\3\\abc", "3"],
     ]
   ) {
     expect(last(`${source}.##`).toString(), source).toEqual(size);
   }
-  expect(new FrameBytes([]).sizeFor("##").toString()).toEqual("0");
+  expect(new FrameBytes([]).sizeFor("##").toString()).toEqual("1");
   expect(new FrameBytes([0, 255]).sizeFor("##").toString()).toEqual("2");
   const blob = new FrameBlob("0b0001");
   expect(blob.sizeFor("##").toString()).toEqual("4");
@@ -158,6 +158,43 @@ Deno.test("FOIST 19a distinguishes nil from zero-arity and zero-load Denums", ()
   const oneZero = new FrameArray([new FrameCount(0n)]);
   expect(tryDenumState(oneZero.sizeFor("###"))).toEqual({
     count: 1n,
-    loads: [0n],
+    loads: [1n],
   });
+});
+
+Deno.test("zero Count does not mean zero Size on present values", () => {
+  const values = [
+    new FrameString(""),
+    new FrameBytes([]),
+    new FrameNumber(0.9),
+    new FrameNumber(-0),
+    new FrameCount(0n),
+    new FrameArray([]),
+  ];
+  for (const value of values) {
+    expect(value.sizeFor("#").toString(), value.toString()).toEqual("0");
+    expect(value.sizeFor("##").toString(), value.toString()).toEqual("1");
+    expect(tryDenumState(value.sizeFor("###"))).toEqual({
+      count: 0n,
+      loads: [],
+    });
+    const nested = new FrameArray([value, value]);
+    expect(nested.sizeFor("#").toString()).toEqual("2");
+    expect(nested.sizeFor("##").toString()).toEqual("2");
+    const shadow = nested.sizeFor("###");
+    expect(tryDenumState(shadow)).toEqual({ count: 2n, loads: [1n, 1n] });
+    expect(shadow.sizeFor("##").toString()).toEqual("2");
+  }
+  for (const source of ["0.9", "(-1 / 2)", '""', "\\0\\"]) {
+    expect(last(`${source}.#`).toString(), source).toEqual("0");
+    expect(last(`${source}.##`).toString(), source).toEqual("1");
+  }
+  expect(last("[.# 0; .## 0].#").toString()).toEqual("0");
+  expect(last("[.# 0; .## 0].##").toString()).toEqual("1");
+  expect(last("[[.# 0; .## 0]].##").toString()).toEqual("1");
+});
+
+Deno.test("a nested declared zero Size is a unit terminal", () => {
+  expect(last("[[.## 0]].##").toString()).toBe("1");
+  expect(last("[[.## 0], [.## 0]].##").toString()).toBe("2");
 });

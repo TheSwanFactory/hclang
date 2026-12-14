@@ -184,26 +184,27 @@ complete at a colon with or without intervening space.
   returns a Count's own magnitude, returns zero for `<>` and void comments, and
   returns nil for `()`, which has no Count. A missing kind-specific Count falls
   back to `.##`; an explicit Count wins. `.##` measures represented quantity:
-  exact truncated numeric magnitude, Unicode code points, blob bits, payload
-  bytes, enumeration alternatives or one opaque occurrence. Lists sum complete
-  child Sizes; empty lists retain Size 1. Metadata and declared parents are
-  excluded; sharing counts per occurrence. `.###` answers the raw Denum, an
-  instance of the HC class `Denum` in `hc/denum.hc`: an ordinary Frame supplies
-  its Count and the Size of each immediate child as the loads, unnormalized, so
-  `[3, 1].###` is the Denum of Count 2 and loads `[3, 1]`. `[]` and `<>` read as
-  the empty Denum `Denum [0, []]`, and `()`, with no Count, answers nil. An
-  instance of `Denum` itself is recognized intrinsically and answers a fresh
-  equal Denum. Arithmetic completes loads only when needed. An ordinary empty
-  array is one unit terminal; the canonical empty Denum has no terminals and
-  zero Magnitude. An aggregate may declare its own `.#` and `.##` as members
-  holding a Count or a method answering one. Declared Size makes the aggregate a
-  weighted terminal. Raw Denumeration is a native observation, not a declared
-  method. Errors propagate, including cycles and nonfinite quantities. After the
-  dot, `#` is an operator character, so an operator run such as `.##%`, `.#####`
-  or `.#+` is one name, never split, and an unbound spelling such as `.#%%` is
-  `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather than
-  `.##%%`. A `.###` immediately followed by a hash comment is therefore read as
-  a longer name. See [FRAME-DENUM](extra/FRAME-DENUM.md) for the Denum class.
+  exact truncated numeric magnitude (Count zero is a unit terminal), Unicode
+  code points, blob bits, payload bytes, enumeration alternatives or one opaque
+  occurrence. Lists sum complete child Sizes; empty lists retain Size 1.
+  Metadata and declared parents are excluded; sharing counts per occurrence.
+  `.###` answers the raw Denum, an instance of the HC class `Denum` in
+  `hc/denum.hc`: an ordinary Frame supplies its Count and the Size of each
+  immediate child as the loads, unnormalized, so `[3, 1].###` is the Denum of
+  Count 2 and loads `[3, 1]`. `[]` and `<>` read as the empty Denum
+  `Denum [0, []]`, and `()`, with no Count, answers nil. An instance of `Denum`
+  itself is recognized intrinsically and answers a fresh equal Denum. Arithmetic
+  completes loads only when needed. An empty array and the canonical empty Denum
+  are both unit terminals of Size 1. An aggregate may declare its own `.#` and
+  `.##` as members holding a Count or a method answering one. Declared Size
+  makes the aggregate a weighted terminal. Raw Denumeration is a native
+  observation, not a declared method. Errors propagate, including cycles and
+  nonfinite quantities. After the dot, `#` is an operator character, so an
+  operator run such as `.##%`, `.#####` or `.#+` is one name, never split, and
+  an unbound spelling such as `.#%%` is `$!.name-missing`; write `.# %%` for the
+  modulo, and `.## %%` rather than `.##%%`. A `.###` immediately followed by a
+  hash comment is therefore read as a longer name. See
+  [FRAME-DENUM](extra/FRAME-DENUM.md) for the Denum class.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
   closure was written, never on how it was invoked. `_`/`__` and `_^`/`_^^` are
@@ -228,14 +229,17 @@ All mathematical operators can use optional `.` prefix:
   `[1, 2, 3, 4]`.
 - Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
   Denums and key arithmetic below, is `$!.flop-domain -`.
-- Multiplication: `*` or `.*`. Two numbers multiply. Otherwise `x * y` is
-  weighted Foliation: `y` is grafted at every terminal of `x`, scaled by that
-  terminal's weight, so `[1, [2, 3]] * [4, 5]` is
-  `[[4, 5], [[8, 10], [12, 15]]]`.
-- Two Denums add, subtract and multiply as signed loads, and `D.conjugate ()`
-  conjugates one: `[2, 3].### + [1, 1].###` is the Denum of Count 4 and loads
-  `[3, 4]`. A Denum with another value on the right adds by Flop and multiplies
-  its loads by Foliation. See [FRAME-DENUM](extra/FRAME-DENUM.md).
+- Multiplication: `*` or `.*`. Two numbers multiply. Two ordinary arrays repeat
+  the right immediate children once per left occurrence, so
+  `[1, [2, 3]] * [4, 5]` is `[4, 5, 4, 5]`. Either empty array absorbs. Weighted
+  Foliation is retired; other nonnumeric products without a declared operator
+  refuse.
+- Two raw-shadow-shaped Denums use the same natural `+` and `*`: concatenate
+  loads or repeat the right loads, counting the emitted loads. Noncanonical
+  Denum pairs refuse these operations. Subtraction and conjugation retain their
+  existing CD meaning; the existing CD addition and product helpers are no
+  longer dispatched by `+` and `*`. Mixed Denum products refuse. See
+  [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:
@@ -447,7 +451,8 @@ that deep renders `$!.recursion-limit` in its place instead of crashing the
 host. The bound is the host's stack, not a depth the language defines: a
 recursion that ends still fails this way when the host runs out of stack, at a
 depth of several hundred calls. A walk that already stops at its own budget,
-such as weighted Foliation, answers that budget and does not reach this error.
+such as weighted leaf traversal, answers that budget and does not reach this
+error.
 
 ```hc
 ; .loop {loop _}; (loop 1) $! {$#.#}

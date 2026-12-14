@@ -111,7 +111,21 @@ export abstract class FrameNumeric extends FrameAtom {
         : undefined);
   }
 
+  public override sizeFor(key: string): Frame {
+    if (key === Frame.kCOUNT && this.rank !== null) {
+      const magnitude = this.truncatedMagnitude(new Set());
+      return typeof magnitude === "bigint" ? Frame.count(magnitude) : magnitude;
+    }
+    return super.sizeFor(key);
+  }
+
   public override nativeSize(path: Set<Frame>): bigint | Frame {
+    const magnitude = this.truncatedMagnitude(path);
+    return magnitude === 0n ? 1n : magnitude;
+  }
+
+  /** Preserve the existing numerical Count projection independently of Size. */
+  private truncatedMagnitude(path: Set<Frame>): bigint | Frame {
     const failure = this.observationError();
     if (failure) return failure;
     // Dimensional and dotted values have no implicit unit or magnitude.

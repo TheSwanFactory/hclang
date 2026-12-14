@@ -331,7 +331,19 @@ export class FrameArray extends FrameList {
   public override sizeFor(key: string): Frame {
     const failure = this.observationError();
     if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
-    return observationDeclaredBy(this, key) ?? super.sizeFor(key);
+    if (key === "####") {
+      const ranked = Frame.diaphoric?.(this);
+      if (ranked !== undefined) return ranked;
+    }
+    const declared = observationDeclaredBy(this, key);
+    // A declared Count zero is valid; a present Frame has at least unit Size.
+    if (
+      key === Frame.kLEAVES && declared instanceof FrameCount &&
+      declared.data === 0n
+    ) {
+      return Frame.count(1n);
+    }
+    return declared ?? super.sizeFor(key);
   }
 
   /**
@@ -343,9 +355,11 @@ export class FrameArray extends FrameList {
     if (failure) return failure;
     const declared = observationDeclaredBy(this, Frame.kLEAVES);
     if (declared === undefined) {
-      return Frame.isEmptyDenum?.(this) ? [] : super.nativeSizeShape();
+      return super.nativeSizeShape();
     }
-    return declared instanceof FrameCount ? declared.data : declared;
+    return declared instanceof FrameCount
+      ? (declared.data === 0n ? 1n : declared.data)
+      : declared;
   }
 
   /**

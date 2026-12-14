@@ -8,7 +8,8 @@ import { FrameString } from "../frames/frame-string.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
-import { weightedFoliation } from "../frames/fourth-hash.ts";
+import { jointProduct } from "../frames/joint-interaction.ts";
+import { tryDenumState } from "../frames/fourth-hash.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -153,7 +154,20 @@ const keyMinus = (source: Frame, block: Frame): Frame | undefined => {
 /** Exact numeric arithmetic survives for the core scalar ladder. */
 export const Add = (source: Frame, block: Frame): Frame =>
   keyPlus(source, block) ??
-    arithmeticOr(source, block, (left, right) => left.add(right), FlopElements);
+    arithmeticOr(
+      source,
+      block,
+      (left, right) => left.add(right),
+      // Only a classed array can be a ranked Denum; recognizing one builds a
+      // candidate Denum, so plain operands skip it.
+      (a, b) => {
+        const right = b.referent();
+        return right instanceof FrameArray && right.hasDeclaredParent() &&
+            (tryDenumState(right)?.rank ?? 0n) > 0n
+          ? Frame.error("$!.denum-rank-domain")
+          : FlopElements(a, b);
+      },
+    );
 
 /** Numeric pairs subtract; other pairs without a declared operator refuse. */
 export const Subtract = (source: Frame, block: Frame): Frame =>
@@ -164,13 +178,36 @@ export const Subtract = (source: Frame, block: Frame): Frame =>
     () => Frame.error("$!.flop-domain -"),
   );
 
-/** Weighted Foliation is the aggregate product; numeric pairs stay numeric. */
+/**
+ * Occurrence product (Shtuka 002.11): retain the ordered joint relation
+ * of each immediate Cart encounter.
+ */
+export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
+  const left = source.referent();
+  const right = block.referent();
+  const refused = left.observationError() ?? right.observationError();
+  if (refused) return refused;
+  if (
+    !(left instanceof FrameArray) || !(right instanceof FrameArray) ||
+    left.hasDeclaredParent() || right.hasDeclaredParent()
+  ) {
+    return Frame.error("$!.occurrence-product-domain");
+  }
+  const xs = left.elements();
+  const ys = right.elements();
+  if (BigInt(xs.length) * BigInt(ys.length) > REPETITION_ELEMENT_LIMIT) {
+    return Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`);
+  }
+  return jointProduct(left, right);
+};
+
+/** Numeric pairs stay numeric; ordinary arrays construct joint encounters. */
 export const Multiply = (source: Frame, block: Frame): Frame =>
   arithmeticOr(
     source,
     block,
     (left, right) => left.multiply(right),
-    weightedFoliation,
+    OccurrenceMultiply,
   );
 
 /**

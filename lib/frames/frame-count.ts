@@ -55,19 +55,26 @@ export class FrameCount extends FrameInt {
   }
 
   /**
-   * A count is its own immediate count and Size (#411). Its raw Denum comes
-   * from the base Frame rule: `3.###` is `Denum(3,[3])`.
+   * A Count observes itself as Count. Size is its weight, except that zero
+   * is a unit terminal (Shtuka 002.06c). Its raw Denum remains unchanged:
+   * `0.###` is `Denum(0,[])`, `3.###` is `Denum(3,[3])`.
    * Unknown keys must not inherit the old accidental Count
    * fallback.
    */
   public override sizeFor(key: string): Frame {
     switch (key) {
       case Frame.kCOUNT:
-      case Frame.kLEAVES:
         return this;
+      case Frame.kLEAVES:
+        return this.data === 0n ? new FrameCount(1n) : this;
       default:
         return super.sizeFor(key);
     }
+  }
+
+  /** Nested Size and leaf traversal use the same terminal rule. */
+  public override nativeSize(_path: Set<Frame>): bigint | Frame {
+    return this.observationError() ?? (this.data === 0n ? 1n : this.data);
   }
 
   protected override promoteOne(): FrameNumeric {

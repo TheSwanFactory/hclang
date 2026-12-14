@@ -3,7 +3,7 @@
 # Counted constructive observations of e and pi
 
 Prior art: Figure 017.07 Theorem A (equality stop) and 017.06d
-Theorem A (opposition stop). Use the same D2 factor [N,1,0,0] for
+Theorem A (opposition stop). Use the same rank-two factor [N,1,0,0] for
 both; retain the raw perturbed product, unperturbed reference tally,
 and factor counter. Absolute Denum Count is not the factor counter.
 Each stage is a finite Denum construction. Neither e nor pi is input.
@@ -35,7 +35,7 @@ F <- './hc/refinement.hc';
 .Equal R.Equal;
 .Less R.Less;
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, [_]]};
+.tally {Denum [0, 1, [_, 0]]};
 .Crossed {.w _; ((w .2) .> (w .0)) ? {(w .3) .>= (w .1)}};
 .product-from {.a _; .n (a .0); .mode (a .1); .j (a .2); .w (a .3); .base (a .4); .factor (a .5); .previous (a .6);
   .done ((mode = 0) ? {(j = n) ? {1} : {0}} : {(Crossed w) ? {1} : {0}});
@@ -48,13 +48,13 @@ F <- './hc/refinement.hc';
   (is-count n) ? {
     (n .>= 2) ? {
       (((mode = 0) ? {1} : {(mode = 1) ? {1} : {0}}) = 1) ? {
-        .unit (Denum [0, [1, 0, 0, 0]]);
-        product-from [n, mode, 0, unit, tally 1, Denum [0, [n, 1, 0, 0]], unit]
+        .unit (Denum [0, 2, [1, 0, 0, 0]]);
+        product-from [n, mode, 0, unit, tally 1, Denum [0, 2, [n, 1, 0, 0]], unit]
       } : {$!!.invalid-stop}
     } : {$!!.invalid-resolution}
   } : {$!!.invalid-resolution}};
 .EInterval {.a _; .s (a .1); .n (Whole (s .0)); .w (s .2); .base (s .3);
-  .e (Ratio [w.##, 0, base.##, 0]); .twon (Add [n, n]);
+  .e (Ratio [D.load_sum (w & {_}), 0, D.load_sum (base & {_}), 0]); .twon (Add [n, n]);
   F.Interval [e, Multiply [e, Divide [twon, Subtract [twon, Whole 1]]]]};
 .PiInterval {.a _; .s (a .1); .n (Whole (s .0)); .k (Whole (s .1));
   .den (Add [n, Divide [Whole 1, Add [n, n]]]);

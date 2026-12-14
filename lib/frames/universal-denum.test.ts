@@ -36,7 +36,7 @@ Deno.test("FOIST 19a: Count-zero and nil are distinct from zero load", () => {
   const singleZero = counts(0n);
   expect(state(singleZero.sizeFor("###"))).toEqual({
     count: 1n,
-    loads: [0n],
+    loads: [1n],
   });
 });
 

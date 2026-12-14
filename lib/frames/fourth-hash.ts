@@ -1,7 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameArray } from "./frame-array.ts";
-import { collectWeightedTree, foliateWeighted } from "./weighted-path.ts";
+import { FrameInt } from "./frame-int.ts";
 
 /**
  * Builds a Denum from its Count and ordered loads, including zero arity.
@@ -11,12 +11,13 @@ import { collectWeightedTree, foliateWeighted } from "./weighted-path.ts";
 export type DenumConstructor = (
   count: FrameCount,
   loads: readonly FrameCount[],
+  rank?: FrameCount,
 ) => Frame;
 
 let construct: DenumConstructor | undefined;
 
 /**
- * Installs the constructor for raw `.###` and empty Foliation grafts.
+ * Installs the constructor for raw `.###`.
  * The Denum is an HC class,
  * `Denum` in `hc/denum.hc`, so the frames package, which cannot run HC, takes
  * its constructor from the evaluator (`lib/execute/denum-prologue.ts`).
@@ -126,7 +127,31 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
 interface DenumState {
   readonly denum: Frame;
   readonly count: bigint;
+  readonly rank: bigint;
   readonly loads: readonly bigint[];
+}
+
+/**
+ * The rebuilt Denum as the host's own scope would hold it. Binding a closure
+ * parameter, `{.x _; …}`, names the argument inside itself, so a Denum read
+ * through a parameter carries `.x` referring to itself. Such a member is no
+ * edit: it adds no state and, since the class declares no such name, shadows
+ * no method. A fresh copy of the rebuild carries the same self-references, so
+ * the typed comparison still refuses any other member. The rebuild itself is
+ * left unchanged.
+ */
+function withSelfBindings(host: Frame, rebuilt: Frame): Frame {
+  const own = new Set(rebuilt.visibleKeys());
+  const extra = host.visibleKeys().filter((key) => !own.has(key));
+  if (extra.length === 0) return rebuilt;
+  const selfOnly = extra.every((key) =>
+    host.get_here(key).referent() === host &&
+    host.parent.get_here(key).is.missing
+  );
+  if (!selfOnly) return rebuilt;
+  const probe = rebuilt.copy();
+  for (const key of extra) probe.set(key, probe);
+  return probe;
 }
 
 /**
@@ -140,11 +165,13 @@ function recognizeDenum(source: Frame): DenumState | undefined {
     return undefined;
   }
   const count = exactCount(host.get_here(Frame.kCOUNT));
+  const rank = exactCount(host.get_here("rank"));
   const loads = storedLoads(host);
-  if (!count || !loads) return undefined;
+  if (!count || !rank || !loads) return undefined;
   const candidate = construct(
     new FrameCount(count.data),
     loads.map((load) => new FrameCount(load.data)),
+    new FrameCount(rank.data),
   );
   // The parent and the stored loads alone are not enough: an instance edited
   // to carry another member, or to shadow one of the class's methods, has
@@ -155,10 +182,11 @@ function recognizeDenum(source: Frame): DenumState | undefined {
   const rebuilt = candidate.referent();
   const sameClass = rebuilt.hasDeclaredParent() &&
     rebuilt.parent.typeEquals(host.parent) === Frame.all;
-  return sameClass && isShippedInstance(host, candidate)
+  return sameClass && isShippedInstance(host, withSelfBindings(host, rebuilt))
     ? {
       denum: candidate,
       count: count.data as bigint,
+      rank: rank.data as bigint,
       loads: loads.map((load) => load.data as bigint),
     }
     : undefined;
@@ -254,32 +282,32 @@ export function observeDenum(source: Frame): Frame {
 /** An unforgeable Denum's stored Count and loads, without reconstructing it. */
 export function tryDenumState(
   source: Frame,
-): { count: bigint; loads: readonly bigint[] } | undefined {
+): { count: bigint; rank?: bigint; loads: readonly bigint[] } | undefined {
   const state = recognizeDenum(source);
-  return state && { count: state.count, loads: state.loads };
+  // Keep the native rank-zero fixture shape; absent rank means zero.
+  return state &&
+    {
+      count: state.count,
+      ...(state.rank === 0n ? {} : { rank: state.rank }),
+      loads: state.loads,
+    };
 }
 
-/** Recognize the zero-occurrence Denum, distinct from an ordinary empty Frame. */
-function isEmptyDenum(source: Frame): boolean {
-  return source instanceof FrameArray && source.hasDeclaredParent() &&
-    source.elements().length === 0 &&
-    recognizeDenum(source)?.loads.length === 0;
-}
-
-/** Weighted Foliation, the structural product (a23/14b). */
-export function weightedFoliation(left: Frame, right: Frame): Frame {
-  const a = collectWeightedTree(left);
-  if (a instanceof Frame) return a;
-  const b = collectWeightedTree(right);
-  if (b instanceof Frame) return b;
-  return foliateWeighted(
-    a,
-    b,
-    () =>
-      construct?.(new FrameCount(0n), []) ??
-        Frame.error("$!.denum-unavailable"),
+/** Ranked antipodal observation. Leave other fourth-hash lookups alone. */
+export function observeDiaphoric(source: Frame): Frame | undefined {
+  const state = recognizeDenum(source);
+  if (!state || state.rank === 0n) return undefined;
+  const d = state.loads.length / 2;
+  return new FrameArray(
+    state.loads.slice(0, d).map((w, i) => {
+      const difference = w - state.loads[i + d];
+      return difference >= 0n
+        ? new FrameCount(difference)
+        : new FrameInt(difference);
+    }),
   );
 }
 
 Frame.denum = observeDenum;
-Frame.isEmptyDenum = isEmptyDenum;
+
+Frame.diaphoric = observeDiaphoric;

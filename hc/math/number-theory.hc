@@ -4,20 +4,21 @@
 
 Concepts from 017.09 — Recount: The Concept Bar.
 
-Use Denum multiplication to build powers and products. A separate load can
-record each prime’s exponent.
+Use ranked Denum multiplication on rank-one tallies `[n, 0]` to build powers
+and products. A separate load can record each prime’s exponent.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 V <- './hc/refinable.hc';
 F <- './hc/refinement.hc';
-.tally {Denum [0, [_]]};
+.tally {Denum [0, 1, [_, 0]]};
+.amount {.t _; (t.####) .0};
 .power {.a _; .base (a .0); .n (a .1);
-  (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).##)])}};
+  (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).#)])}};
 .whole-roots {.a _; .target (a .0); .degree (a .1); .candidates (a .2);
   candidates &| {.n _; .result (power [tally n, degree]);
-    ((result.##) = (target.##)) ? {[n]} : {[]}}};
+    ((amount result) = (amount target)) ? {[n]} : {[]}}};
 
 ```
 ## E3 — Powers, roots, and index laws

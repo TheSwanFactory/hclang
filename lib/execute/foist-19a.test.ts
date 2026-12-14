@@ -59,8 +59,8 @@ Deno.test("the size operators are .#, .## and .###", () => {
 
 Deno.test("a Denum is an array of its loads under its class (spec a21/21)", () => {
   const last = (source: string): string => lastTermOfLast(source).toString();
-  // The Count is the member `#` and the loads are the elements.
-  expect(read("[3, 1].###").toString()).toEqual("[.# 2; 3, 1]");
+  // The Count is the member `#`, the rank `rank`, and the loads the elements.
+  expect(read("[3, 1].###").toString()).toEqual("[.# 2; .rank 0; 3, 1]");
   // Unary minus has no special Denum meaning, even through a name.
   expect(last(".d ([3, 1].###); - d")).toContain(".- ");
   // An array that declares a Count under another parent is no Denum.

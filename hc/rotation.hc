@@ -2,10 +2,10 @@
 ```
 # Finite planar rotation over Denums (Figure 017.13)
 
-A plane state is a four-load D2 KD Denum [x+,y+,x−,y−]. Its signed
-coordinates are read only at the boundary. Composition is KD product.
+A plane state is a rank-two Denum [x+,y+,x−,y−]. Its signed
+coordinates are read only at the boundary. Composition is ranked `*`.
 The Euclidean dot product and squared norm are explicit observers of
-the two D1 coordinates. This admits the planar metric, not a physical
+the two rank-one coordinates. This admits the planar metric, not a physical
 continuum or an arbitrary-angle degree observer.
 
 A scaled rotation [u,s] represents u/s with s a positive Count and
@@ -17,20 +17,20 @@ Denums <- './hc/denum.hc';
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
 .Plane {.a _; (is-array a) ? {
-  (a.# = 4) ? {Denum [0, a]} : {$!!.invalid-plane}
+  (a.# = 4) ? {Denum [0, 2, a]} : {$!!.invalid-plane}
 } : {$!!.invalid-plane}};
-.X {.v _; Denum [0, [v .0, v .2]]};
-.Y {.v _; Denum [0, [v .1, v .3]]};
+.X {.v _; Denum [0, 1, [v .0, v .2]]};
+.Y {.v _; Denum [0, 1, [v .1, v .3]]};
 .Signed {.d _; (d .0) - (d .1)};
 .Coordinates {.v _; [Signed (X v), Signed (Y v)]};
 .Compose {.a _; (a .0) * (a .1)};
 .Quarter (Plane [0, 1, 0, 0]);
 .QuarterTurn {.v _; Compose [v, Quarter]};
-.Conjugate {.v _; v.conjugate ()};
+.Conjugate {.v _; Plane [v .0, v .3, v .2, v .1]};
 .Dot {.a _; .u (a .0); .v (a .1);
   ((X u) * (X v)) + ((Y u) * (Y v))};
 .Cross {.a _; .u (a .0); .v (a .1);
-  ((X u) * (Y v)) - ((Y u) * (X v))};
+  ((X u) * (Y v)) + (Denums.opposite ((Y u) * (X v)))};
 .Norm2 {.v _; Dot [v, v]};
 .Zero {.d _; (d .0) = (d .1)};
 .IsRight {.a _; .nu (Norm2 (a .0)); .nv (Norm2 (a .1));
@@ -38,8 +38,8 @@ Denums <- './hc/denum.hc';
 .ScaledRotation {.a _; .u (a .0); .s (a .1);
   (is-count s) ? {
     (s .> 0) ? {
-      .t (Denum [0, [s, 0]]);
-      (Zero ((Norm2 u) - (t * t))) ? {[u, s]} : {$!!.not-unit-rotation}
+      .t (Denum [0, 1, [s, 0]]);
+      (Zero ((Norm2 u) + (Denums.opposite (t * t)))) ? {[u, s]} : {$!!.not-unit-rotation}
     } : {$!!.not-unit-rotation}
   } : {$!!.not-unit-rotation}};
 .RotateScaled {.a _; .v (a .0); .rot (a .1);
@@ -64,8 +64,8 @@ Denums <- './hc/denum.hc';
 ; .v (Plane [2, 1, 0, 0]);
 ; .r (ScaledRotation [u, 5]);
 ; .out (RotateScaled [v, r]);
-; .s (Denum [0, [out .1, 0]]);
-; [Coordinates (out .0), out .1, Zero ((Norm2 (out .0)) - ((Norm2 v) * (s * s)))]
+; .s (Denum [0, 1, [out .1, 0]]);
+; [Coordinates (out .0), out .1, Zero ((Norm2 (out .0)) + (Denums.opposite ((Norm2 v) * (s * s))))]
 # [[2, 11], 5, <>]
 ; ScaledRotation [Plane [1, 1, 0, 0], 2]
 # $!!.not-unit-rotation
@@ -75,7 +75,7 @@ Denums <- './hc/denum.hc';
 ```
 ## Certified unsigned and oriented degree observation
 
-The KD doubling algorithm constructs an angle interval without a
+The doubling algorithm constructs an angle interval without a
 trigonometric oracle. A finite budget of 0..7 gives width at most
 90/2^n degrees. The oriented observation uses the sign of the
 relative imaginary channel, returning counterclockwise angles in
@@ -96,7 +96,7 @@ F <- './hc/refinement.hc';
 .quarter-angle {.a _; .v (a .0); .lo (a .1); .w (a .2); .n (a .3);
   (Zero (Y v)) ? {angle-point lo} : {
     (n = 0) ? {F.Interval [lo, Add [lo, w]]} : {
-      .sq (Compose [v, v]); .next-w (Multiply [w, half]); .next-n ((n - 1).##);
+      .sq (Compose [v, v]); .next-w (Multiply [w, half]); .next-n ((n - 1).#);
       (positive (X sq)) ? {
         quarter-angle [sq, lo, next-w, next-n]
       } : {quarter-angle [Compose [sq, cw], Add [lo, next-w], next-w, next-n]}
@@ -136,7 +136,7 @@ F <- './hc/refinement.hc';
 The same doubling construction has width at most 90/2^k degrees
 after k steps. Compute k from a positive requested tolerance instead
 of asking the caller to guess a budget. The explicit ten-step
-execution guard protects resources because raw KD loads grow rapidly;
+execution guard protects resources because raw plane loads grow rapidly;
 a request outside that envelope is refused, not returned as a
 converged observation. The mathematical rate is independent of the guard.
 ```

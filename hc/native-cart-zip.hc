@@ -2,7 +2,7 @@
 ```
 Native Cart &|& and Zip |&| — Full Native (a23/14b)
 
-Cart and Zip pair immediate children; * is now weighted Foliation.
+Cart and Zip pair immediate children; * constructs joint encounters.
 The former derived Cart and Zip design patterns are tested in cart-zip.hc.
 These operators pair immediate positional elements as values, without
 evaluating or descending into nested children. Cart enumerates a flat
@@ -88,7 +88,7 @@ Closure elements are source-code atoms, not evaluated closure results.
 # [[1, _], [1, +], [1, 1]]
 
 ```
-Leaf enumeration derives Cross and Criss; Foliation multiplies weights.
+Leaf enumeration derives Cross and Criss; Star constructs joint encounters.
 ```
 ; [1,[2,3]] &&& {_}
 # [1, 2, 3]
@@ -98,7 +98,7 @@ Leaf enumeration derives Cross and Criss; Foliation multiplies weights.
 # [[1, 4], [1, 5], [2, 4], [2, 5], [3, 4], [3, 5]]
 ; ([1,[2,3]] &&& {_}) |&| [4,5]
 # [[1, 4], [2, 5]]
-; [1,[2,3]] * [4,5]
-# [[4, 5], [[8, 10], [12, 15]]]
+; (([1,[2,3]] * [4,5]).###) & {_}
+# [4, 5, 20, 25]
 ; ([1,[2,3]] * [4,5]).##
 # 54

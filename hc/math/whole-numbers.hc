@@ -6,6 +6,8 @@ Concepts from 017.09 — Recount: The Concept Bar.
 
 Apply counts arrivals independently of their Size. A one-load Denum then serves
 as a tally, and an ordered vector of loads can hold digits or scale marks.
+Signed sums, products and differences lift tallies to rank-one Denums `[p, n]`
+and use ranked `+`, `*` and the `opposite`.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
@@ -13,16 +15,21 @@ R <- './hc/ratio.hc';
 A <- './hc/analysis.hc';
 Q <- './hc/quantity.hc';
 .tally {Denum [0, [_]]};
+.lift {.d _; ((d.rank) = 0) ? {Denum [0, 1, [Denums.load_sum (d & {_}), 0]]} : {d}};
+.plus {.a _; (lift (a .0)) + (lift (a .1))};
+.times {.a _; (lift (a .0)) * (lift (a .1))};
+.minus {.a _; (lift (a .0)) + (Denums.opposite (lift (a .1)))};
+.amount {.d _; ((lift d).####) .0};
 .ten (tally 10);
-.hundred (ten * ten);
-.thousand (hundred * ten);
-.place {.d _; ((tally (d .0)) * hundred) + (((tally (d .1)) * ten) + (tally (d .2)))};
-.oriented {Denum [0, [_, 0]]};
-.signed {.d _; (d .0) - (d .1)};
+.hundred (times [ten, ten]);
+.thousand (times [hundred, ten]);
+.place {.d _; plus [times [tally (d .0), hundred], plus [times [tally (d .1), ten], tally (d .2)]]};
+.oriented {Denum [0, 1, [_, 0]]};
+.signed amount;
 .steps {.a _; .start (a .0); .step (a .1);
   .up1 (start step); .up2 (up1 step);
-  .down ((oriented up2.##) - (oriented step));
-  [start.##, up1.##, up2.##, signed down, signed (down - (oriented step))]};
+  .down (minus [oriented (amount up2), oriented step]);
+  [amount start, amount up1, amount up2, signed down, signed (minus [down, oriented step])]};
 
 ```
 ## C1 — Counting in steps
@@ -50,7 +57,7 @@ Locate 47 between consecutive tens and compare its position to both marks.
 Interpret the three loads as hundreds, tens, and units.
 ```
 ; .n (place (Denum [0, [2, 0, 7]]));
-; [n.##, (n + hundred).##]
+; [amount n, amount (plus [n, hundred])]
 # [207, 307]
 
 ```
@@ -74,7 +81,7 @@ Construct equal rational steps between two supplied readings, including
 a single whole divided into nonintegral marks.
 ```
 .marks-from {.a _; .x (a .0); .step (a .1); .n (a .2);
-  (n = 0) ? {[x]} : {[x] + (marks-from [R.Add [x,step],step,((n - 1).##)])}};
+  (n = 0) ? {[x]} : {[x] + (marks-from [R.Add [x,step],step,((n - 1).#)])}};
 .ScaleMarks {.a _; .n (a .2);
   ((n ~ (0.<>)) ? {(n .> 0) ? {n .<= 32}}) ? {
     marks-from [a .0,R.Divide [R.Subtract [a .1,a .0],R.Whole n],n]
@@ -97,10 +104,10 @@ multiple.
 ```
 ; .n (tally 267);
 ; .tens (n / 10);
-; .lower ((tally (tens .9)) * ten);
+; .lower (times [tally (tens .9), ten]);
 ; .upper (lower 10);
-; .down (signed (n - lower));
-; .up (signed (upper - n));
+; .down (signed (minus [n, lower]));
+; .up (signed (minus [upper, n]));
 ; [lower.##, upper.##, (down .< up) ? {lower.##} : {upper.##}]
 # [260, 270, 270]
 
@@ -125,12 +132,13 @@ Even quantities split into two equal groups. Odd quantities leave one extra unit
 ```
 ## C42 — Zero
 
-Zero arrivals and zero total Size are independent observations.
+Zero arrivals and a zero load total are independent observations; a present
+Denum's represented Size is still at least one.
 ```
 ; .empty (Denum [0, []]);
 ; .seven (tally 7);
-; [empty.#, empty.##, (empty + seven).##, (seven * (tally 0)).##]
-# [0, 0, 7, 0]
+; [empty.#, empty.##, amount empty, amount (plus [empty, seven]), amount (times [seven, tally 0])]
+# [0, 1, 0, 7, 0]
 
 ```
 ## C43 — Negative positions
@@ -139,11 +147,11 @@ Keep positive and negative steps in two loads. Their difference gives a
 temperature after cooling through zero.
 ```
 ; .one (oriented 1);
-; .two (one + one);
-; .zero (two - one - one);
-; .below (zero - one);
-; .next (below - one);
-; [two, two - one, zero, below, next] & signed
+; .two (plus [one, one]);
+; .zero (minus [minus [two, one], one]);
+; .below (minus [zero, one]);
+; .next (minus [below, one]);
+; [two, minus [two, one], zero, below, next] & signed
 # [2, 1, 0, -1, -2]
 
 ```

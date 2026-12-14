@@ -6,7 +6,7 @@ Explore 024.34 asks why the Denum Elevator uses this particular sign law. Up to
 a change of reference, it finds that the Cayley–Dickson law (BSP, Bitwise
 Skew-Parity) is the only sign law that satisfies four conditions on every
 Floor. That entry checks the answer by linear algebra over 𝔽₂ in Python. This
-testdoc checks it in HC, on the sign law the shipped Denum `*` computes, for
+testdoc checks it in HC, on the sign law the shipped ranked Denum product `*` computes, for
 every Floor the Denum reaches (up to Floor 4, the sedenions):
 https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/latest/issues/024-denum-elevator/024.34-HCL-Opus55-What-selects-BSP.md
 
@@ -57,15 +57,18 @@ product lands on the negative slot of e_{x⊕y}. `w` is the sedenion sign law,
 16 × 16, computed once. A smaller Floor's law is its corner, and `at [w, x, y]`
 reads w(x, y).
 ```
-.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
-.half {.n _; ((n - (n %% 2)) / 2).##};
+.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
+.half {.n _; ((n - (n %% 2)) / 2).#};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
 .N 16;
 .xors ((range N) & {.u _; (range N) & {.v _; bitxor [u, v]}});
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
-.e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
-.product {.a _; .d (a .0); ((e [(2 * d), (a .1)]).###) * ((e [(2 * d), (a .2)]).###)};
+.e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).#) [0])};
+KD <- './hc/denum.hc';
+.rank-of {.n _; (n .<= 2) ? {1} : {1 + (rank-of ((n / 2).#))}};
+.product {.a _; .d (a .0); .r (rank-of (2 * d));
+  (KD.Denum [0, r, e [(2 * d), (a .1)]]) * (KD.Denum [0, r, e [(2 * d), (a .2)]])};
 .sgn {.a _; .d (a .0); ((product a) & {_}) (.0 + ((xor [(a .1), (a .2)]) + d))};
 .w ((range N) & {.x _; (range N) & {.y _; sgn [N, x, y]}});
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};

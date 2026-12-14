@@ -25,13 +25,15 @@ A <- './hc/analysis.hc';
 F <- './hc/refinement.hc';
 V <- './hc/refinable.hc';
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, [_]]};
-.signed {.d _; (d .0) - (d .1)};
+.tally {Denum [0, 1, [_, 0]]};
+.signed {(_.####) .0};
+.times {.a _; (a .0) * (a .1)};
+.minus {.a _; (a .0) + (Denums.opposite (a .1))};
 .group {.a _; .n (a .0); .k (a .1);
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
-    .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).##)));
-    .r (t - ((tally q) * (tally k)));
-    [q, (signed r).##]
+    .spread ((Denum [0, [n]]) / k); .q (spread (.0 + ((k - 1).#)));
+    .r (minus [tally n, times [tally q, tally k]]);
+    [q, (signed r).#]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
 .fraction {.a _; Ratio [a .0, 0, a .1, 0]};
 
@@ -61,7 +63,7 @@ iteration index. Mixed numbers use grouping for any positive denominator; compos
 Sign and zero-denominator behavior are handled by the ratio library.
 ```
 .line-from {.a _; .point (a .0); .step (a .1); .n (a .2);
-  (n = 0) ? {[point]} : {[point] + (line-from [Add [point, step], step, ((n - 1).##)])}};
+  (n = 0) ? {[point]} : {[point] + (line-from [Add [point, step], step, ((n - 1).#)])}};
 .line {.a _; .d (a .0); .n (a .1);
   (is-count n) ? {(n .<= 8) ? {(is-count d) ? {(d .> 0) ? {
     line-from [Whole 0, fraction [1, d], n]
@@ -92,8 +94,8 @@ rounded. The requested number of places is bounded by code.
 ```
 .digits {.a _; .r (a .0); .d (a .1); .n (a .2);
   (n = 0) ? {[[], r]} : {
-    .g (group [((tally r) * (tally 10)).##, d]);
-    .next (digits [g .1, d, ((n - 1).##)]);
+    .g (group [signed (times [tally r, tally 10]), d]);
+    .next (digits [g .1, d, ((n - 1).#)]);
     [[g .0] + (next .0), next .1]}};
 .decimal {.a _; .n (a .2);
   (is-count n) ? {(n .<= 8) ? {
@@ -130,7 +132,7 @@ bound. Time conversion reuses the quotient and remainder constructor.
 # [[[1], “neither”], [[1, 13], “prime”], [[1, 7, 13, 91], “composite”], [[1, 13, 169], “composite”]]
 ; [59, 60, 119, 120, 155] & {group [_, 60]}
 # [[0, 59], [1, 0], [1, 59], [2, 0], [2, 35]]
-; .multiples ([1, 2, 7] & {.k _; ((tally 13) * (tally k)).##});
+; .multiples ([1, 2, 7] & {.k _; signed (times [tally 13, tally k])});
 ; multiples
 # [13, 26, 91]
 ; factors 257
@@ -222,7 +224,7 @@ and geometric sequences use the same driver; growth and decay reuse
 the multiplicative recurrence with a fractional factor.
 ```
 .iterate {.a _; .v (a .0); .p (a .1); .n (a .2); .step (a .3);
-  (n = 0) ? {v} : {iterate [step [v, p], p, ((n - 1).##), step]}};
+  (n = 0) ? {v} : {iterate [step [v, p], p, ((n - 1).#), step]}};
 .nth {.a _; .n (a .2); (is-count n) ? {(n .<= 8) ? {iterate a} : {$!!.index-bound}} : {$!!.invalid-count}};
 .compound {.a _; nth [Whole (a .0), Add [Whole 1, a .1], a .2, Multiply]};
 ; [Value (nth [Whole 2, Negate (Whole 3), 5, Add]), Value (nth [Whole 8, fraction [1, 2], 3, Multiply]), Value (nth [Whole 5, Whole 7, 0, Add])]
@@ -269,19 +271,19 @@ independence criterion operate on exact counted events.
 .count-event {.a _; .xs (a .0); .event (a .1); .i (a .2); .d (a .3);
   (i = xs.#) ? {d} : {
     .v (xs (.0 + i));
-    count-event [xs, event, i + 1, (event v) ? {d 1} : {d}]}};
+    count-event [xs, event, i + 1, (event v) ? {d + (tally 1)} : {d}]}};
 .count {.a _; count-event [a .0, a .1, 0, tally 0]};
 .frequencies {.a _; .xs (a .0); .cats (a .1);
   cats & {.c _; count [xs, {_ = c}]}};
 .probability {.a _; .n (count [a .0, a .1]); .d (count [a .0, {<>}]);
-  fraction [n.##, d.##]};
+  fraction [signed n, signed d]};
 .independent {.a _; .xs (a .0); .p (a .1); .q (a .2);
   .both (probability [xs, {.x _; (p x) ? {q x} : {()}}]);
   Equal [both, Multiply [probability [xs, p], probability [xs, q]]]};
 .conditional {.a _; .xs (a .0); .p (a .1); .q (a .2);
   Divide [probability [xs, {.x _; (p x) ? {q x} : {()}}], probability [xs, q]]};
 ; .bars (frequencies [[0, 1, 0, 2, 1, 0], [0, 1, 2, 3]]);
-; [bars & {_.##}, bars & {(_.##) “*”}]
+; [bars & signed, bars & {(signed _) “*”}]
 # [[3, 2, 1, 0], [“***”, “**”, “*”, ()]]
 ; .coin (Denum [0, [0, 1]]); .space (coin &|& coin);
 ; .p {(_ .0) = 0}; .q {(_ .1) = 0};
@@ -302,17 +304,17 @@ the exact surd is not replaced by its approximation.
 ```
 .square-factor {.a _; .n (a .0); .k (a .1);
   (k = 1) ? {[1,n]} : {
-    .sq ((tally k) * (tally k)); .qr (group [n,sq.##]);
-    ((qr .1) = 0) ? {[k,qr .0]} : {square-factor [n,((k - 1).##)]}
+    .sq (times [tally k, tally k]); .qr (group [n,signed sq]);
+    ((qr .1) = 0) ? {[k,qr .0]} : {square-factor [n,((k - 1).#)]}
   }};
 .Surd {.a _; .c (a .0); .n (a .1);
   ((is-count c) ? {(is-count n) ? {(n .<= 256)}}) ? {
     (n = 0) ? {[0,1]} : {
-      .f (square-factor [n,16]); [((tally c) * (tally (f .0))).##,f .1]
+      .f (square-factor [n,16]); [signed (times [tally c, tally (f .0)]),f .1]
     }
   } : {$!!.surd-domain}};
 .SurdProduct {.a _; .x (a .0); .y (a .1);
-  Surd [((tally (x .0)) * (tally (y .0))).##,((tally (x .1)) * (tally (y .1))).##]};
+  Surd [signed (times [tally (x .0), tally (y .0)]),signed (times [tally (x .1), tally (y .1)])]};
 .SurdSquare {.s _; Multiply [A.Square (Whole (s .0)),Whole (s .1)]};
 .SurdExpression {.s _; V.Multiply [V.Exact (Whole (s .0)),V.Root (s .1)]};
 .SurdBounds {.a _; (V.ReadTo [SurdExpression (a .0),a .1]) .1};
@@ -367,7 +369,7 @@ for endpoint inclusion and native interval width for absolute error.
 ```
 ## C60 — canonical Roman numerals
 
-Decode by native signed tallies, then greedily re-encode using the
+Decode by rank-one Denum tallies, adding opposites for subtractive pairs, then greedily re-encode using the
 canonical token table. Reject unrecognized symbols and noncanonical
 spellings, and explicitly restrict the range to 1 through 3999.
 ```
@@ -382,16 +384,16 @@ spellings, and explicitly restrict the range to 1 through 3999.
   ((x.#) = (y.#)) ? {
     (((x |&| y) &| {.p _; ((p .0) = (p .1)) ? {[]} : {[1]}}).#) = 0
   }};
-.oriented {Denum [0, [_, 0]]};
+.oriented tally;
 .decode-from {.a _; .xs (a .0); .i (a .1); .sum (a .2);
   (i = xs.#) ? {sum} : {
     .n (xs (.0 + i)); .j (i + 1);
     .next ((j = xs.#) ? {0} : {xs (.0 + j)});
-    decode-from [xs, j, (n .< next) ? {sum - (oriented n)} : {sum + (oriented n)}]}};
+    decode-from [xs, j, (n .< next) ? {minus [sum, oriented n]} : {sum + (oriented n)}]}};
 .encode-from {.a _; .v (a .0); .i (a .1);
   ((signed v) = 0) ? {[]} : {
     .row (roman-table (.0 + i)); .w (oriented (row .0));
-    .r (v - w);
+    .r (minus [v, w]);
     ((r .0) .< (r .1)) ? {encode-from [v, i + 1]} : {(row .1) + (encode-from [r, i])}}};
 .roman {.xs _; .weights (xs & symbol-value);
   (((weights &| {(_ = 0) ? {[1]} : {[]}}).#) = 0) ? {

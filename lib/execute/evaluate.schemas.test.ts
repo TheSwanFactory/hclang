@@ -384,11 +384,13 @@ describe("evaluate: schemas", () => {
           ["0b101 |&| [7, 8, 9]", "[[[1, 7], [0, 8], [1, 9]]]"],
           ["[] + 0b101", "[[1, 0, 1]]"],
           ["[1, 2] &|& 0b11", "[[[1, 1], [1, 1], [2, 1], [2, 1]]]"],
-          ["0b101 * 0b11", "[6]"],
+          // Bit strings are not a native Star domain (Shtuka 002.11).
+          ["0b101 * 0b11", "[$!.occurrence-product-domain]"],
           ["1 + 0b101", "[0]"],
           ["“a” + 0b101", "[“a101”]"],
 
-          ["0b101.### & {_}", "[[1, 0, 1]]"],
+          // A zero bit is a unit-Size terminal (Shtuka 002.06c).
+          ["0b101.### & {_}", "[[1, 1, 1]]"],
           ["0b101 | 0", "[0]"],
         ]
       ) expect(evaluate(source).toString()).toEqual(expected);

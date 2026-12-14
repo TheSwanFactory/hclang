@@ -779,22 +779,33 @@ every level. `[c, …]` constructs a frame; use native `.#` for immediate arity,
 individual native operations remain explicit; eligibility for an observation
 does not itself define a figure. Native `.###` is the raw Denum of the Count and
 each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
-`[3, 1]`. Two Denums use signed load arithmetic for `+`, `-` and `*`. Otherwise
-non-numeric `x + y` Flops, applying y's children to x in order. `x &|& y` is
-child Cart; `x |&| y` is truncating child Zip. Outside Denum pairs, non-numeric
-`x * y` is weighted Foliation: graft y at every terminal of x, scaling its
-terminal weights. Numeric pairs keep ordinary arithmetic. Leaf map `&&&` and
-leaf reduce `|||` visit the same weighted terminals as the Size walk, passing
-the actual terminal values. Leaf Cross and Criss are derived by enumerating
-leaves before Cart and Zip.
+`[3, 1]`. Canonical rank-zero Denums concatenate and tensor loads; equal
+positive ranks merge and use BSP-routed multiplication with modular phase.
+Otherwise non-numeric `x + y` Flops, applying y's children to x in order.
+`x &|& y` is child Cart; `x |&| y` is truncating child Zip. Outside Denum pairs,
+non-numeric `x * y` on ordinary arrays constructs ordered joint encounters
+(Shtuka 002.11): one record per pair of immediate children, retaining both
+participants and their paths. A record is an observation, not an operand: an
+operand that declares Size or carries encounter provenance refuses, so Star does
+not take its own output back in. Other domains, scalars included, refuse.
+Numeric pairs keep ordinary arithmetic. Leaf map `&&&` and leaf reduce `|||`
+visit the same weighted terminals as the Size walk, passing the actual terminal
+values. Leaf Cross and Criss are derived by enumerating leaves before Cart and
+Zip.
 
 ```hc
 ; ([3, 1].###) & {_}
 # [3, 1]
 ; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
-; [1, [2, 3]] * [4, 5]
-# [[4, 5], [[8, 10], [12, 15]]]
+; ([1, [2, 3]] * [4, 5]).#
+# 4
+; [(([1, [2, 3]] * [4, 5]) .0).left, (([1, [2, 3]] * [4, 5]) .0).right]
+# [1, 4]
+; [1, 2] * 2
+# $!.occurrence-product-domain
+; ([2] * [3]) * [5]
+# $!.joint-product-domain
 ```
 
 Single-point incidence is `point ~~~ line`. Whether every requested element
@@ -817,21 +828,22 @@ executable incidence examples in `hc/figures.hc` and Fano points in
 
 #### Native Size (v0.37.0)
 
-`.##` observes nonnegative integral represented quantity as a FrameCount:
+`.##` observes positive integral represented quantity on present Frames as a
+FrameCount. Empty content is still a unit terminal; Count and Size are distinct:
 
-| Runtime family                                          | Size                                                                                                                                      |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| FrameCount                                              | Its count, including zero; `.#` still answers that same count                                                                             |
-| FrameInt, FrameDecimal, FrameRational                   | `trunc(∣x∣)`, using exact bigint ratios                                                                                                   |
-| FrameNumber                                             | Truncated absolute stored host value; nonfinite values refuse with `$!.nonquantifiable-size .##`                                          |
-| FrameString, FrameDoc                                   | Represented Unicode code-point count via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
-| FrameBlob                                               | Stored bit width, including leading zero bits; `0x00ff.##` is 16                                                                          |
-| FrameBytes                                              | Stored byte length; an empty payload has Size 0                                                                                           |
-| FrameType, non-enumerated FrameSchema                   | One represented type description                                                                                                          |
-| Enumeration FrameSchema                                 | Number of declared alternatives, including duplicates and each nested candidate once; `<2, 2, [3, 5]>.##` is 3                            |
-| Empty schema `<>` / Frame.all                           | One total type description, not a zero-alternative domain                                                                                 |
-| FrameArray, FrameGroup and other FrameList syntax hosts | Sum of native child Sizes; an empty element plane retains Size 1                                                                          |
-| Other atoms                                             | One opaque occurrence; includes symbols/operators, errors, nil, URI/resource references, comments and parser/control tokens               |
+| Runtime family                                          | Size                                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FrameCount                                              | Its count except that zero has Size 1; `.#` still answers the numerical count                                                                          |
+| FrameInt, FrameDecimal, FrameRational                   | `max(1, trunc(∣x∣))`, using exact bigint ratios                                                                                                        |
+| FrameNumber                                             | Truncated absolute stored host value, at least 1; nonfinite values refuse with `$!.nonquantifiable-size .##`                                           |
+| FrameString, FrameDoc                                   | Represented Unicode code-point count (at least 1) via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
+| FrameBlob                                               | Stored bit width, including leading zero bits; `0x00ff.##` is 16                                                                                       |
+| FrameBytes                                              | Stored byte length, at least 1; an empty payload has Count 0                                                                                           |
+| FrameType, non-enumerated FrameSchema                   | One represented type description                                                                                                                       |
+| Enumeration FrameSchema                                 | Number of declared alternatives, including duplicates and each nested candidate once; `<2, 2, [3, 5]>.##` is 3                                         |
+| Empty schema `<>` / Frame.all                           | One total type description, not a zero-alternative domain                                                                                              |
+| FrameArray, FrameGroup and other FrameList syntax hosts | Sum of native child Sizes; an empty element plane retains Size 1                                                                                       |
+| Other atoms                                             | One opaque occurrence; includes symbols/operators, errors, nil, URI/resource references, comments and parser/control tokens                            |
 
 Temporal values (FrameDateTime and FrameDuration), unit-bearing
 FrameTypedNumber, and dotted FrameSequence are opaque one-occurrence atoms. Time
@@ -852,7 +864,7 @@ existing evaluation rules. Source structural schemas are recognized by the same
 pure compiler that selects their matcher, without executing terms.
 
 Aggregate Size includes each child's native quantity: `[5, “hello”].##` is 10
-and `[<1, 2>, 3].##` is 5. `[].##` is 1, but `[0, 0].##` is 0. A closure's Size
+and `[<1, 2>, 3].##` is 5. `[].##` is 1, and `[0, 0].##` is 2. A closure's Size
 is the Size of its stored body (`{4 + 5}.##` is 10), without executing that
 body. A nonfinite child propagates a Size refusal. Properties and declared
 parents are excluded. Handles observe their referents; repeated shared
@@ -880,15 +892,16 @@ without descending into their candidate graphs.
 ; [].##
 # 1
 ; [0, 0].##
-# 0
+# 2
 ; {4 + 5}.##
 # 10
 ```
 
 `.###` answers the raw Denum of the host's Count, with each immediate child's
-**complete** Size as a load. The loads are never padded by observation.
-Arithmetic completes them only when needed. The canonical empty Denum is a
-zero-occurrence branch, unlike an ordinary empty Frame. See
+**complete** Size as a load. The loads are never padded by observation. Ranked
+Denums have fixed-width loads and no implicit conversion. The canonical empty
+Denum, like an ordinary empty Frame, has Count 0 and unit terminal Size 1. Denum
+Size is the numerical load total floored at one. See
 [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed
 observation of the host or of a child propagates unchanged. No closure
 execution, resource read, stream consumption or schema match is needed for these

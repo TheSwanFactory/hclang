@@ -23,7 +23,7 @@ derived from counting, as Figure 007.31 states:
 https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/latest/issues/007-dial-theory/007.31-Unsigned-Denum-Realization-of-the-Cayley-Dickson-Ladder.md
 Explore 017.11 ran T01–T03 in HC on tables it built by its own doubling:
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/017-cayley-dickson-space-elevator-explained-linearly/017.11-Research-executed-classical-CD-HC-elevator-and-first-crack.md
-Here every sign comes from the Denum `*` that HC ships. All measured signs and
+Here every sign comes from the ranked Denum product `*` that HC ships. All measured signs and
 census counts are computed from the shipped Denum product; expected values are
 supplied independently by the audited theorems.
 
@@ -44,14 +44,17 @@ computed once at each width the Denum supports: `laws` holds dimensions 2, 4
 and 8, and `l16` the sedenions, with sign laws `lows` and `w16`. `block [w, N]`
 is a law's restriction to the first N labels.
 ```
-.half {.n _; ((n - (n %% 2)) / 2).##};
+.half {.n _; ((n - (n %% 2)) / 2).#};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
-.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
+.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
 .xors ((range 32) & {.u _; (range 32) & {.v _; bitxor [u, v]}});
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
-.e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
-.product {.a _; .d (a .0); ((e [(2 * d), (a .1)]).###) * ((e [(2 * d), (a .2)]).###)};
+.e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).#) [0])};
+KD <- './hc/denum.hc';
+.rank-of {.n _; (n .<= 2) ? {1} : {1 + (rank-of ((n / 2).#))}};
+.product {.a _; .d (a .0); .r (rank-of (2 * d));
+  (KD.Denum [0, r, e [(2 * d), (a .1)]]) * (KD.Denum [0, r, e [(2 * d), (a .2)]])};
 .law {.d _; (range d) & {.x _; (range d) & {.y _; .p (product [d, x, y]); [p.##, p & {_}]}}};
 .signs {.l _; .d (l.#); (range d) & {.x _; .row (l (.0 + x)); (range d) & {.y _;
   ((row (.0 + y)) .1) (.0 + ((xor [x, y]) + d))}}};
@@ -206,9 +209,9 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
 ```
 .pair {.a _; .i (a .1); .j (a .2);
   (range (a .0)) & {.k _; ((k = i) ? {1} : {(k = j) ? {1} : {0}})}};
-.zero-divisor {.zx ((pair [32, 1, 10]).###); .zy ((pair [32, 4, 31]).###);
+.zero-divisor {.zx (KD.Denum [0, 5, pair [32, 1, 10]]); .zy (KD.Denum [0, 5, pair [32, 4, 31]]);
   .zxy ((zx * zy) & {_});
-  [(zx * zy).##, (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
+  [((zxy &| {_ [1]}).#), (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
     ((p + m) = 0) ? {[]} : {[[k, p, m]]}}]};
 ; zero-divisor ()
 # [4, [[5, 1, 1], [14, 1, 1]]]
@@ -299,7 +302,7 @@ checked.
 .A (X &| {.s _; (s = z) ? {[]} : {(((R (.0 + s)).#) = (X.#)) ? {[s]} : {[]}}});
 .nonflat (without [X, [z] + A]);
 .defect {.s _; (without [A, R (.0 + s)]).#};
-.n (((A.#) - 7).##);
+.n (((A.#) - 7).#);
 .flag (((range n) & {.i _; meet [X, nonflat &| {.s _; ((defect s) = (i + 6)) ? {[R (.0 + s)]} : {[]}}]}) + [[z]]);
 .atomsets ((range n) & {.i _; (without [flag (.0 + i), flag (.0 + (i + 1))]) &| {.x _; ((has [x, A]) = 1) ? {[x]} : {[]}}});
 .atoms (atomsets & {_ .0});
@@ -328,7 +331,7 @@ pairing, and the top floor is the last rung's floor with its image.
   (i = n) ? {[]} : {.c (rung [floor, i]); .tau (c & {_ .0});
     [[floor, c, tau]] + (climb [floor + tau, (i + 1)])}};
 .rungs (climb [U, 0]);
-.last (rungs (.0 + ((n - 1).##)));
+.last (rungs (.0 + ((n - 1).#)));
 .top ((last .0) + (last .2));
 ```
 Every candidate set has one member, every image misses its floor, and no two
@@ -362,9 +365,9 @@ reads the Fano table and every point's peeled form, each computed once.
 .coresum (fanot & {.row _; row & {.c _; index [(c .0), U]}});
 .down {.a _; .p (a .0); .i (a .1);
   (i = 0) ? {[index [p, U], 0]} : {
-    .rg (rungs (.0 + ((i - 1).##))); .e (has [p, rg .2]);
-    .d (down [((e = 1) ? {image [p, rg .2, rg .0]} : {p}), ((i - 1).##)]);
-    [d .0, (d .1) + (e * ((2 ** ((i - 1).##)).##))]}};
+    .rg (rungs (.0 + ((i - 1).#))); .e (has [p, rg .2]);
+    .d (down [((e = 1) ? {image [p, rg .2, rg .0]} : {p}), ((i - 1).#)]);
+    [d .0, (d .1) + (e * ((2 ** ((i - 1).#)).#))]}};
 .info (X & {.p _; down [p, n]});
 .keys (info & {.c _; (c .0) + (8 * (c .1))});
 .labelled ((range (X.#)) & {.k _; index [k, keys]});
@@ -406,7 +409,7 @@ does.
 ```
 .model {.p _; unpi (.0 + p)};
 .misplaced (X &| {.p _; .m (model p); .c (info (.0 + p));
-  ((((model (U (.0 + (c .0)))) = (m %% 8)) ? {((c .1) = (((m - (m %% 8)) / 8).##)) ? {0} : {1}} : {1}) = 0) ? {[]} : {[p]}});
+  ((((model (U (.0 + (c .0)))) = (m %% 8)) ? {((c .1) = (((m - (m %% 8)) / 8).#)) ? {0} : {1}} : {1}) = 0) ? {[]} : {[p]}});
 .missum (X &| {.x _; X &| {.y _; ((model (plus [x, y])) = (xor [model x, model y])) ? {[]} : {[[x, y]]}}});
 ; [model z, atoms & {model _}, misplaced, missum]
 # [0, [8, 16], [], []]
@@ -442,8 +445,8 @@ the number of ordered bases of 𝔽₂³, the same count as the positive squares
 the first crack.
 ```
 .on {.a _; .g (a .0); .x (a .1);
-  (xor [xor [(((x %% 2) = 1) ? {g .0} : {0}), ((((half x) %% 2) = 1) ? {g .1} : {0})], ((x .>= 4) ? {g .2} : {0})]).##};
-.linear {.g _; (range 16) & {.x _; .c (x %% 8); (xor [on [g, c], ((x - c).##)]).##}};
+  (xor [xor [(((x %% 2) = 1) ? {g .0} : {0}), ((((half x) %% 2) = 1) ? {g .1} : {0})], ((x .>= 4) ? {g .2} : {0})]).#};
+.linear {.g _; (range 16) & {.x _; .c (x %% 8); (xor [on [g, c], ((x - c).#)]).#}};
 .breaks {.phi _; .P (range 16); (P &| {.s _; .fs (phi (.0 + s)); P &| {.a _; .fa (phi (.0 + a)); P &| {.b _;
   ((kat [a, b, s]) = (kat [fa, phi (.0 + b), fs])) ? {[]} : {[1]}}}}).#};
 .key {.t _; ((64 * (t .0)) + (8 * (t .1))) + (t .2)};

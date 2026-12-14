@@ -12,7 +12,7 @@ https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/lates
 This testdoc constructs Pull directly in HC using finite comparison labels,
 XOR, newest occupied Refinement, and retained remainders. It does **not** use
 the Denum's multiplication to construct Pull or supply its twist. Only the
-last test uses the existing Denum `*` as an **independent comparison** for
+last test uses the shipped rank-five Denum product `*` as an **independent comparison** for
 the resulting CD bit. There is no new interpreter primitive, material Figure
 history, or Denum-native Pull claim.
 
@@ -33,11 +33,11 @@ each step, not just the final observation.
 checks that every step removes the newest occupied Refinement. Neither
 construction asks for Merge's stopping threshold or a sign convention.
 ```
-.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).##)) + [((n - 1).##)]}};
-.half {.n _; ((n - (n %% 2)) / 2).##};
+.range {.n _; (n = 0) ? {[]} : {(range ((n - 1).#)) + [((n - 1).#)]}};
+.half {.n _; ((n - (n %% 2)) / 2).#};
 .bitxor {.a _; .u (a .0); .v (a .1);
   ((u + v) = 0) ? {0} : {(((u %% 2) + (v %% 2)) %% 2) + (2 * (bitxor [half u, half v]))}};
-.pow2 {.n _; (n = 0) ? {1} : {2 * (pow2 ((n - 1).##))}};
+.pow2 {.n _; (n = 0) ? {1} : {2 * (pow2 ((n - 1).#))}};
 .high {.x _; (x = 0) ? {0} : {1 + (high (half x))}};
 .has {.p _; .x (p .0); .unit (p .1);
   ((x %% (2 * unit)) .>= unit) ? {1} : {0}};
@@ -50,14 +50,14 @@ construction asks for Merge's stopping threshold or a sign convention.
 .pull {.p _; .a (p .0); .b (p .1);
   ((a + b) = 0) ? {[]} : {
     .h (((high a) .>= (high b)) ? {high a} : {high b});
-    .unit (pow2 ((h - 1).##));
+    .unit (pow2 ((h - 1).#));
     .alpha (has [a, unit]); .beta (has [b, unit]);
     .u (bitxor [a, (alpha * unit)]); .v (bitxor [b, (beta * unit)]);
     [h, alpha, beta, u, v, (pull [u, v])]
   }};
 .replay {.tr _;
   (tr.# = 0) ? {[0, 0]} : {
-    .r (replay (tr .5)); .unit (pow2 (((tr .0) - 1).##));
+    .r (replay (tr .5)); .unit (pow2 (((tr .0) - 1).#));
     [bitxor [(r .0), ((tr .1) * unit)], bitxor [(r .1), ((tr .2) * unit)]]
   }};
 .steps {.tr _; (tr.# = 0) ? {0} : {1 + (steps (tr .5))}};
@@ -104,7 +104,7 @@ This is the Merge-selected *suffix quotient*, not the complete provenance.
 ```
 .mergeWalk {.q _; .tr (q .0); .aa (q .1); .bb (q .2); .target (q .3);
   (tr.# = 0) ? {[0, 0, 0]} : {
-    .h (tr .0); .unit (pow2 ((h - 1).##));
+    .h (tr .0); .unit (pow2 ((h - 1).#));
     .a2 (bitxor [aa, ((tr .1) * unit)]);
     .b2 (bitxor [bb, ((tr .2) * unit)]);
     ((support [a2, b2]) = target) ? {[h, a2, b2]} : {
@@ -130,7 +130,7 @@ choice through Floor 4 (Explore 024.34).
 .cliff {.z _; .tr (z .0); .Q (z .1);
   (tr.# = 0) ? {0} : {
     .a (tr .1); .b (tr .2); .v (tr .4);
-    .unit (pow2 (((tr .0) - 1).##));
+    .unit (pow2 (((tr .0) - 1).#));
     .twist ((a * (parity v)) + ((a * b) * (has [Q, unit])));
     (twist + (cliff [(tr .5), Q])) %% 2
   }};
@@ -160,12 +160,14 @@ rather than walking Pull. Check both Q=empty and Q=all on Floor 4.
 ```
 As an independent check for CD, `sgn` observes the negative slot of the
 **shipped Denum product** on each basis pair, not the Pull recursion.
-The width-32 raw Denums below represent the sixteen directions of Floor 4.
+The rank-five (32-slot) Denums below represent the sixteen directions of Floor 4.
 ```
 .e {.a _; .n (a .0); .i (a .1);
-  ((i [0]) + [1]) + ((((n - i) - 1).##) [0])};
-.product {.p _; .d (p .0);
-  ((e [(2 * d), (p .1)]).###) * ((e [(2 * d), (p .2)]).###)};
+  ((i [0]) + [1]) + ((((n - i) - 1).#) [0])};
+KD <- './hc/denum.hc';
+.rank-of {.n _; (n .<= 2) ? {1} : {1 + (rank-of ((n / 2).#))}};
+.product {.p _; .d (p .0); .r (rank-of (2 * d));
+  (KD.Denum [0, r, e [(2 * d), (p .1)]]) * (KD.Denum [0, r, e [(2 * d), (p .2)]])};
 .sgn {.p _; .d (p .0); .a (p .1); .b (p .2);
   ((product [d, a, b]) & {_}) (.0 + ((bitxor [a, b]) + d))};
 ; (pairs &| {.p _; ((cd (pull p)) = (sgn [16, (p .0), (p .1)])) ? {[]} : {[p]}}).#
@@ -210,7 +212,7 @@ Contrast in a, so it changes only the cross count, not the coincidence term.
   Merge's quotient preserves Suite support; neither Cliff nor CD can be
   reconstructed from that quotient in general.
 - `cliff` and `cd` remain separately specified observational contracts.
-  The independent CD oracle uses the shipped Denum `*` and does not
+  The independent CD oracle uses the shipped ranked Denum product and does not
   construct the sign law from bare counts.
 - Finite claims cover comparison labels through Floor 4 exhaustively and
   the documented Floor-5 counterexample. The general mathematical

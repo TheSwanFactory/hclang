@@ -68,14 +68,14 @@ must not be conflated when asserting physical-state invariants.
 # ()
 ```
 Flop and Cart distinguish append-like combination from pairing.
-Neither imposes the CD phase law; the signed-XOR KD product does.
+Neither imposes the CD phase law; natural Star repeats right occurrences.
 ```
 ; [1, 2] + [3, 4]
 # [1, 2, 3, 4]
 ; [1, 2] &|& [3, 4]
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
 ; (([0, 1].###) * ([0, 1].###)) & {_}
-# [1, 0]
+# [1, 1, 1, 1]
 ```
 The imported module contributes no ambient declaration or side effect.
 ```

@@ -15,7 +15,7 @@
  */
 import { FrameAtom } from "./frame-atom.ts";
 import { type Context, NilContext } from "./context.ts";
-import type { Frame } from "./frame.ts";
+import { Frame } from "./frame.ts";
 
 export abstract class FrameText extends FrameAtom {
   protected constructor(
@@ -25,9 +25,18 @@ export abstract class FrameText extends FrameAtom {
     super(meta);
   }
 
+  public override sizeFor(key: string): Frame {
+    if (key === Frame.kCOUNT && hasCharacterContent(this)) {
+      return this.observationError() ??
+        Frame.count(BigInt(characterCount(this.characterContent())));
+    }
+    return super.sizeFor(key);
+  }
+
   public override nativeSize(path: Set<Frame>): bigint | Frame {
     if (!hasCharacterContent(this)) return super.nativeSize(path);
-    return BigInt(characterCount(this.characterContent()));
+    return this.observationError() ??
+      BigInt(Math.max(1, characterCount(this.characterContent())));
   }
 
   protected override toData(): string {

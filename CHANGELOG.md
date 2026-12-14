@@ -5,7 +5,53 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## Unreleased
+## v0.66.0 2026-12-13
+
+This release changes what Size and Denum arithmetic mean; programs that used
+`.##` as an integer cast, or Denum `+` and `*` for signed arithmetic, need the
+migrations below (Shtuka 002.11, #619).
+
+- **Fixed-rank Denums.** `Denum [C, r, loads]` builds a Denum of rank 1–5 with
+  exactly 2^r loads and phase below that width; the empty phase-zero seed
+  normalizes to the zero vector. Ranked `+` merges loads and adds phases, `*`
+  uses the BSP-routed product and multiplies phases, and Apply deposits at the
+  phase and advances it modulo the width. `.####` reads a ranked Denum's signed
+  antipodal vector. Mixed ranks refuse, and subtraction, conjugation and
+  division refuse on ranked Denums. `Denum [C, loads]` is rank 0, and raw Denums
+  now print their `.rank`.
+
+- **Count zero has Size 1.** Every present Frame has Size at least 1: `0.##`,
+  `[].##` and an empty Denum's `.##` are 1, and `[0, 0].##` is 2. `.#` keeps the
+  truncated magnitude, so `0.#` is 0 and `(1 / 3).#` is 0. Use `.#`, not `.##`,
+  to turn an integer into a Count; a countdown such as `(n - 1).##` no longer
+  reaches zero. Dealing zeros with `./` adds 1 per child to a channel.
+
+- **Denum `+` and `*` are natural arithmetic.** On rank-zero Denums `+`
+  concatenates loads and `*` forms their left-major tensor; Denums whose Count
+  differs from their load count refuse. Rank-zero `-` between Denums and
+  `.conjugate` refuse with `$!!.occurrence-denum-domain`.
+
+- **The `kd_*` helpers are retired; signed arithmetic is ranked.** `kd_add`,
+  `kd_star`, `kd_subtract`, `kd_orientation` and their padding helpers are gone,
+  so no second signed arithmetic accepts any rank. A signed number is a rank-one
+  Denum `[p, n]` and a plane is a rank-two Denum `[x+, y+, x−, y−]`, combined
+  with ranked `+` and `*`. The new `opposite` exchanges a ranked Denum's
+  antipodal halves, so `a + (opposite b)` subtracts. The bundled ratio,
+  rotation, refinement, constructive, Hotel, CD elevator and curriculum modules
+  now use ranked Denums.
+
+- **Native `*` constructs joint encounters.** `x * y` on two ordinary arrays
+  answers one record per pair of immediate children, retaining both participants
+  and their paths; Count terminals keep compact ordinal ranges. A record is an
+  observation, not an operand: Star refuses an operand that declares Size or
+  carries encounter provenance with `$!.joint-product-domain`, so repeated Star
+  over its own output, and forged records, refuse. Weighted Foliation is
+  retired: `[1, 2] * 2` and `0b101 * 0b11` now refuse with
+  `$!.occurrence-product-domain`.
+
+- **`hc/hotel-opposed-histories.hc` counts opposed Hotel histories** and checks
+  that fixed-rank `+` and `*` agree with the counted occurrences (Explore
+  024.38).
 
 ## v0.65.6 2026-12-11
 

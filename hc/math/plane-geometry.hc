@@ -25,16 +25,16 @@ V <- './hc/refinable.hc';
 .Less R.Less;
 .Value R.Value;
 .point {Denum [0, _]};
-.tally {Denum [0, [_]]};
+.tally {Denum [0, 1, [_, 0]]};
 .xy {_ & {_}};
-.signed-tally {Denum [0, [_, 0]]};
+.signed-tally {Denum [0, 1, [_, 0]]};
 .read-signed {.d _; (d .0) - (d .1)};
 .vector {.p _; [signed-tally (p .0), signed-tally (p .1)]};
 .translate {.pair _; .p (pair .0); .offset (pair .1);
-  [(p .0) - (offset .0), (p .1) - (offset .1)]};
-.reflect {.v _; [(signed-tally 0) - (v .0), v .1]};
-.delta {.ab _; .a (ab .0); .b (ab .1); [(b .0) - (a .0), (b .1) - (a .1)]};
-.norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
+  [(p .0) + (Denums.opposite (offset .0)), (p .1) + (Denums.opposite (offset .1))]};
+.reflect {.v _; [Denums.opposite (v .0), v .1]};
+.delta {.ab _; .a (ab .0); .b (ab .1); [(b .0) + (Denums.opposite (a .0)), (b .1) + (Denums.opposite (a .1))]};
+.norm2 {.v _; ((v .0) * (v .0)) + ((v .1) * (v .1))};
 .distance2 {.ab _; norm2 (delta ab)};
 .dot {.ab _; .a (ab .0); .b (ab .1); ((a .0) * (b .0)) + ((a .1) * (b .1))};
 
@@ -127,13 +127,14 @@ traversed, the external endpoints join, and the areas compose.
 ```
 ## C57 — Turns
 
-Accumulate quarter turns in degrees. Subtract clockwise and anticlockwise
-directions, and reduce a full turn modulo 360.
+Accumulate quarter turns in degrees as rank-one tallies with ranked `+`.
+Subtract clockwise from anticlockwise by adding the `opposite`, and reduce
+a full turn modulo 360.
 ```
 ; .quarter (tally 90);
-; .half (quarter 90);
-; .whole (half 180);
-; .back (half - quarter);
+; .half (quarter + quarter);
+; .whole (half + half);
+; .back (half + (Denums.opposite quarter));
 ; [quarter.##, half.##, whole.##, (whole.##) %% 360, (back .0) - (back .1)]
 # [90, 180, 360, 0, 90]
 
@@ -146,15 +147,15 @@ perpendicular vectors.
 ; .a (vector [2, 0]);
 ; .b (vector [7, 0]);
 ; .c (vector [0, 3]);
-; .det (((a .0) * (b .1)) - ((a .1) * (b .0)));
-; .inner (((a .0) * (c .0)) + ((a .1) * (c .1)));
+; .det (((a .0) * (b .1)) + (Denums.opposite ((a .1) * (b .0))));
+; .inner (dot [a, c]);
 ; [(read-signed det) = 0, (read-signed inner) = 0]
 # [<>, <>]
 
 ```
 ## C36, C40 — Regular polygon and Euclidean perimeter
 
-Construct a square by KD quarter turns. The Euclidean squared length is
+Construct a square by ranked quarter turns. The Euclidean squared length is
 the signed norm, not the total raw loads. Integral lengths are recovered
 by native square comparison; other lengths use certified enclosures.
 PerimeterTo requires at least three nonzero edges and exact closure.
@@ -215,8 +216,8 @@ simplicity or exclude self-intersections.
 ```
 ## C37, C38, C39 — Coordinates, translation, and reflection
 
-Translate across both axes by subtracting a displacement. Reflect the original
-and translated points in the vertical axis to reach the other two quadrants. The
+Translate across both axes by adding the `opposite` of a displacement. Reflect
+the original and translated points in the vertical axis to reach the other two quadrants. The
 midpoints of the two reflected pairs lie on the axis of symmetry.
 ```
 ; .p (vector [2, 3]);
@@ -282,7 +283,7 @@ applied directly. The signed norm is preserved.
 ; [G.Coordinates w,G.Signed (G.Norm2 w)]
 # [[2, -1], 5]
 
-; .c (G.Plane [2,1,0,0]); .p (G.Plane [7,1,0,0]); .u (G.ScaledRotation [G.Plane [3,4,0,0],5]); .out (G.RotateScaled [p - c,u]);
+; .c (G.Plane [2,1,0,0]); .p (G.Plane [7,1,0,0]); .u (G.ScaledRotation [G.Plane [3,4,0,0],5]); .out (G.RotateScaled [p + (Denums.opposite c),u]);
 ; .d (out .0); .k (Whole (out .1));
 ; [Value (Add [Whole 2,Divide [R.Pack [G.X d,Denum [0,[1,0]]],k]]),Value (Add [Whole 1,Divide [R.Pack [G.Y d,Denum [0,[1,0]]],k]])]
 # [5, 5]

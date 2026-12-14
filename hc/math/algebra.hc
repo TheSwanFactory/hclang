@@ -331,7 +331,9 @@ Cartesian equation, comparing it with the constructed y coordinate.
 
 Every Count n can be divided into pairs with residue 0 or 1:
 n=2q+r. Construct q by native spread, reconstruct n by product
-and addition, and verify the residue. The four residue pairs
+and addition, and verify the residue. Tallies are rank-one Denums:
+ranked `+` and `*` reconstruct, and adding the opposite exposes the
+residue. The four residue pairs
 exhaust the possible parities of two Counts. Construct their sum
 and its parity, rather than entering the truth table. This is a
 finite certificate of the parity deduction: the quotient parts
@@ -351,29 +353,32 @@ native tally multiplication; it does not infer induction from
 a finite list of observed examples.
 ```
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, [_]]};
+.tally {Denum [0, 1, [_, 0]]};
+.add {.a _; (a .0) + (a .1)};
+.times {.a _; (a .0) * (a .1)};
+.amount {(_.####) .0};
 .PairDecompose {.n _; (is-count n) ? {
-  .t (tally n); .parts (t / 2); .q (tally (parts .1));
-  .used (q * (tally 2)); .diff (t - used);
-  .r (tally (((diff .0) - (diff .1)).##));
-  [q,r,((used + r).##) = n,(r.##) .< 2]
+  .t (tally n); .parts ((Denum [0, [n]]) / 2); .q (tally (parts .1));
+  .used (times [q, tally 2]); .diff (t + (Denums.opposite used));
+  .r (tally ((amount diff).#));
+  [q,r,(amount (add [used, r])) = n,(amount r) .< 2]
 } : {$!!.proof-domain}};
 .ResidueRow {.p _; .x (tally (p .0)); .y (tally (p .1));
-  .s (PairDecompose ((x + y).##));
-  [p,(s .1).##,((s .1).## = 0),((x.##) = (y.##))]};
+  .s (PairDecompose (amount (add [x, y])));
+  [p,amount (s .1),((amount (s .1)) = 0),((amount x) = (amount y))]};
 .ResidueTable { (point [0,1]) &|& (point [0,1]) };
-.SuccessorRow {.r _; .s (PairDecompose (((tally r) + (tally 1)).##));
-  [r,(s .1).##,((r = 0) ? {((s .1).## = 0)} : {()})]};
+.SuccessorRow {.r _; .s (PairDecompose (amount (add [tally r, tally 1])));
+  [r,amount (s .1),((r = 0) ? {((amount (s .1)) = 0)} : {()})]};
 .DeduceParity {.a _; .x (PairDecompose (a .0)); .y (PairDecompose (a .1));
-  .sum (PairDecompose (((tally (a .0)) + (tally (a .1))).##));
-  [((x .1).## = (y .1).##),((sum .1).## = 0),x .2,y .2,sum .2,x .3,y .3,sum .3]};
+  .sum (PairDecompose (amount (add [tally (a .0), tally (a .1)])));
+  [((amount (x .1)) = (amount (y .1))),((amount (sum .1)) = 0),x .2,y .2,sum .2,x .3,y .3,sum .3]};
 .OddStep {.n _; (is-count n) ? {
   .side (point [n,1]); .cells (side &|& side);
-  .areas (cells & {.p _; (tally (p .0)) * (tally (p .1))});
-  .old (areas .0); .border (((areas .1) + (areas .2)) + (areas .3));
-  .new (old + border); .edge ((tally n) + (tally 1));
-  .odd (((tally n) + (tally n)) + (tally 1));
-  [old.##,border.##,new.##,(border.## = odd.##),(new.## = (edge * edge).##)]
+  .areas (cells & {.p _; times [tally (p .0), tally (p .1)]});
+  .old (areas .0); .border (add [add [areas .1, areas .2], areas .3]);
+  .new (add [old, border]); .edge (add [tally n, tally 1]);
+  .odd (add [add [tally n, tally n], tally 1]);
+  [amount old,amount border,amount new,((amount border) = (amount odd)),((amount new) = (amount (times [edge, edge])))]
 } : {$!!.proof-domain}};
 ; (ResidueTable ()) & ResidueRow
 # [[[0, 0], 0, <>, <>], [[0, 1], 1, (), ()], [[1, 0], 1, (), ()], [[1, 1], 0, <>, <>]]
@@ -396,7 +401,7 @@ is distinguished from an irrational but constructible solution.
 ```
 .QuadraticExpressions {.a _; .f (QuadraticForm a); .t (f .4); .h (V.Exact (f .1));
   (Less [t,Whole 0]) ? {[“no-real-roots”,[]]} : {
-    .p (((t .0) - (t .1)).##); .q (((t .2) - (t .3)).##);
+    .p (((t .0) - (t .1)).#); .q (((t .2) - (t .3)).#);
     .root (V.Divide [V.Root p,V.Root q]);
     [“real”,[V.Subtract [h,root],V.Add [h,root]]]
   }};
