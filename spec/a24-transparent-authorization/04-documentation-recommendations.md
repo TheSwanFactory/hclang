@@ -273,11 +273,13 @@ the existing trust-boundary paragraph.
 
 ## 8. Implementation checklist
 
-- [ ] P0: add the short README introduction and qualify REST quickstart.
-- [ ] P0: correct resource, import, mutation and embedding descriptions.
-- [ ] P0: update the implementation architecture and canonical security
+Approved and implemented in [04a](04a-documentation-implementation.md).
+
+- [x] P0: add the short README introduction and qualify REST quickstart.
+- [x] P0: correct resource, import, mutation and embedding descriptions.
+- [x] P0: update the implementation architecture and canonical security
       construction/exercise distinction (03a R3).
-- [ ] P1: consolidate Fathom quickstart detail and harmonize REST redaction
+- [x] P1: consolidate Fathom quickstart detail and harmonize REST redaction
       language.
 - [ ] Verify edited examples with `deno task test:doc`; run `deno task check`
       for README code checks and `deno fmt --check`. Check published links and

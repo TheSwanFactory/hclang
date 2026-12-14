@@ -22,12 +22,13 @@ implementation or new requirement is adopted by this record.
       are reviewable independently of guest code or an LLM's explanation.
       [03 §4, B.4–B.5](03-analysis.md).
 
-- [ ] **R3 — Distinguish binding from per-effect authorization.** Reconcile
+- [x] **R3 — Distinguish binding from per-effect authorization.** Reconcile
       construction-time architecture prose with actual runtime grant selection,
       revocation, budget and operation checks. **Done when:** canonical
       documentation distinguishes available capability from admissibility in
       current state, without adding guest authorization syntax.
-      [03 §A.2](03-analysis.md).
+      [03 §A.2](03-analysis.md). Completed documentation portion in
+      [04a](04a-documentation-implementation.md); no runtime change.
 
 ## P1 — Extend consequential composition
 
@@ -84,5 +85,5 @@ implementation or new requirement is adopted by this record.
 Pin the implementation revision, assumptions and observable acceptance test for
 each task. Improve the enclosure before adding guest syntax; preserve the
 ordinary Frame algebra unless evidence shows it prevents assurance. Prioritize
-observed gaps over feature parity. All eight tasks remain proposals, not
-completed work.
+observed gaps over feature parity. R3's documentation reconciliation is complete; the other seven tasks remain
+proposals, not completed work.

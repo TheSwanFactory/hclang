@@ -29,6 +29,8 @@ novelty.
      eight actionable follow-ups with acceptance criteria.
 4. [04 — Documentation recommendations](04-documentation-recommendations.md):
    proposed additions, removals and corrections to public-facing guidance.
+   - [04a — Documentation implementation](04a-documentation-implementation.md):
+     approved edits applied and verified by readback; test execution outstanding.
 
 01 records the source audit and canonical documentation disposition. 02 records
 a bounded comparison of eighteen primary cases plus a browser control, with
