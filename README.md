@@ -31,13 +31,13 @@ formats (e.g., HCSV, HCSON).
 
 ### Computation without credential plumbing
 
-HC treats external resources as Frames, using the same application and
-iteration model as ordinary values. A resource identifier names what to
-access; the host supplies the authority to use it. With live REST grants,
-the worker holds and applies credentials rather than providing them to HC
-code. The same program can run against a fixture or a live grant without
-embedding credentials, or receive a refusal when no grant permits access.
-See [resource operations](doc/apply-tutorial.md#reading-a-resource) and
+HC treats external resources as Frames, using the same application and iteration
+model as ordinary values. A resource identifier names what to access; the host
+supplies the authority to use it. With live REST grants, the worker holds and
+applies credentials rather than providing them to HC code. The same program can
+run against a fixture or a live grant without embedding credentials, or receive
+a refusal when no grant permits access. See
+[resource operations](doc/apply-tutorial.md#reading-a-resource) and
 [REST grants](doc/extra/rest-resource.md).
 
 ## Quick Start
@@ -111,11 +111,11 @@ installed with HC. See [the curriculum README](hc/math/README.md).
 
 ### Use a REST Grant
 
-Live REST runs from source under Deno. The harness installs grants, and
-the worker applies their configured credentials without providing them to
-the program. A URL can select an installed grant, but HC cannot independently
-replace its backing credential. Grants constrain local HTTP requests;
-providers must be trusted not to return credentials in their responses.
+Live REST runs from source under Deno. The harness installs grants, and the
+worker applies their configured credentials without providing them to the
+program. A URL can select an installed grant, but HC cannot independently
+replace its backing credential. Grants constrain local HTTP requests; providers
+must be trusted not to return credentials in their responses.
 
 Inspect the shipped grant's requirements:
 
@@ -144,11 +144,10 @@ requests and uncertain outcomes. The browser and npm CLI do not provide this
 live Deno transport.
 
 For a status-only example using an existing Fathom API key, see
-[the Fathom proof](doc/extra/rest-resource.md#existing-api-keys-and-fathom).
-Do not reuse its grant as a read-only sandbox for arbitrary HC: Fathom accepts
+[the Fathom proof](doc/extra/rest-resource.md#existing-api-keys-and-fathom). Do
+not reuse its grant as a read-only sandbox for arbitrary HC: Fathom accepts
 `destination_url`, and local grants do not constrain query-controlled
 destinations or requests made by the provider.
-
 
 ### Run Tests
 

@@ -69,10 +69,10 @@ console.log(result.at(0).toString()); // "3"
 Binding immutability is not deep freezing: a mutable Frame deliberately supplied
 by a host remains a mutable capability under HC's ordinary effect rules.
 
-Host values are intentionally visible through `$`. Do not place a secret
-or a more powerful capability there if the evaluated code should not receive
-it. The live REST CLI's worker-managed credential boundary is not
-automatically a property of arbitrary library embeddings.
+Host values are intentionally visible through `$`. Do not place a secret or a
+more powerful capability there if the evaluated code should not receive it. The
+live REST CLI's worker-managed credential boundary is not automatically a
+property of arbitrary library embeddings.
 
 ### `HCLang`
 
@@ -85,10 +85,10 @@ Each session has an in-memory resource root with the package's `hc/` files laid
 over it read-only, so a session can include any of them with `<-`:
 `Figures <- './hc/figures.hc'` imports the Figures module in any session,
 including after `reset()`. Incidence uses native `~~~`. Writing a bundled file
-is refused. The default session has its own writable memory root and
-read-only bundled files, plus the host-provided clock scheme. It has no live
-REST handler. Bare `evaluate` and `execute` do not install a root by default,
-so resource imports require a supplied root.
+is refused. The default session has its own writable memory root and read-only
+bundled files, plus the host-provided clock scheme. It has no live REST handler.
+Bare `evaluate` and `execute` do not install a root by default, so resource
+imports require a supplied root.
 
 Each CLI input file receives its own `$` namespace, while all files share the
 host-selected `$$` namespace.

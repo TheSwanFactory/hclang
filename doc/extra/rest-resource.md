@@ -240,8 +240,8 @@ Credentials support eight encodings, each held only by the worker:
 - `cookie` seeds the root's cookie jar from a `name=value; ...` value. The
   worker keeps `set-cookie` responses in that jar for the run and sends them on
   later requests, scoped by RFC 6265's Domain, Path, Max-Age, Expires and Secure
-  rules. The jar stays worker-held; a provider may still return cookie values
-  in other response data.
+  rules. The jar stays worker-held; a provider may still return cookie values in
+  other response data.
 - `oauth` takes a refresh token and sends `Authorization: Bearer ...` with
   access tokens the worker gets from `tokenUrl` (RFC 6749 §6) for `clientId`,
   and renews 30 seconds before they expire. With `"keychain": true` the refresh
@@ -265,9 +265,9 @@ but ordinary URL data can still contain a secret supplied by a program or
 reflected by a provider. The evidence format is not a general secret scrubber.
 Response header filtering targets reserved query names in `location`,
 `content-location` and `link` targets and known credential values in released
-headers. It does not guarantee removal of every transformed or derived secret;
-a response body can still reflect a credential. An `oauth` root
-is logged in once, before any run, with the device grant (RFC 8628):
+headers. It does not guarantee removal of every transformed or derived secret; a
+response body can still reflect a credential. An `oauth` root is logged in once,
+before any run, with the device grant (RFC 8628):
 `deno run --allow-read --allow-net=<auth host> cli/hc.ts --rest
 <file> --oauth-login <root id>`
 prints where to enter a code, waits for approval, and prints the `ENV=token`
@@ -295,9 +295,9 @@ Deno loads the environment file as data; neither the launcher nor the evaluator
 reads the key value. The launcher builds a private temporary config that
 installs only the selected recording's GET grant. It checks summary HTTP 200,
 private-parent inaccessibility, credential-header replacement refusal and POST
-refusal. It reports status/check counts only, not meeting content or credential values,
-then removes the temporary config, HC source and evidence. Keep real meeting IDs and content out of checked-in
-examples and reports.
+refusal. It reports status/check counts only, not meeting content or credential
+values, then removes the temporary config, HC source and evidence. Keep real
+meeting IDs and content out of checked-in examples and reports.
 
 This Fathom launcher runs trusted HC source with a fixed summary path and no
 query. Fathom's

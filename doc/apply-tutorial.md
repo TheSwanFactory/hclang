@@ -108,8 +108,8 @@ underscore further out
 
 Applying a text-store resource writes its contents and answers the number of
 characters written. Other resource implementations can define different
-behavior: applying a REST resource to a request record performs an exchange
-and returns a response.
+behavior: applying a REST resource to a request record performs an exchange and
+returns a response.
 
 ```hc
 ; './out.txt' “hello”
@@ -360,9 +360,9 @@ not a way to copy one.
 
 ## Reading a resource
 
-Reading enumerates the elements supplied by a resource; for a text store
-these are characters. The receiver shapes the result. A clock can supply an
-instant, a binary REST read a bytestring, and a REST text read characters.
+Reading enumerates the elements supplied by a resource; for a text store these
+are characters. The receiver shapes the result. A clock can supply an instant, a
+binary REST read a bytestring, and a REST text read characters.
 
 ```hc
 ; './out.txt' | “”

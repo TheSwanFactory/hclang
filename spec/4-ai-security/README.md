@@ -29,8 +29,8 @@ for consequential computation.
 > REST boundary. The general DTRB guarantee remains conditional on complete
 > mediation and substrate assurance.**
 
-All requirements in the AI-security specification have candidate HC
-mechanisms. The proposed structural result rests on these conditions:
+All requirements in the AI-security specification have candidate HC mechanisms.
+The proposed structural result rests on these conditions:
 
 1. A trusted enclosure supplies bounded resource authority and binds a stable
    designation to a resource Frame; each actual operation must be authorized
@@ -81,23 +81,22 @@ against the current grant state. Use remains ordinary Frame application. The
 same byte-identical program can operate with compatible pure, simulated or live
 resources without special I/O syntax.
 
-Transparent authorization remains explicit to the enclosure and verifier.
-The design requires identity, scope, lifetime, budget, revocation,
-implementation and evidence to be bound to the authorized interpretation.
-Live REST implements scoped operation checks and worker-held authentication;
-general credential confinement and evidence coverage remain conditional.
+Transparent authorization remains explicit to the enclosure and verifier. The
+design requires identity, scope, lifetime, budget, revocation, implementation
+and evidence to be bound to the authorized interpretation. Live REST implements
+scoped operation checks and worker-held authentication; general credential
+confinement and evidence coverage remain conditional.
 
 ### Application conserves authority
 
-The proposed theorem is structural: if authority enters only through
-constructed Frames, application is non-amplifying, and all effects are
-mediated, computation cannot expand its authority. Returned capabilities must
-not exceed authority already supplied.
+The proposed theorem is structural: if authority enters only through constructed
+Frames, application is non-amplifying, and all effects are mediated, computation
+cannot expand its authority. Returned capabilities must not exceed authority
+already supplied.
 
-Under those conditions the authorization ceiling of unknown or adversarial
-HC code is a property of its supplied authority rather than source analysis.
-The open world of computation need not require an open world of ambient
-authority.
+Under those conditions the authorization ceiling of unknown or adversarial HC
+code is a property of its supplied authority rather than source analysis. The
+open world of computation need not require an open world of ambient authority.
 
 ### Types constrain flow
 
@@ -112,24 +111,24 @@ Frames constrain effects. Types constrain flow. Code transforms values.
 ### Packages transport executable meaning
 
 The proposed HC package model addresses cross-boundary semantic agreement by
-exchanging executable meaning rather than prose descriptions of meaning.
-Package identity, dependency closure, evaluator identity and measured
-realization must pin the protocol, predicates, attenuation rules and evidence
-interpretation used by a composition.
+exchanging executable meaning rather than prose descriptions of meaning. Package
+identity, dependency closure, evaluator identity and measured realization must
+pin the protocol, predicates, attenuation rules and evidence interpretation used
+by a composition.
 
-The intended recipient behavior is to evaluate the identical package,
-explicitly accept a mapping package, or detect the mismatch and refuse.
-The resource Frame, credential issuer and measured adapter are intended to
-ground those executable semantics in a particular external resource. This
-end-to-end agreement has not been established by the scoped REST audit.
+The intended recipient behavior is to evaluate the identical package, explicitly
+accept a mapping package, or detect the mismatch and refuse. The resource Frame,
+credential issuer and measured adapter are intended to ground those executable
+semantics in a particular external resource. This end-to-end agreement has not
+been established by the scoped REST audit.
 
 ### Consequence boundaries must be honest
 
 DTRB requires consequence classes such as exhaustion, non-termination, timing,
 ordering, caches, errors, and shared state to be bounded by another mechanism or
-explicitly excluded from the guarantee. A measured adapter with declared limits is one component of that conditional
-security result; the remaining mediation and composition obligations still
-apply.
+explicitly excluded from the guarantee. A measured adapter with declared limits
+is one component of that conditional security result; the remaining mediation
+and composition obligations still apply.
 
 HC's larger Goldiware program is substantially stronger. HLIR, HCDL, RELIGN, and
 hexons propose one homoiconic representation spanning executable dialect

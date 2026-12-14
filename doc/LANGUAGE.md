@@ -108,9 +108,9 @@ HC is just a data format, it is trivial to semantically version, and define
 conversions from obsolete versions.
 
 Constancy and mutability govern access to Frame state. External resource
-authority is a separate question: a reachable resource may perform an
-authorized operation through ordinary application or iteration. The host
-and adapter determine which external effects are permitted.
+authority is a separate question: a reachable resource may perform an authorized
+operation through ordinary application or iteration. The host and adapter
+determine which external effects are permitted.
 
 ## Access Modifiers
 
@@ -223,11 +223,11 @@ resolving it requires a resource frame supplied by the invocation context. Its
 content must be URI-shaped, so an English apostrophe is a fast lexical error
 rather than a swallowed remainder.
 
-Evaluating a resource identifier binds it to a reachable root without
-accessing its contents; without a root it remains inert. The resulting
-Resource Frame can exercise the authority supplied by that root. Printing the
-identifier does not transfer that authority; evaluating the same spelling in
-another invocation uses that invocation's root.
+Evaluating a resource identifier binds it to a reachable root without accessing
+its contents; without a root it remains inert. The resulting Resource Frame can
+exercise the authority supplied by that root. Printing the identifier does not
+transfer that authority; evaluating the same spelling in another invocation uses
+that invocation's root.
 
 ### Numeric
 
