@@ -1,7 +1,7 @@
 # a24 — Transparent authorization and credential-blind computation
 
-**Status:** 01 source audit and documentation edits and 02 primary-source
-survey complete. Fresh test execution and general security certification remain
+**Status:** 01 source audit and documentation edits and 02 primary-source survey
+complete. Fresh test execution and general security certification remain
 outstanding. 03 comparative synthesis remains open.
 
 ## Question
