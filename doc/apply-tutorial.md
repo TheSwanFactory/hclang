@@ -106,7 +106,10 @@ underscore further out
 
 ### Resources
 
-A resource writes, and answers the number of characters written
+Applying a text-store resource writes its contents and answers the number of
+characters written. Other resource implementations can define different
+behavior: applying a REST resource to a request record performs an exchange
+and returns a response.
 
 ```hc
 ; './out.txt' “hello”
@@ -357,8 +360,9 @@ not a way to copy one.
 
 ## Reading a resource
 
-Writing is application. Reading is a reduce over characters, so what you start
-from is what shapes them
+Reading enumerates the elements supplied by a resource; for a text store
+these are characters. The receiver shapes the result. A clock can supply an
+instant, a binary REST read a bytestring, and a REST text read characters.
 
 ```hc
 ; './out.txt' | “”
@@ -387,6 +391,10 @@ rather than raising
 ; './missing.txt' | []
 # [$!.resource-absent './missing.txt']
 ```
+
+See [REST grants](extra/rest-resource.md) for reads, request-record application
+and completion-aware write folds. URI evaluation itself does not access the
+resource; the host supplies its authority.
 
 ## Where the current release differs
 

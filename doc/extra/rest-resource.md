@@ -240,7 +240,8 @@ Credentials support eight encodings, each held only by the worker:
 - `cookie` seeds the root's cookie jar from a `name=value; ...` value. The
   worker keeps `set-cookie` responses in that jar for the run and sends them on
   later requests, scoped by RFC 6265's Domain, Path, Max-Age, Expires and Secure
-  rules; they never reach HC.
+  rules. The jar stays worker-held; a provider may still return cookie values
+  in other response data.
 - `oauth` takes a refresh token and sends `Authorization: Bearer ...` with
   access tokens the worker gets from `tokenUrl` (RFC 6749 §6) for `clientId`,
   and renews 30 seconds before they expire. With `"keychain": true` the refresh
@@ -258,11 +259,14 @@ Credentials support eight encodings, each held only by the worker:
   `service`, over the method, path, query, headers and body hash actually sent,
   redirect hops included.
 
-Evidence records each URL before the worker adds a credential, so no credential
-value appears in it. Before headers leave the worker, reserved query names are
-stripped from `location`, `content-location` and `link` targets, and the
-credential value is redacted from every other released header. A response body
-can still reflect a credential; that is outside this guarantee. An `oauth` root
+Evidence records the URL before worker-side credential injection, with reserved
+credential query names stripped. It does not record request headers or bodies,
+but ordinary URL data can still contain a secret supplied by a program or
+reflected by a provider. The evidence format is not a general secret scrubber.
+Response header filtering targets reserved query names in `location`,
+`content-location` and `link` targets and known credential values in released
+headers. It does not guarantee removal of every transformed or derived secret;
+a response body can still reflect a credential. An `oauth` root
 is logged in once, before any run, with the device grant (RFC 8628):
 `deno run --allow-read --allow-net=<auth host> cli/hc.ts --rest
 <file> --oauth-login <root id>`
@@ -280,7 +284,8 @@ permission, main-isolate revocation and `--no-prompt` still enforce isolation.
 Fathom's documented read endpoint is
 `https://api.fathom.ai/external/v1/recordings/{recording_id}/summary`,
 authenticated with `X-Api-Key`. Its API recording ID may differ from a
-`fathom.video/calls/` web-call ID. The user-authorized live proof is:
+`fathom.video/calls/` web-call ID. For an existing Fathom API key in your
+private environment file, the user-authorized live proof is:
 
 ```bash
 deno task --env-file="$HOME/.env" test:rest-fathom <numeric-api-recording-id>
@@ -290,8 +295,8 @@ Deno loads the environment file as data; neither the launcher nor the evaluator
 reads the key value. The launcher builds a private temporary config that
 installs only the selected recording's GET grant. It checks summary HTTP 200,
 private-parent inaccessibility, credential-header replacement refusal and POST
-refusal. It reports status/check counts only, then removes the temporary config,
-HC source and evidence. Keep real meeting IDs and content out of checked-in
+refusal. It reports status/check counts only, not meeting content or credential values,
+then removes the temporary config, HC source and evidence. Keep real meeting IDs and content out of checked-in
 examples and reports.
 
 This Fathom launcher runs trusted HC source with a fixed summary path and no

@@ -235,46 +235,62 @@ its fences.
 ## Resources
 
 A resource identifier is inert until a root binding is reachable in the
-invocation context. Applying one writes, reducing one reads, and path extension
-is attenuation. `spec/a10-resource-primitive.md` is the contract for the
-authority, and `spec/a11-resource-iteration.md` for the reading.
+invocation context. Applying a text-store resource writes; a scheme handler
+with an exchange instead interprets a request. Enumeration reads the elements
+the implementation supplies. A completion-aware scheme can also write once
+when a fold finishes. Relative path extension attenuates within the path
+plane; the installed scheme table is a separate authority surface.
+See [a10](../../spec/a10-resource-primitive.md) for the resource primitive
+and [a11](../../spec/a11-resource-iteration.md) for resource iteration.
 
-`FrameResource` is the one family whose application is effectful, and it extends
-`FrameURI` rather than replacing it. `'…'` lexes to the inert identity; when a
-root binding is reachable in the invocation context, `FrameURI.in` returns a
-`FrameResource` extending that binding, and when none is it returns itself. So a
-resource prints, compares, and decomposes exactly as the identifier it was
-written as, and the authority is the only difference.
+`FrameResource` is the built-in family for mediated resource access, and it
+extends `FrameURI` rather than replacing it. `'…'` lexes to the inert
+identity; when a root binding is reachable in the invocation context,
+`FrameURI.in` returns a `FrameResource` extending that binding, and when
+none is it returns itself. Evaluating or printing the designation does not
+perform access. The bound resource retains its host-supplied authority;
+ordinary methods and host-created Frames may have other effects, so this
+mechanism alone does not establish complete mediation.
 
-Three modules stand behind it, in dependency order:
+Three modules stand behind the primitive, in dependency order:
 
 - `resource-reference.ts` decides what a reference means. Pure, total, and free
   of `Frame`, so it is testable without an evaluator and callable before any
-  dispatch. Every reference refusal is decided here, named in the `$!.…`
-  vocabulary without the sigil; the stores (`lib/frames/resource-store.ts`,
-  `cli/resource-store.ts`) decide their own.
-- `resource-store.ts` is the host seam, and the reason `lib/` has no `Deno` in
-  it. `MemoryStore` is the browser-safe default and the vehicle for
-  deterministic fixtures. The Deno CLI's filesystem store lives in
-  `cli/resource-store.ts`. `ResourceMapStore` lays fixed entries under canonical
-  keys over another store, read-only, so a harness can serve package-owned
-  source without widening its root; `lib/bundle/hc-bundle.ts` uses it to serve
-  the bundled `hc/` files in the CLI and `HCLang`.
+  dispatch. It names normalization refusals in the `$!.…` vocabulary without
+  the sigil. Stores, scheme handlers, policy and transport may refuse later.
+- `resource-store.ts` is the host seam for path stores, and the reason `lib/`
+  can use a store without Deno filesystem access. `MemoryStore` is the
+  browser-safe default and the vehicle for deterministic fixtures. The Deno
+  CLI's filesystem store lives in `cli/resource-store.ts`.
+  `ResourceMapStore` lays fixed entries under canonical keys over another
+  store, read-only, so a harness can serve package-owned source without
+  widening its root; `lib/bundle/hc-bundle.ts` uses it to serve the bundled
+  `hc/` files in the CLI and `HCLang`.
 - `resource-binding.ts` names the capability structurally, because a root
   binding is a `FrameResource` and `FrameURI` has to ask one to extend itself.
 
-Three protocol points are load-bearing. Reads go through `elements()`, which
-pushes one character at a time into whatever receiver the reduce was handed, so
-no part of the reading is a property of the resource. `asArray()` stays the
-structural view and performs no access, which is what lets `isFailedResult()` be
-inherited rather than overridden: `FrameExpr` calls it on every term of every
-statement, and consulting the reading view there would read once per mention.
-`visibleKeys()` answers none, so a doubled read yields indexed characters — the
-RFC 3986 components describe the reference the value _is_ rather than contents
-it holds. The store is a private TypeScript field, never metadata, so no
-iteration can reach the authority. See
-[`a10`](../../spec/a10-resource-primitive.md) and
-[`a11`](../../spec/a11-resource-iteration.md).
+The host installs a scheme table alongside the path store. Unbound schemes
+refuse without host access; a bound scheme leaf delegates its operations to
+the handler. For REST, a read or completed write fold selects the longest
+containing installed grant, while request-record application requires its
+exact base. The live worker checks current grant scope, budgets and
+revocation before dispatch and applies its configured credential. Binding a
+Frame makes an interpretation available, not a preapproval of every future
+operation. See [REST Grants](rest-resource.md) and the
+[authorization audit](../../spec/a24-transparent-authorization/01-hclang-auth-audit.md).
+
+Three protocol points are load-bearing. Reads go through `elements()`,
+which supplies characters for a text store and scheme-specific elements
+for other resources (for example, an instant or a bytestring). The receiver
+shapes the result; reading is not property lookup. `asArray()` stays the
+structural view and performs no access, which is what lets
+`isFailedResult()` be inherited rather than overridden: `FrameExpr` calls
+it on every term of every statement, and consulting the reading view there
+would read once per mention. `visibleKeys()` answers none, so a doubled
+read yields indexed elements — the RFC 3986 components describe the
+reference the value _is_ rather than contents it holds. The store, handler
+table and placement are host fields, not HC metadata; ordinary property
+access and iteration do not expose them.
 
 ## Walking a Closure
 

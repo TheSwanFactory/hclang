@@ -7,16 +7,18 @@ the implementation boundary, existing tests, assumptions and gaps. This refines
 
 ## Thesis
 
-> **HC provides total isolation through transparent authorization of implicit
-> I/O.**
+> **Transparent authorization of implicit I/O is HC's proposed route to total
+> isolation; the scoped REST implementation realizes part of that model.**
 
 - **Implicit I/O:** HC code applies Frames without knowing or caring whether an
   application is pure, simulated, or connected to an external resource.
-- **Transparent authorization:** permission is bound when a resource Frame is
-  constructed, then disappears from ordinary evaluation. It is transparent to
-  the computation and explicit to the enclosure and verifier.
-- **Total isolation:** HC code cannot affect anything for which its measured
-  context does not contain an authorized Frame.
+- **Transparent authorization:** the enclosure supplies bounded authority;
+  the resource implementation authorizes individual effects against current
+  grant state. The mechanism is transparent to ordinary use and explicit to
+  the enclosure and verifier.
+- **Total isolation:** the intended conditional guarantee is that HC code
+  cannot affect anything outside the authority supplied to its measured
+  context, assuming complete mediation and non-amplification.
 
 ## The HC execution model
 
@@ -53,16 +55,20 @@ Application is always double dispatch, so behavior belongs to the interaction
 between the participating Frames rather than to special syntax or a privileged
 I/O operator.
 
-## Permissioning happens at construction
+## Bind authority, authorize each effect
 
-An ordinary Frame carries no external authority. A trusted enclosure constructs
-a resource Frame by resolving a resource and binding the authority under which
-it may be used:
+An ordinary designation carries no external authority. A trusted enclosure
+supplies the root and bounded grants; resolving a designation binds a resource
+Frame to an available interpretation. Individual operations are then checked
+against the applicable grant and current state:
 
 ```text
-authorize(resource, authority, lifetime, evidence-policy)
-    → ResourceFrame
+bind(enclosure, designation) → ResourceFrame
+authorize(ResourceFrame, operation, current-grant-state) → decision
 ```
+
+This is conceptual notation, not HC syntax. Binding does not perform I/O or
+guarantee that an operation will be admitted.
 
 The constructed Frame is a **capability closure**. In the conceptual model it
 encapsulates the following (a stable designation need not itself be hidden):
@@ -74,9 +80,9 @@ encapsulates the following (a stable designation need not itself be hidden):
 - the resource-specific implementation; and
 - mandatory evidence production.
 
-HC code receives only the resulting Frame. It cannot inspect the credential,
-forge the construction provenance, widen the permission, or recover a more
-powerful host interface.
+In the intended enclosure, the resource interface supplies a Frame rather
+than its backing credential. Preventing forged provenance, widened permissions
+and recovery of a more powerful host interface is an assurance obligation.
 
 After construction, use is ordinary HC application:
 
@@ -84,9 +90,12 @@ After construction, use is ordinary HC application:
 resource request
 ```
 
-There is no authorization operation in that expression. The code does not ask
-for permission, declare an effect, invoke a policy engine, or distinguish a live
-resource from a pure substitute. Authorization has already happened.
+There is no authorization operation in that expression. The caller need not
+invoke a policy engine or distinguish a live resource from a compatible pure
+substitute. The authorization decision is not expressed by the caller; it is
+enforced by the resource implementation at the point of effect. In live REST,
+the worker checks the selected grant, operation, ancestry, revocation,
+lifetime and budgets before dispatch.
 
 ## Designation, authorization and authentication
 
@@ -122,10 +131,10 @@ Transparent authorization is invisible to the computation but not absent.
 | Enclosure                       | resource construction, authority, credentials, lifetime, and effect implementation            |
 | Verifier                        | measured constructors and dispatch implementations, authority provenance, and effect evidence |
 
-Authority remains explicit as reachability. A computation can exercise a
-resource only if its context contains the corresponding constructed Frame.
-Strings, paths, URLs, names, metadata, and identifier spelling carry no
-authority by themselves.
+In the proposed fully mediated model, authority remains explicit as
+reachability: a computation can exercise a resource only through a supplied
+authorized capability. Ordinary strings, paths, URLs and identifier spellings
+do not acquire authority merely by being interpreted as designations.
 
 The concise rule is:
 
@@ -142,9 +151,9 @@ left-fold(resource, request)
     → ordinary result Frames       # live external resource
 ```
 
-The same byte-identical HC program works in all three cases. The resource Frame
-determines the interpretation supplied by the enclosure; the program sees only
-the returned values.
+With compatible resource interfaces, the same byte-identical HC program can
+run in all three cases. The enclosure supplies the interpretation; results
+and authorization outcomes need not agree.
 
 Resource-specific mechanics may remain hidden. A database Frame may encapsulate
 transport, pooling, retry, serialization, and credentials. Its construction and
@@ -152,9 +161,9 @@ measured implementation must still bound the security-relevant envelope:
 resource identity, permitted operations, direction, reversibility, scope,
 authority, lifetime, and budget.
 
-Implicit therefore describes the programming model, not the audit model. Every
-live external consequence remains attributable to a constructed Frame in the
-measured composition.
+Implicit therefore describes the programming model, not the audit model. The
+proposed assurance model requires every in-scope external consequence to be
+attributable to a constructed Frame in the measured composition.
 
 ## Effective purity
 
@@ -162,13 +171,15 @@ HC is not strictly referentially transparent. A resource Frame may mutate the
 world, consume a budget, observe changing state, or return different values when
 applied twice.
 
-The code's relationship to authority is nevertheless effectively pure:
+The intended relationship of code to authority is nevertheless effectively
+pure, conditional on complete mediation and non-amplification:
 
 - authority cannot be created by computation;
 - effects cannot occur without a reachable authorized Frame;
 - raw backing credentials are not provided by the ordinary resource interface
   under the stated enclosure and provider assumptions;
-- replacing a live Frame with a pure Frame requires no code change; and
+- replacing a live Frame with a compatible pure Frame need not require a code
+  change; and
 - the only thing returned to the computation is another value.
 
 Useful descriptions are:
@@ -195,9 +206,12 @@ The construction mechanism enforces:
 authority(child) ⊆ authority(parent)
 ```
 
-Nested HC contexts receive only the newly constructed narrower Frame. Ordinary
-scope inheritance cannot recover the parent credential or manufacture a wider
-one.
+A restricted enclosure must supply only the narrower authority and control
+which pre-bound Frames, closures and other references cross its boundary.
+Ordinary lexical nesting or importing is not by itself attenuation.
+REST grant installation supports private ancestors and shared limits; general
+restricted sub-evaluations remain proposed in
+[03a R4](../a24-transparent-authorization/03a-prioritized-recommendations.md).
 
 Expiry and revocation may be enforced behind the Frame, but they do not become
 policy decisions made by HC code. An expired or revoked capability simply no
@@ -205,8 +219,10 @@ longer produces the authorized external interpretation.
 
 ## The isolation invariant
 
-Let `reachable(context)` be the Frames an HC computation can obtain from its
-initial context and ordinary Frame results. Then:
+Assume complete mediation of the declared consequence classes and
+non-amplification of supplied authority. Let `reachable(context)` be the Frames
+an HC computation can obtain from its initial context and ordinary Frame
+results. The proposed conditional bound is:
 
 ```text
 effects(program, context)
@@ -220,14 +236,13 @@ In plain language:
 > An HC computation can affect only the resources represented by authorized
 > Frames made reachable by its enclosure.
 
-Unknown HC code therefore arrives with no unknown effects. It arrives with no
-effects of its own. Its entire possible effect set is the authority topology of
-the constructed Frames placed in its context.
+Under those assumptions, unknown HC code need not be understood to establish
+an authorization ceiling. Its actual effects may remain unknown until
+execution; the bound is not a predicted trace.
 
-This dissolves the need to infer effects from source, tool names, or LLM intent.
-The enclosure need only prove that:
+The enclosure must establish that:
 
-1. HC code cannot construct or recover a resource Frame independently;
+1. HC code cannot construct or recover authority beyond what is supplied;
 2. every host-backed double-dispatch path belongs to the measured composition;
 3. no ambient host operation bypasses those Frames; and
 4. constructed Frames cannot exercise authority beyond what construction bound.
@@ -237,9 +252,11 @@ The enclosure need only prove that:
 Every HC program emits values. Those values are the program's result, not
 trusted testimony about how they were obtained.
 
-A live resource Frame or its enclosure must emit evidence as an unavoidable
-consequence of exercising authority. The HC code cannot suppress, forge, or
-redirect that record. This keeps two streams conceptually distinct:
+The assurance model requires a live resource Frame or its enclosure to emit
+evidence as an unavoidable consequence of exercising authority. HC code must
+not be able to suppress, forge or redirect that record. The REST implementation
+records effect intent and completion, but universal coverage is not established.
+This keeps two streams conceptually distinct:
 
 ```text
 program output : values returned by Frame evaluation
@@ -257,11 +274,11 @@ unnecessary.
 
 In the more native model:
 
-- the constructor is the authorization gate;
+- the enclosure supplies and binds available authority;
 - the constructed Frame is the capability;
 - its bounded dispatch behavior is the effect type;
-- its hidden implementation is the effect handler;
-- ordinary application exercises already-authorized behavior; and
+- its hidden implementation is the effect handler and per-effect gate;
+- ordinary application requests behavior subject to current authorization; and
 - its enclosure emits the evidence.
 
 A separate gateway remains useful only where multiple resource Frames share a
@@ -296,7 +313,12 @@ participating in authorization and without gaining a path around it.
 > HC is an executable Frame data structure evaluated by uniform left-fold double
 > dispatch. Programs emit values and contain no intrinsic I/O. A trusted
 > enclosure introduces external authority only by constructing opaque resource
-> Frames. Their authorization is transparent during evaluation, their effects
-> are implicit to code, and their provenance and evidence remain explicit to the
-> verifier. The computation can affect no resource for which it was not given a
-> reachable authorized Frame.
+> Frames. Their authorization is transparent during ordinary use and enforced
+> at the point of effect; their provenance and evidence must remain explicit to
+> the verifier. Under the conditions above, computation cannot exceed its
+> supplied authority.
+
+See [a24.03](../a24-transparent-authorization/03-analysis.md) for the integrated
+contribution and prior-art lessons, and
+[a24.03a](../a24-transparent-authorization/03a-prioritized-recommendations.md)
+for the remaining assurance work.
