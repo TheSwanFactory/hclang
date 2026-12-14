@@ -107,6 +107,11 @@ future versions based on empirical tests of readability and intuitiveness. Since
 HC is just a data format, it is trivial to semantically version, and define
 conversions from obsolete versions.
 
+Constancy and mutability govern access to Frame state. External resource
+authority is a separate question: a reachable resource may perform an authorized
+operation through ordinary application or iteration. The host and adapter
+determine which external effects are permitted.
+
 ## Access Modifiers
 
 Closely related to effect typing (which determines _what_ can change) are access
@@ -217,6 +222,12 @@ readable `scheme`, `authority`, `path`, `query`, and `fragment` properties, and
 resolving it requires a resource frame supplied by the invocation context. Its
 content must be URI-shaped, so an English apostrophe is a fast lexical error
 rather than a swallowed remainder.
+
+Evaluating a resource identifier binds it to a reachable root without accessing
+its contents; without a root it remains inert. The resulting Resource Frame can
+exercise the authority supplied by that root. Printing the identifier does not
+transfer that authority; evaluating the same spelling in another invocation uses
+that invocation's root.
 
 ### Numeric
 
@@ -463,9 +474,11 @@ form has succeeded, so a failed import binds nothing.
 ; Figures <- './hc/figures.hc';
 ```
 
-- **Namespace isolation.** Everything the module declares is reached qualified,
+- **Namespace separation.** Everything the module declares is reached qualified,
   through `Figures`, and nothing it declares lands in the importing file.
-  `. <- resource` imports into the current namespace instead.
+  `. <- resource` imports into the current namespace instead. This separates
+  declarations, not authority: imported code executes with the supplied host
+  context and may exercise the resources reachable there.
 - **Root-relative paths.** A path is relative to the root binding the host
   supplies, not to the importing file or the working directory. The CLI's root
   is a fresh temporary directory, so `'./deno.json'` is absent there even when

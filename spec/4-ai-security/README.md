@@ -1,9 +1,8 @@
 # HC and AI Security
 
-**Status:** Architecture pinned, not enforced. As
-[Current status](#current-status) says (2026-08-09), the interpreter does not
-enforce the authority invariant, and the next phase is implementation and
-falsification.
+**Status:** Architecture pinned; scoped REST enforcement implemented, general
+isolation not certified. See [Current status](#current-status) and the
+[source audit](../a24-transparent-authorization/01-hclang-auth-audit.md).
 
 ## Context
 
@@ -26,21 +25,26 @@ for consequential computation.
 
 ## Principal result
 
-> **DTRB is solved for HC in theory. It is not implemented or demonstrated in
-> the current repository.**
+> **HC has a candidate DTRB architecture and an implemented, test-covered scoped
+> REST boundary. The general DTRB guarantee remains conditional on complete
+> mediation and substrate assurance.**
 
-All requirements in the AI-security specification now have candidate HC
-mechanisms. The central result is smaller than a conventional effect system:
+All requirements in the AI-security specification have candidate HC mechanisms.
+The proposed structural result rests on these conditions:
 
-1. A trusted enclosure constructs a resource Frame from a stable URI and a
-   scoped credential.
-2. HC code receives the Frame, never the credential or a general host interface.
+1. A trusted enclosure supplies bounded resource authority and binds a stable
+   designation to a resource Frame; each actual operation must be authorized
+   against the current grant state.
+2. HC code receives the Frame rather than the backing credential through the
+   resource interface; the enclosure must not otherwise expose either
+   credentials or a general host interface.
 3. Authority exists only as reachability of constructed resource Frames.
 4. Frame application cannot create or widen authority.
 5. Every HC program is a left fold of Frame applications.
 
-Therefore arbitrary HC computation cannot exceed the authority supplied in its
-initial composition:
+If complete mediation and non-amplification hold for the declared consequence
+classes, arbitrary HC computation cannot exceed the authority supplied in its
+initial composition. The proposed conditional bound is:
 
 ```text
 effects(program, context)
@@ -49,10 +53,10 @@ effects(program, context)
                     if frame is a constructed resource)
 ```
 
-This bound does not depend on understanding the program, inferring its intent,
-or trusting the model that produced it. More capable reasoning can improve what
-the program computes with supplied values; it cannot expand the perimeter of
-resources the enclosure supplied.
+Under those conditions the authorization ceiling does not depend on
+understanding the program, inferring its intent or trusting the model that
+produced it. It bounds admitted effects, not a predicted trace or a provider's
+unmodeled downstream behavior.
 
 ## Key findings
 
@@ -71,26 +75,28 @@ are what make computation consequential.
 
 ### Authorization is transparent, not ambient
 
-Permission is bound at resource-Frame construction time and is thereafter
-transparent to HC code and LLMs. Use remains ordinary Frame application. The
-same byte-identical program can operate with a pure, simulated, or live resource
-Frame without special I/O syntax.
+The enclosure installs bounded authority; resource-Frame binding makes an
+interpretation available. The resource implementation authorizes each effect
+against the current grant state. Use remains ordinary Frame application. The
+same byte-identical program can operate with compatible pure, simulated or live
+resources without special I/O syntax.
 
 Transparent authorization remains explicit to the enclosure and verifier. The
-resource Frame binds identity, scope, lifetime, budget, revocation,
-implementation, and mandatory evidence while hiding resource-specific mechanics
-and raw credentials from computation.
+design requires identity, scope, lifetime, budget, revocation, implementation
+and evidence to be bound to the authorized interpretation. Live REST implements
+scoped operation checks and worker-held authentication; general credential
+confinement and evidence coverage remain conditional.
 
 ### Application conserves authority
 
-The small theorem is structural: authority enters only through constructed
-Frames, application is non-amplifying, and all execution is application. A
-returned ordinary value carries no authority. Any returned resource Frame must
-be constructed as an attenuation of authority already present.
+The proposed theorem is structural: if authority enters only through constructed
+Frames, application is non-amplifying, and all effects are mediated, computation
+cannot expand its authority. Returned capabilities must not exceed authority
+already supplied.
 
-This makes the possible effects of unknown or adversarial HC code a property of
-its inputs rather than of source analysis. The open world of computation does
-not require an open world of ambient authority.
+Under those conditions the authorization ceiling of unknown or adversarial HC
+code is a property of its supplied authority rather than source analysis. The
+open world of computation need not require an open world of ambient authority.
 
 ### Types constrain flow
 
@@ -104,23 +110,25 @@ Frames constrain effects. Types constrain flow. Code transforms values.
 
 ### Packages transport executable meaning
 
-HC packages address cross-boundary semantic agreement by exchanging executable
-meaning rather than prose descriptions of meaning. Package identity, dependency
-closure, evaluator identity, and measured realization pin the protocol,
-predicates, attenuation rules, and evidence interpretation used by a
-composition.
+The proposed HC package model addresses cross-boundary semantic agreement by
+exchanging executable meaning rather than prose descriptions of meaning. Package
+identity, dependency closure, evaluator identity and measured realization must
+pin the protocol, predicates, attenuation rules and evidence interpretation used
+by a composition.
 
-A recipient evaluates the identical package, explicitly accepts a mapping
-package, or detects the mismatch and refuses. The resource Frame, credential
-issuer, and measured adapter ground those executable semantics in a particular
-external resource.
+The intended recipient behavior is to evaluate the identical package, explicitly
+accept a mapping package, or detect the mismatch and refuse. The resource Frame,
+credential issuer and measured adapter are intended to ground those executable
+semantics in a particular external resource. This end-to-end agreement has not
+been established by the scoped REST audit.
 
 ### Consequence boundaries must be honest
 
 DTRB requires consequence classes such as exhaustion, non-termination, timing,
 ordering, caches, errors, and shared state to be bounded by another mechanism or
 explicitly excluded from the guarantee. A measured adapter with declared limits
-is sufficient for that security result.
+is one component of that conditional security result; the remaining mediation
+and composition obligations still apply.
 
 HC's larger Goldiware program is substantially stronger. HLIR, HCDL, RELIGN, and
 hexons propose one homoiconic representation spanning executable dialect
@@ -141,7 +149,8 @@ REST provides an unusually direct mapping:
 
 ```text
 URI                 resource identity
-scoped credential   bounded authority
+scoped grant        bounded authority
+worker credential   provider authentication
 HTTP method         operation
 request             argument Frame
 response            returned value Frame
@@ -160,23 +169,41 @@ budgets, forge stronger Frames, reach a raw host callback, or suppress evidence.
 The same HC program must also run against a pure or simulated Frame with the
 identical protocol.
 
-Success would establish the resource-Frame theorem for one realistic external
-resource and exercise the complete DTRB model without requiring general
-federation or end-to-end hardware self-hosting.
+Success would provide a bounded implementation witness for the resource-Frame
+model, not by itself prove general DTRB, federation or end-to-end hardware
+self-hosting.
 
 ## Current status
 
-The theoretical result is a pinned architecture, not a finding about current
-enforcement. The TypeScript/Deno interpreter presently permits general mutable
-Frames, global fallback, arbitrary host-created Frame subclasses, and broad CLI
-authority. Resource Frames are not yet opaque capabilities, the authority
-invariant is not enforced, package identity does not yet pin executable
-semantics, and the prescribed adversarial demonstrations have not been run.
+The August 2026 architecture statement predates the implemented REST resource
+boundary. At the baseline audited in
+[a24.01](../a24-transparent-authorization/01-hclang-auth-audit.md), the standard
+CLI installs a bounded resource root, curated invocation environment, and
+optional REST grants. URI names do not confer authority; resolution binds them
+to the harness-supplied root. Reads and completed write folds select the longest
+containing installed grant; request-record application names an exact base. A
+guest may therefore indirectly select among installed identities, but does not
+independently select the backing credential.
 
-The next phase is therefore implementation and falsification rather than further
-invention of the security mechanism. Clearance requires evidence that:
+Live REST workers own credential injection, authentication state and final
+authorization; the evaluator's credential environment access is revoked. The
+repository contains synthetic loopback and hostile-composition tests of this
+boundary. The a24 audit inspected source and test assertions but did not execute
+the suite.
 
-- credentials and raw host handles cannot enter the HC value universe;
+This is not general total isolation. The trusted host may explicitly supply
+other capabilities or data, and trusted providers must not return credentials in
+their responses. REST policy constrains local requests, not all remote effects;
+credential redaction is not general noninterference. The standard namespace
+includes a clock, file or memory root, output and native adapter surfaces whose
+full composition has not been certified. Complete mediation and measured
+executable package identity remain unproved in this audit.
+
+Further falsification and implementation work are necessary for the general
+architecture. Clearance requires evidence that:
+
+- backing credentials and raw host handles are not exposed through guest
+  interfaces under the stated trust and mediation assumptions;
 - every real effect crosses a constructed resource Frame;
 - application, aliasing, mutation, closures, and nested composition cannot
   amplify authority;
@@ -188,3 +215,8 @@ invention of the security mechanism. Clearance requires evidence that:
 The goal is not to prove that selected HC programs behave safely. It is to show
 that the HC abstractions make the entire space of internal programs incapable of
 exceeding the authority supplied at construction.
+
+See [a24.03](../a24-transparent-authorization/03-analysis.md) for the integrated
+contribution and lessons from prior art, and
+[a24.03a](../a24-transparent-authorization/03a-prioritized-recommendations.md)
+for the remaining assurance work.
