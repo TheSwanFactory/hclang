@@ -1,6 +1,7 @@
 # a24 — Transparent authorization and credential-blind computation
 
-**Status:** Open research and audit; no new language invariant adopted.
+**Status:** 01 source audit and documentation edits complete; fresh execution
+and general security certification outstanding. 02 and 03 remain open.
 
 ## Question
 
@@ -24,7 +25,7 @@ novelty.
 3. [03 — Analysis](03-analysis.md): synthesize only after 01 and 02; identify
    the smallest defensible distinction and its security implications.
 
-The three documents are opening research briefs. They do not constitute
-completed independent audits or an exhaustive literature review. Keep results,
-counterexamples, version pins and test evidence in follow-up numbered records.
-No runtime change or security claim is authorized by this opening alone.
+01 now records the source audit, existing executable assertions, limitations
+and canonical documentation disposition. 02 and 03 are still research briefs,
+not survey findings or synthesis. No fresh test pass, general security
+certification or novelty claim is implied.

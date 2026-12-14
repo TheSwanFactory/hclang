@@ -1,9 +1,8 @@
 # HC and AI Security
 
-**Status:** Architecture pinned, not enforced. As
-[Current status](#current-status) says (2026-08-09), the interpreter does not
-enforce the authority invariant, and the next phase is implementation and
-falsification.
+**Status:** Architecture pinned; scoped REST enforcement implemented, general
+isolation not certified. See [Current status](#current-status) and the
+[source audit](../a24-transparent-authorization/01-hclang-auth-audit.md).
 
 ## Context
 
@@ -26,15 +25,18 @@ for consequential computation.
 
 ## Principal result
 
-> **DTRB is solved for HC in theory. It is not implemented or demonstrated in
-> the current repository.**
+> **HC has a candidate DTRB architecture and an implemented, test-covered
+> scoped REST boundary. The general DTRB guarantee remains conditional on
+> complete mediation and substrate assurance.**
 
 All requirements in the AI-security specification now have candidate HC
 mechanisms. The central result is smaller than a conventional effect system:
 
 1. A trusted enclosure constructs a resource Frame from a stable URI and a
    scoped credential.
-2. HC code receives the Frame, never the credential or a general host interface.
+2. HC code receives the Frame rather than the backing credential through the
+   resource interface; the enclosure must not otherwise expose either
+   credentials or a general host interface.
 3. Authority exists only as reachability of constructed resource Frames.
 4. Frame application cannot create or widen authority.
 5. Every HC program is a left fold of Frame applications.
@@ -166,15 +168,32 @@ federation or end-to-end hardware self-hosting.
 
 ## Current status
 
-The theoretical result is a pinned architecture, not a finding about current
-enforcement. The TypeScript/Deno interpreter presently permits general mutable
-Frames, global fallback, arbitrary host-created Frame subclasses, and broad CLI
-authority. Resource Frames are not yet opaque capabilities, the authority
-invariant is not enforced, package identity does not yet pin executable
-semantics, and the prescribed adversarial demonstrations have not been run.
+The August 2026 architecture statement predates the implemented REST resource
+boundary. At the baseline audited in
+[a24.01](../a24-transparent-authorization/01-hclang-auth-audit.md), the
+standard CLI installs a bounded resource root, curated invocation environment,
+and optional REST grants. URI names do not confer authority; resolution binds
+them to the harness-supplied root. Reads and completed write folds select the
+longest containing installed grant; request-record application names an exact
+base. A guest may therefore indirectly select among installed identities, but
+does not independently select the backing credential.
 
-The next phase is therefore implementation and falsification rather than further
-invention of the security mechanism. Clearance requires evidence that:
+Live REST workers own credential injection, authentication state and final
+authorization; the evaluator's credential environment access is revoked.
+The repository contains synthetic loopback and hostile-composition tests of
+this boundary. The a24 audit inspected source and test assertions but did not
+execute the suite.
+
+This is not general total isolation. The trusted host may explicitly supply
+other capabilities or data, and trusted providers must not return credentials
+in their responses. REST policy constrains local requests, not all remote
+effects; credential redaction is not general noninterference. The standard
+namespace includes a clock, file or memory root, output and native adapter
+surfaces whose full composition has not been certified. Complete mediation
+and measured executable package identity remain unproved in this audit.
+
+Further falsification and implementation work are necessary for the general
+architecture. Clearance requires evidence that:
 
 - credentials and raw host handles cannot enter the HC value universe;
 - every real effect crosses a constructed resource Frame;

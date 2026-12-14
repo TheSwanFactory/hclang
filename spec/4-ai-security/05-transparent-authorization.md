@@ -1,7 +1,10 @@
 # Transparent Authorization of Implicit I/O
 
-**Status:** conceptual refinement of
-[`03-dynamic-total-resource-effect-typing.md`](03-dynamic-total-resource-effect-typing.md)
+**Status:** conceptual architecture; scoped REST realization implemented.
+See the [source audit](../a24-transparent-authorization/01-hclang-auth-audit.md)
+for the implementation boundary, existing tests, assumptions and gaps.
+This refines
+[`03-dynamic-total-resource-effect-typing.md`](03-dynamic-total-resource-effect-typing.md).
 
 ## Thesis
 
@@ -62,9 +65,10 @@ authorize(resource, authority, lifetime, evidence-policy)
     → ResourceFrame
 ```
 
-The constructed Frame is a **capability closure**. It hides:
+The constructed Frame is a **capability closure**. In the conceptual model it
+encapsulates the following (a stable designation need not itself be hidden):
 
-- stable resource identity;
+- resource identity and its binding to authority;
 - the permission bound to this handle;
 - any credential or host handle needed to exercise it;
 - lifetime, budget, and revocation state;
@@ -84,6 +88,30 @@ resource request
 There is no authorization operation in that expression. The code does not ask
 for permission, declare an effect, invoke a policy engine, or distinguish a live
 resource from a pure substitute. Authorization has already happened.
+
+## Designation, authorization and authentication
+
+The implemented resource model distinguishes an inert URI from a bound
+Resource Frame. A URI literal is ordinary, printable data; evaluation extends
+the root binding supplied by the invocation. The resource's spelling is not a
+credential and does not authorize access in another invocation. A bound Frame
+does carry authority as reachability.
+
+For REST, the harness installs grants and workers. Reads and completed write
+folds select the longest installed base containing the requested URL; applying
+a request record selects an exact installed base. The worker enforces scope
+and applies the configured authentication material. Code can select among
+installed grants by naming resources, but cannot independently change the
+credential backing a grant. A different harness configuration can authorize
+the identical program differently.
+
+Credential blindness here means the resource interface does not hand the
+guest the backing credentials. It does not mean that credentials cannot be
+represented as ordinary data, that an embedder cannot explicitly disclose
+them, or that a server cannot reflect them in its response. The actual REST
+contract depends on trusted, non-reflecting providers and the supported
+enclosure. This is compatible with object-capability security, not a rejection
+of capability closures.
 
 ## Transparent does not mean ambient
 
@@ -139,7 +167,8 @@ The code's relationship to authority is nevertheless effectively pure:
 
 - authority cannot be created by computation;
 - effects cannot occur without a reachable authorized Frame;
-- raw credentials never enter the HC value universe;
+- raw backing credentials are not provided by the ordinary resource interface
+  under the stated enclosure and provider assumptions;
 - replacing a live Frame with a pure Frame requires no code change; and
 - the only thing returned to the computation is another value.
 
@@ -244,7 +273,9 @@ not part of HC's programming model.
 
 Transparent authorization provides total isolation only if:
 
-1. Resource Frames cannot be constructed from HC source or serialized data.
+1. Resource Frames with new authority cannot be constructed from HC source
+   or serialized data alone; resolution must bind only authority already
+   installed by the enclosure.
 2. Credentials and raw host handles are absent from HC-visible Frame metadata.
 3. All host-backed dispatch implementations are fixed by the measured
    composition.

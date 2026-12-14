@@ -69,6 +69,20 @@ omitted method means GET; string bodies are allowed only for POST, PUT and
 PATCH. The harness bounds methods, body bytes, response bytes, request count,
 timeout and lifetime.
 
+## Designation and authentication
+
+The URI names a resource, not an authentication credential. The installed
+grants determine what it can do; the worker holds and applies the configured
+credential. The same HC source may be evaluated under different harness
+configurations without embedding a token or choosing an authentication
+scheme. A program can indirectly select among installed identities by choosing
+a URL that resolves to a different grant; it cannot override the credential
+attached to that grant. Overlapping grants do not constitute a global denial
+policy if a broader grant is independently installed.
+
+See the [authorization audit](../../spec/a24-transparent-authorization/01-hclang-auth-audit.md)
+for the distinction between this implemented boundary and general isolation.
+
 ## Definitions and installation
 
 The JSON config separates definitions from installed authority:
@@ -154,7 +168,11 @@ all before `cli/hc.ts --rest <file> <program>`.
 A credential declaration supplies instructions, not a proof of remote token
 permissions. Reusing `gh auth token` reuses that token's existing scope. Grants
 must name trusted APIs that do not reflect authorization into responses; worker
-isolation cannot hide a token echoed by an authorized server.
+isolation cannot hide a token echoed by an authorized server. Response header
+filtering is targeted, not a proof that every transformed secret or derived
+credential is removed. Ordinary response bodies are not credential-scrubbed.
+Do not supply secrets as ordinary URL data, since evidence records URLs
+apart from reserved credential query names.
 
 A grant constrains local HTTP requests, not the provider's interpretation of
 those requests. Query parameters are unrestricted. GET/HEAD can trigger remote
