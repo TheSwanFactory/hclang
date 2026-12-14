@@ -25,7 +25,7 @@ novelty.
 3. [03 — Analysis](03-analysis.md): synthesize only after 01 and 02; identify
    the smallest defensible distinction and its security implications.
 
-01 now records the source audit, existing executable assertions, limitations
-and canonical documentation disposition. 02 and 03 are still research briefs,
-not survey findings or synthesis. No fresh test pass, general security
-certification or novelty claim is implied.
+01 now records the source audit, existing executable assertions, limitations and
+canonical documentation disposition. 02 and 03 are still research briefs, not
+survey findings or synthesis. No fresh test pass, general security certification
+or novelty claim is implied.

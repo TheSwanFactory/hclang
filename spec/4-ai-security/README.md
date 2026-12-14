@@ -25,9 +25,9 @@ for consequential computation.
 
 ## Principal result
 
-> **HC has a candidate DTRB architecture and an implemented, test-covered
-> scoped REST boundary. The general DTRB guarantee remains conditional on
-> complete mediation and substrate assurance.**
+> **HC has a candidate DTRB architecture and an implemented, test-covered scoped
+> REST boundary. The general DTRB guarantee remains conditional on complete
+> mediation and substrate assurance.**
 
 All requirements in the AI-security specification now have candidate HC
 mechanisms. The central result is smaller than a conventional effect system:
@@ -170,27 +170,27 @@ federation or end-to-end hardware self-hosting.
 
 The August 2026 architecture statement predates the implemented REST resource
 boundary. At the baseline audited in
-[a24.01](../a24-transparent-authorization/01-hclang-auth-audit.md), the
-standard CLI installs a bounded resource root, curated invocation environment,
-and optional REST grants. URI names do not confer authority; resolution binds
-them to the harness-supplied root. Reads and completed write folds select the
-longest containing installed grant; request-record application names an exact
-base. A guest may therefore indirectly select among installed identities, but
-does not independently select the backing credential.
+[a24.01](../a24-transparent-authorization/01-hclang-auth-audit.md), the standard
+CLI installs a bounded resource root, curated invocation environment, and
+optional REST grants. URI names do not confer authority; resolution binds them
+to the harness-supplied root. Reads and completed write folds select the longest
+containing installed grant; request-record application names an exact base. A
+guest may therefore indirectly select among installed identities, but does not
+independently select the backing credential.
 
 Live REST workers own credential injection, authentication state and final
-authorization; the evaluator's credential environment access is revoked.
-The repository contains synthetic loopback and hostile-composition tests of
-this boundary. The a24 audit inspected source and test assertions but did not
-execute the suite.
+authorization; the evaluator's credential environment access is revoked. The
+repository contains synthetic loopback and hostile-composition tests of this
+boundary. The a24 audit inspected source and test assertions but did not execute
+the suite.
 
 This is not general total isolation. The trusted host may explicitly supply
-other capabilities or data, and trusted providers must not return credentials
-in their responses. REST policy constrains local requests, not all remote
-effects; credential redaction is not general noninterference. The standard
-namespace includes a clock, file or memory root, output and native adapter
-surfaces whose full composition has not been certified. Complete mediation
-and measured executable package identity remain unproved in this audit.
+other capabilities or data, and trusted providers must not return credentials in
+their responses. REST policy constrains local requests, not all remote effects;
+credential redaction is not general noninterference. The standard namespace
+includes a clock, file or memory root, output and native adapter surfaces whose
+full composition has not been certified. Complete mediation and measured
+executable package identity remain unproved in this audit.
 
 Further falsification and implementation work are necessary for the general
 architecture. Clearance requires evidence that:
