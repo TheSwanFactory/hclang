@@ -448,9 +448,9 @@ observation boundary.
 
 ## 5. Recommended development sequence
 
-These are proposed follow-up tasks, not additional changes in this PR.
-See [03a — Prioritized recommendations](03a-prioritized-recommendations.md)
-for the compact actionable checklist and acceptance criteria.
+These are proposed follow-up tasks, not additional changes in this PR. See
+[03a — Prioritized recommendations](03a-prioritized-recommendations.md) for the
+compact actionable checklist and acceptance criteria.
 
 ### P0 — Make the current promise demonstrable
 
