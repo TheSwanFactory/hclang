@@ -27,6 +27,8 @@ novelty.
    contributions, lessons from prior art, and a prioritized development agenda.
    - [03a — Prioritized recommendations](03a-prioritized-recommendations.md):
      eight actionable follow-ups with acceptance criteria.
+4. [04 — Documentation recommendations](04-documentation-recommendations.md):
+   proposed additions, removals and corrections to public-facing guidance.
 
 01 records the source audit and canonical documentation disposition. 02 records
 a bounded comparison of eighteen primary cases plus a browser control, with
