@@ -4,9 +4,10 @@
 
 Concepts from 017.09 — Recount: The Concept Bar.
 
-For the four-slot signed Denum product, place real and imaginary parts in slots
-zero and one. Slots two and three hold their opposed orientations. Other
-examples use Denum loads as coordinates or coefficients.
+A complex number is a rank-two Denum: real and imaginary parts in loads zero
+and one, their opposed orientations in loads two and three. Ranked `*` is the
+signed complex product. Other examples use Denum loads as coordinates or
+coefficients.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
@@ -22,15 +23,15 @@ V <- './hc/refinable.hc';
 .Less R.Less;
 .Multiply R.Multiply;
 .Negate R.Negate;
-.loads {Denum [0, _]};
+.plane {Denum [0, 2, _]};
 .argand {.z _; [(z .0) - (z .2), (z .1) - (z .3)]};
 .norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
-.dot {.ab _; .a (ab .0); .b (ab .1); Denums.kd_add [Denums.kd_add [Denums.kd_star [a .0, b .0], Denums.kd_star [a .1, b .1]], Denums.kd_star [a .2, b .2]]};
+.dot {.ab _; .a (ab .0); .b (ab .1); (((a .0) * (b .0)) + ((a .1) * (b .1))) + ((a .2) * (b .2))};
 
 ```
 ## M5 — Complex number, conjugate, modulus and argument
 
-Use native signed coordinate projections, conjugation and KD product.
+Use native signed coordinate projections, conjugation and ranked product.
 Angle is a certified counterclockwise degree enclosure from the real axis.
 The zero vector has no argument.
 ```
@@ -69,13 +70,13 @@ The zero vector has no argument.
 ```
 ## M6 — Euler form, de Moivre, and roots of unity
 
-Use i = exp(iπ/2). Repeated native Denum multiplication gives the four powers
+Use i = exp(iπ/2). Repeated ranked Denum multiplication gives the four powers
 predicted by exp(ikπ/2).
 ```
-; .i (loads [0, 1, 0, 0]);
-; .i2 (Denums.kd_star [i, i]);
-; .i3 (Denums.kd_star [i2, i]);
-; .i4 (Denums.kd_star [i3, i]);
+; .i (plane [0, 1, 0, 0]);
+; .i2 (i * i);
+; .i3 (i2 * i);
+; .i4 (i3 * i);
 ; [argand i, argand i2, argand i3, argand i4]
 # [[0, 1], [-1, 0], [0, -1], [1, 0]]
 

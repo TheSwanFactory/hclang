@@ -5,8 +5,9 @@
 Concepts from 017.09 — Recount: The Concept Bar.
 
 A two-load Denum holds a numerator and a positive denominator. Arithmetic
-constructs new loads with signed Denum tally helpers (`kd_add`, `kd_star`). The observed quotient is used
-to read the result. In sharing examples, loads hold the equal parts directly.
+constructs new loads from rank-one tallies `[n, 0]` with ranked `+` and `*`,
+subtracting by adding the `opposite`. The observed quotient is used to read the
+result. In sharing examples, loads hold the equal parts directly.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
@@ -20,13 +21,14 @@ R <- './hc/ratio.hc';
 .Value R.Value;
 .tally {Denum [0, [_]]};
 .fraction {.d _; (d .0) / (d .1)};
-.amount Denums.kd_total;
-.times {.a _; Denums.kd_star [tally (a .0), tally (a .1)]};
+.signed-tally {Denum [0, 1, [_, 0]]};
+.amount {.t _; (t.####) .0};
+.times {.a _; (signed-tally (a .0)) * (signed-tally (a .1))};
 .cross {.a _; .p (a .0); .q (a .1);
   [times [p .0, q .1], times [q .0, p .1], times [p .1, q .1]]};
-.add-fractions {.c (cross _); .n (Denums.kd_add [c .0, c .1]);
+.add-fractions {.c (cross _); .n ((c .0) + (c .1));
   Denum [0, [amount n, amount (c .2)]]};
-.subtract-fractions {.c (cross _); .n ((c .0) - (c .1));
+.subtract-fractions {.c (cross _); .n ((c .0) + (Denums.opposite (c .1)));
   Denum [0, [(((n .0) - (n .1)).#), amount (c .2)]]};
 .multiply-fractions {.a _; .p (a .0); .q (a .1);
   Denum [0, [amount (times [p .0, q .0]), amount (times [p .1, q .1])]]};
@@ -73,7 +75,7 @@ construct selected parts and reconstruct the original total.
 Equal scaled loads give the same quotient. Compare with a third fraction.
 ```
 ; .a (Denum [0, [2, 3]]);
-; .b (Denums.kd_add [a, a]);
+; .b (Denum [0, (a & {.x _; x + x})]);
 ; .equal (cross [a, b]);
 ; .proper (cross [a, Denum [0, [3, 4]]]);
 ; .improper (cross [Denum [0, [5, 4]], Denum [0, [7, 6]]]);
@@ -99,7 +101,7 @@ the cycle and distinguishes it from a terminating expansion. Return
 denominators above 32 to bound the finite remainder search.
 ```
 .group-digit {.a _; .n (a .0); .d (a .1); .t (tally n); .spread (t / d);
-  .q (spread (.0 + ((d - 1).#))); .rem (t - (Denums.kd_star [tally q, tally d]));
+  .q (spread (.0 + ((d - 1).#))); .rem ((signed-tally n) + (Denums.opposite (times [q, d])));
   [q, (((rem .0) - (rem .1)).#)]};
 .remainder-index {.a _; .xs (a .0); .r (a .1); .i (a .2);
   (i = xs.#) ? {i} : {((xs (.0 + i)) = r) ? {i} : {remainder-index [xs,r,i + 1]}}};
@@ -109,7 +111,7 @@ denominators above 32 to bound the finite remainder search.
     (i .< seen.#) ? {
       [digits,i,r]
     } : {
-      .g (group-digit [amount (Denums.kd_star [tally r, tally 10]),d]);
+      .g (group-digit [amount (times [r, 10]),d]);
       cycle-from [g .1,d,seen + [r],digits + [g .0]]
     }
   }};

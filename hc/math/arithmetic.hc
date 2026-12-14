@@ -4,27 +4,30 @@
 
 Concepts from 017.09 — Recount: The Concept Bar.
 
-Two loads hold the positive and negative orientations. Read the represented
-integer as their difference. The all-load Size remains available as a separate
-observation.
+A rank-zero tally counts arrivals. Signed arithmetic lifts it to a rank-one
+Denum `[p, n]`, whose two loads hold the positive and negative orientations;
+read the represented integer as their difference. The all-load Size remains
+available as a separate observation.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 .tally {Denum [0, [_]]};
-.plus Denums.kd_add;
-.times Denums.kd_star;
-.amount Denums.kd_total;
-.signed {.d _; (d .0) - (d .1)};
+.lift {.d _; ((d.rank) = 0) ? {Denum [0, 1, [Denums.load_sum (d & {_}), 0]]} : {d}};
+.plus {.a _; (lift (a .0)) + (lift (a .1))};
+.times {.a _; (lift (a .0)) * (lift (a .1))};
+.minus {.a _; (lift (a .0)) + (Denums.opposite (lift (a .1)))};
+.amount {.d _; ((lift d).####) .0};
+.signed amount;
 .group {.a _; .n (a .0); .k (a .1); .shares (n / k);
   .q (shares (.0 + ((k - 1).#))); .used (times [tally q, tally k]);
-  [q, signed (n - used)]};
+  [q, signed (minus [n, used])]};
 
 ```
 ## C9 — Addition
 
-Combine two positive tallies with signed Denum addition (`kd_add`); public
-`+` on Denums is natural concatenation.
+Combine two positive tallies with ranked `+` on their rank-one lifts; `+` on
+rank-zero Denums is natural concatenation.
 ```
 ; amount (plus [tally 4, tally 7])
 # 11
@@ -32,9 +35,10 @@ Combine two positive tallies with signed Denum addition (`kd_add`); public
 ```
 ## C10, C11 — Taking away and difference
 
-Subtract in Denum orientation space, then read the positive surplus.
+Subtract in Denum orientation space by adding the `opposite`, then read the
+positive surplus.
 ```
-; signed ((tally 9) - (tally 4))
+; signed (minus [tally 9, tally 4])
 # 5
 
 ```
@@ -42,9 +46,9 @@ Subtract in Denum orientation space, then read the positive surplus.
 
 Check that restoring the removed amount recovers the original represented value.
 ```
-; .a (Denum [0, [9, 0]]);
-; .b (Denum [0, [4, 0]]);
-; (signed (plus [a - b, b])) = (signed a)
+; .a (Denum [0, 1, [9, 0]]);
+; .b (Denum [0, 1, [4, 0]]);
+; (signed (plus [minus [a, b], b])) = (signed a)
 # <>
 
 ```
@@ -60,8 +64,8 @@ Exchange the operands of the scalar tally sum and product.
 ```
 ## C16 — Repeated addition and equal groups
 
-Use Denum Apply for the repeated sum and signed Denum multiplication
-(`kd_star`) for the grouped product.
+Use Denum Apply for the repeated sum and ranked Denum `*` for the grouped
+product.
 ```
 ; .row (tally 0);
 ; [(((row 4) 4) 4).##, amount (times [tally 3, tally 4])]
@@ -105,12 +109,12 @@ Distribute a scalar multiplier across two Denum tallies.
 Recover a missing addend from the total. For two unknowns, use their total and
 their difference.
 ```
-; .total (Denum [0, [11, 0]]);
-; .known (Denum [0, [4, 0]]);
-; .gap (Denum [0, [3, 0]]);
+; .total (Denum [0, 1, [11, 0]]);
+; .known (Denum [0, 1, [4, 0]]);
+; .gap (Denum [0, 1, [3, 0]]);
 ; .twice-left (tally ((signed (plus [total, gap])).#));
-; .twice-right (tally ((signed (total - gap)).#));
-; [signed (total - known), (group [twice-left, 2] .0), (group [twice-right, 2] .0), (group [tally 12, 3] .0)]
+; .twice-right (tally ((signed (minus [total, gap])).#));
+; [signed (minus [total, known]), (group [twice-left, 2] .0), (group [twice-right, 2] .0), (group [tally 12, 3] .0)]
 # [7, 7, 4, 4]
 
 ```

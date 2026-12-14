@@ -220,8 +220,8 @@ the canonical zero-load empty ordinary array.
 ## Flop, Cart, and signed-XOR product
 
 Rank-zero Denums use natural arithmetic (Shtuka 002.11): `+` concatenates
-loads and `*` is their left-major tensor. The signed-XOR Star is still
-available as `Denums.kd_star`, whose Count is the completed width squared.
+loads and `*` is their left-major tensor. The signed-XOR Star is ranked
+`*`: at rank one, `[0, 1]` is −1 and its square is `[1, 0]`, +1.
 ```
 ; “” ((Denum [2, [5, 3]]) + (Denum [2, [1, 2]]))
 # “Denum(4,[5, 3, 1, 2])”
@@ -231,8 +231,8 @@ available as `Denums.kd_star`, whose Count is the completed width squared.
 # “Denum(4,[0, 0, 0, 1])”
 ; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
 # [0, 0, 0, 1]
-; “” (Denums.kd_star [Denum [2, [0, 1]], Denum [2, [0, 1]]])
-# “Denum(4,[1, 0])”
+; “” ((Denum [1, 1, [0, 1]]) * (Denum [1, 1, [0, 1]]))
+# “Denum(1,1,[1, 0])”
 ```
 ## Importing
 

@@ -23,7 +23,7 @@ derived from counting, as Figure 007.31 states:
 https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/latest/issues/007-dial-theory/007.31-Unsigned-Denum-Realization-of-the-Cayley-Dickson-Ladder.md
 Explore 017.11 ran T01–T03 in HC on tables it built by its own doubling:
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/017-cayley-dickson-space-elevator-explained-linearly/017.11-Research-executed-classical-CD-HC-elevator-and-first-crack.md
-Here every sign comes from the Denum CD helper `kd_star` that HC ships. All measured signs and
+Here every sign comes from the ranked Denum product `*` that HC ships. All measured signs and
 census counts are computed from the shipped Denum product; expected values are
 supplied independently by the audited theorems.
 
@@ -52,7 +52,9 @@ is a law's restriction to the first N labels.
 .xor {.a _; (xors (.0 + (a .0))) (.0 + (a .1))};
 .e {.a _; .n (a .0); .i (a .1); ((i [0]) + [1]) + ((((n - i) - 1).#) [0])};
 KD <- './hc/denum.hc';
-.product {.a _; .d (a .0); KD.kd_star [(KD.Denum [(2 * d), e [(2 * d), (a .1)]]), (KD.Denum [(2 * d), e [(2 * d), (a .2)]])]};
+.rank-of {.n _; (n .<= 2) ? {1} : {1 + (rank-of ((n / 2).#))}};
+.product {.a _; .d (a .0); .r (rank-of (2 * d));
+  (KD.Denum [0, r, e [(2 * d), (a .1)]]) * (KD.Denum [0, r, e [(2 * d), (a .2)]])};
 .law {.d _; (range d) & {.x _; (range d) & {.y _; .p (product [d, x, y]); [p.##, p & {_}]}}};
 .signs {.l _; .d (l.#); (range d) & {.x _; .row (l (.0 + x)); (range d) & {.y _;
   ((row (.0 + y)) .1) (.0 + ((xor [x, y]) + d))}}};
@@ -207,8 +209,8 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
 ```
 .pair {.a _; .i (a .1); .j (a .2);
   (range (a .0)) & {.k _; ((k = i) ? {1} : {(k = j) ? {1} : {0}})}};
-.zero-divisor {.zx (KD.Denum [32, pair [32, 1, 10]]); .zy (KD.Denum [32, pair [32, 4, 31]]);
-  .zxy ((KD.kd_star [zx, zy]) & {_});
+.zero-divisor {.zx (KD.Denum [0, 5, pair [32, 1, 10]]); .zy (KD.Denum [0, 5, pair [32, 4, 31]]);
+  .zxy ((zx * zy) & {_});
   [((zxy &| {_ [1]}).#), (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
     ((p + m) = 0) ? {[]} : {[[k, p, m]]}}]};
 ; zero-divisor ()

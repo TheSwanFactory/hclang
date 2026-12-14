@@ -4,20 +4,21 @@
 
 Concepts from 017.09 — Recount: The Concept Bar.
 
-Use Denum multiplication to build powers and products. A separate load can
-record each prime’s exponent.
+Use ranked Denum multiplication on rank-one tallies `[n, 0]` to build powers
+and products. A separate load can record each prime’s exponent.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 V <- './hc/refinable.hc';
 F <- './hc/refinement.hc';
-.tally {Denum [0, [_]]};
+.tally {Denum [0, 1, [_, 0]]};
+.amount {.t _; (t.####) .0};
 .power {.a _; .base (a .0); .n (a .1);
-  (n = 0) ? {tally 1} : {Denums.kd_star [base, power [base, ((n - 1).#)]]}};
+  (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).#)])}};
 .whole-roots {.a _; .target (a .0); .degree (a .1); .candidates (a .2);
   candidates &| {.n _; .result (power [tally n, degree]);
-    ((Denums.kd_total result) = (Denums.kd_total target)) ? {[n]} : {[]}}};
+    ((amount result) = (amount target)) ? {[n]} : {[]}}};
 
 ```
 ## E3 — Powers, roots, and index laws
@@ -33,7 +34,7 @@ of 64 is witnessed by cubing four.
 ; .cube-square (power [cube, 2]);
 ; .direct (power [base, 3 * 2]);
 ; .half-power (whole-roots [tally 25, 2, candidates]);
-; [(Denums.kd_star [square, cube]).##, fifth.##, cube-square.## = direct.##, 1 / cube.##, whole-roots [tally 64, 3, candidates], half-power]
+; [(square * cube).##, fifth.##, cube-square.## = direct.##, 1 / cube.##, whole-roots [tally 64, 3, candidates], half-power]
 # [32, 32, <>, 1/8, [4], [5]]
 
 ; .a (V.Root 2); .b (V.Divide [V.Exact (R.Whole 1),a]);

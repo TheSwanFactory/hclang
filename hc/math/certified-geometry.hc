@@ -8,7 +8,7 @@ full turn, and the usual inscribed-chord / circumscribed-tangent
 inequalities for circle arcs. Neither pi nor a trigonometric oracle is
 an input. All rational arithmetic is constructed through Ratio.
 
-These are ungraded candidates. Angle measurement accepts nonzero D2
+These are ungraded candidates. Angle measurement accepts nonzero rank-two
 plane states and at most seven angular bisections; the resulting
 bracket has width at most 90/128 degrees at budget seven. Drawing is
 a bounded search for a rational ray, not an exact arbitrary real ray.
@@ -38,6 +38,7 @@ P <- './hc/polynomial.hc';
 .cw (Plane [0, 0, 0, 1]);
 .opposite (Plane [0, 0, 1, 0]);
 .reverse {.v _; Compose [v, opposite]};
+.minus {.a _; (a .0) + (D.opposite (a .1))};
 .nonzero {.v _; .n (G.Norm2 v); (n .0) .> (n .1)};
 .negative {.d _; (d .0) .< (d .1)};
 .positive {.d _; (d .0) .> (d .1)};
@@ -123,7 +124,7 @@ grid cannot meet it; do not silently round the desired degree.
 ```
 ## C55 — radius, diameter, and certified circumference
 
-Construct three points on the unit circle as scaled D2 states:
+Construct three points on the unit circle as scaled rank-two states:
 (5,0)/5, (3,4)/5, (0,5)/5. Norm certificates establish the same radius.
 The other quadrants are quarter turns. The two quadrant chords have
 squared integer lengths 20 and 10 before scaling by five. Refine
@@ -138,9 +139,9 @@ requested-precision circumference is instead 2r times the counted
 opposition-stop PiTo enclosure, with the input tolerance divided by 2r.
 ```
 .circle-points [Plane [5, 0, 0, 0], Plane [3, 4, 0, 0], Plane [0, 5, 0, 0]];
-.d1 {.n _; Denum [0, [n, 0]]};
-.as-ratio {.d _; R.Pack [d, d1 1]};
-.chord-target {.a _; .u (a .0); .v (a .1); as-ratio (G.Norm2 (v - u))};
+.tally {.n _; Denum [0, 1, [n, 0]]};
+.as-ratio {.d _; R.Pack [d, tally 1]};
+.chord-target {.a _; .u (a .0); .v (a .1); as-ratio (G.Norm2 (minus [v, u]))};
 .root-bracket {.target _;
   F.Refine [F.Interval [Whole 0, Whole 10], Ratio [1, 0, 16, 0], 8, F.SqrtStep, target]};
 .tangent-upper {.a _; .u (a .0); .v (a .1);
@@ -183,7 +184,7 @@ opposition-stop PiTo enclosure, with the input tolerance divided by 2r.
 ## C56 — angle facts from constructed rays and polygons
 
 Cross two nonperpendicular lines at the origin. Opposite rays are
-constructed by a KD half turn. Measure consecutive counterclockwise angles in the supplied cyclic order, including reflex gaps,
+constructed by a ranked half turn. Measure consecutive counterclockwise angles in the supplied cyclic order, including reflex gaps,
 validate nonzero distinct rays and exactly one cyclic descent in the
 exact half-plane/cross-product ordering, then derive their sum and the adjacent straight angle, and check equality
 of the vertical pair. For polygons, form interior angles from the
@@ -219,7 +220,7 @@ than reporting smaller angles as reflex interior angles.
 # [[[45, 45], [45, 45], [270, 270]], [360, 360]]
 .same-relative {.a _; .u (a .0); .v (a .1);
   .x (Compose [G.Conjugate u, v]); .y (Compose [G.Conjugate (reverse u), reverse v]);
-  ((zero (G.X (x - y))) ? {zero (G.Y (x - y))})};
+  ((zero (G.X (minus [x, y]))) ? {zero (G.Y (minus [x, y]))})};
 .same-angle {.a _; .x (a .0); .y (a .1);
   (Equal [x .0, y .0]) ? {Equal [x .1, y .1]}};
 .total {.xs _; sum-intervals [xs, 0, point (Whole 0)]};
@@ -236,17 +237,17 @@ than reporting smaller angles as reflex interior angles.
 ; [same-relative [a, b], same-angle [r .0, r .2], same-angle [r .1, r .3], covers [total r, 360], covers [sum-interval [r .0, r .1], 180]]
 # [<>, <>, <>, <>, <>]
 .edge-sum {.a _; .xs (a .0); .i (a .1); .acc (a .2);
-  (i = xs.#) ? {acc} : {edge-sum [xs, i + 1, D.kd_add [acc, xs (.0 + i)]]}};
+  (i = xs.#) ? {acc} : {edge-sum [xs, i + 1, acc + (xs (.0 + i))]}};
 .vertices-from {.a _; .xs (a .0); .i (a .1); .acc (a .2);
   (i = xs.#) ? {[]} : {
-    [acc] + (vertices-from [xs, i + 1, D.kd_add [acc, xs (.0 + i)]])
+    [acc] + (vertices-from [xs, i + 1, acc + (xs (.0 + i))])
   }};
 .side-faults {.a _; .edges (a .0); .vertices (a .1); .i (a .2); .j (a .3); .sign (a .4);
   (j = edges.#) ? {0} : {
     .next ((i + 1) %% edges.#);
     .rest (side-faults [edges, vertices, i, j + 1, sign]);
     (j = i) ? {rest} : {(j = next) ? {rest} : {
-      .offset ((vertices (.0 + j)) - (vertices (.0 + i)));
+      .offset (minus [vertices (.0 + j), vertices (.0 + i)]);
       .cross (G.Cross [edges (.0 + i), offset]);
       .bad ((sign = 1) ? {((cross .0) .> (cross .1)) ? {0} : {1}} : {
         ((cross .0) .< (cross .1)) ? {0} : {1}});
@@ -384,7 +385,7 @@ L <- './hc/linear.hc';
 A rational unit ray is [u,s] with norm²(u)=s² and s>0.
 Cosine and sine are its signed projected coordinates divided by s;
 tangent is their ratio and refuses a vertical ray. The angle reading
-is independently computed by Angle. Compound angles multiply D2
+is independently computed by Angle. Compound angles multiply rank-two
 rays, and their denominators multiply as Ratio states. The identities
 are checked on signed values, including non-axis rotations.
 ```
@@ -520,7 +521,7 @@ radius to a positive Count. No π literal is used.
 ```
 ## E36 — sine and cosine rules, and triangle area
 
-Construct a triangle from two D2 sides u,v meeting at the origin.
+Construct a triangle from two rank-two sides u,v meeting at the origin.
 Positive Count lengths a,b,c must certify norm²(u), norm²(v),
 norm²(v-u). Noncollinear triangles only. Sines follow from the
 absolute cross product at each vertex divided by adjacent lengths;
@@ -533,7 +534,7 @@ a product of two roots inside each normalized coordinate.
 ```
 .TriangleRules {.a _; .u (a .0); .v (a .1); .l (a .2); .m (a .3); .n (a .4);
   .cross (A.Abs (as-ratio (G.Cross [u, v])));
-  .valid (((Equal [as-ratio (G.Norm2 u), Square l]) ? {Equal [as-ratio (G.Norm2 v), Square m]}) ? {Equal [as-ratio (G.Norm2 (v - u)), Square n]});
+  .valid (((Equal [as-ratio (G.Norm2 u), Square l]) ? {Equal [as-ratio (G.Norm2 v), Square m]}) ? {Equal [as-ratio (G.Norm2 (minus [v, u])), Square n]});
   ((valid) ? {A.Positive cross}) ? {
     ((A.Positive l) ? {((A.Positive m) ? {A.Positive n})}) ? {
       .s0 (Divide [cross, Multiply [l, m]]); .s1 (Divide [cross, Multiply [l, n]]); .s2 (Divide [cross, Multiply [m, n]]);
@@ -552,7 +553,7 @@ a product of two roots inside each normalized coordinate.
   (A.Positive cross) ? {
     (A.Positive tol) ? {
       .uu ((G.Signed (G.Norm2 u)).#); .vv ((G.Signed (G.Norm2 v)).#);
-      .l (V.Root uu); .m (V.Root vv); .n (V.Root ((G.Signed (G.Norm2 (v - u))).#));
+      .l (V.Root uu); .m (V.Root vv); .n (V.Root ((G.Signed (G.Norm2 (minus [v, u]))).#));
       .prod (V.Root (uu * vv));
       .cos (V.Divide [V.Exact (as-ratio (G.Dot [u,v])),prod]);
       .sin (V.Divide [V.Exact cross,prod]);
@@ -579,7 +580,7 @@ are perpendicular by the same metric. Exclude diameter endpoints.
   (is-count r) ? {(r .> 0) ? {
     .endpoint (Plane [r, 0, 0, 0]); .other (reverse endpoint);
     (Equal [as-ratio (G.Norm2 p), Square (Whole r)]) ? {
-      .u (endpoint - p); .v (other - p); .t (G.QuarterTurn p);
+      .u (minus [endpoint, p]); .v (minus [other, p]); .t (G.QuarterTurn p);
       ((nonzero u) ? {nonzero v}) ? {
         [as-ratio (G.Norm2 p), G.IsRight [p, t], G.IsRight [u, v], G.Coordinates t]
       } : {$!!.diameter-endpoint}

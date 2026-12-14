@@ -2,7 +2,7 @@
 ```
 # Nonsymbolic arithmetic composition witnesses after 017.13a
 
-Every mathematical result is a Ratio or D1 Denum until terminal
+Every mathematical result is a Ratio or rank-one Denum until terminal
 observation. Counts select indices, candidate divisors and recurrence
 lengths. Finite guards are explicit. E2's finite prefix is a witness
 of an extensible enumeration, not an assertion that a finite program
@@ -28,13 +28,13 @@ V <- './hc/refinable.hc';
 .Pow A.Pow;
 .Square A.Square;
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, [_]]};
-.signed {.d _; (d .0) - (d .1)};
+.tally {Denum [0, 1, [_, 0]]};
+.signed {(_.####) .0};
 .fraction {.a _; Ratio [a .0, 0, a .1, 0]};
 .group {.a _; .n (a .0); .k (a .1);
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
-    .t (tally n); .spread (t / k); .q (spread (.0 + ((k - 1).#)));
-    .r (t - (D.kd_star [tally q, tally k]));
+    .spread ((Denum [0, [n]]) / k); .q (spread (.0 + ((k - 1).#)));
+    .r ((tally n) + (D.opposite ((tally q) * (tally k))));
     [q, (signed r).#]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
 ```

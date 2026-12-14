@@ -21,8 +21,8 @@ whole quotient back into a Count. Use .# (not Size) for numerical zero.
 
 Counts and positional loads are separate. Completion is trailing padding at
 the source's own rung; inclusion preserves orientation halves. The sparse
-product below is the sole HC BSP/XOR walk. The public
-Denum methods bound its domain to 32 completed slots.
+product below is the sole HC BSP/XOR walk. Only ranked Denum `*` calls it,
+so its domain is bounded by rank five: 32 slots.
 ```
 .half {.n _; ((n - (n %% 2)) / 2).#};
 .xor {.a _; .u (a .0); .v (a .1);
@@ -66,52 +66,18 @@ Denum methods bound its domain to 32 completed slots.
     .below (cs &| {.c _; ((c .0) .< mid) ? {[c]} : {[]}});
     .above (cs &| {.c _; ((c .0) .< mid) ? {[]} : {[c]}});
     (gather [below, lo, h]) + (gather [above, mid, h])}}};
-.kd_slots {.a _; .l (a .0); .r (a .1);
+.bsp_slots {.a _; .l (a .0); .r (a .1);
   .ml (pow2 (l.#)); .mr (pow2 (r.#));
   (ml .>= mr) ? {ml} : {mr}};
-.kd_multiply {.a _; .left (a .0); .right (a .1);
-  .slots (kd_slots [left, right]);
+.bsp_product {.a _; .left (a .0); .right (a .1);
+  .slots (bsp_slots [left, right]);
   (slots = 1) ? {[(left .0) * (right .0)]} : {
     .ml (pow2 (left.#)); .mr (pow2 (right.#)); .d ((slots / 2).#);
     .xs (active [left, ((ml = 1) ? {1} : {(ml / 2).#})]);
     .ys (active [right, ((mr = 1) ? {1} : {(mr / 2).#})]);
     gather [xs &| {.p _; ys & {.q _; .u (p .0); .v (q .0);
       [(xor [u, v]) + (d * ((((p .1) + (q .1)) + (cd_sign [u, v])) %% 2)), (p .2) * (q .2)]}}, 0, slots]}};
-.kd_embed {.a _; .w (a .0); .n (a .1); .m (pow2 (w.#));
-  (m = n) ? {w + (((n - (w.#)).#) [0])} : {
-    .h ((m = 1) ? {1} : {(m / 2).#});
-    .d ((n / 2).#);
-    gather [(active [w, h]) & { [(_ .0) + (d * (_ .1)), _ .2] }, 0, n]}};
 .is-denum {.x _; (is-array x) ? {(x .^) == denum-class}};
-.kd_overwidth {.a _; (((a .0).#) .> 32) ? {<>} : {((a .1).#) .> 32}};
-.kd_add {.a _; .left (a .0); .right (a .1);
-  .l (left & {_}); .r (right & {_});
-  (kd_overwidth [l, r]) ? {$!!.denum-width} : {
-    (l.# = 0) ? {Denum [(right.#), r]} : {
-      (r.# = 0) ? {Denum [(left.#), l]} : {
-        .n (kd_slots [l, r]);
-        Denum [(2 * n), (((kd_embed [l, n]) |&| (kd_embed [r, n])) & {(_ .0) + (_ .1)})]}}}};
-.kd_star {.a _; .l ((a .0) & {_}); .r ((a .1) & {_});
-  (kd_overwidth [l, r]) ? {$!!.denum-width} : {
-    (l.# = 0) ? {Denum [0, []]} : {
-      (r.# = 0) ? {Denum [0, []]} : {
-        .n (kd_slots [l, r]); Denum [(n * n), kd_multiply [l, r]]}}}};
-.kd_orientation {.a _; .d (a .0); .opposition (a .1);
-  .w (d & {_}); .k (w.#);
-  (k .> 32) ? {$!!.denum-width} : {
-    (k = 0) ? {Denum [0, []]} : {
-      .n ((k = 1) ? {(opposition = 1) ? {2} : {1}} : {pow2 k});
-      .count ((d.#) + ((n - k).#));
-      (n = 1) ? {Denum [count, w]} : {
-        .h ((n / 2).#);
-        .loads (w + (((n - k).#) [0]));
-        .cs ((active [loads, h]) & {.p _; .u (p .0);
-          .flip ((opposition = 1) ? {1} : {(u = 0) ? {0} : {1}});
-          [u + (h * (((p .1) + flip) %% 2)), p .2]});
-        Denum [count, gather [cs, 0, n]]}}}};
-.kd_subtract {.a _; .left (a .0); .right (a .1);
-  (kd_overwidth [(left & {_}), (right & {_})]) ? {$!!.denum-width} : {
-    kd_add [left, kd_orientation [right, 1]]}};
 .canonical {.d _; (is-denum d) ? {((d.#) = ((d & {_}).#))}};
 .occurrence_add {.a _; .l (a .0); .r (a .1);
   ((canonical l) ? {canonical r}) ? {
@@ -125,15 +91,20 @@ Denum methods bound its domain to 32 completed slots.
     }
   } : {$!!.occurrence-denum-domain}};
 .load_sum {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
-```
-`kd_total` is a legacy caller's exact load total, zero for an empty Denum,
-where represented Size `.##` is at least one.
-```
-.kd_total {.d _; load_sum (d & {_})};
 .ranked_add {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);
   Denum [(((l.#) + (r.#)) %% n), rank, (((l & {_}) |&| (r & {_})) & {(_ .0) + (_ .1)})]};
 .ranked_star {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);
-  Denum [(((l.#) * (r.#)) %% n), rank, kd_multiply [(l & {_}), (r & {_})]]};
+  Denum [(((l.#) * (r.#)) %% n), rank, bsp_product [(l & {_}), (r & {_})]]};
+```
+`opposite` is the additive inverse of a ranked Denum: it exchanges the two
+antipodal halves of the loads and negates the phase, so `x + (opposite x)`
+observes zero. Ranked `-` refuses; a caller subtracts by adding the opposite.
+A rank-zero tally has no antipodes and refuses.
+```
+.opposite {.d _; (is-denum d) ? {.rank (d.rank); ((rank = 0) ? {$!!.denum-rank-domain} : {
+  .n (2 ** rank); .h ((n / 2).#);
+  .cs ((active [(d & {_}), h]) & {.p _; [(p .0) + (h * (((p .1) + 1) %% 2)), p .2]});
+  Denum [(((n - (d.#)) %% n).#), rank, gather [cs, 0, n]]})} : {$!!.invalid-denum}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (x & {_.##}) | (Denum [(d.#), (d & {_})])};
 
@@ -164,9 +135,9 @@ numerical sum floored at one, not the structural Size of the stored zeros.
       ((d.rank) = (x.rank)) ? {((d.rank) = 0) ? {occurrence_multiply [d, x]} : {ranked_star [d, x]}} : {$!!.denum-rank-domain}
     } : {$!!.occurrence-product-domain}};
     .- {.x _; .d _^; ((d.rank) = 0) ? {
-      (is-denum x) ? {((x.rank) = 0) ? {kd_subtract [d, x]} : {$!!.denum-rank-domain}} : {(d & {_}) - x}
+      (is-denum x) ? {$!!.occurrence-denum-domain} : {(d & {_}) - x}
     } : {$!!.denum-rank-domain}};
-    .conjugate {.d _^; ((d.rank) = 0) ? {kd_orientation [d, 0]} : {$!!.denum-rank-domain}};
+    .conjugate {.d _^; ((d.rank) = 0) ? {$!!.occurrence-denum-domain} : {$!!.denum-rank-domain}};
     .toText {.d _^; .count (d.#); .rank (d.rank); .loads (d & {_});
       (rank = 0) ? {“Denum(” count “,” loads “)”} : {“Denum(” count “,” rank “,” loads “)”}}
   ];
@@ -246,19 +217,19 @@ phase below that width, and normalize the empty phase-zero seed.
 # [1, 2]
 ```
 
-## Natural Flop and Star, Cart and retained CD subtraction
+## Natural Flop and Star, Cart, and refused rank-zero subtraction
 
 ```
 ; “” ((Denum [2, [3, 1]]) + (Denum [2, [1, 2]]))
 # “Denum(4,[3, 1, 1, 2])”
 ; (Denum [2, [3, 1]]) &|& (Denum [2, [1, 2]])
 # [[3, 1], [3, 2], [1, 1], [1, 2]]
-; “” ((Denum [0, []]) - (Denum [2, [3, 1]]))
-# “Denum(2,[1, 3])”
-; “” ((Denum [0, []]) - (Denum [3, [3, 1, 5]]))
-# “Denum(4,[5, 0, 3, 1])”
-; “” ((Denum [2, [3, 1]]) - (Denum [2, [1, 2]]))
-# “Denum(4,[5, 2])”
+; (Denum [2, [3, 1]]) - (Denum [2, [1, 2]])
+# $!!.occurrence-denum-domain
+; (Denum [2, [3, 1]]).conjugate ()
+# $!!.occurrence-denum-domain
+; “” ((Denum [9, [3, 1]]) + [2, 3])
+# “Denum(11,[6, 3])”
 ; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
 # “Denum(4,[0, 0, 0, 1])”
 ; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
@@ -285,37 +256,33 @@ phase below that width, and normalize the empty phase-zero seed.
 # $!!.denum-rank-domain
 ```
 
-## Retained CD algorithms (spec 16c), called directly
+## Signed values and the opposite
 
-CD is not the public natural + or *; these witnesses call the existing helpers.
+Signed arithmetic is ranked arithmetic: a rank-one Denum `[p, n]` observes
+`p − n`, and a rank-two plane `[x+, y+, x−, y−]` observes `[x, y]`. There is
+no separate CD helper; subtraction adds the opposite.
 
 ```
-; “” (kd_add [Denum [9, [3, 1]], Denum [7, [1, 2]]])
-# “Denum(4,[4, 3])”
-; “” (kd_star [Denum [9, [3, 1]], Denum [7, [1, 2]]])
-# “Denum(4,[5, 7])”
-; “” (kd_add [Denum [9, [3, 1, 5]], Denum [7, [2, 4, 0, 0]]])
-# “Denum(8,[5, 5, 5, 0])”
-; “” ((Denum [0, []]) - (Denum [9, [3, 1, 5]]))
-# “Denum(10,[5, 0, 3, 1])”
-; “” ((Denum [9, [3, 1, 5]]).conjugate ())
-# “Denum(10,[3, 0, 5, 1])”
-; “” (((Denum [9, [3, 1, 5]]).conjugate ()).conjugate ())
-# “Denum(10,[3, 1, 5, 0])”
-; “” ((Denum [0, []]) - (Denum [9, [3]]))
-# “Denum(10,[0, 3])”
-; “” ((Denum [9, [3, 1]]) + [2, 3])
-# “Denum(11,[6, 3])”
-; “” (kd_star [Denum [9, [3, 1]], Denum [7, [0, 0]]])
-# “Denum(4,[0, 0])”
-; “” (kd_add [Denum [9, [3, 1]], Denum [0, []]])
-# “Denum(9,[3, 1])”
-; “” (kd_star [Denum [0, []], Denum [7, [3, 1]]])
-# “Denum(0,[])”
-; “” (((Denum [0, []]) - (Denum [9, [3, 1, 5]])) 7)
-# “Denum(11,[5, 0, 10, 1])”
-; kd_star [Denum [0, 33 [0]], Denum [0, []]]
-# $!!.denum-width
+; .a (Denum [0, 1, [3, 1]]); .b (Denum [0, 1, [1, 2]]);
+; “” (opposite b)
+# “Denum(0,1,[2, 1])”
+; (a + (opposite b)).####
+# [3]
+; “” (a * b)
+# “Denum(0,1,[5, 7])”
+; .p (Denum [0, 2, [3, 1, 5, 0]]);
+; “” (opposite p)
+# “Denum(0,2,[5, 0, 3, 1])”
+; (p + (opposite p)).####
+# [0, 0]
+; “” (opposite (Denum [1, 2, [0, 0, 0, 0]]))
+# “Denum(3,2,[0, 0, 0, 0])”
+; opposite (Denum [2, [3, 1]])
+# $!!.denum-rank-domain
+; opposite [3, 1]
+# $!!.invalid-denum
+; (Denum [0, 1, [3, 1]]) - (Denum [0, 1, [1, 2]])
+# $!!.denum-rank-domain
 ```
 
 ## Division

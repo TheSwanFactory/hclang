@@ -331,7 +331,9 @@ Cartesian equation, comparing it with the constructed y coordinate.
 
 Every Count n can be divided into pairs with residue 0 or 1:
 n=2q+r. Construct q by native spread, reconstruct n by product
-and addition, and verify the residue. The four residue pairs
+and addition, and verify the residue. Tallies are rank-one Denums:
+ranked `+` and `*` reconstruct, and adding the opposite exposes the
+residue. The four residue pairs
 exhaust the possible parities of two Counts. Construct their sum
 and its parity, rather than entering the truth table. This is a
 finite certificate of the parity deduction: the quotient parts
@@ -351,14 +353,14 @@ native tally multiplication; it does not infer induction from
 a finite list of observed examples.
 ```
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, [_]]};
-.add {Denums.kd_add _};
-.times {Denums.kd_star _};
-.amount {Denums.kd_total _};
+.tally {Denum [0, 1, [_, 0]]};
+.add {.a _; (a .0) + (a .1)};
+.times {.a _; (a .0) * (a .1)};
+.amount {(_.####) .0};
 .PairDecompose {.n _; (is-count n) ? {
-  .t (tally n); .parts (t / 2); .q (tally (parts .1));
-  .used (times [q, tally 2]); .diff (t - used);
-  .r (tally (((diff .0) - (diff .1)).#));
+  .t (tally n); .parts ((Denum [0, [n]]) / 2); .q (tally (parts .1));
+  .used (times [q, tally 2]); .diff (t + (Denums.opposite used));
+  .r (tally ((amount diff).#));
   [q,r,(amount (add [used, r])) = n,(amount r) .< 2]
 } : {$!!.proof-domain}};
 .ResidueRow {.p _; .x (tally (p .0)); .y (tally (p .1));

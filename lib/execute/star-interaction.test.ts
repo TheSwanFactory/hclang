@@ -1,7 +1,7 @@
 import { expect } from "@std/expect";
-import { Frame, FrameExpr } from "../frames.ts";
+import { Frame, FrameArray, FrameCount, FrameExpr } from "../frames.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
-import { answerOfLast as read, denumOf } from "../test-helpers.test.ts";
+import { answerOfLast as read } from "../test-helpers.test.ts";
 import { classOnce } from "./class-prologue.ts";
 import { evaluate } from "./evaluate.ts";
 
@@ -106,21 +106,20 @@ Deno.test("002.07/07a: routing needs the encounter domain and orientation", () =
   expect([a[0] - a[2], a[1] - a[3]]).toEqual([-2n, -4n]);
 });
 
-// Compare the same encounter stream with the retained CD implementation
-// using its sign law, not a proposed replacement for BSP. Only completed
-// equal widths are considered here; padding and mixed rank are separate.
+// Compare the same encounter stream with ranked Denum `*` using its sign
+// law, not a proposed replacement for BSP. Each width is a whole rank.
 const loadCD = classOnce({
   file: "hc/denum.hc",
-  names: ["kd_star", "cd_sign"],
+  names: ["Denum", "cd_sign"],
   prefix: "test-star-interaction",
 });
-Deno.test("002.07: aligned tensor routing matches retained CD helpers", () => {
+Deno.test("002.07: aligned tensor routing matches ranked Denum Star", () => {
   const loaded = loadCD();
   if (!Array.isArray(loaded)) throw new Error(String(loaded));
-  const [star, sign] = loaded;
+  const [denum, sign] = loaded;
   const answer = (source: string, meta: Record<string, Frame>): Frame =>
     FrameExpr.answeredValue(evaluate(source, meta).at(-1)).referent();
-  for (const n of [2, 4, 8, 16]) {
+  for (const [rank, n] of [[1, 2], [2, 4], [3, 8], [4, 16]]) {
     const d = n / 2;
     const a = Array.from({ length: n }, (_, i) => BigInt((i + 3) % 5));
     const b = Array.from({ length: n }, (_, i) => BigInt((i + 1) % 3));
@@ -141,14 +140,19 @@ Deno.test("002.07: aligned tensor routing matches retained CD helpers", () => {
         routed[(u ^ v) + d * orientation] += encounters[i * n + j];
       }
     }
-    const result = answer("$$.star [$$.a, $$.b]", {
-      star,
-      a: denumOf(BigInt(n), a),
-      b: denumOf(BigInt(n), b),
-    });
-    expect(tryDenumState(result)).toEqual({
-      count: BigInt(n * n),
-      loads: routed,
-    });
+    const loads = (xs: bigint[]) =>
+      new FrameArray(xs.map((x) => new FrameCount(x)));
+    const result = answer(
+      "($$.D [0, $$.r, $$.a]) * ($$.D [0, $$.r, $$.b])",
+      {
+        D: denum,
+        r: new FrameCount(BigInt(rank)),
+        a: loads(a),
+        b: loads(b),
+      },
+    );
+    const state = tryDenumState(result);
+    expect(state?.count).toBe(0n);
+    expect(state?.loads).toEqual(routed);
   }
 });

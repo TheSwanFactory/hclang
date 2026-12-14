@@ -28,15 +28,25 @@ migrations below (Shtuka 002.11, #619).
 
 - **Denum `+` and `*` are natural arithmetic.** On rank-zero Denums `+`
   concatenates loads and `*` forms their left-major tensor; Denums whose Count
-  differs from their load count refuse. The signed Cayley–Dickson operations
-  remain available as `kd_add`, `kd_star` and `kd_subtract` (or `-`), and the
-  new `kd_total` reads a Denum's exact load total, 0 when empty. The bundled
-  geometry, rotation, refinement and Recount modules use them.
+  differs from their load count refuse. Rank-zero `-` between Denums and
+  `.conjugate` refuse with `$!!.occurrence-denum-domain`.
+
+- **The `kd_*` helpers are retired; signed arithmetic is ranked.** `kd_add`,
+  `kd_star`, `kd_subtract`, `kd_orientation` and their padding helpers are gone,
+  so no second signed arithmetic accepts any rank. A signed number is a rank-one
+  Denum `[p, n]` and a plane is a rank-two Denum `[x+, y+, x−, y−]`, combined
+  with ranked `+` and `*`. The new `opposite` exchanges a ranked Denum's
+  antipodal halves, so `a + (opposite b)` subtracts. The bundled ratio,
+  rotation, refinement, constructive, Hotel, CD elevator and curriculum modules
+  now use ranked Denums.
 
 - **Native `*` constructs joint encounters.** `x * y` on two ordinary arrays
   answers one record per pair of immediate children, retaining both participants
-  and their paths; Count terminals keep compact ordinal ranges. Weighted
-  Foliation is retired: `[1, 2] * 2` and `0b101 * 0b11` now refuse with
+  and their paths; Count terminals keep compact ordinal ranges. A record is an
+  observation, not an operand: Star refuses an operand that declares Size or
+  carries encounter provenance with `$!.joint-product-domain`, so repeated Star
+  over its own output, and forged records, refuse. Weighted Foliation is
+  retired: `[1, 2] * 2` and `0b101 * 0b11` now refuse with
   `$!.occurrence-product-domain`.
 
 - **`hc/hotel-opposed-histories.hc` counts opposed Hotel histories** and checks

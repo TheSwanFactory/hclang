@@ -91,10 +91,10 @@ Deno.test("002.06a: public Denum operators implement natural arithmetic", () => 
     count: 4n,
     loads: [3n, 6n, 1n, 2n],
   });
-  expect(tryDenumState(read(setup + "a - b"))).toEqual({
-    count: 4n,
-    loads: [5n, 2n],
-  });
+  // Signed subtraction is ranked: rank-zero Denums refuse it.
+  expect(read(setup + "a - b").toString()).toBe(
+    "$!!.occurrence-denum-domain",
+  );
   expect(tryDenumState(read("([1,[2,3]] * [4,5]).###"))).toEqual({
     count: 4n,
     loads: [4n, 5n, 20n, 25n],

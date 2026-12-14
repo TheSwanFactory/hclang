@@ -11,11 +11,11 @@ convergence or physical adequacy.
 ; D <- './hc/denum.hc';
 ; KD.step [4,[3,1,5,0]]
 # [12, 7, 21, 5]
-; (KD.step [4,[3,1,5,0]]) = ((D.kd_star [D.Denum [4, [3,1,5,0]], D.Denum [4, [4,1,0,0]]]) & {_})
+; (KD.step [4,[3,1,5,0]]) = (((D.Denum [0, 2, [3,1,5,0]]) * (D.Denum [0, 2, [4,1,0,0]])) & {_})
 # <>
-; (KD.step [1,[0,1,0,0]]) = ((D.kd_star [D.Denum [4, [0,1,0,0]], D.Denum [4, [1,1,0,0]]]) & {_})
+; (KD.step [1,[0,1,0,0]]) = (((D.Denum [0, 2, [0,1,0,0]]) * (D.Denum [0, 2, [1,1,0,0]])) & {_})
 # <>
-; (KD.step [1,[0,0,0,1]]) = ((D.kd_star [D.Denum [4, [0,0,0,1]], D.Denum [4, [1,1,0,0]]]) & {_})
+; (KD.step [1,[0,0,0,1]]) = (((D.Denum [0, 2, [0,0,0,1]]) * (D.Denum [0, 2, [1,1,0,0]])) & {_})
 # <>
 ; KD.stop 0
 # $!!.opposition-resolution
