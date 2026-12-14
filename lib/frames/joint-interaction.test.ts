@@ -28,20 +28,27 @@ Deno.test("Count zero is the unit encounter domain", () => {
   expect(unit.get_here("##").is.missing).toBe(true);
 });
 
-Deno.test("a retained joint record is replayed as its compact relation", () => {
+Deno.test("Star does not take its own records back in", () => {
   const product = jointProduct(array("[2]"), array("[3]")) as FrameArray;
-  const [again] = jointProduct(product, array("[5]")).elements();
-  expect(member(again, "leftTally")).toBe("6");
-  expect(member(again, "##")).toBe("30");
+  expect(jointProduct(product, array("[5]")).toString())
+    .toBe("$!.joint-product-domain");
+  expect(jointProduct(array("[5]"), product).toString())
+    .toBe("$!.joint-product-domain");
+  // A unit record declares no Size but still carries its provenance.
+  const unit = jointProduct(array("[[]]"), array("[1]")) as FrameArray;
+  expect(jointProduct(unit, array("[1]")).toString())
+    .toBe("$!.joint-product-domain");
 });
 
-Deno.test("records whose declared Size does not match their factors refuse", () => {
+Deno.test("forged and edited records refuse, consistent or not", () => {
   for (
     const forged of [
       "[[.## 5]]",
       "[[.## 6; .leftTally 2; .rightTally 3]]",
+      "[[.left 1; .right 1; .leftTally 2; .rightTally 3; .## 6]]",
       "[[.## 7; .left 1; .right 1; .leftTally 2; .rightTally 3]]",
-      "[[.## 0; .left 1; .right 1; .leftTally 0; .rightTally 3]]",
+      "[[.left 1]]",
+      "[[.rightTally 3]]",
     ]
   ) {
     expect(jointProduct(array(forged), array("[1]")).toString(), forged)

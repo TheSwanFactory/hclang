@@ -772,10 +772,13 @@ Otherwise non-numeric `x + y` Flops, applying y's children to x in order.
 `x &|& y` is child Cart; `x |&| y` is truncating child Zip. Outside Denum pairs,
 non-numeric `x * y` on ordinary arrays constructs ordered joint encounters
 (Shtuka 002.11): one record per pair of immediate children, retaining both
-participants and their paths. Other domains, scalars included, refuse. Numeric
-pairs keep ordinary arithmetic. Leaf map `&&&` and leaf reduce `|||` visit the
-same weighted terminals as the Size walk, passing the actual terminal values.
-Leaf Cross and Criss are derived by enumerating leaves before Cart and Zip.
+participants and their paths. A record is an observation, not an operand: an
+operand that declares Size or carries encounter provenance refuses, so Star does
+not take its own output back in. Other domains, scalars included, refuse.
+Numeric pairs keep ordinary arithmetic. Leaf map `&&&` and leaf reduce `|||`
+visit the same weighted terminals as the Size walk, passing the actual terminal
+values. Leaf Cross and Criss are derived by enumerating leaves before Cart and
+Zip.
 
 ```hc
 ; ([3, 1].###) & {_}
@@ -788,6 +791,8 @@ Leaf Cross and Criss are derived by enumerating leaves before Cart and Zip.
 # [1, 4]
 ; [1, 2] * 2
 # $!.occurrence-product-domain
+; ([2] * [3]) * [5]
+# $!.joint-product-domain
 ```
 
 Single-point incidence is `point ~~~ line`. Whether every requested element

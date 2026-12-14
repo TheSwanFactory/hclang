@@ -5,7 +5,8 @@
  * the ordinal domain is 0..max(1,n)-1, represented compactly as a range;
  * the ordered Cartesian relation is retained without expanding that range.
  * The Size declaration caches the cardinality of the retained relation.
- * Other weighted kinds still need intrinsic domains.
+ * A record is an observation, not an operand: Star refuses to take one back
+ * in. Other weighted kinds still need intrinsic domains.
  */
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
@@ -20,21 +21,13 @@ interface Tree {
   readonly tally: bigint;
 }
 
-/** A compact finite ordered relation. The domain factors are explicit, not
- * inferred from an arbitrary declared Size. */
-function jointTally(value: FrameArray): bigint | undefined {
-  const left = value.get_here("leftTally").referent();
-  const right = value.get_here("rightTally").referent();
-  const size = value.get_here("##").referent();
-  if (
-    !(left instanceof FrameCount) || !(right instanceof FrameCount) ||
-    !(size instanceof FrameCount) || left.data === 0n || right.data === 0n ||
-    value.get_here("left").is.missing || value.get_here("right").is.missing ||
-    value.elements().length !== 0 || size.data !== left.data * right.data
-  ) {
-    return undefined;
-  }
-  return left.data * right.data;
+/** Names a joint encounter record carries. Star never re-enters its own
+ * output: a node that declares Size or carries encounter provenance refuses,
+ * so a forged or edited record cannot claim a relation it does not hold. */
+const RECORD_FIELDS = ["##", "left", "right", "leftTally", "rightTally"];
+
+function isRecord(value: FrameArray): boolean {
+  return RECORD_FIELDS.some((name) => !value.get_here(name).is.missing);
 }
 
 export function jointProduct(left: FrameArray, right: FrameArray): Frame {
@@ -57,14 +50,9 @@ export function jointProduct(left: FrameArray, right: FrameArray): Frame {
     }
     if (
       !(node instanceof FrameArray) || node.hasDeclaredParent() ||
-      node.is.source === true || !node.get_here("#").is.missing
+      node.is.source === true || !node.get_here("#").is.missing ||
+      isRecord(node)
     ) return domain();
-    if (!node.get_here("##").is.missing) {
-      const tally = jointTally(node);
-      return tally === undefined
-        ? domain()
-        : { value: node, children: [], tally };
-    }
     active.add(node);
     try {
       const children: Tree[] = [];
