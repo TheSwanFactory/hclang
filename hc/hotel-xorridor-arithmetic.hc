@@ -91,9 +91,9 @@ not deletion of encounters. Reversing operand order can change the
 strip but not its two counts. Compare the same rectangle traversed
 by columns instead of rows (Cart of B and A, using symmetric XOR).
 ```
-; [product [A, B] = product [B, A], tally (product [A, B]) = tally (product [B, A])]
+; [(product [A, B]) = (product [B, A]), (tally (product [A, B])) = (tally (product [B, A]))]
 # [(), <>]
-; [A + B = B + A, tally (A + B) = tally (B + A)]
+; [(A + B) = (B + A), (tally (A + B)) = (tally (B + A))]
 # [(), <>]
 ; [diaphoric (product [[1], A]), diaphoric (product [[1], (product [[1], A])])]
 # [-2, 2]
@@ -115,11 +115,12 @@ closed formulas only as the oracle, never to build a product.
   .u (tally a); .w (tally b);
   .p (u .0); .m (u .1); .q (w .0); .n (w .1);
   .c (product [a, b]); .s (a + b);
-  [(tally s), (tally c), (natural s), (natural c), (diaphoric s), (diaphoric c),
-   ((tally c) .0) + ((tally c) .1)] =
-  [[p + q, m + n], [(p * q) + (m * n), (p * n) + (m * q)],
+  .got [(tally s), (tally c), (natural s), (natural c), (diaphoric s), (diaphoric c),
+   ((tally c) .0) + ((tally c) .1)];
+  .want [[p + q, m + n], [(p * q) + (m * n), (p * n) + (m * q)],
    (a.#) + (b.#), (a.#) * (b.#),
-   (diaphoric a) + (diaphoric b), (diaphoric a) * (diaphoric b), c.#]};
+   (diaphoric a) + (diaphoric b), (diaphoric a) * (diaphoric b), c.#];
+  got = want};
 ; (Hotel.range 5) & {.n _; (strips n).#}
 # [1, 2, 4, 8, 16]
 ; [allStrips.#, cases.#]
@@ -159,8 +160,9 @@ through 5, including zero and odd negative values.
 ; [diaphoric [1], diaphoric [1, 0, 1], diaphoric [1, 0, 1, 0, 1]]
 # [-1, -1, -1]
 .balancedCheck {.a _; .b (a + [0, 1]); .t (tally a);
-  [b.#, tally b, diaphoric b] =
-  [(a.#) + 2, [(t .0) + 1, (t .1) + 1], diaphoric a]};
+  .got [b.#, tally b, diaphoric b];
+  .want [(a.#) + 2, [(t .0) + 1, (t .1) + 1], diaphoric a];
+  got = want};
 ; (allStrips &| {(balancedCheck _) ? {[]} : {[_]}}).#
 # 0
 ; [[0] = [0, 1, 0], (diaphoric [0]) = (diaphoric [0, 1, 0]), (natural [0]) = (natural [0, 1, 0])]
@@ -239,8 +241,9 @@ KD <- './hc/denum.hc';
 .snapshot {.x _; [(x.#), (x.rank), (x & {_}), (x.##), (x.####)]};
 .bridge {.p _; .a (p .0); .b (p .1);
   .x (receiver a); .y (receiver b);
-  [(snapshot (x + y)), (snapshot (x * y))] =
-  [(snapshot (receiver (a + b))), (snapshot (receiver (product [a, b])))]};
+  .got [(snapshot (x + y)), (snapshot (x * y))];
+  .want [(snapshot (receiver (a + b))), (snapshot (receiver (product [a, b])))];
+  got = want};
 ; snapshot (receiver A)
 # [0, 1, [3, 1], 4, [2]]
 ; snapshot (receiver (product [A, B]))
