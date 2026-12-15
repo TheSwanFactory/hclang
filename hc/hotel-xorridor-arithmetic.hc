@@ -20,7 +20,8 @@ Pairs, not an input to the construction.
 The three stages remain independently inspectable. Cart constructs
 every occurrence pair, including equal-valued pairs. Hotel XOR composes
 each pair into one comparison. Row-major flattening concatenates the
-rows. Addition is ordinary strip concatenation.
+rows. Addition is ordinary strip concatenation. Flattened, the pair
+rows are the native Cart `&|&` of the two strips (cart-zip.hc).
 ```
 Hotel <- './hc/hotel-pull.hc';
 .pairRows {.p _; .a (p .0); .b (p .1);
@@ -28,9 +29,9 @@ Hotel <- './hc/hotel-pull.hc';
 .composeRows {.rows _; rows & {.row _; row & {Hotel.bitxor _}}};
 .flatten {.rows _; rows &| {_}};
 .product {flatten (composeRows (pairRows _))};
-.tally {.a _;
-  [(a &| {(_ = 0) ? {[1]} : {[]}}).#,
-   (a &| {(_ = 1) ? {[1]} : {[]}}).#]};
+.countEqual {.p _; .xs (p .0); .y (p .1);
+  (xs &| {.x _; (x = y) ? {[1]} : {[]}}).#};
+.tally {.a _; [countEqual [a, 0], countEqual [a, 1]]};
 .natural {_.#};
 .diaphoric {.t (tally _); (t .0) - (t .1)};
 .A [0, 0, 0, 1];
@@ -43,6 +44,8 @@ Hotel <- './hc/hotel-pull.hc';
 # [0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0]
 ; A + B
 # [0, 0, 0, 1, 0, 1, 1]
+; [(flatten (pairRows [A, B])) = (A &|& B), (product [A, B]) = ((A &|& B) & {Hotel.bitxor _})]
+# [<>, <>]
 ; pairRows [[0, 1], [1, 0, 1]]
 # [[[0, 1], [0, 0], [0, 1]], [[1, 1], [1, 0], [1, 1]]]
 ; composeRows (pairRows [[0, 1], [1, 0, 1]])
@@ -73,8 +76,6 @@ claims count the actual encounters, rather than compute the answer
 from the pair formula. Natural Count is type-blind; the constructor
 does not need to change when we ask the Diaphoric question.
 ```
-.countEqual {.p _; .xs (p .0); .y (p .1);
-  (xs &| {.x _; (x = y) ? {[1]} : {[]}}).#};
 .blocks {.ps _;
   [[0, 0], [0, 1], [1, 0], [1, 1]] & {.k _; countEqual [ps, k]}};
 ; blocks (flatten (pairRows [A, B]))
@@ -103,6 +104,7 @@ by columns instead of rows (Cart of B and A, using symmetric XOR).
 Generate strips without treating their labels as integer values.
 For lengths 0 through 4 this generates 31 strips and 961 ordered
 operand pairs, including mixed Floors and both empty-factor orders.
+Native Cart pairs the operands, so the cases do not depend on pairRows.
 The comparison below uses independently tallied factors and the
 closed formulas only as the oracle, never to build a product.
 ```
@@ -110,7 +112,7 @@ closed formulas only as the oracle, never to build a product.
   (strips ((n - 1).#)) &| {.s _; [s + [0], s + [1]]}
 }};
 .allStrips ((Hotel.range 5) &| {strips _});
-.cases (flatten (pairRows [allStrips, allStrips]));
+.cases (allStrips &|& allStrips);
 .check {.v _; .a (v .0); .b (v .1);
   .u (tally a); .w (tally b);
   .p (u .0); .m (u .1); .q (w .0); .n (w .1);
@@ -172,8 +174,8 @@ through 5, including zero and odd negative values.
 ; [[0, 1] = [1, 0], (tally [0, 1]) = (tally [1, 0])]
 # [(), <>]
 ```
-Holding a third strip fixed, sums and Cartesian products retain
-Natural or Integer equivalence, respectively. The analytical proof
+Holding a third strip fixed, sums and Cartesian products each retain
+both Natural and Integer equivalence. The analytical proof
 above handles the unbounded case. Small witnesses below pin the
 two distinct relations.
 ```
@@ -235,15 +237,17 @@ with the rank-one Denum receiver. Its phase is Count modulo two;
 its structural Size is not the length of an empty strip. This
 does not identify comparison provenance with opposed-history
 provenance (hotel-opposed-histories.hc), or change either contract.
+
+Two Denums are equal when phase, rank and loads agree, so the bridge
+compares receivers directly, over every ordered pair of strips
+through Floor 3. `snapshot` only exhibits the conventions.
 ```
 KD <- './hc/denum.hc';
 .receiver {.a _; KD.Denum [((a.#) %% 2), 1, (tally a)]};
 .snapshot {.x _; [(x.#), (x.rank), (x & {_}), (x.##), (x.####)]};
 .bridge {.p _; .a (p .0); .b (p .1);
   .x (receiver a); .y (receiver b);
-  .got [(snapshot (x + y)), (snapshot (x * y))];
-  .want [(snapshot (receiver (a + b))), (snapshot (receiver (product [a, b])))];
-  got = want};
+  ((x + y) = (receiver (a + b))) ? {(x * y) = (receiver (product [a, b]))}};
 ; snapshot (receiver A)
 # [0, 1, [3, 1], 4, [2]]
 ; snapshot (receiver (product [A, B]))
@@ -252,8 +256,14 @@ KD <- './hc/denum.hc';
 # [0, 1, [0, 0], 1, [0]]
 ; snapshot (receiver (product [[0, 1], B]))
 # [0, 1, [3, 3], 6, [0]]
-; [bridge [A, B], bridge [[], B], bridge [A, []], bridge [[0, 1], B], bridge [[1], [1]], bridge [[0, 1, 0], [1]]]
-# [<>, <>, <>, <>, <>, <>]
+; [bridge [A, B], bridge [[], B], bridge [A, []], bridge [[0, 1], B]]
+# [<>, <>, <>, <>]
+.small ((Hotel.range 4) &| {strips _});
+.bridgeCases (small &|& small);
+; [small.#, bridgeCases.#]
+# [15, 225]
+; (bridgeCases &| {(bridge _) ? {[]} : {[_]}}).#
+# 0
 ```
 Scope: finite bit strips with supplied binary comparison positions.
 The constructions do not require Cable, Twist, a signed multiplication
