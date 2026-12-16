@@ -42,8 +42,9 @@ neither an absolute shtuka nor arithmetic geometry in its technical
 scheme-theoretic sense.
 
 [CORE Protology](https://radicalcentrism.org/2026/03/16/narrative-self-cafe-v17-protology-the-core-of-generative-systems/)
-names the framework from which we take three premises, drawing on
-George Spencer-Brown's distinction and Re-Entry. Contrast is difference
+is named for its three premises: **C**ontrast, **O**rientation and
+**Re**-Entry, drawing on George Spencer-Brown's distinction and
+Re-Entry. Contrast is difference
 before either side is privileged; Orientation is the choice of foreground
 and background; Re-Entry is returning to that Contrast.
 
@@ -61,8 +62,11 @@ not claimed to have been derived from no arithmetic at all.
 A Room is a finite orientation history, including Root, the Room
 before any Refinement. Floor k consists of all Rooms with k choices;
 the Hotel is all its Floors together. Floor 0 has exactly one Room:
-Root. Each independent Refinement supplies one bit of orientation
-information, the motivation for the name Shannon's Hotel.
+Root. Each independent Refinement supplies one
+[bit](https://en.wikipedia.org/wiki/Bit) of orientation information.
+Hence Shannon's Hotel, after [Claude Shannon](https://en.wikipedia.org/wiki/Claude_Shannon):
+an analogy to [Hilbert's Hotel](https://en.wikipedia.org/wiki/Hilbert%27s_paradox_of_the_Grand_Hotel),
+which makes infinity tangible as the Hotel makes the bit tangible.
 
 Represent Root by the empty history. Append either orientation to
 extend a Room into its two successors. Labels 0 and 1 are conventional
@@ -295,8 +299,11 @@ kind is exhausted. The excess is positive if Identities remain and
 negative if Contrasts remain. No matching step erases a comparison
 from the constructed strip. We can retain the two nonnegative counts
 as a Diaphoric Pair (p,m), written [p,m] in HC: p for plus (Identity),
-m for minus (Contrast). Diaphoric refers to difference. Natural Count
-is N=p+m; the integer shadow is the Diaphoric excess D=p−m.
+m for minus (Contrast).
+[Diaphoric](https://2transform.us/2025/05/07/diaphoris-the-ecstatic-agony-of-divine-glory/)
+is a neologism from the Greek roots *dia* (through/apart) and
+*phorēin* (to bear): roughly, bearing through difference.
+Natural Count is N=p+m; the integer shadow is the Diaphoric excess D=p−m.
 The two readings observe the same pair.
 ```
 .countEqual {.p _; .xs (p .0); .y (p .1);
@@ -422,7 +429,7 @@ for the pair operations, since the corresponding observations
 preserve those operations. Neither reading determines the other. Together they determine the
 pair: p=(N+D)/2 and m=(N−D)/2. Thus pairs are exactly the points
 (D,N) with |D| ≤ N and N ≡ D mod 2. Count and integer shadow are
-the two projections of the reverse pyramid; each row is a
+the two projections of the inverted pyramid; each row is a
 hypercube viewed along its diagonal.
 
 The two-step loss is crucial:
@@ -476,7 +483,7 @@ witness congruence by replacing one operand with an equivalent one.
 # [<>, <>]
 
 ```
-### 7. Integer shadows across Floors: the reverse pyramid
+### 7. Integer shadows across Floors: the inverted pyramid
 
 Adding one Identity and one Contrast moves a Xorridor two Floors
 higher without changing its integer shadow. If this pair encounters
@@ -495,9 +502,10 @@ integers. All Floors together produce the full integer line.
 The number of strips at each level is the number of ways of
 choosing w positions, the binomial coefficient C(k,w).
 
-[Reverse pyramid figure](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/6a0adfc198e0ee37edd041a157fb1e4aa30ae15a6e5505a253e388dc412b6374/issues/006-fast-path-video-production/006.30d-Shtuka-integer-shadows-across-floors.svg):
+[Inverted pyramid figure](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/6a0adfc198e0ee37edd041a157fb1e4aa30ae15a6e5505a253e388dc412b6374/issues/006-fast-path-video-production/006.30d-Shtuka-integer-shadows-across-floors.svg):
 Floor 0 is the apex at the bottom, and successive Floors widen
-above it, hence reverse pyramid. Align one representative of every
+above it, hence an inverted (upside-down) pyramid. Align one
+representative of every
 pair on Floors 0–5 with its
 integer shadow. The vertical position records Natural Count; the
 horizontal axis records excess. The line forgets the vertical
@@ -590,9 +598,14 @@ integer shadow zero.
 
 We began with Contrast, not numerical magnitude. We constructed
 Xorridors, observed two kinds of arithmetic, and recovered integers
-as a quotient. The contemporary discussion of absolute shtuki
-motivated the question; we neither attribute this wording to Alpöge
-nor claim his object is Shannon's Hotel.
+as a quotient. In his [December 7 announcement](https://x.com/__alpoge__/status/2130080183470411888)
+of a plausible candidate notion of absolute shtuki, Levent Alpöge wrote:
+
+> personally it feels like finally being able to meet the integers for the first time.
+
+The wording is reproduced in [this December 7 archive](https://www.advanceintelligence.ai/2026-12-07).
+That is the inspiration for our closing image, not a claim that his
+object is Shannon's Hotel.
 
 **The integers are the shadow. The Hotel is the structure.**
 
@@ -701,7 +714,8 @@ Sources: [Shtuka 006.27a–c](https://app.quilt.bio/b/protology/packages/math/sh
 [Shtuka 006.30b–g and Prod 006.31b–c](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/6a0adfc198e0ee37edd041a157fb1e4aa30ae15a6e5505a253e388dc412b6374/issues/006-fast-path-video-production/).
 For the CORE motivation, the slide deck credits George Spencer-Brown,
 Simone Weil and André Weil. The motivating Alpöge sources are linked
-in Section 1; no direct quotation is claimed. No claim of a solution
+in Section 1, and the concluding quotation is attributed with a link
+to its reproduction in Section 9. No claim of a solution
 of the Riemann hypothesis or identification with an absolute shtuka
 is made here.
 ```
