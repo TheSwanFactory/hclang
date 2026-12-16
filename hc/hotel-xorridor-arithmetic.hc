@@ -10,14 +10,16 @@ A literate, executable white paper in Homoiconic C (HC).
 
 Can arithmetic and geometry be observations of one underlying
 construction? We start with Contrast, Orientation and Re-Entry,
-admit independent binary Refinement, and construct the comparative
-directions of Shannon's Hotel. Their same-Floor composition yields
-the Fano plane. Two further operations on arbitrary finite Xorridors,
-concatenation and Cartesian XOR, support two numerical observations:
-Natural Count and Diaphoric excess. Counting the four kinds of
+admit independent binary Refinement as a kind of Re-Entry, and
+construct the comparative directions of Shannon's Hotel. Their
+same-Floor composition yields the Fano plane. Two further
+operations, concatenation and Cartesian XOR, each take one finite
+Xorridor from each of two different Hotels and flatten the result
+back into the first. They support two numerical observations:
+Natural Count and the integer shadow. Counting the four kinds of
 Cartesian encounter proves that both observations preserve addition
 and multiplication. The integers are the quotient of the resulting
-Diaphoric Pair arithmetic by equality of excess. The pyramid of
+Diaphoric Pair arithmetic by equality of integer shadow. The pyramid of
 Floors, the Fano plane and the diagonal cube make visible what that
 quotient forgets.
 
@@ -48,11 +50,14 @@ Re-Entry. Contrast is difference
 before either side is privileged; Orientation is the choice of foreground
 and background; Re-Entry is returning to that Contrast.
 
-An orientation history records successive choices. We now admit
-independent binary Refinement: extend each earlier history by a new
-Contrast whose two orientations are both available independently of
-previous choices. This independence and
-finite enumeration are explicit construction assumptions; the HC
+An orientation history records successive choices. Refinement is a
+kind of Re-Entry: return to the Contrast and extend each earlier
+history by a new Contrast whose two orientations are both available
+independently of previous choices. Arguably it is both kinds of
+Re-Entry at once. After the first Floor a Room has a previous choice,
+and its two successors either repeat that choice (the same:
+Recurrence) or reverse it (the opposite: Recursion). The independence
+and finite enumeration are explicit construction assumptions; the HC
 program is not a derivation of them from bare CORE. The host's finite
 arrays, equality and counts are used as a constructive metalanguage,
 not claimed to have been derived from no arithmetic at all.
@@ -204,25 +209,33 @@ these same points after constructing arithmetic.
 
 A binary address enumerates a Xorridor within a Floor. Natural Count
 instead counts positions, so 101 has length three, not magnitude five.
-The Natural observer does not distinguish Identity from Contrast.
+Natural Count does not distinguish Identity from Contrast.
 
-Our arithmetic takes two Xorridors, possibly on different Floors
-of the same Hotel or two instances of it, and produces one Xorridor.
-Concatenation is addition: Floors k and l produce Floor k+l.
+Section 3 composed two Xorridors of one Hotel, position by position.
+Arithmetic instead takes one Xorridor from each of two different
+Hotels, never two from the same Hotel, and returns one Xorridor to
+the first Hotel. The operands may be on different Floors and may be
+equal as strips; they are still one from each Hotel. Each operation
+first builds a structure that spans both Hotels, then flattens it
+into a single strip of the first.
+
+Addition pairs the two strips and flattens the pair: concatenation.
+Floors k and l produce Floor k+l of the first Hotel.
 It preserves every position in operand order.
 
 Multiplication forms a rectangle of ordered encounters: every position
 of the first strip meets every position of the second. Each encounter
 yields one comparison via the existing Hotel XOR function: two
 reversals restore Identity, just as in Section 3. The pairing has
-changed from Zip to Cart. Flatten in row-major order to obtain a
+changed from Zip to Cart. Flatten in row-major order, the first
+Hotel's positions outermost, to return to the first Hotel with a
 Xorridor on Floor k·l.
-These are three separately inspectable stages; the Natural observer
+These are three separately inspectable stages; Natural Count
 needs only the fact that every encounter yields one occurrence.
 There is no second, type-blind product constructor.
 
 HC provides array concatenation (+), map (&), flat map (&|), native
-Cart (&|&) and the immediate count observer (.#). The following
+Cart (&|&) and the immediate count (.#). The following
 definitions use the existing Hotel XOR for composition. The chosen
 row-major traversal is a convention, not a claim that ordered
 multiplication is literally commutative.
@@ -257,8 +270,9 @@ the Count of a Cartesian product is their product. Natural arithmetic
 is arithmetic of Floors.
 
 The four-by-three rectangle will be the running example for the
-second reading. These claims expose the pair rows, their composed
-rows, and the flattened strip, and independently compare against
+integer shadow. These claims expose the pair rows, their composed
+rows, and the flattened strip, show that flattening the pair of
+operands is their concatenation, and independently compare against
 native Cart.
 ```
 ; pairRows [A, B]
@@ -269,6 +283,8 @@ native Cart.
 # [0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0]
 ; A + B
 # [0, 0, 0, 1, 0, 1, 1]
+; (flatten [A, B]) = (A + B)
+# <>
 ; [(flatten (pairRows [A, B])) = (A &|& B), (product [A, B]) = ((A &|& B) & {Hotel.bitxor _})]
 # [<>, <>]
 
@@ -277,15 +293,17 @@ native Cart.
 
 Natural Count treats both kinds alike. But the comparisons do opposite
 things: Identity preserves, Contrast reverses. Two reversals restore
-Identity. If an additive and multiplicative, unital integer reading distinguishes
-these two comparisons, Identity reads +1 and Contrast must square
-to +1; its distinct reading is therefore -1. This is a conditional
-argument using ordinary integers as the target of the reading, not
-a stipulation of signed multiplication inside the constructor.
-Since concatenation is addition, additivity requires the reading
-of a whole strip to be the sum of the readings of its positions.
+Identity. Assign each strip an integer, its integer shadow, and
+require the assignment to be additive, multiplicative and unital.
+If it distinguishes these two comparisons, Identity reads +1 and
+Contrast must square to +1; its distinct shadow is therefore -1.
+This is a conditional argument using ordinary integers as the target
+of the shadow, not a stipulation of signed multiplication inside the
+constructor. Since concatenation is addition, additivity requires
+the integer shadow of a whole strip to be the sum of the shadows of
+its positions.
 
-| Label | Comparison | Glyph | Integer reading |
+| Label | Comparison | Glyph | Integer shadow |
 | --- | --- | --- | --- |
 | 0 | Identity | ○ | +1 |
 | 1 | Contrast | □ | −1 |
@@ -304,7 +322,7 @@ m for minus (Contrast).
 is a neologism from the Greek roots *dia* (through/apart) and
 *phorēin* (to bear): roughly, bearing through difference.
 Natural Count is N=p+m; the integer shadow is the Diaphoric excess D=p−m.
-The two readings observe the same pair.
+The two observations read the same pair.
 ```
 .countEqual {.p _; .xs (p .0); .y (p .1);
   (xs &| {.x _; (x = y) ? {[1]} : {[]}}).#};
@@ -314,10 +332,11 @@ The two readings observe the same pair.
 
 The empty Xorridor and a nonempty balanced Xorridor have the same
 integer shadow but different Counts. Multiplying by the singleton
-Contrast complements each position. Complementing every position reverses
-the excess; concatenating a strip with its complement balances it.
-An all-Identity strip, in contrast, preserves every orientation
-when used as a direction, but has positive excess if nonempty.
+Contrast complements each position. Complementing every position
+reverses the integer shadow; concatenating a strip with its
+complement balances it. An all-Identity strip, in contrast, preserves
+every orientation when used as a direction, but has a positive
+integer shadow if nonempty.
 ```
 ; [[].#, diaphoric [], [0, 1].#, diaphoric [0, 1]]
 # [0, 0, 2, 0]
@@ -330,9 +349,9 @@ when used as a direction, but has positive excess if nonempty.
 Consider the same two operands A and B, with four and three
 comparisons. A has three Identities and one Contrast; B has one
 Identity and two Contrasts. Their concatenation has seven positions
-and excess +1. The same twelve encounters constructed earlier have
-five Identities and seven Contrasts, hence excess -2.
-Nothing in the product was altered to obtain these readings.
+and integer shadow +1. The same twelve encounters constructed earlier
+have five Identities and seven Contrasts, hence integer shadow -2.
+Nothing in the product was altered to obtain these observations.
 ```
 ; [tally A, tally B, tally (A + B), tally (product [A, B])]
 # [[3, 1], [1, 2], [4, 3], [5, 7]]
@@ -343,7 +362,7 @@ Nothing in the product was altered to obtain these readings.
 
 ```
 The balanced product in the last claim is not empty. Every
-encounter remains present even when the integer observer reads zero.
+encounter remains present even when the integer shadow is zero.
 Multiplying by the one-Contrast strip complements a strip; twice
 restores it. The empty strip annihilates under Cartesian product;
 the singleton Identity is its unit. These distinctions matter
@@ -412,7 +431,7 @@ are [3,6,1,2], giving (3+2,6+1)=(5,7).
 Ordinary finite counting and distributivity in the proof
 metalanguage justify these factorizations; we have not secretly
 used signed multiplication to construct the output. The pair
-operations are closed before either numerical reading. Commutativity
+operations are closed before either numerical observation. Commutativity
 and distributivity hold at the pair level, inherited from finite
 counts and the partition of encounters; they need not hold as
 literal equalities of ordered strips.
@@ -426,8 +445,9 @@ operations just established. Every integer has a homogeneous strip
 representative (empty for zero). The Natural quotient is different:
 it identifies equal totals, p+m=q+n. Both relations are congruences
 for the pair operations, since the corresponding observations
-preserve those operations. Neither reading determines the other. Together they determine the
-pair: p=(N+D)/2 and m=(N−D)/2. Thus pairs are exactly the points
+preserve those operations. Neither observation determines the other.
+Together they determine the pair: p=(N+D)/2 and m=(N−D)/2.
+Thus pairs are exactly the points
 (D,N) with |D| ≤ N and N ≡ D mod 2. Count and integer shadow are
 the two projections of the inverted pyramid; each row is a
 hypercube viewed along its diagonal.
@@ -488,7 +508,8 @@ witness congruence by replacing one operand with an equivalent one.
 Adding one Identity and one Contrast moves a Xorridor two Floors
 higher without changing its integer shadow. If this pair encounters
 any comparison, the two outputs still contain one of each kind;
-so such an extension preserves the product excess on either side.
+so such an extension preserves the product's integer shadow on
+either side.
 Every integer class has arbitrarily high representatives.
 ```
 ; [diaphoric (product [(A + [0, 1]), B]), diaphoric (product [A, B]), diaphoric (product [A, (B + [1, 0])])]
@@ -508,7 +529,7 @@ above it, hence an inverted (upside-down) pyramid. Align one
 representative of every
 pair on Floors 0–5 with its
 integer shadow. The vertical position records Natural Count; the
-horizontal axis records excess. The line forgets the vertical
+horizontal axis records the integer shadow. The line forgets the vertical
 coordinate. The following executable census retains multiplicity.
 ```
 .shadowLevels {.n _; (Hotel.range (n + 1)) & {.w _; n - (2 * w)}};
@@ -531,7 +552,7 @@ coordinate. The following executable census retains multiplicity.
 Return to the third Floor and read its seven non-Identity strips as
 integers. The single-Contrast points read +1, the double-Contrast
 points read -1 and the triple-Contrast point reads -3. The
-all-Identity direction reads +3, outside the plane. A signed excess
+all-Identity direction reads +3, outside the plane. An integer shadow
 does not tell us which point we had, or how it participates in XOR
 incidence.
 
@@ -539,8 +560,8 @@ incidence.
 
 Unlike Cartesian XOR arithmetic, pointwise XOR on one Floor is
 not compatible with integer equivalence. Here two distinct points
-have equal excess. Compose both with the same direction, and their
-excesses become different. This is a precise witness to the loss
+have equal integer shadows. Compose both with the same direction, and
+their integer shadows become different. This is a precise witness to the loss
 of relational information.
 ```
 ; (strips 3) & {diaphoric _}
@@ -587,10 +608,10 @@ only those whose pointwise comparison contains exactly one Contrast.
 ```
 For every positive Floor k the same construction gives the
 k-dimensional hypercube. In sign coordinates x_i = 1-2b_i,
-the integer observation is the sum of the coordinates. In the
+the integer shadow is the sum of the coordinates. In the
 ordinary Euclidean picture the signed coordinate along the unit
 body diagonal is that sum divided by the square root of k;
-rescaling recovers the integer exactly. The constructive observer
+rescaling recovers the integer exactly. The integer shadow
 itself needs no real coordinates, square root or Euclidean metric.
 Floor 0 contains Root, its self-comparison Tube and its unique
 Identity Xorridor, a zero-dimensional cube with one vertex and
@@ -646,7 +667,8 @@ applied operator which a conditional takes as true.
 
 ```
 Append balanced pairs to each of the 31 strips and check that
-the source length and tally increase while the excess is retained.
+the source length and tally increase while the integer shadow is
+retained.
 The equality again compares two complete values.
 ```
 .balancedCheck {.a _; .b (a + [0, 1]); .t (tally a);
