@@ -21,8 +21,9 @@ Diaphoric Pair arithmetic by equality of excess. The pyramid of
 Floors, the Fano plane and the diagonal cube make visible what that
 quotient forgets.
 
-This paper is the HC counterpart of the [Shannon's Hotel v31
-presentation](https://docs.google.com/presentation/d/1vkp3S-ESDgnfTPCkeMbPzzqQvpmTe_wb/edit).
+This is the HC counterpart of the Shannon's Hotel v31 presentation.
+The deck is not publicly shared; the paper is readable without it.
+The source notes and geometric figures are linked below.
 Each executable passage constructs something or observes what has
 already been constructed. The general arguments are mathematical;
 finite HC claims are reproducible witnesses, not proofs by testing.
@@ -33,19 +34,23 @@ The motivation is the search for a deeper geometry behind arithmetic.
 The presentation takes inspiration from André Weil's mathematical
 analogies and Simone Weil's discipline of attention: notice what is
 there before imposing a concept. The contemporary discussion of
-absolute shtuki, including Levent Alpöge's reported candidate, is an
-analogy and an invitation, not a result of this paper. We establish
+absolute shtuki is an analogy and an invitation, not a result of
+this paper. See Levent Alpöge's [November remark](https://alpo.ge/remark.pdf)
+and [December 7 announcement](https://x.com/__alpoge__/status/2130080183470411888)
+for the motivating discussion. We establish
 neither an absolute shtuka nor arithmetic geometry in its technical
 scheme-theoretic sense.
 
 [CORE Protology](https://radicalcentrism.org/2026/03/16/narrative-self-cafe-v17-protology-the-core-of-generative-systems/)
-starts from three premises. Contrast is difference before either side
-is privileged; Orientation is the choice of foreground and background;
-Re-Entry is returning to that Contrast, either retaining orientation
-(recurrence) or changing it (recursion).
+names the framework from which we take three premises, drawing on
+George Spencer-Brown's distinction and Re-Entry. Contrast is difference
+before either side is privileged; Orientation is the choice of foreground
+and background; Re-Entry is returning to that Contrast.
 
-We now admit independent binary Refinement: for each earlier history,
-a new Contrast has both possible orientations. This independence and
+An orientation history records successive choices. We now admit
+independent binary Refinement: extend each earlier history by a new
+Contrast whose two orientations are both available independently of
+previous choices. This independence and
 finite enumeration are explicit construction assumptions; the HC
 program is not a derivation of them from bare CORE. The host's finite
 arrays, equality and counts are used as a constructive metalanguage,
@@ -53,15 +58,27 @@ not claimed to have been derived from no arithmetic at all.
 
 ### 2. Build the Hotel: Rooms, Tubes and Xorridors
 
-Begin with Root, before any orientation is chosen. Root is not a Room.
-Use the empty history as the seed for successive Refinements. For
-each history, append either possible orientation. The labels 0 and 1
-are conventional encodings, not numerical magnitudes of Rooms.
+A Room is a finite orientation history, including Root, the Room
+before any Refinement. Floor k consists of all Rooms with k choices;
+the Hotel is all its Floors together. Floor 0 has exactly one Room:
+Root. Each independent Refinement supplies one bit of orientation
+information, the motivation for the name Shannon's Hotel.
 
-The following finite generator produces the complete orientation
-histories at a given depth. At positive depth these are Room histories;
-at depth zero it answers the single empty seed. Later the very same
-binary enumeration will represent comparison strips instead.
+Represent Root by the empty history. Append either orientation to
+extend a Room into its two successors. Labels 0 and 1 are conventional
+encodings, not numerical magnitudes of Rooms.
+
+**Reading HC.** A line beginning with a semicolon followed by a line
+beginning with a hash is a checked claim and expected answer. True is
+`<>`; false is `()`. Braces enclose closures; `_` is the argument.
+`.name value;` binds a name. `?` and `:` select alternatives. Arrays
+use brackets; `.0` selects the first position; `.#` counts immediate
+array elements (or converts a numeric result to Count). `+` concatenates,
+`&` maps, `&|` flat-maps, `&&` maps address/value pairs, and `&|&`
+forms ordered Cartesian pairs. `.<` compares order; `%%` is remainder.
+
+The generator produces Room histories at every depth, including
+Root at zero. Later the same enumeration represents comparison strips.
 ```
 Hotel <- './hc/hotel-pull.hc';
 
@@ -84,30 +101,50 @@ as origin. To pass from Rooms to directions, compare two Room
 histories at corresponding positions. Agreement yields Identity
 (circle, 0); disagreement yields Contrast (square, 1).
 
-A Tube connects a pair of Rooms. A Xorridor is the equivalence class
-of Tubes having the same ordered comparison strip. It is not a Room,
-nor a path of successive Refinements. A starting Room and a Xorridor
-determine a unique destination, and applying that direction twice
-returns to the start. The empty comparison on Floor 0 is different
-from the all-Identity (stay-put) comparison on a positive Floor.
+A Tube connects two Rooms on the same Floor, including a Room with
+itself. A Xorridor is the equivalence class of Tubes having the same
+ordered comparison strip. It is not a Room or a path of successive
+Refinements. Root compared with itself gives the unique Tube on
+Floor 0 and the unique Xorridor there: the Identity Xorridor, the
+empty strip. Floor 0 has one Room and one Xorridor, not zero of either.
+Each positive Floor also has one Identity Xorridor, represented by
+a nonempty all-Identity strip. A starting Room and a same-Floor
+Xorridor determine a unique destination; applying that direction
+twice returns to the start.
 
 We implement equal-width comparison by Zip and the existing Hotel
 XOR kernel. It works equally for Room orientations and comparison
-strips: the interpretation of the inputs is different. No comparison
-position is dropped, including leading zeroes. This is the familiar
+strips: the interpretation of the inputs is different. Equal width
+is a precondition, not an implicit truncation or padding policy.
+Within that domain no comparison position is dropped, including
+leading zeroes. This is the familiar
 finite affine torsor of binary directions, presented by comparison
 rather than by assigning an absolute Room origin.
 ```
 .pointwise {.p _; .a (p .0); .b (p .1);
   a && {Hotel.bitxor [_.1, b (_.0)]}};
+; pointwise [[], []]
+# []
+```
+Root compared with itself realizes its Identity Xorridor. The next
+three claims show that reversing the order or choosing another Tube
+can realize the very same Xorridor.
+```
 ; pointwise [[0, 0, 0], [0, 0, 1]]
 # [0, 0, 1]
 ; pointwise [[0, 0, 1], [0, 0, 0]]
 # [0, 0, 1]
 ; pointwise [[1, 1, 0], [1, 1, 1]]
 # [0, 0, 1]
+```
+Self-comparison on Floor 3 gives its all-Identity Xorridor.
+```
 ; pointwise [[1, 1, 0], [1, 1, 0]]
 # [0, 0, 0]
+```
+Applying direction 001 to Room 110 leads to 111; applying it again
+returns to 110.
+```
 ; pointwise [[1, 1, 0], [0, 0, 1]]
 # [1, 1, 1]
 ; pointwise [[1, 1, 1], [0, 0, 1]]
@@ -118,20 +155,22 @@ rather than by assigning an absolute Room origin.
 
 Follow two Xorridors on the same Floor. Their comparative directions
 compose positionwise: two reversals restore Identity. Two distinct
-nonzero directions a and b give the third direction a XOR b, distinct
-from either. The three constitute an unordered Triad.
+non-Identity directions a and b give the third direction a XOR b,
+nonzero and distinct from either. The three constitute an unordered Triad.
 
 On Floor 3, eight comparison strips arise. The seven nonzero ones
 are points; the XOR Triads are lines. Each pair of distinct points
 lies on exactly one line, since XOR gives its uniquely determined
 third point. Each line contains three points. There are 21 point
-pairs, three per line, hence seven lines; this is the Fano plane.
+pairs, three per line, hence seven lines. Distinct lines meet in
+exactly one point: their two-dimensional binary subspaces of a
+three-dimensional space intersect in a one-dimensional subspace.
+These are the incidences of the Fano plane.
 
 To exhibit the incidence compactly, enumerate the comparison strips
 in the order generated above. Their indices 0 through 7 are their
 binary addresses, not counts of comparisons. The following enumerates
-each Triad once: in increasing address order a, b, c, XOR gives c.
-The inequality c > b selects the first two members of each Triad;
+each Triad once: keep a < b < c with c = a XOR b;
 no incidence table is stored in the construction.
 ```
 .triads ((Hotel.range 8) &| {.a _; (Hotel.range 8) &| {.b _;
@@ -143,6 +182,12 @@ no incidence table is stored in the construction.
 # [[1, 2, 3], [1, 4, 5], [1, 6, 7], [2, 4, 6], [2, 5, 7], [3, 4, 7], [3, 5, 6]]
 ; triads.#
 # 7
+.vertices (strips 3);
+.at {.p _; (p .0) (.0 + (p .1))};
+; (triads &| {.t _; ((pointwise [at [vertices, t .0], at [vertices, t .1]]) = (at [vertices, t .2])) ? {[]} : {[t]}}).#
+# 0
+; triads & {.t _; t & {at [vertices, _]}}
+# [[[0, 0, 1], [0, 1, 0], [0, 1, 1]], [[0, 0, 1], [1, 0, 0], [1, 0, 1]], [[0, 0, 1], [1, 1, 0], [1, 1, 1]], [[0, 1, 0], [1, 0, 0], [1, 1, 0]], [[0, 1, 0], [1, 0, 1], [1, 1, 1]], [[0, 1, 1], [1, 0, 0], [1, 1, 1]], [[0, 1, 1], [1, 0, 1], [1, 1, 0]]]
 
 ```
 Geometry has appeared before assigning numerical magnitude to a Room.
@@ -157,13 +202,17 @@ A binary address enumerates a Xorridor within a Floor. Natural Count
 instead counts positions, so 101 has length three, not magnitude five.
 The Natural observer does not distinguish Identity from Contrast.
 
-Our arithmetic takes one Xorridor from each of two Hotels, possibly
-on different Floors, and produces one Xorridor. Concatenation is
-addition. It preserves every position in operand order.
+Our arithmetic takes two Xorridors, possibly on different Floors
+of the same Hotel or two instances of it, and produces one Xorridor.
+Concatenation is addition: Floors k and l produce Floor k+l.
+It preserves every position in operand order.
 
 Multiplication forms a rectangle of ordered encounters: every position
 of the first strip meets every position of the second. Each encounter
-yields one comparison via native XOR. Flatten in row-major order.
+yields one comparison via the existing Hotel XOR function: two
+reversals restore Identity, just as in Section 3. The pairing has
+changed from Zip to Cart. Flatten in row-major order to obtain a
+Xorridor on Floor k·l.
 These are three separately inspectable stages; the Natural observer
 needs only the fact that every encounter yields one occurrence.
 There is no second, type-blind product constructor.
@@ -179,11 +228,7 @@ multiplication is literally commutative.
 .composeRows {.rows _; rows & {.row _; row & {Hotel.bitxor _}}};
 .flatten {.rows _; rows &| {_}};
 .product {flatten (composeRows (pairRows _))};
-.countEqual {.p _; .xs (p .0); .y (p .1);
-  (xs &| {.x _; (x = y) ? {[1]} : {[]}}).#};
-.tally {.a _; [countEqual [a, 0], countEqual [a, 1]]};
 .natural {_.#};
-.diaphoric {.t (tally _); (t .0) - (t .1)};
 .A [0, 0, 0, 1];
 .B [0, 1, 1];
 ; [natural [0, 1], natural [1, 0, 1]]
@@ -192,12 +237,22 @@ multiplication is literally commutative.
 # [0, 1, 1, 0, 1]
 ; natural ([0, 1] + [1, 0, 1])
 # 5
+; pairRows [[0, 1], [1, 0, 1]]
+# [[[0, 1], [0, 0], [0, 1]], [[1, 1], [1, 0], [1, 1]]]
+; composeRows (pairRows [[0, 1], [1, 0, 1]])
+# [[1, 0, 1], [0, 1, 0]]
+; product [[0, 1], [1, 0, 1]]
+# [1, 0, 1, 0, 1, 0]
 ; natural (product [[0, 1], [1, 0, 1]])
 # 6
 
 ```
-The smaller rectangle makes the six encounters directly visible;
-the four-by-three rectangle will be the running example for the
+The smaller rectangle makes all six encounters visible before we
+count them. The Count of a concatenation is the sum of the Counts;
+the Count of a Cartesian product is their product. Natural arithmetic
+is arithmetic of Floors.
+
+The four-by-three rectangle will be the running example for the
 second reading. These claims expose the pair rows, their composed
 rows, and the flattened strip, and independently compare against
 native Cart.
@@ -212,34 +267,47 @@ native Cart.
 # [0, 0, 0, 1, 0, 1, 1]
 ; [(flatten (pairRows [A, B])) = (A &|& B), (product [A, B]) = ((A &|& B) & {Hotel.bitxor _})]
 # [<>, <>]
-; pairRows [[0, 1], [1, 0, 1]]
-# [[[0, 1], [0, 0], [0, 1]], [[1, 1], [1, 0], [1, 1]]]
-; composeRows (pairRows [[0, 1], [1, 0, 1]])
-# [[1, 0, 1], [0, 1, 0]]
-; product [[0, 1], [1, 0, 1]]
-# [1, 0, 1, 0, 1, 0]
 
 ```
 ### 5. Diaphoric arithmetic: attend to the comparison
 
 Natural Count treats both kinds alike. But the comparisons do opposite
 things: Identity preserves, Contrast reverses. Two reversals restore
-Identity. If a multiplicative, unital integer reading distinguishes
+Identity. If an additive and multiplicative, unital integer reading distinguishes
 these two comparisons, Identity reads +1 and Contrast must square
 to +1; its distinct reading is therefore -1. This is a conditional
 argument using ordinary integers as the target of the reading, not
 a stipulation of signed multiplication inside the constructor.
+Since concatenation is addition, additivity requires the reading
+of a whole strip to be the sum of the readings of its positions.
+
+| Label | Comparison | Glyph | Integer reading |
+| --- | --- | --- | --- |
+| 0 | Identity | ○ | +1 |
+| 1 | Contrast | □ | −1 |
+
+The singleton Identity reads +1; Root's empty Identity Xorridor
+reads zero. The all-Identity Xorridor on a positive Floor is its
+pointwise composition identity, not generally the Cartesian unit.
 
 For a whole strip match one Identity with one Contrast until one
 kind is exhausted. The excess is positive if Identities remain and
 negative if Contrasts remain. No matching step erases a comparison
 from the constructed strip. We can retain the two nonnegative counts
-as a Diaphoric Pair [p,m] and read Natural N = p+m or Diaphoric
-D = p-m. The HC functions tally, natural and diaphoric above name
-these separate observations.
+as a Diaphoric Pair (p,m), written [p,m] in HC: p for plus (Identity),
+m for minus (Contrast). Diaphoric refers to difference. Natural Count
+is N=p+m; the integer shadow is the Diaphoric excess D=p−m.
+The two readings observe the same pair.
+```
+.countEqual {.p _; .xs (p .0); .y (p .1);
+  (xs &| {.x _; (x = y) ? {[1]} : {[]}}).#};
+.tally {.a _; [countEqual [a, 0], countEqual [a, 1]]};
+.diaphoric {.t (tally _); (t .0) - (t .1)};
+```
 
 The empty Xorridor and a nonempty balanced Xorridor have the same
-excess but different Counts. Complementing every position reverses
+integer shadow but different Counts. Multiplying by the singleton
+Contrast complements each position. Complementing every position reverses
 the excess; concatenating a strip with its complement balances it.
 An all-Identity strip, in contrast, preserves every orientation
 when used as a direction, but has positive excess if nonempty.
@@ -259,10 +327,6 @@ and excess +1. The same twelve encounters constructed earlier have
 five Identities and seven Contrasts, hence excess -2.
 Nothing in the product was altered to obtain these readings.
 ```
-.blocks {.ps _;
-  [[0, 0], [0, 1], [1, 0], [1, 1]] & {.k _; countEqual [ps, k]}};
-; blocks (flatten (pairRows [A, B]))
-# [3, 6, 1, 2]
 ; [tally A, tally B, tally (A + B), tally (product [A, B])]
 # [[3, 1], [1, 2], [4, 3], [5, 7]]
 ; [natural (A + B), diaphoric (A + B), natural (product [A, B]), diaphoric (product [A, B])]
@@ -287,6 +351,15 @@ numerical observations lose.
 # [1, 1, 1, 0]
 ; product [[1, 1], [1, 1]]
 # [0, 0, 0, 0]
+; [tally (product [[1, 1], [1, 1]]), diaphoric (product [[1, 1], [1, 1]])]
+# [[4, 0], 4]
+```
+This is why a negative times a negative becomes positive: all four
+encounters are Contrast with Contrast and restore Identity.
+The next claims distinguish empty and all-Identity strips, then show
+that ordered strips need not commute although their tallies do.
+```
+
 ; [tally [], tally [0], tally [0, 0]]
 # [[0, 0], [1, 0], [2, 0]]
 ; [(product [A, B]) = (product [B, A]), (tally (product [A, B])) = (tally (product [B, A]))]
@@ -320,6 +393,15 @@ N(a×b) = pq+mn+pn+mq = (p+m)(q+n).
 
 D(a×b) = pq+mn-pn-mq = (p-m)(q-n).
 
+For A and B, p=3, m=1, q=1, n=2. The four actual blocks
+are [3,6,1,2], giving (3+2,6+1)=(5,7).
+```
+.blocks {.ps _;
+  [[0, 0], [0, 1], [1, 0], [1, 1]] & {.k _; countEqual [ps, k]}};
+; blocks (flatten (pairRows [A, B]))
+# [3, 6, 1, 2]
+```
+
 Ordinary finite counting and distributivity in the proof
 metalanguage justify these factorizations; we have not secretly
 used signed multiplication to construct the output. The pair
@@ -337,7 +419,11 @@ operations just established. Every integer has a homogeneous strip
 representative (empty for zero). The Natural quotient is different:
 it identifies equal totals, p+m=q+n. Both relations are congruences
 for the pair operations, since the corresponding observations
-preserve those operations. Neither reading determines the other.
+preserve those operations. Neither reading determines the other. Together they determine the
+pair: p=(N+D)/2 and m=(N−D)/2. Thus pairs are exactly the points
+(D,N) with |D| ≤ N and N ≡ D mod 2. Count and integer shadow are
+the two projections of the reverse pyramid; each row is a
+hypercube viewed along its diagonal.
 
 The two-step loss is crucial:
 
@@ -351,7 +437,8 @@ The two-step loss is crucial:
     Naturals            Integers
 
 Pairs forget arrangement; Naturals forget comparison kind; integers
-forget balance. The latter is not a new construction of the
+forget how much was balanced away, min(p,m) opposing pairs.
+This last quotient is not a new construction of the
 integers but a different way of seeing what the classical
 construction leaves behind.
 
@@ -361,7 +448,24 @@ while all represent +2.
 ; [[tally [0, 0], natural [0, 0], diaphoric [0, 0]], [tally [0, 0, 0, 1], natural [0, 0, 0, 1], diaphoric [0, 0, 0, 1]], [tally [0, 0, 0, 0, 1, 1], natural [0, 0, 0, 0, 1, 1], diaphoric [0, 0, 0, 0, 1, 1]]]
 # [[[2, 0], 2, 2], [[3, 1], 4, 2], [[4, 2], 6, 2]]
 .sameNatural {.p _; (natural (p .0)) = (natural (p .1))};
-.sameInteger {.p _; (diaphoric (p .0)) = (diaphoric (p .1))};
+.sameInteger {.p _; .u (tally (p .0)); .w (tally (p .1));
+  ((u .0) + (w .1)) = ((w .0) + (u .1))};
+.signedEqual {.p _; (diaphoric (p .0)) = (diaphoric (p .1))};
+.small ((Hotel.range 4) &| {strips _});
+; ((small &|& small) &| {((sameInteger _) = (signedEqual _)) ? {[]} : {[_]}}).#
+# 0
+```
+The quotient relation itself uses only nonnegative counts. The
+225-case comparison uses signed subtraction solely as an independent
+check. The next claims distinguish the two equivalences, then
+witness congruence by replacing one operand with an equivalent one.
+```
+; [[0] = [0, 1, 0], (diaphoric [0]) = (diaphoric [0, 1, 0]), (natural [0]) = (natural [0, 1, 0])]
+# [(), <>, ()]
+; [(natural [0, 0]) = (natural [0, 1]), (diaphoric [0, 0]) = (diaphoric [0, 1])]
+# [<>, ()]
+; [[0, 1] = [1, 0], (tally [0, 1]) = (tally [1, 0])]
+# [(), <>]
 ; [sameNatural [[0, 0], [0, 1]], sameInteger [[0, 0], [0, 1]]]
 # [<>, ()]
 ; [sameNatural [[0], [0, 1, 0]], sameInteger [[0], [0, 1, 0]]]
@@ -379,6 +483,10 @@ higher without changing its integer shadow. If this pair encounters
 any comparison, the two outputs still contain one of each kind;
 so such an extension preserves the product excess on either side.
 Every integer class has arbitrarily high representatives.
+```
+; [diaphoric (product [(A + [0, 1]), B]), diaphoric (product [A, B]), diaphoric (product [A, (B + [1, 0])])]
+# [-2, -2, -2]
+```
 
 On Floor k, there are k+1 possible counts of Contrasts, w=0 through
 k. The exact integer shadow is k-2w. The shadow has the parity of
@@ -388,7 +496,9 @@ The number of strips at each level is the number of ways of
 choosing w positions, the binomial coefficient C(k,w).
 
 [Reverse pyramid figure](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/6a0adfc198e0ee37edd041a157fb1e4aa30ae15a6e5505a253e388dc412b6374/issues/006-fast-path-video-production/006.30d-Shtuka-integer-shadows-across-floors.svg):
-align one representative of every pair on Floors 0–5 with its
+Floor 0 is the apex at the bottom, and successive Floors widen
+above it, hence reverse pyramid. Align one representative of every
+pair on Floors 0–5 with its
 integer shadow. The vertical position records Natural Count; the
 horizontal axis records excess. The line forgets the vertical
 coordinate. The following executable census retains multiplicity.
@@ -410,7 +520,7 @@ coordinate. The following executable census retains multiplicity.
 ```
 ### 8. Integer shadows of the Fano plane
 
-Return to the third Floor and read its seven nonzero addresses as
+Return to the third Floor and read its seven non-Identity strips as
 integers. The single-Contrast points read +1, the double-Contrast
 points read -1 and the triple-Contrast point reads -3. The
 all-Identity direction reads +3, outside the plane. A signed excess
@@ -450,8 +560,6 @@ Generate the edges by comparing all unordered vertex pairs. Keep
 only those whose pointwise comparison contains exactly one Contrast.
 ```
 .distance {.p _; ((tally (pointwise p)) .1)};
-.vertices (strips 3);
-.at {.p _; (p .0) (.0 + (p .1))};
 .edges ((Hotel.range 8) &| {.i _; (Hotel.range 8) &| {.j _;
   (i .< j) ? {
     .a (at [vertices, i]); .b (at [vertices, j]);
@@ -476,13 +584,15 @@ ordinary Euclidean picture the signed coordinate along the unit
 body diagonal is that sum divided by the square root of k;
 rescaling recovers the integer exactly. The constructive observer
 itself needs no real coordinates, square root or Euclidean metric.
-Floor zero has only its empty comparison and integer shadow zero.
+Floor 0 contains Root, its self-comparison Tube and its unique
+Identity Xorridor, a zero-dimensional cube with one vertex and
+integer shadow zero.
 
 We began with Contrast, not numerical magnitude. We constructed
 Xorridors, observed two kinds of arithmetic, and recovered integers
-as a quotient. This recalls Alpöge's description of meeting the
-integers for the first time, as paraphrased in the presentation;
-we do not claim his object is Shannon's Hotel.
+as a quotient. The contemporary discussion of absolute shtuki
+motivated the question; we neither attribute this wording to Alpöge
+nor claim his object is Shannon's Hotel.
 
 **The integers are the shadow. The Hotel is the structure.**
 
@@ -498,7 +608,9 @@ check the implementations against independently calculated expected
 results. Floors 0–4 yield 31 strips and 961 ordered operand pairs.
 Native Cart enumerates the operand pairs independently of pairRows.
 The closed formulas are used only as an oracle. The final equality
-is written on one line to ensure HC evaluates a complete comparison.
+compares named values on one line: a newline acts as a comma in HC,
+so an infix equality at the end of a line may leave a partially
+applied operator which a conditional takes as true.
 ```
 .allStrips ((Hotel.range 5) &| {strips _});
 .cases (allStrips &|& allStrips);
@@ -530,12 +642,6 @@ The equality again compares two complete values.
   got = want};
 ; (allStrips &| {(balancedCheck _) ? {[]} : {[_]}}).#
 # 0
-; [[0] = [0, 1, 0], (diaphoric [0]) = (diaphoric [0, 1, 0]), (natural [0]) = (natural [0, 1, 0])]
-# [(), <>, ()]
-; [(natural [0, 0]) = (natural [0, 1]), (diaphoric [0, 0]) = (diaphoric [0, 1])]
-# [<>, ()]
-; [[0, 1] = [1, 0], (tally [0, 1]) = (tally [1, 0])]
-# [(), <>]
 
 ```
 ## Appendix B. Bridge to the existing Denum receiver
@@ -566,7 +672,6 @@ KD <- './hc/denum.hc';
 # [0, 1, [3, 3], 6, [0]]
 ; [bridge [A, B], bridge [[], B], bridge [A, []], bridge [[0, 1], B]]
 # [<>, <>, <>, <>]
-.small ((Hotel.range 4) &| {strips _});
 .bridgeCases (small &|& small);
 ; [small.#, bridgeCases.#]
 # [15, 225]
@@ -595,8 +700,8 @@ appendices retain the regression obligations of GitHub #620.
 Sources: [Shtuka 006.27a–c](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/f418ea3b11a3714b48a98bcc9de05e5aed0f4baa28e651225e1ba768ce5a87bf/issues/006-fast-path-video-production/),
 [Shtuka 006.30b–g and Prod 006.31b–c](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/6a0adfc198e0ee37edd041a157fb1e4aa30ae15a6e5505a253e388dc412b6374/issues/006-fast-path-video-production/).
 For the CORE motivation, the slide deck credits George Spencer-Brown,
-Simone Weil and André Weil. The Alpöge callback is an attributed
-paraphrase, not a verified direct quotation. No claim of a solution
+Simone Weil and André Weil. The motivating Alpöge sources are linked
+in Section 1; no direct quotation is claimed. No claim of a solution
 of the Riemann hypothesis or identification with an absolute shtuka
 is made here.
 ```
