@@ -19,8 +19,8 @@ back into the first. They support two numerical observations:
 Natural Count and the integer shadow. Counting the four kinds of
 Cartesian encounter proves that both observations preserve addition
 and multiplication. The integers are the quotient of the resulting
-Diaphoric Pair arithmetic by equality of integer shadow. The pyramid of
-Floors, the Fano plane and the diagonal cube make visible what that
+Diaphoric Pair arithmetic by equality of integer shadow. The inverted
+pyramid of Floors, Fano plane and diagonal cube make visible what that
 quotient forgets.
 
 This is the HC counterpart of the Shannon's Hotel v31 presentation.
@@ -80,14 +80,21 @@ encodings, not numerical magnitudes of Rooms.
 **Reading HC.** A line beginning with a semicolon followed by a line
 beginning with a hash is a checked claim and expected answer. True is
 `<>`; false is `()`. Braces enclose closures; `_` is the argument.
-`.name value;` binds a name. `?` and `:` select alternatives. Arrays
-use brackets; `.0` selects the first position; `.#` counts immediate
-array elements (or converts a numeric result to Count). `+` concatenates,
-`&` maps, `&|` flat-maps, `&&` maps address/value pairs, and `&|&`
-forms ordered Cartesian pairs. `.<` compares order; `%%` is remainder.
+`.name value;` binds a name. `=` compares two values; `?` and `:`
+select alternatives. Arrays use brackets; `.0` selects the first
+position. On an array, `.#` counts immediate elements: this is the
+Natural Count used throughout the paper. On a numeric result it
+converts to Count. `+` concatenates arrays, `&` maps, `&|` flat-maps,
+`&&` maps address/value pairs, and `&|&` forms ordered Cartesian
+pairs. `.<` compares order; `%%` is remainder. The import
+`Hotel <- './hc/hotel-pull.hc'` names a bundled module; `Hotel.bitxor`
+accesses its XOR function.
 
 The generator produces Room histories at every depth, including
 Root at zero. Later the same enumeration represents comparison strips.
+The arrays encode local histories and comparisons; distinct Hotel
+instances are supplied by the construction's interpretation, not by
+separate HC types or by object-identity tests on these arrays.
 ```
 Hotel <- './hc/hotel-pull.hc';
 
@@ -165,7 +172,8 @@ returns to 110.
 Follow two Xorridors on the same Floor. Their comparative directions
 compose positionwise: two reversals restore Identity. Two distinct
 non-Identity directions a and b give the third direction a XOR b,
-nonzero and distinct from either. The three constitute an unordered Triad.
+nonzero and distinct from either. The three constitute an unordered
+Triad.
 
 On Floor 3, eight comparison strips arise. The seven nonzero ones
 are points; the XOR Triads are lines. Each pair of distinct points
@@ -234,9 +242,8 @@ These are three separately inspectable stages; Natural Count
 needs only the fact that every encounter yields one occurrence.
 There is no second, type-blind product constructor.
 
-HC provides array concatenation (+), map (&), flat map (&|), native
-Cart (&|&) and the immediate count (.#). The following
-definitions use the existing Hotel XOR for composition. The chosen
+The following definitions use the existing Hotel XOR for composition.
+The chosen
 row-major traversal is a convention, not a claim that ordered
 multiplication is literally commutative.
 ```
@@ -291,6 +298,10 @@ native Cart.
 ```
 ### 5. Diaphoric arithmetic: attend to the comparison
 
+[Diaphoric](https://2transform.us/2025/05/07/diaphoris-the-ecstatic-agony-of-divine-glory/)
+is a neologism from the Greek roots *dia* (through/apart) and
+*phorēin* (to bear): roughly, bearing through difference.
+
 Natural Count treats both kinds alike. But the comparisons do opposite
 things: Identity preserves, Contrast reverses. Two reversals restore
 Identity. Assign each strip an integer, its integer shadow, and
@@ -318,9 +329,6 @@ negative if Contrasts remain. No matching step erases a comparison
 from the constructed strip. We can retain the two nonnegative counts
 as a Diaphoric Pair (p,m), written [p,m] in HC: p for plus (Identity),
 m for minus (Contrast).
-[Diaphoric](https://2transform.us/2025/05/07/diaphoris-the-ecstatic-agony-of-divine-glory/)
-is a neologism from the Greek roots *dia* (through/apart) and
-*phorēin* (to bear): roughly, bearing through difference.
 Natural Count is N=p+m; the integer shadow is the Diaphoric excess D=p−m.
 The two observations read the same pair.
 ```
@@ -363,8 +371,11 @@ Nothing in the product was altered to obtain these observations.
 ```
 The balanced product in the last claim is not empty. Every
 encounter remains present even when the integer shadow is zero.
-Multiplying by the one-Contrast strip complements a strip; twice
-restores it. The empty strip annihilates under Cartesian product;
+Cartesian multiplication with a singleton Contrast from another
+Hotel complements a strip. Repeating the construction with another
+operand Hotel restores the original strip, not merely its integer
+shadow. The empty
+strip annihilates under Cartesian product;
 the singleton Identity is its unit. These distinctions matter
 because the raw strip algebra contains information that its
 numerical observations lose.
@@ -375,6 +386,8 @@ numerical observations lose.
 # [[], [], [0, 0, 0, 1], [0, 0, 0, 1]]
 ; product [[1], A]
 # [1, 1, 1, 0]
+; (product [[1], (product [[1], A])]) = A
+# <>
 ; product [[1, 1], [1, 1]]
 # [0, 0, 0, 0]
 ; [tally (product [[1, 1], [1, 1]]), diaphoric (product [[1, 1], [1, 1]])]
@@ -384,6 +397,8 @@ This is why a negative times a negative becomes positive: all four
 encounters are Contrast with Contrast and restore Identity.
 The next claims distinguish empty and all-Identity strips, then show
 that ordered strips need not commute although their tallies do.
+The last claim also witnesses the integer shadows of the first and
+second complements.
 ```
 
 ; [tally [], tally [0], tally [0, 0]]
@@ -441,16 +456,22 @@ from pairs of naturals. In this construction those pairs have
 provenance: they count actual Xorridor comparisons. Two pairs
 (p,m) and (q,n) represent the same integer precisely when p+n=q+m.
 Their equivalence classes form the usual integers, with the
-operations just established. Every integer has a homogeneous strip
-representative (empty for zero). The Natural quotient is different:
+operations just established. For each positive k, the integer +k
+has the Identity Xorridor of Floor k as its shortest representative;
+−k has that Floor's all-Contrast Xorridor. At zero the two coincide:
+Root's Identity Xorridor. Thus the integer line is already present
+in the two outer edges of the inverted pyramid (Section 7), meeting
+at Root. Every other Xorridor represents the same integer as one
+of those shortest representatives. The Natural quotient is different:
 it identifies equal totals, p+m=q+n. Both relations are congruences
 for the pair operations, since the corresponding observations
 preserve those operations. Neither observation determines the other.
 Together they determine the pair: p=(N+D)/2 and m=(N−D)/2.
 Thus pairs are exactly the points
 (D,N) with |D| ≤ N and N ≡ D mod 2. Count and integer shadow are
-the two projections of the inverted pyramid; each row is a
-hypercube viewed along its diagonal.
+the two projections of the inverted pyramid of Section 7. Each row
+is the corresponding hypercube of Section 9 viewed along its
+diagonal, with multiplicities retained by the census.
 
 The two-step loss is crucial:
 
@@ -526,11 +547,11 @@ choosing w positions, the binomial coefficient C(k,w).
 [Inverted pyramid figure](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/6a0adfc198e0ee37edd041a157fb1e4aa30ae15a6e5505a253e388dc412b6374/issues/006-fast-path-video-production/006.30d-Shtuka-integer-shadows-across-floors.svg):
 Floor 0 is the apex at the bottom, and successive Floors widen
 above it, hence an inverted (upside-down) pyramid. Align one
-representative of every
-pair on Floors 0–5 with its
-integer shadow. The vertical position records Natural Count; the
-horizontal axis records the integer shadow. The line forgets the vertical
-coordinate. The following executable census retains multiplicity.
+representative of every pair on Floors 0–5 with its integer shadow.
+The vertical position records Natural Count; the horizontal axis
+records the integer shadow. The line forgets the vertical coordinate.
+The following executable census retains multiplicity. Its claims
+list Floor 0 first; the figure draws Floor 0 at the bottom.
 ```
 .shadowLevels {.n _; (Hotel.range (n + 1)) & {.w _; n - (2 * w)}};
 .shadowCensus {.n _; .ds ((strips n) & {diaphoric _});
@@ -560,9 +581,9 @@ incidence.
 
 Unlike Cartesian XOR arithmetic, pointwise XOR on one Floor is
 not compatible with integer equivalence. Here two distinct points
-have equal integer shadows. Compose both with the same direction, and
-their integer shadows become different. This is a precise witness to the loss
-of relational information.
+have equal integer shadows. Compose both with the same direction,
+and their integer shadows become different. This is a precise witness
+to the loss of relational information.
 ```
 ; (strips 3) & {diaphoric _}
 # [3, 1, 1, -1, 1, -1, -1, -3]
@@ -624,7 +645,7 @@ of a plausible candidate notion of absolute shtuki, Levent Alpöge wrote:
 
 > personally it feels like finally being able to meet the integers for the first time.
 
-The wording is reproduced in [this December 7 archive](https://www.advanceintelligence.ai/2026-12-07).
+The wording is reproduced in the [Advance Intelligence digest of December 7](https://www.advanceintelligence.ai/2026-12-07).
 That is the inspiration for our closing image, not a claim that his
 object is Shannon's Hotel.
 
