@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.66.1 2026-12-15
+
+- **Shannon's Hotel executable white paper.** The bundled
+  `hc/hotel-xorridor-arithmetic.hc` constructs Natural and Diaphoric arithmetic
+  from Xorridors, recovers integers as a quotient of Diaphoric Pairs, and
+  exhibits the inverted pyramid, Fano plane and diagonal cube. It includes
+  executable checks of the four Cartesian encounter blocks, 961 mixed-Floor
+  operand pairs and 225 rank-one Denum comparisons (#620, #621).
+  No interpreter semantics changed.
+
 ## v0.66.0 2026-12-13
 
 This release changes what Size and Denum arithmetic mean; programs that used
