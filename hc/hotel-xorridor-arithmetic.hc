@@ -243,9 +243,8 @@ needs only the fact that every encounter yields one occurrence.
 There is no second, type-blind product constructor.
 
 The following definitions use the existing Hotel XOR for composition.
-The chosen
-row-major traversal is a convention, not a claim that ordered
-multiplication is literally commutative.
+The chosen row-major traversal is a convention, not a claim that
+ordered multiplication is literally commutative.
 ```
 .pairRows {.p _; .a (p .0); .b (p .1);
   a & {.x _; b & {[x, _]}}};
@@ -350,7 +349,7 @@ integer shadow if nonempty.
 # [0, 0, 2, 0]
 ; [diaphoric [0, 0, 0], diaphoric [1, 1, 1]]
 # [3, -3]
-; [diaphoric A, diaphoric (product [[1], A]), diaphoric (A + (product [[1], A]))]
+; [diaphoric A, diaphoric (product [A, [1]]), diaphoric (A + (product [A, [1]]))]
 # [2, -2, 0]
 
 ```
@@ -374,19 +373,18 @@ encounter remains present even when the integer shadow is zero.
 Cartesian multiplication with a singleton Contrast from another
 Hotel complements a strip. Repeating the construction with another
 operand Hotel restores the original strip, not merely its integer
-shadow. The empty
-strip annihilates under Cartesian product;
-the singleton Identity is its unit. These distinctions matter
-because the raw strip algebra contains information that its
-numerical observations lose.
+shadow. The empty strip annihilates under Cartesian product; the
+singleton Identity is its unit. These distinctions matter because
+the raw strip algebra contains information that its numerical
+observations lose.
 ```
 ; [pairRows [[], B], pairRows [A, []]]
 # [[], [[], [], [], []]]
 ; [product [[], A], product [A, []], product [[0], A], product [A, [0]]]
 # [[], [], [0, 0, 0, 1], [0, 0, 0, 1]]
-; product [[1], A]
+; product [A, [1]]
 # [1, 1, 1, 0]
-; (product [[1], (product [[1], A])]) = A
+; (product [(product [A, [1]]), [1]]) = A
 # <>
 ; product [[1, 1], [1, 1]]
 # [0, 0, 0, 0]
@@ -407,7 +405,7 @@ second complements.
 # [(), <>]
 ; [(A + B) = (B + A), (tally (A + B)) = (tally (B + A))]
 # [(), <>]
-; [diaphoric (product [[1], A]), diaphoric (product [[1], (product [[1], A])])]
+; [diaphoric (product [A, [1]]), diaphoric (product [(product [A, [1]]), [1]])]
 # [-2, 2]
 
 ```
