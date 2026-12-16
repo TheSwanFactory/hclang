@@ -12,8 +12,8 @@
   from Xorridors, recovers integers as a quotient of Diaphoric Pairs, and
   exhibits the inverted pyramid, Fano plane and diagonal cube. It includes
   executable checks of the four Cartesian encounter blocks, 961 mixed-Floor
-  operand pairs and 225 rank-one Denum comparisons (#620, #621).
-  No interpreter semantics changed.
+  operand pairs and 225 rank-one Denum comparisons (#620, #621). No interpreter
+  semantics changed.
 
 ## v0.66.0 2026-12-13
 
