@@ -4,15 +4,40 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameInt } from "./frame-int.ts";
 
 /**
- * Builds a Denum from its Count and ordered loads, including zero arity.
- * The Count is the full observed Count of the source, not its parity. Every
- * arity is the same class (007.27, 007.40).
+ * Builds a Denum from its children, each a Count, and the rank it states. A
+ * Denum stores no Count: its Count is its number of children (#623). With no
+ * rank the Denum states none and inherits the class's rank zero, so the
+ * argument decides which of the two equal-looking writings is built.
  */
 export type DenumConstructor = (
-  count: FrameCount,
   loads: readonly FrameCount[],
   rank?: FrameCount,
 ) => Frame;
+
+/** The highest rank a Denum may state: 2 ** 5 = 32 addresses. */
+export const MAX_DENUM_RANK = 5n;
+
+/**
+ * A ranked Denum's loads by address: the child at position i adds to address
+ * i mod 2 ** rank (#623). Rank zero has no cycle, so its loads are its
+ * children.
+ *
+ * @param children The Denum's children, in order.
+ * @param rank The Denum's rank.
+ * @returns One load per address, or the children at rank zero.
+ */
+export function addressLoads(
+  children: readonly bigint[],
+  rank: bigint,
+): bigint[] {
+  if (rank === 0n) return [...children];
+  const width = 2 ** Number(rank);
+  const loads = new Array<bigint>(width).fill(0n);
+  children.forEach((load, position) => {
+    loads[position % width] += load;
+  });
+  return loads;
+}
 
 let construct: DenumConstructor | undefined;
 
@@ -99,20 +124,19 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
 }
 
 /**
- * The intrinsic Denum path (007.25e, spec a21/21). A constructed Denum is an
- * array of its loads that declares its Count, with the shipped class as its
- * declared parent: `[.^ denum-class; .# C; w0, w1, …]`. The derived path,
- * which reads a source's Count and each child's Size, rebuilds the same Count
- * and loads. Recognizing the shipped class preserves the raw state and
- * distinguishes its empty occurrence plane from an ordinary empty Frame.
+ * The intrinsic Denum path (007.25e, spec a21/21, #623). A constructed Denum
+ * is an array of Counts, its children, with the shipped class as its declared
+ * parent: `[.^ denum-class; .~ r; w0, w1, …]`. It may state its rank under
+ * `~`; otherwise it inherits the class's rank zero. It stores no Count.
+ * Recognizing the shipped class preserves the rank, which the derived path
+ * does not read.
  *
  * A source is a Denum exactly when it is an array with a declared parent, it
- * holds a stored Count under `#`, its elements are all Counts, and it is `==`
+ * states no rank or a Count rank, its elements are all Counts, and it is `==`
  * (same value and same type at every node) to the Denum the shipped
  * constructor builds from them, with a parent `==` to that Denum's. A Denum
  * stores nothing else (007.40). The answer is then that fresh
- * reconstruction, of the source's own arity, never the source and never
- * anything the source computed. No observer, method or closure of the source
+ * reconstruction, never the source and never anything the source computed. No observer, method or closure of the source
  * runs, so a forged `#`, `##`, `###` or `####` cannot steer it, and
  * comparison is the language's own typed equality, not a spelling. Anything
  * else, a foreign aggregate, an array under another parent, an edited
@@ -126,8 +150,10 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
 /** A recognized Denum: its fresh reconstruction and the state it was built from. */
 interface DenumState {
   readonly denum: Frame;
+  /** The number of children, which is the Denum's Count. */
   readonly count: bigint;
   readonly rank: bigint;
+  /** The children as written, before any wrapping by rank. */
   readonly loads: readonly bigint[];
 }
 
@@ -164,14 +190,14 @@ function recognizeDenum(source: Frame): DenumState | undefined {
   if (!(host instanceof FrameArray) || !host.hasDeclaredParent()) {
     return undefined;
   }
-  const count = exactCount(host.get_here(Frame.kCOUNT));
-  const rank = exactCount(host.get_here("rank"));
+  const statedRank = host.get_here("~");
+  const stated = !statedRank.is.missing;
+  const rank = stated ? exactCount(statedRank) : new FrameCount(0n);
   const loads = storedLoads(host);
-  if (!count || !rank || !loads) return undefined;
+  if (!rank || !loads) return undefined;
   const candidate = construct(
-    new FrameCount(count.data),
     loads.map((load) => new FrameCount(load.data)),
-    new FrameCount(rank.data),
+    stated ? new FrameCount(rank.data) : undefined,
   );
   // The parent and the stored loads alone are not enough: an instance edited
   // to carry another member, or to shadow one of the class's methods, has
@@ -185,7 +211,7 @@ function recognizeDenum(source: Frame): DenumState | undefined {
   return sameClass && isShippedInstance(host, withSelfBindings(host, rebuilt))
     ? {
       denum: candidate,
-      count: count.data as bigint,
+      count: BigInt(loads.length),
       rank: rank.data as bigint,
       loads: loads.map((load) => load.data as bigint),
     }
@@ -194,15 +220,14 @@ function recognizeDenum(source: Frame): DenumState | undefined {
 
 /**
  * The router path (007.27). A router of k channels routes to channel C mod k,
- * which only a Denum of k loads follows, so an instance of the shipped
- * `RotorRouter` class, of any number of channels, answers the Denum of its
- * Count and channel loads, `Denum [C, [load0, …]]`, where a load is the summed
- * Size of a channel's children and an empty channel's load is 0.
- *
- * Its Count is the number of routed children, independent of channel
- * arity. At Count zero, k existing empty channels produce Denum(0,[0,...,0])
- * rather than the empty Frame's Denum(0,[]). Each child's Size is read once
- * and a failed Size propagates unchanged.
+ * where C is the number of children it has routed. A Denum of rank r routes
+ * the same way when k is 2 ** r (#623), so a router of 2, 4, 8… channels
+ * answers the Denum of that rank whose loads are the channel loads, followed
+ * by C mod k empty positions so that its phase is the router's. A load is the
+ * summed Size of a channel's children, and an empty channel's load is 0. A
+ * router of no channels answers the empty Denum. Any other number of channels
+ * has no Denum, and answers `$!.denum-router-width`. Each child's Size is read
+ * once and a failed Size propagates unchanged.
  *
  * @param source The observed Frame.
  * @returns The router's channel Denum, an error, or undefined when the source
@@ -216,8 +241,11 @@ function channelRouterDenum(source: Frame): Frame | undefined {
     0n,
   );
   if (channels.length === 0) {
-    return construct?.(new FrameCount(0n), []) ??
-      Frame.error("$!.denum-unavailable");
+    return construct?.([]) ?? Frame.error("$!.denum-unavailable");
+  }
+  const rank = Math.log2(channels.length);
+  if (!Number.isInteger(rank) || rank < 1 || rank > Number(MAX_DENUM_RANK)) {
+    return Frame.error("$!.denum-router-width");
   }
   const loads: FrameCount[] = [];
   for (const channel of channels) {
@@ -230,13 +258,17 @@ function channelRouterDenum(source: Frame): Frame | undefined {
     loads.push(new FrameCount(load.data));
   }
   if (!construct) return Frame.error("$!.denum-unavailable");
-  return construct(new FrameCount(count), loads);
+  const phase = Number(count % BigInt(channels.length));
+  for (let empty = 0; empty < phase; empty++) loads.push(new FrameCount(0n));
+  return construct(loads, new FrameCount(BigInt(rank)));
 }
 
 /**
  * The third hash: constructive, ordered Denumeration. A genuine Denum keeps
- * its Count and raw loads; an ordinary Frame contributes the Size of each
- * immediate child. Count is not forced to equal load arity on a Denum.
+ * its rank and children; an ordinary Frame answers the rank-zero Denum of the
+ * Size of each immediate child. A Denum stores no Count (#623), so the
+ * source's own Count is read only for its failures and its absence: a scalar
+ * `5` answers `Denum [5]`.
  */
 export function observeDenum(source: Frame): Frame {
   const failure = source.observationError();
@@ -256,7 +288,7 @@ export function observeDenum(source: Frame): Frame {
   // Frame can declare Count zero while still carrying positional children:
   // raw Denumeration must not discard those children.
   if (count.data === 0n && !source.referent().collects()) {
-    return construct(new FrameCount(0n), []);
+    return construct([]);
   }
   const loads: FrameCount[] = [];
   for (const child of source.elements()) {
@@ -276,7 +308,7 @@ export function observeDenum(source: Frame): Frame {
   if (loads.length === 0 && count.data !== 0n) {
     return Frame.error("$!.denum-observations");
   }
-  return construct(new FrameCount(count.data), loads);
+  return construct(loads);
 }
 
 /** An unforgeable Denum's stored Count and loads, without reconstructing it. */
@@ -293,14 +325,18 @@ export function tryDenumState(
     };
 }
 
-/** Ranked antipodal observation. Leave other fourth-hash lookups alone. */
+/**
+ * Ranked antipodal observation, on the loads by address. Leave other
+ * fourth-hash lookups alone.
+ */
 export function observeDiaphoric(source: Frame): Frame | undefined {
   const state = recognizeDenum(source);
   if (!state || state.rank === 0n) return undefined;
-  const d = state.loads.length / 2;
+  const loads = addressLoads(state.loads, state.rank);
+  const d = loads.length / 2;
   return new FrameArray(
-    state.loads.slice(0, d).map((w, i) => {
-      const difference = w - state.loads[i + d];
+    loads.slice(0, d).map((w, i) => {
+      const difference = w - loads[i + d];
       return difference >= 0n
         ? new FrameCount(difference)
         : new FrameInt(difference);
