@@ -20,11 +20,11 @@ Denums <- './hc/denum.hc';
 } : {()}};
 .Ratio {.a _; (valid-parts a) ? {
   ((a .2) = (a .3)) ? {$!!.ratio-zero-denominator} : {
-    ((a .2) .> (a .3)) ? {Denum [0, a]} : {Denum [0, [a .1, a .0, a .3, a .2]]}
+    ((a .2) .> (a .3)) ? {Denum a} : {Denum [a .1, a .0, a .3, a .2]}
   }
 } : {$!!.invalid-ratio}};
-.Numerator {.a _; Denum [0, 1, [a .0, a .1]]};
-.Denominator {.a _; Denum [0, 1, [a .2, a .3]]};
+.Numerator {.a _; Denum [.~ 1; a .0, a .1]};
+.Denominator {.a _; Denum [.~ 1; a .2, a .3]};
 .Pack {.a _; .n (a .0); .d (a .1); Ratio [n .0, n .1, d .0, d .1]};
 .Whole {Ratio [_, 0, 1, 0]};
 .Negate {.a _; Ratio [a .1, a .0, a .2, a .3]};

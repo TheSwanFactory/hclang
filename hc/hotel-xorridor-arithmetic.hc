@@ -711,8 +711,8 @@ exhibit the existing observations. All 225 ordered pairs through
 Floor 3 are included.
 ```
 KD <- './hc/denum.hc';
-.receiver {.a _; KD.Denum [((a.#) %% 2), 1, (tally a)]};
-.snapshot {.x _; [(x.#), (x.rank), (x & {_}), (x.##), (x.####)]};
+.receiver {.a _; KD.Denum (((tally a) + ((((a.#) %% 2).#) [0])) | [.~ 1])};
+.snapshot {.x _; [(KD.phase x), (x .~), (KD.loads-of x), (x.##), (x.####)]};
 .bridge {.p _; .a (p .0); .b (p .1);
   .x (receiver a); .y (receiver b);
   ((x + y) = (receiver (a + b))) ? {(x * y) = (receiver (product [a, b]))}};

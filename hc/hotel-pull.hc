@@ -167,7 +167,7 @@ The rank-five (32-slot) Denums below represent the sixteen directions of Floor 4
 KD <- './hc/denum.hc';
 .rank-of {.n _; (n .<= 2) ? {1} : {1 + (rank-of ((n / 2).#))}};
 .product {.p _; .d (p .0); .r (rank-of (2 * d));
-  (KD.Denum [0, r, e [(2 * d), (p .1)]]) * (KD.Denum [0, r, e [(2 * d), (p .2)]])};
+  (KD.Denum ((e [(2 * d), (p .1)]) | [.~ r])) * (KD.Denum ((e [(2 * d), (p .2)]) | [.~ r]))};
 .sgn {.p _; .d (p .0); .a (p .1); .b (p .2);
   ((product [d, a, b]) & {_}) (.0 + ((bitxor [a, b]) + d))};
 ; (pairs &| {.p _; ((cd (pull p)) = (sgn [16, (p .0), (p .1)])) ? {[]} : {[p]}}).#

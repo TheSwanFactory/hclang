@@ -196,7 +196,7 @@ represents sqrt(n) by its certified observations, not by an external
 real-valued root operator. This is the scoped witness for E2.
 ```
 Denums <- './hc/denum.hc';
-.tally {Denums.Denum [0, 1, [_, 0]]};
+.tally {Denums.Denum [.~ 1; _, 0]};
 .amount {.t _; (t.####) .0};
 .root-view {.a _; .s (a .1); .d (amount (s .2));
   Interval [Ratio [amount (s .0), 0, d, 0], Ratio [amount (s .1), 0, d, 0]]};

@@ -93,8 +93,15 @@ leave addresses empty and more wrap onto addresses already used.
         @out ((m = 0) ? {o} : {o + [[(i %% z), m]]});
         @index (i + 1);}];
     gather [((w | cursor) .out), 0, n]}}};
-.loads-of {.d _; .w (d & {_}); .t (d .~); (t = 0) ? {w} : {addressed [w, (2 ** t)]}};
-.phase {.d _; (((d & {_}).#) %% (2 ** (d .~))).#};
+```
+A closure that binds its argument writes its own locals onto that argument,
+so a helper that reads a Denum binds only the Denum, and does its work on a
+fresh array.
+```
+.by-rank {.a _; .w (a .0); .t (a .1); (t = 0) ? {w} : {addressed [w, (2 ** t)]}};
+.loads-of {.d _; by-rank [(d & {_}), (d .~)]};
+.phase-of {.a _; (((a .0) %% (2 ** (a .1))).#)};
+.phase {.d _; phase-of [((d & {_}).#), (d .~)]};
 ```
 A result is built fresh, so naming its parent writes only what it created.
 `natural w` is the rank-zero Denum of the children `w`; `ranked [r, w, p]` is
@@ -121,10 +128,12 @@ antipodal halves of the loads and negates the phase, so `x + (opposite x)`
 observes zero. Ranked `-` refuses; a caller subtracts by adding the opposite.
 A rank-zero tally has no antipodes and refuses.
 ```
-.opposite {.d _; (is-denum d) ? {.t (d .~); ((t = 0) ? {$!!.denum-rank-domain} : {
-  .n (2 ** t); .h ((n / 2).#);
-  .cs ((active [(loads-of d), h]) & {.p _; [(p .0) + (h * (((p .1) + 1) %% 2)), p .2]});
-  ranked [t, gather [cs, 0, n], (((n - (phase d)) %% n).#)]})} : {$!!.invalid-denum}};
+.opposite-of {.a _; .w (a .0); .p (a .1); .t (a .2);
+  (t = 0) ? {$!!.denum-rank-domain} : {
+    .n (2 ** t); .h ((n / 2).#);
+    .cs ((active [w, h]) & {.q _; [(q .0) + (h * (((q .1) + 1) %% 2)), q .2]});
+    ranked [t, gather [cs, 0, n], (((n - p) %% n).#)]}};
+.opposite {.d _; (is-denum d) ? {opposite-of [(loads-of d), (phase d), (d .~)]} : {$!!.invalid-denum}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (x & {_.##}) | (natural (d & {_}))};
 

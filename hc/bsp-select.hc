@@ -68,7 +68,7 @@ reads w(x, y).
 KD <- './hc/denum.hc';
 .rank-of {.n _; (n .<= 2) ? {1} : {1 + (rank-of ((n / 2).#))}};
 .product {.a _; .d (a .0); .r (rank-of (2 * d));
-  (KD.Denum [0, r, e [(2 * d), (a .1)]]) * (KD.Denum [0, r, e [(2 * d), (a .2)]])};
+  (KD.Denum ((e [(2 * d), (a .1)]) | [.~ r])) * (KD.Denum ((e [(2 * d), (a .2)]) | [.~ r]))};
 .sgn {.a _; .d (a .0); ((product a) & {_}) (.0 + ((xor [(a .1), (a .2)]) + d))};
 .w ((range N) & {.x _; (range N) & {.y _; sgn [N, x, y]}});
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};
