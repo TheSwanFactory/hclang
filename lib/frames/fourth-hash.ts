@@ -219,27 +219,22 @@ function recognizeDenum(source: Frame): DenumState | undefined {
 }
 
 /**
- * The router path (007.27). A router of k channels routes to channel C mod k,
- * where C is the number of children it has routed. A Denum of rank r routes
- * the same way when k is 2 ** r (#623), so a router of 2, 4, 8… channels
- * answers the Denum of that rank whose loads are the channel loads, followed
- * by C mod k empty positions so that its phase is the router's. A load is the
- * summed Size of a channel's children, and an empty channel's load is 0. A
- * router of no channels answers the empty Denum. Any other number of channels
- * has no Denum, and answers `$!.denum-router-width`. Each child's Size is read
- * once and a failed Size propagates unchanged.
+ * The router path (007.27). A router of k channels routes its i-th child to
+ * channel i mod k, which is where a Denum of rank r puts its i-th child when
+ * k is 2 ** r (#623). So a router of 2, 4, 8… channels answers the Denum of
+ * that rank whose children are the Sizes of the routed children, in the order
+ * they were routed: its Count is the router's, and its loads by address are
+ * the channel loads. A router of no channels answers the empty Denum. Any
+ * other number of channels has no Denum, and answers `$!.denum-router-width`.
+ * Each child's Size is read once and a failed Size propagates unchanged.
  *
  * @param source The observed Frame.
- * @returns The router's channel Denum, an error, or undefined when the source
- *   is not a channel router.
+ * @returns The router's Denum, an error, or undefined when the source is not
+ *   a channel router.
  */
 function channelRouterDenum(source: Frame): Frame | undefined {
   const channels = recognizeRouter?.(source);
   if (!channels) return undefined;
-  const count = channels.reduce(
-    (total, channel) => total + BigInt(channel.elements().length),
-    0n,
-  );
   if (channels.length === 0) {
     return construct?.([]) ?? Frame.error("$!.denum-unavailable");
   }
@@ -247,20 +242,17 @@ function channelRouterDenum(source: Frame): Frame | undefined {
   if (!Number.isInteger(rank) || rank < 1 || rank > Number(MAX_DENUM_RANK)) {
     return Frame.error("$!.denum-router-width");
   }
-  const loads: FrameCount[] = [];
-  for (const channel of channels) {
-    if (channel.elements().length === 0) {
-      loads.push(new FrameCount(0n));
-      continue;
-    }
-    const load = sizeLoad(channel);
+  const routed = channels.map((channel) => channel.elements());
+  const count = routed.reduce((total, children) => total + children.length, 0);
+  const history: FrameCount[] = [];
+  for (let i = 0; i < count; i++) {
+    const child = routed[i % routed.length][Math.floor(i / routed.length)];
+    const load = sizeLoad(child.referent());
     if (!(load instanceof FrameCount)) return load;
-    loads.push(new FrameCount(load.data));
+    history.push(new FrameCount(load.data));
   }
   if (!construct) return Frame.error("$!.denum-unavailable");
-  const phase = Number(count % BigInt(channels.length));
-  for (let empty = 0; empty < phase; empty++) loads.push(new FrameCount(0n));
-  return construct(loads, new FrameCount(BigInt(rank)));
+  return construct(history, new FrameCount(BigInt(rank)));
 }
 
 /**
@@ -311,18 +303,29 @@ export function observeDenum(source: Frame): Frame {
   return construct(loads);
 }
 
-/** An unforgeable Denum's stored Count and loads, without reconstructing it. */
-export function tryDenumState(
-  source: Frame,
-): { count: bigint; rank?: bigint; loads: readonly bigint[] } | undefined {
+/** A recognized Denum's reading: Count and children at rank zero, phase and loads by address when ranked. */
+export type DenumReading =
+  | { count: bigint; loads: readonly bigint[] }
+  | { phase: bigint; rank: bigint; loads: readonly bigint[] };
+
+/**
+ * An unforgeable Denum's reading, without reconstructing it. A rank-zero
+ * Denum reads as its Count, the number of its children, and those children.
+ * A ranked Denum reads as its phase, Count mod 2 ** rank, its rank, and its
+ * loads by address (#623).
+ *
+ * @param source The observed Frame.
+ * @returns The reading, or undefined when the source is no Denum.
+ */
+export function tryDenumState(source: Frame): DenumReading | undefined {
   const state = recognizeDenum(source);
-  // Keep the native rank-zero fixture shape; absent rank means zero.
-  return state &&
-    {
-      count: state.count,
-      ...(state.rank === 0n ? {} : { rank: state.rank }),
-      loads: state.loads,
-    };
+  if (!state) return undefined;
+  if (state.rank === 0n) return { count: state.count, loads: state.loads };
+  return {
+    phase: state.count % (2n ** state.rank),
+    rank: state.rank,
+    loads: addressLoads(state.loads, state.rank),
+  };
 }
 
 /**

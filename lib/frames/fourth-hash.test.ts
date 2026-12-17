@@ -23,9 +23,11 @@ import {
 /** No constructor, as before the evaluator installs one. */
 const NO_CONSTRUCTOR = undefined as unknown as DenumConstructor;
 
-/** A constructor that answers its arguments as `[count, [loads]]`, no Denum. */
-const record: DenumConstructor = (count, loads) =>
-  new FrameArray([count, new FrameArray([...loads])]);
+/** A constructor that answers its loads, or `[rank, [loads]]`, no Denum. */
+const record: DenumConstructor = (loads, rank) =>
+  rank === undefined
+    ? new FrameArray([...loads])
+    : new FrameArray([rank, new FrameArray([...loads])]);
 
 /** Runs `body` with `constructor` installed, then uninstalls it. */
 const withConstructor = (
@@ -75,16 +77,34 @@ Deno.test("without a Denum constructor, a Denum observation is $!.denum-unavaila
   withRouter(router, [], () => {
     expect(observeDenum(router).toString()).toEqual("$!.denum-unavailable");
   });
-  withRouter(router, [three], () => {
+  withRouter(router, [three, three], () => {
     expect(observeDenum(router).toString()).toEqual("$!.denum-unavailable");
   });
 });
 
-Deno.test("a router recognized with no channels answers the Denum of Count 0 and no loads", () => {
+Deno.test("a router recognized with no channels answers the empty Denum", () => {
   const router = new FrameArray([]);
   withConstructor(record, () => {
     withRouter(router, [], () => {
-      expect(observeDenum(router).toString()).toEqual("[0, []]");
+      expect(observeDenum(router).toString()).toEqual("[]");
+    });
+  });
+});
+
+Deno.test("a binary router answers its ranked Denum of routed Sizes, in routing order", () => {
+  const router = new FrameArray([]);
+  const routed = new FrameArray([new FrameCount(3n)]);
+  withConstructor(record, () => {
+    withRouter(router, [routed, new FrameArray([])], () => {
+      expect(observeDenum(router).toString()).toEqual("[1, [3]]");
+    });
+    const second = new FrameArray([new FrameCount(5n), new FrameCount(7n)]);
+    withRouter(router, [second, routed], () => {
+      expect(observeDenum(router).toString()).toEqual("[1, [5, 3, 7]]");
+    });
+    withRouter(router, [routed, routed, routed], () => {
+      expect(observeDenum(router).toString())
+        .toEqual("$!.denum-router-width");
     });
   });
 });
@@ -106,6 +126,6 @@ Deno.test("a Count or a load that is not an exact Count refuses the raw Denum", 
 Deno.test("raw observation passes through the installed constructor", () => {
   const three = new FrameArray([new FrameCount(3n)]);
   withConstructor(record, () => {
-    expect(observeDenum(three).toString()).toEqual("[1, [3]]");
+    expect(observeDenum(three).toString()).toEqual("[3]");
   });
 });

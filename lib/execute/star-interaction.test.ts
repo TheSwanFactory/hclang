@@ -84,9 +84,10 @@ Deno.test("002.07: one constructive encounter witness on positive Size children"
       const a = tryDenumState(read(setup + "x.###"))!;
       const b = tryDenumState(read(setup + "y.###"))!;
       const product = read(setup + "(x &| {.a _; y & {(a.##) [_]}}).###");
+      const loads = tensor(a.loads, b.loads);
       expect(tryDenumState(product)).toEqual({
-        count: a.count * b.count,
-        loads: tensor(a.loads, b.loads),
+        count: BigInt(loads.length),
+        loads,
       });
     }
   }
@@ -143,7 +144,7 @@ Deno.test("002.07: aligned tensor routing matches ranked Denum Star", () => {
     const loads = (xs: bigint[]) =>
       new FrameArray(xs.map((x) => new FrameCount(x)));
     const result = answer(
-      "($$.D [0, $$.r, $$.a]) * ($$.D [0, $$.r, $$.b])",
+      "($$.D ($$.a | [.~ $$.r])) * ($$.D ($$.b | [.~ $$.r]))",
       {
         D: denum,
         r: new FrameCount(BigInt(rank)),
@@ -151,8 +152,10 @@ Deno.test("002.07: aligned tensor routing matches ranked Denum Star", () => {
         b: loads(b),
       },
     );
-    const state = tryDenumState(result);
-    expect(state?.count).toBe(0n);
-    expect(state?.loads).toEqual(routed);
+    expect(tryDenumState(result)).toEqual({
+      phase: 0n,
+      rank: BigInt(rank),
+      loads: routed,
+    });
   }
 });

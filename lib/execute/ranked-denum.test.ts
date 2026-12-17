@@ -6,15 +6,19 @@ import { constructDenum } from "./denum-prologue.ts";
 import { evaluate } from "./evaluate.ts";
 
 const count = (n: bigint) => new FrameCount(n);
-const denum = (c: bigint, r: bigint, w: bigint[]) =>
-  constructDenum(count(c), w.map(count), count(r));
+/** A ranked Denum of phase `p` and loads `w`: the loads, then p zero children. */
+const denum = (p: bigint, r: bigint, w: bigint[]) =>
+  constructDenum(
+    [...w, ...Array.from({ length: Number(p) }, () => 0n)].map(count),
+    count(r),
+  );
 const value = (
   source: string,
   a = denum(1n, 1n, [3n, 5n]),
   b = denum(1n, 1n, [7n, 2n]),
 ) => FrameExpr.answeredValue(evaluate(source, { a, b }).at(-1)).referent();
-const state = (c: bigint, r: bigint, w: bigint[]) => ({
-  count: c,
+const state = (p: bigint, r: bigint, w: bigint[]) => ({
+  phase: p,
   rank: r,
   loads: w,
 });
@@ -35,9 +39,10 @@ Deno.test("002.11: ranked construction, normalized zero, and raw observation", (
   expect(tryDenumState(a.sizeFor("###"))).toEqual(
     state(3n, 2n, [3n, 0n, 1n, 0n]),
   );
-  expect(denum(2n, 1n, [1n, 0n]).toString()).toContain("invalid-denum");
-  expect(denum(0n, 2n, [1n, 0n]).toString()).toContain("invalid-denum");
-  expect(denum(0n, 6n, []).toString()).toContain("denum-width");
+  // Addresses are cyclic: fewer children leave the other addresses empty.
+  expect(tryDenumState(denum(0n, 2n, [1n, 0n])))
+    .toEqual(state(2n, 2n, [1n, 0n, 0n, 0n]));
+  expect(constructDenum([], count(6n)).toString()).toContain("denum-width");
 });
 Deno.test("002.11: ranked merge and BSP product preserve phase and observations", () => {
   expect(tryDenumState(value("$$.a + $$.b"))).toEqual(state(0n, 1n, [10n, 7n]));
@@ -102,7 +107,7 @@ Deno.test("002.11: plain operands refuse ranked Denums and rank zero has no anti
   expect(value("[1, 2] + $$.a").toString()).toBe("$!.denum-rank-domain");
   // A plain right operand still Flops without Denum recognition.
   expect(value("[1, 2] + [3]").toString()).toBe("[1, 2, 3]");
-  const natural = denum(2n, 0n, [3n, 1n]);
+  const natural = constructDenum([count(3n), count(1n)]);
   expect(natural.sizeFor("####").toString()).not.toBe("[2]");
   expect(value("$$.a.####", natural).toString()).not.toBe("[2]");
 });

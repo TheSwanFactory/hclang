@@ -126,9 +126,8 @@ Deno.test("FOIST 19a third hash preserves raw ordered immediate Sizes", () => {
   const value = new FrameArray([new FrameCount(5n), new FrameString("hello")]);
   expect(value.sizeFor("#").toString()).toEqual("2");
   expect(value.sizeFor("##").toString()).toEqual("10");
-  const raw = tryDenumState(value.sizeFor("###"));
-  expect(raw?.count).toEqual(2n);
-  expect(raw?.loads).toEqual([5n, 5n]);
+  expect(tryDenumState(value.sizeFor("###")))
+    .toEqual({ count: 2n, loads: [5n, 5n] });
 
   expect(value.toString()).toEqual("[5, “hello”]");
 });

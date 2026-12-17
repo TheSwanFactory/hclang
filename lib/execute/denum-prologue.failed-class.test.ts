@@ -14,7 +14,7 @@ import { answerOfLast } from "../test-helpers.test.ts";
   ".Denum [$!.unbuilt];",
 );
 Deno.test("a failed constructor is what constructing a Denum answers", () => {
-  const built = constructDenum(new FrameCount(2n), [new FrameCount(3n)]);
+  const built = constructDenum([new FrameCount(3n)]);
   expect(built.toString()).toEqual("[$!!.unbuilt]");
   expect(answerOfLast("[5, 3, 7].###").toString()).toEqual("[$!!.unbuilt]");
 });

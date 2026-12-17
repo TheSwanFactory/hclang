@@ -255,7 +255,16 @@ Deno.test("bundled refusals are named errors even with colliding caller bindings
   expect(await session.call("$!!.unsupported-figure"))
     .toBe("$!!.unsupported-figure");
   for (
-    const input of ["[2, 0]", "[2, 0, 0, 0]", "(2, 0, 0)", "“abc”", "()", "5"]
+    const input of [
+      "[“a”]",
+      "[[1]]",
+      "[.# 2; 1]",
+      "[.~ “x”; 1]",
+      "(2, 0, 0)",
+      "“abc”",
+      "()",
+      "5",
+    ]
   ) {
     expect(await session.call(`Denums.Denum ${input}`)).toBe(
       "$!!.invalid-denum",
@@ -277,7 +286,7 @@ Deno.test("bundled refusals are named errors even with colliding caller bindings
     expect(await session.call(`Routers.RotorRouter ${input}`))
       .toBe("$!!.invalid-router");
   }
-  expect(await session.call("[5, 3].### = (Denums.Denum [2, [5, 3]])"))
+  expect(await session.call("[5, 3].### = (Denums.Denum [5, 3])"))
     .toBe("<>");
 });
 

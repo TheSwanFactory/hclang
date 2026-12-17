@@ -13,6 +13,7 @@ import {
 import { withHCBundle } from "../bundle/hc-bundle.ts";
 import { evaluate } from "./evaluate.ts";
 import { loadsOf } from "../test-helpers.test.ts";
+import { tryDenumState } from "../frames/fourth-hash.ts";
 
 /**
  * The RotorRouter class of `hc/rotor-router.hc` (011.21), exercised with
@@ -56,7 +57,7 @@ class Watched extends FrameArray {
 
   /** A list's Size measures each child natively, through this. */
   public override nativeSize(path: Set<Frame>): bigint | Frame {
-    Watched.seen.push("##");
+    Watched.seen.push("native");
     return super.nativeSize(path);
   }
 
@@ -81,11 +82,12 @@ Deno.test("observing a router measures each routed child, by Size only", () => {
   Watched.seen.length = 0;
   const watched = new Watched([new FrameCount(4n)]);
   const denum = run("((r0 $$.w) $$.w).###", { w: watched });
-  expect(denum.toText().toString()).toEqual("“Denum(2,[4, 4])”");
+  expect(denum.toText().toString()).toEqual("“Denum(0,1,[4, 4])”");
   expect(Watched.seen.includes("call")).toBe(false);
-  // `.###` recognizes the router and reads each channel's Size once, so each
-  // of the two routed occurrences is measured once.
+  // `.###` recognizes the router and reads each routed child's Size once, so
+  // each of the two routed occurrences is measured once.
   expect(Watched.seen.filter((key) => key === "##").length).toBe(2);
+  expect(Watched.seen.filter((key) => key === "native").length).toBe(2);
 });
 
 Deno.test("a non-finite or cyclic child is routed, and observing it fails", () => {
@@ -111,13 +113,18 @@ Deno.test("a router's third hash is a raw Denum with channel-sized loads", () =>
   expect(
     [`${denum.sizeFor("#")}`, `${loadsOf(denum)}`],
   ).toEqual(["2", "[5, 7]"]);
-  expect(denum.equals(run("[“hello”, 7].###", {}))).toBe(Frame.all);
-  // The empty router retains its channel arity as two zero loads, while an
-  // empty ordinary Frame has the canonical zero-load Denum.
+  // A two-channel router's Denum has rank one, so it is not the rank-zero
+  // Denum of the same loads.
+  expect(denum.equals(run("[“hello”, 7].###", {}))).toBe(Frame.nil);
+  expect(`${denum.sizeFor("##")}`).toEqual("12");
+  // The empty router's Denum has no children, but its rank keeps the two
+  // channels as two zero loads by address; an empty ordinary Frame has the
+  // empty rank-zero Denum.
   expect(run("r0.#", {}).toString()).toEqual("0");
   const routedEmpty = run("r0.###", {});
   expect(routedEmpty.sizeFor("#").toString()).toEqual("0");
-  expect(loadsOf(routedEmpty).toString()).toEqual("[0, 0]");
+  expect(tryDenumState(routedEmpty))
+    .toEqual({ phase: 0n, rank: 1n, loads: [0n, 0n] });
   const ordinaryEmpty = run("[].###", {});
   expect(ordinaryEmpty.sizeFor("#").toString()).toEqual("0");
   expect(loadsOf(ordinaryEmpty).toString()).toEqual("[]");

@@ -7,12 +7,14 @@ summaries. Its Count C is the total number of routed child occurrences.
 Applying a Frame routes it to the channel C mod k, then increases C; it
 does not execute or measure the child. The same class works at any arity.
 
-The third-hash observer constructs the router's raw Denum: a ranked Denum
-whose period is the channel count, with one load per channel, each the sum of
-its children's Sizes. A Denum's Count is its number of children, so the loads
-are followed by C mod k zero children; those put its phase where the router's
-next route goes. Unlike the ordinary empty Frame, an empty two-channel router
-has the raw Denum Denum(0,1,[0,0]) because its two channels already exist.
+The third-hash observer constructs the router's raw Denum. A router of k
+channels routes its i-th child to channel i mod k, and a Denum of rank r puts
+its i-th child at address i mod 2 ** r, so when k is 2 ** r the router's Denum
+is that ranked Denum of the Sizes of its routed children, in the order they
+were routed. Its Count is the router's, and its loads by address are the
+channel loads, each the sum of its children's Sizes. Unlike the ordinary
+empty Frame, an empty two-channel router has the raw Denum Denum(0,1,[0,0])
+because its rank keeps the two channels.
 Only a binary number of channels has a Denum, since a Denum's period is a
 power of two greater than one; any other router answers
 `$!.denum-router-width`. A router itself stores no Denum.
@@ -81,9 +83,11 @@ Third hash is raw Denum; its elements retain the channel load magnitudes.
 ; (r2.###) & {_}
 # [5, 6]
 ; [r1.### & {_}, r2.### & {_}, r3.### & {_}]
-# [[5, 0, 0], [5, 6], [12, 6, 0]]
-; [r1.###.~, r1.###.#, r3.###.#]
-# [1, 3, 3]
+# [[5], [5, 6], [5, 6, 7]]
+; [r1.###.~, r1.###.#, r3.###.#, “” r3.###]
+# [1, 1, 3, “Denum(1,1,[12, 6])”]
+; [((r3 9).###) = ((r3.###) 9), ((r0 9).###) = ((r0.###) 9)]
+# [<>, <>]
 ; (RotorRouter [[1], [2], [3]]).###
 # $!.denum-router-width
 
