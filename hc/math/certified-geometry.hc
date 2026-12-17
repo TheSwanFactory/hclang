@@ -95,7 +95,7 @@ grid cannot meet it; do not silently round the desired degree.
   }};
 .draw-search {.a _; .goal (a .0); .sector (a .1); .lo (a .2); .hi (a .3);
   (lo .> hi) ? {$!!.angle-grid-exhausted} : {
-    .mid ((Denum [0, [lo, hi]] / 2) .1);
+    .mid ((Denum [lo, hi] / 2) .1);
     .ray (grid-ray [sector, mid]); .bounds (Angle [axis, ray, 7]);
     (Less [bounds .1, goal]) ? {
       draw-search [goal, sector, mid + 1, hi]
@@ -139,7 +139,7 @@ requested-precision circumference is instead 2r times the counted
 opposition-stop PiTo enclosure, with the input tolerance divided by 2r.
 ```
 .circle-points [Plane [5, 0, 0, 0], Plane [3, 4, 0, 0], Plane [0, 5, 0, 0]];
-.tally {.n _; Denum [0, 1, [n, 0]]};
+.tally {.n _; Denum [.~ 1; n, 0]};
 .as-ratio {.d _; R.Pack [d, tally 1]};
 .chord-target {.a _; .u (a .0); .v (a .1); as-ratio (G.Norm2 (minus [v, u]))};
 .root-bracket {.target _;

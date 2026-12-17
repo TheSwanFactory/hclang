@@ -23,7 +23,7 @@ V <- './hc/refinable.hc';
 .Less R.Less;
 .Multiply R.Multiply;
 .Negate R.Negate;
-.plane {Denum [0, 2, _]};
+.plane {Denum (_ | [.~ 2])};
 .argand {.z _; [(z .0) - (z .2), (z .1) - (z .3)]};
 .norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
 .dot {.ab _; .a (ab .0); .b (ab .1); (((a .0) * (b .0)) + ((a .1) * (b .1))) + ((a .2) * (b .2))};
@@ -126,9 +126,9 @@ costly reconstruction reads when only the angle and direction are
 being tested. The full reconstruction is exercised separately.
 ```
 .Polar {.a _; .z (a .0); .radius (a .1); .r (Whole radius);
-  .d (G.Norm2 z); .target (R.Pack [d,Denum [0,[1,0]]]);
+  .d (G.Norm2 z); .target (R.Pack [d,Denum [1,0]]);
   ((Less [Whole 0,r]) ? {Equal [target,Multiply [r,r]]}) ? {
-    .x (R.Pack [G.X z,Denum [0,[radius,0]]]); .y (R.Pack [G.Y z,Denum [0,[radius,0]]]);
+    .x (R.Pack [G.X z,Denum [radius,0]]); .y (R.Pack [G.Y z,Denum [radius,0]]);
     [r,G.OrientedAngle [G.Plane [1,0,0,0],z,7],[x,y],[Multiply [r,x],Multiply [r,y]]]
   } : {$!!.invalid-polar-radius}};
 ; .a (Polar [G.Plane [3,4,0,0],5]); .b (Polar [G.Plane [0,0,3,4],5]);
@@ -138,7 +138,7 @@ being tested. The full reconstruction is exercised separately.
 # $!!.invalid-polar-radius
 
 .polar-expressions {.z _; .n ((G.Signed (G.Norm2 z)).#);
-  .radius (V.Root n); .x (V.Exact (R.Pack [G.X z,Denum [0,[1,0]]])); .y (V.Exact (R.Pack [G.Y z,Denum [0,[1,0]]]));
+  .radius (V.Root n); .x (V.Exact (R.Pack [G.X z,Denum [1,0]])); .y (V.Exact (R.Pack [G.Y z,Denum [1,0]]));
   [radius,V.Divide [x,radius],V.Divide [y,radius]]};
 .polar-direction {.a _; .z (a .0); .tol (a .1); .n ((G.Signed (G.Norm2 z)).#);
   (n = 0) ? {$!!.zero-argument} : {

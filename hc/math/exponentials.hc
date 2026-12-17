@@ -26,8 +26,8 @@ V <- './hc/refinable.hc';
 .Negate R.Negate;
 .Equal R.Equal;
 .Less R.Less;
-.tally {Denum [0, [_]]};
-.loads {Denum [0, _]};
+.tally {Denum [_]};
+.loads {Denum _};
 
 ```
 ## E20, E46 — Series and limits

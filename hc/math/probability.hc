@@ -21,10 +21,10 @@ V <- './hc/refinable.hc';
 .Equal R.Equal;
 .Add R.Add;
 .Negate R.Negate;
-.loads {Denum [0, _]};
+.loads {Denum _};
 .event-count {.a _; .space (a .0); .event (a .1);
   .hits (space &| {.outcome _; (event outcome) ? {[1]} : {[]}});
-  (Denum [0, hits]).##};
+  (Denum hits).##};
 
 ```
 ## M2 — Centre, spread and correlation
