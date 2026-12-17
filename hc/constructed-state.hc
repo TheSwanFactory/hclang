@@ -54,18 +54,20 @@ only when needed. Appending is not value-preserving rank embedding.
 ; “” [3, 1, 5].###
 # “Denum(3,[3, 1, 5])”
 ```
-An ordinary Frame append and a Denum Apply need not commute: a Denum's
-existing arity routes by C mod k, while ordinary Frame append creates a
-new immediate child and extends the raw load list. These two constructions
-must not be conflated when asserting physical-state invariants.
+An ordinary Frame append creates a new immediate child, and so extends the
+raw load list. The raw Denum has rank zero, no declared cycle, so its Apply
+appends one load too, and here the two constructions agree. A ranked Denum
+would fold the new load into an existing address instead (`hc/denum.hc`), so
+the agreement belongs to rank zero and must not be asserted as a general
+physical-state invariant.
 ```
 ; .Y [[], [], []];
 ; “” (A Y).###
 # “Denum(2,[1, 3])”
 ; “” (A.### Y)
-# “Denum(2,[4])”
+# “Denum(2,[1, 3])”
 ; (A Y).### = (A.### Y).###
-# ()
+# <>
 ```
 Flop and Cart distinguish append-like combination from pairing.
 Neither imposes the CD phase law; natural Star repeats right occurrences.

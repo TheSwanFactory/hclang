@@ -33,7 +33,7 @@ Raw Magnitude: nonnegative load lists without completion.
 Scalar Denumeration reads Size, not signed numerical value.
 ```
 ; “” (0 - 2).###
-# “Denum(2,[2])”
+# “Denum(1,[2])”
 ; ((0 - 2).###) & {_}
 # [2]
 ; ((7 / 2).###) & {_}
@@ -52,12 +52,13 @@ Flop and structural Cartesian product are distinct.
 # [3, 4, 6, 8]
 
 ```
-Natural Denum addition concatenates loads; noncanonical input refuses.
+Natural Denum addition concatenates loads. A rank-zero Apply first appends one
+load, the Size of what it is handed: zero has Size one.
 ```
 ; ([3, 1].### + [1, 2].###) & {_}
 # [3, 1, 1, 2]
-; (([3, 1].###) 0) + [1, 2].###
-# $!!.occurrence-denum-domain
+; “” ((([3, 1].###) 0) + [1, 2].###)
+# “Denum(5,[3, 1, 1, 1, 2])”
 
 ```
 Mixed scalar Flop follows numeric Apply; subtraction outside numeric or Denum pairs refuses.

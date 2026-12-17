@@ -32,8 +32,8 @@ KD <- './hc/denum.hc';
   .addresses (hs & {.h _; address [h, d]});
   .loads ((Hotel.range n) & {.i _;
     (addresses &| {.j _; (i = j) ? {[1]} : {[]}}).#});
-  KD.Denum [((hs.#) %% n), rank, loads]};
-.snapshot {.x _; [(x.#), (x.rank), (x & {_}), (x.##), (x.####)]};
+  KD.Denum ((loads + ((((hs.#) %% n).#) [0])) | [.~ rank])};
+.snapshot {.x _; [(KD.phase x), (x .~), (KD.loads-of x), (x.##), (x.####)]};
 ```
 The two histories of Zero are distinct constructions. Return reverses
 an accumulated reading without changing its destination. It does not
@@ -53,10 +53,11 @@ introduce a new direction or a new Hotel Refinement.
 The scalar subcarrier uses only the two histories of Zero, realized on
 Floor 1. Its compressed rank-one receiver is not the full Floor-1
 receiver (which has rank two). Each history occurrence deposits one
-numerical unit at its observed address. Count is the number of such
-encounters modulo width; it is not the number of leaves of the history.
-The constructor receives the independently computed addressed tallies,
-not sequential public Apply, which follows a different address rule.
+numerical unit at its observed address. Phase is the number of such
+encounters modulo width, the phase; it is not the number of leaves of the
+history. The constructor receives the independently computed addressed
+tallies, followed by one zero child per unit of phase, not sequential public
+Apply, which follows a different address rule.
 
 Addition concatenates the already addressed histories; multiplication
 constructs every ordered pair as a new history via immediate Cart.
@@ -115,7 +116,7 @@ phase 1+0 = 1 and 1*0 = 0 modulo 2.
 # [3, 9, 2, 6]
 ; snapshot (historyDenum [1, (A5 &|& B4)])
 # [0, 1, [9, 11], 20, [-2]]
-; [x5.#, y4.#, (x5 + y4).#, (x5 * y4).#, (x5 * y4) & {_}, (x5 * y4).####]
+; [KD.phase x5, KD.phase y4, KD.phase (x5 + y4), KD.phase (x5 * y4), KD.loads-of (x5 * y4), (x5 * y4).####]
 # [1, 0, 1, 0, [9, 11], [-2]]
 ; checkArithmetic [1, A5, B4]
 # [1, 1]
@@ -178,9 +179,9 @@ their opposed gaps vanish. This is not an empty Frame or zero raw load.
 .za [[1], [10]];
 .zb [[4], (opposed [15])];
 .zp (historyDenum [5, (za &|& zb)]);
-; ((Hotel.range 32) &| {.i _; (((zp & {_}) (.0 + i)) = 0) ? {[]} : {[i]}})
+; ((Hotel.range 32) &| {.i _; (((KD.loads-of zp) (.0 + i)) = 0) ? {[]} : {[i]}})
 # [5, 14, 21, 30]
-; [zp.#, zp.##, zp.####]
+; [KD.phase zp, zp.##, zp.####]
 # [4, 4, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
 ; checkArithmetic [5, za, zb]
 # [1, 1]
