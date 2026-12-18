@@ -1,8 +1,9 @@
-# Run the Recount curriculum testdocs in hc/math/ only when they change.
+# Run the Recount curriculum testdocs in hc/math/ only when they, or the Denum
+# class they all import (hc/denum.hc), change.
 #
 # They take minutes to evaluate and add no line or branch to any coverage row,
-# so the per-PR suite skips them. A change elsewhere (lib/, hc/denum.hc) that
-# breaks them surfaces the next time hc/math/ changes, or on a manual run.
+# so the per-PR suite skips them. A change elsewhere (lib/) that breaks them
+# surfaces the next time hc/math/ or hc/denum.hc changes, or on a manual run.
 
 name: Recount
 
@@ -11,11 +12,13 @@ on:
     branches: ["master"]
     paths:
       - "hc/math/**"
+      - "hc/denum.hc"
       - "cli/recount.test.ts"
       - ".github/workflows/recount.yml"
   pull_request:
     paths:
       - "hc/math/**"
+      - "hc/denum.hc"
       - "cli/recount.test.ts"
       - ".github/workflows/recount.yml"
   workflow_dispatch:
