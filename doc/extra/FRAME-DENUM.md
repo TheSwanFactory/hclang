@@ -5,8 +5,8 @@ The HC class in [denum.hc](../../hc/denum.hc) implements the
 
 ## Observations
 
-- .# reads occurrence Count. A Denum stores no Count: its Count is its number
-  of children (#623).
+- .# reads occurrence Count. A Denum stores no Count: its Count is its number of
+  children (#623).
 - .## reads ordinary recursive positive terminal Size; Denums read the sum of
   numerical loads, floored at one, directly and when nested.
 - .### constructs the raw Denum. A genuine Denum reconstructs its rank and
@@ -22,22 +22,22 @@ The HC class in [denum.hc](../../hc/denum.hc) implements the
 A Denum is a child of its class (#623, F-023): `Denum x` answers the array x,
 every child a Count, under `denum-class`, which supplies rank zero, `.~ 0`.
 `Denum [.~ r; a, b, c]` states rank r, 1 to 5. Each child is the load at its
-address; a ranked Denum's child at position i adds to address i mod N, N =
-2 ** r, so any number of children is valid and its phase is its Count mod N.
-Rank zero declares no cycle: the array is the cycle, and Apply appends the
-Frame's Size as a new child. At a positive rank Apply appends too, so the new
-load lands at the phase's address and the phase advances modulo N. Only binary
-cycles are expressible. `=` compares children, so two Denums with the same
-loads by address but different children are not equal.
+address; a ranked Denum's child at position i adds to address i mod N, N = 2 **
+r, so any number of children is valid and its phase is its Count mod N. Rank
+zero declares no cycle: the array is the cycle, and Apply appends the Frame's
+Size as a new child. At a positive rank Apply appends too, so the new load lands
+at the phase's address and the phase advances modulo N. Only binary cycles are
+expressible. `=` compares children, so two Denums with the same loads by address
+but different children are not equal.
 
 ## Arithmetic
 
 Natural + concatenates and natural * takes the left-major numerical tensor of
-rank-zero Denum loads. Ordinary array *
-constructs one joint relation per immediate Cart encounter, retaining both
-participants and occurrence paths. It supports passive finite arrays and
-intrinsic Count tallies; other weighted domains need further constructive
-realization. Numeric scalar arithmetic is unchanged.
+rank-zero Denum loads. Ordinary array * constructs one joint relation per
+immediate Cart encounter, retaining both participants and occurrence paths. It
+supports passive finite arrays and intrinsic Count tallies; other weighted
+domains need further constructive realization. Numeric scalar arithmetic is
+unchanged.
 
 At equal positive rank + merges corresponding loads and adds phases modulo N. *
 routes numerical products through the existing BSP kernel and multiplies phases
@@ -46,7 +46,6 @@ at zero. Rank conversion is excluded.
 
 Subtraction and conjugation need a rank and refuse at rank zero; division is
 rank-zero only and deals the total Size into n loads, refusing at a positive
-rank.
-No new public named arithmetic operator is introduced. Cart and Zip still pair
-immediate children. Weighted leaf enumeration uses the Size terminal plane,
+rank. No new public named arithmetic operator is introduced. Cart and Zip still
+pair immediate children. Weighted leaf enumeration uses the Size terminal plane,
 distinct from immediate raw load iteration.

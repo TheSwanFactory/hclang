@@ -627,17 +627,19 @@ its receiver, but may act on other state it reaches. `.###` is the raw Denum,
 built from each element's Size. Declared Size supplies a terminal weight. Raw
 Denumeration is native; `.##*`, `.##^` and `.####` are no longer native
 observers. A constructed Denum is a child of the class in `hc/denum.hc`: an
-array of Counts, its loads, that may state a rank, `[.^ denum-class; .~ r; w0,
-…]`, and stores no Count, so its Count is its number of children
+array of Counts, its loads, that may state a rank,
+`[.^ denum-class; .~ r; w0,
+…]`, and stores no Count, so its Count is its number
+of children
 ([`a21/23`](../../spec/a21-hc-ergonomics/23-Claude-denum-child-of-its-class.md)).
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
 arithmetic acts on the loads only in HC; `fourth-hash.ts` still recognizes an
 instance of the shipped class: an array stating no rank or a Count rank under
 `~`, with Counts as elements, `==` to the Denum the constructor builds from
 them, under a parent `==` to that Denum's (007.25e). Anything else takes the
-derived path. A router of 2 ** r channels answers the rank-r Denum of its
-routed children's Sizes in routing order, since that Denum's address rule is
-the router's channel rule.
+derived path. A router of 2 ** r channels answers the rank-r Denum of its routed
+children's Sizes in routing order, since that Denum's address rule is the
+router's channel rule.
 
 The interpreter's own output is not application. The evaluator's output array is
 also the file scope, so a top-level `.apply` lands on it; `Frame.collect` is the

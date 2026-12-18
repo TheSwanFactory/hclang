@@ -30,8 +30,8 @@ supplies defaults and methods.
 - Rank zero declares no cycle: the array is the cycle, and Apply appends.
 - A Denum stores no Count. Its Count is its number of children.
 - Only binary cycles are expressible.
-- `=` stays structural: it compares children, so two Denums with the same
-  loads by address but different children are not equal.
+- `=` stays structural: it compares children, so two Denums with the same loads
+  by address but different children are not equal.
 
 ```hc
 ; KD <- './hc/denum.hc';
@@ -46,20 +46,20 @@ supplies defaults and methods.
 ## 3. What follows from it
 
 **`.###` drops the source's Count.** An ordinary Frame answers the rank-zero
-Denum of its children's Sizes, so `5.###` is `Denum [5]` and
-`[.# 5; 3, 1].###` is `Denum [3, 1]`. A declared Count over no children still
-refuses with `$!.denum-observations`.
+Denum of its children's Sizes, so `5.###` is `Denum [5]` and `[.# 5; 3, 1].###`
+is `Denum [3, 1]`. A declared Count over no children still refuses with
+`$!.denum-observations`.
 
-**A router of 2 ** r channels answers a rank-r Denum.** A router routes its
-i-th child to channel i mod k, which is where a rank-r Denum puts its i-th
-child when k is 2 ** r. So the router's Denum is that ranked Denum of the Sizes
-of its routed children, in the order routed: its Count is the router's, its
-loads by address are the channel loads, and observing commutes with routing,
+**A router of 2 ** r channels answers a rank-r Denum.** A router routes its i-th
+child to channel i mod k, which is where a rank-r Denum puts its i-th child when
+k is 2 ** r. So the router's Denum is that ranked Denum of the Sizes of its
+routed children, in the order routed: its Count is the router's, its loads by
+address are the channel loads, and observing commutes with routing,
 `((k 9).###) = ((k.###) 9)`, structurally. A router of no channels answers the
 empty Denum.
 
-**Rank-zero `/` changes the Count.** Dealing the total Size into n loads
-answers n children, so its Count is n.
+**Rank-zero `/` changes the Count.** Dealing the total Size into n loads answers
+n children, so its Count is n.
 
 **Positional forms are gone.** Every bundled module, testdoc and test moved to
 `Denum [a, b, c]` and `Denum [.~ r; a, b, c]`, or `Denum (xs | [.~ r])` for a
@@ -75,20 +75,20 @@ These were not ruled and are open to a different ruling.
 - **The constructor copies.** It answers a fresh child holding `x`'s children
   and its stated `.~`. It refuses a stated `.#`, any other member, a non-Count
   child, a non-array, and a rank above 5 with `$!!.denum-width`. The rank cap
-  stays at construction rather than at `*`, because every ranked reading
-  builds all 2 ** r loads.
+  stays at construction rather than at `*`, because every ranked reading builds
+  all 2 ** r loads.
 - **A router of any other width** answers `$!.denum-router-width`, a system
-  error. That includes one channel: a period of one is not a rank, and rank
-  zero means no cycle, which a one-channel router does not have.
+  error. That includes one channel: a period of one is not a rank, and rank zero
+  means no cycle, which a one-channel router does not have.
 - **Tallies built off the Apply path** state their phase by trailing zero
-  children (`hc/hotel-xorridor-arithmetic.hc`,
-  `hc/hotel-opposed-histories.hc`), since there is no stored Count to set.
+  children (`hc/hotel-xorridor-arithmetic.hc`, `hc/hotel-opposed-histories.hc`),
+  since there is no stored Count to set.
 
 ## 5. A behavior found on the way
 
 A closure that binds its argument, `{.d _; …}`, writes its own local
-declarations onto that argument. A helper that declares locals while bound to
-a Denum therefore leaves members on it, and native recognition then refuses
-the edited instance. The old `opposite` and `.+` did the same. The helpers in
+declarations onto that argument. A helper that declares locals while bound to a
+Denum therefore leaves members on it, and native recognition then refuses the
+edited instance. The old `opposite` and `.+` did the same. The helpers in
 `hc/denum.hc` now bind only the Denum and compute on fresh pairs. The route is
 reported on #624.
