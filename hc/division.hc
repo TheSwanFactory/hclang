@@ -186,15 +186,15 @@ test contracts before FOIST 19a remain available in Git history.
 ; Denums <- './hc/denum.hc';
 ; .Denum Denums.Denum;
 ; “” (Denum [5, 3])
-# “Denum(2,[5, 3])”
+# “Denum [5, 3]”
 ; “” ((Denum [5, 3]) ./ 3)
-# “Denum(3,[3, 3, 2])”
+# “Denum [3, 3, 2]”
 ; “” ((Denum [5, 2]) / 2)
-# “Denum(2,[4, 3])”
+# “Denum [4, 3]”
 ; [(Denum [5, 3]).#, (Denum [5, 3]).##]
 # [2, 8]
 ; “” (Denum [5, 3]).###
-# “Denum(2,[5, 3])”
+# “Denum [5, 3]”
 ; ((Denum [5, 3]).###) & {_}
 # [5, 3]
 ```
@@ -211,9 +211,9 @@ the canonical zero-load empty ordinary array.
 ; [r0.#, r2.#, r2.channels]
 # [0, 2, [[5], [2]]]
 ; “” r0.###
-# “Denum(0,1,[0, 0])”
+# “Denum [.~ 1;]”
 ; “” r2.###
-# “Denum(0,1,[5, 2])”
+# “Denum [.~ 1; 5, 2]”
 ; (r2.###) & {_}
 # [5, 2]
 ; (r2 / 3).channels
@@ -226,15 +226,15 @@ loads and `*` is their left-major tensor. The signed-XOR Star is ranked
 `*`: at rank one, `[0, 1]` is −1 and its square is `[1, 0]`, +1.
 ```
 ; “” ((Denum [5, 3]) + (Denum [1, 2]))
-# “Denum(4,[5, 3, 1, 2])”
+# “Denum [5, 3, 1, 2]”
 ; (Denum [5, 3]) &|& (Denum [1, 2])
 # [[5, 1], [5, 2], [3, 1], [3, 2]]
 ; “” ((Denum [0, 1]) * (Denum [0, 1]))
-# “Denum(4,[0, 0, 0, 1])”
+# “Denum [0, 0, 0, 1]”
 ; ((Denum [0, 1]) * (Denum [0, 1])) & {_}
 # [0, 0, 0, 1]
 ; “” ((Denum [.~ 1; 0, 1]) * (Denum [.~ 1; 0, 1]))
-# “Denum(0,1,[1, 0])”
+# “Denum [.~ 1; 1, 0]”
 ```
 ## Importing
 

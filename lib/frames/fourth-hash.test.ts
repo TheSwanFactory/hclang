@@ -91,7 +91,7 @@ Deno.test("a router recognized with no channels answers the empty Denum", () => 
   });
 });
 
-Deno.test("a binary router answers its ranked Denum of routed Sizes, in routing order", () => {
+Deno.test("a router answers the Denum of its routed Sizes, in routing order", () => {
   const router = new FrameArray([]);
   const routed = new FrameArray([new FrameCount(3n)]);
   withConstructor(record, () => {
@@ -103,8 +103,8 @@ Deno.test("a binary router answers its ranked Denum of routed Sizes, in routing 
       expect(observeDenum(router).toString()).toEqual("[1, [5, 3, 7]]");
     });
     withRouter(router, [routed, routed, routed], () => {
-      expect(observeDenum(router).toString())
-        .toEqual("$!.denum-router-width");
+      // Three channels have a cycle no rank states: rank zero, no rank given.
+      expect(observeDenum(router).toString()).toEqual("[3, 3, 3]");
     });
   });
 });

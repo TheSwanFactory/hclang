@@ -633,13 +633,13 @@ array of Counts, its loads, that may state a rank,
 of children
 ([`a21/23`](../../spec/a21-hc-ergonomics/23-Claude-denum-child-of-its-class.md)).
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
-arithmetic acts on the loads only in HC; `fourth-hash.ts` still recognizes an
-instance of the shipped class: an array stating no rank or a Count rank under
-`~`, with Counts as elements, `==` to the Denum the constructor builds from
-them, under a parent `==` to that Denum's (007.25e). Anything else takes the
-derived path. A router of 2 ** r channels answers the rank-r Denum of its routed
-children's Sizes in routing order, since that Denum's address rule is the
-router's channel rule.
+arithmetic acts on the loads only in HC; `fourth-hash.ts` recognizes a Denum by
+type alone: an array whose declared parent is the shipped class, with Counts as
+elements and no rank or a Count rank under `~`. Members a child adds or
+overrides are its own, and `.###` answers a copy of it. Anything else takes the
+derived path. A router answers the Denum of its routed children's Sizes in
+routing order: of rank r when it has 2 ** r channels, since that Denum's address
+rule is the router's channel rule, and of rank zero otherwise.
 
 The interpreter's own output is not application. The evaluator's output array is
 also the file scope, so a top-level `.apply` lands on it; `Frame.collect` is the

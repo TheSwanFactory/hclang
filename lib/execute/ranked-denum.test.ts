@@ -42,7 +42,9 @@ Deno.test("002.11: ranked construction, normalized zero, and raw observation", (
   // Addresses are cyclic: fewer children leave the other addresses empty.
   expect(tryDenumState(denum(0n, 2n, [1n, 0n])))
     .toEqual(state(2n, 2n, [1n, 0n, 0n, 0n]));
-  expect(constructDenum([], count(6n)).toString()).toContain("denum-width");
+  // Any Count rank is a rank.
+  expect(tryDenumState(constructDenum([], count(6n))))
+    .toEqual(state(0n, 6n, Array.from({ length: 64 }, () => 0n)));
 });
 Deno.test("002.11: ranked merge and BSP product preserve phase and observations", () => {
   expect(tryDenumState(value("$$.a + $$.b"))).toEqual(state(0n, 1n, [10n, 7n]));
@@ -112,18 +114,21 @@ Deno.test("002.11: plain operands refuse ranked Denums and rank zero has no anti
   expect(value("$$.a.####", natural).toString()).not.toBe("[2]");
 });
 
-Deno.test("002.11: a parameter binding naming the Denum itself is no edit", () => {
+Deno.test("#623: a child's own members are its own; the type alone decides", () => {
   // Binding `{.x _; …}` on a fresh Denum names the argument inside itself.
   const bound = denum(1n, 1n, [3n, 5n]);
   bound.set("x", bound);
   expect(bound.sizeFor("####").toString()).toBe("[-2]");
   expect(tryDenumState(bound)).toEqual(state(1n, 1n, [3n, 5n]));
-  // Any other member, or a self-binding that shadows a class method, refuses.
+  // Any other member, even one that overrides a class method, is the child's.
   const edited = denum(1n, 1n, [3n, 5n]);
-  edited.set("x", edited);
   edited.set("y", count(3n));
-  expect(tryDenumState(edited)).toBeUndefined();
+  expect(tryDenumState(edited)).toEqual(state(1n, 1n, [3n, 5n]));
   const shadowing = denum(1n, 1n, [3n, 5n]);
   shadowing.set("conjugate", shadowing);
-  expect(tryDenumState(shadowing)).toBeUndefined();
+  expect(tryDenumState(shadowing)).toEqual(state(1n, 1n, [3n, 5n]));
+  // Outside the type it is no Denum: a child that is not a Count.
+  const outside = denum(0n, 1n, [3n, 5n]);
+  (outside as FrameArray).collect(new FrameArray([]));
+  expect(tryDenumState(outside)).toBeUndefined();
 });

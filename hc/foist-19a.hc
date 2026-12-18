@@ -11,11 +11,11 @@ Star constructs joint encounters.
 Third hash: raw Denum, including the canonical zero-arity state.
 ```
 ; “” [3, 1].###
-# “Denum(2,[3, 1])”
+# “Denum [3, 1]”
 ; “” [3, 1, 5].###
-# “Denum(3,[3, 1, 5])”
+# “Denum [3, 1, 5]”
 ; “” [].###
-# “Denum(0,[])”
+# “Denum []”
 
 ```
 Raw Magnitude: nonnegative load lists without completion.
@@ -33,13 +33,13 @@ Raw Magnitude: nonnegative load lists without completion.
 Scalar Denumeration reads Size, not signed numerical value.
 ```
 ; “” (0 - 2).###
-# “Denum(1,[2])”
+# “Denum [2]”
 ; ((0 - 2).###) & {_}
 # [2]
 ; ((7 / 2).###) & {_}
 # [3]
 ; “” (1 / 2).###
-# “Denum(0,[])”
+# “Denum []”
 
 ```
 Flop and structural Cartesian product are distinct.
@@ -58,7 +58,7 @@ load, the Size of what it is handed: zero has Size one.
 ; ([3, 1].### + [1, 2].###) & {_}
 # [3, 1, 1, 2]
 ; “” ((([3, 1].###) 0) + [1, 2].###)
-# “Denum(5,[3, 1, 1, 1, 2])”
+# “Denum [3, 1, 1, 1, 2]”
 
 ```
 Mixed scalar Flop follows numeric Apply; subtraction outside numeric or Denum pairs refuses.
@@ -77,7 +77,7 @@ Two raw-shadow Denums multiply by the ordered numerical tensor.
 The Count is the number of emitted loads.
 ```
 ; “” (([0, 1].###) * ([0, 1].###))
-# “Denum(4,[1, 1, 1, 1])”
+# “Denum [1, 1, 1, 1]”
 ; (([0, 1].###) * ([0, 1].###)) & {_}
 # [1, 1, 1, 1]
 

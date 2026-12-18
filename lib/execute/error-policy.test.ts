@@ -258,8 +258,6 @@ Deno.test("bundled refusals are named errors even with colliding caller bindings
     const input of [
       "[“a”]",
       "[[1]]",
-      "[.# 2; 1]",
-      "[.~ “x”; 1]",
       "(2, 0, 0)",
       "“abc”",
       "()",

@@ -18,14 +18,18 @@ spec a21/23).
   `Denum (loads | [.~ r])` for a computed list.
 - **A Denum stores no Count.** Its Count is its number of children, so
   `[3, 1].###` has Count 2 and `5.###` is `Denum [5]` of Count 1. A Count
-  declared on the source is not carried, and a stated `.#` is refused.
+  declared on the source is not carried.
 - **Cyclic addresses.** A ranked Denum's child at position i adds to address i
   mod 2^r, so any number of children is valid and its phase is its Count mod
   2^r. Rank zero declares no cycle: Apply appends a load, and `/` answers one
   load per channel.
-- **Routers.** A router of 2, 4, 8… channels observes as the ranked Denum of its
-  routed children's Sizes, in routing order, so `.###` commutes with routing;
-  any other number of channels answers `$!.denum-router-width`.
+- **Any type-correct Denum is accepted.** Every child must be a Count; any Count
+  rank is accepted, with no cap, and a child of the class keeps whatever members
+  it adds or overrides. `“” (Denum [.~ 1; 3, 1])` is `“Denum [.~ 1; 3, 1]”`, the
+  constructor form.
+- **Routers.** A router observes as the Denum of its routed children's Sizes, in
+  routing order, ranked when it has 2, 4, 8… channels and rank zero otherwise,
+  so `.###` commutes with routing.
 
 ## v0.66.1 2026-12-15
 

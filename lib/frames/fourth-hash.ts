@@ -14,9 +14,6 @@ export type DenumConstructor = (
   rank?: FrameCount,
 ) => Frame;
 
-/** The highest rank a Denum may state: 2 ** 5 = 32 addresses. */
-export const MAX_DENUM_RANK = 5n;
-
 /**
  * A ranked Denum's loads by address: the child at position i adds to address
  * i mod 2 ** rank (#623). Rank zero has no cycle, so its loads are its
@@ -123,31 +120,7 @@ function sizeLoad(frame: Frame): FrameCount | Frame {
   return exactCount(size) ?? Frame.error("$!.denum-observations");
 }
 
-/**
- * The intrinsic Denum path (007.25e, spec a21/21, #623). A constructed Denum
- * is an array of Counts, its children, with the shipped class as its declared
- * parent: `[.^ denum-class; .~ r; w0, w1, …]`. It may state its rank under
- * `~`; otherwise it inherits the class's rank zero. It stores no Count.
- * Recognizing the shipped class preserves the rank, which the derived path
- * does not read.
- *
- * A source is a Denum exactly when it is an array with a declared parent, it
- * states no rank or a Count rank, its elements are all Counts, and it is `==`
- * (same value and same type at every node) to the Denum the shipped
- * constructor builds from them, with a parent `==` to that Denum's. A Denum
- * stores nothing else (007.40). The answer is then that fresh
- * reconstruction, never the source and never anything the source computed. No observer, method or closure of the source
- * runs, so a forged `#`, `##`, `###` or `####` cannot steer it, and
- * comparison is the language's own typed equality, not a spelling. Anything
- * else, a foreign aggregate, an array under another parent, an edited
- * instance, or a reconstruction that fails, is undefined, and the source
- * takes the derived path like every other Frame.
- *
- * @param source The observed Frame.
- * @returns A fresh Denum equal to the source, with the state it was built
- *   from, or undefined.
- */
-/** A recognized Denum: its fresh reconstruction and the state it was built from. */
+/** A recognized Denum: a copy of it and the state it holds. */
 interface DenumState {
   readonly denum: Frame;
   /** The number of children, which is the Denum's Count. */
@@ -157,76 +130,67 @@ interface DenumState {
   readonly loads: readonly bigint[];
 }
 
-/**
- * The rebuilt Denum as the host's own scope would hold it. Binding a closure
- * parameter, `{.x _; …}`, names the argument inside itself, so a Denum read
- * through a parameter carries `.x` referring to itself. Such a member is no
- * edit: it adds no state and, since the class declares no such name, shadows
- * no method. A fresh copy of the rebuild carries the same self-references, so
- * the typed comparison still refuses any other member. The rebuild itself is
- * left unchanged.
- */
-function withSelfBindings(host: Frame, rebuilt: Frame): Frame {
-  const own = new Set(rebuilt.visibleKeys());
-  const extra = host.visibleKeys().filter((key) => !own.has(key));
-  if (extra.length === 0) return rebuilt;
-  const selfOnly = extra.every((key) =>
-    host.get_here(key).referent() === host &&
-    host.parent.get_here(key).is.missing
-  );
-  if (!selfOnly) return rebuilt;
-  const probe = rebuilt.copy();
-  for (const key of extra) probe.set(key, probe);
-  return probe;
+/** The shipped class, as the installed constructor's empty Denum names it. */
+let shippedClass:
+  | { from: DenumConstructor; parent: Frame | undefined }
+  | undefined;
+
+function denumClassFrame(): Frame | undefined {
+  if (!construct) return undefined;
+  if (shippedClass?.from !== construct) {
+    const empty = construct([]).referent();
+    shippedClass = {
+      from: construct,
+      parent: empty.hasDeclaredParent() ? empty.parent : undefined,
+    };
+  }
+  return shippedClass.parent;
 }
 
 /**
- * Reconstructs a shipped Denum with its stored Count and loads.
+ * The intrinsic Denum path (007.25e, spec a21/23, #623). A Denum is a child of
+ * the shipped class: an array whose declared parent is that class, whose
+ * children are all Counts, and which states no rank or a Count rank under `~`;
+ * the class supplies rank zero. That is the whole type. Any member the child
+ * adds or overrides is the child's own, and is honoured like any child's: a
+ * Denum that declares its own `.##` answers it. The answer is a copy, so an
+ * Apply through it never writes the source.
+ *
+ * @param source The observed Frame.
+ * @returns A copy of the Denum with the state it holds, or undefined.
  */
 function recognizeDenum(source: Frame): DenumState | undefined {
-  if (!construct) return undefined;
   const host = source.referent();
-  if (!host.ownsIdentity()) return undefined;
   if (!(host instanceof FrameArray) || !host.hasDeclaredParent()) {
     return undefined;
   }
+  const parent = denumClassFrame();
+  if (!parent || host.parent.typeEquals(parent) !== Frame.all) {
+    return undefined;
+  }
   const statedRank = host.get_here("~");
-  const stated = !statedRank.is.missing;
-  const rank = stated ? exactCount(statedRank) : new FrameCount(0n);
+  const rank = statedRank.is.missing
+    ? new FrameCount(0n)
+    : exactCount(statedRank);
   const loads = storedLoads(host);
   if (!rank || !loads) return undefined;
-  const candidate = construct(
-    loads.map((load) => new FrameCount(load.data)),
-    stated ? new FrameCount(rank.data) : undefined,
-  );
-  // The parent and the stored loads alone are not enough: an instance edited
-  // to carry another member, or to shadow one of the class's methods, has
-  // both. Typed equality against the rebuild refuses it, since it compares
-  // every member and element. The class is the declared parent, which typed
-  // equality does not reach, so the parents are compared too: an array that
-  // merely declares a Count under another parent is no Denum.
-  const rebuilt = candidate.referent();
-  const sameClass = rebuilt.hasDeclaredParent() &&
-    rebuilt.parent.typeEquals(host.parent) === Frame.all;
-  return sameClass && isShippedInstance(host, withSelfBindings(host, rebuilt))
-    ? {
-      denum: candidate,
-      count: BigInt(loads.length),
-      rank: rank.data as bigint,
-      loads: loads.map((load) => load.data as bigint),
-    }
-    : undefined;
+  return {
+    denum: host.instanceCopy(),
+    count: BigInt(loads.length),
+    rank: rank.data as bigint,
+    loads: loads.map((load) => load.data as bigint),
+  };
 }
 
 /**
  * The router path (007.27). A router of k channels routes its i-th child to
- * channel i mod k, which is where a Denum of rank r puts its i-th child when
- * k is 2 ** r (#623). So a router of 2, 4, 8… channels answers the Denum of
- * that rank whose children are the Sizes of the routed children, in the order
- * they were routed: its Count is the router's, and its loads by address are
- * the channel loads. A router of no channels answers the empty Denum. Any
- * other number of channels has no Denum, and answers `$!.denum-router-width`.
- * Each child's Size is read once and a failed Size propagates unchanged.
+ * channel i mod k. A Denum of rank r puts its i-th child at address i mod
+ * 2 ** r (#623), so a router of k = 2 ** r channels answers the rank-r Denum
+ * of the Sizes of its routed children, in the order they were routed: its
+ * Count is the router's, and its loads by address are the channel loads. Any
+ * other number of channels has a cycle no rank states, so it answers the
+ * rank-zero Denum of the same children, where no cycle is declared. Each
+ * child's Size is read once and a failed Size propagates unchanged.
  *
  * @param source The observed Frame.
  * @returns The router's Denum, an error, or undefined when the source is not
@@ -235,13 +199,8 @@ function recognizeDenum(source: Frame): DenumState | undefined {
 function channelRouterDenum(source: Frame): Frame | undefined {
   const channels = recognizeRouter?.(source);
   if (!channels) return undefined;
-  if (channels.length === 0) {
-    return construct?.([]) ?? Frame.error("$!.denum-unavailable");
-  }
-  const rank = Math.log2(channels.length);
-  if (!Number.isInteger(rank) || rank < 1 || rank > Number(MAX_DENUM_RANK)) {
-    return Frame.error("$!.denum-router-width");
-  }
+  const width = Math.log2(channels.length);
+  const rank = Number.isInteger(width) && width > 0 ? width : 0;
   const routed = channels.map((channel) => channel.elements());
   const count = routed.reduce((total, children) => total + children.length, 0);
   const history: FrameCount[] = [];
@@ -252,7 +211,10 @@ function channelRouterDenum(source: Frame): Frame | undefined {
     history.push(new FrameCount(load.data));
   }
   if (!construct) return Frame.error("$!.denum-unavailable");
-  return construct(history, new FrameCount(BigInt(rank)));
+  return construct(
+    history,
+    rank > 0 ? new FrameCount(BigInt(rank)) : undefined,
+  );
 }
 
 /**

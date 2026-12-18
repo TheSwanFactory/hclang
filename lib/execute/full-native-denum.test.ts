@@ -237,9 +237,8 @@ for (const n of [8, 16, 32]) {
   });
 }
 
-Deno.test("spec 16: the rank cap does not limit raw Denums or mixed operations", () => {
+Deno.test("spec 16: raw Denums of any width and mixed operations", () => {
   const a = denumOf(unit(33, 32));
-  expect(answerRanked("$$.D [.~ 6]", {})).toEqual("$!!.denum-width");
   expect(tryDenumState(a.sizeFor("###"))?.loads.length).toEqual(33);
   const d = denumOf([3n, 1n]);
   expect(tryDenumState(run("$$.d + [2, 3]", { d })))

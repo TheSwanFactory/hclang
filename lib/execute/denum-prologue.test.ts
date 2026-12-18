@@ -116,6 +116,5 @@ Deno.test("FOIST 19a: constructor and class-load failures are explicit", () => {
   );
   expect(loadDenumClass(".Other {[]};").toString())
     .toEqual("$!.denum-prologue-missing Denum");
-  expect(constructDenum([], count(6n)).toString()).toContain("denum-width");
   expect(constructDenum([count(1n), count(0n)]).isFailedResult()).toBe(false);
 });

@@ -24,7 +24,7 @@ Native Count and Size count immediate entries and structural leaves.
 Raw Denumeration retains all nonnegative loads, without completion.
 ```
 ; “” [3, 1].###
-# “Denum(2,[3, 1])”
+# “Denum [3, 1]”
 ; ([3, 1].###) & {_}
 # [3, 1]
 ; ([3, 1, 5].###) & {_}

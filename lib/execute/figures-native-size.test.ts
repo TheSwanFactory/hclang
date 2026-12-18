@@ -32,7 +32,7 @@ Deno.test("FOIST 19a Figures remains a pure projection module", async () => {
 Deno.test("FOIST 19a raw Denum counts each immediate Figure child", async () => {
   const hc = new HCLang();
   expect(await hc.call("“” [[], [[], []]].###"))
-    .toEqual("“Denum(2,[1, 2])”");
+    .toEqual("“Denum [1, 2]”");
 });
 
 Deno.test("FOIST 19a Cart pairs whole nested figures rather than replacing leaves", async () => {

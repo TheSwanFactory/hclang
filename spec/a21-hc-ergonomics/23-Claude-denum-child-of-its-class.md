@@ -2,8 +2,8 @@
 
 **Author:** Claude, on Ernie's instruction of 2026-12-17 to implement the
 signature ruled in Protology `occurrence/figure` issue F-023\
-**Status:** Implemented in v0.67.0. The choices in section 4 are Claude's and
-open to a different ruling.\
+**Status:** Implemented in v0.67.0. Section 4 records Ernie's rulings on the
+implementation; its last item is open.\
 **Answers:** [21](21-Claude-denum-as-parent.md), issue #623, and F-023 turns
 023.04 to 023.06.
 
@@ -38,9 +38,9 @@ supplies defaults and methods.
 ; [(KD.Denum [3, 1]).#, (KD.Denum [.~ 1; 3, 1, 4]).#, KD.loads-of (KD.Denum [.~ 1; 3, 1, 4])]
 # [2, 3, [7, 1]]
 ; “” ((KD.Denum [3, 1]) 5)
-# “Denum(3,[3, 1, 5])”
+# “Denum [3, 1, 5]”
 ; “” ((KD.Denum [.~ 1; 3, 1]) 5)
-# “Denum(1,1,[8, 1])”
+# “Denum [.~ 1; 3, 1, 5]”
 ```
 
 ## 3. What follows from it
@@ -50,13 +50,13 @@ Denum of its children's Sizes, so `5.###` is `Denum [5]` and `[.# 5; 3, 1].###`
 is `Denum [3, 1]`. A declared Count over no children still refuses with
 `$!.denum-observations`.
 
-**A router of 2 ** r channels answers a rank-r Denum.** A router routes its i-th
+**A router answers the Denum of its routing history.** A router routes its i-th
 child to channel i mod k, which is where a rank-r Denum puts its i-th child when
 k is 2 ** r. So the router's Denum is that ranked Denum of the Sizes of its
 routed children, in the order routed: its Count is the router's, its loads by
 address are the channel loads, and observing commutes with routing,
-`((k 9).###) = ((k.###) 9)`, structurally. A router of no channels answers the
-empty Denum.
+`((k 9).###) = ((k.###) 9)`, structurally. A router of any other number of
+channels answers the rank-zero Denum of the same Sizes (section 4).
 
 **Rank-zero `/` changes the Count.** Dealing the total Size into n loads answers
 n children, so its Count is n.
@@ -65,24 +65,27 @@ n children, so its Count is n.
 `Denum [a, b, c]` and `Denum [.~ r; a, b, c]`, or `Denum (xs | [.~ r])` for a
 computed list.
 
-## 4. Choices made in implementing it
+## 4. Rulings on the implementation
 
-These were not ruled and are open to a different ruling.
+Ernie ruled on 2026-12-17 on the choices this record first left open.
 
-- **toText.** A rank-zero Denum prints `Denum(n,children)` and a ranked one
-  `Denum(phase,rank,loads-by-address)`, which keeps the old text for every
-  canonical result.
-- **The constructor copies.** It answers a fresh child holding `x`'s children
-  and its stated `.~`. It refuses a stated `.#`, any other member, a non-Count
-  child, a non-array, and a rank above 5 with `$!!.denum-width`. The rank cap
-  stays at construction rather than at `*`, because every ranked reading builds
-  all 2 ** r loads.
-- **A router of any other width** answers `$!.denum-router-width`, a system
-  error. That includes one channel: a period of one is not a rank, and rank zero
-  means no cycle, which a one-channel router does not have.
-- **Tallies built off the Apply path** state their phase by trailing zero
+- **The text is the constructor form.** `“” (Denum [3, 1])` is `“Denum [3, 1]”`
+  and a ranked Denum prints its rank and its children as written,
+  `“Denum [.~ 1; 3, 1, 4]”`. The text then tells apart what `=` tells apart.
+- **Nothing that matches the type is refused.** The type is an array of Counts,
+  which may state a Count rank. Any rank is a rank, so there is no cap. Native
+  recognition accepts any child of the class of that type, whatever members it
+  adds or overrides, and answers a copy of it. Only a child that is not a Count,
+  or a value that is not an array, is outside the type. The constructor reads
+  `.~` as the rank when it is a Count; it carries the children and the rank, and
+  no other member.
+- **Every router has a Denum.** A router of 2 ** r channels answers the rank-r
+  Denum of its routed Sizes in routing order. Any other number of channels, one
+  included, has a cycle no rank states, so it answers the rank-zero Denum of the
+  same Sizes, where no cycle is declared.
+- **Tallies built off the Apply path** still state a phase by trailing zero
   children (`hc/hotel-xorridor-arithmetic.hc`, `hc/hotel-opposed-histories.hc`),
-  since there is no stored Count to set.
+  and so do the results of ranked `+`, `*` and `opposite`. This is open.
 
 ## 5. Helpers bind only the Denum
 

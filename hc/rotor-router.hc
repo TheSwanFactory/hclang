@@ -15,9 +15,9 @@ were routed. Its Count is the router's, and its loads by address are the
 channel loads, each the sum of its children's Sizes. Unlike the ordinary
 empty Frame, an empty two-channel router has the raw Denum Denum(0,1,[0,0])
 because its rank keeps the two channels.
-Only a binary number of channels has a Denum, since a Denum's period is a
-power of two greater than one; any other router answers
-`$!.denum-router-width`. A router itself stores no Denum.
+A router of any other number of channels has a cycle no rank states, so its
+Denum is the rank-zero Denum of the same routed Sizes. A router itself stores
+no Denum.
 
 The constructor accepts exactly round-robin histories. `./` redistributes
 the original Frames across channels without measuring them, keeping routing
@@ -75,36 +75,36 @@ Routing stores whole Frames in round-robin order without flattening.
 Third hash is raw Denum; its elements retain the channel load magnitudes.
 ```
 ; “” r0.###
-# “Denum(0,1,[0, 0])”
+# “Denum [.~ 1;]”
 ; “” r1.###
-# “Denum(1,1,[5, 0])”
+# “Denum [.~ 1; 5]”
 ; “” r2.###
-# “Denum(0,1,[5, 6])”
+# “Denum [.~ 1; 5, 6]”
 ; (r2.###) & {_}
 # [5, 6]
 ; [r1.### & {_}, r2.### & {_}, r3.### & {_}]
 # [[5], [5, 6], [5, 6, 7]]
 ; [r1.###.~, r1.###.#, r3.###.#, “” r3.###]
-# [1, 1, 3, “Denum(1,1,[12, 6])”]
+# [1, 1, 3, “Denum [.~ 1; 5, 6, 7]”]
 ; [((r3 9).###) = ((r3.###) 9), ((r0 9).###) = ((r0.###) 9)]
 # [<>, <>]
-; (RotorRouter [[1], [2], [3]]).###
-# $!.denum-router-width
+; “” (RotorRouter [[1], [2], [3]]).###
+# “Denum [1, 2, 3]”
 
 ```
 A record that only stores a `channels` field is not a router, whether the
 list is empty, holds a value that is not a channel, or holds channels. Its
 third hash is the derived Denum of a Frame with no children. A router of one
-channel has no Denum, since a Denum's period is never one.
+channel answers the rank-zero Denum of its routed Sizes.
 ```
 ; “” [.channels []].###
-# “Denum(0,[])”
+# “Denum []”
 ; “” [.channels [5]].###
-# “Denum(0,[])”
+# “Denum []”
 ; “” [.channels [[5]]].###
-# “Denum(0,[])”
-; (RotorRouter [[5]]).###
-# $!.denum-router-width
+# “Denum []”
+; “” (RotorRouter [[5]]).###
+# “Denum [5]”
 
 ```
 Rebalancing into fresh channels is a structural operation, not KD product.
