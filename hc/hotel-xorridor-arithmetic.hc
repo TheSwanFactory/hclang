@@ -702,28 +702,29 @@ The equality again compares two complete values.
 
 The rank-one Denum contract is an independent comparison, not a
 premise of the construction. Only after constructing and tallying
-strips do we construct receivers with phase equal to length modulo
-two. Structural Size is not raw length for the empty receiver.
+strips do we construct rank-one receivers, one load per address. Each strip
+deposits one unit, so the strip count is the load total. Structural Size is
+not raw length for the empty receiver.
 The comparison does not identify Xorridor comparison provenance
 with the opposed histories of [hotel-opposed-histories.hc](./hotel-opposed-histories.hc).
-A receiver comparison tests phase, rank and raw loads; snapshots
+A receiver comparison tests rank and raw loads; snapshots
 exhibit the existing observations. All 225 ordered pairs through
 Floor 3 are included.
 ```
 KD <- './hc/denum.hc';
-.receiver {.a _; KD.Denum (((tally a) + ((((a.#) %% 2).#) [0])) | [.~ 1])};
-.snapshot {.x _; [(KD.phase x), (x .~), (KD.loads-of x), (x.##), (x.####)]};
+.receiver {.a _; KD.Denum ((tally a) | [.~ 1])};
+.snapshot {.x _; [(x .~), (KD.loads-of x), (x.##), (x.####)]};
 .bridge {.p _; .a (p .0); .b (p .1);
   .x (receiver a); .y (receiver b);
   ((x + y) = (receiver (a + b))) ? {(x * y) = (receiver (product [a, b]))}};
 ; snapshot (receiver A)
-# [0, 1, [3, 1], 4, [2]]
+# [1, [3, 1], 4, [2]]
 ; snapshot (receiver (product [A, B]))
-# [0, 1, [5, 7], 12, [-2]]
+# [1, [5, 7], 12, [-2]]
 ; snapshot (receiver [])
-# [0, 1, [0, 0], 1, [0]]
+# [1, [0, 0], 1, [0]]
 ; snapshot (receiver (product [[0, 1], B]))
-# [0, 1, [3, 3], 6, [0]]
+# [1, [3, 3], 6, [0]]
 ; [bridge [A, B], bridge [[], B], bridge [A, []], bridge [[0, 1], B]]
 # [<>, <>, <>, <>]
 .bridgeCases (small &|& small);

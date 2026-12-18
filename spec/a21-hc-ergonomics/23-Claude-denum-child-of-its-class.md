@@ -3,7 +3,7 @@
 **Author:** Claude, on Ernie's instruction of 2026-12-17 to implement the
 signature ruled in Protology `occurrence/figure` issue F-023\
 **Status:** Implemented in v0.67.0. Section 4 records Ernie's rulings on the
-implementation; its last item is open.\
+implementation.\
 **Answers:** [21](21-Claude-denum-as-parent.md), issue #623, and F-023 turns
 023.04 to 023.06.
 
@@ -83,9 +83,13 @@ Ernie ruled on 2026-12-17 on the choices this record first left open.
   Denum of its routed Sizes in routing order. Any other number of channels, one
   included, has a cycle no rank states, so it answers the rank-zero Denum of the
   same Sizes, where no cycle is declared.
-- **Tallies built off the Apply path** still state a phase by trailing zero
-  children (`hc/hotel-xorridor-arithmetic.hc`, `hc/hotel-opposed-histories.hc`),
-  and so do the results of ranked `+`, `*` and `opposite`. This is open.
+- **No phase is written into a result.** Ranked `+`, `*` and `opposite` answer
+  exactly 2 ** r children, their loads by address, so a computed result has
+  phase zero and its next Apply lands at address zero. The 002.11 phase laws are
+  retired: they recorded that occurrence counts add and multiply, which the load
+  totals already do. The Hotel tallies are `Denum [.~ r; loads]`, and their
+  occurrence count is the load total. A phase is now only what a Denum's own
+  children give it: where its next Apply lands.
 
 ## 5. Helpers bind only the Denum
 

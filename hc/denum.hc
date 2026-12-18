@@ -4,7 +4,9 @@ A Denum is an array of Counts, written `Denum [.~ r; a, b, c]`: each child is
 the load at its address. The rank `.~` makes the addresses cyclic with period
 `2 ** r`, so the child at position i sits at address i mod `2 ** r`. At rank
 zero there is no cycle. A Denum stores no Count: its Count is its number of
-children, and its phase is that Count modulo the period (#623, F-023).
+children, and its phase, that Count modulo the period, is where the next
+Apply lands (#623, F-023). A computed result has no Apply history, so it is
+written as one load per address.
 The third hash answers a raw Denum (Shtuka 002.11).
 ```
 
@@ -104,13 +106,11 @@ fresh array.
 .phase {.d _; phase-of [((d & {_}).#), (d .~)]};
 ```
 A result is built fresh, so naming its parent writes only what it created.
-`natural w` is the rank-zero Denum of the children `w`; `ranked [r, w, p]` is
-the Denum of rank r with loads `w` by address at phase p, written as the loads
-followed by p empty positions.
+`natural w` is the rank-zero Denum of the children `w`; `ranked [r, w]` is the
+Denum of rank r whose children are the loads `w`, one per address.
 ```
 .natural {.w _; .d_ (w | []); .d_.^ denum-class; d_};
-.ranked {.a _; .t (a .0); .w (a .1); .p (a .2);
-  .d_ ((w + (p [0])) | [.~ t]); .d_.^ denum-class; d_};
+.ranked {.a _; .t (a .0); .w (a .1); .d_ (w | [.~ t]); .d_.^ denum-class; d_};
 .occurrence_add {.a _; .l (a .0); .r (a .1);
   natural ((l & {_}) + (r & {_}))};
 .occurrence_multiply {.a _; .l (a .0); .r (a .1);
@@ -118,22 +118,21 @@ followed by p empty positions.
   (((x.#) * (y.#)) .> 1000000) ? {$!!.occurrence-product-budget} : {
     natural (x &| {.a _; y & {a * _}})}};
 .load_sum {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
-.ranked_add {.a _; .l (a .0); .r (a .1); .t (l .~); .n (2 ** t);
-  ranked [t, (((loads-of l) |&| (loads-of r)) & {(_ .0) + (_ .1)}), ((((phase l) + (phase r)) %% n).#)]};
-.ranked_star {.a _; .l (a .0); .r (a .1); .t (l .~); .n (2 ** t);
-  ranked [t, bsp_product [(loads-of l), (loads-of r)], ((((phase l) * (phase r)) %% n).#)]};
+.ranked_add {.a _; .l (a .0); .r (a .1);
+  ranked [(l .~), (((loads-of l) |&| (loads-of r)) & {(_ .0) + (_ .1)})]};
+.ranked_star {.a _; .l (a .0); .r (a .1);
+  ranked [(l .~), bsp_product [(loads-of l), (loads-of r)]]};
 ```
 `opposite` is the additive inverse of a ranked Denum: it exchanges the two
-antipodal halves of the loads and negates the phase, so `x + (opposite x)`
-observes zero. Ranked `-` refuses; a caller subtracts by adding the opposite.
+antipodal halves of the loads, so `x + (opposite x)` observes zero. Ranked `-` refuses; a caller subtracts by adding the opposite.
 A rank-zero tally has no antipodes and refuses.
 ```
-.opposite-of {.a _; .w (a .0); .p (a .1); .t (a .2);
+.opposite-of {.a _; .w (a .0); .t (a .1);
   (t = 0) ? {$!!.denum-rank-domain} : {
     .n (2 ** t); .h ((n / 2).#);
     .cs ((active [w, h]) & {.q _; [(q .0) + (h * (((q .1) + 1) %% 2)), q .2]});
-    ranked [t, gather [cs, 0, n], (((n - p) %% n).#)]}};
-.opposite {.d _; (is-denum d) ? {opposite-of [(loads-of d), (phase d), (d .~)]} : {$!!.invalid-denum}};
+    ranked [t, gather [cs, 0, n]]}};
+.opposite {.d _; (is-denum d) ? {opposite-of [(loads-of d), (d .~)]} : {$!!.invalid-denum}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (x & {_.##}) | (natural (d & {_}))};
 
@@ -299,24 +298,24 @@ is not kept, since a Denum stores none.
 
 ## Fixed-rank public arithmetic
 
-Operations read the loads by address and add or multiply the phases modulo
-`2 ** r`. A result is written as one load per address, followed by one empty
-position per step of phase.
+Operations read the loads by address, and a result is written as one load per
+address. A sum's load total is the sum of the totals, and a product's the
+product, so the totals carry what a phase law would.
 
 ```
 ; .a (Denum [.~ 1; 3, 5, 0]); .b (Denum [.~ 1; 7, 2, 0]);
 ; “” (a + b)
 # “Denum [.~ 1; 10, 7]”
 ; “” (a * b)
-# “Denum [.~ 1; 31, 41, 0]”
+# “Denum [.~ 1; 31, 41]”
 ; (a * b) & {_}
-# [31, 41, 0]
+# [31, 41]
 ; (a * b).####
 # [-10]
 ; (a * b).##
 # 72
 ; “” ((a * b) 1)
-# “Denum [.~ 1; 31, 41, 0, 1]”
+# “Denum [.~ 1; 31, 41, 1]”
 ; a + (Denum [.~ 2; ])
 # $!!.denum-rank-domain
 ```
@@ -341,9 +340,9 @@ no separate CD helper; subtraction adds the opposite.
 ; (p + (opposite p)).####
 # [0, 0]
 ; “” (opposite (Denum [.~ 2; 0, 0, 0, 0, 0]))
-# “Denum [.~ 2; 0, 0, 0, 0, 0, 0, 0]”
+# “Denum [.~ 2; 0, 0, 0, 0]”
 ; “” (opposite (Denum [.~ 1; 3, 1, 4]))
-# “Denum [.~ 1; 1, 7, 0]”
+# “Denum [.~ 1; 1, 7]”
 ; opposite (Denum [3, 1])
 # $!!.denum-rank-domain
 ; opposite [3, 1]

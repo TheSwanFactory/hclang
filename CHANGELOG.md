@@ -21,8 +21,11 @@ spec a21/23).
   declared on the source is not carried.
 - **Cyclic addresses.** A ranked Denum's child at position i adds to address i
   mod 2^r, so any number of children is valid and its phase is its Count mod
-  2^r. Rank zero declares no cycle: Apply appends a load, and `/` answers one
-  load per channel.
+  2^r, where its next Apply lands. Rank zero declares no cycle: Apply appends a
+  load, and `/` answers one load per channel.
+- **Ranked results carry no phase.** Ranked `+`, `*` and `opposite` answer one
+  load per address, so their phase is zero whatever the operands'; the 002.11
+  phase laws are retired. Read an occurrence count as the load total.
 - **Any type-correct Denum is accepted.** Every child must be a Count; any Count
   rank is accepted, with no cap, and a child of the class keeps whatever members
   it adds or overrides. `“” (Denum [.~ 1; 3, 1])` is `“Denum [.~ 1; 3, 1]”`, the

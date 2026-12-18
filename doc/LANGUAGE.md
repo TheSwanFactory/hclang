@@ -780,18 +780,18 @@ individual native operations remain explicit; eligibility for an observation
 does not itself define a figure. Native `.###` is the raw Denum of each
 immediate child's Size, so `[3, 1].###` is `Denum [3, 1]`, whose children are
 its loads and whose Count, 2, is their number. Rank-zero Denums concatenate and
-tensor loads; equal positive ranks merge and use BSP-routed multiplication with
-modular phase. Otherwise non-numeric `x + y` Flops, applying y's children to x
-in order. `x &|& y` is child Cart; `x |&| y` is truncating child Zip. Outside
-Denum pairs, non-numeric `x * y` on ordinary arrays constructs ordered joint
-encounters (Shtuka 002.11): one record per pair of immediate children, retaining
-both participants and their paths. A record is an observation, not an operand:
-an operand that declares Size or carries encounter provenance refuses, so Star
-does not take its own output back in. Other domains, scalars included, refuse.
-Numeric pairs keep ordinary arithmetic. Leaf map `&&&` and leaf reduce `|||`
-visit the same weighted terminals as the Size walk, passing the actual terminal
-values. Leaf Cross and Criss are derived by enumerating leaves before Cart and
-Zip.
+tensor loads; equal positive ranks merge and use BSP-routed multiplication,
+answering one load per address. Otherwise non-numeric `x + y` Flops, applying
+y's children to x in order. `x &|& y` is child Cart; `x |&| y` is truncating
+child Zip. Outside Denum pairs, non-numeric `x * y` on ordinary arrays
+constructs ordered joint encounters (Shtuka 002.11): one record per pair of
+immediate children, retaining both participants and their paths. A record is an
+observation, not an operand: an operand that declares Size or carries encounter
+provenance refuses, so Star does not take its own output back in. Other domains,
+scalars included, refuse. Numeric pairs keep ordinary arithmetic. Leaf map `&&&`
+and leaf reduce `|||` visit the same weighted terminals as the Size walk,
+passing the actual terminal values. Leaf Cross and Criss are derived by
+enumerating leaves before Cart and Zip.
 
 ```hc
 ; ([3, 1].###) & {_}

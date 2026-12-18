@@ -120,7 +120,7 @@ Deno.test("spec 16: rank-one scalar Star and public natural Star", () => {
   const a = ranked([1n, 0n], 1n);
   const b = ranked([1n, 0n], 1n);
   expect(tryDenumState(run("$$.a * $$.b", { a, b })))
-    .toEqual({ phase: 1n, rank: 1n, loads: [1n, 0n] });
+    .toEqual({ phase: 0n, rank: 1n, loads: [1n, 0n] });
   expect(tryDenumState(run("([1].###) * ([1].###)", {})))
     .toEqual({ count: 1n, loads: [1n] });
   const natural = denumOf([1n]);
@@ -131,7 +131,7 @@ Deno.test("spec 16: rank-one scalar Star and public natural Star", () => {
     .toEqual("$!!.occurrence-product-domain");
 });
 
-Deno.test("spec 16: ranked signed arithmetic and fresh phases", () => {
+Deno.test("spec 16: ranked signed arithmetic answers one load per address", () => {
   const cases: [bigint[], bigint[], string, bigint[]][] = [
     [[3n, 0n], [4n, 0n], "*", [12n, 0n]],
     [[3n, 1n], [1n, 2n], "*", [5n, 7n]],
@@ -143,7 +143,6 @@ Deno.test("spec 16: ranked signed arithmetic and fresh phases", () => {
     [[0n, 0n], [3n, 1n], "*", [0n, 0n]],
   ];
   for (const [l, r, op, loads] of cases) {
-    const n = BigInt(l.length);
     const rank = BigInt(Math.log2(l.length));
     const a = ranked(l, 1n);
     const b = ranked(r, 1n);
@@ -152,9 +151,9 @@ Deno.test("spec 16: ranked signed arithmetic and fresh phases", () => {
       : op === "+"
       ? "$$.a + $$.b"
       : "$$.a + ($$.opposite ($$.b))";
-    const count = op === "*" ? 1n : op === "+" ? 2n % n : 0n;
+    // The operands' phases do not reach the result (#623).
     expect(tryDenumState(run(source, { a, b })), source)
-      .toEqual({ phase: count, rank, loads });
+      .toEqual({ phase: 0n, rank, loads });
     expect(tryDenumState(a)).toEqual({ phase: 1n, rank, loads: l });
     expect(tryDenumState(b)).toEqual({ phase: 1n, rank, loads: r });
   }

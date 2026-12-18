@@ -46,22 +46,24 @@ Deno.test("002.11: ranked construction, normalized zero, and raw observation", (
   expect(tryDenumState(constructDenum([], count(6n))))
     .toEqual(state(0n, 6n, Array.from({ length: 64 }, () => 0n)));
 });
-Deno.test("002.11: ranked merge and BSP product preserve phase and observations", () => {
+Deno.test("#623: ranked merge and BSP product answer one load per address", () => {
+  // A computed result has no Apply history: whatever the operands' phases,
+  // it is written as its loads, at phase zero.
   expect(tryDenumState(value("$$.a + $$.b"))).toEqual(state(0n, 1n, [10n, 7n]));
   const p = value("$$.a * $$.b");
-  expect(tryDenumState(p)).toEqual(state(1n, 1n, [31n, 41n]));
+  expect(tryDenumState(p)).toEqual(state(0n, 1n, [31n, 41n]));
   expect(p.sizeFor("##").toString()).toBe("72");
   expect(p.sizeFor("####").toString()).toBe("[-10]");
   expect(value("($$.a * $$.b).####").toString()).toBe("[-10]");
   const next = FrameExpr.answeredValue(
     new FrameHandle(p, false).call(count(1n)),
   ).referent();
-  expect(tryDenumState(next)).toEqual(state(0n, 1n, [31n, 42n]));
+  expect(tryDenumState(next)).toEqual(state(1n, 1n, [32n, 41n]));
 });
 Deno.test("002.11: full receiver units, merge is not replay, mixed ranks refuse", () => {
-  const a = denum(1n, 1n, [3n, 5n]);
+  const a = denum(0n, 1n, [3n, 5n]);
   const z = denum(0n, 1n, []);
-  const e = denum(1n, 1n, [1n, 0n]);
+  const e = denum(0n, 1n, [1n, 0n]);
   for (const [op, b] of [["+", z], ["*", e]] as const) {
     expect(tryDenumState(value(`$$.a ${op} $$.b`, a, b))).toEqual(
       tryDenumState(a),
@@ -71,11 +73,14 @@ Deno.test("002.11: full receiver units, merge is not replay, mixed ranks refuse"
     );
   }
   expect(tryDenumState(value("$$.a * $$.b", a, z))).toEqual(tryDenumState(z));
-  expect(tryDenumState(value("$$.a + $$.b", e, e))).toEqual(
+  // Merging adds loads by address; Apply appends at the phase.
+  const e1 = denum(1n, 1n, [1n, 0n]);
+  expect(tryDenumState(value("$$.a + $$.b", e1, e1))).toEqual(
     state(0n, 1n, [2n, 0n]),
   );
-  expect(tryDenumState(value("$$.a 1", e, e))).toEqual(state(0n, 1n, [1n, 1n]));
-  const raw = denum(1n, 1n, [0n, 0n]);
+  expect(tryDenumState(value("$$.a 1", e1, e1)))
+    .toEqual(state(0n, 1n, [1n, 1n]));
+  const raw = denum(0n, 1n, [0n, 0n]);
   expect(tryDenumState(value("$$.a * $$.b", raw, e))).toEqual(
     tryDenumState(raw),
   );
@@ -89,12 +94,12 @@ Deno.test("002.11: full receiver units, merge is not replay, mixed ranks refuse"
 Deno.test("002.11: rank two and octonion basis products use pinned BSP", () => {
   const basis = (r: bigint, i: number) =>
     denum(
-      1n,
+      0n,
       r,
       Array.from({ length: 2 ** Number(r) }, (_, k) => k === i ? 1n : 0n),
     );
   const rank2 = value("$$.a * $$.b", basis(2n, 1), basis(2n, 1));
-  expect(tryDenumState(rank2)).toEqual(state(1n, 2n, [0n, 0n, 1n, 0n]));
+  expect(tryDenumState(rank2)).toEqual(state(0n, 2n, [0n, 0n, 1n, 0n]));
   const a = basis(4n, 1), b = basis(4n, 2), c = basis(4n, 4);
   const ab = value("$$.a * $$.b", a, b), bc = value("$$.a * $$.b", b, c);
   expect(tryDenumState(value("$$.a * $$.b", ab, c))).toEqual(

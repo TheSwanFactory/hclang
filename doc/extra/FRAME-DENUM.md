@@ -39,10 +39,12 @@ supports passive finite arrays and intrinsic Count tallies; other weighted
 domains need further constructive realization. Numeric scalar arithmetic is
 unchanged.
 
-At equal positive rank + merges corresponding loads and adds phases modulo N. *
-routes numerical products through the existing BSP kernel and multiplies phases
-modulo N. Zero and one include their receiving phase. Mixed ranks refuse, even
-at zero. Rank conversion is excluded.
+At equal positive rank + merges corresponding loads and * routes numerical
+products through the existing BSP kernel. A result has no Apply history, so it
+is written as one load per address, at phase zero; the operands' phases do not
+reach it. A sum's load total is the sum of the totals and a product's the
+product, which is what the retired 002.11 phase laws recorded. Mixed ranks
+refuse, even at zero. Rank conversion is excluded.
 
 Subtraction and conjugation need a rank and refuse at rank zero; division is
 rank-zero only and deals the total Size into n loads, refusing at a positive
