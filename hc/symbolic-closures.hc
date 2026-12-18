@@ -1,6 +1,6 @@
 #!/usr/bin/env hc
 ```
-Sym 017.06: symbolic closure probes. Expected answers are unmeasured.
+Sym 017.06: symbolic closure probes. Expected answers are measured.
 Schema-only declarations hold schemas, not numeric instances.
 ```
 .CountSchema <0.<>>;
