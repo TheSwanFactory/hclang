@@ -1,7 +1,22 @@
 #!/usr/bin/env hc
 ```
-Sym 017.06: symbolic closure probes.
-Schema-only declarations hold schemas, not numeric instances.
+# Typed symbolic closures (occurrence/figure 017.06)
+
+Three questions, from Figure issue F-017:
+
+1. Can a program read the declared type of a symbol inside a closure?
+2. Can it rewrite a closure, for example `{a - a}` to `{0}`?
+3. Can it combine the two, reducing only when the symbol is a Count?
+
+Walking a closure with `& {_}` yields its words and operators. `schemaMark`
+and `minusMark` are the walked `.<^>` and `-` atoms, and `wordType` is the
+type of a walked word. `readSchema` puts a walked word next to `schemaMark`
+and resumes that query, so it answers the word's declared schema.
+
+The schema-only declarations below hold their schemas as values, not
+numeric instances. So `a` is a declared binding, not an uninstantiated
+formal parameter.
+https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/latest/issues/017-symbolic-figure-observations/017.06-Sym-Typed-Closure-Testdoc.md
 ```
 .CountSchema <0.<>>;
 .TextSchema <("").<>>;
