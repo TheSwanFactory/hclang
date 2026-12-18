@@ -118,3 +118,21 @@ Deno.test("FOIST 19a: constructor and class-load failures are explicit", () => {
     .toEqual("$!.denum-prologue-missing Denum");
   expect(constructDenum([count(1n), count(0n)]).isFailedResult()).toBe(false);
 });
+
+Deno.test("#625: an array with Count zero keeps its children whether or not it applies", () => {
+  const read = (source: string) => state(value(source));
+  const kept = { count: 2n, loads: [3n, 1n] };
+  // The same array, with no application, an inherited one and its own.
+  expect(read("[.# 0; 3, 1].###")).toEqual(kept);
+  expect(read("[.^ [.apply {7}]; .# 0; 3, 1].###")).toEqual(kept);
+  expect(read("[.# 0; .apply {7}; 3, 1].###")).toEqual(kept);
+  // A Count of zero inherited from a class is the same Count.
+  expect(read("[.^ [.# 0; .apply {7}]; 3, 1].###")).toEqual(kept);
+  // A nonzero Count was never dropped, and is unchanged.
+  expect(read("[.^ [.apply {7}]; 3, 1].###")).toEqual(kept);
+  // The scalar zero and the empty arrays are still the empty seed.
+  const empty = { count: 0n, loads: [] };
+  expect(read("0.###")).toEqual(empty);
+  expect(read("[].###")).toEqual(empty);
+  expect(read("[.^ [.apply {7}]; .# 0].###")).toEqual(empty);
+});

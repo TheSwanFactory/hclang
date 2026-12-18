@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.67.1 2026-12-17
+
+- **`.###` keeps the children of an array whose Count is zero.** An array that
+  declared or inherited an application method, and had a Count of zero, answered
+  the empty `Denum []` and dropped its children, while its `.##` still counted
+  them. It now answers each child's Size, as every other array does:
+  `[.^ A; .# 0; 3, 1].###` is `Denum [3, 1]` for a class `A` with an `apply`.
+  The scalar zero and the empty array still answer `Denum []` (#625).
+
 ## v0.67.0 2026-12-17
 
 This release changes how a Denum is written and what its Count means. Programs

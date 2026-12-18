@@ -238,21 +238,23 @@ export function observeDenum(source: Frame): Frame {
     return Frame.error("$!.denum-count");
   }
   if (!construct) return Frame.error("$!.denum-unavailable");
-  // A zero-valued scalar remains the unsigned empty seed. A collecting
-  // Frame can declare Count zero while still carrying positional children:
-  // raw Denumeration must not discard those children.
-  if (count.data === 0n && !source.referent().collects()) {
+  // Whether the source holds positional children is a question about what it
+  // is, not about what applying to it does: an array that declares or
+  // inherits an application no longer collects, and still has its children
+  // (#625).
+  const aggregate = source.referent() instanceof FrameArray;
+  // A zero-valued scalar remains the empty seed. An array can declare Count
+  // zero while still carrying positional children: raw Denumeration must not
+  // discard those children.
+  if (count.data === 0n && !aggregate) {
     return construct([]);
   }
   const loads: FrameCount[] = [];
   for (const child of source.elements()) {
-    // A non-collecting scalar exposes itself as its sole element. That is
-    // a valid one-load observation, not a cyclic aggregate. Only recursive
-    // collection of an aggregate into itself is an invalid self-child.
-    if (
-      source.referent().collects() &&
-      child.referent() === source.referent()
-    ) {
+    // A scalar exposes itself as its sole element. That is a valid one-load
+    // observation, not a cyclic aggregate. Only an array holding itself is
+    // an invalid self-child.
+    if (aggregate && child.referent() === source.referent()) {
       return Frame.error("$!.cyclic-aggregate .###");
     }
     const load = sizeLoad(child.referent());
