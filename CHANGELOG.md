@@ -5,6 +5,28 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.67.0 2026-12-17
+
+This release changes how a Denum is written and what its Count means. Programs
+that construct Denums with the positional forms need the migration below
+(#623, spec a21/23).
+
+- **A Denum is a child of its class.** `Denum [3, 1]` is the Denum whose
+  children are the loads 3 and 1, and `Denum [.~ 1; 3, 1]` states rank 1. The
+  class supplies rank zero and the methods. Migrate `Denum [C, loads]` to
+  `Denum loads` and `Denum [C, r, loads]` to `Denum [.~ r; loads…]`, or to
+  `Denum (loads | [.~ r])` for a computed list.
+- **A Denum stores no Count.** Its Count is its number of children, so
+  `[3, 1].###` has Count 2 and `5.###` is `Denum [5]` of Count 1. A Count
+  declared on the source is not carried, and a stated `.#` is refused.
+- **Cyclic addresses.** A ranked Denum's child at position i adds to address
+  i mod 2^r, so any number of children is valid and its phase is its Count mod
+  2^r. Rank zero declares no cycle: Apply appends a load, and `/` answers one
+  load per channel.
+- **Routers.** A router of 2, 4, 8… channels observes as the ranked Denum of
+  its routed children's Sizes, in routing order, so `.###` commutes with
+  routing; any other number of channels answers `$!.denum-router-width`.
+
 ## v0.66.1 2026-12-15
 
 - **Shannon's Hotel executable white paper.** The bundled

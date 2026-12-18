@@ -189,12 +189,14 @@ complete at a colon with or without intervening space.
   occurrence. Lists sum complete child Sizes; empty lists retain Size 1.
   Metadata and declared parents are excluded; sharing counts per occurrence.
   `.###` answers the raw Denum, an instance of the HC class `Denum` in
-  `hc/denum.hc`: an ordinary Frame supplies its Count and the Size of each
-  immediate child as the loads, unnormalized, so `[3, 1].###` is the Denum of
-  Count 2 and loads `[3, 1]`. `[]` and `<>` read as the empty Denum
-  `Denum [0, []]`, and `()`, with no Count, answers nil. An instance of `Denum`
-  itself is recognized intrinsically and answers a fresh equal Denum. Arithmetic
-  completes loads only when needed. An empty array and the canonical empty Denum
+  `hc/denum.hc`: an array of Counts, its loads, whose Count is the number of
+  them. An ordinary Frame supplies the Size of each immediate child as the
+  loads, unnormalized, so `[3, 1].###` is `Denum [3, 1]`, of Count 2. A Denum
+  may state a rank, `Denum [.~ 1; 3, 1]`, and then its loads wrap onto
+  2 ** rank addresses. `[]` and `<>` read as the empty Denum `Denum []`, and
+  `()`, with no Count, answers nil. An instance of `Denum` itself is recognized
+  intrinsically and answers a fresh equal Denum. Arithmetic completes loads
+  only when needed. An empty array and the canonical empty Denum
   are both unit terminals of Size 1. An aggregate may declare its own `.#` and
   `.##` as members holding a Count or a method answering one. Declared Size
   makes the aggregate a weighted terminal. Raw Denumeration is a native
@@ -234,12 +236,11 @@ All mathematical operators can use optional `.` prefix:
   `[1, [2, 3]] * [4, 5]` is `[4, 5, 4, 5]`. Either empty array absorbs. Weighted
   Foliation is retired; other nonnumeric products without a declared operator
   refuse.
-- Two raw-shadow-shaped Denums use the same natural `+` and `*`: concatenate
-  loads or repeat the right loads, counting the emitted loads. Noncanonical
-  Denum pairs refuse these operations. Subtraction and conjugation retain their
-  existing CD meaning; the existing CD addition and product helpers are no
-  longer dispatched by `+` and `*`. Mixed Denum products refuse. See
-  [FRAME-DENUM](extra/FRAME-DENUM.md).
+- Two rank-zero Denums use the same natural `+` and `*`: concatenate loads or
+  repeat the right loads, counting the emitted loads. Two Denums of the same
+  rank add and multiply their loads by address, the product by the signed BSP
+  rule. Subtraction and conjugation need a rank. Mixed Denum products refuse.
+  See [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive Count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:
