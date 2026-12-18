@@ -84,11 +84,11 @@ These were not ruled and are open to a different ruling.
   children (`hc/hotel-xorridor-arithmetic.hc`, `hc/hotel-opposed-histories.hc`),
   since there is no stored Count to set.
 
-## 5. A behavior found on the way
+## 5. Helpers bind only the Denum
 
-A closure that binds its argument, `{.d _; …}`, writes its own local
-declarations onto that argument. A helper that declares locals while bound to a
-Denum therefore leaves members on it, and native recognition then refuses the
-edited instance. The old `opposite` and `.+` did the same. The helpers in
-`hc/denum.hc` now bind only the Denum and compute on fresh pairs. The route is
-reported on #624.
+While the white paper was migrated, a helper that bound a Denum and declared
+several locals left `.####` failing on the Denum it was handed, as if the
+instance had been edited. The helpers in `hc/denum.hc` were restructured to bind
+only the Denum and compute on fresh pairs, which cleared it. Isolated attempts
+at top level do not reproduce it, so its cause is not established and it is not
+reported as a language defect.
