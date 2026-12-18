@@ -1,6 +1,6 @@
 #!/usr/bin/env hc
 ```
-Sym 017.06: symbolic closure probes. Expected answers are measured.
+Sym 017.06: symbolic closure probes.
 Schema-only declarations hold schemas, not numeric instances.
 ```
 .CountSchema <0.<>>;
@@ -75,6 +75,21 @@ closed. Equivalence is restricted to admissible Count inputs.
 # [0, 0]
 ; [(rewriteCount numeric) | (.a 7), numeric | (.a 7)]
 # [0, 0]
+```
+A declared Count schema is not a runtime guarantee: an inadmissible
+Text argument or absent binding makes the original refuse, while
+the rewrite discards that refusal. The literal zero closure is a control.
+```
+; numeric | (.a “x”)
+# $!.flop-domain -
+; (rewriteCount numeric) | (.a “x”)
+# 0
+; numeric | (.q 7)
+# $!.flop-domain -
+; (rewriteCount numeric) | (.q 7)
+# 0
+; {0} | (.a “x”)
+# 0
 .untyped 7;
 ; ((rewriteCount {untyped - untyped}) & {_}).#
 # 3
