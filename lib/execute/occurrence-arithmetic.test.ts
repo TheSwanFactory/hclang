@@ -71,14 +71,22 @@ Deno.test("002.06: full raw shadows commute with Flop and joint Star", () => {
   }
 });
 
-Deno.test("002.06: natural operators do not reinterpret routed loads", () => {
+Deno.test("#623: a dealt Denum is an ordinary rank-zero Denum", () => {
+  // A Denum stores no Count, so dealing answers one load per channel and the
+  // natural operators take it as it is.
   const setup = ".d ([3,1].### / 3); .e ([1].###);\n";
-  expect(read(setup + "d + e").toString()).toBe(
-    "$!!.occurrence-denum-domain",
-  );
-  expect(read(setup + "e * d").toString()).toBe(
-    "$!!.occurrence-denum-domain",
-  );
+  expect(tryDenumState(read(setup + "d"))).toEqual({
+    count: 3n,
+    loads: [2n, 1n, 1n],
+  });
+  expect(tryDenumState(read(setup + "d + e"))).toEqual({
+    count: 4n,
+    loads: [2n, 1n, 1n, 1n],
+  });
+  expect(tryDenumState(read(setup + "e * d"))).toEqual({
+    count: 3n,
+    loads: [2n, 1n, 1n],
+  });
 });
 
 Deno.test("002.06a: public Denum operators implement natural arithmetic", () => {

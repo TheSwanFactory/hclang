@@ -14,8 +14,8 @@ Denums <- './hc/denum.hc';
 R <- './hc/ratio.hc';
 A <- './hc/analysis.hc';
 Q <- './hc/quantity.hc';
-.tally {Denum [0, [_]]};
-.lift {.d _; ((d.rank) = 0) ? {Denum [0, 1, [Denums.load_sum (d & {_}), 0]]} : {d}};
+.tally {Denum [_]};
+.lift {.d _; ((d .~) = 0) ? {Denum [.~ 1; Denums.load_sum (d & {_}), 0]} : {d}};
 .plus {.a _; (lift (a .0)) + (lift (a .1))};
 .times {.a _; (lift (a .0)) * (lift (a .1))};
 .minus {.a _; (lift (a .0)) + (Denums.opposite (lift (a .1)))};
@@ -24,7 +24,7 @@ Q <- './hc/quantity.hc';
 .hundred (times [ten, ten]);
 .thousand (times [hundred, ten]);
 .place {.d _; plus [times [tally (d .0), hundred], plus [times [tally (d .1), ten], tally (d .2)]]};
-.oriented {Denum [0, 1, [_, 0]]};
+.oriented {Denum [.~ 1; _, 0]};
 .signed amount;
 .steps {.a _; .start (a .0); .step (a .1);
   .up1 (start step); .up2 (up1 step);
@@ -56,7 +56,7 @@ Locate 47 between consecutive tens and compare its position to both marks.
 
 Interpret the three loads as hundreds, tens, and units.
 ```
-; .n (place (Denum [0, [2, 0, 7]]));
+; .n (place (Denum [2, 0, 7]));
 ; [amount n, amount (plus [n, hundred])]
 # [207, 307]
 
@@ -135,7 +135,7 @@ Even quantities split into two equal groups. Odd quantities leave one extra unit
 Zero arrivals and a zero load total are independent observations; a present
 Denum's represented Size is still at least one.
 ```
-; .empty (Denum [0, []]);
+; .empty (Denum []);
 ; .seven (tally 7);
 ; [empty.#, empty.##, amount empty, amount (plus [empty, seven]), amount (times [seven, tally 0])]
 # [0, 1, 0, 7, 0]

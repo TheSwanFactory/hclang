@@ -777,21 +777,21 @@ examples. Their element observations exclude properties and declared parents at
 every level. `[c, …]` constructs a frame; use native `.#` for immediate arity,
 `.##` for Size, `=` for form equality and `===` for identity. The domains of the
 individual native operations remain explicit; eligibility for an observation
-does not itself define a figure. Native `.###` is the raw Denum of the Count and
-each immediate child's Size, so `[3, 1].###` is the Denum of Count 2 and loads
-`[3, 1]`. Canonical rank-zero Denums concatenate and tensor loads; equal
-positive ranks merge and use BSP-routed multiplication with modular phase.
-Otherwise non-numeric `x + y` Flops, applying y's children to x in order.
-`x &|& y` is child Cart; `x |&| y` is truncating child Zip. Outside Denum pairs,
-non-numeric `x * y` on ordinary arrays constructs ordered joint encounters
-(Shtuka 002.11): one record per pair of immediate children, retaining both
-participants and their paths. A record is an observation, not an operand: an
-operand that declares Size or carries encounter provenance refuses, so Star does
-not take its own output back in. Other domains, scalars included, refuse.
-Numeric pairs keep ordinary arithmetic. Leaf map `&&&` and leaf reduce `|||`
-visit the same weighted terminals as the Size walk, passing the actual terminal
-values. Leaf Cross and Criss are derived by enumerating leaves before Cart and
-Zip.
+does not itself define a figure. Native `.###` is the raw Denum of each
+immediate child's Size, so `[3, 1].###` is `Denum [3, 1]`, whose children are
+its loads and whose Count, 2, is their number. Rank-zero Denums concatenate and
+tensor loads; equal positive ranks merge and use BSP-routed multiplication,
+answering one load per address. Otherwise non-numeric `x + y` Flops, applying
+y's children to x in order. `x &|& y` is child Cart; `x |&| y` is truncating
+child Zip. Outside Denum pairs, non-numeric `x * y` on ordinary arrays
+constructs ordered joint encounters (Shtuka 002.11): one record per pair of
+immediate children, retaining both participants and their paths. A record is an
+observation, not an operand: an operand that declares Size or carries encounter
+provenance refuses, so Star does not take its own output back in. Other domains,
+scalars included, refuse. Numeric pairs keep ordinary arithmetic. Leaf map `&&&`
+and leaf reduce `|||` visit the same weighted terminals as the Size walk,
+passing the actual terminal values. Leaf Cross and Criss are derived by
+enumerating leaves before Cart and Zip.
 
 ```hc
 ; ([3, 1].###) & {_}
@@ -897,13 +897,14 @@ without descending into their candidate graphs.
 # 10
 ```
 
-`.###` answers the raw Denum of the host's Count, with each immediate child's
-**complete** Size as a load. The loads are never padded by observation. Ranked
-Denums have fixed-width loads and no implicit conversion. The canonical empty
-Denum, like an ordinary empty Frame, has Count 0 and unit terminal Size 1. Denum
-Size is the numerical load total floored at one. See
-[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed
-observation of the host or of a child propagates unchanged. No closure
+`.###` answers the raw Denum of the host, with each immediate child's
+**complete** Size as a load. A Denum stores no Count; its Count is its number of
+loads. The loads are never padded by observation. A ranked Denum,
+`Denum [.~ r; …]`, wraps its loads onto 2 ** r addresses, and ranks never
+convert implicitly. The canonical empty Denum, like an ordinary empty Frame, has
+Count 0 and unit terminal Size 1. Denum Size is the numerical load total floored
+at one. See [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A
+failed observation of the host or of a child propagates unchanged. No closure
 execution, resource read, stream consumption or schema match is needed for these
 observations. `.#` keeps its nil/all application behavior, and a leading
 receiverless `.##` is an address. A runtime error short-circuits evaluation as

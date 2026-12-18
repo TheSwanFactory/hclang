@@ -28,12 +28,12 @@ V <- './hc/refinable.hc';
 .Pow A.Pow;
 .Square A.Square;
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, 1, [_, 0]]};
+.tally {Denum [.~ 1; _, 0]};
 .signed {(_.####) .0};
 .fraction {.a _; Ratio [a .0, 0, a .1, 0]};
 .group {.a _; .n (a .0); .k (a .1);
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
-    .spread ((Denum [0, [n]]) / k); .q (spread (.0 + ((k - 1).#)));
+    .spread ((Denum [n]) / k); .q (spread (.0 + ((k - 1).#)));
     .r ((tally n) + (D.opposite ((tally q) * (tally k))));
     [q, (signed r).#]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
@@ -152,8 +152,8 @@ to native repeated product. The bound on n is 8.
 .Expansion {.a _; .n (a .2); (is-count n) ? {(n .<= 8) ? {expand-from [a .0, a .1, n, 0]} : {$!!.factorial-bound}} : {$!!.factorial-bound}};
 .sum-from {.a _; .xs (a .0); .i (a .1); .s (a .2);
   (i = xs.#) ? {s} : {sum-from [xs, i + 1, Add [s, xs (.0 + i)]]}};
-.ProductRule {.a _; .x (Denum [0, a .0]); .y (Denum [0, a .1]); .pairs (x &|& y);
-  .count (Denum [0, pairs & {1}]); count};
+.ProductRule {.a _; .x (Denum (a .0)); .y (Denum (a .1)); .pairs (x &|& y);
+  .count (Denum (pairs & {1})); count};
 ; .terms (Expansion [Whole 2, Whole 1, 3]);
 ; [Value (Factorial 5), Value (Choose [5, 2]), terms & Value, Equal [sum-from [terms, 0, Whole 0], Pow [Whole 3, 3]], (ProductRule [[1, 2], [3, 4, 5]]).##]
 # [120, 10, [8, 12, 6, 1], <>, 6]

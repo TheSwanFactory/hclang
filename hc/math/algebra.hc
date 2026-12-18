@@ -25,7 +25,7 @@ V <- './hc/refinable.hc';
 .Equal R.Equal;
 .Less R.Less;
 .Negate R.Negate;
-.point {Denum [0, _]};
+.point {Denum _};
 .linear {.a _; .m (point [a .0]); .c (point [a .1]); .x (point [a .2]);
   ((m * x) + c).##};
 
@@ -353,12 +353,12 @@ native tally multiplication; it does not infer induction from
 a finite list of observed examples.
 ```
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, 1, [_, 0]]};
+.tally {Denum [.~ 1; _, 0]};
 .add {.a _; (a .0) + (a .1)};
 .times {.a _; (a .0) * (a .1)};
 .amount {(_.####) .0};
 .PairDecompose {.n _; (is-count n) ? {
-  .t (tally n); .parts ((Denum [0, [n]]) / 2); .q (tally (parts .1));
+  .t (tally n); .parts ((Denum [n]) / 2); .q (tally (parts .1));
   .used (times [q, tally 2]); .diff (t + (Denums.opposite used));
   .r (tally ((amount diff).#));
   [q,r,(amount (add [used, r])) = n,(amount r) .< 2]

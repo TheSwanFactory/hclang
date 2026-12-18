@@ -6,12 +6,16 @@
 import { expect } from "@std/expect";
 import { Frame, FrameArray, FrameCount, FrameString } from "../frames.ts";
 import { constructDenum } from "../execute/denum-prologue.ts";
-import { observeDenum, tryDenumState } from "./fourth-hash.ts";
+import {
+  type DenumReading,
+  observeDenum,
+  tryDenumState,
+} from "./fourth-hash.ts";
 
 const counts = (...ns: bigint[]): FrameArray =>
   new FrameArray(ns.map((n) => new FrameCount(n)));
 
-const state = (frame: Frame): { count: bigint; loads: readonly bigint[] } => {
+const state = (frame: Frame): DenumReading => {
   const observed = tryDenumState(frame);
   if (!observed) throw new Error("not a raw Denum: " + frame);
   return observed;
@@ -40,17 +44,16 @@ Deno.test("FOIST 19a: Count-zero and nil are distinct from zero load", () => {
   });
 });
 
-Deno.test("FOIST 19a: Denum Count is independent of loads and KD rank", () => {
-  const d = constructDenum(new FrameCount(123n), [
-    new FrameCount(3n),
+Deno.test("#623: a Denum's Count is its number of children, its rank apart", () => {
+  const d = constructDenum([new FrameCount(3n), new FrameCount(1n)]);
+  expect(state(d.sizeFor("###"))).toEqual({ count: 2n, loads: [3n, 1n] });
+  expect(state(d)).toEqual({ count: 2n, loads: [3n, 1n] });
+  const ranked = constructDenum(
+    [new FrameCount(3n), new FrameCount(1n), new FrameCount(4n)],
     new FrameCount(1n),
-  ]);
-  expect(state(d.sizeFor("###"))).toEqual({
-    count: 123n,
-    loads: [3n, 1n],
-  });
-
-  expect(state(d)).toEqual({ count: 123n, loads: [3n, 1n] });
+  );
+  expect(ranked.sizeFor("#").toString()).toEqual("3");
+  expect(state(ranked)).toEqual({ phase: 1n, rank: 1n, loads: [7n, 1n] });
 });
 
 Deno.test("FOIST 19a: distinct raw loads remain distinct", () => {

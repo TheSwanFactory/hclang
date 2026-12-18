@@ -19,20 +19,20 @@ R <- './hc/ratio.hc';
 .Divide R.Divide;
 .Equal R.Equal;
 .Value R.Value;
-.tally {Denum [0, [_]]};
+.tally {Denum [_]};
 .fraction {.d _; (d .0) / (d .1)};
-.signed-tally {Denum [0, 1, [_, 0]]};
+.signed-tally {Denum [.~ 1; _, 0]};
 .amount {.t _; (t.####) .0};
 .times {.a _; (signed-tally (a .0)) * (signed-tally (a .1))};
 .cross {.a _; .p (a .0); .q (a .1);
   [times [p .0, q .1], times [q .0, p .1], times [p .1, q .1]]};
 .add-fractions {.c (cross _); .n ((c .0) + (c .1));
-  Denum [0, [amount n, amount (c .2)]]};
+  Denum [amount n, amount (c .2)]};
 .subtract-fractions {.c (cross _); .n ((c .0) + (Denums.opposite (c .1)));
-  Denum [0, [(((n .0) - (n .1)).#), amount (c .2)]]};
+  Denum [(((n .0) - (n .1)).#), amount (c .2)]};
 .multiply-fractions {.a _; .p (a .0); .q (a .1);
-  Denum [0, [amount (times [p .0, q .0]), amount (times [p .1, q .1])]]};
-.reciprocal {.p _; Denum [0, [p .1, p .0]]};
+  Denum [amount (times [p .0, q .0]), amount (times [p .1, q .1])]};
+.reciprocal {.p _; Denum [p .1, p .0]};
 .share {.a _; .parts ((tally (a .0)) / (a .2));
   .total (times [parts .0, a .1]); amount total};
 
@@ -74,11 +74,11 @@ construct selected parts and reconstruct the original total.
 
 Equal scaled loads give the same quotient. Compare with a third fraction.
 ```
-; .a (Denum [0, [2, 3]]);
-; .b (Denum [0, (a & {.x _; x + x})]);
+; .a (Denum [2, 3]);
+; .b (Denum ((a & {.x _; x + x})));
 ; .equal (cross [a, b]);
-; .proper (cross [a, Denum [0, [3, 4]]]);
-; .improper (cross [Denum [0, [5, 4]], Denum [0, [7, 6]]]);
+; .proper (cross [a, Denum [3, 4]]);
+; .improper (cross [Denum [5, 4], Denum [7, 6]]);
 ; [(amount (equal .0)) = (amount (equal .1)), (amount (proper .0)) .< (amount (proper .1)), (amount (improper .0)) .> (amount (improper .1))]
 # [<>, <>, <>]
 
@@ -87,8 +87,8 @@ Equal scaled loads give the same quotient. Compare with a third fraction.
 
 Convert 25 hundredths to its decimal form and to a percentage of 80.
 ```
-; .part (Denum [0, [25, 100]]);
-; .scaled (multiply-fractions [Denum [0, [80, 1]], part]);
+; .part (Denum [25, 100]);
+; .scaled (multiply-fractions [Denum [80, 1], part]);
 ; [fraction part, fraction scaled]
 # [1/4, 20]
 

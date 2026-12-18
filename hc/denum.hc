@@ -1,7 +1,12 @@
 #!/usr/bin/env hc
 ```
-A Denum is a nonnegative receiving state D(Count; rank; loads).
-Rank zero is natural; positive rank fixes a binary receiving width.
+A Denum is an array of Counts, written `Denum [.~ r; a, b, c]`: each child is
+the load at its address. The rank `.~` makes the addresses cyclic with period
+`2 ** r`, so the child at position i sits at address i mod `2 ** r`. At rank
+zero there is no cycle. A Denum stores no Count: its Count is its number of
+children, and its phase, that Count modulo the period, is where the next
+Apply lands (#623, F-023). A computed result has no Apply history, so it is
+written as one load per address.
 The third hash answers a raw Denum (Shtuka 002.11).
 ```
 
@@ -22,7 +27,7 @@ whole quotient back into a Count. Use .# (not Size) for numerical zero.
 Counts and positional loads are separate. Completion is trailing padding at
 the source's own rung; inclusion preserves orientation halves. The sparse
 product below is the sole HC BSP/XOR walk. Only ranked Denum `*` calls it,
-so its domain is bounded by rank five: 32 slots.
+over 2 ** r slots.
 ```
 .half {.n _; ((n - (n %% 2)) / 2).#};
 .xor {.a _; .u (a .0); .v (a .1);
@@ -78,181 +83,240 @@ so its domain is bounded by rank five: 32 slots.
     gather [xs &| {.p _; ys & {.q _; .u (p .0); .v (q .0);
       [(xor [u, v]) + (d * ((((p .1) + (q .1)) + (cd_sign [u, v])) %% 2)), (p .2) * (q .2)]}}, 0, slots]}};
 .is-denum {.x _; (is-array x) ? {(x .^) == denum-class}};
-.canonical {.d _; (is-denum d) ? {((d.#) = ((d & {_}).#))}};
+```
+A Denum's loads by address. At rank zero they are its children. At a positive
+rank each child adds to address position mod `2 ** r`, so fewer children
+leave addresses empty and more wrap onto addresses already used.
+```
+.addressed {.a _; .w (a .0); .n (a .1); .k (w.#);
+  (k = n) ? {w} : {(k .< n) ? {w + ((n - k).# [0])} : {
+    .cursor [.index 0; .size n; .out [];
+      .apply_ {.m _; .i (_^ .index); .z (_^ .size); .o (_^ .out);
+        @out ((m = 0) ? {o} : {o + [[(i %% z), m]]});
+        @index (i + 1);}];
+    gather [((w | cursor) .out), 0, n]}}};
+```
+A closure that binds its argument writes its own locals onto that argument,
+so a helper that reads a Denum binds only the Denum, and does its work on a
+fresh array.
+```
+.by-rank {.a _; .w (a .0); .t (a .1); (t = 0) ? {w} : {addressed [w, (2 ** t)]}};
+.loads-of {.d _; by-rank [(d & {_}), (d .~)]};
+.phase-of {.a _; (((a .0) %% (2 ** (a .1))).#)};
+.phase {.d _; phase-of [((d & {_}).#), (d .~)]};
+```
+A result is built fresh, so naming its parent writes only what it created.
+`natural w` is the rank-zero Denum of the children `w`; `ranked [r, w]` is the
+Denum of rank r whose children are the loads `w`, one per address.
+```
+.natural {.w _; .d_ (w | []); .d_.^ denum-class; d_};
+.ranked {.a _; .t (a .0); .w (a .1); .d_ (w | [.~ t]); .d_.^ denum-class; d_};
 .occurrence_add {.a _; .l (a .0); .r (a .1);
-  ((canonical l) ? {canonical r}) ? {
-    .w ((l & {_}) + (r & {_})); Denum [(w.#), w]
-  } : {$!!.occurrence-denum-domain}};
+  natural ((l & {_}) + (r & {_}))};
 .occurrence_multiply {.a _; .l (a .0); .r (a .1);
-  ((canonical l) ? {canonical r}) ? {
-    .x (l & {_}); .y (r & {_});
-    (((x.#) * (y.#)) .> 1000000) ? {$!!.occurrence-product-budget} : {
-      .w (x &| {.a _; y & {a * _}}); Denum [(w.#), w]
-    }
-  } : {$!!.occurrence-denum-domain}};
+  .x (l & {_}); .y (r & {_});
+  (((x.#) * (y.#)) .> 1000000) ? {$!!.occurrence-product-budget} : {
+    natural (x &| {.a _; y & {a * _}})}};
 .load_sum {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
-.ranked_add {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);
-  Denum [(((l.#) + (r.#)) %% n), rank, (((l & {_}) |&| (r & {_})) & {(_ .0) + (_ .1)})]};
-.ranked_star {.a _; .l (a .0); .r (a .1); .rank (l.rank); .n (2 ** rank);
-  Denum [(((l.#) * (r.#)) %% n), rank, bsp_product [(l & {_}), (r & {_})]]};
+.ranked_add {.a _; .l (a .0); .r (a .1);
+  ranked [(l .~), (((loads-of l) |&| (loads-of r)) & {(_ .0) + (_ .1)})]};
+.ranked_star {.a _; .l (a .0); .r (a .1);
+  ranked [(l .~), bsp_product [(loads-of l), (loads-of r)]]};
 ```
 `opposite` is the additive inverse of a ranked Denum: it exchanges the two
-antipodal halves of the loads and negates the phase, so `x + (opposite x)`
-observes zero. Ranked `-` refuses; a caller subtracts by adding the opposite.
+antipodal halves of the loads, so `x + (opposite x)` observes zero. Ranked `-` refuses; a caller subtracts by adding the opposite.
 A rank-zero tally has no antipodes and refuses.
 ```
-.opposite {.d _; (is-denum d) ? {.rank (d.rank); ((rank = 0) ? {$!!.denum-rank-domain} : {
-  .n (2 ** rank); .h ((n / 2).#);
-  .cs ((active [(d & {_}), h]) & {.p _; [(p .0) + (h * (((p .1) + 1) %% 2)), p .2]});
-  Denum [(((n - (d.#)) %% n).#), rank, gather [cs, 0, n]]})} : {$!!.invalid-denum}};
+.opposite-of {.a _; .w (a .0); .t (a .1);
+  (t = 0) ? {$!!.denum-rank-domain} : {
+    .n (2 ** t); .h ((n / 2).#);
+    .cs ((active [w, h]) & {.q _; [(q .0) + (h * (((q .1) + 1) %% 2)), q .2]});
+    ranked [t, gather [cs, 0, n]]}};
+.opposite {.d _; (is-denum d) ? {opposite-of [(loads-of d), (d .~)]} : {$!!.invalid-denum}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
-  (x & {_.##}) | (Denum [(d.#), (d & {_})])};
+  (x & {_.##}) | (natural (d & {_}))};
 
 ```
-A Denum stores numerical loads, Count and rank; represented Size is the
-numerical sum floored at one, not the structural Size of the stored zeros.
+The class supplies rank zero. Represented Size is the numerical sum of the
+loads floored at one, not the structural Size of the stored zeros.
 ```
 .denum-class [
+    .~ 0;
     .## {.s (load_sum (_^ & {_})); (s = 0) ? {1} : {s}};
-    # Applying a Frame deposits its Size on load C mod arity and advances C.
-    # A Size that is not a Count is answered as it is, and nothing changes.
-    .apply_ {.s (_.##); .count (_^ .#); .rank (_^ .rank); .loads (_^ & {_}); .k (loads.#);
-      (is-count s) ? {
-        .i ((k = 0) ? 0 : {count %% k});
-        . (.0 + i) (((k = 0) ? 0 : {loads (.0 + i)}) + s);
-        . .# ((rank = 0) ? {count + 1} : {((count + 1) %% k)});
-      } : {s}};
-    # / ways keeps C and spreads the load total over ways loads; an empty
-    # Denum spreads zero, not its unit Size. The native
-    # [] / ways refuses a bad arity, so its refusal is answered as it is.
-    ./ {.ways _; .count (_^ .#); .rank (_^ .rank); .size (load_sum (_^ & {_})); .refusal ([] / ways);
-      (rank = 0) ? {(is-array refusal) ? {Denum [count, spread [size, ways]]} : {refusal}} : {$!!.denum-rank-domain}};
+    # Applying a Frame appends its Size as the next child. The rank routes it
+    # to its address. A Size that is not a Count is answered as it is.
+    .apply_ {.s (_.##); .k ((_^ & {_}).#);
+      (is-count s) ? {. (.0 + k) s;} : {s}};
+    # / ways spreads the load total over ways children; an empty Denum
+    # spreads zero, not its unit Size. The native [] / ways refuses a bad
+    # arity, so its refusal is answered as it is.
+    ./ {.ways _; .t (_^ .~); .size (load_sum (_^ & {_})); .refusal ([] / ways);
+      (t = 0) ? {(is-array refusal) ? {natural (spread [size, ways])} : {refusal}} : {$!!.denum-rank-domain}};
     # Natural arithmetic on raw-shadow-shaped Denum pairs.
     .+ {.x _; .d _^; (is-denum x) ? {
-      ((d.rank) = (x.rank)) ? {((d.rank) = 0) ? {occurrence_add [d, x]} : {ranked_add [d, x]}} : {$!!.denum-rank-domain}
-    } : {((d.rank) = 0) ? {mixed_flop [d, x]} : {$!!.denum-rank-domain}}};
+      ((d .~) = (x .~)) ? {((d .~) = 0) ? {occurrence_add [d, x]} : {ranked_add [d, x]}} : {$!!.denum-rank-domain}
+    } : {((d .~) = 0) ? {mixed_flop [d, x]} : {$!!.denum-rank-domain}}};
     .* {.x _; .d _^; (is-denum x) ? {
-      ((d.rank) = (x.rank)) ? {((d.rank) = 0) ? {occurrence_multiply [d, x]} : {ranked_star [d, x]}} : {$!!.denum-rank-domain}
+      ((d .~) = (x .~)) ? {((d .~) = 0) ? {occurrence_multiply [d, x]} : {ranked_star [d, x]}} : {$!!.denum-rank-domain}
     } : {$!!.occurrence-product-domain}};
-    .- {.x _; .d _^; ((d.rank) = 0) ? {
+    .- {.x _; .d _^; ((d .~) = 0) ? {
       (is-denum x) ? {$!!.occurrence-denum-domain} : {(d & {_}) - x}
     } : {$!!.denum-rank-domain}};
-    .conjugate {.d _^; ((d.rank) = 0) ? {$!!.occurrence-denum-domain} : {$!!.denum-rank-domain}};
-    .toText {.d _^; .count (d.#); .rank (d.rank); .loads (d & {_});
-      (rank = 0) ? {“Denum(” count “,” loads “)”} : {“Denum(” count “,” rank “,” loads “)”}}
+    .conjugate {.d _^; ((d .~) = 0) ? {$!!.occurrence-denum-domain} : {$!!.denum-rank-domain}};
+    # The text is the constructor applied to the Denum as written, its
+    # children and, when ranked, its rank, as a plain array.
+    .toText {.d _^; .t (d .~);
+      “Denum ” ((t = 0) ? {d & {_}} : {(d & {_}) | [.~ t]})}
   ];
 
 ```
-`Denum [C, r, loads]` constructs a fixed-rank Denum. The legacy two-argument
-form selects rank zero. Positive ranks 1–5 have exactly 2^r logical slots,
-phase below that width, and normalize the empty phase-zero seed.
+`Denum x` answers the array `x` as a child of the class. Its type is an array
+of Counts, which may state a Count rank `.~`; the class supplies rank zero.
+Anything else of that type is a Denum, at any rank. The child is a fresh copy
+of the children and the rank, so the caller's array is not written.
 ```
-.valid-denum (.count, .loads) ^ {
-  ((is-count count) ? {is-array loads}) ? {
-    (all-counts loads) ? {(count = 0) : {(loads.#) .> 0}}}};
-.make-denum {.a _; .d_ ((a .2) | [.# (a .0); .rank (a .1)]); .d_.^ denum-class; d_};
-.ranked-denum {.a _; .c (a .0); .r (a .1); .w (a .2);
-  ((is-count c) ? {(is-count r) ? {(is-array w) ? {all-counts w}}}) ? {
-    (r = 0) ? {(valid-denum [c, w]) ? {make-denum [c, 0, w]} : {$!!.invalid-denum}} : {
-      (r .> 5) ? {$!!.denum-width} : {
-        .n (2 ** r);
-        (c .< n) ? {
-          ((w.#) = n) ? {make-denum [c, r, w]} : {
-            (((w.#) = 0) ? {c = 0}) ? {make-denum [c, r, n [0]]} : {$!!.invalid-denum}}
-        } : {$!!.invalid-denum}}}
-  } : {$!!.invalid-denum}};
-.Denum {.args _; (is-array args) ? {
-  ((args.#) = 2) ? {(valid-denum args) ? {make-denum [(args .0), 0, (args .1)]} : {$!!.invalid-denum}} : {
-    ((args.#) = 3) ? {ranked-denum args} : {$!!.invalid-denum}}
-  } : {$!!.invalid-denum}};
+.Denum {.a _; (is-denum a) ? {a} : {(is-array a) ? {
+  .w (a & {_}); .t (a .~);
+  (all-counts w) ? {
+    .d_ ((is-count t) ? {w | [.~ t]} : {w | []}); .d_.^ denum-class; d_
+  } : {$!!.invalid-denum}
+  } : {$!!.invalid-denum}}};
 ```
 
-## Construction and zero-arity Apply
+## Construction and Apply
+
+A Denum is its children. The constructor copies them and the rank, and names
+the class. Only a value outside the type, an array with a child that is not a
+Count or anything that is not an array, is refused.
 
 ```
-; “” (Denum [0, []])
-# “Denum(0,[])”
-; “” ((Denum [0, []]) 5)
-# “Denum(1,[5])”
-; “” (Denum [2, [3, 1]])
-# “Denum(2,[3, 1])”
-; “” (Denum [0, [3, 1]])
-# “Denum(0,[3, 1])”
-; “” ((Denum [2, [3, 1]]) 5)
-# “Denum(3,[8, 1])”
-; “” ((Denum [3, [3, 1]]) 5)
-# “Denum(4,[3, 6])”
-; (Denum [2, [3, 1]]).#
-# 2
-; (Denum [2, [3, 1]]).##
-# 4
-; (Denum [2, []])
-# $!!.invalid-denum
-; (Denum [0, [-1]])
-# $!!.invalid-denum
-; (Denum [1, 2, 3])
-# $!!.invalid-denum
+; “” (Denum [])
+# “Denum []”
+; “” (Denum [3, 1])
+# “Denum [3, 1]”
+; [(Denum [3, 1]).#, (Denum [3, 1]).##]
+# [2, 4]
+; “” (Denum [.~ 1; 3, 1])
+# “Denum [.~ 1; 3, 1]”
+; “” (Denum [.~ 1; ])
+# “Denum [.~ 1;]”
+; [(Denum [3, (0 - 1)]), (Denum [[3], 1]), (Denum 5)]
+# [$!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum]
+; [(Denum [.~ 6; 3]).~, ((Denum [.~ 6; 3]).####).#]
+# [6, 32]
+; .a [.~ 1; 3, 1]; .d (Denum a);
+; [d = a, (d .^) == denum-class, (a .^) == denum-class]
+# [<>, <>, ()]
+```
+
+Applying a Frame appends its Size as the next child. At rank zero there is no
+cycle, so the Denum grows. At a positive rank the next child lands at the
+Count modulo `2 ** r`.
+
+```
+; “” ((Denum []) 5)
+# “Denum [5]”
+; “” ((Denum [3, 1]) 5)
+# “Denum [3, 1, 5]”
+; “” ((Denum [.~ 1; 3, 1]) 5)
+# “Denum [.~ 1; 3, 1, 5]”
+; “” ((Denum [.~ 1; 3, 1, 0]) 5)
+# “Denum [.~ 1; 3, 1, 0, 5]”
+```
+
+## Cyclic addresses
+
+The child at position i is the load at address i mod `2 ** r`. Fewer children
+leave addresses empty; more wrap onto addresses already used, and their loads
+add. The text is the constructor applied to the children as written.
+
+```
+; “” (Denum [.~ 1; 3, 1, 4])
+# “Denum [.~ 1; 3, 1, 4]”
+; [(Denum [.~ 1; 3, 1, 4]).#, (Denum [.~ 1; 3, 1, 4]).##]
+# [3, 8]
+; “” (Denum [.~ 2; 3])
+# “Denum [.~ 2; 3]”
+```
+
+Two writings with the same loads and phase are still two arrays, so `=` and
+the text both tell them apart, while their loads agree.
+
+```
+; .w (Denum [.~ 1; 3, 1, 4]); .v (Denum [.~ 1; 7, 1, 0]);
+; [(“” w) = (“” v), w = v, (loads-of w) = (loads-of v)]
+# [(), (), <>]
 ```
 
 ## Raw Denumeration and Magnitude
 
+The third hash of a Denum is the Denum, children and rank as written. Any
+other Frame answers the rank-zero Denum of its children's Sizes; its own Count
+is not kept, since a Denum stores none.
+
 ```
-; “” ((Denum [2, [3, 1]]).###)
-# “Denum(2,[3, 1])”
-; ((Denum [2, [3, 1]]).###) & {_}
-# [3, 1]
-; ((Denum [3, [3, 1, 5]]).###) & {_}
+; “” ((Denum [3, 1]).###)
+# “Denum [3, 1]”
+; ((Denum [3, 1, 5]).###) & {_}
 # [3, 1, 5]
-; ((Denum [1, [3]]).###) & {_}
-# [3]
-; ((Denum [0, []]).###) & {_}
+; ((Denum []).###) & {_}
 # []
-; [(Denum [0, []]).##, [].##, [0].##]
+; “” ((Denum [.~ 1; 3, 1, 4]).###)
+# “Denum [.~ 1; 3, 1, 4]”
+; ((Denum [.~ 1; 3, 1, 4]).###) & {_}
+# [3, 1, 4]
+; [“” (5.###), “” ([.# 5; 3, 1].###)]
+# [“Denum [5]”, “Denum [3, 1]”]
+; [(Denum []).##, [].##, [0].##]
 # [1, 1, 1]
 ; [0.#, 0.##, [0].##, [0, 0].##]
 # [0, 1, 1, 2]
-; [(Denum [0, []]).#, (Denum [0, []]).##, [].#, [].##]
+; [(Denum []).#, (Denum []).##, [].#, [].##]
 # [0, 1, 0, 1]
-; [(Denum [0, [0]]).##, [Denum [0, []], []].##]
+; [(Denum [0]).##, [Denum [], []].##]
 # [1, 2]
 ```
 
 ## Natural Flop and Star, Cart, and refused rank-zero subtraction
 
 ```
-; “” ((Denum [2, [3, 1]]) + (Denum [2, [1, 2]]))
-# “Denum(4,[3, 1, 1, 2])”
-; (Denum [2, [3, 1]]) &|& (Denum [2, [1, 2]])
+; “” ((Denum [3, 1]) + (Denum [1, 2]))
+# “Denum [3, 1, 1, 2]”
+; (Denum [3, 1]) &|& (Denum [1, 2])
 # [[3, 1], [3, 2], [1, 1], [1, 2]]
-; (Denum [2, [3, 1]]) - (Denum [2, [1, 2]])
+; (Denum [3, 1]) - (Denum [1, 2])
 # $!!.occurrence-denum-domain
-; (Denum [2, [3, 1]]).conjugate ()
+; (Denum [3, 1]).conjugate ()
 # $!!.occurrence-denum-domain
-; “” ((Denum [9, [3, 1]]) + [2, 3])
-# “Denum(11,[6, 3])”
-; “” ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]]))
-# “Denum(4,[0, 0, 0, 1])”
-; ((Denum [2, [0, 1]]) * (Denum [2, [0, 1]])) & {_}
+; “” ((Denum [3, 1]) + [2, 3])
+# “Denum [3, 1, 2, 3]”
+; “” ((Denum [0, 1]) * (Denum [0, 1]))
+# “Denum [0, 0, 0, 1]”
+; ((Denum [0, 1]) * (Denum [0, 1])) & {_}
 # [0, 0, 0, 1]
 ```
 
 ## Fixed-rank public arithmetic
 
+Operations read the loads by address, and a result is written as one load per
+address. A sum's load total is the sum of the totals, and a product's the
+product, so the totals carry what a phase law would.
+
 ```
-; “” (Denum [0, 1, []])
-# “Denum(0,1,[0, 0])”
-; .a (Denum [1, 1, [3, 5]]); .b (Denum [1, 1, [7, 2]]);
+; .a (Denum [.~ 1; 3, 5, 0]); .b (Denum [.~ 1; 7, 2, 0]);
 ; “” (a + b)
-# “Denum(0,1,[10, 7])”
+# “Denum [.~ 1; 10, 7]”
 ; “” (a * b)
-# “Denum(1,1,[31, 41])”
+# “Denum [.~ 1; 31, 41]”
+; (a * b) & {_}
+# [31, 41]
 ; (a * b).####
 # [-10]
 ; (a * b).##
 # 72
 ; “” ((a * b) 1)
-# “Denum(0,1,[31, 42])”
-; a + (Denum [0, 2, []])
+# “Denum [.~ 1; 31, 41, 1]”
+; a + (Denum [.~ 2; ])
 # $!!.denum-rank-domain
 ```
 
@@ -263,34 +327,36 @@ Signed arithmetic is ranked arithmetic: a rank-one Denum `[p, n]` observes
 no separate CD helper; subtraction adds the opposite.
 
 ```
-; .a (Denum [0, 1, [3, 1]]); .b (Denum [0, 1, [1, 2]]);
+; .a (Denum [.~ 1; 3, 1]); .b (Denum [.~ 1; 1, 2]);
 ; “” (opposite b)
-# “Denum(0,1,[2, 1])”
+# “Denum [.~ 1; 2, 1]”
 ; (a + (opposite b)).####
 # [3]
 ; “” (a * b)
-# “Denum(0,1,[5, 7])”
-; .p (Denum [0, 2, [3, 1, 5, 0]]);
+# “Denum [.~ 1; 5, 7]”
+; .p (Denum [.~ 2; 3, 1, 5, 0]);
 ; “” (opposite p)
-# “Denum(0,2,[5, 0, 3, 1])”
+# “Denum [.~ 2; 5, 0, 3, 1]”
 ; (p + (opposite p)).####
 # [0, 0]
-; “” (opposite (Denum [1, 2, [0, 0, 0, 0]]))
-# “Denum(3,2,[0, 0, 0, 0])”
-; opposite (Denum [2, [3, 1]])
+; “” (opposite (Denum [.~ 2; 0, 0, 0, 0, 0]))
+# “Denum [.~ 2; 0, 0, 0, 0]”
+; “” (opposite (Denum [.~ 1; 3, 1, 4]))
+# “Denum [.~ 1; 1, 7]”
+; opposite (Denum [3, 1])
 # $!!.denum-rank-domain
 ; opposite [3, 1]
 # $!!.invalid-denum
-; (Denum [0, 1, [3, 1]]) - (Denum [0, 1, [1, 2]])
+; (Denum [.~ 1; 3, 1]) - (Denum [.~ 1; 1, 2])
 # $!!.denum-rank-domain
 ```
 
 ## Division
 
 ```
-; “” ((Denum [2, [5, 3]]) / 3)
-# “Denum(2,[3, 3, 2])”
-; (Denum [2, [5, 3]]) / 0
+; “” ((Denum [5, 3]) / 3)
+# “Denum [3, 3, 2]”
+; (Denum [5, 3]) / 0
 # $!.division-by-zero /
 ```
 ## Records that are not Denums, and raw observations that refuse
@@ -299,7 +365,7 @@ when its loads are not Counts: its third hash is the derived Denum of a Frame
 with no children.
 ```
 ; “” [.count 0; .loads [-1]].###
-# “Denum(0,[])”
+# “Denum []”
 ```
 A declared Count that is not a Count refuses raw `.###`. Cart does not
 observe Count. A declared Count above zero over no children has no loads

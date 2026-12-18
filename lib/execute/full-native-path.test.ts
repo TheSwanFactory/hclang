@@ -69,7 +69,7 @@ Deno.test("14b: public pairing, repetition and leaf iteration are distinct", () 
 });
 
 Deno.test("002.06b: empty Denum is a unit terminal", () => {
-  const empty = denumOf(0n, []);
+  const empty = denumOf([]);
   expect(empty.sizeFor("#").toString()).toBe("0");
   expect(empty.sizeFor("##").toString()).toBe("1");
   const nested = new FrameArray([empty, new FrameCount(3n)]);

@@ -329,7 +329,8 @@ describe("FrameCount", () => {
     it("observes an unsigned Count as a raw Denum, not signed parity", () => {
       for (const n of [0n, 1n, 2n, 3n, 7n, 9007199254740993123456789n]) {
         const raw = count(n).sizeFor("###");
-        expect(raw.sizeFor("#").toString()).toEqual(n.toString());
+        // One load, the Count's Size; zero is the empty seed (#623).
+        expect(raw.sizeFor("#").toString()).toEqual(n === 0n ? "0" : "1");
         expect(loadsOf(raw).toString())
           .toEqual(n === 0n ? "[]" : `[${n}]`);
       }

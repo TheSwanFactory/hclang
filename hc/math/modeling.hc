@@ -12,11 +12,11 @@ by adding the observation's opposite and reading the signed value.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
-.tally {Denum [0, 1, [_, 0]]};
+.tally {Denum [.~ 1; _, 0]};
 .signed {(_.####) .0};
 .minus {.a _; (a .0) + (Denums.opposite (a .1))};
 .distance {.a _; (tally (a .0)) * (tally (a .1))};
-.elapsed (Denum [4, [12, 12, 8, 8]]);
+.elapsed (Denum [12, 12, 8, 8]);
 .early (distance [elapsed .0, 2]);
 .first-estimate (distance [elapsed .0, 3]);
 .third-observed (early + (tally (elapsed .2)));

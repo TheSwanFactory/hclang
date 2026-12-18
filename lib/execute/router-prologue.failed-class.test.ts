@@ -19,5 +19,5 @@ Deno.test("a failed constructor is what a list division answers", () => {
 
 Deno.test("with a failed constructor, a record storing channels takes the derived path", () => {
   expect(answerOfLast("“” [.channels [[5]]].###").toString())
-    .toEqual("“Denum(0,[])”");
+    .toEqual("“Denum []”");
 });

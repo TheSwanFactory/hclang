@@ -58,9 +58,12 @@ export const dispatchEvent = (
 /** A Count frame for `n`. */
 export const countOf = (n: bigint): FrameCount => new FrameCount(n);
 
-/** A genuine Denum with Count `count` and the given loads. */
-export const denumOf = (count: bigint, loads: readonly bigint[]): Frame =>
-  constructDenum(countOf(count), loads.map(countOf));
+/** A genuine Denum of the given children, stating `rank` when given. */
+export const denumOf = (loads: readonly bigint[], rank?: bigint): Frame =>
+  constructDenum(
+    loads.map(countOf),
+    rank === undefined ? undefined : countOf(rank),
+  );
 
 /** The answer of the last statement in a source sequence. */
 export const lastTermOfLast = (source: string): Frame =>

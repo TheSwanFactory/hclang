@@ -57,7 +57,7 @@ export class FrameCount extends FrameInt {
   /**
    * A Count observes itself as Count. Size is its weight, except that zero
    * is a unit terminal (Shtuka 002.06c). Its raw Denum remains unchanged:
-   * `0.###` is `Denum(0,[])`, `3.###` is `Denum(3,[3])`.
+   * `0.###` is `Denum []`, `3.###` is `Denum [3]`.
    * Unknown keys must not inherit the old accidental Count
    * fallback.
    */

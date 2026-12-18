@@ -9,7 +9,7 @@ HC quotients for rational steps and areas.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
-.loads {Denum [0, _]};
+.loads {Denum _};
 .square {_ ** 2};
 A <- './hc/analysis.hc';
 P <- './hc/polynomial.hc';

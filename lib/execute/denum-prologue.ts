@@ -84,23 +84,24 @@ export function denumClass(): Frame {
 }
 
 /**
- * Constructs a Denum of any arity with the HC class: `Denum [count, loads]`.
- * Every number of loads, one or more, is the same class (007.27, 007.40).
+ * Constructs a Denum with the HC class: `Denum [.~ rank; loads…]`, or
+ * `Denum [loads…]` when no rank is given. Every number of children is the
+ * same class (007.27, 007.40), and a Denum stores no Count (#623).
  *
- * @param count The full application Count.
- * @param loads The ordered channel loads.
+ * @param loads The children, in order, each a Count.
+ * @param rank The rank to state, or undefined to inherit the class's zero.
  * @returns The new instance, or the class's failure.
  */
 export function constructDenum(
-  count: FrameCount,
   loads: readonly FrameCount[],
-  rank = new FrameCount(0n),
+  rank?: FrameCount,
 ): Frame {
   const constructor = denumClass();
   if (constructor.isFailedResult() || constructor.observationError()) {
     return constructor;
   }
-  const state = new FrameArray([count, rank, new FrameArray([...loads])]);
+  const state = new FrameArray([...loads]);
+  if (rank !== undefined) state.set("~", rank);
   return FrameExpr.answeredValue(constructor.call(state)).referent();
 }
 

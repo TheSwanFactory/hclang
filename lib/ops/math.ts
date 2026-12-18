@@ -162,8 +162,11 @@ export const Add = (source: Frame, block: Frame): Frame =>
       // candidate Denum, so plain operands skip it.
       (a, b) => {
         const right = b.referent();
-        return right instanceof FrameArray && right.hasDeclaredParent() &&
-            (tryDenumState(right)?.rank ?? 0n) > 0n
+        const state = right instanceof FrameArray &&
+            right.hasDeclaredParent()
+          ? tryDenumState(right)
+          : undefined;
+        return state && "rank" in state
           ? Frame.error("$!.denum-rank-domain")
           : FlopElements(a, b);
       },

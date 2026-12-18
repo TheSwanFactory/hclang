@@ -24,10 +24,10 @@ V <- './hc/refinable.hc';
 .Equal R.Equal;
 .Less R.Less;
 .Value R.Value;
-.point {Denum [0, _]};
-.tally {Denum [0, 1, [_, 0]]};
+.point {Denum _};
+.tally {Denum [.~ 1; _, 0]};
 .xy {_ & {_}};
-.signed-tally {Denum [0, 1, [_, 0]]};
+.signed-tally {Denum [.~ 1; _, 0]};
 .read-signed {.d _; (d .0) - (d .1)};
 .vector {.p _; [signed-tally (p .0), signed-tally (p .1)]};
 .translate {.pair _; .p (pair .0); .offset (pair .1);
@@ -45,7 +45,7 @@ Use three ordered edge states closing at their starting point.
 The SSS criterion compares the multiset of squared side lengths, independent of starting vertex or traversal direction. Refuse open or collinear edge lists. Test invalidity first: HC's fallback
 operator must not treat a valid nil (non-congruence) as an invalid triangle.
 ```
-.edge-lengths {_ & {.v _; .n (G.Norm2 v); R.Pack [n,Denum [0,[1,0]]]}};
+.edge-lengths {_ & {.v _; .n (G.Norm2 v); R.Pack [n,Denum [1,0]]}};
 .triangle-ok {.xs _; (xs.# = 3) ? {
   .sum (((xs .0) + (xs .1)) + (xs .2));
   ((G.Zero (G.Norm2 sum)) ? {((G.Zero (G.Cross [xs .0,xs .1])) ? {0} : {1}) = 1})
@@ -116,7 +116,7 @@ traversed, the external endpoints join, and the areas compose.
 # [[[0, 0], [2, 0], [2, 4], [0, 4]], [[2, 0], [6, 0], [6, 4], [2, 4]], 24, <>, <>, <>, <>, <>, 15, 6, <>]
 ; CutRectangle [6,4,6]
 # $!!.invalid-cut
-.TriangleArea {.a _; .u (a .0); .v (a .1); .d (G.Cross [u,v]); .x (R.Pack [d,Denum [0,[1,0]]]);
+.TriangleArea {.a _; .u (a .0); .v (a .1); .d (G.Cross [u,v]); .x (R.Pack [d,Denum [1,0]]);
   Divide [(Less [x,Whole 0]) ? {R.Negate x} : {x},Whole 2]};
 .SplitParallelogram {.a _; .u (a .0); .v (a .1); .w (u + v);
   .p (TriangleArea [u,w]); .q (TriangleArea [w,v]);
@@ -285,7 +285,7 @@ applied directly. The signed norm is preserved.
 
 ; .c (G.Plane [2,1,0,0]); .p (G.Plane [7,1,0,0]); .u (G.ScaledRotation [G.Plane [3,4,0,0],5]); .out (G.RotateScaled [p + (Denums.opposite c),u]);
 ; .d (out .0); .k (Whole (out .1));
-; [Value (Add [Whole 2,Divide [R.Pack [G.X d,Denum [0,[1,0]]],k]]),Value (Add [Whole 1,Divide [R.Pack [G.Y d,Denum [0,[1,0]]],k]])]
+; [Value (Add [Whole 2,Divide [R.Pack [G.X d,Denum [1,0]],k]]),Value (Add [Whole 1,Divide [R.Pack [G.Y d,Denum [1,0]],k]])]
 # [5, 5]
 
 ```

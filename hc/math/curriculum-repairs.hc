@@ -25,13 +25,13 @@ A <- './hc/analysis.hc';
 F <- './hc/refinement.hc';
 V <- './hc/refinable.hc';
 .is-count {_ ~ (0.<>)};
-.tally {Denum [0, 1, [_, 0]]};
+.tally {Denum [.~ 1; _, 0]};
 .signed {(_.####) .0};
 .times {.a _; (a .0) * (a .1)};
 .minus {.a _; (a .0) + (Denums.opposite (a .1))};
 .group {.a _; .n (a .0); .k (a .1);
   (is-count n) ? {(is-count k) ? {(k .> 0) ? {
-    .spread ((Denum [0, [n]]) / k); .q (spread (.0 + ((k - 1).#)));
+    .spread ((Denum [n]) / k); .q (spread (.0 + ((k - 1).#)));
     .r (minus [tally n, times [tally q, tally k]]);
     [q, (signed r).#]
   } : {$!!.zero-divisor}} : {$!!.invalid-count}} : {$!!.invalid-count}};
@@ -285,7 +285,7 @@ independence criterion operate on exact counted events.
 ; .bars (frequencies [[0, 1, 0, 2, 1, 0], [0, 1, 2, 3]]);
 ; [bars & signed, bars & {(signed _) “*”}]
 # [[3, 2, 1, 0], [“***”, “**”, “*”, ()]]
-; .coin (Denum [0, [0, 1]]); .space (coin &|& coin);
+; .coin (Denum [0, 1]); .space (coin &|& coin);
 ; .p {(_ .0) = 0}; .q {(_ .1) = 0};
 ; [Value (probability [space, p]), Value (conditional [space, p, q]), independent [space, p, q], independent [space, p, p]]
 # [1/2, 1/2, <>, ()]

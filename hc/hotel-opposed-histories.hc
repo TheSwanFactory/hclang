@@ -32,8 +32,8 @@ KD <- './hc/denum.hc';
   .addresses (hs & {.h _; address [h, d]});
   .loads ((Hotel.range n) & {.i _;
     (addresses &| {.j _; (i = j) ? {[1]} : {[]}}).#});
-  KD.Denum [((hs.#) %% n), rank, loads]};
-.snapshot {.x _; [(x.#), (x.rank), (x & {_}), (x.##), (x.####)]};
+  KD.Denum (loads | [.~ rank])};
+.snapshot {.x _; [(x .~), (KD.loads-of x), (x.##), (x.####)]};
 ```
 The two histories of Zero are distinct constructions. Return reverses
 an accumulated reading without changing its destination. It does not
@@ -53,15 +53,15 @@ introduce a new direction or a new Hotel Refinement.
 The scalar subcarrier uses only the two histories of Zero, realized on
 Floor 1. Its compressed rank-one receiver is not the full Floor-1
 receiver (which has rank two). Each history occurrence deposits one
-numerical unit at its observed address. Count is the number of such
-encounters modulo width; it is not the number of leaves of the history.
-The constructor receives the independently computed addressed tallies,
+numerical unit at its observed address, so the number of encounters is the
+load total; it is not the number of leaves of the history. The constructor
+receives the independently computed addressed tallies, one load per address,
 not sequential public Apply, which follows a different address rule.
 
 Addition concatenates the already addressed histories; multiplication
 constructs every ordered pair as a new history via immediate Cart.
-Compare all raw loads, phase, rank, represented Size and signed
-observation, not merely the final gap.
+Compare rank, all raw loads, represented Size and signed observation, not
+merely the final gap.
 ```
 .checkArithmetic {.p _; .rank (p .0); .a (p .1); .b (p .2);
   .x (historyDenum [rank, a]); .y (historyDenum [rank, b]);
@@ -72,22 +72,22 @@ observation, not merely the final gap.
 .A [stay, stay, stay, ret];
 .B [stay, ret, ret];
 ; snapshot (historyDenum [1, A])
-# [0, 1, [3, 1], 4, [2]]
+# [1, [3, 1], 4, [2]]
 ; snapshot (historyDenum [1, (A &|& B)])
-# [0, 1, [5, 7], 12, [-2]]
+# [1, [5, 7], 12, [-2]]
 ; checkArithmetic [1, A, B]
 # [1, 1]
 ; checkArithmetic [1, [], B]
 # [1, 1]
 ; snapshot (historyDenum [1, []])
-# [0, 1, [0, 0], 1, [0]]
+# [1, [0, 0], 1, [0]]
 ```
 The exact twenty-encounter example. A has three Stay and two Return
 histories; B has one Stay and three Return histories. Stay deposits on
 the positive slot and Return on the negative slot of the rank-one
 receiver, so the counted tallies are A = [3, 2] and B = [1, 3]: Natural
 totals 5 and 4. Concatenation counts 9 occurrences with loads [4, 5]
-and signed excess -1. Phase is the occurrence count modulo 2.
+and signed excess -1. The occurrence count is the load total, the Size.
 ```
 .A5 [stay, stay, stay, ret, ret];
 .B4 [stay, ret, ret, ret];
@@ -96,26 +96,28 @@ and signed excess -1. Phase is the occurrence count modulo 2.
 ; [A5.#, B4.#, (A5 + B4).#, (A5 &|& B4).#]
 # [5, 4, 9, 20]
 ; snapshot x5
-# [1, 1, [3, 2], 5, [1]]
+# [1, [3, 2], 5, [1]]
 ; snapshot y4
-# [0, 1, [1, 3], 4, [-2]]
+# [1, [1, 3], 4, [-2]]
 ; snapshot (historyDenum [1, (A5 + B4)])
-# [1, 1, [4, 5], 9, [-1]]
+# [1, [4, 5], 9, [-1]]
 ```
 Cart builds 20 actual ordered encounters. Classified by their two
 factors (Stay-Stay, Stay-Return, Return-Stay, Return-Return) they form
 blocks 3, 9, 2, 6. Matching readings route to the positive slot (3+6)
 and opposed readings to the negative slot (9+2), giving loads [9, 11]
-and signed excess -2. Ranked `+` and `*` reproduce every field, with
-phase 1+0 = 1 and 1*0 = 0 modulo 2.
+and signed excess -2. Ranked `+` and `*` reproduce every field. The
+occurrence counts add under `+` and multiply under `*` because the load
+totals do, so their parities, 1+0 = 1 and 1*0 = 0 modulo 2, need no field
+of their own.
 ```
 .block {.h _; (2 * ((observeHistory (h .0)) .1)) + ((observeHistory (h .1)) .1)};
 .blocks {.hs _; (Hotel.range 4) & {.k _; (hs &| {.h _; ((block h) = k) ? {[1]} : {[]}}).#}};
 ; blocks (A5 &|& B4)
 # [3, 9, 2, 6]
 ; snapshot (historyDenum [1, (A5 &|& B4)])
-# [0, 1, [9, 11], 20, [-2]]
-; [x5.#, y4.#, (x5 + y4).#, (x5 * y4).#, (x5 * y4) & {_}, (x5 * y4).####]
+# [1, [9, 11], 20, [-2]]
+; [(x5.##) %% 2, (y4.##) %% 2, ((x5 + y4).##) %% 2, ((x5 * y4).##) %% 2, KD.loads-of (x5 * y4), (x5 * y4).####]
 # [1, 0, 1, 0, [9, 11], [-2]]
 ; checkArithmetic [1, A5, B4]
 # [1, 1]
@@ -125,7 +127,7 @@ occurrences and zero loads, although the receiver's structural Size
 (`.##`) is still 1.
 ```
 ; [([] &|& B4).#, snapshot (historyDenum [1, ([] &|& B4)])]
-# [0, [0, 1, [0, 0], 1, [0]]]
+# [0, [1, [0, 0], 1, [0]]]
 ```
 Continuing from the source and from the summary. A ranked Denum is a
 summary of addressed histories, and ranked `+` and `*` continue it: one
@@ -138,9 +140,9 @@ its encounters are different histories.
 .A5r [ret, stay, stay, ret, stay];
 .zA (historyDenum [1, A]);
 ; [snapshot (historyDenum [1, ((A5 &|& B4) &|& A)]), snapshot ((x5 * y4) * zA)]
-# [[0, 1, [38, 42], 80, [-4]], [0, 1, [38, 42], 80, [-4]]]
+# [[1, [38, 42], 80, [-4]], [1, [38, 42], 80, [-4]]]
 ; [snapshot (historyDenum [1, ((A5 + B4) &|& B)]), snapshot ((x5 + y4) * (historyDenum [1, B]))]
-# [[1, 1, [14, 13], 27, [1]], [1, 1, [14, 13], 27, [1]]]
+# [[1, [14, 13], 27, [1]], [1, [14, 13], 27, [1]]]
 ; [A5 = A5r, (snapshot x5) = (snapshot (historyDenum [1, A5r]))]
 # [(), <>]
 ; [(snapshot (historyDenum [1, (A5r &|& B4)])) = (snapshot (historyDenum [1, (A5 &|& B4)])), ((A5r &|& B4) &| {[_ .0]}) = ((A5 &|& B4) &| {[_ .0]})]
@@ -178,10 +180,10 @@ their opposed gaps vanish. This is not an empty Frame or zero raw load.
 .za [[1], [10]];
 .zb [[4], (opposed [15])];
 .zp (historyDenum [5, (za &|& zb)]);
-; ((Hotel.range 32) &| {.i _; (((zp & {_}) (.0 + i)) = 0) ? {[]} : {[i]}})
+; ((Hotel.range 32) &| {.i _; (((KD.loads-of zp) (.0 + i)) = 0) ? {[]} : {[i]}})
 # [5, 14, 21, 30]
-; [zp.#, zp.##, zp.####]
-# [4, 4, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
+; [zp.##, zp.####]
+# [4, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
 ; checkArithmetic [5, za, zb]
 # [1, 1]
 ```

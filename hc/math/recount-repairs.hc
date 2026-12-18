@@ -10,9 +10,9 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 Q <- './hc/quantity.hc';
-.tally {Denum [0, 1, [_, 0]]};
+.tally {Denum [.~ 1; _, 0]};
 .signed {.d _; (d .0) - (d .1)};
-.group {.a _; .n (a .0); .k (a .1); .shares ((Denum [0, [(signed n).#]]) / k);
+.group {.a _; .n (a .0); .k (a .1); .shares ((Denum [(signed n).#]) / k);
   .q (shares (.0 + ((k - 1).#))); .used ((tally q) * (tally k));
   [q, signed (n + (Denums.opposite used))]};
 
@@ -74,12 +74,12 @@ a square. Read its two signed coordinates as rank-one Denums. Derive orthogonali
 equal nonzero squared lengths, under the declared planar dot-product
 observer. No supplied degree value is used as proof.
 ```
-.x-state {.v _; Denum [0, 1, [v .0, v .2]]};
-.y-state {.v _; Denum [0, 1, [v .1, v .3]]};
+.x-state {.v _; Denum [.~ 1; v .0, v .2]};
+.y-state {.v _; Denum [.~ 1; v .1, v .3]};
 .dot {.a _; .u (a .0); .v (a .1);
   signed (((x-state u) * (x-state v)) + ((y-state u) * (y-state v)))};
-; .edge (Denum [0, 2, [3, 4, 0, 0]]);
-; .quarter (Denum [0, 2, [0, 1, 0, 0]]);
+; .edge (Denum [.~ 2; 3, 4, 0, 0]);
+; .quarter (Denum [.~ 2; 0, 1, 0, 0]);
 ; .b (edge * quarter);
 ; .c (b * quarter);
 ; .d (c * quarter);
@@ -116,13 +116,13 @@ inferred from a quadratic norm.
   Denums.load_sum hits};
 .independent {.a _; .joint (a .0); .total (a .1); .left (a .2); .right (a .3);
   (signed ((tally joint) * (tally total))) = (signed ((tally left) * (tally right)))};
-; .coin (Denum [0, [0, 1]]);
+; .coin (Denum [0, 1]);
 ; .space (coin &|& coin);
 ; .all (event-count [space, {<>}]);
 ; .first (event-count [space, {(_ .0) = 0}]);
 ; .second (event-count [space, {(_ .1) = 0}]);
 ; .both (event-count [space, {.p _; ((p .0) = 0) ? {(p .1) = 0} : {()}}]);
-; .p-joint (Denum [0, [both, all]]);
-; .p-conditional (Denum [0, [both, first]]);
+; .p-joint (Denum [both, all]);
+; .p-conditional (Denum [both, first]);
 ; [p-joint & {_}, p-conditional & {_}, independent [both, all, first, second], independent [first, all, first, first]]
 # [[1, 4], [1, 2], <>, ()]

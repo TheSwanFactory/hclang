@@ -12,7 +12,7 @@ Denums <- './hc/denum.hc';
 R <- './hc/ratio.hc';
 V <- './hc/refinable.hc';
 F <- './hc/refinement.hc';
-.tally {Denum [0, 1, [_, 0]]};
+.tally {Denum [.~ 1; _, 0]};
 .amount {.t _; (t.####) .0};
 .power {.a _; .base (a .0); .n (a .1);
   (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).#)])}};
@@ -30,7 +30,7 @@ of 64 is witnessed by cubing four.
 ; .square (power [base, 2]);
 ; .cube (power [base, 3]);
 ; .fifth (power [base, 2 + 3]);
-; .candidates (Denum [0, [0, 1, 2, 3, 4, 5, 6]]);
+; .candidates (Denum [0, 1, 2, 3, 4, 5, 6]);
 ; .cube-square (power [cube, 2]);
 ; .direct (power [base, 3 * 2]);
 ; .half-power (whole-roots [tally 25, 2, candidates]);

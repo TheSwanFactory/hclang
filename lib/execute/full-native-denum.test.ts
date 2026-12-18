@@ -30,14 +30,20 @@ const answerRanked = (source: string, meta: Record<string, Frame>): string =>
 const unit = (n: number, ...slots: number[]): bigint[] =>
   Array.from({ length: n }, (_, i) => slots.includes(i) ? 1n : 0n);
 
-/** A ranked Denum of the loads' width, built by the shipped constructor. */
-const ranked = (loads: readonly bigint[], count = 0n): Frame => {
+/**
+ * A ranked Denum of the loads' width, built by the shipped constructor: the
+ * loads, then `phase` zero children, which wrap onto the first addresses.
+ */
+const ranked = (loads: readonly bigint[], phase = 0n): Frame => {
   const rank = BigInt(Math.log2(loads.length));
+  const children = [
+    ...loads,
+    ...Array.from({ length: Number(phase) }, () => 0n),
+  ];
   return FrameExpr.answeredValue(
-    evaluateRanked("$$.D [$$.c, $$.r, $$.l]", {
-      c: new FrameCount(count),
+    evaluateRanked("$$.D ($$.l | [.~ $$.r])", {
       r: new FrameCount(rank),
-      l: new FrameArray(loads.map((w) => new FrameCount(w))),
+      l: new FrameArray(children.map((w) => new FrameCount(w))),
     }).at(-1),
   ).referent();
 };
@@ -73,9 +79,9 @@ Deno.test("spec 16: octonion associator fixed full-load witness", () => {
     c: ranked(unit(16, 4)),
   };
   expect(tryDenumState(run("($$.a * $$.b) * $$.c", meta)))
-    .toEqual({ count: 0n, rank: 4n, loads: unit(16, 7) });
+    .toEqual({ phase: 0n, rank: 4n, loads: unit(16, 7) });
   expect(tryDenumState(run("$$.a * ($$.b * $$.c)", meta)))
-    .toEqual({ count: 0n, rank: 4n, loads: unit(16, 15) });
+    .toEqual({ phase: 0n, rank: 4n, loads: unit(16, 15) });
 });
 
 Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
@@ -84,7 +90,7 @@ Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
     b: ranked(unit(32, 6, 31)),
   });
   expect(tryDenumState(result)).toEqual({
-    count: 0n,
+    phase: 0n,
     rank: 5n,
     loads: unit(32, 5, 12, 21, 28),
   });
@@ -94,12 +100,12 @@ Deno.test("spec 16c: conjugation is an ordinary method; unary minus is not", () 
   expect(lastTermOfLast(".K [.m {(_^ .0) + 1}]; [.^ K; 7].m ()").toString())
     .toEqual("8");
   expect(lastTermOfLast("- [1, 2]").toString()).toContain(".- ");
-  const d = denumOf(9n, [3n, 1n]);
+  const d = denumOf([3n, 1n]);
   const answer = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d }).at(-1)).toString();
   expect(answer("- ($$.d)")).toContain(".- ");
   expect(answer("($$.d).negate")).toContain("$!.name-missing");
-  expect(tryDenumState(d)).toEqual({ count: 9n, loads: [3n, 1n] });
+  expect(tryDenumState(d)).toEqual({ count: 2n, loads: [3n, 1n] });
 });
 
 Deno.test("spec 16b: the declared parent read works outside Denum", () => {
@@ -114,10 +120,10 @@ Deno.test("spec 16: rank-one scalar Star and public natural Star", () => {
   const a = ranked([1n, 0n], 1n);
   const b = ranked([1n, 0n], 1n);
   expect(tryDenumState(run("$$.a * $$.b", { a, b })))
-    .toEqual({ count: 1n, rank: 1n, loads: [1n, 0n] });
+    .toEqual({ phase: 0n, rank: 1n, loads: [1n, 0n] });
   expect(tryDenumState(run("([1].###) * ([1].###)", {})))
     .toEqual({ count: 1n, loads: [1n] });
-  const natural = denumOf(9n, [1n]);
+  const natural = denumOf([1n]);
   expect(
     FrameExpr.answeredValue(evaluate("$$.a * [1]", { a: natural }).at(-1))
       .toString(),
@@ -125,7 +131,7 @@ Deno.test("spec 16: rank-one scalar Star and public natural Star", () => {
     .toEqual("$!!.occurrence-product-domain");
 });
 
-Deno.test("spec 16: ranked signed arithmetic and fresh phases", () => {
+Deno.test("spec 16: ranked signed arithmetic answers one load per address", () => {
   const cases: [bigint[], bigint[], string, bigint[]][] = [
     [[3n, 0n], [4n, 0n], "*", [12n, 0n]],
     [[3n, 1n], [1n, 2n], "*", [5n, 7n]],
@@ -137,7 +143,6 @@ Deno.test("spec 16: ranked signed arithmetic and fresh phases", () => {
     [[0n, 0n], [3n, 1n], "*", [0n, 0n]],
   ];
   for (const [l, r, op, loads] of cases) {
-    const n = BigInt(l.length);
     const rank = BigInt(Math.log2(l.length));
     const a = ranked(l, 1n);
     const b = ranked(r, 1n);
@@ -146,17 +151,17 @@ Deno.test("spec 16: ranked signed arithmetic and fresh phases", () => {
       : op === "+"
       ? "$$.a + $$.b"
       : "$$.a + ($$.opposite ($$.b))";
-    const count = op === "*" ? 1n : op === "+" ? 2n % n : 0n;
+    // The operands' phases do not reach the result (#623).
     expect(tryDenumState(run(source, { a, b })), source)
-      .toEqual({ count, rank, loads });
-    expect(tryDenumState(a)).toEqual({ count: 1n, rank, loads: l });
-    expect(tryDenumState(b)).toEqual({ count: 1n, rank, loads: r });
+      .toEqual({ phase: 0n, rank, loads });
+    expect(tryDenumState(a)).toEqual({ phase: 1n, rank, loads: l });
+    expect(tryDenumState(b)).toEqual({ phase: 1n, rank, loads: r });
   }
 });
 
 Deno.test("spec 16: subtraction and conjugation refuse outside the opposite", () => {
-  const a = denumOf(9n, [3n, 1n, 5n]);
-  const e = denumOf(0n, []);
+  const a = denumOf([3n, 1n, 5n]);
+  const e = denumOf([]);
   const s = ranked([3n, 1n]);
   for (const source of ["$$.e - $$.a", "($$.a).conjugate ()"]) {
     expect(answerRanked(source, { a, e }), source)
@@ -169,7 +174,7 @@ Deno.test("spec 16: subtraction and conjugation refuse outside the opposite", ()
   expect(answerRanked("$$.opposite $$.a", { a }))
     .toEqual("$!!.denum-rank-domain");
   expect(tryDenumState(run("$$.opposite $$.s", { s })))
-    .toEqual({ count: 0n, rank: 1n, loads: [1n, 3n] });
+    .toEqual({ phase: 0n, rank: 1n, loads: [1n, 3n] });
 });
 
 Deno.test("spec 16: conjugation and magnitude identities", () => {
@@ -203,7 +208,7 @@ for (const n of [8, 16, 32]) {
     expect(total(tryDenumState(p)!.loads)).toEqual(
       total(left) * total(right),
     );
-    expect(tryDenumState(p)?.count).toEqual(0n);
+    expect(tryDenumState(p)).toMatchObject({ phase: 0n });
     const reversed = run("$$.b * $$.a", {
       a: ranked(conjugate(left)),
       b: ranked(conjugate(right)),
@@ -231,14 +236,13 @@ for (const n of [8, 16, 32]) {
   });
 }
 
-Deno.test("spec 16: the rank cap does not limit raw Denums or mixed operations", () => {
-  const a = denumOf(0n, unit(33, 32));
-  expect(answerRanked("$$.D [0, 6, []]", {})).toEqual("$!!.denum-width");
+Deno.test("spec 16: raw Denums of any width and mixed operations", () => {
+  const a = denumOf(unit(33, 32));
   expect(tryDenumState(a.sizeFor("###"))?.loads.length).toEqual(33);
-  const d = denumOf(9n, [3n, 1n]);
+  const d = denumOf([3n, 1n]);
   expect(tryDenumState(run("$$.d + [2, 3]", { d })))
-    .toEqual({ count: 11n, loads: [6n, 3n] });
-  expect(tryDenumState(d)).toEqual({ count: 9n, loads: [3n, 1n] });
+    .toEqual({ count: 4n, loads: [3n, 1n, 2n, 3n] });
+  expect(tryDenumState(d)).toEqual({ count: 2n, loads: [3n, 1n] });
   const mixed = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d }).at(-1)).toString();
   expect(mixed("$$.d * [2, 3]")).toEqual("$!!.occurrence-product-domain");
@@ -248,14 +252,14 @@ Deno.test("spec 16: the rank cap does not limit raw Denums or mixed operations",
 });
 
 Deno.test("spec 16: mixed operations preserve empty and positional domains", () => {
-  const d = denumOf(9n, [3n, 1n]);
-  const e = denumOf(0n, []);
+  const d = denumOf([3n, 1n]);
+  const e = denumOf([]);
   expect(tryDenumState(run("$$.d + 2", { d })))
-    .toEqual({ count: 10n, loads: [3n, 3n] });
+    .toEqual({ count: 3n, loads: [3n, 1n, 2n] });
   expect(tryDenumState(run("$$.d + [.tag 99; [2, 3], 4]", { d })))
-    .toEqual({ count: 11n, loads: [7n, 6n] });
+    .toEqual({ count: 4n, loads: [3n, 1n, 5n, 4n] });
   expect(tryDenumState(run("$$.e + [2, 3]", { e })))
-    .toEqual({ count: 2n, loads: [5n] });
+    .toEqual({ count: 2n, loads: [2n, 3n] });
   const mixed = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d, e }).at(-1)).toString();
   expect(mixed("[2, 3] - $$.d")).toEqual("$!.flop-domain -");
