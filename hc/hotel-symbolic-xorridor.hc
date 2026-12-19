@@ -162,8 +162,9 @@ the symbolic path. No truthiness negation of text is assumed.
   .env (p .1);
   (descriptor.# = 2) ? {
     .word (descriptor .0);
-    .value ([word] | env);
-    (value ~ Orientation) ? {
+    .resumed [[word] | env];
+    ((resumed .0) ~ Orientation) ? {
+      .value (resumed .0);
       .actual (((descriptor .1) = conCell) ? {opposeValue value} : {value});
       [word, actual]
     } : {[]}
