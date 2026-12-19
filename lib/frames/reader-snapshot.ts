@@ -45,7 +45,8 @@ export function prepareReaderSplit(
         ? Loan.at(owner, holding.key, stored)
         : undefined;
       if (
-        role === false || loan?.pending(child) || Loan.borrowedEdge(owner, child)
+        role === false || loan?.pending(child) ||
+        Loan.borrowedEdge(owner, child)
       ) {
         roots.push(edge);
         if (loan?.pending(child)) {

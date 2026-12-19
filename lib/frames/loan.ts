@@ -190,10 +190,11 @@ export class Loan {
       // the pre-fork graph, not the newly detached descendant.
       readers = prepareReaderSplit(
         [...new Set(edits.map((edit) => edit.owner))],
-        ({ holding }) => edits.some((edit) =>
-          edit.owner === holding.holder && edit.kind === holding.kind &&
-          edit.key === holding.key
-        ),
+        ({ holding }) =>
+          edits.some((edit) =>
+            edit.owner === holding.holder && edit.kind === holding.kind &&
+            edit.key === holding.key
+          ),
       );
       return {
         copy,
