@@ -135,7 +135,11 @@ describe("potential footprint: what a body's names may touch", () => {
 
   it("counts a marked name handed on whole as a write", () => {
     const { footprint, name } = program();
-    expect(names(footprint("pass-on").writes, name)).toEqual(["file", "x", "x.inner"]);
+    expect(names(footprint("pass-on").writes, name)).toEqual([
+      "file",
+      "x",
+      "x.inner",
+    ]);
   });
 
   it("spans every identity a multi-value body writes", () => {
@@ -297,7 +301,10 @@ describe("potential footprint: a member write (spec a21/14)", () => {
 
   it("writes the last holder and the reader-slot owner on a longer path", () => {
     const { footprint, name } = program();
-    expect(names(footprint("inner-write").writes, name)).toEqual(["file", "x.inner"]);
+    expect(names(footprint("inner-write").writes, name)).toEqual([
+      "file",
+      "x.inner",
+    ]);
     expect(names(footprint("inner-write").reads, name)).toContain("x");
     expect(ran("inner-write").wrote).toEqual(["file", "x.inner"]);
   });
