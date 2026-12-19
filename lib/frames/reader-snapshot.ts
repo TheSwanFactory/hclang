@@ -20,16 +20,11 @@ export type ReaderSplit = {
   discard: () => void;
 };
 
-/**
- * Prepare the reader snapshots of all live frames a commit will change.
- * This does not publish, so a loan can include its existing slot owners in
- * the same preflight and discard everything when its candidate write fails.
- * Slots already scheduled to become writer-domain edges are not readers.
- */
-export function prepareReaderSplit(
+/** Discover the exact same protected roots for planning and certification. */
+function readerGraph(
   targets: readonly Frame[],
-  isWriterSlot: (edge: Edge) => boolean = () => false,
-): ReaderSplit {
+  isWriterSlot: (edge: Edge) => boolean,
+) {
   const roots: Edge[] = [];
   const pending = new Map<Loan, Set<Frame>>();
   const { edges } = incomingGraph(
@@ -57,6 +52,40 @@ export function prepareReaderSplit(
       }
     },
   );
+  return { roots, pending, edges };
+}
+
+/** Existing identities the reader split will read or redirect. No allocation
+ * of snapshot frames, slot changes, or effects occurs during certification.
+ */
+export function readerSplitAccess(target: Frame): {
+  reads: Set<Frame>;
+  writes: Set<Frame>;
+} {
+  const { roots, edges } = readerGraph([target], () => false);
+  const reads = new Set<Frame>();
+  const writes = new Set(roots.map((root) => root.holding.holder));
+  const todo = roots.map((root) => root.child);
+  while (todo.length) {
+    const original = todo.pop()!;
+    if (reads.has(original)) continue;
+    reads.add(original);
+    for (const edge of edges.get(original) ?? []) todo.push(edge.child);
+  }
+  return { reads, writes };
+}
+
+/**
+ * Prepare the reader snapshots of all live frames a commit will change.
+ * This does not publish, so a loan can include its existing slot owners in
+ * the same preflight and discard everything when its candidate write fails.
+ * Slots already scheduled to become writer-domain edges are not readers.
+ */
+export function prepareReaderSplit(
+  targets: readonly Frame[],
+  isWriterSlot: (edge: Edge) => boolean = () => false,
+): ReaderSplit {
+  const { roots, pending, edges } = readerGraph(targets, isWriterSlot);
   if (roots.length === 0) {
     return { validate: () => {}, publish: () => {}, discard: () => {} };
   }

@@ -14,6 +14,7 @@ import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import type { EvaluationScope } from "./evaluation-scope.ts";
 import { touchesIdentity } from "./effect-marker.ts";
 import { effectSubscribersOf } from "./effect-registry.ts";
+import { readerSplitAccess } from "./reader-snapshot.ts";
 import {
   AccessRecord,
   LookupProbe,
@@ -138,6 +139,8 @@ class Walk {
     () => new Frame(),
   );
   private readonly standIns = new Set<Frame>();
+  private readonly expandedWrites = new Set<Frame>();
+  private readonly structuralWrites = new Set<Frame>();
 
   /** Whether a frame is state the event could share with another. */
   private shared(target: Frame): boolean {
@@ -165,20 +168,40 @@ class Walk {
     if (this.shared(target)) this.reads.add(target);
   }
 
+  /** Certify the live owners of redirects, without treating their bookkeeping
+   * as a user write that recursively invokes subscribers or writes members.
+   * A later explicit write to such an owner still expands its own effects.
+   */
+  private snapshotAccess(target: Frame): void {
+    if (this.structuralWrites.has(target)) return;
+    this.structuralWrites.add(target);
+    if (!target.ownsIdentity()) return;
+    const access = readerSplitAccess(target);
+    for (const original of access.reads) this.readBinding(original);
+    for (const owner of access.writes) {
+      if (!this.shared(owner)) continue;
+      this.reads.add(owner);
+      this.writes.add(owner);
+    }
+  }
+
   /** Writes one binding of a frame: the frame, not what it holds. */
   public writeBinding(frame: Frame): void {
     const target = unwrap(frame);
     if (!this.shared(target)) return;
     this.reads.add(target);
     this.writes.add(target);
+    this.snapshotAccess(target);
   }
 
   public write(frame: Frame): void {
     const target = unwrap(frame);
     if (!this.shared(target)) return;
     this.read(target);
-    if (this.writes.has(target)) return;
+    if (this.expandedWrites.has(target)) return;
+    this.expandedWrites.add(target);
     this.writes.add(target);
+    this.snapshotAccess(target);
     // A writable identity hands out a mutable handle on every member and
     // element it holds, whatever the key (spec a21/18), so a write may
     // continue through any of them.

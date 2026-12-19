@@ -107,15 +107,15 @@ describe("evaluate: effect boundaries and relactional semantics (006.17)", () =>
       );
     });
 
-    it("lets a readonly live handle observe an unrelated mutation", () => {
-      // `ro` reads `owner_` without the effect marker: a live, non-writing
-      // view. A later committed mutation is visible on a fresh read.
+    it("keeps an immutable name unchanged across an unrelated mutation", () => {
+      // a26: the immutable name initially shares the referent, then follows
+      // the old state when an authorized writer commits.
       expect(last(
         ".owner_ [.value 1; .set_ {@value _;}];\n" +
           ".ro owner_;\n" +
           "owner_.set_ 5;\n" +
           "ro.value",
-      )).toContain("5");
+      )).toContain("1");
     });
 
     it("denies a readonly handle write authority over the live value", () => {
