@@ -24,7 +24,11 @@ export type ReaderSplit = {
 function readerGraph(
   targets: readonly Frame[],
   isWriterSlot: (edge: Edge) => boolean,
-) {
+): {
+  roots: Edge[];
+  pending: Map<Loan, Set<Frame>>;
+  edges: Map<Frame, Edge[]>;
+} {
   const roots: Edge[] = [];
   const pending = new Map<Loan, Set<Frame>>();
   const { edges } = incomingGraph(
