@@ -1,4 +1,5 @@
 import type { Frame } from "./frame.ts";
+import { splitReaders } from "./reader-snapshot.ts";
 import {
   guardAccess,
   noteWrite,
@@ -122,35 +123,13 @@ export function registerEffect(managed: Frame, callback: Frame): Frame {
   return managed;
 }
 
-type PreparedValueWrite = { frame: Frame; prepare: () => void };
-const preparedValueWrites: PreparedValueWrite[] = [];
-
-/** Arm a single structural commit after its ordinary validation. */
-export function withPreparedValueWrite<T>(
-  frame: Frame,
-  prepare: () => void,
-  work: () => T,
-): T {
-  const entry = { frame, prepare };
-  preparedValueWrites.push(entry);
-  try {
-    return work();
-  } finally {
-    const index = preparedValueWrites.indexOf(entry);
-    if (index >= 0) preparedValueWrites.splice(index, 1);
-  }
-}
-
-/** A validated value write, not an effect registration or lookup bookkeeping. */
-export function beforeValueCommit(frame: Frame): void {
+/** A validated structural write, not effect registration or lookup bookkeeping.
+ * Every native and language-level mutation shares this preflight. The
+ * snapshot transaction redirects exact slots without reentering this seam.
+ */
+export function beforeValueCommit(frame: Frame, changed = true): void {
   beforeCommit(frame);
-  const index = preparedValueWrites.findLastIndex((entry) =>
-    entry.frame === frame
-  );
-  if (index >= 0) {
-    const [entry] = preparedValueWrites.splice(index, 1);
-    entry.prepare();
-  }
+  if (changed && frame.ownsIdentity()) splitReaders(frame);
 }
 
 /**

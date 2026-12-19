@@ -278,7 +278,7 @@ export class FrameArray extends FrameList {
       return true;
     }
     const previous = this.data[index];
-    beforeValueCommit(this);
+    beforeValueCommit(this, previous !== value);
     this.data[index] = value;
     noteHolding(this, String(index), value, previous);
     afterCommit(this);
@@ -456,7 +456,7 @@ export class FrameArray extends FrameList {
 
   /** Empties the data plane, as one write to this aggregate. */
   public reset(): void {
-    beforeCommit(this);
+    beforeValueCommit(this, this.data.length !== 0);
     this.adoptData([]);
     afterCommit(this);
   }

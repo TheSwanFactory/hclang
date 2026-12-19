@@ -28,8 +28,6 @@ import {
   versionOf,
 } from "./reference-tracking.ts";
 import { Loan } from "./loan.ts";
-import { splitReaders } from "./reader-snapshot.ts";
-import { withPreparedValueWrite } from "./effect-registry.ts";
 import {
   completeAtEnd,
   includeOrEnd,
@@ -491,11 +489,7 @@ export class FrameSymbol extends FrameAtom {
       const version = versionOf(prepared.copy);
       let published = false;
       try {
-        const answer = withPreparedValueWrite(
-          prepared.copy,
-          () => splitReaders(prepared.copy),
-          () => this.applyToTarget(prepared.copy, argument),
-        );
+        const answer = this.applyToTarget(prepared.copy, argument);
         if (versionOf(prepared.copy) !== version) {
           prepared.publish();
           published = true;
@@ -509,11 +503,7 @@ export class FrameSymbol extends FrameAtom {
       ? this.memberTarget(this.member)
       : this.get(Frame.kOUT);
     if (this.member && out.is.error === true) return out;
-    return withPreparedValueWrite(
-      out,
-      () => splitReaders(out),
-      () => this.applyToTarget(out, argument),
-    );
+    return this.applyToTarget(out, argument);
   }
 
   private applyToTarget(out: Frame, argument: Frame): Frame {

@@ -432,12 +432,10 @@ export class MetaFrame {
    * mutation.
    */
   public set(key: string, value: Frame): MetaFrame {
-    if (this.meta === NilContext) {
-      this.meta = {};
-    }
     const previous = this.meta[key];
-    // Refused before the write lands, so a refusal changes nothing.
+    // Refused before even allocating the metadata plane.
     if (previous !== value) beforeValueCommit(this as unknown as Frame);
+    if (this.meta === NilContext) this.meta = {};
     this.meta[key] = value;
     noteHolding(this as unknown as Frame, key, value, previous);
     if (previous !== value) afterCommit(this as unknown as Frame);
