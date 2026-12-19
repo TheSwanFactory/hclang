@@ -3,6 +3,7 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameGroup } from "./frame-group.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { FrameBinding } from "./frame-symbol.ts";
+import { releaseHoldings } from "./reference-tracking.ts";
 
 /** One declared argument: its key, and its default when it was written with one. */
 type SignatureName = { readonly key: string; readonly fallback?: Frame };
@@ -85,44 +86,52 @@ export class ClosureSignature {
    */
   public supply(argument: Frame): Frame {
     const local = new Frame();
-    const open = this.names.filter((name) =>
-      argument.getOwn(name.key).is.missing
-    );
-    const single = this.names.length === 1;
-    const supplied = single
-      ? ClosureSignature.wholeArgument(argument)
-      : ClosureSignature.positions(argument);
-    supplied.slice(0, open.length).forEach((value, index) =>
-      local.set(open[index].key, value)
-    );
+    let admitted = false;
+    try {
+      const open = this.names.filter((name) =>
+        argument.getOwn(name.key).is.missing
+      );
+      const single = this.names.length === 1;
+      const supplied = single
+        ? ClosureSignature.wholeArgument(argument)
+        : ClosureSignature.positions(argument);
+      supplied.slice(0, open.length).forEach((value, index) =>
+        local.set(open[index].key, value)
+      );
 
-    const missing: string[] = [];
-    for (const name of open.slice(supplied.length)) {
-      if (name.fallback) local.set(name.key, name.fallback);
-      else missing.push(name.key);
-    }
-    // Whatever else the signature holds rides along. A name's schema is the
-    // signature's contract, so it governs the call frame however the value
-    // arrived, even past a schema the caller declared for it.
-    const schemaKeys = new Set(this.names.map(({ key }) => `${key}.<>`));
-    for (const [key, value] of this.written.meta_pairs()) {
-      const given = !argument.getOwn(key).is.missing ||
-        !local.get_here(key).is.missing;
-      if (schemaKeys.has(key) || !given) local.set(key, value);
-    }
+      const missing: string[] = [];
+      for (const name of open.slice(supplied.length)) {
+        if (name.fallback) local.set(name.key, name.fallback);
+        else missing.push(name.key);
+      }
+      // Whatever else the signature holds rides along. A name's schema is the
+      // signature's contract, so it governs the call frame however the value
+      // arrived, even past a schema the caller declared for it.
+      const schemaKeys = new Set(this.names.map(({ key }) => `${key}.<>`));
+      for (const [key, value] of this.written.meta_pairs()) {
+        const given = !argument.getOwn(key).is.missing ||
+          !local.get_here(key).is.missing;
+        if (schemaKeys.has(key) || !given) local.set(key, value);
+      }
 
-    const unexpected = single ? [] : supplied.slice(open.length);
-    const mismatched = this.mismatches(argument, local);
-    if (
-      missing.length === 0 && unexpected.length === 0 &&
-      mismatched.length === 0
-    ) return local;
-    return ClosureSignature.refusal(
-      argument.referent(),
-      missing,
-      unexpected,
-      mismatched,
-    );
+      const unexpected = single ? [] : supplied.slice(open.length);
+      const mismatched = this.mismatches(argument, local);
+      if (
+        missing.length === 0 && unexpected.length === 0 &&
+        mismatched.length === 0
+      ) {
+        admitted = true;
+        return local;
+      }
+      return ClosureSignature.refusal(
+        argument.referent(),
+        missing,
+        unexpected,
+        mismatched,
+      );
+    } finally {
+      if (!admitted) releaseHoldings(local);
+    }
   }
 
   /**

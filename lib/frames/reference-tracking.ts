@@ -468,6 +468,11 @@ function dropHolding(identity: Frame, holder: Frame, key: string): void {
   if (slots?.get(key) === identity) slots.delete(key);
 }
 
+/** Whether an owner has any indexed outgoing aggregate references. */
+export function hasOutgoingHoldings(owner: Frame): boolean {
+  return (outgoing.get(owner)?.size ?? 0) > 0;
+}
+
 /** Release all registrations of an owner known not to be observable. */
 export function releaseHoldings(owner: Frame): void {
   const slots = outgoing.get(owner);

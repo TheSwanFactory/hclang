@@ -14,6 +14,13 @@ import { renderSourceTerm } from "./frame-list.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
+import {
+  beginInvocation,
+  finishInvocation,
+  pinCapturedScope,
+  pinReturnedValue,
+} from "./invocation-lifetime.ts";
+import { releaseHoldings } from "./reference-tracking.ts";
 
 export { isStackOverflow } from "./stack-overflow.ts";
 
@@ -167,6 +174,7 @@ export class FrameLazy extends FrameExpr {
     if (capturedScopes.has(this)) return this;
 
     const scope = EvaluationScope.from(input);
+    pinCapturedScope(scope);
     if (scope.closure instanceof FrameLazy) noteEnclosing(this, scope.closure);
     const bound = this.copy();
     bound.up = scope.lexicalTarget;
@@ -255,13 +263,16 @@ export class FrameLazy extends FrameExpr {
   ): Frame {
     const scope = this.prelude(argument, parameter, receiverState);
     if (scope instanceof Frame) return scope;
-    let result: Frame;
+    beginInvocation(scope);
     try {
-      result = FrameExpr.evaluateBody(
+      const result = FrameExpr.evaluateBody(
         this.data,
         scope,
         this.is.sequence === true,
       );
+      const answer = this.checkReturn(result);
+      pinReturnedValue(scope, answer);
+      return answer;
     } catch (error) {
       // A recursion that never ends exhausts the host stack. The innermost
       // call with room left to build an error answers `$!.recursion-limit`,
@@ -270,8 +281,9 @@ export class FrameLazy extends FrameExpr {
       // statement. Every other exception is not ours to translate.
       if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
       throw error;
+    } finally {
+      finishInvocation(scope);
     }
-    return this.checkReturn(result);
   }
 
   /**
@@ -290,18 +302,23 @@ export class FrameLazy extends FrameExpr {
       yield scope;
       return scope;
     }
+    beginInvocation(scope);
     try {
       const result = yield* FrameExpr.stepBody(
         this.data,
         scope,
         this.is.sequence === true,
       );
-      return this.checkReturn(result);
+      const answer = this.checkReturn(result);
+      pinReturnedValue(scope, answer);
+      return answer;
     } catch (error) {
       // The dispatcher steps a body instead of calling it. A stack overflow
       // in that step is the same limit `call` answers.
       if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
       throw error;
+    } finally {
+      finishInvocation(scope);
     }
   }
 
@@ -327,9 +344,13 @@ export class FrameLazy extends FrameExpr {
 
     if (this.data.length === 0) {
       // Codify the value, not the caller's captured evaluation context.
-      const codified = new FrameExpr(argument.asArray(), argument.meta_copy());
-      codified.up = this;
-      return codified;
+      try {
+        const codified = new FrameExpr(argument.asArray(), argument.meta_copy());
+        codified.up = this;
+        return codified;
+      } finally {
+        if (local) releaseHoldings(local);
+      }
     }
 
     return this.scopeForCall(argument, parameter, receiverState, local);

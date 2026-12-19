@@ -1,6 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameSymbol } from "./frame-symbol.ts";
+import { pinInvocationFrame } from "./invocation-lifetime.ts";
 import { type Context, NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { includeOrReserve } from "./atom-syntax.ts";
@@ -145,6 +146,7 @@ export class FrameParam extends FrameSymbol {
     // parameter (key, index, or accumulator) is not reachable here: it has its
     // own spelling, the bare name `.`, resolved by FrameName.
     const target = scope.lexicalAt(level);
+    if (target) pinInvocationFrame(target.referent());
     return target ?? FrameNote.key(this.data, this);
   }
 }

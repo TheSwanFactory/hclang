@@ -3,6 +3,7 @@ import { FrameList } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
 import { FrameWord } from "./frame-word.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import { pinCapturedScope } from "./invocation-lifetime.ts";
 import { renderNested } from "./stringify.ts";
 
 /**
@@ -597,6 +598,7 @@ export class FrameScoped extends Frame {
     public readonly scope: EvaluationScope,
   ) {
     super();
+    pinCapturedScope(scope);
   }
 
   /** The term, a closure bound where it would have been. */
@@ -684,6 +686,8 @@ export function resumeAt(
   scope: EvaluationScope,
   site?: EvaluationScope,
 ): Frame {
+  pinCapturedScope(scope);
+  if (site) pinCapturedScope(site);
   resumptions.set(term, { scope, site });
   return term;
 }
