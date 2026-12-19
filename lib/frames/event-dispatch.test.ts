@@ -166,7 +166,9 @@ describe("event dispatch: same-x write/write (lost update)", () => {
 
 describe("event dispatch: disjoint x and y", () => {
   it("footprint: independent writers without reader redirects interleave", () => {
-    const scope = evaluate(PROGRAM.replace(".z x_;", "").replace(".zy y_;", ""));
+    const scope = evaluate(
+      PROGRAM.replace(".z x_;", "").replace(".zy y_;", ""),
+    );
     const report = dispatch([
       dispatchEvent(scope, "x", "incr-x"),
       dispatchEvent(scope, "y", "incr-y"),
@@ -264,7 +266,9 @@ describe("event dispatch: mutation through a nested callee", () => {
   it("footprint: a nested writer and a writer of y share a reader-slot owner", () => {
     const { run } = program();
     const report = run(["poke-inner", "incr-y"], "footprint");
-    expect(report.outcomes.map((o) => o.waitedFor)).toEqual([[], ["poke-inner0"]]);
+    expect(report.outcomes.map((o) => o.waitedFor)).toEqual([[], [
+      "poke-inner0",
+    ]]);
   });
 
   it("footprint: a marked local declaration that aliases x serializes against x", () => {
