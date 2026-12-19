@@ -102,6 +102,23 @@ const keyGrantsMutation = (key: string): boolean =>
 
 /** Identity → the bindings that hold it. Keyed weakly by the identity. */
 const holdings = new WeakMap<Frame, Set<HoldingRecord>>();
+/** Outgoing slots allow a detached or retired owner to release its registrations. */
+const outgoing = new WeakMap<Frame, Map<string, Frame>>();
+
+/** Roles belong to lexical declaration slots, not to a frame's class. */
+const nameRoots = new WeakMap<Frame, Map<string, boolean>>();
+
+/** Record the role when a declaration establishes a lexical name. */
+export function noteNameRoot(owner: Frame, key: string, mutable: boolean): void {
+  let roots = nameRoots.get(owner);
+  if (!roots) nameRoots.set(owner, roots = new Map());
+  roots.set(key, mutable);
+}
+
+/** Undefined means this slot has no established lexical-name role. */
+export function nameRootRole(owner: Frame, key: string): boolean | undefined {
+  return nameRoots.get(owner)?.get(key);
+}
 
 /** Identity → the number of mutations committed on it. */
 const versions = new WeakMap<Frame, number>();
@@ -430,6 +447,9 @@ function addHolding(identity: Frame, holder: Frame, key: string): void {
     if (record.key === key && record.holder === holder) return;
   }
   records.add({ holder, key });
+  let slots = outgoing.get(holder);
+  if (!slots) outgoing.set(holder, slots = new Map());
+  slots.set(key, identity);
 }
 
 function dropHolding(identity: Frame, holder: Frame, key: string): void {
@@ -440,4 +460,14 @@ function dropHolding(identity: Frame, holder: Frame, key: string): void {
       records.delete(record);
     }
   }
+  const slots = outgoing.get(holder);
+  if (slots?.get(key) === identity) slots.delete(key);
+}
+
+/** Release all registrations of an owner known not to be observable. */
+export function releaseHoldings(owner: Frame): void {
+  const slots = outgoing.get(owner);
+  if (!slots) return;
+  for (const [key, identity] of slots) dropHolding(identity, owner, key);
+  outgoing.delete(owner);
 }

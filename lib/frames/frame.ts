@@ -1,7 +1,7 @@
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
+import { afterCommit, beforeCommit, beforeValueCommit } from "./effect-registry.ts";
 import {
   activeLookupProbe,
   guardAccess,
@@ -10,6 +10,7 @@ import {
   noteCreated,
   noteHolding,
   noteRead,
+  noteWrite,
   PARENT_KEY,
 } from "./reference-tracking.ts";
 import type { FrameName } from "./frame-name.ts";
@@ -432,11 +433,32 @@ export class MetaFrame {
     }
     const previous = this.meta[key];
     // Refused before the write lands, so a refusal changes nothing.
-    if (previous !== value) beforeCommit(this as unknown as Frame);
+    if (previous !== value) beforeValueCommit(this as unknown as Frame);
     this.meta[key] = value;
     noteHolding(this as unknown as Frame, key, value, previous);
     if (previous !== value) afterCommit(this as unknown as Frame);
     return this;
+  }
+
+  /**
+   * Install an exact, preflighted member redirect as internal bookkeeping.
+   * Unlike a user write this must not run subscribers halfway through a split.
+   */
+  public redirectMemberSlot(key: string, expected: Frame, value: Frame): void {
+    if (this.meta[key] !== expected) {
+      throw new Error("stale member redirect");
+    }
+    this.meta[key] = value;
+    noteHolding(this as unknown as Frame, key, value, expected);
+    noteWrite(this as unknown as Frame);
+  }
+
+  /** Install a preflighted redirect of the declared parent, without effects. */
+  public redirectParentSlot(expected: Frame, value: Frame): void {
+    if (this.parent !== expected) throw new Error("stale parent redirect");
+    this.parent = value;
+    noteHolding(this as unknown as Frame, PARENT_KEY, value, expected);
+    noteWrite(this as unknown as Frame);
   }
 
   /** Whether this frame carries an explicitly declared parent. */
@@ -455,7 +477,7 @@ export class MetaFrame {
     }
     const previous = this.parent;
     // As in `set`, re-setting the parent already held is not a mutation.
-    if (previous !== parent) beforeCommit(this as unknown as Frame);
+    if (previous !== parent) beforeValueCommit(this as unknown as Frame);
     this.parent = parent;
     // The parent edge is a holding too (reference-tracking.ts): it is how a
     // name reaches the parent, though it conveys no authority of its own.

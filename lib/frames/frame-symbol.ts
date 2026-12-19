@@ -22,7 +22,10 @@ import {
   EvaluationScope,
   isResumedLookup,
 } from "./evaluation-scope.ts";
-import { activeLookupProbe } from "./reference-tracking.ts";
+import { activeLookupProbe, noteNameRoot, versionOf } from "./reference-tracking.ts";
+import { Loan } from "./loan.ts";
+import { splitReaders } from "./reader-snapshot.ts";
+import { withPreparedValueWrite } from "./effect-registry.ts";
 import {
   completeAtEnd,
   includeOrEnd,
@@ -362,6 +365,9 @@ export class FrameSymbol extends FrameAtom {
     const continuation = context instanceof FrameHandle
       ? context
       : context.projectionContext();
+    if (context instanceof FrameHandle && context.loan && value instanceof FrameHandle) {
+      value = value.unwrap();
+    }
     const resolved = value instanceof FrameLazy
       ? value.bind(scope.captureScope())
       : value instanceof FrameArray || isCanonicalBoolean
@@ -424,6 +430,12 @@ export class FrameSymbol extends FrameAtom {
         : touchesIdentity(this.data),
       copyOnWrite,
       continuation,
+      context instanceof FrameHandle
+        ? context.loan
+        : Loan.at(context, this.data, resolved),
+      context instanceof FrameHandle && context.loan
+        ? [...context.loanPath, this.data]
+        : [],
     );
     return copyOnWrite ? handle.heldBy(context) : handle;
   }
@@ -466,15 +478,43 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override apply(argument: Frame, _parameter: Frame): Frame {
+    const loan = this.member?.holder.loan;
+    if (loan && this.member?.holder.isMutable()) {
+      const prepared = loan.prepare(this.member.holder.loanPath);
+      if (!prepared) return Frame.error("$!.copy-on-write-boundary ." + this.data);
+      const version = versionOf(prepared.copy);
+      let published = false;
+      try {
+        const answer = withPreparedValueWrite(
+          prepared.copy,
+          () => splitReaders(prepared.copy),
+          () => this.applyToTarget(prepared.copy, argument),
+        );
+        if (versionOf(prepared.copy) !== version) {
+          prepared.publish();
+          published = true;
+        }
+        return answer;
+      } finally {
+        if (!published) prepared.discard();
+      }
+    }
     const out = this.member
       ? this.memberTarget(this.member)
       : this.get(Frame.kOUT);
     if (this.member && out.is.error === true) return out;
+    return withPreparedValueWrite(
+      out,
+      () => splitReaders(out),
+      () => this.applyToTarget(out, argument),
+    );
+  }
+
+  private applyToTarget(out: Frame, argument: Frame): Frame {
     if (this.receiverPath) return Frame.error("$!.not-declarable .");
     if (this.refusal) return Frame.error(this.refusal);
-    if (argument instanceof FrameHandle) {
-      argument = argument.unwrap();
-    }
+    const source = argument instanceof FrameHandle ? argument : undefined;
+    if (source) argument = source.unwrap();
     // `.0` already addresses the first element, so declaring it would give one
     // address two meanings, and would put two members under one key in a
     // doubled stream. Refusing it is what makes one key slot well-formed,
@@ -524,6 +564,19 @@ export class FrameSymbol extends FrameAtom {
     if (prior instanceof Frame) return prior;
 
     out.set(slot.key, argument);
+    Loan.clear(out, slot.key);
+    if (!this.member && this.writtenIn?.writeTargetRole === "statement") {
+      noteNameRoot(out, slot.key, touchesIdentity(slot.key));
+    }
+    if (
+      !this.member && this.writtenIn?.writeTargetRole === "statement" &&
+      touchesIdentity(slot.key) && source && argument.ownsIdentity()
+    ) {
+      const loan = !source.isMutable() || source.loanPath.length > 0
+        ? new Loan(argument)
+        : source.loan;
+      loan?.bind(out, slot.key, argument);
+    }
     const binding = { target: out, key: slot.key, value: argument };
     // A member write declares nothing in the frame it was written in, so it
     // answers its value as a redeclaration does, new member or not.

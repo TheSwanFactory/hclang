@@ -122,6 +122,35 @@ export function registerEffect(managed: Frame, callback: Frame): Frame {
   return managed;
 }
 
+type PreparedValueWrite = { frame: Frame; prepare: () => void };
+const preparedValueWrites: PreparedValueWrite[] = [];
+
+/** Arm a single structural commit after its ordinary validation. */
+export function withPreparedValueWrite<T>(
+  frame: Frame,
+  prepare: () => void,
+  work: () => T,
+): T {
+  const entry = { frame, prepare };
+  preparedValueWrites.push(entry);
+  try {
+    return work();
+  } finally {
+    const index = preparedValueWrites.indexOf(entry);
+    if (index >= 0) preparedValueWrites.splice(index, 1);
+  }
+}
+
+/** A validated value write, not an effect registration or lookup bookkeeping. */
+export function beforeValueCommit(frame: Frame): void {
+  beforeCommit(frame);
+  const index = preparedValueWrites.findLastIndex((entry) => entry.frame === frame);
+  if (index >= 0) {
+    const [entry] = preparedValueWrites.splice(index, 1);
+    entry.prepare();
+  }
+}
+
 /**
  * Opens a commit to `frame`: guards the write before it lands, so a refusal
  * changes nothing. A commit under a lookup probe throws. Every commit path

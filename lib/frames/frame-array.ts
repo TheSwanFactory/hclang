@@ -5,7 +5,7 @@ import {
 } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
+import { afterCommit, beforeCommit, beforeValueCommit } from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
@@ -19,6 +19,7 @@ import {
   noteElements,
   noteHolding,
   noteRead,
+  noteWrite,
   PARENT_KEY,
 } from "./reference-tracking.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
@@ -273,11 +274,29 @@ export class FrameArray extends FrameList {
       return true;
     }
     const previous = this.data[index];
-    beforeCommit(this);
+    beforeValueCommit(this);
     this.data[index] = value;
     noteHolding(this, String(index), value, previous);
     afterCommit(this);
     return true;
+  }
+
+  /** A logical element's physical storage slot, excluding declaration echoes. */
+  public physicalElementSlot(position: number): number {
+    let seen = -1;
+    return this.data.findIndex((item) =>
+      this.isElement(item) && ++seen === position
+    );
+  }
+
+  /** Install one preflighted physical element redirect, without callbacks. */
+  public redirectElementSlot(index: number, expected: Frame, value: Frame): void {
+    if (this.data[index] !== expected) {
+      throw new Error("stale element redirect");
+    }
+    this.data[index] = value;
+    noteHolding(this, String(index), value, expected);
+    noteWrite(this);
   }
 
   /** An index key reads the element there; any other key, a binding. */
@@ -395,7 +414,7 @@ export class FrameArray extends FrameList {
     _context: Frame = Frame.nil,
   ): FrameArray {
     if (!value.is.void) {
-      beforeCommit(this);
+      beforeValueCommit(this);
       this.data.push(value);
       noteHolding(this, String(this.data.length - 1), value);
       afterCommit(this);
