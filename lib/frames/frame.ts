@@ -77,6 +77,11 @@ type LookupStep<T> = {
   unwind(frame: MetaFrame, found: T, key: string): T;
 };
 
+/** Last matched spelling per physical pattern slot, for effect deduplication.
+ * This is lookup bookkeeping, not a mutation of a shared pattern template.
+ */
+const patternSpellings = new WeakMap<MetaFrame, Map<string, string>>();
+
 /**
  * MetaFrame is the parent class of Frame, providing methods for managing metadata.
  */
@@ -437,6 +442,7 @@ export class MetaFrame {
     if (previous !== value) beforeValueCommit(this as unknown as Frame);
     if (this.meta === NilContext) this.meta = {};
     this.meta[key] = value;
+    if (previous !== value) patternSpellings.get(this)?.delete(key);
     noteHolding(this as unknown as Frame, key, value, previous);
     if (previous !== value) afterCommit(this as unknown as Frame);
     return this;
@@ -451,6 +457,7 @@ export class MetaFrame {
       throw new Error("stale member redirect");
     }
     this.meta[key] = value;
+    if (expected !== value) patternSpellings.get(this)?.delete(key);
     noteHolding(this as unknown as Frame, key, value, expected);
     noteWrite(this as unknown as Frame);
   }
@@ -549,19 +556,11 @@ export class MetaFrame {
   }
 
   /**
-   * match_here checks if a target string matches any key in the current context.
-   *
-   * A match rewrites the bound value's `source` to the target, which changes
-   * what every later reader of that binding sees, so it is a write of this
-   * frame: guarded before the value is touched, and noted after. A match
-   * whose source already is the target changes nothing, so it neither commits
-   * nor notifies. Under a lookup probe the source is left as it is and the
-   * probe is marked, since the footprint walk only reads and refuses a name a
-   * pattern answers.
-   *
-   * Every pattern key is tried, in `meta_pairs` order (key insertion order),
-   * and each one that matches rewrites its own value's source. The last
-   * matching pattern wins: its value is the one answered.
+   * Each matching pattern answers a projection with the matched spelling;
+   * never rewrite the shared template or an answer returned earlier.
+   * Preserve the existing effect seam: a spelling change is guarded and
+   * notifies once. A probe only marks the match, with no projection or write.
+   * Patterns are tried in key insertion order, and the last match wins.
    */
   protected match_here(target: string): Frame {
     let result = Frame.missing;
@@ -573,13 +572,22 @@ export class MetaFrame {
           result = value;
           const probe = activeLookupProbe();
           if (probe) probe.pattern = true;
-          else if (
-            "source" in result && (result as ISourced).source !== target
-          ) {
-            beforeCommit(this as unknown as Frame);
-            const sourced = result as ISourced;
-            sourced.source = target;
-            afterCommit(this as unknown as Frame);
+          else if ("source" in value) {
+            const seed = value as ISourced;
+            const last = patternSpellings.get(this)?.get(key) ?? seed.source;
+            const changed = last !== target;
+            if (changed) beforeCommit(this as unknown as Frame);
+            if (seed.source !== target) {
+              const projection = seed.copy() as ISourced;
+              projection.source = target;
+              result = projection;
+            }
+            if (changed) {
+              let spellings = patternSpellings.get(this);
+              if (!spellings) patternSpellings.set(this, spellings = new Map());
+              spellings.set(key, target);
+              afterCommit(this as unknown as Frame);
+            }
           }
         }
       }
@@ -1586,6 +1594,7 @@ export class Frame extends MetaFrame {
   ): void {
     for (const key of keys) {
       this.meta[key] = replacement;
+      if (member !== replacement) patternSpellings.get(this)?.delete(key);
       noteHolding(this, key, replacement, member);
     }
   }

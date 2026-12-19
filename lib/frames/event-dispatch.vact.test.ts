@@ -576,7 +576,7 @@ describe("VACT witness: PR #484 review repairs, with the finer observers", () =>
     expect(hidden.outcomes[0].refused).toEqual({ frame: pat, access: "read" });
     expect(bound.source).toBe("seed");
     // `pat` read by name but not written: the match is refused before it
-    // rewrites the bound value's source.
+    // commits the matched spelling.
     const named = dispatch([w.event("n", "pattern-named")]);
     expect(named.outcomes[0].potential.reads.has(pat)).toBe(true);
     expect(named.outcomes[0].refused).toEqual({ frame: pat, access: "write" });
@@ -584,7 +584,8 @@ describe("VACT witness: PR #484 review repairs, with the finer observers", () =>
     // Opaque, it is serialized and unguarded, and the match lands.
     const opaque = dispatch([w.event("o", "pattern-open")]);
     expect(opaque.outcomes[0].refused).toBeUndefined();
-    expect(bound.source).toBe("kz");
+    expect(bound.source).toBe("seed");
+    expect((pat.get_here("kz") as FrameName).source).toBe("kz");
   });
 
   it("W17: a later event does not start before an earlier one has", () => {
