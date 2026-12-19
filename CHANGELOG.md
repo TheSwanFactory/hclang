@@ -14,6 +14,11 @@
   `span [2, “x”]` answers
   `$!invalid-argument-list ($!.type-error .hi <(0).<>> “x”;)`. The check applies
   to values given by position and by name.
+- **A lone declaration written tight is a one-name signature.**
+  `.f (.n 1)^{n + n}` bound `f` to the group `(.n 1)` and declared no signature,
+  because `^` took the declaration's answer for a declaration of the closure's
+  name. It now answers the closure, with `n` defaulting to 1, as the loose
+  `.f (.n 1) ^ {n + n}` already did.
 
 ## v0.67.1 2026-12-17
 

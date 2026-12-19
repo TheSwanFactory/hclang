@@ -713,6 +713,17 @@ contract without reading the body.
 # $!invalid-argument-list (.lo “a”, .hi 7, $!.type-error .lo <(0).<>> “a”;)
 ```
 
+A single name with a schema is written tight, like `.n^{…}`, because
+`.zero (.a)` is the path to member `a` of `zero`:
+
+```hc
+.zero (.a <0.<>>)^{a - a}
+; zero 7
+# 0
+; zero “x”
+# $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)
+```
+
 ### Method Calls
 
 ```grammar

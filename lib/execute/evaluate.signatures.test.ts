@@ -28,6 +28,11 @@ describe("evaluate: closure signatures", () => {
     it("records a single name with a default", () => {
       expect(answer(".f (.n 1) ^ {n + n};", "[f (), f 4]")).toBe("[2, 8]");
     });
+
+    it("records a lone declaration written tight as one name with a default", () => {
+      expect(answer(".f (.n 1)^{n + n};", "[f (), f 4]")).toBe("[2, 8]");
+      expect(answer("((.n 1)^{n + n}) 4")).toBe("8");
+    });
   });
 
   describe("one name names the argument", () => {
@@ -165,6 +170,35 @@ describe("evaluate: closure signatures", () => {
         "$!invalid-argument-list ($!missing-required-argument .last;)",
       );
       expect(answer(join, "join-name (.last “Doe”)")).toBe("“Doe, Jane”");
+    });
+  });
+
+  describe("a name declared with a schema", () => {
+    const span = ".span (.lo <0.<>>, .hi <0.<>>) ^ {hi - lo};";
+
+    it("admits a value that matches", () => {
+      expect(answer(span, "span [2, 7]")).toBe("5");
+    });
+
+    it("refuses a value that does not, before the body runs", () => {
+      expect(answer(span, "span [2, “x”]")).toBe(
+        "$!invalid-argument-list ($!.type-error .hi <(0).<>> “x”;)",
+      );
+      expect(answer(span, "span (.lo “a”, .hi 7)")).toBe(
+        "$!invalid-argument-list (.lo “a”, .hi 7, " +
+          "$!.type-error .lo <(0).<>> “a”;)",
+      );
+    });
+
+    it("checks a one-name signature, with or without a default", () => {
+      const zero = ".zero (.a <0.<>>)^{a - a};";
+      expect(answer(zero, "[zero 7, zero “x”]")).toBe(
+        "[0, $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)]",
+      );
+      const echo = ".echo (.a <0.<>> 2)^{a};";
+      expect(answer(echo, "[echo (), echo “x”]")).toBe(
+        "[2, $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)]",
+      );
     });
   });
 });

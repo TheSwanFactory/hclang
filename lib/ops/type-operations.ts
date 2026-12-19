@@ -43,15 +43,21 @@ export const HasType = (source: Frame, type: Frame): Frame => {
  */
 export const BindType = (source: Frame, body: Frame): Frame => {
   if (!(body instanceof FrameLazy)) return source;
-  const declared = source instanceof FrameLiteral && source.binding
-    ? source.binding.value
-    : source;
+  // A declaration on the left names the closure when what it declares is a
+  // signature: `.f (.a, .b) ^ {…}` binds `f`. A lone declaration whose value
+  // declares no name, `(.n 1)^{…}`, is itself the signature: one name with a
+  // default.
+  const naming = source instanceof FrameLiteral && source.binding &&
+      ClosureSignature.from(source.binding.value)
+    ? source.binding
+    : undefined;
+  const declared = naming ? naming.value : source;
   const twice = ClosureSignature.duplicateName(declared);
   if (twice !== undefined) {
     return Frame.error(`$!.duplicate-argument-name .${twice}`);
   }
-  if (source instanceof FrameLiteral && source.binding) {
-    const { target, key, value } = source.binding;
+  if (naming) {
+    const { target, key, value } = naming;
     target.set(key, body.withSignature(value));
     return source;
   }
