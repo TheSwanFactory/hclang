@@ -5,10 +5,7 @@ import {
 } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
-import {
-  afterCommit,
-  beforeValueCommit,
-} from "./effect-registry.ts";
+import { afterCommit, beforeValueCommit } from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
