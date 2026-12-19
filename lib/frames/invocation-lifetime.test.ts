@@ -4,7 +4,13 @@ import { evaluate } from "../execute/evaluate.ts";
 import { Frame } from "./frame.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import { holdersOf } from "./reference-tracking.ts";
-import { pinInvocationFrame } from "./invocation-lifetime.ts";
+import {
+  beginInvocation,
+  finishInvocation,
+  pinInvocationFrame,
+  pinReturnedValue,
+} from "./invocation-lifetime.ts";
+import { EvaluationScope } from "./evaluation-scope.ts";
 
 const keys = (value: Frame): string[] =>
   holdersOf(value.referent()).map((holding) => holding.key).sort();
@@ -72,5 +78,14 @@ describe("a26: invocation holdings", () => {
   it("retires a signature-local holding after the call", () => {
     const scope = evaluate(".x [.a 1]; .f (.p ^ {0}); f x;");
     expect(keys(scope.get_here("x"))).toEqual(["x"]);
+  });
+
+  it("leaves a scope that is no invocation alone", () => {
+    const scope = EvaluationScope.root(new Frame());
+    const value = new Frame();
+    beginInvocation(scope);
+    pinReturnedValue(scope, value);
+    finishInvocation(scope);
+    expect(holdersOf(value)).toEqual([]);
   });
 });

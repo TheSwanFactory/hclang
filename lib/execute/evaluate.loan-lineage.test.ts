@@ -4,6 +4,47 @@ import { lastResultText as answer } from "../test-helpers.test.ts";
 import { FrameArray } from "../frames/frame-array.ts";
 import { FrameCount } from "../frames/frame-count.ts";
 import { versionOf } from "../frames/reference-tracking.ts";
+import { Frame } from "../frames/frame.ts";
+import { registerEffect } from "../frames/effect-registry.ts";
+import { evaluateInto } from "./evaluate.ts";
+
+/**
+ * Run `write` in a scope built by `setup`, with one callback on `managed`
+ * that either writes `reentry` or throws, then answer `read` (06a S1).
+ */
+const afterCallback = (
+  setup: string,
+  managed: (scope: Frame) => Frame,
+  write: string,
+  reentry: string,
+  read: string,
+  throws: boolean,
+): string => {
+  const scope = new FrameArray([]);
+  const host = new Frame();
+  evaluateInto(setup, scope, scope, host);
+  let fired = false;
+  const callback = new FrameArray([]);
+  callback.call = () => {
+    if (fired) return Frame.nil;
+    fired = true;
+    if (throws) throw new Error("host callback failed");
+    evaluateInto(reentry, scope, scope, host);
+    return Frame.nil;
+  };
+  registerEffect(managed(scope), callback);
+  if (throws) {
+    expect(() => evaluateInto(write, scope, scope, host)).toThrow(
+      "host callback failed",
+    );
+    evaluateInto(reentry, scope, scope, host);
+  } else {
+    evaluateInto(write, scope, scope, host);
+  }
+  const answer = new FrameArray([]);
+  evaluateInto(read, answer, scope, host);
+  return answer.toString();
+};
 
 /** Each case: setup, the expression read after it, and its answer. */
 type Case = readonly [string, string, string];
@@ -183,5 +224,26 @@ describe("a26 record 07: loans follow lineage, commits follow references", () =>
         "[9, 1]",
       ],
     ]);
+  });
+
+  it("Q17: a slot's loan publishes before its callbacks run", () => {
+    for (const throws of [false, true]) {
+      expect(afterCallback(
+        ".source_ [.a 1]; .r source_; .p_ [.a 0];",
+        (scope) => scope,
+        "@p_ r;",
+        ".p_.a 9;",
+        "[source_.a, r.a, p_.a]",
+        throws,
+      )).toEqual("[[1, 1, 9]]");
+      expect(afterCallback(
+        ".r [.a 1]; .p_ r; .box_ [[.a 0]];",
+        (scope) => scope.get("box_").referent(),
+        ".box_.0 p_;",
+        ".box_.0.a 9;",
+        "[r.a, p_.a, (box_ .0).a]",
+        throws,
+      )).toEqual("[[1, 9, 9]]");
+    }
   });
 });

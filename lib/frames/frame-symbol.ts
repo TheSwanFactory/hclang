@@ -572,16 +572,9 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
+      // The element keeps the lineage of the name it came from (Q21).
       if (this.member) {
-        const written = this.writeElement(out, argument);
-        // The element keeps the lineage of the name it came from (Q21).
-        if (!written.is.error && out instanceof FrameArray) {
-          const slot = out.physicalElementSlot(Number(this.data));
-          if (slot >= 0 && out.asArray()[slot] === argument) {
-            Loan.lineage(source)?.bind(out, String(slot), argument, "element");
-          }
-        }
-        return written;
+        return this.writeElement(out, argument, Loan.lineage(source));
       }
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
@@ -615,18 +608,24 @@ export class FrameSymbol extends FrameAtom {
     const prior = this.priorValue(out, slot);
     if (prior instanceof Frame) return prior;
 
-    out.set(slot.key, argument);
-    Loan.clear(out, slot.key);
     const declaresName = !this.member &&
       this.writtenIn?.writeTargetRole === "statement";
-    if (declaresName) noteNameRoot(out, slot.key, touchesIdentity(slot.key));
-    // A lexical name and a structural member take the same lineage from the
-    // projection they were bound from (Q13, Q21). @name setters reuse an
-    // existing slot without a declaration scope. A read-only lexical root
-    // starts nothing: only a marked one can write.
-    if (nameRootRole(out, slot.key) !== false) {
-      Loan.lineage(source)?.bind(out, slot.key, argument);
-    }
+    // The slot's role and lineage publish with the write, before any
+    // subscriber runs (Q17): a callback that reenters, or one that throws,
+    // must find the new value already in its loan.
+    out.set(slot.key, argument, () => {
+      Loan.clear(out, slot.key);
+      if (declaresName) {
+        noteNameRoot(out, slot.key, touchesIdentity(slot.key));
+      }
+      // A lexical name and a structural member take the same lineage from
+      // the projection they were bound from (Q13, Q21). @name setters reuse
+      // an existing slot without a declaration scope. A read-only lexical
+      // root starts nothing: only a marked one can write.
+      if (nameRootRole(out, slot.key) !== false) {
+        Loan.lineage(source)?.bind(out, slot.key, argument);
+      }
+    });
     const binding = { target: out, key: slot.key, value: argument };
     // A member write declares nothing in the frame it was written in, so it
     // answers its value as a redeclaration does, new member or not.
@@ -678,9 +677,9 @@ export class FrameSymbol extends FrameAtom {
    *
    * @returns The value written, or `$!.bounds-exceeded` further out.
    */
-  private writeElement(out: Frame, value: Frame): Frame {
+  private writeElement(out: Frame, value: Frame, lineage?: Loan): Frame {
     const written = out instanceof FrameArray &&
-      out.writeElement(Number(this.data), value);
+      out.writeElement(Number(this.data), value, lineage);
     return written ? value : Frame.error(`$!.bounds-exceeded .${this.data}`);
   }
 

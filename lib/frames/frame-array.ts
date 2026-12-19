@@ -278,26 +278,57 @@ export class FrameArray extends FrameList {
    * position one past the last element appends, and a position further out
    * answers false and writes nothing (spec a21/14).
    */
-  public writeElement(position: number, value: Frame): boolean {
+  public writeElement(
+    position: number,
+    value: Frame,
+    lineage?: Loan,
+  ): boolean {
     let seen = -1;
     const index = this.data.findIndex((item) =>
       this.isElement(item) && ++seen === position
     );
     if (index < 0) {
       if (position !== seen + 1) return false;
-      this.collect(value);
+      this.pushElement(value, lineage);
       return true;
     }
     const previous = this.data[index];
     // Storing the reference a slot already holds is not a commit (Q18): no
     // reader split, fork, version or notification, as `set` already rules.
-    if (previous === value) return true;
+    // Its lineage still changes to the new source's (06d §2).
+    if (previous === value) {
+      this.bindElementLineage(index, value, lineage);
+      return true;
+    }
     beforeValueCommit(this);
     this.data[index] = value;
     noteHolding(this, String(index), value, "element");
-    Loan.clear(this, String(index), "element");
+    this.bindElementLineage(index, value, lineage);
     afterCommit(this);
     return true;
+  }
+
+  /**
+   * Give a physical element slot the lineage of the source it was written
+   * from (Q21), before any subscriber hears of the write (Q17).
+   */
+  private bindElementLineage(
+    index: number,
+    value: Frame,
+    lineage: Loan | undefined,
+  ): void {
+    Loan.clear(this, String(index), "element");
+    lineage?.bind(this, String(index), value.referent(), "element");
+  }
+
+  /** Append one element as one commit, its lineage published first. */
+  private pushElement(value: Frame, lineage: Loan | undefined): void {
+    beforeValueCommit(this);
+    this.data.push(value);
+    const index = this.data.length - 1;
+    noteHolding(this, String(index), value, "element");
+    this.bindElementLineage(index, value, lineage);
+    afterCommit(this);
   }
 
   /** A logical element's physical storage slot, excluding declaration echoes. */
@@ -436,15 +467,8 @@ export class FrameArray extends FrameList {
     value: Frame,
     _context: Frame = Frame.nil,
   ): FrameArray {
-    if (!value.is.void) {
-      beforeValueCommit(this);
-      this.data.push(value);
-      const slot = String(this.data.length - 1);
-      noteHolding(this, slot, value, "element");
-      // An element keeps the lineage of the name it was read from (Q21).
-      Loan.lineage(value)?.bind(this, slot, value.referent(), "element");
-      afterCommit(this);
-    }
+    // An element keeps the lineage of the name it was read from (Q21).
+    if (!value.is.void) this.pushElement(value, Loan.lineage(value));
     return this;
   }
 
@@ -477,7 +501,12 @@ export class FrameArray extends FrameList {
     // Emptying an empty data plane stores nothing new, so it does not commit.
     if (this.data.length === 0) return;
     beforeValueCommit(this);
+    const slots = this.data.length;
     this.adoptData([]);
+    // Emptied slots leave their loans before any subscriber runs (06d §4).
+    for (let slot = 0; slot < slots; slot++) {
+      Loan.clear(this, String(slot), "element");
+    }
     afterCommit(this);
   }
 }

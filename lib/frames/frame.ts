@@ -435,8 +435,13 @@ export class MetaFrame {
    * subscribers (a `WeakMap.has` check), and is skipped for a write that does
    * not change the stored value, so a re-assignment of the same frame is not a
    * mutation.
+   *
+   * `publish` installs the slot's own bookkeeping, such as its loan (spec
+   * a26/07, Q17). It runs once the write has landed and before any subscriber
+   * hears of it, so a callback never sees the new value with the old
+   * bookkeeping, and a refused write leaves the old bookkeeping in place.
    */
-  public set(key: string, value: Frame): MetaFrame {
+  public set(key: string, value: Frame, publish?: () => void): MetaFrame {
     const previous = this.meta[key];
     // Refused before even allocating the metadata plane.
     if (previous !== value) beforeValueCommit(this as unknown as Frame);
@@ -444,6 +449,7 @@ export class MetaFrame {
     this.meta[key] = value;
     if (previous !== value) patternSpellings.get(this)?.delete(key);
     noteHolding(this as unknown as Frame, key, value);
+    publish?.();
     if (previous !== value) afterCommit(this as unknown as Frame);
     return this;
   }
