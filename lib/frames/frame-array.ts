@@ -96,7 +96,7 @@ export class FrameArray extends FrameList {
       // of that field rather than a flag dance over the lexical pointer.
       if (this.hasDeclaredParent()) {
         result.parent = this.parent;
-        noteHolding(result, PARENT_KEY, this.parent);
+        noteHolding(result, PARENT_KEY, this.parent, "parent");
       }
       // An aggregate accepts declarations while it is under construction, and
       // says so rather than leaving a name to infer it from the context stack.
@@ -255,7 +255,7 @@ export class FrameArray extends FrameList {
     this.replaceMetadataMembers(keys, member, replacement);
     for (const index of positions) {
       this.data[index] = replacement;
-      noteHolding(this, String(index), replacement, member);
+      noteHolding(this, String(index), replacement, "element");
     }
     // A subscriber sees both planes in their final state, once.
     afterCommit(this);
@@ -280,7 +280,7 @@ export class FrameArray extends FrameList {
     const previous = this.data[index];
     beforeValueCommit(this, previous !== value);
     this.data[index] = value;
-    noteHolding(this, String(index), value, previous);
+    noteHolding(this, String(index), value, "element");
     afterCommit(this);
     return true;
   }
@@ -303,7 +303,7 @@ export class FrameArray extends FrameList {
       throw new Error("stale element redirect");
     }
     this.data[index] = value;
-    noteHolding(this, String(index), value, expected);
+    noteHolding(this, String(index), value, "element");
     noteWrite(this);
   }
 
@@ -424,7 +424,7 @@ export class FrameArray extends FrameList {
     if (!value.is.void) {
       beforeValueCommit(this);
       this.data.push(value);
-      noteHolding(this, String(this.data.length - 1), value);
+      noteHolding(this, String(this.data.length - 1), value, "element");
       afterCommit(this);
     }
     return this;

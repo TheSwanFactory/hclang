@@ -24,6 +24,7 @@ import {
 } from "./evaluation-scope.ts";
 import {
   activeLookupProbe,
+  nameRootRole,
   noteNameRoot,
   versionOf,
 } from "./reference-tracking.ts";
@@ -489,7 +490,13 @@ export class FrameSymbol extends FrameAtom {
       const version = versionOf(prepared.copy);
       let published = false;
       try {
-        const answer = this.applyToTarget(prepared.copy, argument);
+        // A parent read through this loan follows its mark into the fork.
+        // Validate the actual link before publishing, including self-links.
+        const parent = this.data === "^" && argument instanceof FrameHandle &&
+            argument.loan === loan
+          ? prepared.remap(argument.unwrap())
+          : argument;
+        const answer = this.applyToTarget(prepared.copy, parent);
         if (versionOf(prepared.copy) !== version) {
           prepared.publish();
           published = true;
@@ -561,12 +568,13 @@ export class FrameSymbol extends FrameAtom {
 
     out.set(slot.key, argument);
     Loan.clear(out, slot.key);
-    if (!this.member && this.writtenIn?.writeTargetRole === "statement") {
-      noteNameRoot(out, slot.key, touchesIdentity(slot.key));
-    }
+    const declaresName = !this.member &&
+      this.writtenIn?.writeTargetRole === "statement";
+    if (declaresName) noteNameRoot(out, slot.key, touchesIdentity(slot.key));
+    // @name setters reuse an existing slot without a declaration scope.
     if (
-      !this.member && this.writtenIn?.writeTargetRole === "statement" &&
-      touchesIdentity(slot.key) && source && argument.ownsIdentity()
+      !this.member && nameRootRole(out, slot.key) === true &&
+      source && argument.ownsIdentity()
     ) {
       const loan = source.isMutable() ? source.loan : new Loan();
       loan?.bind(out, slot.key, argument);

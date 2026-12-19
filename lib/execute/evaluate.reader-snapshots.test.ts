@@ -31,6 +31,16 @@ describe("a26: reader snapshots and loans", () => {
     [".a [.a 1]; .p_ a; .q_ p_; .q_.a 9;", "[a.a, p_.a, q_.a]", "[1, 9, 9]"],
     [".a [.a 1]; .p_ a; .q_ a; .q_.a 9;", "[a.a, p_.a, q_.a]", "[1, 1, 9]"],
     [".a [.a 1]; .p_ a; .q p_; .p_.a 9;", "[a.a, p_.a, q.a]", "[1, 9, 1]"],
+    [
+      ".source_ [.a 1]; .r source_; .p_ [.a 0]; @p_ r; .p_.a 9;",
+      "[source_.a, r.a, p_.a]",
+      "[1, 1, 9]",
+    ],
+    [
+      ".r [.a 1]; .p_ r; .q_ [.a 0]; @q_ p_; .q_.a 9;",
+      "[r.a, p_.a, q_.a]",
+      "[1, 9, 9]",
+    ],
     [".a [1]; .p_ a; .p_.4 9;", "[a === p_, a, p_]", "[<>, [1], [1]]"],
     [
       ".a [.child [.a 1]; .s [.b 2]]; .p_ a; .p_.z 7; .p_.child.a 9;",
@@ -103,6 +113,19 @@ describe("a26: reader snapshots and loans", () => {
     const setup = ".a [3, 1]; .SetM {.d_ _; .d_.z 9; d_}; .ra (SetM a);";
     expect(answer(setup, "[ra === a, ra.z]")).toBe("[(), 9]");
     expect(answer(setup, "a.z")).toContain("$!.name-missing");
+  });
+
+  it("refuses a parent cycle through a marked alias of the same loan", () => {
+    const setup = ".r [.a 1]; .p_ r; .q_ p_;";
+    expect(answer(setup, ".p_.^ q_")).toContain("$!.cyclic-parent");
+    expect(answer(setup + " .p_.^ q_;", "[p_ === r, q_ === r]")).toBe(
+      "[<>, <>]",
+    );
+  });
+
+  it("accepts the lender as a parent through a read-only projection", () => {
+    const setup = ".r [.a 1]; .p_ r; .p_.^ r;";
+    expect(answer(setup, "[(p_ .^) === r, p_ === r]")).toBe("[<>, ()]");
   });
 
   it("forks the parent edge while preserving the elements", () => {

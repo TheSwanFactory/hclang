@@ -443,7 +443,7 @@ export class MetaFrame {
     if (this.meta === NilContext) this.meta = {};
     this.meta[key] = value;
     if (previous !== value) patternSpellings.get(this)?.delete(key);
-    noteHolding(this as unknown as Frame, key, value, previous);
+    noteHolding(this as unknown as Frame, key, value);
     if (previous !== value) afterCommit(this as unknown as Frame);
     return this;
   }
@@ -458,7 +458,7 @@ export class MetaFrame {
     }
     this.meta[key] = value;
     if (expected !== value) patternSpellings.get(this)?.delete(key);
-    noteHolding(this as unknown as Frame, key, value, expected);
+    noteHolding(this as unknown as Frame, key, value);
     noteWrite(this as unknown as Frame);
   }
 
@@ -466,7 +466,7 @@ export class MetaFrame {
   public redirectParentSlot(expected: Frame, value: Frame): void {
     if (this.parent !== expected) throw new Error("stale parent redirect");
     this.parent = value;
-    noteHolding(this as unknown as Frame, PARENT_KEY, value, expected);
+    noteHolding(this as unknown as Frame, PARENT_KEY, value, "parent");
     noteWrite(this as unknown as Frame);
   }
 
@@ -494,7 +494,7 @@ export class MetaFrame {
       this as unknown as Frame,
       PARENT_KEY,
       parent,
-      previous && !previous.is.missing ? previous : undefined,
+      "parent",
     );
     if (previous !== parent) afterCommit(this as unknown as Frame);
     return undefined;
@@ -852,6 +852,11 @@ export class Frame extends MetaFrame {
     }
     if (isMissing) {
       this.is.missing = true;
+    }
+    if (meta !== NilContext) {
+      for (const [key, value] of Object.entries(meta)) {
+        if (key !== Frame.kOUT) noteHolding(this, key, value);
+      }
     }
   }
 
@@ -1595,7 +1600,7 @@ export class Frame extends MetaFrame {
     for (const key of keys) {
       this.meta[key] = replacement;
       if (member !== replacement) patternSpellings.get(this)?.delete(key);
-      noteHolding(this, key, replacement, member);
+      noteHolding(this, key, replacement);
     }
   }
 

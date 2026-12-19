@@ -85,25 +85,15 @@ export interface Holding {
   readonly mutable: boolean;
 }
 
-/** A holding as stored. */
-interface HoldingRecord {
-  readonly holder: Frame;
-  readonly key: string;
-}
-
-const isIndexKey = (key: string): boolean => /^\d+$/.test(key);
-
-const kindOf = (key: string): HoldingKind =>
-  key === PARENT_KEY ? "parent" : isIndexKey(key) ? "element" : "member";
-
-/** Whether a key, by its spelling alone, hands out mutation authority. */
-const keyGrantsMutation = (key: string): boolean =>
-  key !== PARENT_KEY && (isIndexKey(key) || touchesIdentity(key));
+/** A holding as stored in the inverse index. */
+type HoldingRecord = Omit<Holding, "mutable">;
 
 /** Identity → the bindings that hold it. Keyed weakly by the identity. */
 const holdings = new WeakMap<Frame, Set<HoldingRecord>>();
+
+type OutgoingHolding = { identity: Frame; record: HoldingRecord };
 /** Outgoing slots allow a detached or retired owner to release its registrations. */
-const outgoing = new WeakMap<Frame, Map<string, Frame>>();
+const outgoing = new WeakMap<Frame, Map<string, OutgoingHolding>>();
 
 /** Roles belong to lexical declaration slots, not to a frame's class. */
 const nameRoots = new WeakMap<Frame, Map<string, boolean>>();
@@ -340,8 +330,8 @@ export function noteCreated(frame: Frame): void {
 }
 
 /**
- * Notes that `holder` bound `value` under `key`, replacing `previous`. The
- * key is a member name, an element index, or `PARENT_KEY`.
+ * Record the identity bound at `holder`'s exact slot. An undefined value
+ * clears the slot. The plane is independent of the key's spelling.
  *
  * Only an identity-owning value is indexed: an atom or a closure has no
  * identity a handle could claim authority over. Rebinding a key releases the
@@ -350,13 +340,26 @@ export function noteCreated(frame: Frame): void {
 export function noteHolding(
   holder: Frame,
   key: string,
-  value: Frame,
-  previous?: Frame,
+  value: Frame | undefined,
+  kind: HoldingKind = "member",
 ): void {
-  const identity = identityOf(value);
-  const released = previous === undefined ? undefined : identityOf(previous);
-  if (released && released !== identity) dropHolding(released, holder, key);
-  if (identity) addHolding(identity, holder, key);
+  const slot = kind + ":" + key;
+  const identity = value === undefined ? undefined : identityOf(value);
+  let slots = outgoing.get(holder);
+  const previous = slots?.get(slot);
+  if (previous?.identity === identity) return;
+  if (previous) {
+    holdings.get(previous.identity)?.delete(previous.record);
+    slots?.delete(slot);
+  }
+  if (!identity) return;
+
+  const record = { holder, key, kind };
+  let records = holdings.get(identity);
+  if (!records) holdings.set(identity, records = new Set());
+  records.add(record);
+  if (!slots) outgoing.set(holder, slots = new Map());
+  slots.set(slot, { identity, record });
 }
 
 /**
@@ -381,13 +384,9 @@ export function noteElements(
   elements: readonly Frame[],
   previous: readonly Frame[] = [],
 ): void {
-  for (let index = 0; index < previous.length; index++) {
-    const released = identityOf(previous[index]);
-    if (released) dropHolding(released, holder, String(index));
-  }
-  for (let index = 0; index < elements.length; index++) {
-    const identity = identityOf(elements[index]);
-    if (identity) addHolding(identity, holder, String(index));
+  const length = Math.max(previous.length, elements.length);
+  for (let index = 0; index < length; index++) {
+    noteHolding(holder, String(index), elements[index], "element");
   }
 }
 
@@ -403,12 +402,10 @@ export function noteCopiedHoldings(
   elements: readonly Frame[] = [],
 ): void {
   for (const [key, value] of clone.meta_pairs()) {
-    const identity = identityOf(value);
-    if (identity) addHolding(identity, clone, key);
+    noteHolding(clone, key, value);
   }
   if (clone.hasDeclaredParent()) {
-    const parent = identityOf(clone.parent);
-    if (parent) addHolding(parent, clone, PARENT_KEY);
+    noteHolding(clone, PARENT_KEY, clone.parent, "parent");
   }
   noteElements(clone, elements);
 }
@@ -427,10 +424,9 @@ export function holdersOf(identity: Frame): Holding[] {
   const result: Holding[] = [];
   for (const record of records) {
     result.push({
-      holder: record.holder,
-      key: record.key,
-      kind: kindOf(record.key),
-      mutable: keyGrantsMutation(record.key),
+      ...record,
+      mutable: record.kind === "element" ||
+        (record.kind === "member" && touchesIdentity(record.key)),
     });
   }
   return result;
@@ -439,33 +435,6 @@ export function holdersOf(identity: Frame): Holding[] {
 /** The holdings of `identity` whose key claims mutation authority. */
 export function mutableHoldersOf(identity: Frame): Holding[] {
   return holdersOf(identity).filter((holding) => holding.mutable);
-}
-
-function addHolding(identity: Frame, holder: Frame, key: string): void {
-  let records = holdings.get(identity);
-  if (!records) {
-    records = new Set();
-    holdings.set(identity, records);
-  }
-  for (const record of records) {
-    if (record.key === key && record.holder === holder) return;
-  }
-  records.add({ holder, key });
-  let slots = outgoing.get(holder);
-  if (!slots) outgoing.set(holder, slots = new Map());
-  slots.set(key, identity);
-}
-
-function dropHolding(identity: Frame, holder: Frame, key: string): void {
-  const records = holdings.get(identity);
-  if (!records) return;
-  for (const record of records) {
-    if (record.holder === holder && record.key === key) {
-      records.delete(record);
-    }
-  }
-  const slots = outgoing.get(holder);
-  if (slots?.get(key) === identity) slots.delete(key);
 }
 
 /** Whether an owner has any indexed outgoing aggregate references. */
@@ -477,6 +446,8 @@ export function hasOutgoingHoldings(owner: Frame): boolean {
 export function releaseHoldings(owner: Frame): void {
   const slots = outgoing.get(owner);
   if (!slots) return;
-  for (const [key, identity] of slots) dropHolding(identity, owner, key);
+  for (const { identity, record } of slots.values()) {
+    holdings.get(identity)?.delete(record);
+  }
   outgoing.delete(owner);
 }

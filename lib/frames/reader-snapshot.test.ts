@@ -9,11 +9,39 @@ import {
   AccessRecord,
   holdersOf,
   noteNameRoot,
+  releaseHoldings,
   versionOf,
   withAccessRecord,
 } from "./reference-tracking.ts";
 
 describe("reader snapshot graph", () => {
+  it("indexes metadata, elements, and parents as separate physical slots", () => {
+    const leaf = new FrameArray([]);
+    leaf.set("a", Frame.all);
+    const original = new FrameArray([leaf], { "0": leaf, "^": leaf });
+    original.setParent(leaf);
+    const scope = new Frame();
+    scope.set("r", original);
+    noteNameRoot(scope, "r", false);
+
+    leaf.set("a", Frame.nil);
+
+    const copy = scope.get_here("r");
+    const oldLeaf = copy.asArray()[0];
+    expect(oldLeaf).not.toBe(leaf);
+    expect(copy.meta["0"]).toBe(oldLeaf);
+    expect(copy.meta["^"]).toBe(oldLeaf);
+    expect(copy.parent).toBe(oldLeaf);
+    expect(oldLeaf.get_here("a")).toBe(Frame.all);
+    expect(leaf.get_here("a")).toBe(Frame.nil);
+
+    original.reset();
+    expect(holdersOf(leaf).filter((edge) => edge.holder === original).length)
+      .toBe(3);
+    releaseHoldings(original);
+    expect(holdersOf(leaf).some((edge) => edge.holder === original)).toBe(false);
+  });
+
   it("preserves a self-member cycle", () => {
     const original = new FrameArray([]);
     original.set("self", original);

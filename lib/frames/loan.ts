@@ -95,12 +95,18 @@ export class Loan {
    */
   public prepare(target: Frame): {
     copy: Frame;
+    remap: (value: Frame) => Frame;
     publish: () => void;
     discard: () => void;
   } | undefined {
     if (this.#owned.has(target)) {
       preflight(target);
-      return { copy: target, publish: () => {}, discard: () => {} };
+      return {
+        copy: target,
+        remap: (value) => value,
+        publish: () => {},
+        discard: () => {},
+      };
     }
     const aliases: Alias[] = [];
     for (const alias of this.#aliases) {
@@ -198,6 +204,7 @@ export class Loan {
       );
       return {
         copy,
+        remap: (value) => copies.get(value) ?? value,
         discard,
         publish: () => {
           for (const edit of edits) {
