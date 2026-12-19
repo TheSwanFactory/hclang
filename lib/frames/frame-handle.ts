@@ -85,13 +85,17 @@ export class FrameHandle extends Frame {
     return copy;
   }
 
-  /** Rehouse a stored projection without mutating its original wrapper. */
+  /**
+   * Rehouse a stored projection without mutating its original wrapper. The
+   * slot keeps its lineage, so a loan alias stays one after a redirect.
+   */
   public redirectedTo(target: Frame): FrameHandle {
     return new FrameHandle(
       target,
       this.mutable,
       this.copyOnWrite,
       this.readContext,
+      this.loan,
     );
   }
 

@@ -95,7 +95,7 @@ Construction: two mutable identities, aliases of x, and the closures.
 ; .rebase {obj_.rebase_ b2; 0};
 ; .holder_ [.t_ x_; .set-t_ {@t_ _;}];
 ; .ys [{y_}];
-; .retarget-holder {.p 0; .v (ys & {_ ()}); holder_.set-t_ (v .0); 0};
+; .retarget-holder {.p 0; .v_ (ys & {_ ()}); holder_.set-t_ (v_ .0); 0};
 ; .via-holder {.a holder_.t_.n; holder_.t_.set_ (a + 1); holder_.t_.n};
 ; .nested {$$.dispatch.sequential [read-x]};
 ; state ()

@@ -368,10 +368,9 @@ export class FrameSymbol extends FrameAtom {
     const continuation = context instanceof FrameHandle
       ? context
       : context.projectionContext();
-    if (
-      context instanceof FrameHandle && context.loan &&
-      value instanceof FrameHandle
-    ) {
+    // Through a handle, the path's first name sets authority (spec a21/18),
+    // so a projection stored in a slot lends its target, not its own grade.
+    if (context instanceof FrameHandle && value instanceof FrameHandle) {
       value = value.unwrap();
     }
     const resolved = value instanceof FrameLazy
@@ -437,10 +436,27 @@ export class FrameSymbol extends FrameAtom {
       copyOnWrite,
       continuation,
       context instanceof FrameHandle
-        ? context.loan
+        ? context.loan ?? this.slotLoan(context, resolved)
         : Loan.at(context, this.data, resolved),
     );
     return copyOnWrite ? handle.heldBy(context) : handle;
+  }
+
+  /**
+   * The loan of the structural slot this name read through a marked handle,
+   * if the slot belongs to one (Q21). Through an unmarked handle the slot
+   * lends no authority, so it carries none.
+   */
+  private slotLoan(context: FrameHandle, value: Frame): Loan | undefined {
+    if (!context.isMutable()) return undefined;
+    const owner = context.unwrap();
+    if (Frame.isIndexKey(this.data) && owner instanceof FrameArray) {
+      const slot = owner.physicalElementSlot(Number(this.data));
+      return slot < 0
+        ? undefined
+        : Loan.atSlot(owner, "element", String(slot), value);
+    }
+    return Loan.atSlot(owner, "member", this.data, value);
   }
 
   /** Whether a method was found on the receiver or its declared parents. */
@@ -492,11 +508,14 @@ export class FrameSymbol extends FrameAtom {
       try {
         // A parent read through this loan follows its mark into the fork.
         // Validate the actual link before publishing, including self-links.
-        const parent = this.data === "^" && argument instanceof FrameHandle &&
+        // An operand read through this loan denotes its identity in the
+        // fork (Q16), for every key: lender and independent-loan operands
+        // keep theirs. The parent link is validated against the fork too.
+        const operand = argument instanceof FrameHandle &&
             argument.loan === loan
           ? prepared.remap(argument.unwrap())
           : argument;
-        const answer = this.applyToTarget(prepared.copy, parent);
+        const answer = this.applyToTarget(prepared.copy, operand);
         if (versionOf(prepared.copy) !== version) {
           prepared.publish();
           published = true;
@@ -533,7 +552,17 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
-      if (this.member) return this.writeElement(out, argument);
+      if (this.member) {
+        const written = this.writeElement(out, argument);
+        // The element keeps the lineage of the name it came from (Q21).
+        if (!written.is.error && out instanceof FrameArray) {
+          const slot = out.physicalElementSlot(Number(this.data));
+          if (slot >= 0 && out.asArray()[slot] === argument) {
+            Loan.lineage(source)?.bind(out, String(slot), argument, "element");
+          }
+        }
+        return written;
+      }
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -571,13 +600,12 @@ export class FrameSymbol extends FrameAtom {
     const declaresName = !this.member &&
       this.writtenIn?.writeTargetRole === "statement";
     if (declaresName) noteNameRoot(out, slot.key, touchesIdentity(slot.key));
-    // @name setters reuse an existing slot without a declaration scope.
-    if (
-      !this.member && nameRootRole(out, slot.key) === true &&
-      source && argument.ownsIdentity()
-    ) {
-      const loan = source.isMutable() ? source.loan : new Loan();
-      loan?.bind(out, slot.key, argument);
+    // A lexical name and a structural member take the same lineage from the
+    // projection they were bound from (Q13, Q21). @name setters reuse an
+    // existing slot without a declaration scope. A read-only lexical root
+    // starts nothing: only a marked one can write.
+    if (nameRootRole(out, slot.key) !== false) {
+      Loan.lineage(source)?.bind(out, slot.key, argument);
     }
     const binding = { target: out, key: slot.key, value: argument };
     // A member write declares nothing in the frame it was written in, so it

@@ -40,8 +40,9 @@ function readerGraph(
       const role = holding.kind === "member"
         ? nameRootRole(owner, holding.key)
         : undefined;
-      const loan = role === true
-        ? Loan.at(owner, holding.key, stored)
+      // A lexical name root or a structural slot can belong to a loan (Q21).
+      const loan = role === true || holding.kind !== "parent"
+        ? Loan.atSlot(owner, holding.kind, holding.key, stored)
         : undefined;
       if (
         role === false || loan?.pending(child) ||

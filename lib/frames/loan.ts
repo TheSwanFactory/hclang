@@ -14,7 +14,16 @@ import {
 } from "./snapshot-graph.ts";
 import { prepareReaderSplit, type ReaderSplit } from "./reader-snapshot.ts";
 
-type Alias = { owner: Frame; key: string; value: Frame; loan: Loan };
+/** A slot a loan's aliases occupy: a lexical name, or a structural member or
+ * element of an aggregate (Q21). An element key is its physical slot. */
+type SlotKind = "member" | "element";
+type Alias = {
+  owner: Frame;
+  kind: SlotKind;
+  key: string;
+  value: Frame;
+  loan: Loan;
+};
 type Edit = {
   owner: Frame;
   kind: HoldingKind;
@@ -24,6 +33,24 @@ type Edit = {
   expected: Frame;
 };
 const bindings = new WeakMap<Frame, Map<string, Alias>>();
+const slotId = (kind: SlotKind, key: string): string => `${kind}:${key}`;
+
+/** What an alias slot holds now, through any projection stored there. */
+function heldAt(alias: Alias): Frame | undefined {
+  const stored = storedAt(alias.owner, {
+    holder: alias.owner,
+    kind: alias.kind,
+    key: alias.key,
+    mutable: true,
+  });
+  return stored?.referent();
+}
+
+/** Whether `alias` is still the live occupant of its exact slot. */
+function live(alias: Alias): boolean {
+  return bindings.get(alias.owner)?.get(slotId(alias.kind, alias.key)) ===
+      alias && heldAt(alias) === alias.value;
+}
 const privateOwners = new WeakMap<Frame, Loan>();
 
 function preflight(owner: Frame): void {
@@ -54,36 +81,71 @@ export class Loan {
   /** The ordinary writer advanced; borrowed alias slots follow the old state. */
   public followSnapshot(previous: Frame, snapshot: Frame): void {
     for (const alias of this.#aliases) {
-      if (
-        alias.value === previous && alias.owner.meta[alias.key] === snapshot
-      ) {
+      if (alias.value === previous && heldAt(alias) === snapshot) {
         alias.value = snapshot;
       }
     }
   }
 
-  public static clear(owner: Frame, key: string): void {
-    const names = bindings.get(owner);
-    const alias = names?.get(key);
+  public static clear(
+    owner: Frame,
+    key: string,
+    kind: SlotKind = "member",
+  ): void {
+    const slots = bindings.get(owner);
+    const id = slotId(kind, key);
+    const alias = slots?.get(id);
     if (!alias) return;
-    names!.delete(key);
+    slots!.delete(id);
     alias.loan.#aliases.delete(alias);
   }
 
-  public bind(owner: Frame, key: string, value: Frame): void {
-    Loan.clear(owner, key);
-    let names = bindings.get(owner);
-    if (!names) bindings.set(owner, names = new Map());
-    const alias = { owner, key, value, loan: this };
-    names.set(key, alias);
+  public bind(
+    owner: Frame,
+    key: string,
+    value: Frame,
+    kind: SlotKind = "member",
+  ): void {
+    Loan.clear(owner, key, kind);
+    let slots = bindings.get(owner);
+    if (!slots) bindings.set(owner, slots = new Map());
+    const alias = { owner, kind, key, value, loan: this };
+    slots.set(slotId(kind, key), alias);
     this.#aliases.add(alias);
   }
 
+  /** The loan of the member or lexical slot `key`, if it holds `value`. */
   public static at(owner: Frame, key: string, value: Frame): Loan | undefined {
-    const alias = bindings.get(owner)?.get(key);
-    return alias?.value === value && owner.meta[key] === value
+    return Loan.atSlot(owner, "member", key, value);
+  }
+
+  /** The loan of an exact member or physical element slot holding `value`. */
+  public static atSlot(
+    owner: Frame,
+    kind: SlotKind | "parent",
+    key: string,
+    value: Frame,
+  ): Loan | undefined {
+    if (kind === "parent") return undefined;
+    const alias = bindings.get(owner)?.get(slotId(kind, key));
+    return alias && alias.value === value.referent() && live(alias)
       ? alias.loan
       : undefined;
+  }
+
+  /**
+   * The lineage a stored value carries into the slot that receives it (Q13,
+   * Q21): a marked projection continues its loan, if it has one; a read-only
+   * projection of an identity starts a new loan. Anything else carries none.
+   */
+  public static lineage(source: Frame | undefined): Loan | undefined {
+    if (!source || !source.referent().ownsIdentity()) return undefined;
+    const handle = source as Frame & {
+      loan?: Loan;
+      isMutable?: () => boolean;
+    };
+    if (typeof handle.isMutable !== "function") return undefined;
+    return handle.isMutable() ? handle.loan : new Loan();
   }
 
   /**
@@ -110,10 +172,7 @@ export class Loan {
     }
     const aliases: Alias[] = [];
     for (const alias of this.#aliases) {
-      if (
-        bindings.get(alias.owner)?.get(alias.key) !== alias ||
-        alias.owner.meta[alias.key] !== alias.value
-      ) {
+      if (!live(alias)) {
         this.#aliases.delete(alias);
         continue;
       }
@@ -175,15 +234,21 @@ export class Loan {
         const copy = copies.get(alias.value);
         if (!copy) continue;
         preflight(alias.owner);
-        const before = alias.value;
+        const holding = {
+          holder: alias.owner,
+          kind: alias.kind,
+          key: alias.key,
+          mutable: true,
+        };
+        const stored = storedAt(alias.owner, holding)!;
         edits.push({
           owner: alias.owner,
-          kind: "member",
+          kind: alias.kind,
           key: alias.key,
-          current: () => alias.owner.meta[alias.key],
-          expected: before,
+          current: () => storedAt(alias.owner, holding),
+          expected: stored,
           install: () => {
-            alias.owner.redirectMemberSlot(alias.key, before, copy);
+            install(alias.owner, { child: alias.value, holding, stored }, copy);
             alias.value = copy;
           },
         });

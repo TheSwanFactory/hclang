@@ -1579,7 +1579,9 @@ export class Frame extends MetaFrame {
   public replaceMember(member: Frame, replacement: Frame): boolean {
     const keys = this.metadataMemberKeys(member);
     if (keys.length === 0) return false;
-    beforeValueCommit(this, member !== replacement);
+    // Replacing a value with itself stores nothing new: not a commit (Q18).
+    if (member === replacement) return true;
+    beforeValueCommit(this);
     this.replaceMetadataMembers(keys, member, replacement);
     afterCommit(this);
     return true;

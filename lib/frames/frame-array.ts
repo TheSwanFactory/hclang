@@ -4,6 +4,7 @@ import {
   propagatedRecursionLimit,
 } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
+import { Loan } from "./loan.ts";
 import { methodEffect } from "./effect-marker.ts";
 import { afterCommit, beforeValueCommit } from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
@@ -111,6 +112,15 @@ export class FrameArray extends FrameList {
         const limit = propagatedRecursionLimit(evaluated);
         if (limit) return limit;
         result.adoptData(evaluated);
+        // Each element keeps the lineage of the name it was read from (Q21).
+        evaluated.forEach((element, slot) =>
+          Loan.lineage(element)?.bind(
+            result,
+            String(slot),
+            element.referent(),
+            "element",
+          )
+        );
       } finally {
         result.declares = false;
       }
@@ -251,7 +261,8 @@ export class FrameArray extends FrameList {
       if (item === member) positions.push(index);
     });
     if (keys.length === 0 && positions.length === 0) return false;
-    beforeValueCommit(this, member !== replacement);
+    if (member === replacement) return true;
+    beforeValueCommit(this);
     this.replaceMetadataMembers(keys, member, replacement);
     for (const index of positions) {
       this.data[index] = replacement;
@@ -278,9 +289,13 @@ export class FrameArray extends FrameList {
       return true;
     }
     const previous = this.data[index];
-    beforeValueCommit(this, previous !== value);
+    // Storing the reference a slot already holds is not a commit (Q18): no
+    // reader split, fork, version or notification, as `set` already rules.
+    if (previous === value) return true;
+    beforeValueCommit(this);
     this.data[index] = value;
     noteHolding(this, String(index), value, "element");
+    Loan.clear(this, String(index), "element");
     afterCommit(this);
     return true;
   }
@@ -424,7 +439,10 @@ export class FrameArray extends FrameList {
     if (!value.is.void) {
       beforeValueCommit(this);
       this.data.push(value);
-      noteHolding(this, String(this.data.length - 1), value, "element");
+      const slot = String(this.data.length - 1);
+      noteHolding(this, slot, value, "element");
+      // An element keeps the lineage of the name it was read from (Q21).
+      Loan.lineage(value)?.bind(this, slot, value.referent(), "element");
       afterCommit(this);
     }
     return this;
@@ -456,7 +474,9 @@ export class FrameArray extends FrameList {
 
   /** Empties the data plane, as one write to this aggregate. */
   public reset(): void {
-    beforeValueCommit(this, this.data.length !== 0);
+    // Emptying an empty data plane stores nothing new, so it does not commit.
+    if (this.data.length === 0) return;
+    beforeValueCommit(this);
     this.adoptData([]);
     afterCommit(this);
   }
