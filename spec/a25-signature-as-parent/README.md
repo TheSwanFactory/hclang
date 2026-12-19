@@ -18,3 +18,5 @@ checks and walking all follow from ordinary lookup.
    HCL's leans on 03's questions, and six further questions, 10 to 15.
 6. [06: A competing design](06-HCL-link-only-design.md): link the parent and
    leave the call alone, with what both designs still need.
+   - [06a: Review of 06](06a-Claude-review-of-06.md): 06 is 02 amended by 05's
+     question 10, plus corrections and two new findings, on 17 and 19.
