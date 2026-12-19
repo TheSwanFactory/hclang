@@ -219,3 +219,89 @@ This is not a general symbolic evaluator or a change to HC's native
 negation. Concrete input is checked at evaluation, not guaranteed by
 the original closure's declaration alone.
 ```
+```
+# 017.08 — Where does order four live?
+
+Each window has two observations of ONE refinement. A rule lists the
+required next comparison for id and con respectively. Keep the middle
+observation and search both continuations with the existing comparator.
+Neither a quarter-turn nor the next endpoint is supplied by the rule.
+```
+.keepLabel [idCell, conCell];
+.flipLabel [conCell, idCell];
+.labelRules [[idCell, idCell], keepLabel, flipLabel, [conCell, conCell]];
+.windowLabel {(compareOrientations _) .1};
+.advanceWindow {
+  .p _;
+  .pair (p .0);
+  .rule (p .1);
+  .options (p .2);
+  .middle (pair .1);
+  .target (((windowLabel pair) = idCell) ? {rule .0} : {rule .1});
+  .matches (options &| {
+    .candidate _;
+    ((windowLabel [middle, candidate]) = target) ? {[candidate]} : {[]}
+  });
+  (matches.# = 1) ? {[middle, matches .0]} : {$!!.nonunique-continuation}
+};
+.windowProbe {
+  .options _;
+  .initial (options &|& options);
+  .advanceAll {
+    .p _;
+    .rule (p .1);
+    (p .0) & {advanceWindow [_, rule, options]}
+  };
+  .endpoints {_ & {.pair _; [((pair .0) .1), ((pair .1) .1)]}};
+  .images (labelRules & {advanceAll [initial, _]});
+  .twiceS (advanceAll [images .1, keepLabel]);
+  .twiceI (advanceAll [images .2, flipLabel]);
+  .thirdI (advanceAll [twiceI, flipLabel]);
+  .fourthI (advanceAll [thirdI, flipLabel]);
+  [images & {endpoints _}, endpoints twiceS, endpoints twiceI, endpoints fourthI,
+    initial & {windowLabel _}, (images .2) & {windowLabel _}, twiceI & {windowLabel _}]
+};
+.symbolicProbe (windowProbe ([{a}, {!a}] & {orientation _}));
+```
+In input order aa, a!a, !aa, !a!a, inspect each image. The constant
+rules repeat rows. Preservation and exchange each permute four rows.
+```
+; symbolicProbe .0
+# [[[id, id], [con, con], [id, id], [con, con]], [[id, id], [con, id], [id, con], [con, con]], [[id, con], [con, con], [id, id], [con, id]], [[id, con], [con, id], [id, con], [con, id]]]
+; symbolicProbe .1
+# [[id, id], [id, con], [con, id], [con, con]]
+; symbolicProbe .2
+# [[con, con], [con, id], [id, con], [id, id]]
+; symbolicProbe .3
+# [[id, id], [id, con], [con, id], [con, con]]
+```
+Project the same windows at ticks zero, one and two of exchange.
+```
+; symbolicProbe .4
+# [id, con, con, id]
+; symbolicProbe .5
+# [con, id, id, con]
+; symbolicProbe .6
+# [id, con, con, id]
+```
+Read actual values first. Reverse the option order for the opposed base
+to compare both concrete runs in absolute affirmed-first order.
+```
+.concreteOptions {
+  .env _;
+  [{a}, {!a}] & {evaluateOrientation [_, env]}
+};
+.upOptions (concreteOptions (.a “affirmed”));
+.downOptions (concreteOptions (.a “opposed”));
+; upOptions
+# [[a, “affirmed”], [a, “opposed”]]
+; downOptions
+# [[a, “opposed”], [a, “affirmed”]]
+.upProbe (windowProbe upOptions);
+.downProbe (windowProbe [downOptions .1, downOptions .0]);
+; downProbe = upProbe
+# <>
+; upProbe .2
+# [[“opposed”, “opposed”], [“opposed”, “affirmed”], [“affirmed”, “opposed”], [“affirmed”, “affirmed”]]
+; upProbe .6
+# [id, con, con, id]
