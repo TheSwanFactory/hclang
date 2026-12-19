@@ -287,12 +287,9 @@ Project the same windows at ticks zero, one and two of exchange.
 Read actual values first. Reverse the option order for the opposed base
 to compare both concrete runs in absolute affirmed-first order.
 ```
-.concreteOptions {
-  .env _;
-  [{a}, {!a}] & {evaluateOrientation [_, env]}
-};
-.upOptions (concreteOptions (.a “affirmed”));
-.downOptions (concreteOptions (.a “opposed”));
+.oppositeValues (.a “opposed”, .b “opposed”);
+.upOptions [(evaluateOrientation [{a}, defaultValues]), (evaluateOrientation [{!a}, defaultValues])];
+.downOptions [(evaluateOrientation [{a}, oppositeValues]), (evaluateOrientation [{!a}, oppositeValues])];
 ; upOptions
 # [[a, “affirmed”], [a, “opposed”]]
 ; downOptions
@@ -305,3 +302,9 @@ to compare both concrete runs in absolute affirmed-first order.
 # [[“opposed”, “opposed”], [“opposed”, “affirmed”], [“affirmed”, “opposed”], [“affirmed”, “affirmed”]]
 ; upProbe .6
 # [id, con, con, id]
+; upProbe .0
+# [[[“affirmed”, “affirmed”], [“opposed”, “opposed”], [“affirmed”, “affirmed”], [“opposed”, “opposed”]], [[“affirmed”, “affirmed”], [“opposed”, “affirmed”], [“affirmed”, “opposed”], [“opposed”, “opposed”]], [[“affirmed”, “opposed”], [“opposed”, “opposed”], [“affirmed”, “affirmed”], [“opposed”, “affirmed”]], [[“affirmed”, “opposed”], [“opposed”, “affirmed”], [“affirmed”, “opposed”], [“opposed”, “affirmed”]]]
+; upProbe .3
+# [[“affirmed”, “affirmed”], [“affirmed”, “opposed”], [“opposed”, “affirmed”], [“opposed”, “opposed”]]
+; upProbe .5
+# [con, id, id, con]
