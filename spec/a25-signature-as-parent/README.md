@@ -14,3 +14,5 @@ checks and walking all follow from ordinary lookup.
 4. [04: A signature held under a name](04-Claude-handle-signatures.md): the
    ruling on question 9, and the fix that makes `counted ^ {…}` keep its
    signature.
+5. [05: HCL's leans and open questions](05-HCL-leans-and-open-questions.md):
+   HCL's leans on 03's questions, and six further questions, 10 to 15.
