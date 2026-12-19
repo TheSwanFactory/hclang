@@ -701,7 +701,9 @@ schema the result must conform to.
 checks every name's value against its schema before the body runs, whether the
 value came by position, by name or as the default, and lists each mismatch in
 the refusal. The schema is part of the signature, so a caller can read the
-contract without reading the body.
+contract without reading the body. Inside the call it is the name's schema,
+`name.<^>`, however the value arrived, and an empty body `{}` checks it before
+codifying the argument.
 
 ```hc
 .span (.lo <0.<>>, .hi <0.<>>) ^ {hi - lo}

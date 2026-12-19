@@ -318,6 +318,13 @@ export class FrameLazy extends FrameExpr {
     const size = this.sizeOperator(argument);
     if (size) return size;
 
+    // The signature declares the names it supplies into the call's own frame.
+    // The argument reaches the body as it was passed, so `_` is the caller's
+    // value and a write through it lands there (spec a21/09). An empty body
+    // is checked too: its signature admits the argument before it is codified.
+    const local = this.signature?.supply(argument);
+    if (local?.is.error) return local;
+
     if (this.data.length === 0) {
       // Codify the value, not the caller's captured evaluation context.
       const codified = new FrameExpr(argument.asArray(), argument.meta_copy());
@@ -325,11 +332,6 @@ export class FrameLazy extends FrameExpr {
       return codified;
     }
 
-    // The signature declares the names it supplies into the call's own frame.
-    // The argument reaches the body as it was passed, so `_` is the caller's
-    // value and a write through it lands there (spec a21/09).
-    const local = this.signature?.supply(argument);
-    if (local?.is.error) return local;
     return this.scopeForCall(argument, parameter, receiverState, local);
   }
 

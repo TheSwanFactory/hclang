@@ -13,7 +13,9 @@
   before the body runs, listing each mismatch in `$!invalid-argument-list`:
   `span [2, “x”]` answers
   `$!invalid-argument-list ($!.type-error .hi <(0).<>> “x”;)`. The check applies
-  to values given by position and by name.
+  to values given by position and by name, and to an empty body `{}`. Inside the
+  call, `name.<^>` answers the signature's schema whether the value came by
+  position or by name.
 - **A lone declaration written tight is a one-name signature.**
   `.f (.n 1)^{n + n}` bound `f` to the group `(.n 1)` and declared no signature,
   because `^` took the declaration's answer for a declaration of the closure's

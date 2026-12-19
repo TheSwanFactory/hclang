@@ -200,5 +200,34 @@ describe("evaluate: closure signatures", () => {
         "[2, $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)]",
       );
     });
+
+    it("refuses as the body it replaces, when the body is replaced by {0}", () => {
+      // The symbolic rewrite {a - a} to {0} keeps the input contract, so the
+      // reduced closure refuses exactly where the original does (#628).
+      const both = ".zero (.a <0.<>>)^{a - a}; .reduced (.a <0.<>>)^{0};";
+      for (const call of ["7", "“x”", "()", "(.a 7)", "(.q 7)"]) {
+        expect(answer(both, `reduced ${call}`))
+          .toBe(answer(both, `zero ${call}`));
+      }
+      expect(answer(both, "[reduced 7, reduced “x”, reduced ()]")).toBe(
+        "[0, $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;), " +
+          "$!invalid-argument-list ($!missing-required-argument .a;)]",
+      );
+    });
+
+    it("is the name's schema in the body, however the value arrived", () => {
+      const reflect = ".f (.a <0.<>>)^{a.<^>};";
+      expect(answer(reflect, "[f 7, f (.a 7), f (.a <0, {_ .> 5}> 7)]"))
+        .toBe("[<(0).<>>, <(0).<>>, <(0).<>>]");
+      expect(answer(".v <0, {_ .> 5}> 7;", reflect, "f v")).toBe("<(0).<>>");
+    });
+
+    it("checks an empty body before it codifies the argument", () => {
+      expect(answer(".e (.a <0.<>>)^{};", "[e 7, e “x”, e ()]")).toBe(
+        "[(7), $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;), " +
+          "$!invalid-argument-list ($!missing-required-argument .a;)]",
+      );
+      expect(answer(".e {};", "e “x”")).toBe("“x”");
+    });
   });
 });
