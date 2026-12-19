@@ -442,11 +442,20 @@ export class FrameSymbol extends FrameAtom {
     return false;
   }
 
-  /** Resolve the schema belonging to this binding, not to its bound value. */
+  /**
+   * Resolve the schema belonging to this binding, not to its bound value. A
+   * lookup frame that declares a schema for the name governs it there, as a
+   * call frame does for the names a `^` signature declares, even when the
+   * value itself is read from the argument behind it.
+   */
   public bindingSchema(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
     const first = scope.argument;
     for (const context of scope.lookupFrames()) {
+      const declared = Object.hasOwn(context.meta, `${this.data}.<>`)
+        ? context.meta[`${this.data}.<>`]
+        : undefined;
+      if (declared) return declared;
       const binding = context.resolve(this.data, context);
       if (!binding) continue;
       if (binding.value.is.error) return binding.value;

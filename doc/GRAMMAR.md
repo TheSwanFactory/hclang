@@ -697,6 +697,35 @@ body began `.n _;`. The body's `_` is the argument exactly as it was passed, so
 a write through `_` reaches a mutable argument. `^^` after the body declares the
 schema the result must conform to.
 
+**A name written with a schema admits only values that match it.** The call
+checks every name's value against its schema before the body runs, whether the
+value came by position, by name or as the default, and lists each mismatch in
+the refusal. The schema is part of the signature, so a caller can read the
+contract without reading the body. Inside the call it is the name's schema,
+`name.<^>`, however the value arrived, and an empty body `{}` checks it before
+codifying the argument.
+
+```hc
+.span (.lo <0.<>>, .hi <0.<>>) ^ {hi - lo}
+; span [2, 7]
+# 5
+; span [2, “x”]
+# $!invalid-argument-list ($!.type-error .hi <(0).<>> “x”;)
+; span (.lo “a”, .hi 7)
+# $!invalid-argument-list (.lo “a”, .hi 7, $!.type-error .lo <(0).<>> “a”;)
+```
+
+A single name with a schema is written tight, like `.n^{…}`, because
+`.zero (.a)` is the path to member `a` of `zero`:
+
+```hc
+.zero (.a <0.<>>)^{a - a}
+; zero 7
+# 0
+; zero “x”
+# $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)
+```
+
 ### Method Calls
 
 ```grammar

@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.67.2 2026-12-19
+
+- **A `^` signature checks the schemas it declares.** A name written with a
+  schema, as in `(.lo <0.<>>, .hi <0.<>>) ^ {hi - lo}`, accepted any value, and
+  a mismatch surfaced only when the body failed, or never. The call now refuses
+  before the body runs, listing each mismatch in `$!invalid-argument-list`:
+  `span [2, “x”]` answers
+  `$!invalid-argument-list ($!.type-error .hi <(0).<>> “x”;)`. The check applies
+  to values given by position and by name, and to an empty body `{}`. Inside the
+  call, `name.<^>` answers the signature's schema whether the value came by
+  position or by name.
+- **A lone declaration written tight is a one-name signature.**
+  `.f (.n 1)^{n + n}` bound `f` to the group `(.n 1)` and declared no signature,
+  because `^` took the declaration's answer for a declaration of the closure's
+  name. It now answers the closure, with `n` defaulting to 1, as the loose
+  `.f (.n 1) ^ {n + n}` already did.
+
 ## v0.67.1 2026-12-17
 
 - **`.###` keeps the children of an array whose Count is zero.** An array that

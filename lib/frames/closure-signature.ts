@@ -1,6 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameGroup } from "./frame-group.ts";
+import { isFrameMatcher } from "./frame-match.ts";
 import type { FrameBinding } from "./frame-symbol.ts";
 
 /** One declared argument: its key, and its default when it was written with one. */
@@ -28,7 +29,10 @@ const declaredName = (term: Frame): SignatureName | undefined => {
  * A closure takes one argument. A signature with one name names that argument;
  * a signature with several names names its elements. Either way a name the
  * caller gave as a property wins, a name left open takes its default, and a
- * name with neither is reported missing.
+ * name with neither is reported missing. A name declared with a schema, as in
+ * `(.n <0.<>>) ^ {…}`, admits only a value that matches it, however the value
+ * arrived: by position, by name or as the default. Inside the call that
+ * schema is the name's, so `n.<^>` reads it either way.
  */
 export class ClosureSignature {
   private constructor(
@@ -97,16 +101,47 @@ export class ClosureSignature {
       if (name.fallback) local.set(name.key, name.fallback);
       else missing.push(name.key);
     }
-    // Whatever else the signature holds, such as a name's schema, rides along.
+    // Whatever else the signature holds rides along. A name's schema is the
+    // signature's contract, so it governs the call frame however the value
+    // arrived, even past a schema the caller declared for it.
+    const schemaKeys = new Set(this.names.map(({ key }) => `${key}.<>`));
     for (const [key, value] of this.written.meta_pairs()) {
       const given = !argument.getOwn(key).is.missing ||
         !local.get_here(key).is.missing;
-      if (!given) local.set(key, value);
+      if (schemaKeys.has(key) || !given) local.set(key, value);
     }
 
     const unexpected = single ? [] : supplied.slice(open.length);
-    if (missing.length === 0 && unexpected.length === 0) return local;
-    return ClosureSignature.refusal(argument.referent(), missing, unexpected);
+    const mismatched = this.mismatches(argument, local);
+    if (
+      missing.length === 0 && unexpected.length === 0 &&
+      mismatched.length === 0
+    ) return local;
+    return ClosureSignature.refusal(
+      argument.referent(),
+      missing,
+      unexpected,
+      mismatched,
+    );
+  }
+
+  /**
+   * The names whose value does not match the schema the signature declares
+   * for it, each as the `$!.type-error` a schema-declared binding refuses
+   * with. A name given by property is read from the argument; any other from
+   * the call's frame. A name with no value is missing, not mismatched.
+   */
+  private mismatches(argument: Frame, local: Frame): string[] {
+    const errors: string[] = [];
+    for (const { key } of this.names) {
+      const schema = this.written.meta[`${key}.<>`];
+      if (!schema || !isFrameMatcher(schema)) continue;
+      const given = argument.getOwn(key);
+      const value = given.is.missing ? local.get_here(key) : given;
+      if (value.is.missing || schema.match(value).matched) continue;
+      errors.push(`$!.type-error .${key} ${schema} ${value};`);
+    }
+    return errors;
   }
 
   /**
@@ -133,11 +168,13 @@ export class ClosureSignature {
     subject: Frame,
     missing: readonly string[],
     unexpected: readonly Frame[],
+    mismatched: readonly string[],
   ): Frame {
     const problems = [
       ...subject.meta_pairs().map(([key, value]) => `.${key} ${value}`),
       ...missing.map((key) => `$!missing-required-argument .${key};`),
       ...unexpected.map((value) => `$!unexpected-argument ${value};`),
+      ...mismatched,
     ];
     return Frame.error(`$!invalid-argument-list (${problems.join(", ")})`);
   }
