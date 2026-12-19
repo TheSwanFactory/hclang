@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.67.2 2026-12-19
+
+- **A `^` signature checks the schemas it declares.** A name written with a
+  schema, as in `(.lo <0.<>>, .hi <0.<>>) ^ {hi - lo}`, accepted any value, and
+  a mismatch surfaced only when the body failed, or never. The call now refuses
+  before the body runs, listing each mismatch in `$!invalid-argument-list`:
+  `span [2, “x”]` answers
+  `$!invalid-argument-list ($!.type-error .hi <(0).<>> “x”;)`. The check applies
+  to values given by position and by name.
+
 ## v0.67.1 2026-12-17
 
 - **`.###` keeps the children of an array whose Count is zero.** An array that

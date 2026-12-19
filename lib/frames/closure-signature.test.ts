@@ -124,4 +124,47 @@ describe("ClosureSignature", () => {
       expect(local.getOwn("ways").toString()).toBe("3");
     });
   });
+
+  describe("supply, with declared schemas", () => {
+    const counted = signatureOf("(.a <0.<>>, .b)");
+    const defaulted = signatureOf("(.n <0.<>> 2)");
+
+    it("admits values that match the declared schema", () => {
+      const local = counted.supply(value("[7, “x”]"));
+      expect(local.is.error).not.toBe(true);
+      expect(local.getOwn("a").toString()).toBe("7");
+    });
+
+    it("refuses a positional value that does not match", () => {
+      expect(counted.supply(value("[“x”, 1]")).toString()).toBe(
+        "$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)",
+      );
+    });
+
+    it("refuses a value given by name that does not match", () => {
+      expect(counted.supply(value("(.a “x”, .b 1)")).toString()).toBe(
+        "$!invalid-argument-list " +
+          "(.a “x”, .b 1, $!.type-error .a <(0).<>> “x”;)",
+      );
+    });
+
+    it("checks the one name of a one-name signature", () => {
+      expect(defaulted.supply(count(5n)).getOwn("n").toString()).toBe("5");
+      expect(defaulted.supply(value("“x”")).toString()).toBe(
+        "$!invalid-argument-list ($!.type-error .n <(0).<>> “x”;)",
+      );
+    });
+
+    it("admits a default, which its declaration already checked", () => {
+      expect(defaulted.supply(frame.Frame.nil).getOwn("n").toString())
+        .toBe("2");
+    });
+
+    it("reports a missing name as missing, not mismatched", () => {
+      expect(counted.supply(value("[]")).toString()).toBe(
+        "$!invalid-argument-list ($!missing-required-argument .a;, " +
+          "$!missing-required-argument .b;)",
+      );
+    });
+  });
 });
