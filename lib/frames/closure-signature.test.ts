@@ -3,6 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 
 import * as frame from "../frames.ts";
 import { ClosureSignature } from "./closure-signature.ts";
+import { FrameHandle } from "./frame-handle.ts";
 import { lastResult as value } from "../test-helpers.test.ts";
 
 const name = (key: string): frame.FrameSymbol => frame.FrameSymbol.address(key);
@@ -27,6 +28,21 @@ describe("ClosureSignature", () => {
     it("reads a lone declaration as one name with a default", () => {
       const local = signatureOf("(.n 1)").supply(frame.Frame.nil);
       expect(local.getOwn("n").toString()).toBe("1");
+    });
+
+    it("reads a signature held under a name through its handle", () => {
+      const held = new FrameHandle(value("[.a <0.<>>, .b 2]"), false);
+      const signature = ClosureSignature.from(held);
+      expect(signature).toBeDefined();
+      expect(signature!.supply(value("[7]")).getOwn("b").toString()).toBe("2");
+      expect(signature!.supply(value("[“x”]")).toString()).toBe(
+        "$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)",
+      );
+      expect(
+        ClosureSignature.duplicateName(
+          new FrameHandle(value("[.a, .a]"), false),
+        ),
+      ).toBe("a");
     });
 
     it("is no signature when nothing declares a name", () => {

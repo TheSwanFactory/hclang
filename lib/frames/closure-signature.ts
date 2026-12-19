@@ -15,6 +15,10 @@ const echoedBinding = (term: Frame): FrameBinding | undefined =>
 const isList = (value: Frame): boolean =>
   value instanceof FrameArray || value instanceof FrameGroup;
 
+/** The terms of a signature: a list's elements, or the one name it is. */
+const termsOf = (written: Frame): Frame[] =>
+  isList(written) ? written.asArray() : [written];
+
 /** The argument a term of a signature declares, if it declares one. */
 const declaredName = (term: Frame): SignatureName | undefined => {
   const binding = echoedBinding(term);
@@ -41,16 +45,11 @@ export class ClosureSignature {
   ) {}
 
   /**
-   * The signature `written` declares: a group or an array of names, or a
-   * single name, as in `.n^{…}`. Anything that declares no name is not a
-   * signature.
-   */
-  /**
    * The name `written` declares twice, if it does (spec a21/22). Two
    * arguments cannot share a name, so `^` refuses such a signature.
    */
   public static duplicateName(written: Frame): string | undefined {
-    const terms = isList(written) ? written.asArray() : [written];
+    const terms = termsOf(written.referent());
     const seen = new Set<string>();
     for (const term of terms) {
       const name = declaredName(term);
@@ -61,15 +60,22 @@ export class ClosureSignature {
     return undefined;
   }
 
+  /**
+   * The signature `written` declares: a group or an array of names, or a
+   * single name, as in `.n^{…}`, read through a handle. Anything that
+   * declares no name is not a signature.
+   */
   public static from(written: Frame): ClosureSignature | undefined {
-    const terms = isList(written) ? written.asArray() : [written];
+    // A signature held under a name arrives as a handle, which is transparent:
+    // the signature is the frame it refers to.
+    const signature = written.referent();
     const names = new Map<string, SignatureName>();
-    for (const term of terms) {
+    for (const term of termsOf(signature)) {
       const name = declaredName(term);
       if (name) names.set(name.key, { ...names.get(name.key), ...name });
     }
     return names.size > 0
-      ? new ClosureSignature(written, [...names.values()])
+      ? new ClosureSignature(signature, [...names.values()])
       : undefined;
   }
 

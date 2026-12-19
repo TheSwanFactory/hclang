@@ -5,6 +5,14 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.67.3 2026-12-19
+
+- **A signature held under a name is a signature.** `.counted [.a <0.<>>]`
+  followed by `counted ^ {a - a}` gave a closure with no signature, so its names
+  were unbound and its schemas unchecked, with no error. `^` now reads the
+  signature through the name, so `(counted ^ {0}) “x”` answers
+  `$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)` (spec a25/04).
+
 ## v0.67.2 2026-12-19
 
 - **A `^` signature checks the schemas it declares.** A name written with a
