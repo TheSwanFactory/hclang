@@ -35,9 +35,9 @@ describe("evaluate: member writes", () => {
       expect(answer(shelf, "[.shelf_.owner 3; 2]")).toBe("[(3); 2]");
     });
 
-    it("writes the identity every name of it reads", () => {
+    it("preserves the answer of an immutable name when a writer advances", () => {
       expect(answer(shelf, ".other shelf_; .shelf_.label 9;", "other.label"))
-        .toBe("9");
+        .toBe("1");
     });
 
     it("unwraps a named value, so the member holds the value itself", () => {

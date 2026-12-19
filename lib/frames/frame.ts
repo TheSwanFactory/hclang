@@ -1,7 +1,11 @@
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
+import {
+  afterCommit,
+  beforeCommit,
+  beforeValueCommit,
+} from "./effect-registry.ts";
 import {
   activeLookupProbe,
   guardAccess,
@@ -10,6 +14,7 @@ import {
   noteCreated,
   noteHolding,
   noteRead,
+  noteWrite,
   PARENT_KEY,
 } from "./reference-tracking.ts";
 import type { FrameName } from "./frame-name.ts";
@@ -71,6 +76,11 @@ type LookupStep<T> = {
   /** What `frame` answers for `found`, found at `frame` or below it. */
   unwind(frame: MetaFrame, found: T, key: string): T;
 };
+
+/** Last matched spelling per physical pattern slot, for effect deduplication.
+ * This is lookup bookkeeping, not a mutation of a shared pattern template.
+ */
+const patternSpellings = new WeakMap<MetaFrame, Map<string, string>>();
 
 /**
  * MetaFrame is the parent class of Frame, providing methods for managing metadata.
@@ -427,16 +437,37 @@ export class MetaFrame {
    * mutation.
    */
   public set(key: string, value: Frame): MetaFrame {
-    if (this.meta === NilContext) {
-      this.meta = {};
-    }
     const previous = this.meta[key];
-    // Refused before the write lands, so a refusal changes nothing.
-    if (previous !== value) beforeCommit(this as unknown as Frame);
+    // Refused before even allocating the metadata plane.
+    if (previous !== value) beforeValueCommit(this as unknown as Frame);
+    if (this.meta === NilContext) this.meta = {};
     this.meta[key] = value;
-    noteHolding(this as unknown as Frame, key, value, previous);
+    if (previous !== value) patternSpellings.get(this)?.delete(key);
+    noteHolding(this as unknown as Frame, key, value);
     if (previous !== value) afterCommit(this as unknown as Frame);
     return this;
+  }
+
+  /**
+   * Install an exact, preflighted member redirect as internal bookkeeping.
+   * Unlike a user write this must not run subscribers halfway through a split.
+   */
+  public redirectMemberSlot(key: string, expected: Frame, value: Frame): void {
+    if (this.meta[key] !== expected) {
+      throw new Error("stale member redirect");
+    }
+    this.meta[key] = value;
+    if (expected !== value) patternSpellings.get(this)?.delete(key);
+    noteHolding(this as unknown as Frame, key, value);
+    noteWrite(this as unknown as Frame);
+  }
+
+  /** Install a preflighted redirect of the declared parent, without effects. */
+  public redirectParentSlot(expected: Frame, value: Frame): void {
+    if (this.parent !== expected) throw new Error("stale parent redirect");
+    this.parent = value;
+    noteHolding(this as unknown as Frame, PARENT_KEY, value, "parent");
+    noteWrite(this as unknown as Frame);
   }
 
   /** Whether this frame carries an explicitly declared parent. */
@@ -455,7 +486,7 @@ export class MetaFrame {
     }
     const previous = this.parent;
     // As in `set`, re-setting the parent already held is not a mutation.
-    if (previous !== parent) beforeCommit(this as unknown as Frame);
+    if (previous !== parent) beforeValueCommit(this as unknown as Frame);
     this.parent = parent;
     // The parent edge is a holding too (reference-tracking.ts): it is how a
     // name reaches the parent, though it conveys no authority of its own.
@@ -463,7 +494,7 @@ export class MetaFrame {
       this as unknown as Frame,
       PARENT_KEY,
       parent,
-      previous && !previous.is.missing ? previous : undefined,
+      "parent",
     );
     if (previous !== parent) afterCommit(this as unknown as Frame);
     return undefined;
@@ -525,19 +556,11 @@ export class MetaFrame {
   }
 
   /**
-   * match_here checks if a target string matches any key in the current context.
-   *
-   * A match rewrites the bound value's `source` to the target, which changes
-   * what every later reader of that binding sees, so it is a write of this
-   * frame: guarded before the value is touched, and noted after. A match
-   * whose source already is the target changes nothing, so it neither commits
-   * nor notifies. Under a lookup probe the source is left as it is and the
-   * probe is marked, since the footprint walk only reads and refuses a name a
-   * pattern answers.
-   *
-   * Every pattern key is tried, in `meta_pairs` order (key insertion order),
-   * and each one that matches rewrites its own value's source. The last
-   * matching pattern wins: its value is the one answered.
+   * Each matching pattern answers a projection with the matched spelling;
+   * never rewrite the shared template or an answer returned earlier.
+   * Preserve the existing effect seam: a spelling change is guarded and
+   * notifies once. A probe only marks the match, with no projection or write.
+   * Patterns are tried in key insertion order, and the last match wins.
    */
   protected match_here(target: string): Frame {
     let result = Frame.missing;
@@ -549,13 +572,22 @@ export class MetaFrame {
           result = value;
           const probe = activeLookupProbe();
           if (probe) probe.pattern = true;
-          else if (
-            "source" in result && (result as ISourced).source !== target
-          ) {
-            beforeCommit(this as unknown as Frame);
-            const sourced = result as ISourced;
-            sourced.source = target;
-            afterCommit(this as unknown as Frame);
+          else if ("source" in value) {
+            const seed = value as ISourced;
+            const last = patternSpellings.get(this)?.get(key) ?? seed.source;
+            const changed = last !== target;
+            if (changed) beforeCommit(this as unknown as Frame);
+            if (seed.source !== target) {
+              const projection = seed.copy() as ISourced;
+              projection.source = target;
+              result = projection;
+            }
+            if (changed) {
+              let spellings = patternSpellings.get(this);
+              if (!spellings) patternSpellings.set(this, spellings = new Map());
+              spellings.set(key, target);
+              afterCommit(this as unknown as Frame);
+            }
           }
         }
       }
@@ -820,6 +852,11 @@ export class Frame extends MetaFrame {
     }
     if (isMissing) {
       this.is.missing = true;
+    }
+    if (meta !== NilContext) {
+      for (const [key, value] of Object.entries(meta)) {
+        if (key !== Frame.kOUT) noteHolding(this, key, value);
+      }
     }
   }
 
@@ -1540,19 +1577,31 @@ export class Frame extends MetaFrame {
    * into the copy that holds it, so only declared slots are searched here.
    */
   public replaceMember(member: Frame, replacement: Frame): boolean {
-    let replaced = false;
-    for (const [key, value] of this.meta_pairs()) {
-      if (value === member) {
-        if (!replaced) beforeCommit(this as unknown as Frame);
-        this.meta[key] = replacement;
-        noteHolding(this as unknown as Frame, key, replacement, member);
-        replaced = true;
-      }
+    const keys = this.metadataMemberKeys(member);
+    if (keys.length === 0) return false;
+    beforeValueCommit(this, member !== replacement);
+    this.replaceMetadataMembers(keys, member, replacement);
+    afterCommit(this);
+    return true;
+  }
+
+  /** Locate all matching metadata slots before opening a replacement commit. */
+  protected metadataMemberKeys(member: Frame): string[] {
+    return this.meta_pairs().filter(([, value]) => value === member)
+      .map(([key]) => key);
+  }
+
+  /** Replace preflighted metadata slots within an already-open commit. */
+  protected replaceMetadataMembers(
+    keys: readonly string[],
+    member: Frame,
+    replacement: Frame,
+  ): void {
+    for (const key of keys) {
+      this.meta[key] = replacement;
+      if (member !== replacement) patternSpellings.get(this)?.delete(key);
+      noteHolding(this, key, replacement);
     }
-    // An element-plane commit is a mutation too; a copy-on-write install lands
-    // on a fresh copy that carries no subscribers, so it never fires here.
-    if (replaced) afterCommit(this as unknown as Frame);
-    return replaced;
   }
 
   /**

@@ -404,7 +404,7 @@ describe("VACT witness: the certificate is enforced before the access", () => {
     );
     const [hidden] = report.outcomes;
     expect(hidden.refused).toBeUndefined();
-    expect(hidden.escapes).toEqual([w.x]);
+    expect(hidden.escapes).toEqual([w.scope, w.x]);
     expect(hidden.readEscapes).toContain(w.x);
     expect(observation.state).toBe("[6, 10, 0, 0, 0, 0, 1]");
     expect(observation.results).toEqual(["6", "6"]);
@@ -576,7 +576,7 @@ describe("VACT witness: PR #484 review repairs, with the finer observers", () =>
     expect(hidden.outcomes[0].refused).toEqual({ frame: pat, access: "read" });
     expect(bound.source).toBe("seed");
     // `pat` read by name but not written: the match is refused before it
-    // rewrites the bound value's source.
+    // commits the matched spelling.
     const named = dispatch([w.event("n", "pattern-named")]);
     expect(named.outcomes[0].potential.reads.has(pat)).toBe(true);
     expect(named.outcomes[0].refused).toEqual({ frame: pat, access: "write" });
@@ -584,7 +584,8 @@ describe("VACT witness: PR #484 review repairs, with the finer observers", () =>
     // Opaque, it is serialized and unguarded, and the match lands.
     const opaque = dispatch([w.event("o", "pattern-open")]);
     expect(opaque.outcomes[0].refused).toBeUndefined();
-    expect(bound.source).toBe("kz");
+    expect(bound.source).toBe("seed");
+    expect((pat.get_here("kz") as FrameName).source).toBe("kz");
   });
 
   it("W17: a later event does not start before an earlier one has", () => {
@@ -592,7 +593,7 @@ describe("VACT witness: PR #484 review repairs, with the finer observers", () =>
       ["retarget-holder", "via-holder", "incr-y"],
       "footprint",
     );
-    expect(byLabel(report, "2").waitedFor).toEqual(["1"]);
+    expect(byLabel(report, "2").waitedFor).toEqual(["0", "1"]);
     expect(report.outcomes.map((o) => o.result.toString())).toEqual([
       "0",
       "11",

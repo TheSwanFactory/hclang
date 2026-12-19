@@ -25,6 +25,7 @@ type ScopeOptions = {
   lookupFrames: Frame[];
   lookupMembers: Set<Frame>;
   argumentLayer?: Frame;
+  invocationLocal?: Frame;
   enclosing?: EvaluationScope;
   closure?: Frame;
   lexicalTarget: Frame;
@@ -124,6 +125,8 @@ export class EvaluationScope {
   public readonly enclosing?: EvaluationScope;
   public readonly closure?: Frame;
   public readonly lexicalTarget: Frame;
+  /** The invocation's private local, distinct from a mutable argument target. */
+  public readonly invocationLocal?: Frame;
   public readonly fileScope: Frame;
   public readonly hostNamespace: Frame;
 
@@ -140,6 +143,7 @@ export class EvaluationScope {
     this.enclosing = options.enclosing;
     this.closure = options.closure;
     this.lexicalTarget = options.lexicalTarget;
+    this.invocationLocal = options.invocationLocal;
     this.fileScope = options.fileScope;
     this.hostNamespace = options.hostNamespace;
     this.#lookupFrames = options.lookupFrames;
@@ -281,6 +285,7 @@ export class EvaluationScope {
       lookupFrames: layers.frames,
       lookupMembers: layers.members,
       argumentLayer: argument,
+      invocationLocal: local,
       enclosing,
       closure,
       lexicalTarget: target,
@@ -365,6 +370,7 @@ export class EvaluationScope {
       lookupFrames: this.#lookupFrames,
       lookupMembers: this.#lookupMembers,
       argumentLayer: this.#argumentLayer,
+      invocationLocal: this.invocationLocal,
       enclosing: this.enclosing,
       closure: this.closure,
       lexicalTarget: this.lexicalTarget,

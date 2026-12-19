@@ -68,10 +68,28 @@ describe("MetaFrame", () => {
     expect(seed.source).toBe("seed");
     expect(probe.pattern).toBe(true);
     expect(versionOf(holder)).toBe(before);
-    // Without a probe the match commits, as it always has.
-    holder.get("kz");
-    expect(seed.source).toBe("kz");
+    // Without a probe the match commits, but the template stays untouched.
+    const answer = holder.get("kz") as FrameName;
+    expect(answer.source).toBe("kz");
+    expect(seed.source).toBe("seed");
     expect(versionOf(holder)).toBe(before + 1);
+  });
+  it("projects each matched spelling without changing earlier answers", () => {
+    const holder = new Frame();
+    const other = new Frame();
+    const seed = new FrameName("seed");
+    holder.set("/k.*/", seed);
+    other.set("/k.*/", seed);
+    const before = versionOf(holder);
+    const first = holder.get("ka") as FrameName;
+    const second = holder.get("kb") as FrameName;
+    expect(first.source).toBe("ka");
+    expect(second.source).toBe("kb");
+    expect(seed.source).toBe("seed");
+    expect(other.meta["/k.*/"]).toBe(seed);
+    expect(versionOf(holder)).toBe(before + 2);
+    holder.get("kb");
+    expect(versionOf(holder)).toBe(before + 2);
   });
   it("reports the declared parent as the owner a probe sees", () => {
     const parent = new Frame({ k: new FrameString("inherited") });

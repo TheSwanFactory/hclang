@@ -219,13 +219,13 @@ describe("every commit site notifies (#529)", () => {
   it("MetaFrame.match_here (unreachable from HC on a subscribed value)", () => {
     const managed = node();
     managed.set("/^p/", new FrameName("x"));
-    // A lookup that only a pattern answers rewrites the bound name's source.
+    // A lookup that only a pattern answers commits its matched spelling.
     expect(firesOn(managed, () => managed.get_here("pin"))).toBe(1);
   });
   it("MetaFrame.match_here fires once for two reads of the same name", () => {
     const managed = node();
     managed.set("/^p/", new FrameName("x"));
-    // The second read finds the source already rewritten, so it changes
+    // The second read finds the same matched spelling, so it changes
     // nothing and neither commits nor notifies.
     const fired = firesOn(managed, () => {
       managed.get_here("pin");

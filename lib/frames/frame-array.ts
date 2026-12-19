@@ -5,7 +5,7 @@ import {
 } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
+import { afterCommit, beforeValueCommit } from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
@@ -19,6 +19,7 @@ import {
   noteElements,
   noteHolding,
   noteRead,
+  noteWrite,
   PARENT_KEY,
 } from "./reference-tracking.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
@@ -95,7 +96,7 @@ export class FrameArray extends FrameList {
       // of that field rather than a flag dance over the lexical pointer.
       if (this.hasDeclaredParent()) {
         result.parent = this.parent;
-        noteHolding(result, PARENT_KEY, this.parent);
+        noteHolding(result, PARENT_KEY, this.parent, "parent");
       }
       // An aggregate accepts declarations while it is under construction, and
       // says so rather than leaving a name to infer it from the context stack.
@@ -244,17 +245,21 @@ export class FrameArray extends FrameList {
 
   /** Elements are members too, so a held element can be replaced in place. */
   public override replaceMember(member: Frame, replacement: Frame): boolean {
-    const replaced = super.replaceMember(member, replacement);
-    let elementReplaced = false;
+    const keys = this.metadataMemberKeys(member);
+    const positions: number[] = [];
     this.data.forEach((item, index) => {
-      if (item !== member) return;
-      if (!replaced && !elementReplaced) beforeCommit(this);
-      this.data[index] = replacement;
-      noteHolding(this, String(index), replacement, member);
-      elementReplaced = true;
+      if (item === member) positions.push(index);
     });
-    if (elementReplaced && !replaced) afterCommit(this);
-    return replaced || elementReplaced;
+    if (keys.length === 0 && positions.length === 0) return false;
+    beforeValueCommit(this, member !== replacement);
+    this.replaceMetadataMembers(keys, member, replacement);
+    for (const index of positions) {
+      this.data[index] = replacement;
+      noteHolding(this, String(index), replacement, "element");
+    }
+    // A subscriber sees both planes in their final state, once.
+    afterCommit(this);
+    return true;
   }
 
   /**
@@ -273,11 +278,33 @@ export class FrameArray extends FrameList {
       return true;
     }
     const previous = this.data[index];
-    beforeCommit(this);
+    beforeValueCommit(this, previous !== value);
     this.data[index] = value;
-    noteHolding(this, String(index), value, previous);
+    noteHolding(this, String(index), value, "element");
     afterCommit(this);
     return true;
+  }
+
+  /** A logical element's physical storage slot, excluding declaration echoes. */
+  public physicalElementSlot(position: number): number {
+    let seen = -1;
+    return this.data.findIndex((item) =>
+      this.isElement(item) && ++seen === position
+    );
+  }
+
+  /** Install one preflighted physical element redirect, without callbacks. */
+  public redirectElementSlot(
+    index: number,
+    expected: Frame,
+    value: Frame,
+  ): void {
+    if (this.data[index] !== expected) {
+      throw new Error("stale element redirect");
+    }
+    this.data[index] = value;
+    noteHolding(this, String(index), value, "element");
+    noteWrite(this);
   }
 
   /** An index key reads the element there; any other key, a binding. */
@@ -395,9 +422,9 @@ export class FrameArray extends FrameList {
     _context: Frame = Frame.nil,
   ): FrameArray {
     if (!value.is.void) {
-      beforeCommit(this);
+      beforeValueCommit(this);
       this.data.push(value);
-      noteHolding(this, String(this.data.length - 1), value);
+      noteHolding(this, String(this.data.length - 1), value, "element");
       afterCommit(this);
     }
     return this;
@@ -429,7 +456,7 @@ export class FrameArray extends FrameList {
 
   /** Empties the data plane, as one write to this aggregate. */
   public reset(): void {
-    beforeCommit(this);
+    beforeValueCommit(this, this.data.length !== 0);
     this.adoptData([]);
     afterCommit(this);
   }

@@ -95,17 +95,17 @@ describe("potential footprint: what a body's names may touch", () => {
   it("marks a marked name's referent writable when a mutating method follows", () => {
     const { footprint, name } = program();
     const fp = footprint("incr-x");
-    expect(names(fp.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(fp.writes, name)).toEqual(["file", "x", "x.inner"]);
     expect(names(fp.reads, name)).toEqual(["file", "x", "x.inner"]);
     expect(isOpaque(fp)).toBe(false);
   });
 
-  it("keeps disjoint identities disjoint", () => {
+  it("counts a shared reader-slot owner as a potential conflict", () => {
     const { footprint, name } = program();
     expect(names(footprint("incr-y").writes, name)).toEqual(["y"]);
     expect(names(footprint("incr-y").reads, name)).toEqual(["file", "y"]);
     expect(footprintsConflict(footprint("incr-x"), footprint("incr-y"))).toBe(
-      false,
+      true,
     );
   });
 
@@ -120,13 +120,14 @@ describe("potential footprint: what a body's names may touch", () => {
   it("follows a nested callee to the member it writes", () => {
     const { footprint, name } = program();
     const fp = footprint("poke-inner");
-    expect(names(fp.writes, name)).toEqual(["x.inner"]);
+    expect(names(fp.writes, name)).toEqual(["file", "x.inner"]);
     expect(names(fp.reads, name)).toEqual(["file", "x", "x.inner"]);
   });
 
   it("counts a marked local declaration as minting write authority", () => {
     const { footprint, name } = program();
     expect(names(footprint("alias-write").writes, name)).toEqual([
+      "file",
       "x",
       "x.inner",
     ]);
@@ -134,12 +135,17 @@ describe("potential footprint: what a body's names may touch", () => {
 
   it("counts a marked name handed on whole as a write", () => {
     const { footprint, name } = program();
-    expect(names(footprint("pass-on").writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(footprint("pass-on").writes, name)).toEqual([
+      "file",
+      "x",
+      "x.inner",
+    ]);
   });
 
   it("spans every identity a multi-value body writes", () => {
     const { footprint, name } = program();
     expect(names(footprint("move").writes, name)).toEqual([
+      "file",
       "x",
       "x.inner",
       "y",
@@ -162,7 +168,7 @@ describe("potential footprint: what a body's names may touch", () => {
     // element has the path's, and an argument's path has none (spec a21/18).
     const { footprint, name, read, scope } = program();
     const handed = footprint("via-arg", new FrameArray([read("x_")]));
-    expect(names(handed.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(handed.writes, name)).toEqual(["file", "x", "x.inner"]);
     const raw = footprint("via-arg", new FrameArray([scope.get_here("z")]));
     expect(names(raw.writes, name)).toEqual([]);
   });
@@ -182,7 +188,7 @@ describe("potential footprint: what a body's names may touch", () => {
       read("x_").get("set_"),
       FrameCount.for("1"),
     );
-    expect(names(fp.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(fp.writes, name)).toEqual(["file", "x", "x.inner"]);
   });
 
   it("does not write the original for a functional update through an immutable handle", () => {
@@ -286,18 +292,21 @@ describe("potential footprint: a member write (spec a21/14)", () => {
   it("writes what holds the member, when a marked name reads it", () => {
     const { footprint, name } = program();
     const fp = footprint("member-write");
-    expect(names(fp.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(fp.writes, name)).toEqual(["file", "x", "x.inner"]);
     expect(isOpaque(fp)).toBe(false);
-    expect(ran("member-write").wrote).toEqual(["x"]);
+    expect(ran("member-write").wrote).toEqual(["file", "x"]);
     expect(names(footprint("spaced-write").writes, name)).toEqual(["y"]);
     expect(ran("spaced-write").wrote).toEqual(["y"]);
   });
 
-  it("writes only the last holder of a longer path", () => {
+  it("writes the last holder and the reader-slot owner on a longer path", () => {
     const { footprint, name } = program();
-    expect(names(footprint("inner-write").writes, name)).toEqual(["x.inner"]);
+    expect(names(footprint("inner-write").writes, name)).toEqual([
+      "file",
+      "x.inner",
+    ]);
     expect(names(footprint("inner-write").reads, name)).toContain("x");
-    expect(ran("inner-write").wrote).toEqual(["x.inner"]);
+    expect(ran("inner-write").wrote).toEqual(["file", "x.inner"]);
   });
 
   it("writes nothing through an unmarked name, which the write refuses", () => {
@@ -335,6 +344,7 @@ describe("potential footprint: a member write (spec a21/14)", () => {
     ).outcomes[0];
     expect(outcome.result.toString()).toEqual("9");
     expect(scope.get_here("x_").get_here("n").toString()).toEqual("9");
+    expect(scope.get_here("z").get_here("n").toString()).toEqual("5");
   });
 });
 
@@ -393,17 +403,17 @@ describe("potential footprint: rare walk paths (#524)", () => {
   it("walks each term of a tuple and a one-term group as the path inside it", () => {
     const { read, name } = walkProgram();
     const pair = potentialFootprint(read("pair"));
-    expect(names(pair.writes, name)).toEqual(["x", "x.inner", "y"]);
+    expect(names(pair.writes, name)).toEqual(["file", "x", "x.inner", "y"]);
     expect(isOpaque(pair)).toBe(false);
     const one = potentialFootprint(read("one"));
-    expect(names(one.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(one.writes, name)).toEqual(["file", "x", "x.inner"]);
     expect(isOpaque(one)).toBe(false);
   });
 
   it("writes a marked local's referent when the local is handed on whole", () => {
     const { read, name } = walkProgram();
     const fp = potentialFootprint(read("hand-on"));
-    expect(names(fp.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(fp.writes, name)).toEqual(["file", "x", "x.inner"]);
     expect(isOpaque(fp)).toBe(false);
   });
 
@@ -465,7 +475,7 @@ describe("potential footprint: rare walk paths (#524)", () => {
     expect(names(who.reads, name)).toEqual(["x", "x.inner"]);
     expect(names(who.writes, name)).toEqual([]);
     const poke = potentialFootprint(read("x_").get("poke_"));
-    expect(names(poke.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(poke.writes, name)).toEqual(["file", "x", "x.inner"]);
     // Through an immutable handle the call is a functional update.
     const functional = potentialFootprint(read("z").get("poke_"));
     expect(names(functional.writes, name)).toEqual([]);
@@ -519,7 +529,7 @@ describe("potential footprint: rare walk paths (#524)", () => {
     const [, atom] = read("pass-inner").elements();
     expect(atom).toBeInstanceOf(FrameScoped);
     const original = potentialFootprint(read("inner-of"));
-    expect(names(original.writes, name)).toEqual(["x.inner"]);
+    expect(names(original.writes, name)).toEqual(["file", "x.inner"]);
     // The atom as a bare statement, and inside a one-term expression as the
     // parser wraps a term.
     for (const statement of [atom, new FrameExpr([new FrameExpr([atom])])]) {
@@ -668,6 +678,7 @@ describe("potential footprint: name resolution (#524)", () => {
     expect(fp.unresolved).toEqual(["bound BoundMethod"]);
     // The method it names writes `x_`, which the walk cannot see from here.
     expect(run(read("use-bound")).actual.sharedWrites()).toEqual([
+      scope,
       scope.get_here("x_"),
     ]);
   });
@@ -676,8 +687,9 @@ describe("potential footprint: name resolution (#524)", () => {
     const { read, name, scope } = namesProgram();
     const x = scope.get_here("x_");
     const mutable = potentialFootprint(read("arg-set"), read("x_"));
-    expect(names(mutable.writes, name)).toEqual(["x", "x.inner"]);
+    expect(names(mutable.writes, name)).toEqual(["file", "x", "x.inner"]);
     expect(run(read("arg-set"), read("x_")).actual.sharedWrites()).toEqual([
+      scope,
       x,
     ]);
     const immutable = potentialFootprint(read("arg-set"), read("z"));
@@ -712,13 +724,15 @@ describe("potential footprint: name resolution (#524)", () => {
   it("writes the declared parent holding the binding an inherited alias names", () => {
     const { read, name, scope } = namesProgram();
     const fp = potentialFootprint(read("c_").get("retag_"));
-    expect(names(fp.writes, name)).toEqual(["P", "c"]);
+    expect(names(fp.writes, name)).toEqual(["P", "c", "file"]);
     expect(isOpaque(fp)).toBe(false);
     const outcome = run(read("c_").get("retag_"));
     expect(names(new Set(outcome.actual.sharedWrites()), name)).toEqual([
       "P",
+      "file",
     ]);
-    expect(scope.get_here("P").get_here("tag").toString()).toEqual("5");
+    expect(scope.get_here("P").get_here("tag").toString()).toEqual("1");
+    expect(scope.get_here("c_").parent.get_here("tag").toString()).toEqual("5");
   });
 
   it("reads nothing through a missing argument", () => {

@@ -1,4 +1,5 @@
 import type { Frame } from "./frame.ts";
+import { splitReaders } from "./reader-snapshot.ts";
 import {
   guardAccess,
   noteWrite,
@@ -120,6 +121,15 @@ export function registerEffect(managed: Frame, callback: Frame): Frame {
   existing.push(callback);
   afterRegister(managed);
   return managed;
+}
+
+/** A validated structural write, not effect registration or lookup bookkeeping.
+ * Every native and language-level mutation shares this preflight. The
+ * snapshot transaction redirects exact slots without reentering this seam.
+ */
+export function beforeValueCommit(frame: Frame, changed = true): void {
+  beforeCommit(frame);
+  if (changed && frame.ownsIdentity()) splitReaders(frame);
 }
 
 /**

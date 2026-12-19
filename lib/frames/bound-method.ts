@@ -2,6 +2,8 @@ import { Frame } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import type { MethodEffect } from "./effect-marker.ts";
 import type { EvaluationScope } from "./evaluation-scope.ts";
+import type { Loan } from "./loan.ts";
+import { versionOf } from "./reference-tracking.ts";
 
 /** Runtime brand for receiver writes authorized only by BoundMethod. */
 const RECEIVER_WRITE_AUTHORIZED = Symbol("receiverWriteAuthorized");
@@ -82,6 +84,7 @@ export class BoundMethod extends Frame {
     private readonly effect: MethodEffect,
     private readonly copyOnWrite?: WeakSet<Frame>,
     private readonly lexicalContext?: Frame,
+    private readonly loan?: Loan,
   ) {
     super();
   }
@@ -122,12 +125,39 @@ export class BoundMethod extends Frame {
    * copy as receiver, so a walk over it sees writes land on the copy.
    */
   public scopeForCall(argument: Frame): EvaluationScope | Frame {
+    if (this.loan && this.mutable && this.isMutating()) {
+      return Frame.error("$!.copy-on-write-boundary loan");
+    }
     const state = this.receiverStateForCall();
     if (state instanceof Frame) return state;
     return this.method.scopeForCall(argument, Frame.nil, state);
   }
 
   public override call(argument: Frame, _parameter = Frame.nil): Frame {
+    if (this.loan && this.mutable && this.isMutating()) {
+      const prepared = this.loan.prepare(this.receiverTarget);
+      if (!prepared) return Frame.error("$!.copy-on-write-boundary loan");
+      const version = versionOf(prepared.copy);
+      let published = false;
+      try {
+        const state = receiverState(
+          prepared.copy,
+          true,
+          new WeakSet([prepared.copy]),
+          this.lexicalContext,
+          true,
+        );
+        const result = this.method.call(argument, Frame.nil, state);
+        if (versionOf(prepared.copy) !== version) {
+          prepared.publish();
+          published = true;
+          return this.answer(result, state);
+        }
+        return result.isFailedResult() ? result : this.receiverTarget;
+      } finally {
+        if (!published) prepared.discard();
+      }
+    }
     const state = this.receiverStateForCall();
     if (state instanceof Frame) return state;
     // The parameter slot stays the nil placeholder of an ordinary closure call.
@@ -143,6 +173,11 @@ export class BoundMethod extends Frame {
     argument: Frame,
     _parameter = Frame.nil,
   ): Generator<Frame, Frame> {
+    if (this.loan && this.mutable && this.isMutating()) {
+      const error = Frame.error("$!.copy-on-write-boundary loan");
+      yield error;
+      return error;
+    }
     const state = this.receiverStateForCall();
     if (state instanceof Frame) {
       yield state;

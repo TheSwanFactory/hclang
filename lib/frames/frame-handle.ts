@@ -5,6 +5,8 @@ import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { Context } from "./context.ts";
 import { activeLookupProbe } from "./reference-tracking.ts";
+import type { Loan } from "./loan.ts";
+import type { FrameSymbol } from "./frame-symbol.ts";
 
 /**
  * A name's effect-qualified reference to a value.
@@ -32,6 +34,7 @@ export class FrameHandle extends Frame {
     private readonly mutable: boolean,
     private readonly copyOnWrite?: WeakSet<Frame>,
     private readonly readContext?: Frame,
+    public readonly loan?: Loan,
   ) {
     super();
     // Preserve the historical programmatic link. Contextual lookup overrides
@@ -80,6 +83,16 @@ export class FrameHandle extends Frame {
     graph.add(copy);
     this.target = copy;
     return copy;
+  }
+
+  /** Rehouse a stored projection without mutating its original wrapper. */
+  public redirectedTo(target: Frame): FrameHandle {
+    return new FrameHandle(
+      target,
+      this.mutable,
+      this.copyOnWrite,
+      this.readContext,
+    );
   }
 
   /** A handle already says whether its reader may write; keep it as it is. */
@@ -174,6 +187,7 @@ export class FrameHandle extends Frame {
         effect,
         this.copyOnWrite,
         this.readContext,
+        this.loan,
       );
     }
     return value;
@@ -185,6 +199,10 @@ export class FrameHandle extends Frame {
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {
+    // A binding needs the authority of its source, not just its identity.
+    if ((context as FrameSymbol).isPendingDeclaration?.()) {
+      return context.apply(this, parameter);
+    }
     return context.apply(this.target, parameter);
   }
 
@@ -217,6 +235,7 @@ export class FrameHandle extends Frame {
       methodEffect(declared.key),
       this.copyOnWrite,
       this.readContext,
+      this.loan,
     ).call(argument, parameter);
     return result.is.void ? this : result;
   }
