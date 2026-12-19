@@ -20,5 +20,5 @@ checks and walking all follow from ordinary lookup.
    leave the call alone, with what both designs still need.
    - [06a: Review of 06](06a-Claude-review-of-06.md): 06 is 02 amended by 05's
      question 10, plus corrections and two new findings, on 17 and 19.
-7. [06b: Equality, and the live schema](06b-HCL-equality-and-the-live-schema.md):
-   question 19 measured, and questions 20 and 21.
+   - [06b: Equality, and the live schema](06b-HCL-equality-and-the-live-schema.md):
+     question 19 measured, and questions 20 and 21.
