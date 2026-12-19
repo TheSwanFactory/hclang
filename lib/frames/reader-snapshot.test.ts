@@ -39,7 +39,9 @@ describe("reader snapshot graph", () => {
     expect(holdersOf(leaf).filter((edge) => edge.holder === original).length)
       .toBe(3);
     releaseHoldings(original);
-    expect(holdersOf(leaf).some((edge) => edge.holder === original)).toBe(false);
+    expect(holdersOf(leaf).some((edge) => edge.holder === original)).toBe(
+      false,
+    );
   });
 
   it("preserves a self-member cycle", () => {
