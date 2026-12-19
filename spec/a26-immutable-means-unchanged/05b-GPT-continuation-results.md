@@ -8,6 +8,28 @@ The branch is pushed, not accepted for merge.
 [PR #632](https://github.com/TheSwanFactory/hclang/pull/632) remains draft;
 [#624](https://github.com/TheSwanFactory/hclang/issues/624) remains open.
 
+## 0. Summary
+
+**Core result:** a26's ordinary-reader snapshot and loan-separation mechanisms
+now work together in the tested structural cases. A continuing writer retains
+its identity while protected readers retain the old answer; a loan's first
+write instead moves its private aliases, preserving sharing and diamond
+topology. Refusals leave the tested graph intact. Native commits, effect
+delivery, and dispatch certificates now honor those redirects.
+
+- **Delivered:** nine incremental implementation commits, including nested
+  loans, ordinary invocation retirement, atomic multi-plane replacement,
+  footprint certification, and isolated pattern answers.
+- **Evidence:** 639/639 targeted assertions across 22 files and 103/103 VACT
+  examples in the Node harness. Deno lint and type checking now pass in CI;
+  the full test/coverage step still fails.
+- **Known gaps:** nonescaping capture retention (100 temporary captures
+  retained after 100 calls), transactional loan publication around callbacks,
+  declaration echoes and other exact-slot cases, and persistent
+  callable/signature edges pending a25.
+- **Decision:** continue the implementation, not merge. Require the complete
+  05 acceptance gate and a green Deno CI run before closing #624.
+
 ## 1. Small implementation commits
 
 - [c602523](https://github.com/TheSwanFactory/hclang/commit/c6025231ea0193f8602034b48d29efc86d8bd0f6):
@@ -112,8 +134,10 @@ failures have been diagnosed.
 A later run
 ([build job](https://github.com/TheSwanFactory/hclang/actions/runs/50530407136/job/155915487988))
 failed lint with `explicit-function-return-type` on `readerGraph`. 215fe85 fixes
-that specific diagnostic, but the new full CI run has not yet completed. Require
-green Deno CI before accepting 05.
+that specific diagnostic. Subsequent [run 1454](https://github.com/TheSwanFactory/hclang/actions/runs/50530815100)
+and [run 1455](https://github.com/TheSwanFactory/hclang/actions/runs/50530927857)
+both passed lint and type checking but failed the full test/coverage step.
+Require green Deno CI before accepting 05.
 
 ## 3. Remaining acceptance work
 
