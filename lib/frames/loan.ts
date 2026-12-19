@@ -9,7 +9,12 @@ import {
 import type { FrameHandle } from "./frame-handle.ts";
 
 type Alias = { owner: Frame; key: string; value: Frame };
-type Edit = { owner: Frame; current: () => Frame; install: () => void; expected: Frame };
+type Edit = {
+  owner: Frame;
+  current: () => Frame;
+  install: () => void;
+  expected: Frame;
+};
 const bindings = new WeakMap<Frame, Map<string, Loan>>();
 const privateOwners = new WeakMap<Frame, Loan>();
 
@@ -46,7 +51,9 @@ export class Loan {
     }
     this.target = snapshot;
     for (const alias of this.#aliases) {
-      if (alias.value === previous && alias.owner.meta[alias.key] === snapshot) {
+      if (
+        alias.value === previous && alias.owner.meta[alias.key] === snapshot
+      ) {
         alias.value = snapshot;
       }
     }
@@ -58,7 +65,9 @@ export class Loan {
     if (!old) return;
     names!.delete(key);
     for (const alias of old.#aliases) {
-      if (alias.owner === owner && alias.key === key) old.#aliases.delete(alias);
+      if (alias.owner === owner && alias.key === key) {
+        old.#aliases.delete(alias);
+      }
     }
   }
 
@@ -125,11 +134,17 @@ export class Loan {
         const next = clone(child);
         if (next !== child) {
           const owner = selected;
-          const current = () => index >= 0 ? owner.asArray()[index] : owner.meta[key];
+          const current = () =>
+            index >= 0 ? owner.asArray()[index] : owner.meta[key];
           const replacement = (raw as FrameHandle).redirectedTo?.(next) ?? next;
-          const install = () => index >= 0
-            ? (owner as FrameArray).redirectElementSlot(index, raw, replacement)
-            : owner.redirectMemberSlot(key, raw, replacement);
+          const install = () =>
+            index >= 0
+              ? (owner as FrameArray).redirectElementSlot(
+                index,
+                raw,
+                replacement,
+              )
+              : owner.redirectMemberSlot(key, raw, replacement);
           // Detached shells may be edited now and are never visible until
           // the validated write succeeds. Existing owners are edited later.
           preflight(owner);

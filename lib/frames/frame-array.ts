@@ -5,7 +5,11 @@ import {
 } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
-import { afterCommit, beforeCommit, beforeValueCommit } from "./effect-registry.ts";
+import {
+  afterCommit,
+  beforeCommit,
+  beforeValueCommit,
+} from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
@@ -290,7 +294,11 @@ export class FrameArray extends FrameList {
   }
 
   /** Install one preflighted physical element redirect, without callbacks. */
-  public redirectElementSlot(index: number, expected: Frame, value: Frame): void {
+  public redirectElementSlot(
+    index: number,
+    expected: Frame,
+    value: Frame,
+  ): void {
     if (this.data[index] !== expected) {
       throw new Error("stale element redirect");
     }

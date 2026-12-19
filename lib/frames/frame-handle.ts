@@ -88,7 +88,12 @@ export class FrameHandle extends Frame {
 
   /** Rehouse a stored projection without mutating its original wrapper. */
   public redirectedTo(target: Frame): FrameHandle {
-    return new FrameHandle(target, this.mutable, this.copyOnWrite, this.readContext);
+    return new FrameHandle(
+      target,
+      this.mutable,
+      this.copyOnWrite,
+      this.readContext,
+    );
   }
 
   /** A handle already says whether its reader may write; keep it as it is. */

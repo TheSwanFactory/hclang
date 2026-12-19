@@ -109,7 +109,11 @@ const outgoing = new WeakMap<Frame, Map<string, Frame>>();
 const nameRoots = new WeakMap<Frame, Map<string, boolean>>();
 
 /** Record the role when a declaration establishes a lexical name. */
-export function noteNameRoot(owner: Frame, key: string, mutable: boolean): void {
+export function noteNameRoot(
+  owner: Frame,
+  key: string,
+  mutable: boolean,
+): void {
   let roots = nameRoots.get(owner);
   if (!roots) nameRoots.set(owner, roots = new Map());
   roots.set(key, mutable);

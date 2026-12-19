@@ -1,7 +1,11 @@
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
-import { afterCommit, beforeCommit, beforeValueCommit } from "./effect-registry.ts";
+import {
+  afterCommit,
+  beforeCommit,
+  beforeValueCommit,
+} from "./effect-registry.ts";
 import {
   activeLookupProbe,
   guardAccess,

@@ -8,8 +8,8 @@ import {
   type Holding,
   nameRootRole,
   noteRead,
-  releaseHoldings,
   refuseCommitUnderProbe,
+  releaseHoldings,
 } from "./reference-tracking.ts";
 
 type Edge = { child: Frame; holding: Holding; stored: Frame };
@@ -38,7 +38,11 @@ function install(owner: Frame, edge: Edge, copy: Frame): void {
       owner.redirectMemberSlot(holding.key, stored, value);
       break;
     case "element":
-      (owner as FrameArray).redirectElementSlot(Number(holding.key), stored, value);
+      (owner as FrameArray).redirectElementSlot(
+        Number(holding.key),
+        stored,
+        value,
+      );
       break;
     case "parent":
       owner.redirectParentSlot(stored, value);
@@ -69,8 +73,12 @@ export function splitReaders(target: Frame): void {
       const role = holding.kind === "member"
         ? nameRootRole(owner, holding.key)
         : undefined;
-      const loan = role === true ? Loan.at(owner, holding.key, stored) : undefined;
-      if (role === false || loan?.pending() || Loan.borrowedEdge(owner, child)) {
+      const loan = role === true
+        ? Loan.at(owner, holding.key, stored)
+        : undefined;
+      if (
+        role === false || loan?.pending() || Loan.borrowedEdge(owner, child)
+      ) {
         roots.push(edge);
         if (loan?.pending()) pending.set(loan, child);
       }
@@ -94,7 +102,9 @@ export function splitReaders(target: Frame): void {
       guardAccess(original, "read");
       noteRead(original);
       const copy = original.instanceCopy();
-      if (copy === original) throw new Error("snapshot requires an instance copy");
+      if (copy === original) {
+        throw new Error("snapshot requires an instance copy");
+      }
       copies.set(original, copy);
       for (const edge of edges.get(original) ?? []) needed.push(edge.child);
     }
@@ -118,6 +128,10 @@ export function splitReaders(target: Frame): void {
     for (const copy of copies.values()) releaseHoldings(copy);
     throw error;
   }
-  for (const edge of roots) install(edge.holding.holder, edge, copies.get(edge.child)!);
-  for (const [loan, before] of pending) loan.followSnapshot(before, copies.get(before)!);
+  for (const edge of roots) {
+    install(edge.holding.holder, edge, copies.get(edge.child)!);
+  }
+  for (const [loan, before] of pending) {
+    loan.followSnapshot(before, copies.get(before)!);
+  }
 }

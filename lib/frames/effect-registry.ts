@@ -144,7 +144,9 @@ export function withPreparedValueWrite<T>(
 /** A validated value write, not an effect registration or lookup bookkeeping. */
 export function beforeValueCommit(frame: Frame): void {
   beforeCommit(frame);
-  const index = preparedValueWrites.findLastIndex((entry) => entry.frame === frame);
+  const index = preparedValueWrites.findLastIndex((entry) =>
+    entry.frame === frame
+  );
   if (index >= 0) {
     const [entry] = preparedValueWrites.splice(index, 1);
     entry.prepare();

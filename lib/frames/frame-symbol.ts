@@ -22,7 +22,11 @@ import {
   EvaluationScope,
   isResumedLookup,
 } from "./evaluation-scope.ts";
-import { activeLookupProbe, noteNameRoot, versionOf } from "./reference-tracking.ts";
+import {
+  activeLookupProbe,
+  noteNameRoot,
+  versionOf,
+} from "./reference-tracking.ts";
 import { Loan } from "./loan.ts";
 import { splitReaders } from "./reader-snapshot.ts";
 import { withPreparedValueWrite } from "./effect-registry.ts";
@@ -365,7 +369,10 @@ export class FrameSymbol extends FrameAtom {
     const continuation = context instanceof FrameHandle
       ? context
       : context.projectionContext();
-    if (context instanceof FrameHandle && context.loan && value instanceof FrameHandle) {
+    if (
+      context instanceof FrameHandle && context.loan &&
+      value instanceof FrameHandle
+    ) {
       value = value.unwrap();
     }
     const resolved = value instanceof FrameLazy
@@ -481,7 +488,9 @@ export class FrameSymbol extends FrameAtom {
     const loan = this.member?.holder.loan;
     if (loan && this.member?.holder.isMutable()) {
       const prepared = loan.prepare(this.member.holder.loanPath);
-      if (!prepared) return Frame.error("$!.copy-on-write-boundary ." + this.data);
+      if (!prepared) {
+        return Frame.error("$!.copy-on-write-boundary ." + this.data);
+      }
       const version = versionOf(prepared.copy);
       let published = false;
       try {
