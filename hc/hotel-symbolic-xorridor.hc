@@ -1,0 +1,221 @@
+#!/usr/bin/env hc
+```
+# Shannon's Hotel — symbolic Xorridors
+
+Sym 017.07. Construct a comparison from unexecuted HC words, not room
+numbers. A refinement has two admissible orientations. Here its binding
+declares that two-valued schema, without assigning either value.
+
+The three source forms a, !a and !!a are retained as closures. The
+opposition rule is explicit: ! reverses orientation and !! restores
+it. !! is an operator lexeme in HC; we interpret it here as two
+reversals in the symbolic language, not as a native HC operator call.
+Neither expression nor the schema's value is evaluated to choose an
+orientation. The strings in the schema are admissible value labels
+only, not assigned bits. Labels id and con are inert HC words.
+```
+.Orientation <“affirmed”, “opposed”>;
+.a <“affirmed”, “opposed”>;
+.b <“affirmed”, “opposed”>;
+.idCell (({id} & {_}) .0);
+.conCell (({con} & {_}) .0);
+.wordType ((({a} & {_}) .0).<>);
+.schemaMark (({a .<^>} & {_}) .1);
+.bang (({!a} & {_}) .0);
+.doubleBang (({!!a} & {_}) .0);
+.readSchema {[_, schemaMark] | ()};
+
+.acceptOrientation {
+  .p _;
+  .word (p .0);
+  (word ~ wordType) ? {
+    (((readSchema word) = Orientation) $! {()}) ? {p} : {[]}
+  } : {[]}
+};
+.orientation {
+  .w (_ & {_});
+  (w.# = 1) ? {acceptOrientation [w .0, idCell]} : {
+    (w.# = 2) ? {
+      ((w .0) = bang) ? {acceptOrientation [w .1, conCell]} : {
+        ((w .0) = doubleBang) ? {acceptOrientation [w .1, idCell]} : {[]}
+      }
+    } : {[]}
+  }
+};
+; {a} & {_}
+# [a]
+; {!a} & {_}
+# [!, a]
+; {!!a} & {_}
+# [!!, a]
+; orientation {a}
+# [a, id]
+; orientation {!a}
+# [a, con]
+; orientation {!!a}
+# [a, id]
+```
+A Cell compares two orientations of the same refinement, using lexical
+word identity, not equality of spelling or values. Its two fields retain
+the refinement and the comparison. Invalid inputs yield no Cell.
+The id/con tags inside the orientation representation are relative to
+the supplied symbolic base a, not an absolute origin of the Hotel.
+```
+.compareOrientations {
+  .p _;
+  .left (p .0);
+  .right (p .1);
+  (left.# = 2) ? {
+    (right.# = 2) ? {
+      ((left .0) === (right .0)) ? {
+        ((left .1) = (right .1)) ? {[left .0, idCell]} : {[left .0, conCell]}
+      } : {[]}
+    } : {[]}
+  } : {[]}
+};
+.cell { .p _; compareOrientations [(orientation (p .0)), (orientation (p .1))] };
+; cell [{a}, {!a}]
+# [a, con]
+; cell [{!a}, {!!a}]
+# [a, con]
+; cell [{a}, {!!a}]
+# [a, id]
+; cell [{a}, {b}]
+# []
+; orientation {unbound}
+# []
+; orientation {a + a}
+# []
+.c <0.<>>;
+; orientation {!c}
+# []
+.shadow ({.a <“affirmed”, “opposed”>; {a}} ());
+; cell [{a}, shadow]
+# []
+```
+A Room is an ordered array of symbolic orientation closures. A Tube
+is an ordered pair of Rooms. A Xorridor is their ordered Cell strip;
+the endpoints are not part of that quotient. Refuse unequal widths or
+incompatible refinements rather than truncate or invent a comparison.
+The empty strip is the unique Xorridor on Floor 0.
+```
+.compareRooms {
+  .p _;
+  .tube (p .0);
+  .compare (p .1);
+  .left (tube .0);
+  .right (tube .1);
+  (left.# = right.#) ? {
+    .cells (left && {compare [_.1, right (_.0)]});
+    .validCount ((cells &| {(_.# = 2) ? {[1]} : {[]}}).#);
+    (validCount = left.#) ? {cells} : {$!!.incompatible-refinements}
+  } : {$!!.unequal-floors}
+};
+.xorridor {compareRooms [_, cell]};
+.strip { (xorridor _) & {.c _; c .1} };
+; xorridor [[], []]
+# []
+; xorridor [[{a}], [{!a}]]
+# [[a, con]]
+; xorridor [[{a}, {b}], [{!!a}, {!b}]]
+# [[a, id], [b, con]]
+; xorridor [[{a}, {!b}], [{!a}, {!b}]]
+# [[a, con], [b, id]]
+; xorridor [[{a}], [{b}]]
+# $!!.incompatible-refinements
+; xorridor [[{a}], []]
+# $!!.unequal-floors
+```
+All nine comparisons of the three source forms. a and !!a are two
+expressions for one orientation, not three Rooms on Floor 1.
+```
+.forms [{a}, {!a}, {!!a}];
+; forms & {.l _; forms & {strip [[l], [_]]}}
+# [[[id], [con], [id]], [[con], [id], [con]], [[id], [con], [id]]]
+```
+Floor 2: independently refine a and b. Generate the four Rooms by a
+Cartesian encounter of symbolic alternatives, not a numeric index.
+All 16 ordered comparisons produce exactly the two ordered Cells.
+```
+.rooms ([{a}, {!a}] &|& [{b}, {!b}]);
+; rooms.#
+# 4
+; rooms & {.l _; rooms & {strip [l, _]}}
+# [[[id, id], [id, con], [con, id], [con, con]], [[id, con], [id, id], [con, con], [con, id]], [[con, id], [con, con], [id, id], [id, con]], [[con, con], [con, id], [id, con], [id, id]]]
+```
+# Execute with concrete orientation values
+
+The schema declared above admits two explicit values. The same parsed
+orientation descriptor supplies the lexical word and relative opposition.
+Resume only the walked word with a concrete argument environment; check
+the actual value belongs to Orientation, then apply the explicit
+involution to that value if opposed. Compare the resulting values using
+the very same compareOrientations and compareRooms closures used by
+the symbolic path. No truthiness negation of text is assumed.
+```
+.opposeValue {
+  (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
+};
+.evaluateOrientation {
+  .p _;
+  .descriptor (orientation (p .0));
+  .env (p .1);
+  (descriptor.# = 2) ? {
+    .word (descriptor .0);
+    .value ([word] | env);
+    (value ~ Orientation) ? {
+      .actual (((descriptor .1) = conCell) ? {opposeValue value} : {value});
+      [word, actual]
+    } : {[]}
+  } : {[]}
+};
+.defaultValues (.a “affirmed”, .b “opposed”);
+; evaluateOrientation [{a}, defaultValues]
+# [a, “affirmed”]
+; evaluateOrientation [{!a}, defaultValues]
+# [a, “opposed”]
+; evaluateOrientation [{!!a}, defaultValues]
+# [a, “affirmed”]
+; evaluateOrientation [{b}, defaultValues]
+# [b, “opposed”]
+; evaluateOrientation [{!b}, defaultValues]
+# [b, “affirmed”]
+; evaluateOrientation [{a}, (.a 7)]
+# []
+; evaluateOrientation [{a}, (.b “opposed”)]
+# []
+.evaluatedCell {
+  .p _;
+  .pair (p .0);
+  .env (p .1);
+  compareOrientations [(evaluateOrientation [pair .0, env]), (evaluateOrientation [pair .1, env])]
+};
+.evaluatedXorridor {
+  .p _;
+  .env (p .1);
+  compareRooms [p .0, {.pair _; evaluatedCell [pair, env]}]
+};
+; evaluatedXorridor [[[{a}, {b}], [{!!a}, {!b}]], defaultValues]
+# [[a, id], [b, con]]
+; evaluatedXorridor [[[{a}], [{b}]], defaultValues]
+# $!!.incompatible-refinements
+; evaluatedXorridor [[[{a}], [{!a}]], (.a 7)]
+# $!!.incompatible-refinements
+```
+Independently assign both refinements either admissible value.
+For each of the four assignments, compare every ordered pair of
+Floor 2 Rooms through the value-reading path and the symbolic path.
+The actual orientations change under reversal of the supplied base;
+the labelled comparative strip does not.
+```
+.assignments [(.a “affirmed”, .b “affirmed”), (.a “affirmed”, .b “opposed”), (.a “opposed”, .b “affirmed”), (.a “opposed”, .b “opposed”)];
+.symbolicMatrix (rooms & {.l _; rooms & {xorridor [l, _]}});
+; assignments & {.env _; (rooms & {.l _; rooms & {evaluatedXorridor [[l, _], env]}}) = symbolicMatrix}
+# [<>, <>, <>, <>]
+```
+The Count observations count structure; they are not the representation
+of orientation. The opposition and independence assumptions are explicit.
+This is not a general symbolic evaluator or a change to HC's native
+negation. Concrete input is checked at evaluation, not guaranteed by
+the original closure's declaration alone.
+```
