@@ -437,9 +437,29 @@ export class FrameSymbol extends FrameAtom {
       continuation,
       context instanceof FrameHandle
         ? context.loan ?? this.slotLoan(context, resolved)
-        : Loan.at(context, this.data, resolved),
+        : this.scopeLoan(context, origin, resolved),
     );
     return copyOnWrite ? handle.heldBy(context) : handle;
+  }
+
+  /**
+   * The loan of the lexical slot this name was read from, if it belongs to
+   * one. A lookup frame may answer a name it does not hold, as a closure
+   * answers its enclosing scope's names, so the loan is asked of the frame
+   * that owns the slot.
+   */
+  private scopeLoan(
+    context: Frame,
+    origin: Frame,
+    value: Frame,
+  ): Loan | undefined {
+    if (Object.hasOwn(context.meta, this.data)) {
+      return Loan.at(context, this.data, value);
+    }
+    const binding = context.resolve(this.data, origin);
+    return binding?.owner instanceof Frame
+      ? Loan.at(binding.owner, binding.key, value)
+      : undefined;
   }
 
   /**

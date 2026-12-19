@@ -72,7 +72,7 @@ describe("a26 record 07: loans follow lineage, commits follow references", () =>
   });
 
   it("Q18: a same-reference element write advances no version", () => {
-    const leaf = new FrameArray([new FrameCount(1)]);
+    const leaf = new FrameArray([new FrameCount(1n)]);
     const list = new FrameArray([leaf]);
     const before = versionOf(list);
     expect(list.writeElement(0, leaf)).toBe(true);
@@ -160,6 +160,27 @@ describe("a26 record 07: loans follow lineage, commits follow references", () =>
         ".y_ [.n 10]; .ys [{y_}]; .v_ (ys & {_ ()}); .v_.0.n 11;",
         "y_.n",
         "11",
+      ],
+    ]);
+  });
+
+  it("a closure writes through an enclosing loan as the scope does", () => {
+    check([
+      [
+        ".Cell [.n 0; .set_ {@n 5}]; .cell_ Cell; " +
+        ".b {cell_.set_ (); cell_.n};",
+        "[b (), cell_.n, Cell.n]",
+        "[5, 5, 0]",
+      ],
+      [
+        ".r [.a 1]; .p_ r; .w {.p_.a 9; p_.a};",
+        "[w (), p_.a, r.a]",
+        "[9, 9, 1]",
+      ],
+      [
+        ".r [.a 1]; .p_ r; .o {.i {.p_.a 9}; i ()}; o ();",
+        "[p_.a, r.a]",
+        "[9, 1]",
       ],
     ]);
   });
