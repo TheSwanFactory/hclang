@@ -165,21 +165,31 @@ describe("event dispatch: same-x write/write (lost update)", () => {
 });
 
 describe("event dispatch: disjoint x and y", () => {
-  it("footprint: independent writers interleave statement by statement", () => {
+  it("footprint: independent writers without reader redirects interleave", () => {
+    const scope = evaluate(PROGRAM.replace(".z x_;", "").replace(".zy y_;", ""));
+    const report = dispatch([
+      dispatchEvent(scope, "x", "incr-x"),
+      dispatchEvent(scope, "y", "incr-y"),
+    ], "footprint");
+    expect(report.trace).toEqual(["x:1", "y:1", "x:2", "y:2"]);
+    expect(report.outcomes.map((o) => o.waitedFor)).toEqual([[], []]);
+  });
+
+  it("footprint: first writes redirecting readers in one scope serialize", () => {
     const { n, x, y, run } = program();
     const report = run(["incr-x", "incr-y"], "footprint");
     expect(report.trace).toEqual([
       "incr-x0:1",
-      "incr-y1:1",
       "incr-x0:2",
+      "incr-y1:1",
       "incr-y1:2",
     ]);
-    expect(report.outcomes.map((o) => o.waitedFor)).toEqual([[], []]);
+    expect(report.outcomes.map((o) => o.waitedFor)).toEqual([[], ["incr-x0"]]);
     expect(n(x)).toBe(6);
     expect(n(y)).toBe(11);
   });
 
-  it("footprint: a later disjoint event waits for an earlier blocked one to start, then overlaps it", () => {
+  it("footprint: a later event waits for earlier reader redirects and admission order", () => {
     // Admission is in program order (PR #484 review): the earlier event's
     // footprint is read only when it starts, and could by then name what the
     // later one had already written.
@@ -189,11 +199,11 @@ describe("event dispatch: disjoint x and y", () => {
       "incr-x0:1",
       "incr-x0:2",
       "incr-x1:1",
-      "incr-y2:1",
       "incr-x1:2",
+      "incr-y2:1",
       "incr-y2:2",
     ]);
-    expect(report.outcomes[2].waitedFor).toEqual(["incr-x1"]);
+    expect(report.outcomes[2].waitedFor).toEqual(["incr-x0", "incr-x1"]);
   });
 });
 
@@ -251,10 +261,10 @@ describe("event dispatch: mutation through a nested callee", () => {
     expect(report.outcomes.every((o) => o.escapes.length === 0)).toBe(true);
   });
 
-  it("footprint: a nested writer of x.inner and a writer of y interleave", () => {
+  it("footprint: a nested writer and a writer of y share a reader-slot owner", () => {
     const { run } = program();
     const report = run(["poke-inner", "incr-y"], "footprint");
-    expect(report.outcomes.map((o) => o.waitedFor)).toEqual([[], []]);
+    expect(report.outcomes.map((o) => o.waitedFor)).toEqual([[], ["poke-inner0"]]);
   });
 
   it("footprint: a marked local declaration that aliases x serializes against x", () => {
@@ -310,9 +320,9 @@ describe("event dispatch: opaque events and escapes", () => {
   });
 
   it("reports a shared write outside a caller's declaration as undeclared, not as an escape", () => {
-    const { x, event } = program();
+    const { x, event, scope } = program();
     const report = dispatch([{ ...event("a", "incr-x"), declared: EMPTY }]);
-    expect(report.outcomes[0].undeclared).toEqual([x]);
+    expect(report.outcomes[0].undeclared).toEqual([scope, x]);
     expect(report.outcomes[0].escapes).toEqual([]);
     expect(report.outcomes[0].inferred.writes.has(x)).toBe(true);
     expect(report.outcomes[0].potential.writes.has(x)).toBe(true);
@@ -357,7 +367,7 @@ describe("event dispatch: opaque events and escapes", () => {
 
 describe("event dispatch: admission cannot be narrowed by a declaration", () => {
   it("footprint: an under-declared writer is still serialized against a conflicting writer", () => {
-    const { n, x, event } = program();
+    const { n, x, event, scope } = program();
     // Review thread on event-dispatch.ts:114: an empty declaration for a real
     // writer must not let two read-then-write events on x interleave.
     const report = dispatch([
@@ -372,7 +382,7 @@ describe("event dispatch: admission cannot be narrowed by a declaration", () => 
     ]);
     expect(report.outcomes[1].waitedFor).toEqual(["under"]);
     expect(n(x)).toBe(7);
-    expect(report.outcomes[0].undeclared).toEqual([x]);
+    expect(report.outcomes[0].undeclared).toEqual([scope, x]);
     expect(report.outcomes.map((o) => o.escapes)).toEqual([[], []]);
   });
 
@@ -430,7 +440,7 @@ describe("event dispatch: admission cannot be narrowed by a declaration", () => 
       event("applied", "apply", read("read-x")),
       event("other", "incr-y"),
     ]);
-    expect(reading.outcomes.map((o) => o.waitedFor)).toEqual([[], []]);
+    expect(reading.outcomes.map((o) => o.waitedFor)).toEqual([[], ["applied"]]);
   });
 
   it("footprint: a bound method passed as the argument makes the event opaque", () => {

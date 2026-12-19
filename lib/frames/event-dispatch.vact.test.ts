@@ -404,7 +404,7 @@ describe("VACT witness: the certificate is enforced before the access", () => {
     );
     const [hidden] = report.outcomes;
     expect(hidden.refused).toBeUndefined();
-    expect(hidden.escapes).toEqual([w.x]);
+    expect(hidden.escapes).toEqual([w.scope, w.x]);
     expect(hidden.readEscapes).toContain(w.x);
     expect(observation.state).toBe("[6, 10, 0, 0, 0, 0, 1]");
     expect(observation.results).toEqual(["6", "6"]);
@@ -592,7 +592,7 @@ describe("VACT witness: PR #484 review repairs, with the finer observers", () =>
       ["retarget-holder", "via-holder", "incr-y"],
       "footprint",
     );
-    expect(byLabel(report, "2").waitedFor).toEqual(["1"]);
+    expect(byLabel(report, "2").waitedFor).toEqual(["0", "1"]);
     expect(report.outcomes.map((o) => o.result.toString())).toEqual([
       "0",
       "11",
