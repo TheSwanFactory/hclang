@@ -79,6 +79,21 @@ describe("a26: reader snapshots and loans", () => {
       "[leaf_.a, r.child.a, p_.child.a, q_.a]",
       "[2, 1, 9, 9]",
     ],
+    [
+      ".a [.child [.a 1]]; .p_ a; .p_.own 7; .q_ p_; .v p_; .p_.child.a 9;",
+      "[a.child.a, p_.child.a, q_.child.a, v.child.a, p_ === q_]",
+      "[1, 9, 9, 1, <>]",
+    ],
+    [
+      ".a [.child [1]]; .p_ a; .p_.own 7; .v p_; .p_.child.4 9;",
+      "[a.child === p_.child, v === p_, v.child]",
+      "[<>, <>, [1]]",
+    ],
+    [
+      ".a [.child [.a 1]]; .p_ a; .p_.own 7; .v p_; .p_.child.a 9; .w p_; .p_.child.a 10;",
+      "[a.child.a, p_.child.a, v.child.a, w.child.a]",
+      "[1, 10, 1, 9]",
+    ],
   ];
   for (const [setup, query, expected] of cases) {
     it(setup, () => expect(answer(setup, query)).toBe(expected));

@@ -1,6 +1,7 @@
 import type { Frame } from "./frame.ts";
 import {
   guardAccess,
+  type HoldingKind,
   noteRead,
   refuseCommitUnderProbe,
   releaseHoldings,
@@ -11,9 +12,13 @@ import {
   install,
   storedAt,
 } from "./snapshot-graph.ts";
+import { prepareReaderSplit, type ReaderSplit } from "./reader-snapshot.ts";
 
 type Alias = { owner: Frame; key: string; value: Frame; loan: Loan };
 type Edit = {
+  owner: Frame;
+  kind: HoldingKind;
+  key: string;
   current: () => Frame | undefined;
   install: () => void;
   expected: Frame;
@@ -108,7 +113,7 @@ export class Loan {
       }
       aliases.push(alias);
     }
-    const { edges, seen } = incomingGraph(target);
+    const { edges, seen } = incomingGraph([target]);
     const needed = aliases.filter((alias) => seen.has(alias.value))
       .map((alias) => alias.value);
     if (needed.length === 0) return undefined;
@@ -116,7 +121,9 @@ export class Loan {
     const copies = new Map<Frame, Frame>();
     const selected = new Set<Frame>();
     const edits: Edit[] = [];
+    let readers: ReaderSplit | undefined;
     const discard = () => {
+      readers?.discard();
       for (const copy of copies.values()) releaseHoldings(copy);
     };
     try {
@@ -143,6 +150,9 @@ export class Loan {
           install(owner, edge, copy);
         } else {
           edits.push({
+            owner,
+            kind: edge.holding.kind,
+            key: edge.holding.key,
             current: () => storedAt(owner, edge.holding),
             install: () => install(owner, edge, copy),
             expected: edge.stored,
@@ -161,6 +171,9 @@ export class Loan {
         preflight(alias.owner);
         const before = alias.value;
         edits.push({
+          owner: alias.owner,
+          kind: "member",
+          key: alias.key,
           current: () => alias.owner.meta[alias.key],
           expected: before,
           install: () => {
@@ -172,6 +185,16 @@ export class Loan {
       const copy = copies.get(target);
       if (!copy) throw new Error("missing loan target");
       preflight(copy);
+      // The fork will redirect live structural slots, including slots in
+      // already-owned aggregates. An immutable view of those owners must see
+      // the pre-fork graph, not the newly detached descendant.
+      readers = prepareReaderSplit(
+        [...new Set(edits.map((edit) => edit.owner))],
+        ({ holding }) => edits.some((edit) =>
+          edit.owner === holding.holder && edit.kind === holding.kind &&
+          edit.key === holding.key
+        ),
+      );
       return {
         copy,
         discard,
@@ -181,6 +204,8 @@ export class Loan {
               throw new Error("loan binding changed during preparation");
             }
           }
+          readers!.validate();
+          readers!.publish();
           for (const edit of edits) edit.install();
           for (const owned of copies.values()) {
             this.#owned.add(owned);

@@ -42,12 +42,12 @@ export function install(owner: Frame, edge: Edge, copy: Frame): void {
 
 /** The inverse-reachable structural graph of a write target. */
 export function incomingGraph(
-  target: Frame,
+  targets: readonly Frame[],
   visit?: (edge: Edge) => void,
 ): { edges: Map<Frame, Edge[]>; seen: Set<Frame> } {
   const edges = new Map<Frame, Edge[]>();
   const seen = new Set<Frame>();
-  const todo = [target];
+  const todo = [...targets];
   while (todo.length) {
     const child = todo.pop()!;
     if (seen.has(child)) continue;

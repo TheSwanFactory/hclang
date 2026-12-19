@@ -14,41 +14,66 @@ import {
   releaseHoldings,
 } from "./reference-tracking.ts";
 
+export type ReaderSplit = {
+  validate: () => void;
+  publish: () => void;
+  discard: () => void;
+};
+
 /**
- * Snapshot the structural paths to this validated symbolic write. All shells
- * are allocated before rewiring, and each original has at most one shell.
- * The declared-parent and element planes retain their exact slot addresses.
+ * Prepare the reader snapshots of all live frames a commit will change.
+ * This does not publish, so a loan can include its existing slot owners in
+ * the same preflight and discard everything when its candidate write fails.
+ * Slots already scheduled to become writer-domain edges are not readers.
  */
-export function splitReaders(target: Frame): void {
-  if (!target.ownsIdentity()) return;
+export function prepareReaderSplit(
+  targets: readonly Frame[],
+  isWriterSlot: (edge: Edge) => boolean = () => false,
+): ReaderSplit {
   const roots: Edge[] = [];
   const pending = new Map<Loan, Set<Frame>>();
-  const { edges } = incomingGraph(target, (edge) => {
-    const { child, holding, stored } = edge;
-    const owner = holding.holder;
-    const role = holding.kind === "member"
-      ? nameRootRole(owner, holding.key)
-      : undefined;
-    const loan = role === true
-      ? Loan.at(owner, holding.key, stored)
-      : undefined;
-    if (
-      role === false || loan?.pending(child) || Loan.borrowedEdge(owner, child)
-    ) {
-      roots.push(edge);
-      if (loan?.pending(child)) {
-        let values = pending.get(loan);
-        if (!values) pending.set(loan, values = new Set());
-        values.add(child);
+  const { edges } = incomingGraph(
+    targets.filter((target) => target.ownsIdentity()),
+    (edge) => {
+      if (isWriterSlot(edge)) return;
+      const { child, holding, stored } = edge;
+      const owner = holding.holder;
+      const role = holding.kind === "member"
+        ? nameRootRole(owner, holding.key)
+        : undefined;
+      const loan = role === true
+        ? Loan.at(owner, holding.key, stored)
+        : undefined;
+      if (
+        role === false || loan?.pending(child) || Loan.borrowedEdge(owner, child)
+      ) {
+        roots.push(edge);
+        if (loan?.pending(child)) {
+          let values = pending.get(loan);
+          if (!values) pending.set(loan, values = new Set());
+          values.add(child);
+        }
       }
-    }
-  });
-  if (roots.length === 0) return;
+    },
+  );
+  if (roots.length === 0) {
+    return { validate: () => {}, publish: () => {}, discard: () => {} };
+  }
 
   // Only nodes on a discovered path from a protected root to the target
   // need copying. All paths share the same memo, including back-edges.
   const copies = new Map<Frame, Frame>();
   const needed = roots.map((root) => root.child);
+  const discard = () => {
+    for (const copy of copies.values()) releaseHoldings(copy);
+  };
+  const validate = () => {
+    for (const edge of roots) {
+      if (storedAt(edge.holding.holder, edge.holding) !== edge.stored) {
+        throw new Error("stale reader slot");
+      }
+    }
+  };
   try {
     while (needed.length) {
       const original = needed.pop()!;
@@ -74,20 +99,36 @@ export function splitReaders(target: Frame): void {
       const owner = edge.holding.holder;
       refuseCommitUnderProbe(owner);
       guardAccess(owner, "write");
-      if (storedAt(owner, edge.holding) !== edge.stored) {
-        throw new Error("stale reader slot");
-      }
     }
+    validate();
   } catch (error) {
-    for (const copy of copies.values()) releaseHoldings(copy);
+    discard();
     throw error;
   }
-  for (const edge of roots) {
-    install(edge.holding.holder, edge, copies.get(edge.child)!);
-  }
-  for (const [loan, originals] of pending) {
-    for (const before of originals) {
-      loan.followSnapshot(before, copies.get(before)!);
-    }
+  return {
+    validate,
+    discard,
+    publish: () => {
+      validate();
+      for (const edge of roots) {
+        install(edge.holding.holder, edge, copies.get(edge.child)!);
+      }
+      for (const [loan, originals] of pending) {
+        for (const before of originals) {
+          loan.followSnapshot(before, copies.get(before)!);
+        }
+      }
+    },
+  };
+}
+
+/** Publish the reader snapshots immediately before an ordinary validated write. */
+export function splitReaders(target: Frame): void {
+  const plan = prepareReaderSplit([target]);
+  try {
+    plan.publish();
+  } catch (error) {
+    plan.discard();
+    throw error;
   }
 }
