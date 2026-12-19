@@ -277,11 +277,15 @@ export class FrameArray extends FrameList {
    * Writes the element at `position` as one write to this aggregate. The
    * position one past the last element appends, and a position further out
    * answers false and writes nothing (spec a21/14).
+   *
+   * @param publish Runs once the element has landed and before any subscriber
+   * hears of it, with the physical slot written, so the writer can record the
+   * slot's lineage as part of the commit (spec a26/08, Q17).
    */
   public writeElement(
     position: number,
     value: Frame,
-    lineage?: Loan,
+    publish?: (slot: number) => void,
   ): boolean {
     let seen = -1;
     const index = this.data.findIndex((item) =>
@@ -289,7 +293,7 @@ export class FrameArray extends FrameList {
     );
     if (index < 0) {
       if (position !== seen + 1) return false;
-      this.pushElement(value, lineage);
+      this.pushElement(value, publish);
       return true;
     }
     const previous = this.data[index];
@@ -297,37 +301,40 @@ export class FrameArray extends FrameList {
     // reader split, fork, version or notification, as `set` already rules.
     // Its lineage still changes to the new source's (06d §2).
     if (previous === value) {
-      this.bindElementLineage(index, value, lineage);
+      this.publishElement(index, publish);
       return true;
     }
     beforeValueCommit(this);
     this.data[index] = value;
     noteHolding(this, String(index), value, "element");
-    this.bindElementLineage(index, value, lineage);
+    this.publishElement(index, publish);
     afterCommit(this);
     return true;
   }
 
   /**
-   * Give a physical element slot the lineage of the source it was written
-   * from (Q21), before any subscriber hears of the write (Q17).
+   * Retire a physical element slot's old lineage and run the writer's
+   * `publish`, which may give it the new one (Q21), before any subscriber
+   * hears of the write (Q17).
    */
-  private bindElementLineage(
+  private publishElement(
     index: number,
-    value: Frame,
-    lineage: Loan | undefined,
+    publish: ((slot: number) => void) | undefined,
   ): void {
     Loan.clear(this, String(index), "element");
-    lineage?.bind(this, String(index), value.referent(), "element");
+    publish?.(index);
   }
 
-  /** Append one element as one commit, its lineage published first. */
-  private pushElement(value: Frame, lineage: Loan | undefined): void {
+  /** Append one element as one commit, its bookkeeping published first. */
+  private pushElement(
+    value: Frame,
+    publish: ((slot: number) => void) | undefined,
+  ): void {
     beforeValueCommit(this);
     this.data.push(value);
     const index = this.data.length - 1;
     noteHolding(this, String(index), value, "element");
-    this.bindElementLineage(index, value, lineage);
+    this.publishElement(index, publish);
     afterCommit(this);
   }
 
@@ -468,7 +475,14 @@ export class FrameArray extends FrameList {
     _context: Frame = Frame.nil,
   ): FrameArray {
     // An element keeps the lineage of the name it was read from (Q21).
-    if (!value.is.void) this.pushElement(value, Loan.lineage(value));
+    if (!value.is.void) {
+      const lineage = Loan.lineage(value);
+      this.pushElement(
+        value,
+        (slot) =>
+          lineage?.bind(this, String(slot), value.referent(), "element"),
+      );
+    }
     return this;
   }
 

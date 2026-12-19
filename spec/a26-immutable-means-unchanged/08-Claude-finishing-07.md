@@ -45,10 +45,10 @@ for both:
   the name-root note and the lineage bind as that step. A guard refusal throws
   in `beforeValueCommit`, so a refused write leaves the old cell intact. 06a
   asked for exactly that, rather than simply moving `Loan.clear` earlier.
-- `FrameArray.writeElement` takes the lineage and binds it in the same place,
-  for replacement and append alike, through one `pushElement` that `collect`
-  shares. A same-reference element write still commits nothing (Q18), but it
-  does take the new source's lineage (06d §2).
+- `FrameArray.writeElement` takes a `publish` step of its own, which binds the
+  lineage in the same place, for replacement and append alike, through one
+  `pushElement` that `collect` shares. A same-reference element write still
+  commits nothing (Q18), but it does take the new source's lineage (06d §2).
 - `reset` retires the loans of the slots it empties before notifying (06d §4).
   Stale aliases were already ignored lazily by `live`, so this changes no
   answer.

@@ -679,7 +679,11 @@ export class FrameSymbol extends FrameAtom {
    */
   private writeElement(out: Frame, value: Frame, lineage?: Loan): Frame {
     const written = out instanceof FrameArray &&
-      out.writeElement(Number(this.data), value, lineage);
+      out.writeElement(
+        Number(this.data),
+        value,
+        (slot) => lineage?.bind(out, String(slot), value, "element"),
+      );
     return written ? value : Frame.error(`$!.bounds-exceeded .${this.data}`);
   }
 
