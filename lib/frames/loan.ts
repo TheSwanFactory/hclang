@@ -1,21 +1,19 @@
 import type { Frame } from "./frame.ts";
-import type { FrameArray } from "./frame-array.ts";
 import {
   guardAccess,
   noteRead,
   refuseCommitUnderProbe,
   releaseHoldings,
 } from "./reference-tracking.ts";
-import type { FrameHandle } from "./frame-handle.ts";
+import { type Edge, incomingGraph, install, storedAt } from "./snapshot-graph.ts";
 
-type Alias = { owner: Frame; key: string; value: Frame };
+type Alias = { owner: Frame; key: string; value: Frame; loan: Loan };
 type Edit = {
-  owner: Frame;
-  current: () => Frame;
+  current: () => Frame | undefined;
   install: () => void;
   expected: Frame;
 };
-const bindings = new WeakMap<Frame, Map<string, Loan>>();
+const bindings = new WeakMap<Frame, Map<string, Alias>>();
 const privateOwners = new WeakMap<Frame, Loan>();
 
 function preflight(owner: Frame): void {
@@ -24,32 +22,27 @@ function preflight(owner: Frame): void {
 }
 
 /**
- * A marked lexical binding of a read-only projection starts a loan. Marked
- * aliases derived directly from it share the cell, not every binding that
- * happens to refer to the same frame.
+ * The write-authority domain of a marked binding from a read-only projection.
+ * Every derived marked alias joins the same domain, even if it reaches a
+ * descendant. Separate crossings from an immutable projection start separate
+ * domains. The aliases anchor a graph, not a single distinguished root path.
  */
 export class Loan {
   readonly #aliases = new Set<Alias>();
   readonly #owned = new WeakSet<Frame>();
 
-  constructor(private target: Frame) {}
-
-  public pending(): boolean {
-    return !this.#owned.has(this.target);
+  public pending(value: Frame): boolean {
+    return !this.#owned.has(value);
   }
 
   /** A forked aggregate still borrows any descendant it does not own. */
   public static borrowedEdge(owner: Frame, child: Frame): boolean {
     const domain = privateOwners.get(owner);
-    return domain !== undefined && !domain.#owned.has(child);
+    return domain !== undefined && domain.pending(child);
   }
 
-  /** The ordinary writer advanced; a pending loan follows the old state. */
+  /** The ordinary writer advanced; borrowed alias slots follow the old state. */
   public followSnapshot(previous: Frame, snapshot: Frame): void {
-    if (!this.pending() || this.target !== previous) {
-      throw new Error("stale pending loan");
-    }
-    this.target = snapshot;
     for (const alias of this.#aliases) {
       if (
         alias.value === previous && alias.owner.meta[alias.key] === snapshot
@@ -61,124 +54,121 @@ export class Loan {
 
   public static clear(owner: Frame, key: string): void {
     const names = bindings.get(owner);
-    const old = names?.get(key);
-    if (!old) return;
+    const alias = names?.get(key);
+    if (!alias) return;
     names!.delete(key);
-    for (const alias of old.#aliases) {
-      if (alias.owner === owner && alias.key === key) {
-        old.#aliases.delete(alias);
-      }
-    }
+    alias.loan.#aliases.delete(alias);
   }
 
   public bind(owner: Frame, key: string, value: Frame): void {
     Loan.clear(owner, key);
     let names = bindings.get(owner);
     if (!names) bindings.set(owner, names = new Map());
-    names.set(key, this);
-    this.#aliases.add({ owner, key, value });
+    const alias = { owner, key, value, loan: this };
+    names.set(key, alias);
+    this.#aliases.add(alias);
   }
 
   public static at(owner: Frame, key: string, value: Frame): Loan | undefined {
-    const loan = bindings.get(owner)?.get(key);
-    return loan?.target === value && owner.meta[key] === value
-      ? loan
+    const alias = bindings.get(owner)?.get(key);
+    return alias?.value === value && owner.meta[key] === value
+      ? alias.loan
       : undefined;
   }
 
   /**
-   * Prepare the path down from the loan root. Shared descendants stay shared
-   * until written. Existing slots are not changed until publication.
-   * A path that is not a direct structural route is not writable here yet.
+   * Prepare every path between this domain's live aliases and the borrowed
+   * write target. Allocate one shell per borrowed node before remapping the
+   * graph, preserving diamonds, back-edges, and owned continuing identities.
+   * A detached alias still anchors the object it actually holds, not a path
+   * that might have been rebound since the alias was made.
    */
-  public prepare(path: readonly string[]): {
+  public prepare(target: Frame): {
     copy: Frame;
     publish: () => void;
     discard: () => void;
   } | undefined {
+    if (this.#owned.has(target)) {
+      preflight(target);
+      return { copy: target, publish: () => {}, discard: () => {} };
+    }
+    const aliases: Alias[] = [];
+    for (const alias of this.#aliases) {
+      if (
+        bindings.get(alias.owner)?.get(alias.key) !== alias ||
+        alias.owner.meta[alias.key] !== alias.value
+      ) {
+        this.#aliases.delete(alias);
+        continue;
+      }
+      aliases.push(alias);
+    }
+    const { edges, seen } = incomingGraph(target);
+    const needed = aliases.filter((alias) => seen.has(alias.value))
+      .map((alias) => alias.value);
+    if (needed.length === 0) return undefined;
+
     const copies = new Map<Frame, Frame>();
+    const selected = new Set<Frame>();
     const edits: Edit[] = [];
     const discard = () => {
       for (const copy of copies.values()) releaseHoldings(copy);
     };
-    const clone = (frame: Frame): Frame => {
-      if (this.#owned.has(frame)) return frame;
-      const existing = copies.get(frame);
-      if (existing) return existing;
-      guardAccess(frame, "read");
-      noteRead(frame);
-      const copy = frame.instanceCopy();
-      if (copy === frame) throw new Error("loan requires an instance copy");
-      copies.set(frame, copy);
-      return copy;
-    };
     try {
-      const root = clone(this.target);
-      let selected = root;
-      let original = this.target;
-      for (const key of path) {
-        const array = original as FrameArray;
-        const index = /^\d+$/.test(key) && array.physicalElementSlot
-          ? array.physicalElementSlot(Number(key))
-          : -1;
-        const raw = index >= 0 ? array.asArray()[index] : original.meta[key];
-        if (!raw) {
-          discard();
-          return undefined;
-        }
-        const child = raw.referent();
-        if (!child.ownsIdentity()) {
-          discard();
-          return undefined;
-        }
-        const next = clone(child);
-        if (next !== child) {
-          const owner = selected;
-          const current = () =>
-            index >= 0 ? owner.asArray()[index] : owner.meta[key];
-          const replacement = (raw as FrameHandle).redirectedTo?.(next) ?? next;
-          const install = () =>
-            index >= 0
-              ? (owner as FrameArray).redirectElementSlot(
-                index,
-                raw,
-                replacement,
-              )
-              : owner.redirectMemberSlot(key, raw, replacement);
-          // Detached shells may be edited now and are never visible until
-          // the validated write succeeds. Existing owners are edited later.
-          preflight(owner);
-          if (owner !== original) install();
-          else edits.push({ owner, current, install, expected: raw });
-        }
-        selected = next;
-        original = child;
-      }
-      if (root !== this.target) {
-        for (const alias of this.#aliases) {
-          if (
-            bindings.get(alias.owner)?.get(alias.key) !== this ||
-            alias.owner.meta[alias.key] !== alias.value
-          ) {
-            this.#aliases.delete(alias);
-            continue;
+      while (needed.length) {
+        const original = needed.pop()!;
+        if (selected.has(original)) continue;
+        selected.add(original);
+        if (this.pending(original)) {
+          guardAccess(original, "read");
+          noteRead(original);
+          const copy = original.instanceCopy();
+          if (copy === original) {
+            throw new Error("loan requires an instance copy");
           }
-          preflight(alias.owner);
+          copies.set(original, copy);
+        }
+        for (const edge of edges.get(original) ?? []) needed.push(edge.child);
+      }
+
+      const redirect = (owner: Frame, edge: Edge, copy: Frame): void => {
+        preflight(owner);
+        if (owner !== edge.holding.holder) {
+          // Detached shell: no observer can see its intermediate state.
+          install(owner, edge, copy);
+        } else {
           edits.push({
-            owner: alias.owner,
-            current: () => alias.owner.meta[alias.key],
-            expected: alias.value,
-            install: () => {
-              alias.owner.redirectMemberSlot(alias.key, alias.value, root);
-              alias.value = root;
-            },
+            current: () => storedAt(owner, edge.holding),
+            install: () => install(owner, edge, copy),
+            expected: edge.stored,
           });
         }
+      };
+      for (const original of selected) {
+        for (const edge of edges.get(original) ?? []) {
+          const copy = copies.get(edge.child);
+          if (copy) redirect(copies.get(original) ?? original, edge, copy);
+        }
       }
-      // For the existing private target no redirect is necessary.
-      preflight(selected);
+      for (const alias of aliases) {
+        const copy = copies.get(alias.value);
+        if (!copy) continue;
+        preflight(alias.owner);
+        const before = alias.value;
+        edits.push({
+          current: () => alias.owner.meta[alias.key],
+          expected: before,
+          install: () => {
+            alias.owner.redirectMemberSlot(alias.key, before, copy);
+            alias.value = copy;
+          },
+        });
+      }
+      const copy = copies.get(target);
+      if (!copy) throw new Error("missing loan target");
+      preflight(copy);
       return {
-        copy: selected,
+        copy,
         discard,
         publish: () => {
           for (const edit of edits) {
@@ -187,11 +177,10 @@ export class Loan {
             }
           }
           for (const edit of edits) edit.install();
-          for (const copy of copies.values()) {
-            this.#owned.add(copy);
-            privateOwners.set(copy, this);
+          for (const owned of copies.values()) {
+            this.#owned.add(owned);
+            privateOwners.set(owned, this);
           }
-          this.target = root;
         },
       };
     } catch (error) {

@@ -85,7 +85,6 @@ export class BoundMethod extends Frame {
     private readonly copyOnWrite?: WeakSet<Frame>,
     private readonly lexicalContext?: Frame,
     private readonly loan?: Loan,
-    private readonly loanPath: readonly string[] = [],
   ) {
     super();
   }
@@ -136,7 +135,7 @@ export class BoundMethod extends Frame {
 
   public override call(argument: Frame, _parameter = Frame.nil): Frame {
     if (this.loan && this.mutable && this.isMutating()) {
-      const prepared = this.loan.prepare(this.loanPath);
+      const prepared = this.loan.prepare(this.receiverTarget);
       if (!prepared) return Frame.error("$!.copy-on-write-boundary loan");
       const version = versionOf(prepared.copy);
       let published = false;

@@ -59,6 +59,26 @@ describe("a26: reader snapshots and loans", () => {
     ],
     [".o_ [.n 0; .bump_ {@n _}]; .r o_; o_.bump_ 5;", "[o_.n, r.n]", "[5, 0]"],
     [".o [.n 0; .bump_ {@n _;}]; .p_ o; p_.bump_ 5;", "[o.n, p_.n]", "[0, 5]"],
+    [
+      ".a [.child [.a 1]]; .p_ a; .q_ p_.child; .q_.a 9;",
+      "[a.child.a, p_.child.a, q_.a]",
+      "[1, 9, 9]",
+    ],
+    [
+      ".leaf_ [.a 1]; .r [.left leaf_; .right leaf_]; .p_ r; .p_.left.a 9;",
+      "[r.left.a, p_.left.a, p_.right.a, p_.left === p_.right]",
+      "[1, 9, 9, <>]",
+    ],
+    [
+      ".a [.child [.a 1]]; .p_ a; .q_ p_.child; .p_.child [.a 2]; .q_.a 9;",
+      "[a.child.a, p_.child.a, q_.a]",
+      "[1, 2, 9]",
+    ],
+    [
+      ".leaf_ [.a 1]; .r [.child leaf_]; .p_ r; .q_ p_.child; .leaf_.a 2; .q_.a 9;",
+      "[leaf_.a, r.child.a, p_.child.a, q_.a]",
+      "[2, 1, 9, 9]",
+    ],
   ];
   for (const [setup, query, expected] of cases) {
     it(setup, () => expect(answer(setup, query)).toBe(expected));

@@ -1,53 +1,13 @@
 import type { Frame } from "./frame.ts";
-import type { FrameArray } from "./frame-array.ts";
-import type { FrameHandle } from "./frame-handle.ts";
 import { Loan } from "./loan.ts";
+import { type Edge, incomingGraph, install, storedAt } from "./snapshot-graph.ts";
 import {
   guardAccess,
-  holdersOf,
-  type Holding,
   nameRootRole,
   noteRead,
   refuseCommitUnderProbe,
   releaseHoldings,
 } from "./reference-tracking.ts";
-
-type Edge = { child: Frame; holding: Holding; stored: Frame };
-
-function storedAt(owner: Frame, holding: Holding): Frame | undefined {
-  switch (holding.kind) {
-    case "member":
-      return owner.meta[holding.key];
-    case "element":
-      return owner.asArray()[Number(holding.key)];
-    case "parent":
-      return owner.parent;
-  }
-}
-
-/** An element can hold a projection rather than the underlying frame. */
-function redirected(stored: Frame, copy: Frame): Frame {
-  return (stored as FrameHandle).redirectedTo?.(copy) ?? copy;
-}
-
-function install(owner: Frame, edge: Edge, copy: Frame): void {
-  const { holding, stored } = edge;
-  const value = redirected(stored, copy);
-  switch (holding.kind) {
-    case "member":
-      owner.redirectMemberSlot(holding.key, stored, value);
-      break;
-    case "element":
-      (owner as FrameArray).redirectElementSlot(
-        Number(holding.key),
-        stored,
-        value,
-      );
-      break;
-    case "parent":
-      owner.redirectParentSlot(stored, value);
-  }
-}
 
 /**
  * Snapshot the structural paths to this validated symbolic write. All shells
@@ -56,39 +16,26 @@ function install(owner: Frame, edge: Edge, copy: Frame): void {
  */
 export function splitReaders(target: Frame): void {
   if (!target.ownsIdentity()) return;
-  const edges = new Map<Frame, Edge[]>();
   const roots: Edge[] = [];
-  const pending = new Map<Loan, Frame>();
-  const seen = new Set<Frame>();
-  const todo = [target];
-  while (todo.length) {
-    const child = todo.pop()!;
-    if (seen.has(child)) continue;
-    seen.add(child);
-    for (const holding of holdersOf(child)) {
-      const owner = holding.holder;
-      const stored = storedAt(owner, holding);
-      if (!stored || stored.referent() !== child) continue;
-      const edge = { child, holding, stored };
-      const role = holding.kind === "member"
-        ? nameRootRole(owner, holding.key)
-        : undefined;
-      const loan = role === true
-        ? Loan.at(owner, holding.key, stored)
-        : undefined;
-      if (
-        role === false || loan?.pending() || Loan.borrowedEdge(owner, child)
-      ) {
-        roots.push(edge);
-        if (loan?.pending()) pending.set(loan, child);
+  const pending = new Map<Loan, Set<Frame>>();
+  const { edges } = incomingGraph(target, (edge) => {
+    const { child, holding, stored } = edge;
+    const owner = holding.holder;
+    const role = holding.kind === "member"
+      ? nameRootRole(owner, holding.key)
+      : undefined;
+    const loan = role === true
+      ? Loan.at(owner, holding.key, stored)
+      : undefined;
+    if (role === false || loan?.pending(child) || Loan.borrowedEdge(owner, child)) {
+      roots.push(edge);
+      if (loan?.pending(child)) {
+        let values = pending.get(loan);
+        if (!values) pending.set(loan, values = new Set());
+        values.add(child);
       }
-      if (!owner.ownsIdentity()) continue;
-      let children = edges.get(owner);
-      if (!children) edges.set(owner, children = []);
-      children.push(edge);
-      todo.push(owner);
     }
-  }
+  });
   if (roots.length === 0) return;
 
   // Only nodes on a discovered path from a protected root to the target
@@ -131,7 +78,9 @@ export function splitReaders(target: Frame): void {
   for (const edge of roots) {
     install(edge.holding.holder, edge, copies.get(edge.child)!);
   }
-  for (const [loan, before] of pending) {
-    loan.followSnapshot(before, copies.get(before)!);
+  for (const [loan, originals] of pending) {
+    for (const before of originals) {
+      loan.followSnapshot(before, copies.get(before)!);
+    }
   }
 }

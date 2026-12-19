@@ -35,7 +35,6 @@ export class FrameHandle extends Frame {
     private readonly copyOnWrite?: WeakSet<Frame>,
     private readonly readContext?: Frame,
     public readonly loan?: Loan,
-    public readonly loanPath: readonly string[] = [],
   ) {
     super();
     // Preserve the historical programmatic link. Contextual lookup overrides
@@ -189,7 +188,6 @@ export class FrameHandle extends Frame {
         this.copyOnWrite,
         this.readContext,
         this.loan,
-        this.loanPath,
       );
     }
     return value;
@@ -238,7 +236,6 @@ export class FrameHandle extends Frame {
       this.copyOnWrite,
       this.readContext,
       this.loan,
-      this.loanPath,
     ).call(argument, parameter);
     return result.is.void ? this : result;
   }

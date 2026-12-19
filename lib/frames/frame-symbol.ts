@@ -440,9 +440,6 @@ export class FrameSymbol extends FrameAtom {
       context instanceof FrameHandle
         ? context.loan
         : Loan.at(context, this.data, resolved),
-      context instanceof FrameHandle && context.loan
-        ? [...context.loanPath, this.data]
-        : [],
     );
     return copyOnWrite ? handle.heldBy(context) : handle;
   }
@@ -487,7 +484,7 @@ export class FrameSymbol extends FrameAtom {
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const loan = this.member?.holder.loan;
     if (loan && this.member?.holder.isMutable()) {
-      const prepared = loan.prepare(this.member.holder.loanPath);
+      const prepared = loan.prepare(this.member.holder.unwrap());
       if (!prepared) {
         return Frame.error("$!.copy-on-write-boundary ." + this.data);
       }
@@ -581,9 +578,7 @@ export class FrameSymbol extends FrameAtom {
       !this.member && this.writtenIn?.writeTargetRole === "statement" &&
       touchesIdentity(slot.key) && source && argument.ownsIdentity()
     ) {
-      const loan = !source.isMutable() || source.loanPath.length > 0
-        ? new Loan(argument)
-        : source.loan;
+      const loan = source.isMutable() ? source.loan : new Loan();
       loan?.bind(out, slot.key, argument);
     }
     const binding = { target: out, key: slot.key, value: argument };
