@@ -53,17 +53,18 @@ Rewrite the closure, not the result. Shape-only rule is not type-safe.
   (selfDifference (original & {_})) ? {{0}} : {original}
 };
 .free {u - u};
+.otherShape {u - v};
+.otherOperator {u + u};
 ; (rewriteShape free) & {_}
 # [0]
-; (free & {_}).#
-# 3
-; ((rewriteShape {u - v}) & {_}).#
-# 3
-; ((rewriteShape {u + u}) & {_}).#
-# 3
+; (rewriteShape otherShape) === otherShape
+# <>
+; (rewriteShape otherOperator) === otherOperator
+# <>
 ```
-Only the exact Count schema authorizes reduction. Missing schema fails
-closed. Equivalence is restricted to admissible Count inputs.
+Only the exact Count schema authorizes reduction. A missing or different
+schema fails closed and answers the original closure itself.
+Equivalence is restricted to admissible Count inputs.
 ```
 .rewriteCount {
   .original _;
@@ -72,28 +73,38 @@ closed. Equivalence is restricted to admissible Count inputs.
     (((readSchema (w .0)) = CountSchema) $! {()}) ? {{0}} : {original}
   } : {original}
 };
+.untyped 7;
+.untypedDifference {untyped - untyped};
+.mixedOperands {a - b};
+.selfSum {a + a};
 ; (rewriteCount numeric) & {_}
 # [0]
-; ((rewriteCount nonnumeric) & {_}).#
-# 3
-; ((rewriteCount shadow) & {_}).#
-# 3
-; ((rewriteCount free) & {_}).#
-# 3
-; ((rewriteCount {a - b}) & {_}).#
-# 3
-; ((rewriteCount {a + a}) & {_}).#
-# 3
-; (numeric & {_}).#
-# 3
+; (rewriteCount numeric) = {0}
+# <>
+; (rewriteCount numeric) === numeric
+# ()
+; (rewriteCount nonnumeric) === nonnumeric
+# <>
+; (rewriteCount shadow) === shadow
+# <>
+; (rewriteCount free) === free
+# <>
+; (rewriteCount untypedDifference) === untypedDifference
+# <>
+; (rewriteCount mixedOperands) === mixedOperands
+# <>
+; (rewriteCount selfSum) === selfSum
+# <>
 ; [(rewriteCount numeric) | (.a 0), numeric | (.a 0)]
 # [0, 0]
 ; [(rewriteCount numeric) | (.a 7), numeric | (.a 7)]
 # [0, 0]
 ```
-A declared Count schema is not a runtime guarantee: an inadmissible
-Text argument or absent binding makes the original refuse, while
-the rewrite discards that refusal. The literal zero closure is a control.
+A declared Count schema is not a runtime guarantee. A Text argument, or
+an argument that does not bind `a`, makes the original refuse: without
+one, `a` is the schema `<0.<>>` itself, and subtracting it from itself
+refuses. The rewrite discards that refusal. The literal zero closure is
+a control.
 ```
 ; numeric | (.a “x”)
 # $!.flop-domain -
@@ -105,6 +116,3 @@ the rewrite discards that refusal. The literal zero closure is a control.
 # 0
 ; {0} | (.a “x”)
 # 0
-.untyped 7;
-; ((rewriteCount {untyped - untyped}) & {_}).#
-# 3
