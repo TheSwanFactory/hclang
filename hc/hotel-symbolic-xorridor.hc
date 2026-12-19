@@ -61,10 +61,10 @@ the refinement and the comparison. Invalid inputs yield no Cell.
 The id/con tags inside the orientation representation are relative to
 the supplied symbolic base a, not an absolute origin of the Hotel.
 ```
-.cell {
+.compareOrientations {
   .p _;
-  .left (orientation (p .0));
-  .right (orientation (p .1));
+  .left (p .0);
+  .right (p .1);
   (left.# = 2) ? {
     (right.# = 2) ? {
       ((left .0) === (right .0)) ? {
@@ -73,6 +73,7 @@ the supplied symbolic base a, not an absolute origin of the Hotel.
     } : {[]}
   } : {[]}
 };
+.cell { .p _; compareOrientations [(orientation (p .0)), (orientation (p .1))] };
 ; cell [{a}, {!a}]
 # [a, con]
 ; cell [{!a}, {!!a}]
@@ -98,17 +99,20 @@ the endpoints are not part of that quotient. Refuse unequal widths or
 incompatible refinements rather than truncate or invent a comparison.
 The empty strip is the unique Xorridor on Floor 0.
 ```
-.xorridor {
-  .tube _;
+.compareRooms {
+  .p _;
+  .tube (p .0);
+  .compare (p .1);
   .left (tube .0);
   .right (tube .1);
   (left.# = right.#) ? {
-    .cells (left && {cell [_.1, right (_.0)]});
-    .valid (cells &| {(_.# = 2) ? {[_]} : {[]}});
-    (valid.# = left.#) ? {valid} : {$!!.incompatible-refinements}
+    .cells (left && {compare [_.1, right (_.0)]});
+    .validCount ((cells &| {(_.# = 2) ? {[1]} : {[]}}).#);
+    (validCount = left.#) ? {cells} : {$!!.incompatible-refinements}
   } : {$!!.unequal-floors}
 };
-.strip { (xorridor _) & { _ .1 } };
+.xorridor {compareRooms [_, cell]};
+.strip { (xorridor _) & {.c _; c .1} };
 ; xorridor [[], []]
 # []
 ; xorridor [[{a}], [{!a}]]
@@ -139,9 +143,79 @@ All 16 ordered comparisons produce exactly the two ordered Cells.
 ; rooms & {.l _; rooms & {strip [l, _]}}
 # [[[id, id], [id, con], [con, id], [con, con]], [[id, con], [id, id], [con, con], [con, id]], [[con, id], [con, con], [id, id], [id, con]], [[con, con], [con, id], [id, con], [id, id]]]
 ```
-No numeric value was supplied for a or b. The Count observations
-count structure; they are not the representation of orientation.
-The opposition and independence assumptions are explicit. This
-module is the symbolic comparison construction, not a general
-symbolic algebra engine or a change to HC's native negation.
+# Execute with concrete orientation values
+
+The schema declared above admits two explicit values. The same parsed
+orientation descriptor supplies the lexical word and relative opposition.
+Resume only the walked word with a concrete argument environment; check
+the actual value belongs to Orientation, then apply the explicit
+involution to that value if opposed. Compare the resulting values using
+the very same compareOrientations and compareRooms closures used by
+the symbolic path. No truthiness negation of text is assumed.
+```
+.opposeValue {
+  (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
+};
+.evaluateOrientation {
+  .p _;
+  .descriptor (orientation (p .0));
+  .env (p .1);
+  (descriptor.# = 2) ? {
+    .word (descriptor .0);
+    .value ([word] | env);
+    (value ~ Orientation) ? {
+      .actual (((descriptor .1) = conCell) ? {opposeValue value} : {value});
+      [word, actual]
+    } : {[]}
+  } : {[]}
+};
+.defaultValues (.a “affirmed”, .b “opposed”);
+; evaluateOrientation [{a}, defaultValues]
+# [a, “affirmed”]
+; evaluateOrientation [{!a}, defaultValues]
+# [a, “opposed”]
+; evaluateOrientation [{!!a}, defaultValues]
+# [a, “affirmed”]
+; evaluateOrientation [{b}, defaultValues]
+# [b, “opposed”]
+; evaluateOrientation [{!b}, defaultValues]
+# [b, “affirmed”]
+; evaluateOrientation [{a}, (.a 7)]
+# []
+; evaluateOrientation [{a}, (.b “opposed”)]
+# []
+.evaluatedCell {
+  .p _;
+  .pair (p .0);
+  .env (p .1);
+  compareOrientations [(evaluateOrientation [pair .0, env]), (evaluateOrientation [pair .1, env])]
+};
+.evaluatedXorridor {
+  .p _;
+  .env (p .1);
+  compareRooms [p .0, {.pair _; evaluatedCell [pair, env]}]
+};
+; evaluatedXorridor [[[{a}, {b}], [{!!a}, {!b}]], defaultValues]
+# [[a, id], [b, con]]
+; evaluatedXorridor [[[{a}], [{b}]], defaultValues]
+# $!!.incompatible-refinements
+; evaluatedXorridor [[[{a}], [{!a}]], (.a 7)]
+# $!!.incompatible-refinements
+```
+Independently assign both refinements either admissible value.
+For each of the four assignments, compare every ordered pair of
+Floor 2 Rooms through the value-reading path and the symbolic path.
+The actual orientations change under reversal of the supplied base;
+the labelled comparative strip does not.
+```
+.assignments [(.a “affirmed”, .b “affirmed”), (.a “affirmed”, .b “opposed”), (.a “opposed”, .b “affirmed”), (.a “opposed”, .b “opposed”)];
+.symbolicMatrix (rooms & {.l _; rooms & {xorridor [l, _]}});
+; assignments & {.env _; (rooms & {.l _; rooms & {evaluatedXorridor [[l, _], env]}}) = symbolicMatrix}
+# [<>, <>, <>, <>]
+```
+The Count observations count structure; they are not the representation
+of orientation. The opposition and independence assumptions are explicit.
+This is not a general symbolic evaluator or a change to HC's native
+negation. Concrete input is checked at evaluation, not guaranteed by
+the original closure's declaration alone.
 ```
