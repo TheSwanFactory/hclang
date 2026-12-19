@@ -16,3 +16,5 @@ checks and walking all follow from ordinary lookup.
    signature.
 5. [05: HCL's leans and open questions](05-HCL-leans-and-open-questions.md):
    HCL's leans on 03's questions, and six further questions, 10 to 15.
+6. [06: A competing design](06-HCL-link-only-design.md): link the parent and
+   leave the call alone, with what both designs still need.
