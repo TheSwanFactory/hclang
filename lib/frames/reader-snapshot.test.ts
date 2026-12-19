@@ -2,6 +2,8 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
+import { registerEffect } from "./effect-registry.ts";
+import "../ops/type-operations.ts";
 import { splitReaders } from "./reader-snapshot.ts";
 import {
   AccessRecord,
@@ -88,5 +90,28 @@ describe("reader snapshot graph", () => {
     expect(original.elements()).toEqual([Frame.all]);
     expect(owner.get_here("r")).toBe(original);
     expect(versionOf(original)).toBe(previous);
+  });
+  it("replaces both planes in one value commit and effect delivery", () => {
+    const member = new FrameArray([]);
+    const replacement = new FrameArray([]);
+    const original = new FrameArray([member, member]);
+    original.set("a", member);
+    const owner = new FrameArray([]);
+    owner.set("r", original);
+    noteNameRoot(owner, "r", false);
+    const observations: Frame[][] = [];
+    const callback = new FrameArray([]);
+    callback.call = (managed) => {
+      observations.push([managed.get_here("a"), ...managed.elements()]);
+      return Frame.nil;
+    };
+    registerEffect(original, callback);
+    const previous = versionOf(original);
+    expect(original.replaceMember(member, replacement)).toBe(true);
+    expect(observations).toEqual([[replacement, replacement, replacement]]);
+    expect(versionOf(original)).toBe(previous + 1);
+    const snapshot = owner.get_here("r");
+    expect(snapshot.get_here("a")).toBe(member);
+    expect(snapshot.elements()).toEqual([member, member]);
   });
 });

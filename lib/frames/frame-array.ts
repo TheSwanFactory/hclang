@@ -7,7 +7,6 @@ import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
 import {
   afterCommit,
-  beforeCommit,
   beforeValueCommit,
 } from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
@@ -249,17 +248,21 @@ export class FrameArray extends FrameList {
 
   /** Elements are members too, so a held element can be replaced in place. */
   public override replaceMember(member: Frame, replacement: Frame): boolean {
-    const replaced = super.replaceMember(member, replacement);
-    let elementReplaced = false;
+    const keys = this.metadataMemberKeys(member);
+    const positions: number[] = [];
     this.data.forEach((item, index) => {
-      if (item !== member) return;
-      if (!replaced && !elementReplaced) beforeCommit(this);
+      if (item === member) positions.push(index);
+    });
+    if (keys.length === 0 && positions.length === 0) return false;
+    beforeValueCommit(this, member !== replacement);
+    this.replaceMetadataMembers(keys, member, replacement);
+    for (const index of positions) {
       this.data[index] = replacement;
       noteHolding(this, String(index), replacement, member);
-      elementReplaced = true;
-    });
-    if (elementReplaced && !replaced) afterCommit(this);
-    return replaced || elementReplaced;
+    }
+    // A subscriber sees both planes in their final state, once.
+    afterCommit(this);
+    return true;
   }
 
   /**

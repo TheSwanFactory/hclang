@@ -1564,19 +1564,30 @@ export class Frame extends MetaFrame {
    * into the copy that holds it, so only declared slots are searched here.
    */
   public replaceMember(member: Frame, replacement: Frame): boolean {
-    let replaced = false;
-    for (const [key, value] of this.meta_pairs()) {
-      if (value === member) {
-        if (!replaced) beforeCommit(this as unknown as Frame);
-        this.meta[key] = replacement;
-        noteHolding(this as unknown as Frame, key, replacement, member);
-        replaced = true;
-      }
+    const keys = this.metadataMemberKeys(member);
+    if (keys.length === 0) return false;
+    beforeValueCommit(this, member !== replacement);
+    this.replaceMetadataMembers(keys, member, replacement);
+    afterCommit(this);
+    return true;
+  }
+
+  /** Locate all matching metadata slots before opening a replacement commit. */
+  protected metadataMemberKeys(member: Frame): string[] {
+    return this.meta_pairs().filter(([, value]) => value === member)
+      .map(([key]) => key);
+  }
+
+  /** Replace preflighted metadata slots within an already-open commit. */
+  protected replaceMetadataMembers(
+    keys: readonly string[],
+    member: Frame,
+    replacement: Frame,
+  ): void {
+    for (const key of keys) {
+      this.meta[key] = replacement;
+      noteHolding(this, key, replacement, member);
     }
-    // An element-plane commit is a mutation too; a copy-on-write install lands
-    // on a fresh copy that carries no subscribers, so it never fires here.
-    if (replaced) afterCommit(this as unknown as Frame);
-    return replaced;
   }
 
   /**
