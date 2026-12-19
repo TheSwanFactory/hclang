@@ -25,6 +25,17 @@ describe("evaluate: closure signatures", () => {
       expect(answer(".f .n ^ {n + n}")).toContain("$!.name-missing");
     });
 
+    it("reads a signature held under a name (spec a25/04)", () => {
+      const counted = ".counted [.a <0.<>>];";
+      expect(answer(counted, ".numeric (counted ^ {a - a});", "numeric 7"))
+        .toBe("0");
+      expect(answer(counted, "(counted ^ {0}) “x”")).toBe(
+        "$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)",
+      );
+      expect(answer(".pair [.s, .ways 2];", "(pair ^ {[s, ways]}) [1]"))
+        .toBe("[1, 2]");
+    });
+
     it("records a single name with a default", () => {
       expect(answer(".f (.n 1) ^ {n + n};", "[f (), f 4]")).toBe("[2, 8]");
     });

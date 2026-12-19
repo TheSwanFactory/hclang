@@ -11,3 +11,6 @@ checks and walking all follow from ordinary lookup.
    closure's parent, and what each part of a call becomes.
 3. [03: Open questions](03-Claude-open-questions.md): the decisions 02 needs,
    each with Claude's lean.
+4. [04: A signature held under a name](04-Claude-handle-signatures.md): the
+   ruling on question 9, and the fix that makes `counted ^ {…}` keep its
+   signature.
