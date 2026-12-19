@@ -345,7 +345,10 @@ export class FrameLazy extends FrameExpr {
     if (this.data.length === 0) {
       // Codify the value, not the caller's captured evaluation context.
       try {
-        const codified = new FrameExpr(argument.asArray(), argument.meta_copy());
+        const codified = new FrameExpr(
+          argument.asArray(),
+          argument.meta_copy(),
+        );
         codified.up = this;
         return codified;
       } finally {

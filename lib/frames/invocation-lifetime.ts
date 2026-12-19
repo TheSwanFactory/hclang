@@ -51,7 +51,8 @@ export function pinReturnedValue(scope: EvaluationScope, value: Frame): void {
     const frame = todo.pop()!;
     if (seen.has(frame)) continue;
     seen.add(frame);
-    const binding = (frame as unknown as { binding?: { target: Frame } }).binding;
+    const binding =
+      (frame as unknown as { binding?: { target: Frame } }).binding;
     if (frame === local || frame.up === local || binding?.target === local) {
       invocation.pinned = true;
       return;
