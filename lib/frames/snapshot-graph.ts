@@ -40,7 +40,6 @@ export function install(owner: Frame, edge: Edge, copy: Frame): void {
   }
 }
 
-
 /** The inverse-reachable structural graph of a write target. */
 export function incomingGraph(
   target: Frame,

@@ -1,6 +1,11 @@
 import type { Frame } from "./frame.ts";
 import { Loan } from "./loan.ts";
-import { type Edge, incomingGraph, install, storedAt } from "./snapshot-graph.ts";
+import {
+  type Edge,
+  incomingGraph,
+  install,
+  storedAt,
+} from "./snapshot-graph.ts";
 import {
   guardAccess,
   nameRootRole,
@@ -27,7 +32,9 @@ export function splitReaders(target: Frame): void {
     const loan = role === true
       ? Loan.at(owner, holding.key, stored)
       : undefined;
-    if (role === false || loan?.pending(child) || Loan.borrowedEdge(owner, child)) {
+    if (
+      role === false || loan?.pending(child) || Loan.borrowedEdge(owner, child)
+    ) {
       roots.push(edge);
       if (loan?.pending(child)) {
         let values = pending.get(loan);

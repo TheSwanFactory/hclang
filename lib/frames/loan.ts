@@ -5,7 +5,12 @@ import {
   refuseCommitUnderProbe,
   releaseHoldings,
 } from "./reference-tracking.ts";
-import { type Edge, incomingGraph, install, storedAt } from "./snapshot-graph.ts";
+import {
+  type Edge,
+  incomingGraph,
+  install,
+  storedAt,
+} from "./snapshot-graph.ts";
 
 type Alias = { owner: Frame; key: string; value: Frame; loan: Loan };
 type Edit = {
