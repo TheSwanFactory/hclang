@@ -8,19 +8,19 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameSymbol } from "./frame-symbol.ts";
 import { EvaluationScope } from "./evaluation-scope.ts";
-import { potentialFootprint } from "./access-footprint.ts";
-import { AccessRecord, withAccessRecord } from "./reference-tracking.ts";
 import {
   accessesOutside,
   dispatch,
   type DispatchEvent,
   type DispatchPolicy,
   type DispatchReport,
+  potentialFootprint,
   stepsOf,
   versionOf,
   versionRead,
   versionWritten,
 } from "./event-dispatch.ts";
+import { AccessRecord, withAccessRecord } from "./reference-tracking.ts";
 import { dispatchEvent, readName } from "../test-helpers.test.ts";
 
 /**

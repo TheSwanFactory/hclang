@@ -2,7 +2,7 @@
  * Installs predicate schema candidates (#536): a closure inside a schema, a
  * `FrameLazy` or a `BoundMethod` (a closure read by dot), possibly behind a
  * handle, is a predicate. Its effect is graded by its potential access
- * footprint (access-footprint.ts); any write makes it effectful. That walk
+ * footprint (event-dispatch.ts); any write makes it effectful. That walk
  * cannot see a write reached through the matched value or through closures
  * held in an aggregate, so each call also runs under an `AccessRecord` guard
  * that refuses writes to shared state before they land. It lives
@@ -12,7 +12,7 @@
 import { FrameLazy } from "./frame-lazy.ts";
 import { Frame } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
-import { isState, potentialFootprint } from "./access-footprint.ts";
+import { isState, potentialFootprint } from "./event-dispatch.ts";
 import {
   AccessRecord,
   UncertifiedAccess,

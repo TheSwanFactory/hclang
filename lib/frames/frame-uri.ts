@@ -1,3 +1,4 @@
+import type { AccessSink } from "./event-dispatch.ts";
 import { FrameText } from "./frame-text.ts";
 import { FrameString } from "./frame-string.ts";
 import { type Context, NilContext } from "./context.ts";
@@ -59,6 +60,10 @@ const recognizeReference = (symbol: Frame, source = ""): ScanResult => {
  * error instead of a silently swallowed remainder.
  */
 export class FrameURI extends FrameText {
+  public override exposeAccess(sink: AccessSink): void {
+    sink.access.refuse(this.className());
+  }
+
   public static override readonly TAG: string = "FrameURI";
   public static readonly URI_BEGIN = "'";
   public static readonly URI_END = "'";

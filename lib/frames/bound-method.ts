@@ -120,7 +120,7 @@ export class BoundMethod extends Frame {
 
   /**
    * The scope a call would run the body in, with the receiver capability a
-   * call would select, without running the body (`access-footprint.ts`). The
+   * call would select, without running the body (`event-dispatch.ts`). The
    * selection is the real one: a functional update's scope reads its instance
    * copy as receiver, so a walk over it sees writes land on the copy.
    */

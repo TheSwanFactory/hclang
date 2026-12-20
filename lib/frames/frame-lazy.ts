@@ -235,7 +235,7 @@ export class FrameLazy extends FrameExpr {
   /**
    * The scope a call of this closure would evaluate its body in, built as
    * `call` builds it, without running the body. A static walk of the body
-   * resolves names against this scope's lookup frames (`access-footprint.ts`).
+   * resolves names against this scope's lookup frames (`event-dispatch.ts`).
    */
   public scopeForCall(
     argument: Frame,

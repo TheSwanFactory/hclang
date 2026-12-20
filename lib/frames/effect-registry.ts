@@ -172,7 +172,7 @@ export function hasEffectSubscribers(managed: Frame): boolean {
 
 /**
  * The callbacks a committed mutation of `managed` would invoke, in order.
- * Read by the footprint walk (`access-footprint.ts`): a write to a managed
+ * Read by the footprint walk (`event-dispatch.ts`): a write to a managed
  * value runs its callbacks, so their effects belong to the writer's event.
  * The list can change only by a registration, which is a write of `managed`,
  * so a certificate that writes `managed` cannot see it change while it runs.

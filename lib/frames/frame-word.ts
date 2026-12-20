@@ -1,3 +1,4 @@
+import type { AccessSink } from "./event-dispatch.ts";
 import { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { NilContext } from "./context.ts";
@@ -29,6 +30,29 @@ import type { EvaluationScope } from "./evaluation-scope.ts";
  * where its closure would have, so `{x + 1} | (.x 5)` is `6` (spec a17).
  */
 export class FrameWord extends FrameAtom {
+  public override exposeAccess(sink: AccessSink): void {
+    if (this.dotted) {
+      if (this.site) {
+        sink.clear();
+        sink.binding = this.data;
+      } else {
+        sink.address(this.data);
+      }
+    } else if (this.data === ";" || this.data === ",") {
+      sink.clear();
+    } else if (this.data === "->") {
+      if (sink.current) sink.access.write(sink.current);
+      sink.clear();
+    } else if (this.data === "_") {
+      sink.argument();
+    } else if (this.data === "_^") {
+      sink.current = sink.scope.receiverState?.receiver;
+      sink.writable = sink.scope.receiverState?.mutable ?? false;
+    } else {
+      sink.name(this.data, this.site !== undefined);
+    }
+  }
+
   constructor(
     protected data: string,
     private readonly dotted: boolean,

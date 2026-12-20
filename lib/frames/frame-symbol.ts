@@ -325,7 +325,7 @@ export class FrameSymbol extends FrameAtom {
    * receiver when there is one. It answers the first value that is not
    * missing, an error included, or undefined when every layer misses.
    *
-   * The footprint walk (`access-footprint.ts`) runs this same read under a
+   * The footprint walk (`event-dispatch.ts`) runs this same read under a
    * lookup probe, so a certificate lists exactly the frames it consults.
    */
   public lookupIn(scope: NameScope): NameRead | undefined {

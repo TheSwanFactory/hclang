@@ -4,17 +4,323 @@ import { BoundMethod } from "./bound-method.ts";
 import {
   type AccessKind,
   AccessRecord,
+  LookupProbe,
   UncertifiedAccess,
   versionOf,
   withAccessRecord,
+  withLookupProbe,
 } from "./reference-tracking.ts";
-import {
-  footprintsConflict,
-  isOpaque,
-  isState,
-  type PotentialFootprint,
-  potentialFootprint,
-} from "./access-footprint.ts";
+import { FrameArray } from "./frame-array.ts";
+import { FrameHandle } from "./frame-handle.ts";
+import { FrameSymbol, type NameScope } from "./frame-symbol.ts";
+import type { EvaluationScope } from "./evaluation-scope.ts";
+import { methodEffect, touchesIdentity } from "./effect-marker.ts";
+import { effectSubscribersOf } from "./effect-registry.ts";
+import { readerSplitAccess } from "./reader-snapshot.ts";
+
+/** The identities an event may read or write, or the reason it is unknown. */
+export interface PotentialFootprint {
+  readonly reads: ReadonlySet<Frame>;
+  readonly writes: ReadonlySet<Frame>;
+  /** Names and terms the walk could not resolve; non-empty means opaque. */
+  readonly unresolved: readonly string[];
+}
+
+/** Whether a footprint is unknown, so it must be assumed to touch everything. */
+export const isOpaque = (footprint: PotentialFootprint): boolean =>
+  footprint.unresolved.length > 0;
+
+/** Whether two footprints could interfere: a write in one meets the other. */
+export function footprintsConflict(
+  left: PotentialFootprint,
+  right: PotentialFootprint,
+): boolean {
+  if (isOpaque(left) || isOpaque(right)) return true;
+  for (const frame of left.writes) {
+    if (right.writes.has(frame) || right.reads.has(frame)) return true;
+  }
+  for (const frame of right.writes) {
+    if (left.reads.has(frame)) return true;
+  }
+  return false;
+}
+
+/** Where a name was found: the frame holding the binding, and its value. */
+interface Resolution {
+  readonly owner: Frame;
+  readonly value: Frame;
+}
+
+/** The walk's accumulators and the guards that bound it. */
+class Footprint {
+  public readonly reads = new Set<Frame>();
+  public readonly writes = new Set<Frame>();
+  public readonly unresolved: string[] = [];
+  /** Bodies already walked, by closure and receiver, so recursion ends. */
+  private readonly walked = new Set<string>();
+  /**
+   * Frames the walk itself made to stand for the call (`scopeForCall`): the
+   * call frame the event will make afresh when it runs, never shared state.
+   */
+  private readonly scratch = new AccessRecord();
+  private readonly standIns = new Set<Frame>();
+  private readonly expandedWrites = new Set<Frame>();
+  private readonly structuralWrites = new Set<Frame>();
+
+  /** Whether a frame is state the event could share with another. */
+  private shared(target: Frame): boolean {
+    return isState(target) && !this.scratch.created.has(target);
+  }
+
+  /** Reads the identity and everything reachable from it. */
+  public read(frame: Frame): void {
+    const target = frame.referent();
+    if (!isState(target) || this.reads.has(target)) return;
+    if (this.scratch.created.has(target)) {
+      // A stand-in (a functional update's receiver copy) is not shared, but
+      // the members it shares with its original are.
+      if (this.standIns.has(target)) return;
+      this.standIns.add(target);
+    } else {
+      this.reads.add(target);
+    }
+    for (const member of membersOf(target)) this.read(member);
+  }
+
+  /** Reads one binding of a frame: the frame, not what it holds. */
+  public readBinding(frame: Frame): void {
+    const target = frame.referent();
+    if (this.shared(target)) this.reads.add(target);
+  }
+
+  /** Certify the live owners of redirects, without treating their bookkeeping
+   * as a user write that recursively invokes subscribers or writes members.
+   * A later explicit write to such an owner still expands its own effects.
+   */
+  private snapshotAccess(target: Frame): void {
+    if (this.structuralWrites.has(target)) return;
+    this.structuralWrites.add(target);
+    if (!target.ownsIdentity()) return;
+    const access = readerSplitAccess(target);
+    for (const original of access.reads) this.readBinding(original);
+    for (const owner of access.writes) {
+      if (!this.shared(owner)) continue;
+      this.reads.add(owner);
+      this.writes.add(owner);
+    }
+  }
+
+  /** Writes one binding of a frame: the frame, not what it holds. */
+  public writeBinding(frame: Frame): void {
+    const target = frame.referent();
+    if (!this.shared(target)) return;
+    this.reads.add(target);
+    this.writes.add(target);
+    this.snapshotAccess(target);
+  }
+
+  public write(frame: Frame): void {
+    const target = frame.referent();
+    if (target instanceof FrameLazy && !isState(target)) {
+      this.refuse(target.className());
+      return;
+    }
+    if (!this.shared(target)) return;
+    this.read(target);
+    if (this.expandedWrites.has(target)) return;
+    this.expandedWrites.add(target);
+    this.writes.add(target);
+    this.snapshotAccess(target);
+    // A writable identity hands out a mutable handle on every member and
+    // element it holds, whatever the key (spec a21/18), so a write may
+    // continue through any of them.
+    for (const [, member] of target.meta_pairs()) {
+      if (isState(member.referent())) this.write(member);
+    }
+    for (const element of target.asArray()) {
+      if (isState(element.referent())) this.write(element);
+    }
+    // A committed write to a managed value invokes the callbacks an arrow
+    // `target -> callback` registered on it, so their effects are this
+    // event's: each is walked where it was written, as a closure argument is.
+    for (const callback of effectSubscribersOf(target)) {
+      this.include(callback);
+    }
+  }
+
+  public refuse(what: string): void {
+    this.unresolved.push(what);
+  }
+
+  public include(target: Frame, argument: Frame = Frame.nil): void {
+    this.read(argument);
+    if (!(target instanceof FrameLazy || target instanceof BoundMethod)) {
+      this.refuse(target.className());
+      return;
+    }
+    const key = target instanceof BoundMethod
+      ? [target.methodBody().id, target.receiverFrame().id,
+        target.hasMutableReceiver()].join(":")
+      : target.id + ":" + argument.id;
+    if (this.walked.has(key)) return;
+    this.walked.add(key);
+    const scope = withAccessRecord(
+      this.scratch,
+      () => target.scopeForCall(argument),
+    );
+    if (scope instanceof Frame) return;
+    if (target instanceof BoundMethod) {
+      const receiver = target.receiverFrame();
+      if (target.hasMutableReceiver() && target.isMutating()) {
+        this.write(receiver);
+      } else {
+        this.read(receiver);
+      }
+    }
+    new AccessSink(this, scope).collect(target.elements());
+  }
+}
+
+/** One iteration over the same atoms exposed to HC by &. */
+export class AccessSink {
+  public current?: Frame;
+  public writable = false;
+  public binding?: string;
+  private failed = false;
+
+  constructor(
+    public readonly access: Footprint,
+    public readonly scope: EvaluationScope,
+    private readonly locals: Map<string, Frame> = new Map(),
+  ) {}
+
+  public collect(words: Frame[]): void {
+    for (const atom of words) {
+      atom.exposeAccess(this);
+      if (this.binding && this.current) {
+        this.locals.set(this.binding, this.current);
+        if (touchesIdentity(this.binding)) this.access.write(this.current);
+        this.binding = undefined;
+      }
+    }
+  }
+
+  public group(words: Frame[]): void {
+    const child = new AccessSink(this.access, this.scope, this.locals);
+    child.collect(words);
+    this.current = child.current;
+    this.writable = child.writable;
+  }
+
+  public clear(): void {
+    this.current = undefined;
+    this.binding = undefined;
+    this.writable = false;
+    this.failed = false;
+  }
+
+  public resolve(key: string): Resolution | undefined {
+    const result = nameLookup(FrameSymbol.for(key), this.scope);
+    for (const frame of result.consulted) this.access.readBinding(frame);
+    if (result.pattern) this.access.refuse("/pattern/ " + key);
+    else if (!result.found) this.access.refuse(key);
+    this.failed = !result.found || !!result.value?.is.error;
+    return this.failed ? undefined : result.found;
+  }
+
+  public name(key: string, local: boolean): void {
+    this.writable = touchesIdentity(key);
+    this.current = local || this.locals.has(key)
+      ? this.locals.get(key)
+      : this.resolve(key)?.value.referent();
+    if (!this.current) return;
+    this.access.read(this.current);
+    if (this.current instanceof FrameLazy) this.access.include(this.current);
+    if (this.current instanceof BoundMethod) this.access.refuse(key);
+  }
+
+  public address(key: string): void {
+    if (this.failed) return;
+    if (!this.current) {
+      if (!touchesIdentity(key)) return;
+      this.writable = true;
+      this.current = this.resolve(key)?.value.referent();
+      if (this.current) this.access.write(this.current);
+      return;
+    }
+    const owner = this.current;
+    const probe = new LookupProbe();
+    const member = withLookupProbe(probe, () => owner.getOwn(key));
+    for (const frame of probe.sharedReads()) this.access.readBinding(frame);
+    if (probe.pattern) this.access.refuse("/pattern/ " + key);
+    if (this.writable && touchesIdentity(key)) this.access.write(owner);
+    if (member instanceof FrameLazy) {
+      this.access.include(new BoundMethod(
+        member,
+        owner,
+        this.writable,
+        methodEffect(key),
+        undefined,
+        this.scope.writeTarget,
+      ));
+    }
+    this.current = member.is.missing ? undefined : member.referent();
+    if (this.current) this.access.read(this.current);
+  }
+
+  public argument(): void {
+    const argument = this.scope.argument;
+    this.current = argument.referent();
+    this.writable = argument instanceof FrameHandle && argument.isMutable();
+    if (this.current instanceof FrameLazy) this.access.include(this.current);
+    if (this.current instanceof BoundMethod) this.access.refuse("_");
+  }
+}
+
+/** Collect potential accesses without calling the event. */
+export function potentialFootprint(
+  target: Frame,
+  argument: Frame = Frame.nil,
+): PotentialFootprint {
+  const access = new Footprint();
+  access.include(target, argument);
+  const { reads, writes, unresolved } = access;
+  return { reads, writes, unresolved };
+}
+
+/** The scheduler and the runtime guard must agree on shared state. */
+export function isState(frame: Frame): boolean {
+  if (frame.is.missing || frame.is.void) return false;
+  if (frame.ownsIdentity() || frame.isClass("Frame")) return true;
+  return frame instanceof FrameLazy &&
+    (frame.meta_length() > 0 || frame.hasDeclaredParent());
+}
+
+/** The identities a frame holds: its bindings, elements, and declared parent. */
+function membersOf(frame: Frame): Frame[] {
+  const members: Frame[] = frame.meta_pairs().map(([, value]) => value);
+  if (frame instanceof FrameArray) members.push(...frame.asArray());
+  if (frame.hasDeclaredParent()) members.push(frame.parent);
+  return members;
+}
+
+export interface NameLookup {
+  readonly consulted: readonly Frame[];
+  readonly found?: Resolution;
+  readonly value?: Frame;
+  readonly pattern: boolean;
+}
+
+/** Reads `symbol` in `scope` the way the event will, and reports it. */
+export function nameLookup(symbol: FrameSymbol, scope: NameScope): NameLookup {
+  const probe = new LookupProbe();
+  const read = withLookupProbe(probe, () => symbol.lookupIn(scope));
+  const consulted = probe.sharedReads();
+  const found = read && probe.owner && probe.answer
+    ? { owner: probe.owner.referent(), value: probe.answer }
+    : undefined;
+  return { consulted, found, value: read?.value, pattern: probe.pattern };
+}
 
 /**
  * Effect-aware event dispatch over statement steps (occurrence/figure 015.23,

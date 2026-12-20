@@ -1,3 +1,4 @@
+import type { AccessSink } from "./event-dispatch.ts";
 import { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { FrameNote } from "./frame-note.ts";
@@ -69,6 +70,13 @@ export class AliasName extends FrameSymbol {
 }
 
 export class FrameAlias extends FrameAtom {
+  public override exposeAccess(sink: AccessSink): void {
+    const found = sink.resolve(this.data.spelling());
+    if (found && !sink.scope.receiverState?.copyOnWrite) {
+      sink.access.writeBinding(found.owner);
+    }
+  }
+
   public static override readonly TAG: string = "FrameAlias";
   public static readonly ALIAS_BEGIN = "@";
   public static readonly SIGIL_STARTS = [

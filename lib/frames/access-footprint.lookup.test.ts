@@ -11,12 +11,13 @@ import { FrameLazy } from "./frame-lazy.ts";
 import { MemoryStore } from "./resource-store.ts";
 import { RESOURCE_ROOT_KEY } from "./resource-binding.ts";
 import {
+  dispatch,
+  type DispatchEvent,
   isOpaque,
   isState,
   nameLookup,
   potentialFootprint,
-} from "./access-footprint.ts";
-import { dispatch, type DispatchEvent } from "./event-dispatch.ts";
+} from "./event-dispatch.ts";
 import { AccessRecord, withAccessRecord } from "./reference-tracking.ts";
 import { readName } from "../test-helpers.test.ts";
 

@@ -1,3 +1,4 @@
+import type { AccessSink } from "./event-dispatch.ts";
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
@@ -717,6 +718,11 @@ export type Any =
  * manipulating and interacting with frames.
  */
 export class Frame extends MetaFrame {
+  /** A literal contributes no access to shared bindings. */
+  public exposeAccess(sink: AccessSink): void {
+    sink.clear();
+  }
+
   /**
    * kOUT is where the Frame writes output when evaluated.
    */

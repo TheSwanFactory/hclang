@@ -31,7 +31,7 @@ import { touchesIdentity } from "./effect-marker.ts";
  *   receives every committed write and every keyed or indexed lookup that
  *   happens while it is active, each dated by version. This is the footprint
  *   an event *actually* had, as distinct from the footprint its code *could*
- *   have (`access-footprint.ts`), and from any consistency contract. The
+ *   have (`event-dispatch.ts`), and from any consistency contract. The
  *   footprint walk reads a bare name with `withLookupProbe`, which records
  *   the frames that one lookup consults while no event record is charged.
  *
@@ -210,7 +210,7 @@ export function withAccessRecord<T>(record: AccessRecord, work: () => T): T {
 
 /**
  * A record of one bare-name lookup run for the footprint walk
- * (`access-footprint.ts`), not for an event. Its `reads` are every frame the
+ * (`event-dispatch.ts`), not for an event. Its `reads` are every frame the
  * lookup consulted, hit or miss, through the same `get_here` the event guard
  * checks. `owner` and `answer` are the first frame whose own local lookup
  * answered (`noteAnswer`) and the raw value it answered, before any

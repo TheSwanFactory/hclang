@@ -1,3 +1,4 @@
+import type { AccessSink } from "./event-dispatch.ts";
 import { Frame } from "./frame.ts";
 import { FrameList } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
@@ -593,6 +594,11 @@ export function noteEnclosing(inner: FrameExpr, outer: FrameExpr): void {
  * it, or folding it, binds a closure there first.
  */
 export class FrameScoped extends Frame {
+  public override exposeAccess(sink: AccessSink): void {
+    if (this.term.resolvesInScope()) this.term.exposeAccess(sink);
+    else sink.group(this.elements());
+  }
+
   constructor(
     public readonly term: Frame,
     public readonly scope: EvaluationScope,

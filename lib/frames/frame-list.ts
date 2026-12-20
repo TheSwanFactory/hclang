@@ -1,3 +1,4 @@
+import type { AccessSink } from "./event-dispatch.ts";
 import { Frame } from "./frame.ts";
 import { type Context, NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
@@ -77,6 +78,10 @@ const stripLastComma = (result: Array<string>): Array<string> => {
  * properties: the base of aggregates, groups, schemas and parsed expressions.
  */
 export class FrameList extends Frame {
+  public override exposeAccess(sink: AccessSink): void {
+    sink.group(this.elements());
+  }
+
   /** A list holding `data` as its terms and `meta` as its properties. */
   constructor(protected data: Array<Frame>, meta: Context = NilContext) {
     super(meta);

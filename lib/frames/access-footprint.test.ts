@@ -3,8 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 
 import { evaluate } from "../execute/evaluate.ts";
 import { dispatchEvent, readName } from "../test-helpers.test.ts";
-import { potentialFootprint } from "./access-footprint.ts";
-import { dispatch } from "./event-dispatch.ts";
+import { dispatch, potentialFootprint } from "./event-dispatch.ts";
 
 const program = () => {
   const scope = evaluate(`

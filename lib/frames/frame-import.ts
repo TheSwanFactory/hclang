@@ -1,3 +1,4 @@
+import type { AccessSink } from "./event-dispatch.ts";
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameResource } from "./frame-resource.ts";
@@ -15,6 +16,10 @@ export type ImportSourceEvaluator = (
 
 /** An import expression whose source evaluator is supplied by the pipeline. */
 export class FrameImport extends Frame {
+  public override exposeAccess(sink: AccessSink): void {
+    sink.access.refuse(this.className());
+  }
+
   public static override readonly TAG: string = "FrameImport";
   public constructor(
     public readonly target: ImportTarget,

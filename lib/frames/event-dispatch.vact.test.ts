@@ -21,17 +21,15 @@ import {
   withAccessRecord,
 } from "./reference-tracking.ts";
 import {
-  footprintsConflict,
-  isOpaque,
-  isState,
-  potentialFootprint,
-} from "./access-footprint.ts";
-import {
   dispatch,
   type DispatchEvent,
   type DispatchPolicy,
   type DispatchReport,
   type EventOutcome,
+  footprintsConflict,
+  isOpaque,
+  isState,
+  potentialFootprint,
   versionOf,
   versionRead,
   versionWritten,
