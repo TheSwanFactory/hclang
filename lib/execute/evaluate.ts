@@ -9,7 +9,9 @@ export function evaluate(input: string): FrameArray {
       if (!expression.statement && result !== Frame.nil) out.items.push(result);
     }
   } catch (error) {
-    if (!(error instanceof Error && error.message.startsWith("$!"))) throw error;
+    if (!(error instanceof Error && error.message.startsWith("$!"))) {
+      throw error;
+    }
     out.items.push(new FrameNote(error.message));
   }
   return out;

@@ -41,4 +41,3 @@ describe("evaluate: strings", () => {
     expect(result.toString()).toEqual("[“Hello, HC!”]");
   });
 });
-

@@ -12,8 +12,8 @@ export class FrameSymbol extends Frame {
 
 type Operation = (left: Frame, right: Frame) => Frame;
 
-const arithmetic = (fn: (a: bigint, b: bigint) => bigint): Operation =>
-  (left, right) => {
+const arithmetic =
+  (fn: (a: bigint, b: bigint) => bigint): Operation => (left, right) => {
     if (!(left instanceof FrameCount && right instanceof FrameCount)) {
       throw new Error("$!.expected-count");
     }
@@ -25,10 +25,16 @@ const operations = new Map<string, Operation>([
   ["-", arithmetic((a, b) => a - b)],
   ["*", arithmetic((a, b) => a * b)],
   ["|", (source, receiver) => source.fold(receiver)],
-  ["&", (source, receiver) =>
-    source.map(receiver, (items) => new FrameArray(items))],
+  [
+    "&",
+    (source, receiver) =>
+      source.map(receiver, (items) => new FrameArray(items)),
+  ],
   ["^", (parent, value) => value.withParent(parent)],
-  ["?", (test, block) => test === Frame.nil ? Frame.nil : block.apply(Frame.nil)],
+  [
+    "?",
+    (test, block) => test === Frame.nil ? Frame.nil : block.apply(Frame.nil),
+  ],
   [":", (test, block) => test === Frame.nil ? block.apply(Frame.nil) : test],
 ]);
 

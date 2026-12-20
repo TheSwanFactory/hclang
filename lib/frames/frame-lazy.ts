@@ -48,7 +48,9 @@ export class FrameLazy extends Frame {
     const answers = new FrameGroup();
     for (const expression of this.body) {
       const value = expression.in(local);
-      if (!expression.statement && value !== Frame.nil) answers.items.push(value);
+      if (!expression.statement && value !== Frame.nil) {
+        answers.items.push(value);
+      }
     }
     return answers.collapse();
   }
