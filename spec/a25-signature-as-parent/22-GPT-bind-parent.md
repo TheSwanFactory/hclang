@@ -1,6 +1,6 @@
 # 22. `^` binds a parent
 
-**`p ^ x` binds `p` as the declared parent of `x` and answers `x`.**
+**`p^x` binds `p` as the declared parent of `x` and answers `x`.**
 
 The same rule applies to every Frame. Ordinary lookup asks the child first, then
 its parent. The child keeps its own behavior.
