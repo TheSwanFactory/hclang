@@ -159,8 +159,11 @@ class Footprint {
       return;
     }
     const key = target instanceof BoundMethod
-      ? [target.methodBody().id, target.receiverFrame().id,
-        target.hasMutableReceiver()].join(":")
+      ? [
+        target.methodBody().id,
+        target.receiverFrame().id,
+        target.hasMutableReceiver(),
+      ].join(":")
       : target.id + ":" + argument.id;
     if (this.walked.has(key)) return;
     this.walked.add(key);
@@ -255,14 +258,16 @@ export class AccessSink {
     if (probe.pattern) this.access.refuse("/pattern/ " + key);
     if (this.writable && touchesIdentity(key)) this.access.write(owner);
     if (member instanceof FrameLazy) {
-      this.access.include(new BoundMethod(
-        member,
-        owner,
-        this.writable,
-        methodEffect(key),
-        undefined,
-        this.scope.writeTarget,
-      ));
+      this.access.include(
+        new BoundMethod(
+          member,
+          owner,
+          this.writable,
+          methodEffect(key),
+          undefined,
+          this.scope.writeTarget,
+        ),
+      );
     }
     this.current = member.is.missing ? undefined : member.referent();
     if (this.current) this.access.read(this.current);
