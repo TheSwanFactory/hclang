@@ -25,7 +25,7 @@ export class FrameExpr extends FrameList {
     return result;
   }
 
-  public override call(argument: Frame, parameter = Frame.nil): Frame {
+  public override apply(argument: Frame, parameter = Frame.nil): Frame {
     return this.in([argument, parameter]);
   }
 
