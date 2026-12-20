@@ -103,8 +103,10 @@ describe("evaluate: closures with arguments", () => {
       second.is.statement = true;
       const assembled = new frame.FrameLazy([first, second]);
 
+      // Juxtaposed, the two statements are applied to each other rather than
+      // run in turn, and each answers nothing (#635).
       expect(assembled.is.sequence).toBeUndefined();
-      expect(assembled.call(frame.Frame.nil).toString()).toEqual("(1)");
+      expect(assembled.call(frame.Frame.nil).toString()).toEqual("()");
     });
 
     it("stops a sequenced body at its first failing statement", () => {

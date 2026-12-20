@@ -380,7 +380,7 @@ Spacing sets what is guarded:
 ; .x (1 / 0) $!{0}; x
 # ((.x 0); 0)
 ; .y (1 / 0) $! {0}; y
-# ($!.name-missing ...
+# $!.name-missing ...
 ```
 
 The first sum guards only `(1 / 0)` and the second guards the whole sum. The
@@ -445,14 +445,15 @@ caught:
 ```hc
 ; (1 / 0; 2) $!{0}
 # (($!.division-by-zero /); 2)
-; (1; 1 / 0;) $!{0}
-# (($!.division-by-zero /);)
 ; (1 / 0;) $!{0}
+# 0
+; (1; 1 / 0;) $!{0}
 # 0
 ```
 
-Only a failure is held this way. A statement that succeeds answers nothing, as
-[Statements](#statements) describes, so the `1;` above left no term behind.
+What is left decides, not how many statements were written. A statement that
+succeeds answers nothing, as [Statements](#statements) describes, so the `1;`
+left no term behind and `(1; 1 / 0;)` holds what `(1 / 0;)` holds.
 
 A recursion that never ends is an error too. When a call runs out of the host's
 stack it answers `$!.recursion-limit`, which propagates and can be caught like
@@ -650,7 +651,12 @@ closure's result and not an operand.
 # ()
 ; (1;) | ()
 # ()
+; {2, 3;} ()
+# 2
 ```
+
+In the last, `2,` is an expression and only `3;` answers nothing, as in
+`(2, 3;)`.
 
 A body that ends in `;` therefore answers nothing, whatever it declared on the
 way. Leave the last expression unterminated to return its value. A name bound to

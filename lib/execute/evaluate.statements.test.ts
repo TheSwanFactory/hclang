@@ -1,6 +1,7 @@
 import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 import { evaluate } from "./evaluate.ts";
+import { FrameExpr, FrameInt } from "../frames.ts";
 
 /** What a source unit answered, as `evaluate` prints its collected results. */
 const text = (source: string): string => evaluate(source).toString();
@@ -22,8 +23,25 @@ describe("evaluate: a statement answers nothing (#635)", () => {
     expect(text("{.a 1; .b 2;} ()")).toEqual("[]");
     expect(text("{.x 5;} ()")).toEqual("[]");
     expect(text("{_;} 3")).toEqual("[]");
-    expect(text("{1, 2;} ()")).toEqual("[]");
     expect(text("[{1; 2;} ()]")).toEqual("[[()]]");
+  });
+
+  it("answers a run of statements alike in a body and in a group", () => {
+    // `2,` is an expression and only `3;` answers nothing.
+    expect(text("(2, 3;)")).toEqual("[2]");
+    expect(text("{2, 3;} ()")).toEqual("[2]");
+    expect(text("{1; 2, 3;} ()")).toEqual("[2]");
+    expect(text("{1, 2, 3;} ()")).toEqual("[(1, 2)]");
+    expect(text("[2, 3;]")).toEqual("[[2]]");
+  });
+
+  it("holds no value in what a statement leaves behind", () => {
+    const [statement] = evaluate("[1 / 0; 5;]").asArray();
+    expect(statement.toString()).toEqual("[($!.division-by-zero /);]");
+    const pipe = new FrameExpr([new FrameInt("5")]);
+    pipe.is.statement = true;
+    expect(pipe.in().asArray()).toEqual([]);
+    expect(pipe.in().is.statement).toBe(true);
   });
 
   it("leaves an unterminated last expression as the body's value", () => {
@@ -62,10 +80,13 @@ describe("evaluate: a statement answers nothing (#635)", () => {
     expect(text("{1 / 0;} () $!{0}")).toEqual("[0]");
     expect(text("{1 / 0; 2;} ()")).toEqual("[$!.division-by-zero /]");
     expect(text("(1 / 0;) $!{0}")).toEqual("[0]");
-    // A group that collected a failure is not one (a13/10 §4.2), with or
-    // without the successful statements beside it.
+    // What is left decides: a group left with one failure answers it, as a
+    // group written with one term and a body with the same statements do.
+    expect(text("(1; 1 / 0;) $!{0}")).toEqual("[0]");
+    expect(text("(1; 1 / 0) $!{0}")).toEqual("[0]");
+    expect(text("{1; 1 / 0;} () $!{0}")).toEqual("[0]");
+    // A group that still holds two terms collected the failure (a13/10 §4.2).
     expect(text("(1 / 0; 2) $!{0}")).toEqual("[(($!.division-by-zero /); 2)]");
-    expect(text("(1; 1 / 0) $!{0}")).toEqual("[($!.division-by-zero /)]");
   });
 
   it("keeps `;` as a word when a closure's source is walked (a16)", () => {

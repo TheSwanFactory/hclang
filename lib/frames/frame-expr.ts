@@ -55,7 +55,7 @@ export class FrameExpr extends FrameList {
     const scope = EvaluationScope.from(input);
     if (body.length === 1) {
       return FrameExpr.bodyAnswer(
-        body[0],
+        body,
         FrameExpr.evaluateTerms(body, scope),
       );
     }
@@ -74,19 +74,25 @@ export class FrameExpr extends FrameList {
       if (result.isFailedResult()) return result;
       last = run;
     }
-    return FrameExpr.bodyAnswer(last.at(-1), result);
+    return FrameExpr.bodyAnswer(last, result);
   }
 
   /**
-   * What a body answers after its last statement, `written`, gave `result`.
+   * What a body answers after its last run, `written`, gave `result`.
    *
    * A statement runs for its effect and answers nothing (#635), so a body
-   * whose last statement was terminated answers nil: `{1; 2;} ()` is `()`,
-   * and `{1; 2} ()` is how a body returns `2`. Only success answers nothing.
-   * A failure is still the body's answer, so a caller can catch it.
+   * whose last run is one terminated statement answers nil: `{1; 2;} ()` is
+   * `()`, and `{1; 2} ()` is how a body returns `2`. Only success answers
+   * nothing. A failure is still the body's answer, so a caller can catch it.
+   *
+   * A run of several terms is a comma group, and `FrameGroup.in` already
+   * decided what it answers by the one rule for a run of statements: its
+   * `3;` answered nothing and its `2,` is the value, so `{2, 3;} ()` is `2`,
+   * as `(2, 3;)` is.
    */
-  private static bodyAnswer(written: Frame | undefined, result: Frame): Frame {
-    return written?.is.statement === true && !result.isFailedResult()
+  private static bodyAnswer(written: readonly Frame[], result: Frame): Frame {
+    return written.length === 1 && written[0].is.statement === true &&
+        !result.isFailedResult()
       ? Frame.nil
       : result;
   }
@@ -121,7 +127,7 @@ export class FrameExpr extends FrameList {
       if (result.isFailedResult()) return result;
       last = run;
     }
-    return FrameExpr.bodyAnswer(last.at(-1), result);
+    return FrameExpr.bodyAnswer(last, result);
   }
 
   /** One statement of a sequenced body: a comma group, or a single term. */
@@ -328,15 +334,24 @@ export class FrameExpr extends FrameList {
     return setter.defineSchema(value);
   }
 
+  /**
+   * What a statement answers: a wrapper that records the terminator.
+   *
+   * A statement that succeeded answers nothing (#635), so its wrapper is
+   * empty and the value is nowhere for a reader to find. A failure keeps its
+   * payload, so a handler can catch it, and a declaration keeps its echo.
+   */
   private asStatement(result: Frame): Frame {
     if (!this.is.statement) return result;
-    const statement = new FrameExpr([result]);
+    const failed = result.isFailedResult();
+    const declaration = result.is.declaration === true;
+    const statement = new FrameExpr(failed || declaration ? [result] : []);
     statement.is.statement = true;
-    statement.is.error = result.isFailedResult();
+    statement.is.error = failed;
     // A terminated declaration is still a declaration. The wrapper carries that
     // so an aggregate can leave the echo out of its rendering without looking
     // inside every statement it holds.
-    statement.is.declaration = result.is.declaration === true;
+    statement.is.declaration = declaration;
     return statement;
   }
 

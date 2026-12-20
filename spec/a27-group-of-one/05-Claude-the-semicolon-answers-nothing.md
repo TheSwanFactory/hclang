@@ -71,21 +71,30 @@ property. Walking a closure's source walks syntax, so `;` stays a word (a16).
 ## How it is built
 
 `FrameExpr.in` still answers a wrapper for a statement. The wrapper is how the
-frame that evaluated the statement learns it was terminated, and
-`FrameList.answersNothing` reads it: a statement that succeeded and is not a
-declaration echo. The check is on the `;` the parser recorded, not on nil,
-because a written `()` is data and `[(), 1]` keeps it.
+frame that evaluated the statement learns it was terminated. For a statement
+that succeeded the wrapper is empty, so the value exists nowhere and no reader
+can leak it. `FrameList.answersNothing` reads the wrapper: a statement that
+succeeded and is not a declaration echo. The check is on the `;` the parser
+recorded, not on nil, because a written `()` is data and `[(), 1]` keeps it.
 
 - `FrameList.array_eval` and `FrameGroup.in` collect nothing for such a term. A
   group left with one value answers that value, as a group written with one term
   does. A group left with no term and no property is `()`.
-- `FrameExpr.evaluateBody` and `stepBody` answer nil when a body's last
-  statement was terminated and did not fail.
+- `FrameExpr.evaluateBody` and `stepBody` answer nil when a body's last run is
+  one terminated statement that did not fail. A last run of several terms is a
+  comma group, so `FrameGroup.in` decides it by the same rule.
+
+```hc
+; (2, 3;)
+# 2
+; {2, 3;} ()
+# 2
+```
 
 Top level is a group, so `1; 2` answers `2` and a top-level statement leaves
 nothing in what `evaluate` collects. A testdoc example that ends in `;` followed
-by a trailing comment no longer has a statement wrapper to mark it, so
-`hc/white-paper.hc` moved two such comments onto lines of their own.
+by a trailing comment has no statement wrapper to mark it any more, so
+`HCTest.isStatementSource` now reads the terminator past the comment.
 
 ## Failure
 
@@ -101,23 +110,34 @@ catches it:
 # 0
 ```
 
-## Open: a failed statement in a group of several terms
+What is left decides what a group answers, not how many statements were written.
+A group left with one failure answers it, as a group written with one term and a
+body with the same statements do:
+
+```hc
+; (1; 1 / 0;) $!{0}
+# 0
+; (1; 1 / 0) $!{0}
+# 0
+; {1; 1 / 0;} () $!{0}
+# 0
+```
+
+## Open: a failure beside another term
 
 a13/10 §4.2 says a group of two or more statements collects like an aggregate,
-so it holds a failure and is not itself an error. That is kept:
+so it holds a failure and is not itself an error. Where the group is still left
+with two terms, that is kept:
 
 ```hc
 ; (1 / 0; 2) $!{0}
 # (($!.division-by-zero /); 2)
-; (1; 1 / 0) $!{0}
-# ($!.division-by-zero /)
 ```
 
-In the second, `1;` left nothing, and the group still holds the failure rather
-than becoming it. This is the one place a statement is still held. If "not held"
-and "failure propagates" should both apply here, `(1 / 0; 2)` would answer the
-failure and `2` would not run, as in a closure body. That reverses a13/10 §4.2,
-so it waits for a ruling.
+This is the one place a statement is still held. If "not held" and "failure
+propagates" should both apply here, `(1 / 0; 2)` would answer the failure and
+`2` would not run, as in a closure body. That reverses a13/10 §4.2, so it waits
+for a ruling.
 
 A second residue is older: an unterminated declaration answers its echo, so
 `{.key 113} x;` at top level still leaves `(.key 113);` in the output, because a

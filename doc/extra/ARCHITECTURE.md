@@ -113,9 +113,10 @@ testing for nil, because a written `()` is data: `[(), 1]` keeps it.
   a body was terminated, so `{1; 2}` is how a body returns a value.
 
 Two things are deliberately not nothing. A failed statement answers its failure,
-so a handler can catch it and a sequence stops at it; a group that collected one
-still holds it (a13/10 §4.2). A terminated declaration leaves its echo, which is
-how an aggregate prints `.a 1;` once, from the property.
+so a handler can catch it and a sequence stops at it; a group that still holds
+another term beside it collected it (a13/10 §4.2). A terminated declaration
+leaves its echo, which is how an aggregate prints `.a 1;` once, from the
+property.
 
 ## Operations
 

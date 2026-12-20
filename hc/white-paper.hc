@@ -455,13 +455,11 @@ callee write through it:
 ; .base_ [.key 42;];
 ; base_ .key # gets property
 # 42
-#sets property#
-; {@key 113} base_;
+; {@key 113} base_; # sets property
 ; base_ .key
 # 113
 ; .fixed [.key 42;];
-#binds locally, fixed is untouched#
-; {.key 113} fixed;
+; {.key 113} fixed; # binds locally, fixed is untouched
 ; fixed .key
 # 42
 ```

@@ -80,16 +80,14 @@ export class FrameGroup extends FrameList {
       result.data = answered;
       // The statements ran for their effect and answered nothing (#635), so
       // what is left is the group: `(1; 2)` is `(2)`, which is `2`, and a
-      // group left with no term and no property is `()`. A failure it
-      // collected stays collected (a13/10 §4.2), so `(1; 1 / 0)` is still a
-      // group and not an error.
+      // group left with no term and no property is `()`. What is left
+      // decides, not how many statements were written: `(1; 1 / 0;)` holds
+      // what `(1 / 0;)` holds, so it answers that failure.
       if (answered.length === evaluated.length || result.meta_length() > 0) {
         return result;
       }
       if (answered.length === 0) return Frame.nil;
-      return answered.length === 1 && answered[0].is.error !== true
-        ? answered[0]
-        : result;
+      return answered.length === 1 ? answered[0] : result;
     } catch (error) {
       if (isStackOverflow(error)) return Frame.recursionLimit();
       throw error;

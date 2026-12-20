@@ -21,6 +21,8 @@ class ImportProgress extends Frame {
   public firstFailure?: Frame;
 
   public override collect(value: Frame): Frame {
+    // A statement that succeeded answered nothing, so it is no result.
+    if (FrameExpr.answersNothing(value)) return value;
     const answer = FrameExpr.answeredValue(value);
     if (this.firstFailure === undefined) {
       if (answer.isFailedResult()) {
