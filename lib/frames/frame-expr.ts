@@ -44,9 +44,8 @@ export class FrameExpr extends FrameList {
    *
    * A body assembled programmatically from bare atoms, or from statements with
    * no recorded `;`, stays one juxtaposed expression, which is what the Frame
-   * API has always meant by a multi-item body. A one-term body keeps its
-   * existing value and representation either way, so a trailing separator
-   * alone does not unwrap a single statement.
+   * API has always meant by a multi-item body. A body whose last statement
+   * was terminated answers nothing (`bodyAnswer`), a one-term body included.
    */
   public static evaluateBody(
     body: readonly Frame[],
@@ -54,7 +53,12 @@ export class FrameExpr extends FrameList {
     sequence = false,
   ): Frame {
     const scope = EvaluationScope.from(input);
-    if (body.length === 1) return FrameExpr.evaluateTerms(body, scope);
+    if (body.length === 1) {
+      return FrameExpr.bodyAnswer(
+        body[0],
+        FrameExpr.evaluateTerms(body, scope),
+      );
+    }
     if (!sequence) {
       return isCommaExpression(body)
         ? FrameExpr.commaGroup(body, scope)
@@ -62,13 +66,29 @@ export class FrameExpr extends FrameList {
     }
 
     let result = Frame.nil;
+    let last: readonly Frame[] = [];
     for (const run of commaRuns(body)) {
       result = FrameExpr.evaluateRun(run, scope);
       // A sequence stops at the first failing statement, because later
       // statements were written to run after the earlier ones succeeded.
       if (result.isFailedResult()) return result;
+      last = run;
     }
-    return result;
+    return FrameExpr.bodyAnswer(last.at(-1), result);
+  }
+
+  /**
+   * What a body answers after its last statement, `written`, gave `result`.
+   *
+   * A statement runs for its effect and answers nothing (#635), so a body
+   * whose last statement was terminated answers nil: `{1; 2;} ()` is `()`,
+   * and `{1; 2} ()` is how a body returns `2`. Only success answers nothing.
+   * A failure is still the body's answer, so a caller can catch it.
+   */
+  private static bodyAnswer(written: Frame | undefined, result: Frame): Frame {
+    return written?.is.statement === true && !result.isFailedResult()
+      ? Frame.nil
+      : result;
   }
 
   /**
@@ -94,12 +114,14 @@ export class FrameExpr extends FrameList {
       return result;
     }
     let result = Frame.nil;
+    let last: readonly Frame[] = [];
     for (const run of commaRuns(body)) {
       result = FrameExpr.evaluateRun(run, scope);
       yield result;
       if (result.isFailedResult()) return result;
+      last = run;
     }
-    return result;
+    return FrameExpr.bodyAnswer(last.at(-1), result);
   }
 
   /** One statement of a sequenced body: a comma group, or a single term. */

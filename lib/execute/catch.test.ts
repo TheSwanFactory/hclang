@@ -171,23 +171,24 @@ Deno.test("a multi-statement group collects like an aggregate (#555)", () => {
   const after = new Counter();
   const meta = { tick, after };
   expect(text("(1; 1 / 0) $!{$$.tick ()}", meta))
-    .toBe("[((1); $!.division-by-zero /)]");
+    .toBe("[($!.division-by-zero /)]");
   expect(text("(1 / 0; 2) $!{$$.tick ()}", meta))
     .toBe("[(($!.division-by-zero /); 2)]");
   expect(text("(1; 1 / 0;) $!{$$.tick ()}", meta))
-    .toBe("[((1); ($!.division-by-zero /);)]");
-  expect(text("(1; 2) $!{$$.tick ()}", meta)).toBe("[((1); 2)]");
+    .toBe("[(($!.division-by-zero /);)]");
+  // A successful statement answers nothing (#635), so the group is its value.
+  expect(text("(1; 2) $!{$$.tick ()}", meta)).toBe("[2]");
   // The statements after the failure run.
   expect(text("(1 / 0; $$.after ()) $!{$$.tick ()}", meta))
     .toBe("[(($!.division-by-zero /); 1)]");
   expect(after.calls).toBe(1);
   expect(tick.calls).toBe(0);
   // The same sources with `$#` answer the group too.
-  expect(text("(1; 1 / 0) $!{$#}")).toBe("[((1); $!.division-by-zero /)]");
+  expect(text("(1; 1 / 0) $!{$#}")).toBe("[($!.division-by-zero /)]");
   expect(text("(1 / 0; 2) $!{$#}")).toBe("[(($!.division-by-zero /); 2)]");
   expect(text("(1; 1 / 0;) $!{$#}"))
-    .toBe("[((1); ($!.division-by-zero /);)]");
-  expect(text("(1; 2) $!{$#}")).toBe("[((1); 2)]");
+    .toBe("[(($!.division-by-zero /);)]");
+  expect(text("(1; 2) $!{$#}")).toBe("[2]");
   // A one-term group answers its term, so its failure is caught.
   expect(text("(1 / 0;) $!{$#}")).toBe("[$#.division-by-zero]");
 });

@@ -87,7 +87,7 @@ describe("evaluate: schemas", () => {
     // Properties come first, and the schema prints beside the value it
     // grades rather than after the statements.
     expect(lines[0]).toEqual(".x.<> <1>; .x 1;");
-    expect(lines[1]).toEqual("((.x 1); (1); 1)");
+    expect(lines[1]).toEqual("((.x 1); 1)");
   });
 
   describe("minimal deconstruction", () => {
@@ -401,7 +401,7 @@ describe("evaluate: schemas", () => {
     it("defines and reuses a named bit splitter with exact-width results", () => {
       const result = evaluate(
         ".Split <[.head <3@Bit>; .tail <[@Bit]>;]>; " +
-          "Split 0b00101; Split 0b11000; Split.<^>",
+          "Split 0b00101, Split 0b11000, Split.<^>",
       );
       const output = result.at(0).toString();
       expect(output).toContain("[.head 0b001; .tail 0b01;]");

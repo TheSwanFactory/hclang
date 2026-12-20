@@ -455,6 +455,20 @@ export class FrameList extends Frame {
       out,
       "construction",
     );
-    return this.data.map((frame) => frame.in(scope));
+    return this.data.map((frame) => frame.in(scope)).filter((term) =>
+      !FrameList.answersNothing(term)
+    );
+  }
+
+  /**
+   * Whether `term` is what a successful statement left behind: a wrapper that
+   * records the terminator, and holds a value nothing may read (#635).
+   *
+   * A failed statement still answers its failure, and a terminated
+   * declaration is the echo of a property, so neither is nothing.
+   */
+  public static answersNothing(term: Frame): boolean {
+    return term.is.statement === true && term.is.error !== true &&
+      term.is.declaration !== true;
   }
 }

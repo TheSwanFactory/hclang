@@ -140,11 +140,12 @@ describe("FrameExpr", () => {
 });
 
 describe("walking an expression (#429, spec a16, a17)", () => {
-  it("walks a codified expression as its atoms, statements kept", () => {
-    // A value's statement answers nothing, so `[1; 2]` iterated is `[2]`. An
-    // expression codified from it is code, and walks as a body does, with the
-    // statement's `;` kept as a word.
-    expect(text("({} [1; 2]) & {_}")).toEqual("[1, ;, 2]");
+  it("walks a codified expression as its atoms", () => {
+    // A value's statement answers nothing, so `[1; 2]` is `[2]` (#635), and
+    // an expression codified from that value has only the `2` to walk. A
+    // written body keeps its `;` as a word.
+    expect(text("({} [1; 2]) & {_}")).toEqual("[2]");
+    expect(text("{1; 2} & {_}")).toEqual("[1, ;, 2]");
   });
   it("walks a source aggregate as a body, statements and separators kept", () => {
     // Indexing a walked aggregate reaches the source aggregate nested in it,
