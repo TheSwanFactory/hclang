@@ -3,7 +3,7 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { FrameString } from "./frame-string.ts";
 import { FrameSymbol } from "./frame-symbol.ts";
-import { NilContext, type StringMap } from "./context.ts";
+import type { Context, StringMap } from "./context.ts";
 
 export type LanguageBinding = { [key: string]: StringMap };
 
@@ -66,12 +66,22 @@ export class FrameNote extends FrameAtom {
     source: string = "",
     public where: Frame = Frame.nil,
   ) {
-    super(NilContext);
+    // The label is the note's own property from the start, so building a
+    // note commits nothing, even under a lookup probe.
+    super(FrameNote.labelOf(data, source));
     this.up = where;
     this.is.note = true;
     this.is.error = this.isDiagnosticFailure();
-    this.setLabel(data, source);
+    this.is.missing = !FrameNote.LABELS.en[data];
     this.id += this.data;
+  }
+
+  /** The one property a note is built with: its label and source. */
+  private static labelOf(data: string, source: string): Context {
+    const label = FrameNote.LABELS.en[data];
+    return label
+      ? { [label]: new FrameString(source) }
+      : { "!": new FrameString(data) };
   }
 
   /** Diagnostic notes that represent failures, rather than test progress. */
@@ -107,20 +117,6 @@ export class FrameNote extends FrameAtom {
       ? "!"
       : this.data;
     return this.string_prefix() + label + this.meta_string();
-  }
-
-  protected setLabel(data: string, source: string): void {
-    const label = FrameNote.LABELS.en[data];
-    let value = new FrameString(data);
-    let key = "!";
-    if (label) {
-      key = label;
-      value = new FrameString(source);
-    }
-    if (key === "!") {
-      this.is.missing = true;
-    }
-    this.set(key, value);
   }
 
   protected addExtra(argument: Frame, parameter: Frame): FrameNote {

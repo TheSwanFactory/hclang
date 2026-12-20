@@ -42,4 +42,17 @@ describe("closure footprints", () => {
     run("inc-alias");
     expect(count("x_")).toBe("2");
   });
+
+  it("answers an index past the end under its certificate", () => {
+    // Reading the index builds an error note, which is no commit, so the
+    // lookup probe that certifies the event does not throw.
+    const scope = evaluate(".xs_ [1]; .past {xs_ .5};");
+    const { outcomes } = dispatch(
+      [dispatchEvent(scope, "past", "past")],
+      "footprint",
+    );
+    expect(outcomes[0].result.toString()).toBe(
+      "$!.bounds-exceeded “[0..1].5”;",
+    );
+  });
 });
