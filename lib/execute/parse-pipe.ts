@@ -4,50 +4,24 @@ import {
   FrameArray,
   FrameBind,
   FrameExpr,
-  FrameGroup,
   type IArrayConstructor,
 } from "../frames.ts";
 import { type IFinish, Terminal } from "./terminals.ts";
 
-export type ParsePipeOptions = {
-  readonly emitCompletedForms?: boolean;
-  readonly strictStructure?: boolean;
-};
-
 export class ParsePipe extends FrameArray implements IFinish {
   public collector: Array<Frame>;
-  public readonly strictStructure: boolean;
   protected Factory: IArrayConstructor;
-  /** A nested pipe came from source grouping; the root pipe wraps statements. */
-  protected readonly nested: boolean;
-  /** Whether the source separated this group's terms with `;`. */
-  protected sequenced = false;
-  private readonly options: ParsePipeOptions;
 
-  constructor(
-    out: Frame,
-    factory: IArrayConstructor,
-    options: ParsePipeOptions = {},
-  ) {
+  constructor(out: Frame, factory: IArrayConstructor) {
     const meta: Context = {};
     meta[ParsePipe.kOUT] = out;
     meta[Frame.kEND] = Terminal.end();
     super([], meta);
     this.Factory = factory;
     this.collector = [];
-    this.nested = out instanceof ParsePipe;
-    this.options = options;
-    this.strictStructure = options.strictStructure ?? false;
   }
 
   public next(statement: boolean = false): ParsePipe {
-    if (statement) {
-      // Writing the separator is the author's intent to sequence, whether or
-      // not it also terminated a nonempty term. Recording it here is what lets
-      // a closure body be evaluated by intent rather than by inspecting flags
-      // on its children.
-      this.sequenced = true;
-    }
     if (this.length() === 0) {
       return this;
     }
@@ -58,10 +32,6 @@ export class ParsePipe extends FrameArray implements IFinish {
     }
     this.collector.push(expr);
     this.reset();
-
-    if (statement && this.emitsCompletedForms()) {
-      this.emitCompletedForm();
-    }
     return this;
   }
 
@@ -78,7 +48,8 @@ export class ParsePipe extends FrameArray implements IFinish {
   }
 
   public push(Factory: IArrayConstructor): ParsePipe {
-    return new ParsePipe(this, Factory, this.options);
+    const child = new ParsePipe(this, Factory);
+    return child;
   }
 
   public pop(_Factory: IArrayConstructor): ParsePipe {
@@ -88,39 +59,21 @@ export class ParsePipe extends FrameArray implements IFinish {
   }
 
   public canPop(Factory: IArrayConstructor): boolean {
-    return this.Factory === Factory;
-  }
-
-  public factoryName(): string {
-    return this.Factory.name;
+    const match = this.Factory.name === Factory.name;
+    if (!match) {
+      console.error(
+        `ParsePipe.canPop.failed: ${Factory.name} cannot pop ${this.Factory.name}`,
+      );
+    }
+    return match;
   }
 
   public finish(terminal: Frame): Frame {
     this.next();
     const out = this.get(Frame.kOUT);
-    if (this.emitsCompletedForms() && this.collector.length === 0) {
-      out.call(terminal);
-      return out;
-    }
-
     let value = this.makeFrame();
-    if (value instanceof FrameBind) {
-      // A bind pipe holds what followed one whitespace. One term is itself:
-      // wrapping it added a node with no meaning, which printed as `((x))`
-      // and doubled the depth of every walk. Several terms that abut, as in
-      // `f o.x`, are one tight expression, evaluated before the term beside
-      // it applies, so they stay one `FrameExpr` node. No `FrameBind` reaches
-      // the graph (spec a16).
-      if (value.isEmpty()) return out;
-      const [expr] = value.asArray();
-      const term = expr instanceof FrameExpr && expr.size() === 1
-        ? expr.asArray()[0]
-        : expr;
-      // Collected as a token is, by `apply`: `call` would double-dispatch,
-      // and a bare symbol or operator answers a call by resolving itself.
-      const result = out.apply(term, Frame.nil);
-      out.call(terminal);
-      return result;
+    if (value instanceof FrameBind && value.isEmpty()) {
+      return out;
     }
     const result = out.call(value);
     out.call(terminal);
@@ -129,29 +82,7 @@ export class ParsePipe extends FrameArray implements IFinish {
 
   protected makeFrame(): Frame {
     const group = new this.Factory(this.collector, {});
-    // A group written in the source accepts declarations. A statement wrapper
-    // exists only to group, so it never claims to be a declaration target.
-    if (this.nested && group instanceof FrameGroup) {
-      group.declares = true;
-    }
-    // A nested aggregate is source until it is evaluated: it walks as a body
-    // does, statements and all, where a value's statements answer nothing
-    // (spec a16). Evaluation builds a value without the mark.
-    if (this.nested) group.is.source = true;
-    if (this.sequenced) {
-      group.is.sequence = true;
-    }
     this.collector = [];
-    this.sequenced = false;
     return group;
-  }
-
-  private emitsCompletedForms(): boolean {
-    return !this.nested && (this.options.emitCompletedForms ?? false);
-  }
-
-  private emitCompletedForm(): void {
-    const out = this.get(Frame.kOUT);
-    out.call(this.makeFrame());
   }
 }

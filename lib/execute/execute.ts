@@ -1,31 +1,35 @@
 import { evaluate } from "./evaluate.ts";
-import { type Context, type FrameArray, NilContext } from "../frames.ts";
+import type { FrameArray } from "../frames.ts";
+import { NilContext } from "../frames.ts";
 
-const stripLastCommas = (array: string[]): string[] =>
-  array.map((item) => {
-    const last = item.length - 1;
-    return item[last] === "," ? item.substring(0, last) : item;
+const stripLastCommas = (array: Array<string>) => {
+  const result = array.map((item) => {
+    const n = item.length - 1;
+    if (item[n] === ",") {
+      return item.substring(0, n);
+    }
+    return item;
   });
-
-/** Renders evaluator output using the public `execute` line convention. */
-export const renderResults = (result: FrameArray): string => {
-  return stripLastCommas(result.toStringArray()).join("\n");
+  return result;
 };
 
 /**
- * Evaluates HC source and renders each result on its own line.
+ * Executes the given input string and returns the processed result as a string.
+ * It is a wrapper around the `evaluate` function.
  *
- * @param input HC source for one file/module scope.
- * @param meta Host-supplied bindings, reachable only through `$$`.
- * @returns Rendered evaluation results separated by newlines.
+ * @param {string} input - The input string of `hc` code to be evaluated.
+ * @returns {string} - The processed result(s) as a string, with each element separated by a newline.
  *
  * @example
- * ```ts
  * import { execute } from "jsr:@swanfactory/hclang";
  *
- * console.log(execute("1 + 1")); // "2"
- * ```
+ * const input = '1 + 1';
+ * const result = execute(input);
+ * console.log(result); // Output: '2'
  */
-export function execute(input: string, meta: Context = NilContext): string {
-  return renderResults(evaluate(input, meta));
-}
+export const execute = (input: string, meta = NilContext): string => {
+  const result = evaluate(input, meta) as FrameArray;
+  const array = result.toStringArray();
+  const stripped = stripLastCommas(array);
+  return stripped.join("\n");
+};

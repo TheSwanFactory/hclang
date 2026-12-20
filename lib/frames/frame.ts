@@ -1,565 +1,12 @@
-import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
-import type { FrameName } from "./frame-name.ts";
-import type { FrameSymbol } from "./frame-symbol.ts";
-import type { FrameLazy } from "./frame-lazy.ts";
-import type { ScanResponse } from "../scan.ts";
-import type { ReceiverState } from "./bound-method.ts";
-import type { EvaluationInput } from "./evaluation-scope.ts";
-
-/**
- * ISourced is a Frame with a source property.
- */
-export interface ISourced extends Frame {
-  /**
-   * source is the source string.
-   */
-  source: string;
-}
-
-/**
- * An element whose evaluation exhausted the host stack, if `items` holds one.
- *
- * The mark is `Frame.recursionLimit`. An ordinary error, including the same
- * text answered by a closure, is a value and stays where it was written.
- */
-export function propagatedRecursionLimit(
-  items: readonly Frame[],
-): Frame | undefined {
-  for (const item of items) {
-    if (item.is.recursionLimit === true) return item;
-  }
-  return undefined;
-}
-
-/** A logical lookup resolved to its physical declaration owner, key, and value. */
-export type BindingResolution = {
-  owner: MetaFrame;
-  key: string;
-  value: Frame;
-};
-
-/** Visibility levels for logical frame bindings. */
-enum Visibility {
-  Public = "public",
-  Protected = "protected",
-  Private = "private",
-}
-
-/**
- * What one frame contributes to MetaFrame's guarded lookup traversal: its own
- * answer for a key, and how it passes on an answer found through its links.
- */
-type LookupStep<T> = {
-  /** The frame's own answer for `key`, or undefined when it has none. */
-  visit(frame: MetaFrame, key: string, origin: MetaFrame): T | undefined;
-  /** What `frame` answers for `found`, found at `frame` or below it. */
-  unwind(frame: MetaFrame, found: T, key: string): T;
-};
-
-/**
- * MetaFrame is the parent class of Frame, providing methods for managing metadata.
- */
-export class MetaFrame {
-  /**
-   * Checks if the given string is numeric
-   * (to distinguish array indices from metadata keys)
-   *
-   * @param {string} value - The string to check.
-   * @returns {boolean} `true` if the string is all numeric, `false` otherwise.
-   */
-  public static isInteger(value: string): boolean {
-    return /^\p{N}+$/u.test(value);
-  }
-
-  /**
-   * Whether a key addresses an element by index rather than naming a field.
-   * An aggregate reads such a key as a position, so `xs.0` is its first
-   * element, and an element is data, never a method of the aggregate.
-   */
-  public static isIndexKey(key: string): boolean {
-    return /^\d+$/.test(key);
-  }
-
-  /**
-   * id_count is a static counter, incremented to generate unique IDs.
-   */
-  public static id_count = 0;
-
-  /**
-   * up is the lexical parent carried by structurally nested frames and
-   * per-read plumbing copies. Symbol lookup never rewrites it on a shared
-   * value; identity-bearing values carry reader context in a FrameHandle.
-   */
-  public up: Frame = {} as Frame; // forward-declare Frame
-
-  /**
-   * parent is the declared parent: the explicit `.^` inheritance link.
-   * setParent is the only path that attaches it, and it rejects cycles; a copy
-   * (FrameArray.in, Frame.copy()) carries the source's existing link. It is
-   * the only chain visibility authorizes against.
-   */
-  public parent: Frame = {} as Frame; // forward-declare Frame
-
-  /**
-   * Typed receiver capability installed only on an invocation frame.
-   *
-   * @ignore
-   */
-  public receiverState?: ReceiverState;
-
-  /**
-   * declares marks a frame that accepts declarations, so a name binds to the
-   * innermost marked target instead of inferring one from context classes.
-   */
-  public declares = false;
-
-  /**
-   * id is a unique identifier for each Frame.
-   */
-  public id: string;
-
-  /**
-   * meta is a map of key-value pairs for the Frame.
-   * _isNil is a flag indicating if the Frame is nil.
-   */
-  constructor(public meta: Context = NilContext, _isNil = false) {
-    const name = this.constructor.name;
-    const id = name + "." + MetaFrame.id_count++;
-    this.id = "$:" + id;
-  }
-
-  /**
-   * get_here retrieves a Frame by key from the current context.
-   */
-  public get_here(key: string, _origin: MetaFrame = this): Frame {
-    const exact = this.resolve_here(key, _origin);
-    if (exact != null) return exact.value;
-    return this.match_here(key);
-  }
-
-  /** Lets a projection perform another frame's local lookup without its links. */
-  protected lookup_here_on(
-    frame: MetaFrame,
-    key: string,
-    origin: MetaFrame,
-  ): Frame {
-    return frame.lookup_here(key, origin);
-  }
-
-  /**
-   * Lets a forwarding link search another frame's non-global lookup graph.
-   *
-   * `Frame.globals` stays the one final tier of the outer `get`, which
-   * curries an operator with that lookup's own origin; a forwarded `get`
-   * would reach the globals early, from the wrong frame.
-   */
-  protected lookup_graph_on(
-    frame: MetaFrame,
-    key: string,
-    origin: MetaFrame,
-  ): Frame {
-    return MetaFrame.walk(
-      frame,
-      MetaFrame.VALUE_STEP,
-      key,
-      origin,
-      new Set<MetaFrame>(),
-    ) ?? Frame.missing;
-  }
-
-  /**
-   * Lets a forwarding link resolve a binding through another frame's
-   * non-global graph.
-   *
-   * The binding counterpart of `lookup_graph_on`, with the same tiers, so a
-   * forwarded value and its binding metadata come from the same declaration
-   * owner. `Frame.globals` stays the one final tier of the outer `resolve`.
-   *
-   * @ignore
-   */
-  protected resolve_graph_on(
-    frame: MetaFrame,
-    key: string,
-    origin: MetaFrame,
-  ): BindingResolution | undefined {
-    return MetaFrame.walk(
-      frame,
-      MetaFrame.BINDING_STEP,
-      key,
-      origin,
-      new Set<MetaFrame>(),
-    );
-  }
-
-  /**
-   * Resolves a logical name to the declaration key visible from origin.
-   *
-   * @ignore
-   */
-  public resolve_here(
-    key: string,
-    origin: MetaFrame = this,
-  ): BindingResolution | undefined {
-    if (key.startsWith("__")) {
-      return this.authorize(
-        key,
-        Visibility.Private,
-        key.slice(2),
-        origin,
-      );
-    }
-    if (key.startsWith("_")) {
-      return this.authorize(
-        key,
-        Visibility.Protected,
-        key.slice(1),
-        origin,
-      );
-    }
-
-    const publicValue = this.meta[key];
-    if (publicValue != null) {
-      return { owner: this, key, value: publicValue };
-    }
-    return this.authorize(
-      `_${key}`,
-      Visibility.Protected,
-      key,
-      origin,
-    ) ??
-      this.authorize(
-        `__${key}`,
-        Visibility.Private,
-        key,
-        origin,
-      );
-  }
-
-  /**
-   * Resolves a binding through the same guarded graph as ordinary lookup.
-   *
-   * @ignore
-   */
-  public resolve(
-    key: string,
-    origin: MetaFrame = this,
-  ): BindingResolution | undefined {
-    return MetaFrame.traverse(this, MetaFrame.BINDING_STEP, key, origin);
-  }
-
-  /**
-   * Get a frame by key through one guarded lookup traversal.
-   *
-   * Subclasses customize only local lookup, links, and successful-result
-   * transformation. The traversal itself stays here so a virtual override
-   * cannot accidentally discard cycle state. Declared parents precede lexical
-   * scope, and globals are consulted once after the complete scope graph.
-   */
-  public get(key: string, origin: MetaFrame = this): Frame {
-    return MetaFrame.traverse(this, MetaFrame.VALUE_STEP, key, origin) ??
-      Frame.missing;
-  }
-
-  /** Local behavior used by the guarded lookup driver. */
-  protected lookup_here(key: string, origin: MetaFrame): Frame {
-    return this.get_here(key, origin);
-  }
-
-  /** Non-global links in lookup precedence order. */
-  protected lookup_links(): Frame[] {
-    const links: Frame[] = [];
-    if (this.parent && !this.parent.is.missing) {
-      links.push(this.parent);
-    }
-    if (
-      this.up && !this.up.is.missing && this.up !== Frame.globals
-    ) {
-      links.push(this.up);
-    }
-    return links;
-  }
-
-  /**
-   * Allows wrappers to transform a value found anywhere below them.
-   *
-   * It never turns a found value into a miss. The traversal stops at the
-   * first frame that answers, so a miss here would end the lookup instead of
-   * trying the next link. The one override, `FrameHandle.lookup_result`,
-   * answers a `BoundMethod` or the value.
-   */
-  protected lookup_result(result: Frame, _key: string): Frame {
-    return result;
-  }
-
-  /**
-   * The value step of the traversal: a frame answers what its local lookup
-   * finds, and passes a value found below it through `lookup_result`.
-   */
-  private static readonly VALUE_STEP: LookupStep<Frame> = {
-    visit(frame, key, origin): Frame | undefined {
-      const local = frame.lookup_here(key, origin);
-      if (local.is.missing) return undefined;
-      return local;
-    },
-    unwind(frame, found, key): Frame {
-      return frame.lookup_result(found, key);
-    },
-  };
-
-  /**
-   * The binding step of the traversal: a frame answers the declaration that
-   * `resolve_here` finds, and passes a binding found below it on unchanged.
-   */
-  private static readonly BINDING_STEP: LookupStep<BindingResolution> = {
-    visit(frame, key, origin): BindingResolution | undefined {
-      return frame.resolve_here(key, origin);
-    },
-    unwind(_frame, found): BindingResolution {
-      return found;
-    },
-  };
-
-  /**
-   * The one guarded lookup traversal, behind `get` and `resolve`.
-   *
-   * It visits `start` and allocates its cycle guard only after that local
-   * miss, so a local hit allocates nothing. It then walks `lookup_links()`
-   * depth first, declared parents before lexical scope, and consults
-   * `Frame.globals` once after the whole scope graph. Every answer unwinds
-   * through `start`.
-   */
-  private static traverse<T>(
-    start: MetaFrame,
-    step: LookupStep<T>,
-    key: string,
-    origin: MetaFrame,
-  ): T | undefined {
-    const local = step.visit(start, key, origin);
-    if (local !== undefined) return step.unwind(start, local, key);
-
-    // Allocate traversal state only after an immediate local miss.
-    const seen = new Set<MetaFrame>([start]);
-    for (const link of start.lookup_links()) {
-      const found = MetaFrame.walk(link, step, key, origin, seen);
-      if (found !== undefined) return step.unwind(start, found, key);
-    }
-
-    // Globals are the final lookup tier, even when the lexical graph cycles.
-    const globals = Frame.globals;
-    if (globals && !globals.is.missing && !seen.has(globals)) {
-      const found = MetaFrame.walk(globals, step, key, origin, seen);
-      if (found !== undefined) return step.unwind(start, found, key);
-    }
-    return undefined;
-  }
-
-  /**
-   * The depth-first part of the traversal, without the globals tier. `frame`
-   * answers, or else its links do, in order, and no frame is visited twice.
-   */
-  private static walk<T>(
-    frame: MetaFrame,
-    step: LookupStep<T>,
-    key: string,
-    origin: MetaFrame,
-    seen: Set<MetaFrame>,
-  ): T | undefined {
-    if (seen.has(frame)) return undefined;
-    seen.add(frame);
-
-    const local = step.visit(frame, key, origin);
-    if (local !== undefined) return step.unwind(frame, local, key);
-    for (const link of frame.lookup_links()) {
-      const found = MetaFrame.walk(link, step, key, origin, seen);
-      if (found !== undefined) return step.unwind(frame, found, key);
-    }
-    return undefined;
-  }
-
-  /**
-   * set adds a new key-value pair to the current context.
-   */
-  public set(key: string, value: Frame): MetaFrame {
-    if (this.meta === NilContext) this.meta = {};
-    this.meta[key] = value;
-    return this;
-  }
-  /** Whether this frame carries an explicitly declared parent. */
-  public hasDeclaredParent(): boolean {
-    return this.parent != null && !this.parent.is.missing;
-  }
-
-  /**
-   * setParent is the only path that may attach a declared parent, so a cyclic
-   * declared chain cannot be built by a caller that forgot to check. It returns
-   * an error frame when the link is refused and undefined when it is accepted.
-   */
-  public setParent(parent: Frame): Frame | undefined {
-    if (this.wouldCreateParentCycle(parent)) {
-      return Frame.error("$!.cyclic-parent .^");
-    }
-    this.parent = parent;
-    return undefined;
-  }
-
-  /** Whether assigning parent would attach this frame to a cyclic chain. */
-  public wouldCreateParentCycle(parent: Frame): boolean {
-    const seen = new Set<MetaFrame>([this]);
-    let current: Frame | undefined = parent;
-    while (current && !current.is.missing) {
-      if (seen.has(current)) return true;
-      seen.add(current);
-      current = current.parent;
-    }
-    return false;
-  }
-
-  /**
-   * meta_copy creates a shallow copy of the current context.
-   */
-  public meta_copy(): Context {
-    return { ...this.meta };
-  }
-
-  /**
-   * meta_keys returns an array of keys in the current context.
-   */
-  public meta_keys(): string[] {
-    return Object.keys(this.meta);
-  }
-
-  /**
-   * meta_length returns the number of keys in the current context.
-   */
-  public meta_length(): number {
-    return this.meta_keys().length;
-  }
-
-  /**
-   * meta_pairs returns an array of key-value pairs in the current context.
-   */
-  public meta_pairs(): Array<IKeyValuePair> {
-    return Object.entries(this.meta);
-  }
-
-  /**
-   * meta_string returns a string representation of the current context.
-   *
-   * Nested values render through the cycle guard, so metadata that reaches this
-   * frame again yields an id rather than overflowing the host stack.
-   */
-  public meta_string(): string {
-    return this.meta_pairs().map(([key, value]) => {
-      if (key === Frame.kOUT) {
-        return `.${key} ${value.id};`;
-      }
-      return `.${key} ${value.toString()};`;
-    }).join(" ");
-  }
-
-  /**
-   * Each matching pattern answers a projection with the matched spelling;
-   * never rewrite the shared template or an answer returned earlier.
-   * Patterns are tried in key insertion order, and the last match wins.
-   */
-  protected match_here(target: string): Frame {
-    let result = Frame.missing;
-    this.meta_pairs().forEach(([key, value]) => {
-      const isPattern = key.match(/\/(.*)\//);
-      if (isPattern) {
-        const pattern = new RegExp(isPattern[1]);
-        if (pattern.test(target)) {
-          result = value;
-          if ("source" in value) {
-            const seed = value as ISourced;
-            if (seed.source !== target) {
-              const projection = seed.copy() as ISourced;
-              projection.source = target;
-              result = projection;
-            }
-          }
-        }
-      }
-    });
-    return result;
-  }
-
-  /**
-   * The binding stored under `physicalKey`, or undefined when there is none.
-   * A public binding is visible from any origin, a protected one from this
-   * frame or a frame whose declared parents include it, and a private one
-   * from this frame only. An origin that may not see it gets
-   * `$!.is-<visibility> .<key>` as the value.
-   */
-  private authorize(
-    physicalKey: string,
-    visibility: Visibility,
-    key: string,
-    origin: MetaFrame,
-  ): BindingResolution | undefined {
-    const value = this.meta[physicalKey];
-    if (value == null) return undefined;
-    const authorized = visibility === Visibility.Public ||
-      (visibility === Visibility.Private
-        ? origin === this
-        : this.isAncestorOf(origin));
-    if (authorized) {
-      return { owner: this, key: physicalKey, value };
-    }
-    return {
-      owner: this,
-      key: physicalKey,
-      value: Frame.error(`$!.is-${visibility} .${key}`),
-    };
-  }
-
-  /**
-   * isAncestorOf walks the declared parent chain only. Lexical nesting and
-   * syntactic containment confer no protected access: an inner aggregate or an
-   * unrelated peer's method is not a descendant.
-   */
-  private isAncestorOf(origin: MetaFrame): boolean {
-    for (const frame of declaredChain(origin as Frame)) {
-      if (frame === (this as MetaFrame)) return true;
-    }
-    return false;
-  }
-}
-
-/**
- * A frame and its declared parents, nearest first: `start`, then each
- * `parent` while `hasDeclaredParent()` holds. It never follows a lexical `up`
- * link, and it never yields a frame twice, so a walk over it ends even if a
- * chain cycles.
- */
-export function* declaredChain(
-  start: Frame,
-): Generator<Frame, void, undefined> {
-  const seen = new Set<Frame>();
-  let current: Frame | undefined = start;
-  while (current && !seen.has(current)) {
-    seen.add(current);
-    yield current;
-    current = current.hasDeclaredParent() ? current.parent : undefined;
-  }
-}
+import { MetaFrame } from "./meta-frame.ts";
+import { NilContext } from "./context.ts";
+import type { ICurryFunction } from "../ops.ts";
+import type { IArrayConstructor } from "../frames.ts";
 
 /**
  * Flags map strings to booleans.
  */
 export type Flags = { [key: string]: boolean };
-
-/** Named evaluator roots carried by explicit scope references and projections. */
-export type EvaluationRoots = {
-  fileScope: Frame;
-  hostNamespace: Frame;
-};
-
-/** A method an aggregate declared as its application, with the key it used. */
-export type DeclaredApplication = {
-  readonly key: string;
-  readonly method: Frame;
-};
 
 /**
  * inspectFlags returns a string representation of the Flags.
@@ -567,7 +14,7 @@ export type DeclaredApplication = {
  * @param flags
  * @returns
  */
-function inspectFlags(flags: Flags): string {
+export function inspectFlags(flags: Flags): string {
   const entries = Object.entries(flags);
   if (entries.length === 0) {
     return "{}";
@@ -577,6 +24,22 @@ function inspectFlags(flags: Flags): string {
   );
   return `{\n${result}\n}`;
 }
+
+/**
+ * The `Any` type represents a value that can be primitives or Frames
+ * (used primarily for parsing).
+ */
+export type Any =
+  | null
+  | string
+  | number
+  | bigint
+  | boolean
+  | Frame
+  | Array<Frame>
+  | Flags
+  | ICurryFunction
+  | IArrayConstructor;
 
 /**
  * The `Frame` class represents a instantiable frame in the system.
@@ -592,23 +55,6 @@ export class Frame extends MetaFrame {
    * kEND is the symbol for the end of a FrameList.
    */
   public static readonly kEND = "$$";
-  /**
-   * kCOUNT is the size operator `.#`, an aggregate's element count (#411).
-   */
-  public static readonly kCOUNT = "#";
-  /**
-   * kLEAVES is the size operator `.##`, an aggregate's terminal count (#411,
-   * issue occurrence/figure 010.02).
-   */
-  public static readonly kLEAVES = "##";
-  /**
-   * The size operators, the only names spelled with `#` (#411). Each answers
-   * for its receiver through `sizeFor`, never through name lookup.
-   */
-  public static readonly SIZE_OPERATORS: readonly string[] = [
-    Frame.kCOUNT,
-    Frame.kLEAVES,
-  ];
   /**
    * BEGIN_EXPR is the symbol for the beginning of an expression.
    */
@@ -630,21 +76,8 @@ export class Frame extends MetaFrame {
       return "<>";
     }
 
-    override dataString(): string {
-      return "<>";
-    }
-
-    override sizeFor(key: string): Frame {
-      if (key === Frame.kCOUNT) {
-        return this.observationError() ?? Frame.count(0n);
-      }
-      return super.sizeFor(key);
-    }
-
-    override call(argument: Frame): Frame {
-      const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
-      if (key) return this.sizeFor(key);
-      return Frame.isBooleanNegation(argument) ? Frame.nil : this;
+    override call(): Frame {
+      return this;
     }
   })();
 
@@ -660,49 +93,6 @@ export class Frame extends MetaFrame {
    */
   public static globals: Frame = Frame.missing;
 
-  /** Creates a runtime error value without coupling MetaFrame to FrameNote. */
-  public static error(source: string): Frame {
-    const error = new (class extends Frame {
-      public override toString(): string {
-        return source;
-      }
-
-      public override dataString(): string {
-        return source;
-      }
-
-      public override call(_argument: Frame): Frame {
-        return this;
-      }
-
-      /**
-       * An operation on an error is an error, but collecting is not an
-       * operation on the value. A refusal is a value, so an aggregate holds it
-       * and reports the failure through its own contents, exactly as it already
-       * holds a missing-name note. Preempting a collect would drop the refusal
-       * and let the reduce answer as though nothing had gone wrong.
-       */
-      public override called_by(context: Frame, parameter: Frame): Frame {
-        return context.collects() ? context.apply(this, parameter) : this;
-      }
-    })();
-    error.is.error = true;
-    return error;
-  }
-
-  /**
-   * The system error `$!.recursion-limit`, marked so an enclosing aggregate
-   * answers it instead of storing a nest the host could not finish.
-   *
-   * A closure answers the unmarked error: that result is a value, and an
-   * aggregate holds it the way it holds any other failure.
-   */
-  public static recursionLimit(): Frame {
-    const error = Frame.error("$!.recursion-limit");
-    error.is.recursionLimit = true;
-    return error;
-  }
-
   /**
    * is captures Flags for this Frame.
    */
@@ -715,7 +105,6 @@ export class Frame extends MetaFrame {
   constructor(meta = NilContext, isNil = false, isMissing = false) {
     super(meta);
     this.up = Frame.missing;
-    this.parent = Frame.missing;
     this.is = {};
     if (isNil) {
       this.is.void = true;
@@ -750,23 +139,14 @@ export class Frame extends MetaFrame {
     return Frame.nil;
   }
 
-  /** Named roots carried by this frame, when it is a scoped projection. */
-  public evaluationRoots(): EvaluationRoots | undefined {
-    return undefined;
-  }
-
-  /** Lexical continuation for values projected through this frame. */
-  public projectionContext(): Frame {
-    return this;
-  }
-
   /**
-   * in determines how the Frame is evaluated in the given scope.
+   * in determines how the Frame is evaluated in the given contexts.
    *
-   * @param _scope
+   * @param _contexts
    * @returns a Frame or Frame.nil
    */
-  public in(_scope: EvaluationInput = []): Frame {
+
+  public in(_contexts = [Frame.nil]): Frame {
     return this;
   }
 
@@ -806,44 +186,12 @@ export class Frame extends MetaFrame {
    * @param argument
    * @param parameter
    * @returns a Frame
-   * @ignore
    */
-  public call(
-    argument: Frame,
-    parameter = Frame.nil,
-    _receiverState?: ReceiverState,
-  ): Frame {
+  public call(argument: Frame, parameter = Frame.nil): Frame {
     if (this.is.void) {
-      const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
-      if (key) return this.sizeFor(key);
-      return Frame.isBooleanNegation(argument) ? Frame.all : argument;
+      return argument;
     }
     return argument.called_by(this, parameter);
-  }
-
-  /**
-   * Advances an active lexical receiver by one Symbol.
-   *
-   * Non-lexical Frames retain the historical double-dispatch behavior. The
-   * optional source is supplied only to syntax participants adapted by Lex.
-   *
-   * @ignore
-   */
-  public scan(
-    argument: Frame,
-    _source = "",
-    _context: Frame = Frame.nil,
-  ): ScanResponse {
-    return this.call(argument);
-  }
-
-  /**
-   * Resolves this receiver at physical end-of-input.
-   *
-   * @ignore
-   */
-  public finishInput(_source = ""): ScanResponse {
-    return this;
   }
 
   /**
@@ -859,247 +207,11 @@ export class Frame extends MetaFrame {
   /**
    * equals compares two Frames for equality.
    * The default implementation is to compare their string representation.
-   * A value nested deeper than the host stack answers `$!.recursion-limit`
-   * rather than a host exception.
    * @param other
-   * @returns either Frame.all (true) or Frame.nil (false), or the limit error
+   * @returns either Frame.all (true) or Frame.nil (false)
    */
   public equals(other: Frame): Frame {
     return this.toString() === other.toString() ? Frame.all : Frame.nil;
-  }
-
-  /**
-   * typeEquals is `==`: the same value, and the same type at every node.
-   * It is strictly stronger than `equals`, so `3 == 3.0` is nil while
-   * `3 = 3.0` holds.
-   */
-  public typeEquals(other: Frame): Frame {
-    const left = this.referent();
-    const right = other.referent();
-    return left.constructor === right.constructor
-      ? left.equals(right)
-      : Frame.nil;
-  }
-
-  /**
-   * identical is `===`: whether both references reach the same frame.
-   *
-   * Only a frame that owns identity can be told apart from an equal copy.
-   * Atoms and closure bodies are shared by the copy contract, so sharing them
-   * is unobservable and identity falls back to `typeEquals`, which keeps the
-   * ladder monotone: `===` implies `==` implies `=`. No id is ever exposed.
-   */
-  public identical(other: Frame): Frame {
-    const left = this.referent();
-    const right = other.referent();
-    if (left.ownsIdentity()) return left === right ? Frame.all : Frame.nil;
-    return left.typeEquals(right);
-  }
-
-  /** The frame a reference reaches. A handle answers its target. */
-  public referent(_path?: Set<Frame>): Frame {
-    return this;
-  }
-
-  /** Reference ancestry is separate from aggregate containment ancestry. */
-  protected referenceThrough(target: Frame, path: Set<Frame>): Frame {
-    if (path.has(this)) {
-      const refusal = Frame.error("$!.cyclic-reference");
-      // This failed traversal is not a stored opaque error atom of Size 1.
-      refusal.is.cyclicReference = true;
-      return refusal;
-    }
-    path.add(this);
-    try {
-      return target.referent(path);
-    } finally {
-      path.delete(this);
-    }
-  }
-
-  /**
-   * Whether this is a plain parsed expression: a statement of a body or an
-   * aggregate, or a tight expression nested in one (spec a16). A closure is
-   * not, though it extends the same class. Asked here so an aggregate's
-   * printer can tell, without importing the expression module.
-   */
-  public isPlainExpression(): boolean {
-    return false;
-  }
-
-  /**
-   * Whether this is a name, asked without importing `FrameName`.
-   *
-   * @ignore
-   */
-  public isName(): this is FrameName {
-    return false;
-  }
-
-  /**
-   * Whether this is a symbol, asked without importing `FrameSymbol`.
-   *
-   * @ignore
-   */
-  public isSymbol(): this is FrameSymbol {
-    return false;
-  }
-
-  /**
-   * Whether this is a closure, asked without importing `FrameLazy`.
-   *
-   * @ignore
-   */
-  public isClosure(): this is FrameLazy {
-    return false;
-  }
-
-  /** Whether evaluating this atom resolves a binding in its evaluation scope. */
-  public resolvesInScope(): boolean {
-    return false;
-  }
-
-  /**
-   * What a walk over an aggregate yields for this element (#429). A value is
-   * itself. A parsed term is syntax, and answers the atom it wraps, so the
-   * parser's trivial wrappers never reach a program.
-   */
-  public walked(): Frame {
-    return this;
-  }
-
-  /** Installed by FrameCount without importing a subclass into its base. */
-  public static count: (value: bigint) => Frame;
-
-  /**
-   * Whether this value is itself an error, flagged as such. A diagnostic
-   * failure such as `$!.name-missing` is flagged when constructed (#467).
-   * Unlike `isFailedResult`, it never looks inside an aggregate, and unlike
-   * `observationError`, a non-finite number or a cycle is not one: those fail
-   * to be measured, not to be computed (011.20).
-   */
-  public isError(): boolean {
-    return this.is.error === true;
-  }
-
-  /** A failure carried by this value, without executing or enumerating it. */
-  public observationError(): Frame | undefined {
-    return this.is.error || this.is.cyclicReference ? this : undefined;
-  }
-
-  /**
-   * Native `.#` Count, `.##` Size and `.###` raw Denum.
-   * Missing Count falls back to Size; special Frame kinds
-   * (lists, schemas, Denum, all) can supply their own Count/Size rules
-   * (011.18k, 011.18m).
-   * Nil has no Count or Denum observation.
-   */
-  public sizeFor(key: string): Frame {
-    if (!Frame.SIZE_OPERATORS.includes(key)) return Frame.nil;
-    const failure = this.observationError();
-    if (failure) return failure;
-    // The internal lookup sentinel is never a value: observing it is the
-    // same failure HC reports for a missing name (011.18m).
-    if (this.is.missing) return Frame.error("$!.name-missing");
-    switch (key) {
-      case Frame.kCOUNT:
-        if (this.is.void) return Frame.nil; // nil has no Count (011.18k)
-        return this.sizeFor(Frame.kLEAVES);
-      case Frame.kLEAVES: {
-        const size = this.nativeSize(new Set());
-        return typeof size === "bigint" ? Frame.count(size) : size;
-      }
-      default:
-        return Frame.nil;
-    }
-  }
-
-  /** One step of the Size walk: a terminal weight, children, or a refusal. */
-  public nativeSizeShape(): bigint | Frame[] | Frame {
-    return this.nativeSize(new Set());
-  }
-
-  /** Nonnegative represented quantity; path tracks recursive containment only. */
-  public nativeSize(_path: Set<Frame>): bigint | Frame {
-    return this.observationError() ?? 1n;
-  }
-
-  /**
-   * What integer repetition `n x` answers when this frame, x, has a rule of
-   * its own, or undefined when x is repeated by application: `FrameInt.repeat`
-   * then starts from nil and applies the running answer to x, n times. Only an
-   * aggregate has a rule (`FrameList`), so the base answers none. The caller
-   * has already refused a negative count.
-   */
-  public repetitionFor(_count: bigint): Frame | undefined {
-    return undefined;
-  }
-
-  /**
-   * Get a frame by key from this frame's own properties and its declared
-   * parents only, never its lexical scope.
-   *
-   * This is how a call reads its explicit argument (spec 7, layer 2). The
-   * argument's lexical scope is wherever that value was built, which the
-   * closure did not choose, so following it would let any scope that built an
-   * argument bind the closure's names. A handle reads its target, and still
-   * binds a method it finds to that target.
-   */
-  public getOwn(key: string, origin: MetaFrame = this): Frame {
-    for (const frame of declaredChain(this.referent())) {
-      const local = frame.lookup_here(key, origin);
-      if (!local.is.missing) {
-        return this.lookup_result(local, key);
-      }
-    }
-    return Frame.missing;
-  }
-
-  /** Whether a write can land on this frame, so that identity is observable. */
-  public ownsIdentity(): boolean {
-    return false;
-  }
-
-  /**
-   * This frame as a value its reader may not write (#419). Only an aggregate
-   * owns identity a write can land on, so every other frame is its own
-   * read-only view; `FrameArray` answers an immutable handle on itself.
-   */
-  public readOnly(): Frame {
-    return this;
-  }
-
-  /** Compare only this frame's data plane, excluding metadata. */
-  public dataEquals(other: Frame): Frame {
-    return this.dataString() === other.dataString() ? Frame.all : Frame.nil;
-  }
-
-  /** Compare only this frame's metadata plane, excluding data. */
-  public metadataEquals(other: Frame): Frame {
-    const leftMeta = this.metadataView();
-    const rightMeta = other.metadataView();
-    const keys = new Set([
-      ...Object.keys(leftMeta),
-      ...Object.keys(rightMeta),
-    ]);
-    for (const key of keys) {
-      const left = leftMeta[key];
-      const right = rightMeta[key];
-      if (!left || !right || !left.isEqualTo(right)) {
-        return Frame.nil;
-      }
-    }
-    return Frame.all;
-  }
-
-  /** Returns the live metadata plane used by metadata equality. */
-  public metadataView(): Context {
-    return this.meta;
-  }
-
-  /** Stable representation of the data plane used by data equality. */
-  public dataString(): string {
-    return this.string_open() + this.string_close();
   }
 
   /**
@@ -1115,40 +227,11 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Whether this frame is an observed error of the kind `candidate` names
-   * (spec a13/14 §7). Only a catch handler's observation answers yes; a
-   * schema candidate written as `$!.reason` or `$!!.reason` names the kind.
-   */
-  public matchesKind(_candidate: Frame): boolean {
-    return false;
-  }
-
-  /**
    * className returns the name of the class as a string.
    * @returns a string
    */
   public className(): string {
     return this.constructor.name;
-  }
-  /**
-   * The class's name, spelled out for `isClass`.
-   *
-   * Minification renames classes, so `className()` cannot recognize a class
-   * in the bundled playground (#513). A class that is recognized from a module
-   * that cannot import it (load order) declares its own tag.
-   *
-   * @ignore
-   */
-  public static readonly TAG: string = "Frame";
-  /**
-   * Whether this frame's own class declares `tag`: that class, never a
-   * subclass, which inherits the tag but does not declare it.
-   *
-   * @ignore
-   */
-  public isClass(tag: string): boolean {
-    const own = this.constructor as typeof Frame;
-    return Object.hasOwn(own, "TAG") && own.TAG === tag;
   }
 
   /**
@@ -1169,13 +252,9 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * asArray returns this aggregate's own terms.
-   *
-   * This is structural access, not the enumerable protocol: the parser, lazy
-   * frames, and the schema matchers ask a frame for the terms it is built from.
-   * Iteration asks `elements`, which a stream answers by producing content it
-   * does not hold. Keeping the two apart is what lets a resource enumerate
-   * characters without every structural walk performing a read.
+   * asArray returns the Frame as an array of Frames.
+   * This is used to allow Frames to be passed to functions
+   * that expect arrays.
    *
    * The default implementation is to return this frame inside an Array.
    * @returns an array of Frames
@@ -1183,192 +262,5 @@ export class Frame extends MetaFrame {
   public asArray(): Array<Frame> {
     // return _.castArray(this)
     return [this];
-  }
-
-  /**
-   * Whether applying to this frame collects the argument rather than consuming it.
-   *
-   * Only an aggregate answers yes. The distinction matters for one argument: an
-   * error preempts application everywhere else, because an operation on an error
-   * is an error, and a collect is not such an operation.
-   */
-  public collects(): boolean {
-    return false;
-  }
-
-  /**
-   * The receiver a collect lands on when it must not write this frame.
-   *
-   * A literal is a fresh aggregate each time it is evaluated, so collecting
-   * into it in place is unobservable. A value reached through a name is not,
-   * so the name asks for this instead. Anything that does not collect is its
-   * own receiver.
-   */
-  public collectingCopy(): Frame {
-    return this;
-  }
-
-  /**
-   * Hands a result to this frame as the interpreter's output, not as an
-   * application written in the program.
-   *
-   * The evaluator's output array is also the file scope, where top-level
-   * declarations land, so a program can declare an application on it (#375).
-   * Collecting output must not run that declaration, so an aggregate collects
-   * here unconditionally. Any other output receiver, such as a test harness,
-   * is applied as usual.
-   */
-  public collect(value: Frame, context: Frame = Frame.nil): Frame {
-    return this.apply(value, context);
-  }
-
-  /**
-   * The method this frame declares as its own application, if any.
-   *
-   * Only an aggregate can declare one, so the base answers none. See
-   * `FrameArray.applicationMethod` for the protocol.
-   *
-   * @ignore
-   */
-  public applicationMethod(): DeclaredApplication | undefined {
-    return undefined;
-  }
-
-  /**
-   * What this frame contributes when text receives it (#398).
-   *
-   * A frame contributes itself, so text takes its characters or its spelling.
-   * An aggregate may declare `toText` to answer something more readable; see
-   * `FrameArray.toText`.
-   */
-  public toText(): Frame {
-    return this;
-  }
-
-  /**
-   * The values this frame streams when it is iterated.
-   *
-   * The default is one element. Strings stream character symbols, aggregates
-   * answer their elements, blobs stream Count bits, and resources answer
-   * content they produce on demand.
-   */
-  public elements(): Array<Frame> {
-    return [this];
-  }
-
-  /**
-   * Property names a caller can see, in declaration order.
-   *
-   * Only the doubled operators widen a stream to properties, so this is the one
-   * place that decides what "visible" means for iteration: the public spellings
-   * a program declared, without the interpreter's own plumbing, the schema
-   * written beside a declaration, the lookup patterns, or the graded spellings
-   * whose logical name is only reachable through authorization.
-   */
-  public visibleKeys(): string[] {
-    return this.meta_keys().filter((key) =>
-      key !== Frame.kOUT &&
-      !key.startsWith("_") &&
-      !key.endsWith(".<>") &&
-      !/^\/.*\/$/.test(key)
-    );
-  }
-
-  /**
-   * Folds this frame's stream into a receiver, one element at a time.
-   *
-   * The receiver is supplied rather than fixed, and each element is applied to
-   * the value accumulated so far, so what a reduce answers is decided by what
-   * the receiver does when applied: text joins, an aggregate collects, a
-   * numeric multiplies. Granularity is therefore a property of the composition
-   * and never of the source, which is why no source has to declare an element
-   * type. Nothing is materialized on the receiver's behalf.
-   *
-   * An empty stream answers the receiver it started from. The receiver is the
-   * accumulator before any element arrives, so a fold over nothing is that
-   * accumulator: an empty collect is `[]`, an empty join `“”`, an empty product
-   * `1`. This is what keeps a reduce compositional, since folding a whole stream
-   * must equal folding its first part and continuing from that answer, even
-   * when the first part is empty.
-   *
-   * @ignore
-   */
-  public reduce(receiver: Frame, receiverState?: ReceiverState): Frame {
-    return Frame.reduceInto(this.elements(), receiver, receiverState);
-  }
-
-  /**
-   * Threads one stream through a receiver, answering the receiver for an
-   * empty one.
-   *
-   * @ignore
-   */
-  public static reduceInto(
-    values: readonly Frame[],
-    receiver: Frame,
-    receiverState?: ReceiverState,
-  ): Frame {
-    if (values.length === 0) {
-      return receiver;
-    }
-    return values.reduce(
-      (accumulator, value) => accumulator.call(value, Frame.nil, receiverState),
-      receiver,
-    );
-  }
-
-  /**
-   * Whether this frame is a failed result at a control boundary.
-   *
-   * An aggregate of operation results fails when one immediate element is an
-   * error. This is deliberately shallow: nested error-valued arrays remain
-   * ordinary values unless they are themselves the result being controlled.
-   *
-   * This asks the structural view rather than the enumerable one, because a
-   * control boundary checks every term of every statement: enumerating here
-   * would make a stream perform its read once per mention.
-   */
-  public isFailedResult(): boolean {
-    return this.is.error === true ||
-      this.asArray().some((result) => result.is.error === true);
-  }
-
-  /**
-   * The plumbing copy: a shallow clone with an independent metadata map, flags,
-   * and id, for interpreter internals that need those and nothing more. It
-   * makes no object-semantic promise, so callers must not treat it as one;
-   * `instanceCopy` is the operation with object semantics.
-   */
-  public copy(): this {
-    const clone = Object.create(Object.getPrototypeOf(this)) as this;
-    Object.assign(clone, this);
-    clone.meta = this.meta_copy();
-    clone.is = { ...this.is };
-    clone.id = `$:${this.className()}.${MetaFrame.id_count++}`;
-    return clone;
-  }
-
-  /**
-   * The instance copy: the object-semantic operation, taken when copy-on-write
-   * shields an immutable receiver from a mutating method. Atoms are immutable
-   * and closures are shared bodies, so for them sharing is unobservable and the
-   * default is to share. Aggregates own identity, so `FrameArray` overrides this
-   * to hand back a fresh aggregate whose members are still shared (#401).
-   */
-  public instanceCopy(): Frame {
-    return this;
-  }
-
-  /**
-   * Negation is decided by the symbol's name, never by how it prints.
-   *
-   * `().!` evaluates its name to a symbol in value position, which renders with
-   * the address dot, so comparing printed forms would stop recognizing it. The
-   * class check is what makes the structural read below safe; frame.ts cannot
-   * import the symbol module without closing a cycle through its own base.
-   */
-  private static isBooleanNegation(argument: Frame): boolean {
-    return argument.isClass("FrameSymbol") &&
-      (argument as unknown as { spelling(): string }).spelling() === "!";
   }
 }
