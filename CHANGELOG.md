@@ -5,6 +5,18 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.70.0 2026-12-19
+
+- **A group of one declaration is a group.** `(.a 1)` printed as
+  `(.a 1, .a 1;)`, counted one element, and answered the declaration's echo with
+  the group's member copied onto it. It now answers the group: it prints
+  `(.a 1;)`, `.#` is 0, and `.g (.a <0.<>>)` binds `g`. A group whose one term
+  declares nothing is unchanged: `(x)` is `x`, and `(1 + 2)` is `3` (spec a27).
+- **A group of names in a signature declares its names.** `[(.a 1), .b] ^ {…}`
+  reads `a` with its default from the inner group. A call given `(.m 5)` gets
+  `m` by name, while an array such as `[.name “x”]` is still taken whole by a
+  one-name signature.
+
 ## v0.69.0 2026-12-19
 
 - **A closure's signature is its parent.** `p ^ f` sets `f`'s declared parent to

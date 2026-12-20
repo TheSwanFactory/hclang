@@ -26,8 +26,17 @@ describe("FrameGroup", () => {
     expect(result).toBeInstanceOf(frame.FrameGroup);
   });
 
-  it("with single argument, evaluates that", () => {
-    expect(value).toBeInstanceOf(frame.FrameString);
+  it("with single argument and a property, evaluates to the group (a27)", () => {
+    // Nothing is written onto the term's value: the group holds both.
+    expect(value).toBeInstanceOf(frame.FrameGroup);
+    expect(value.asArray()).toEqual([a_frame]);
+    expect(a_frame.meta_length()).toBe(0);
+  });
+
+  it("with single argument and no property, evaluates that", () => {
+    expect(new frame.FrameGroup([a_frame]).in()).toBeInstanceOf(
+      frame.FrameString,
+    );
   });
 
   it("includes meta in result", () => {

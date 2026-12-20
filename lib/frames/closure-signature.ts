@@ -23,30 +23,42 @@ const echoedBinding = (term: Frame): FrameBinding | undefined =>
 const isList = (value: Frame): boolean =>
   value instanceof FrameArray || value instanceof FrameGroup;
 
-/** The terms of a signature: a list's elements, or the one name it is. */
-const termsOf = (written: Frame): Frame[] =>
-  isList(written) ? written.asArray() : [written];
+/** A term of a signature, and the frame that holds what it declares. */
+type SignatureTerm = { readonly term: Frame; readonly holder: Frame };
 
 /**
- * The argument a term of `written` declares, if it declares one. A name in a
- * list was declared into the frame it names as its out frame, which is a
- * nested group when it was written as `(.a <s>)`.
+ * A group that only declares, `(.a 1)` or `(.a <s>)`: it holds properties, and
+ * each of its terms declares a name, so they are names of the list it is
+ * written in.
  */
+const declaresOnly = (term: Frame): boolean =>
+  term instanceof FrameGroup && term.meta_length() > 0 &&
+  term.size() > 0 &&
+  term.asArray().every((inner) =>
+    echoedBinding(inner) !== undefined || inner.isSymbol()
+  );
+
+/**
+ * The terms of a signature: a list's elements, or the one name it is. A group
+ * in a list that only declares contributes its own terms, which it holds
+ * (spec a27/03): `[(.a 1), .b]` declares `a` and `b`.
+ */
+const termsOf = (written: Frame): SignatureTerm[] => {
+  if (!isList(written)) return [{ term: written, holder: written }];
+  return written.asArray().flatMap((term) =>
+    declaresOnly(term)
+      ? term.asArray().map((inner) => ({ term: inner, holder: term }))
+      : [{ term, holder: written }]
+  );
+};
+
+/** The argument a term declares, if it declares one, and where it is held. */
 const declaredName = (
-  term: Frame,
-  written: Frame,
+  { term, holder }: SignatureTerm,
 ): SignatureName | undefined => {
   const binding = echoedBinding(term);
-  if (binding) {
-    return {
-      key: binding.key,
-      fallback: binding.value,
-      holder: binding.target,
-    };
-  }
-  if (!term.isSymbol()) return undefined;
-  const out = term === written ? undefined : term.meta[Frame.kOUT];
-  return { key: term.spelling(), holder: out && isList(out) ? out : written };
+  if (binding) return { key: binding.key, fallback: binding.value, holder };
+  return term.isSymbol() ? { key: term.spelling(), holder } : undefined;
 };
 
 /**
@@ -76,7 +88,7 @@ export class ClosureSignature {
     const terms = termsOf(signature);
     const seen = new Set<string>();
     for (const term of terms) {
-      const name = declaredName(term, signature);
+      const name = declaredName(term);
       if (!name) continue;
       if (seen.has(name.key)) return name.key;
       seen.add(name.key);
@@ -95,7 +107,7 @@ export class ClosureSignature {
     const signature = written.referent();
     const names = new Map<string, SignatureName>();
     for (const term of termsOf(signature)) {
-      const name = declaredName(term, signature);
+      const name = declaredName(term);
       if (name) names.set(name.key, { ...names.get(name.key), ...name });
     }
     return names.size > 0
@@ -112,17 +124,9 @@ export class ClosureSignature {
    * but names, which then prints as any frame does.
    */
   public static render(parent: Frame): string | undefined {
-    const written = parent.referent();
-    // A group of one declaration answers what the declaration answered: the
-    // echo of `(.a 1)`, which names the group it wrote into, or the name of
-    // `(.a <s>)`, which holds it as the frame it declared into.
-    const echo = isList(written) ? undefined : echoedBinding(written)?.target ??
-      (written.isSymbol() ? written.meta[Frame.kOUT] : undefined);
-    const holder = echo ?? written;
+    const holder = parent.referent();
     if (!isList(holder) || holder.hasDeclaredParent()) return undefined;
-    const names = (echo ? [written] : holder.asArray()).map((term) =>
-      declaredName(term, holder)
-    );
+    const names = termsOf(holder).map(declaredName);
     const keys = new Set(names.map((name) => name?.key));
     if (names.some((name) => !name) || keys.size !== names.length) {
       return undefined;
@@ -232,12 +236,17 @@ export class ClosureSignature {
   /**
    * What a one-name signature binds: the whole argument, as it was passed, so
    * an object or a mutable handle reaches the body under that name. Nil is no
-   * argument, and a lone declaration such as `(.m 5)` is an argument given by
-   * name, so neither supplies anything and the name falls to its default or
-   * is missing.
+   * argument, and a group with properties and no element, such as `(.m 5)`,
+   * gives its names only by name (spec a27/04), so neither supplies anything
+   * and the name falls to its default or is missing. An array is a value, so
+   * an object such as `[.name “x”]` is bound whole.
    */
   private static wholeArgument(argument: Frame): Frame[] {
-    return argument === Frame.nil || echoedBinding(argument) ? [] : [argument];
+    if (argument === Frame.nil) return [];
+    const list = argument.referent();
+    const byNameOnly = list instanceof FrameGroup && list.meta_length() > 0 &&
+      list.elements().length === 0;
+    return byNameOnly ? [] : [argument];
   }
 
   /**
