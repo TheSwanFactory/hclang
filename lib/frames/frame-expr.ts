@@ -1,9 +1,6 @@
 import { Frame } from "./frame.ts";
 import { FrameList } from "./frame-list.ts";
-import type { FrameName } from "./frame-name.ts";
-import { FrameWord } from "./frame-word.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
-import { renderNested } from "./stringify.ts";
 
 /**
  * A parsed expression: an ordered list of terms evaluated against a scope.
@@ -96,22 +93,6 @@ export class FrameExpr extends FrameList {
     return Object.getPrototypeOf(this) === FrameExpr.prototype;
   }
 
-  /** A parsed expression walks as its atoms (#429). */
-  public override elements(): Frame[] {
-    return atomsOf(this.data, sitesAround(this.data));
-  }
-
-  protected override sizeElements(): Frame[] | Frame {
-    return sizeAtomsOf(this.data);
-  }
-
-  /** A parsed expression of one atom is that atom; anything else is itself. */
-  public override walked(): Frame {
-    if (!isPlainExpr(this)) return this;
-    const atoms = atomsOf([this], sitesAround(this.data));
-    return atoms.length === 1 ? atoms[0] : this;
-  }
-
   /**
    * An expression or a closure is called, not collected, so its terms are code
    * rather than elements to concatenate: repetition applies it, as before.
@@ -122,127 +103,34 @@ export class FrameExpr extends FrameList {
 
   public override toStringDataArray(): string[] {
     const body = this.data
-      .map((obj: Frame) => renderNested(obj, () => obj.toString()))
+      .map((obj: Frame) => obj.toString())
       .join(" ");
     // Don't add separator here - let parent FrameList handle it
     return [body];
   }
 
-  /**
-   * Reduces an expression's terms left to right, with the catch operator `$!`
-   * as its one boundary (spec a13/14 §5).
-   *
-   * Spaced, `E $! H₁ $! H₂` guards everything to its left: the expression
-   * splits at each bare `$!`, and each handler part is evaluated only while
-   * the result so far is an error. A tight catcher, `x $!{H}`, is one term
-   * (a16) that handles the failure just before it: the preceding term's, or
-   * else the expression so far.
-   */
   private static evaluateTerms(
-    terms: readonly Frame[],
-    scope: EvaluationScope,
-  ): Frame {
-    return terms.some(isCatch)
-      ? FrameExpr.catchSpaced(terms, scope)
-      : FrameExpr.reduceTerms(terms, scope);
-  }
-
-  private static reduceTerms(
     terms: readonly Frame[],
     scope: EvaluationScope,
   ): Frame {
     let sum = Frame.nil;
     for (let index = 0; index < terms.length; index++) {
       const item = terms[index];
-      if (isCatcher(item)) {
-        if (index === 0) return Frame.error("$!.catch-operand-missing");
-        // A catcher after a success has nothing to handle and is not run.
-        if (sum.isError()) sum = FrameExpr.handle(sum, item, scope);
-        continue;
-      }
       // A failed term is the result of the expression. In particular, a
       // missing dot-parameter read must not be replaced by the operator or
       // operand that follows it. Only the value itself counts: an aggregate
       // that collected a failure is still an ordinary value its later terms
       // can read (`[E, 7] .1` is 7), as it was before #467 flagged notes.
-      // Later terms are skipped; only a catcher can still handle it.
       if (sum.isError()) continue;
 
-      let value = item.in(resumedScope(item, scope));
-      while (value.is.error === true && isCatcher(terms[index + 1])) {
-        value = FrameExpr.handle(value, terms[++index] as FrameExpr, scope);
-      }
+      let value = item.in(scope);
       if (value.is.error === true) {
         sum = value;
-        continue;
-      }
-      if (
-        index === 0 && value.isSymbol() &&
-        value.sizeOperatorKey() !== undefined
-      ) {
-        sum = value;
-        continue;
-      }
-      // An explicit nil receiver still has a Size. The initial nil accumulator
-      // is not a receiver, so a leading .## remains an address (#411).
-      if (
-        index > 0 && sum.is.void && value.isSymbol() &&
-        value.sizeOperatorKey() !== undefined
-      ) {
-        sum = value.called_by(sum);
-        continue;
-      }
-      if (index > 0 && value.is.operator === true) {
-        sum = value.called_by(sum, Frame.nil).atSite(scope);
         continue;
       }
       sum = sum.call(value);
     }
     return sum;
-  }
-
-  /** `E $! H₁ $! H₂ …`: guard everything to the left of each handler. */
-  private static catchSpaced(
-    terms: readonly Frame[],
-    scope: EvaluationScope,
-  ): Frame {
-    const parts: Frame[][] = [[]];
-    for (const term of terms) {
-      if (isCatch(term)) parts.push([]);
-      else parts.at(-1)!.push(term);
-    }
-    const [guarded, ...handlers] = parts;
-    if (guarded.length === 0) return Frame.error("$!.catch-operand-missing");
-    if (handlers.some((part) => part.length === 0)) {
-      return Frame.error("$!.catch-handler-missing");
-    }
-    let result = FrameExpr.reduceTerms(guarded, scope);
-    for (const part of handlers) {
-      if (!result.isError()) break;
-      result = Frame.catchWith(
-        result,
-        () => FrameExpr.reduceTerms(part, scope),
-      );
-    }
-    return result;
-  }
-
-  /**
-   * A tight catcher `$!H` handles `failure` with the handler `H`. The handler
-   * is evaluated only on failure, with the observation already current, so
-   * `$#` reads it whether `H` is a closure or not.
-   */
-  private static handle(
-    failure: Frame,
-    catcher: FrameExpr,
-    scope: EvaluationScope,
-  ): Frame {
-    const body = catcher.data.slice(1);
-    if (body.length === 0) return Frame.error("$!.catch-handler-missing");
-    return Frame.catchWith(
-      failure,
-      () => FrameExpr.evaluateTerms(body, scope),
-    );
   }
 
   private asStatement(result: Frame): Frame {
@@ -274,198 +162,6 @@ export class FrameExpr extends FrameList {
 export class FrameBind extends FrameExpr {
 }
 
-/** A parsed expression itself, not a closure or a bind. */
-const isPlainExpr = (term: Frame): term is FrameExpr =>
-  term instanceof FrameExpr &&
-  Object.getPrototypeOf(term) === FrameExpr.prototype;
-
-/**
- * A closure literal. `FrameLazy` is the one other subclass of `FrameExpr`, and
- * it cannot be imported here, because it extends this module's class.
- */
-const isClosure = (term: Frame): term is FrameExpr =>
-  term instanceof FrameExpr && !isPlainExpr(term);
-
-/** The declarations a body can see, by spelling: each is its `FrameName` node. */
-type Sites = ReadonlyMap<string, FrameName>;
-
-/**
- * The declarations visible to each closure body a walk has passed through.
- *
- * A nested closure walks lazily, when a program walks the atom it is, so the
- * declarations around it are recorded as its enclosing body walks past it.
- * The key is the body's first term: a bound copy holds a fresh body array but
- * the same terms, and a body with no terms has no names to resolve.
- */
-const enclosingSites = new WeakMap<Frame, Sites>();
-
-/**
- * The atoms of parsed terms, in source order, as data (#429).
- *
- * The terms are a body's statements. Each statement's atoms are yielded in
- * order; a statement that ended in `;` is followed by the word `;`, and two
- * statements the source separated with `,` get the word `,` between them, so
- * the walk's text re-reads as the same source. A symbol, operator or name
- * becomes a word, so it never resolves. Every other atom is yielded itself,
- * unevaluated: a count, a string, a closure, an aggregate, or a tight
- * expression, terms that abut as `o.x` does, which is evaluated before its
- * neighbour applies and so is one atom that walks in turn (a16).
- *
- * Each word carries the declaration it resolves to, so `===` tells apart two
- * names with one spelling. A name at the head of a statement declares, and a
- * lookup resolves to the nearest declaration before it in its own body or in
- * a body around it, which is the order a call evaluates them in. A closure's
- * locals come ahead of its argument, so that is static. A name declared
- * nowhere it can see is free: it resolves per call, argument first (spec 7),
- * so its word carries no declaration.
- */
-export function atomsOf(
-  terms: readonly Frame[],
-  sites: Sites = new Map(),
-  resume?: EvaluationScope,
-): Frame[] {
-  const scope = new Map(sites);
-  const atoms: Frame[] = [];
-  const heads = new Set<Frame>();
-  const declaredName = (expr: FrameExpr): FrameName | undefined => {
-    const terms = expr.asArray();
-    if (terms.length < 2) return undefined;
-    const head = firstAtom(terms[0]);
-    if (!head.isName() || /^\.*$/.test(head.source)) {
-      return undefined;
-    }
-    heads.add(head);
-    return head;
-  };
-  /** Records the declarations in view for a term that walks on its own. */
-  const noteTerms = (held: readonly Frame[]): void => {
-    if (held[0]) enclosingSites.set(held[0], scope);
-    atomsOf(held, scope);
-  };
-  /** A compound atom resumes where its closure was bound, as a word does. */
-  const scoped = (term: Frame): Frame =>
-    resume ? new FrameScoped(term, resume) : term;
-  const walkAtom = (term: Frame): void => {
-    if (isPlainExpr(term)) {
-      const held = term.asArray();
-      if (held.length === 1) {
-        walkAtom(held[0]);
-      } else {
-        noteTerms(held);
-        atoms.push(scoped(term));
-      }
-    } else if (term.isName()) {
-      atoms.push(
-        FrameWord.address(term.source, heads.has(term) ? term : undefined),
-      );
-    } else if (term.isSymbol()) {
-      const spelling = term.spelling();
-      atoms.push(FrameWord.word(spelling, scope.get(spelling), resume));
-    } else if (isClosure(term)) {
-      const first = term.asArray()[0];
-      if (first) enclosingSites.set(first, scope);
-      atoms.push(scoped(term));
-    } else if (resume && term.resolvesInScope()) {
-      // An alias resolves its binding where it is evaluated, so it is held
-      // with its closure's scope as a word is (spec a17).
-      atoms.push(scoped(term));
-    } else if (term instanceof FrameList) {
-      // Keyed by its first element, which is how its own walk asks, and by
-      // each element's first term, which is how a walked element asks.
-      const [first] = term.asArray();
-      if (first) enclosingSites.set(first, scope);
-      for (const element of term.asArray()) {
-        noteTerms(isPlainExpr(element) ? element.asArray() : [element]);
-      }
-      atoms.push(scoped(term));
-    } else {
-      atoms.push(term);
-    }
-  };
-  // A statement's head is noted before its terms are walked and declared
-  // after them, so a name in its own value resolves to an earlier one.
-  let declared: FrameName | undefined;
-  walkStatements(terms, atoms, walkAtom, {
-    enter: (expr: FrameExpr): void => {
-      declared = declaredName(expr);
-    },
-    leave: (): void => {
-      if (declared) scope.set(declared.source, declared);
-    },
-  });
-  return atoms;
-}
-
-/**
- * The same represented words as a syntax walk, without recording scope sites or
- * binding names. Compound atoms stay whole; only trivial wrappers are unwrapped.
- * A malformed cyclic wrapper is refused before it can recurse forever.
- */
-function sizeAtomsOf(terms: readonly Frame[]): Frame[] | Frame {
-  const atoms: Frame[] = [];
-  let cyclic = false;
-  const walkAtom = (term: Frame, path = new Set<Frame>()): void => {
-    if (isPlainExpr(term) && term.size() === 1) {
-      if (path.has(term)) {
-        cyclic = true;
-        return;
-      }
-      path.add(term);
-      walkAtom(term.asArray()[0], path);
-      path.delete(term);
-    } else if (term.isName()) {
-      atoms.push(FrameWord.address(term.source));
-    } else if (term.isSymbol()) {
-      atoms.push(FrameWord.word(term.spelling()));
-    } else {
-      atoms.push(term);
-    }
-  };
-  walkStatements(terms, atoms, walkAtom);
-  return cyclic ? Frame.error("$!.cyclic-aggregate .##") : atoms;
-}
-
-/**
- * The statement loop both atom walks share. Two plain expressions the source
- * separated with `,` get the word `,` between them, each expression's terms
- * go through `walkAtom`, and a statement that ended in `;` is followed by the
- * word `;`. Any other term goes through `walkAtom` whole.
- *
- * @param terms A body's statements.
- * @param atoms Where the punctuation words go, beside what `walkAtom` adds.
- * @param walkAtom Walks one term into `atoms`.
- * @param hooks Run around each plain expression's terms: `enter` before and
- * `leave` after.
- */
-function walkStatements(
-  terms: readonly Frame[],
-  atoms: Frame[],
-  walkAtom: (term: Frame) => void,
-  hooks?: {
-    enter?(expr: FrameExpr): void;
-    leave?(expr: FrameExpr): void;
-  },
-): void {
-  let previous: Frame | undefined;
-  for (const term of terms) {
-    if (
-      isPlainExpr(term) && previous && isPlainExpr(previous) &&
-      previous.is.statement !== true
-    ) {
-      atoms.push(FrameWord.word(","));
-    }
-    if (isPlainExpr(term)) {
-      hooks?.enter?.(term);
-      for (const inner of term.asArray()) walkAtom(inner);
-      hooks?.leave?.(term);
-      if (term.is.statement) atoms.push(FrameWord.word(";"));
-    } else {
-      walkAtom(term);
-    }
-    previous = term;
-  }
-}
-
 /**
  * Whether a body's terms are one comma expression: two or more parsed terms
  * the source separated with `,`, rather than bare atoms or statements.
@@ -493,164 +189,4 @@ function commaRuns(body: readonly Frame[]): Frame[][] {
   }
   if (run.length > 0) runs.push(run);
   return runs;
-}
-
-/** The atom a term begins with, through the parser's one-term wrappers. */
-function firstAtom(term: Frame): Frame {
-  let atom = term;
-  while (isPlainExpr(atom) && atom.size() === 1) {
-    atom = atom.asArray()[0];
-  }
-  return atom;
-}
-
-/**
- * Records the declarations around `inner`, a closure literal being evaluated
- * while `outer` is called. Walking `outer` records them for every closure it
- * holds, so a walk of `inner` sees the same names whether or not anything
- * walked `outer` first. It runs once per body.
- */
-export function noteEnclosing(inner: FrameExpr, outer: FrameExpr): void {
-  const first = inner.asArray()[0];
-  if (first && !enclosingSites.has(first)) {
-    // Walked for the sites it records, so without the scope wrappers.
-    const body = outer.asArray();
-    atomsOf(body, sitesAround(body));
-  }
-}
-
-/**
- * A compound atom of a walk, a tight expression, an aggregate or a closure
- * written in a body, held with the scope its closure was bound in (spec a17).
- *
- * A walk is evaluation stopped before each term's last step, so what it holds
- * is what evaluation holds: the term, and where it would be evaluated. The term
- * is the template's own frame, so this is transparent. It prints, compares and
- * counts as the term, and walks as the term does with the scope passed on, so
- * a walk of a walk keeps resuming where the first closure was bound. Applying
- * it, or folding it, binds a closure there first.
- */
-export class FrameScoped extends Frame {
-  constructor(
-    public readonly term: Frame,
-    public readonly scope: EvaluationScope,
-  ) {
-    super();
-  }
-
-  /** The term, a closure bound where it would have been. */
-  public live(): Frame {
-    return isClosure(this.term) ? this.term.in(this.scope) : this.term;
-  }
-
-  public override referent(path = new Set<Frame>()): Frame {
-    return this.referenceThrough(this.term, path);
-  }
-
-  public override elements(): Frame[] {
-    const terms = this.term.asArray();
-    return atomsOf(terms, sitesAround(terms), this.scope);
-  }
-
-  public override asArray(): Frame[] {
-    return this.term.asArray();
-  }
-
-  public override walked(): Frame {
-    return this;
-  }
-
-  public override sizeFor(key: string): Frame {
-    return this.referent().sizeFor(key);
-  }
-
-  public override nativeSize(path: Set<Frame>): bigint | Frame {
-    return this.referent().nativeSize(path);
-  }
-
-  /**
-   * Sizes as its term does, through every size operator, such as `.#`, `.##`,
-   * `.###`; anything else is applied.
-   */
-  public override call(
-    argument: Frame,
-    parameter: Frame = Frame.nil,
-  ): Frame {
-    const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
-    if (key !== undefined) return this.sizeFor(key);
-    // Any other term is the template's own, which every call of its closure
-    // shares, so it applies read-only, as a name does: an aggregate collects
-    // onto a copy and the closure keeps its body (spec a17 §3, #549).
-    const live = this.live();
-    return (live === this.term ? live.readOnly() : live)
-      .call(argument, parameter);
-  }
-
-  public override equals(other: Frame): Frame {
-    return this.term.equals(other.referent());
-  }
-
-  public override isPlainExpression(): boolean {
-    return this.term.isPlainExpression();
-  }
-
-  public override toString(): string {
-    return this.term.toString();
-  }
-
-  public override dataString(): string {
-    return this.term.dataString();
-  }
-}
-
-/** Where a resumed term finishes evaluating: its closure's scope, past a site. */
-type Resumption = {
-  readonly scope: EvaluationScope;
-  readonly site?: EvaluationScope;
-};
-
-// Keyed by a term made for one resumption, a fresh symbol or a plumbing copy,
-// never a shared template, so two resumptions cannot see each other's scope.
-const resumptions = new WeakMap<Frame, Resumption>();
-
-/**
- * Marks `term`, made for one resumption, to finish evaluating in `scope` past
- * `site` (spec a17). The term keeps its own class, so every structural check
- * the evaluator makes on it still holds.
- */
-export function resumeAt(
-  term: Frame,
-  scope: EvaluationScope,
-  site?: EvaluationScope,
-): Frame {
-  resumptions.set(term, { scope, site });
-  return term;
-}
-
-/** The scope a body's term evaluates in: its resumption's, or the body's. */
-function resumedScope(term: Frame, scope: EvaluationScope): EvaluationScope {
-  const resumption = resumptions.get(term);
-  return resumption
-    ? scope.resumedIn(resumption.site, resumption.scope)
-    : scope;
-}
-
-/** A source aggregate walks as a body does. */
-FrameList.walkSource = (terms) => atomsOf(terms, sitesAround(terms));
-FrameList.sizeSource = sizeAtomsOf;
-
-/** The declarations around a closure body, as far as a walk has seen them. */
-export function sitesAround(body: readonly Frame[]): Sites {
-  return (body[0] && enclosingSites.get(body[0])) ?? new Map();
-}
-
-/** The catch operator `$!`, as the lexer completes it (`FrameCatch`). */
-function isCatch(term: Frame | undefined): boolean {
-  return term?.isClass("FrameCatch") === true;
-}
-
-/** A tight expression that begins with `$!`: `$!{H}` written after a term. */
-function isCatcher(term: Frame | undefined): term is FrameExpr {
-  return term instanceof FrameExpr && term.constructor === FrameExpr &&
-    isCatch(term.asArray()[0]);
 }

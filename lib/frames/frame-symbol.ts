@@ -1,11 +1,9 @@
 import { declaredChain, Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { hasCharacterContent } from "./frame-text.ts";
-import { FrameWord } from "./frame-word.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameArray } from "./frame-array.ts";
-import { FrameType } from "./frame-type.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import {
   authorizedReceiverWriteTarget,
@@ -13,7 +11,6 @@ import {
   type ReceiverState,
 } from "./bound-method.ts";
 import { methodEffect, touchesIdentity } from "./effect-marker.ts";
-import { FrameCurry } from "../ops/frame-curry.ts";
 import { type Context, NilContext } from "./context.ts";
 import {
   type EvaluationInput,
@@ -377,11 +374,6 @@ export class FrameSymbol extends FrameAtom {
       resolved.up = continuation;
     }
 
-    // Built-in control flow receives the exact active capability only for
-    // callbacks it invokes; ordinary closure calls do not inherit it.
-    if (resolved instanceof FrameCurry && receiverState) {
-      resolved.withReceiverState(receiverState);
-    }
     if (resolved.is.immediate === true) {
       return resolved.call(context);
     }
@@ -748,9 +740,6 @@ export class FrameSymbol extends FrameAtom {
         ? context.memberSetter(this.data)
         : context.apply(FrameSymbol.address(this.data), Frame.nil);
     }
-    if (this.is.address === true && this.data === "<>") {
-      return FrameType.of(context);
-    }
     // The explicit parent is a read in receiver position. Declaration
     // paths were handled above; an ordinary unparented value answers nil.
     if (this.is.address === true && this.data === "^") {
@@ -784,20 +773,6 @@ export class FrameSymbol extends FrameAtom {
       return context.apply(this, Frame.nil);
     }
     return this.in([context]);
-  }
-
-  /**
-   * An address is a name, and equals a walked word with its spelling (#429).
-   * Anything else compares as it prints, as for every frame.
-   */
-  public override equals(other: Frame): Frame {
-    if (this.is.address === true) {
-      const right = other.referent();
-      if (right instanceof FrameWord) {
-        return right.spelling() === this.data ? Frame.all : Frame.nil;
-      }
-    }
-    return super.equals(other);
   }
 
   /**
@@ -990,14 +965,6 @@ export class FrameOperator extends FrameSymbol {
     return FrameOperator.OPERATOR_CHARS.test(char);
   }
 
-  public override in(input: EvaluationInput = []): Frame {
-    const receiverState = EvaluationScope.from(input).receiverState;
-    if (!receiverState) return this;
-    const bound = this.copy();
-    bound.receiverState = receiverState;
-    return bound;
-  }
-
   public override called_by(context: Frame): Frame {
     // An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may
@@ -1021,8 +988,6 @@ export class FrameOperator extends FrameSymbol {
     const value = resolved.is.missing
       ? FrameSymbol.for(this.data).called_by(context)
       : resolved;
-    return value instanceof FrameCurry && this.receiverState
-      ? value.withReceiverState(this.receiverState)
-      : value;
+    return value;
   }
 }

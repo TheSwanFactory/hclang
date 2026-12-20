@@ -1,7 +1,7 @@
 export { FrameArray } from "./frames/frame-array.ts";
 export { FrameArg, FrameParam } from "./frames/frame-arg.ts";
 export { FrameComment } from "./frames/frame-comment.ts";
-export { FrameBind, FrameExpr, FrameScoped } from "./frames/frame-expr.ts";
+export { FrameBind, FrameExpr } from "./frames/frame-expr.ts";
 export { FrameGroup } from "./frames/frame-group.ts";
 export { FrameLazy } from "./frames/frame-lazy.ts";
 export { type IArrayConstructor } from "./frames/frame-list.ts";

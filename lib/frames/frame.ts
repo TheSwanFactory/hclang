@@ -4,7 +4,7 @@ import type { FrameSymbol } from "./frame-symbol.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import type { ScanResponse } from "../scan.ts";
 import type { ReceiverState } from "./bound-method.ts";
-import type { EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import type { EvaluationInput } from "./evaluation-scope.ts";
 
 /**
  * ISourced is a Frame with a source property.
@@ -928,17 +928,6 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Records the scope an operation was written in, on the fresh value an
-   * operator answered for it. Only a fold reads it, to resume a walk there
-   * (spec a17); anything else is unchanged.
-   *
-   * @ignore
-   */
-  public atSite(_site: EvaluationScope): Frame {
-    return this;
-  }
-
-  /**
    * Whether this is a name, asked without importing `FrameName`.
    *
    * @ignore
@@ -1133,17 +1122,6 @@ export class Frame extends MetaFrame {
   public matchesKind(_candidate: Frame): boolean {
     return false;
   }
-
-  /**
-   * Handles `failure` with the catch handler that `handler` evaluates to
-   * (spec a13/14 §5). The observation is current while the handler is both
-   * evaluated and called. `frame-observation.ts` installs the real one when it
-   * loads; it is late bound so that expression reduction need not import it
-   * (load order).
-   */
-  public static catchWith: (failure: Frame, handler: () => Frame) => Frame = (
-    failure,
-  ) => failure;
 
   /**
    * className returns the name of the class as a string.
@@ -1379,37 +1357,6 @@ export class Frame extends MetaFrame {
    */
   public instanceCopy(): Frame {
     return this;
-  }
-
-  /**
-   * Replaces a member that is exactly `member` with `replacement`, answering
-   * whether one was found. Copy-on-write uses it to install a copy of a member
-   * into the copy that holds it, so only declared slots are searched here.
-   */
-  public replaceMember(member: Frame, replacement: Frame): boolean {
-    const keys = this.metadataMemberKeys(member);
-    if (keys.length === 0) return false;
-    // Replacing a value with itself stores nothing new: not a commit (Q18).
-    if (member === replacement) return true;
-    this.replaceMetadataMembers(keys, member, replacement);
-    return true;
-  }
-
-  /** Locate all matching metadata slots before opening a replacement commit. */
-  protected metadataMemberKeys(member: Frame): string[] {
-    return this.meta_pairs().filter(([, value]) => value === member)
-      .map(([key]) => key);
-  }
-
-  /** Replace preflighted metadata slots within an already-open commit. */
-  protected replaceMetadataMembers(
-    keys: readonly string[],
-    member: Frame,
-    replacement: Frame,
-  ): void {
-    for (const key of keys) {
-      this.meta[key] = replacement;
-    }
   }
 
   /**

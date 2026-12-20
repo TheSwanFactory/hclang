@@ -1,19 +1,13 @@
 import { Frame } from "./frame.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import {
-  atomsOf,
   FrameExpr,
-  noteEnclosing,
-  sitesAround,
 } from "./frame-expr.ts";
 import { ClosureSignature } from "./closure-signature.ts";
 import { type Context, NilContext } from "./context.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { renderSourceTerm } from "./frame-list.ts";
-import { isRuntimeClass } from "./runtime-class.ts";
-import { renderNested } from "./stringify.ts";
-import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
 // Both maps describe per-evaluation bound copies. The parsed/shared closure is
 // never a key, so evaluating one template in two scopes cannot rebind either
@@ -37,19 +31,6 @@ export class FrameLazy extends FrameExpr {
   constructor(data: Array<Frame>, meta: Context = NilContext) {
     super(data, meta);
   }
-
-  // The optional `^^` output contract, complementary to the `^` input
-  // signature, the closure's parent. A declared return schema gates the body's
-  // result the way `signature()` gates the argument, and nothing else: it is a type assertion
-  // on the exposed value, not a freeze, copy, conversion, or callback.
-  private returnContract?: Frame;
-
-  /**
-   * Reads a resource as an unevaluated closure, bound at `site` (#443). The
-   * parser lives in `lib/execute`, which installs this, since this module
-   * cannot import it.
-   */
-  public static quote?: (resource: Frame, site?: EvaluationScope) => Frame;
 
   /**
    * A copy of this closure that keeps the scope and receiver capability it
@@ -103,58 +84,12 @@ export class FrameLazy extends FrameExpr {
     }
   }
 
-  /**
-   * A copy of this closure with the `^^` return contract, leaving this one
-   * unchanged for any other name that holds it (#485). The schema is kept as
-   * written and only consulted after the body runs, so copying the closure
-   * template, which the per-evaluation `bind` does, carries the contract
-   * to the bound copy.
-   */
-  public withReturn(returnContract: Frame): FrameLazy {
-    const refined = this.boundCopy();
-    refined.returnContract = returnContract;
-    return refined;
-  }
-
-  /**
-   * Checks a completed body result against the declared `^^` contract. An
-   * undeclared closure keeps HC's implicit constructive behavior and returns
-   * the result unchanged. A result that is already a failure is propagated
-   * without a second complaint, since the body never produced a value to
-   * expose. Otherwise a non-conforming result is refused as a `$!.type-error`,
-   * naming the declared schema and the offending value.
-   */
-  private checkReturn(result: Frame): Frame {
-    const contract = this.returnContract;
-    if (!contract) return result;
-    if (result.is.error) return result;
-    if (isFrameMatcher(contract) && !contract.match(result).matched) {
-      return Frame.error(
-        `$!.type-error ${contract.toString()} ${result.toString()}`,
-      );
-    }
-    return result;
-  }
-
   public override string_open(): string {
     return FrameLazy.LAZY_BEGIN;
   }
 
   public override string_close(): string {
     return FrameLazy.LAZY_END;
-  }
-
-  /**
-   * The body in braces, after its signature when it has one: `(P ^ { body })`
-   * reads back as the same closure, signed with the same parent (spec
-   * a25/13, R1-5b). Its members and captured scope do not print.
-   */
-  public override toString(): string {
-    const body = super.toString();
-    if (!this.hasDeclaredParent() || isRuntimeClass(this.parent)) return body;
-    const parent = ClosureSignature.render(this.parent) ??
-      renderNested(this.parent, () => this.parent.toString());
-    return `(${parent} ^ ${body})`;
   }
 
   public override toStringArray(): string[] {
@@ -201,7 +136,6 @@ export class FrameLazy extends FrameExpr {
     if (capturedScopes.has(this)) return this;
 
     const scope = EvaluationScope.from(input);
-    if (scope.closure instanceof FrameLazy) noteEnclosing(this, scope.closure);
     const bound = this.copy();
     bound.up = scope.lexicalTarget;
     capturedScopes.set(bound, scope);
@@ -220,11 +154,6 @@ export class FrameLazy extends FrameExpr {
     return capturedScopes.get(this) ?? this.legacyCapture();
   }
 
-  /**
-   * The scope a call of this closure would evaluate its body in, built as
-   * `call` builds it, without running the body. A static walk of the body
-   * resolves names against this scope's lookup frames (`event-dispatch.ts`).
-   */
   public scopeForCall(
     argument: Frame,
     parameter: Frame = Frame.nil,
@@ -251,25 +180,6 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
-   * A closure walks as the atoms of its body, each held with the scope this
-   * copy was bound in, so a fold resumes them where the closure would have
-   * run (spec a17). A template no evaluation has bound holds none.
-   */
-  public override elements(): Frame[] {
-    return atomsOf(this.data, sitesAround(this.data), capturedScopes.get(this));
-  }
-
-  /** Counting needs the atoms only, so it skips the scope wrappers. */
-  protected override countedElements(): Frame[] {
-    return atomsOf(this.data, sitesAround(this.data));
-  }
-
-  /** A closure is one atom of the body that holds it, never unwrapped. */
-  public override walked(): Frame {
-    return this;
-  }
-
-  /**
    * `===` on a closure is identity, as on any frame that owns one (spec
    * a25/11, R1-6): two closures written alike are `=`, and only one closure
    * is `===` itself. A name reads the closure it holds, so `.g f` makes `g`
@@ -292,7 +202,7 @@ export class FrameLazy extends FrameExpr {
       scope,
       this.is.sequence === true,
     );
-    const answer = this.checkReturn(result);
+    const answer = result;
     return answer;
   }
 

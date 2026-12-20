@@ -198,23 +198,6 @@ export class FrameArray extends FrameList {
     return this.copy();
   }
 
-  /** Elements are members too, so a held element can be replaced in place. */
-  public override replaceMember(member: Frame, replacement: Frame): boolean {
-    const keys = this.metadataMemberKeys(member);
-    const positions: number[] = [];
-    this.data.forEach((item, index) => {
-      if (item === member) positions.push(index);
-    });
-    if (keys.length === 0 && positions.length === 0) return false;
-    if (member === replacement) return true;
-    this.replaceMetadataMembers(keys, member, replacement);
-    for (const index of positions) {
-      this.data[index] = replacement;
-    }
-    // A subscriber sees both planes in their final state, once.
-    return true;
-  }
-
   /**
    * Writes the element at `position` as one write to this aggregate. The
    * position one past the last element appends, and a position further out
