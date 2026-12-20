@@ -3,11 +3,12 @@ import { describe, it } from "@std/testing/bdd";
 import { allTextOnly, isTextOnly, parsePushedRefs } from "./text-only.ts";
 
 describe("text-only changes", () => {
-  it("counts spec records and CLAUDE.md files as text", () => {
+  it("counts spec records, CLAUDE.md files and the CHANGELOG as text", () => {
     expect(isTextOnly("spec/a27-group-of-one/05a-Claude-review-of-05.md"))
       .toBe(true);
     expect(isTextOnly("CLAUDE.md")).toBe(true);
     expect(isTextOnly("lib/frames/CLAUDE.md")).toBe(true);
+    expect(isTextOnly("CHANGELOG.md")).toBe(true);
   });
 
   it("counts executed Markdown and every other file as code", () => {
@@ -18,6 +19,7 @@ describe("text-only changes", () => {
     expect(isTextOnly("lib/frames/frame-expr.ts")).toBe(false);
     expect(isTextOnly("deno-hooks.yml")).toBe(false);
     expect(isTextOnly("specification.md")).toBe(false);
+    expect(isTextOnly("web/CHANGELOG.md")).toBe(false);
   });
 
   it("needs every file to be text, and at least one file", () => {

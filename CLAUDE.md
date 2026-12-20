@@ -33,12 +33,13 @@ the files on disk, not the staged copies: an unformatted file you have not
 staged still refuses the commit, and a file fixed after `git add` but not
 re-staged passes while its staged copy stays unformatted. Stage what you fix;
 CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`,
-unless every file the push changes is under `spec/` or is a `CLAUDE.md`, which
-nothing executes; CI's `build` job skips the same way (`scripts/text-only.ts`).
-Formatting is still checked for them. Rerun `deno task setup` after changing
-`deno-hooks.yml`, since the installed hook is generated from it. The top-level
-`exclude` in `deno.json` lists `.agents/` and `.worktrees/`, so untracked agent
-notes and linked worktrees inside the checkout never fail fmt, lint or check.
+unless every file the push changes is under `spec/`, is a `CLAUDE.md`, or is
+`CHANGELOG.md`, which nothing executes; CI's `build` job skips the same way
+(`scripts/text-only.ts`). Formatting is still checked for them. Rerun
+`deno task setup` after changing `deno-hooks.yml`, since the installed hook is
+generated from it. The top-level `exclude` in `deno.json` lists `.agents/` and
+`.worktrees/`, so untracked agent notes and linked worktrees inside the checkout
+never fail fmt, lint or check.
 
 ### Formatting pull requests
 
