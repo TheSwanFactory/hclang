@@ -1,3 +1,4 @@
+import type { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { type Context, NilContext } from "./context.ts";
 
@@ -17,6 +18,11 @@ export class FrameComment extends FrameAtom {
 
   public override string_suffix(): string {
     return FrameComment.COMMENT_END;
+  }
+
+  /** A comment is not a term: it leaves its receiver alone (a25/23e). */
+  public override called_by(context: Frame): Frame {
+    return context;
   }
 
   public override canInclude(char: string): boolean {

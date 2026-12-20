@@ -183,9 +183,21 @@ export class Frame extends MetaFrame {
 
   public called_by(context: Frame, parameter: Frame): Frame {
     if (this.is.void) {
-      return context;
+      return context.apply_nil(parameter);
     }
     return context.apply(this, parameter);
+  }
+
+  /**
+   * apply_nil answers what nothing means to this Frame, when nil is the
+   * operand: nil asks its receiver rather than deciding for every receiver
+   * (a25/23e). By default nothing leaves the receiver as it was.
+   *
+   * @param _parameter
+   * @returns a Frame
+   */
+  public apply_nil(_parameter: Frame): Frame {
+    return this;
   }
 
   /**

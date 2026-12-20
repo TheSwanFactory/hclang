@@ -89,6 +89,11 @@ export class FrameLazy extends FrameExpr {
     return expr.in([argument, _parameter, this]);
   }
 
+  /** A closure runs on nothing like any other argument (a25/23e). */
+  public override apply_nil(parameter: Frame): Frame {
+    return this.apply(Frame.nil, parameter);
+  }
+
   protected meta_for(context: Frame): Context {
     const contextMeta = context.meta === NilContext ? {} : context.meta;
     const selfMeta = this.meta === NilContext ? {} : this.meta;
