@@ -20,7 +20,7 @@ export class FrameCurry extends Frame {
   }
 
   /**
-   * call invokes the previously-curried function with the given argument.
+   * apply invokes the previously-curried function with the given argument.
    *
    * @param argument
    * @param _parameter

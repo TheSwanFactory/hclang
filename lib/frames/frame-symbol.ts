@@ -24,6 +24,11 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override in(contexts: Frame[] = [Frame.nil]): Frame {
+    return this.lookupIn(contexts);
+  }
+
+  /** The value this name has in the first of `contexts` that binds it. */
+  protected lookupIn(contexts: Frame[]): Frame {
     const first = contexts[0];
     for (const context of contexts) {
       const value = context.get(this.data);
@@ -53,7 +58,7 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override called_by(context: Frame): Frame {
-    return this.in([context]);
+    return this.lookupIn([context]);
   }
 
   public override string_start(): string {
@@ -82,11 +87,6 @@ export class FrameOperator extends FrameSymbol {
   /** An operator is already a value, so evaluating it answers itself. */
   public override in(_contexts: Frame[] = [Frame.nil]): Frame {
     return this;
-  }
-
-  /** Applied to a value, an operator selects on it, as its symbol does. */
-  public override called_by(context: Frame): Frame {
-    return FrameSymbol.for(this.data).called_by(context);
   }
 
   public override string_start(): string {
