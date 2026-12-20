@@ -57,8 +57,10 @@ never as the boundary.
   start when net permission is missing for a live grant host or granted for the
   sentinel `example.invalid` (`rest/rest-config.ts`). The REST sources, their
   tests, and the grant and fixture JSON all live in `rest/`.
-  `rest/rest-worker.ts` is the only file under `cli/` that may mention `fetch(`
-  or `new Worker` (`no-network-path.test.ts`). `rest/rest-loopback.test.ts`
+  `rest/rest-worker.ts` is the only shipped file under `cli/` that may mention
+  `fetch(` or `new Worker` (`no-network-path.test.ts`). The unshipped testdoc
+  runner, `test-docs.ts`, may also start workers, since they inherit
+  `test:doc`'s permissions, which grant no network. `rest/rest-loopback.test.ts`
   needs `--allow-net=127.0.0.1`, so the `test` task ignores it and
   `deno task test:rest-loopback` runs it.
 - `recount.test.ts` evaluates every `hc/math/` testdoc, which takes minutes and
