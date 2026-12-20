@@ -12,6 +12,7 @@ import {
   notifyEffect,
   registerEffect,
 } from "./effect-registry.ts";
+import { RefusedWrite, withWriteGuard, WriteGuard } from "./write-guard.ts";
 
 /** A managed value that records how many times a mutation committed on it. */
 const node = (): Frame => new FrameArray([]);
@@ -166,6 +167,34 @@ describe("effect registry (006.17 §3-4)", () => {
     expect(order).toEqual(["hc", "host", "after"]);
     expect(managed.get("value")).toBe(value);
   });
+  it("a refused write ends delivery: no sibling runs (spec a25/24h §4)", () => {
+    const shared = node();
+    const order: string[] = [];
+    const make = (tag: string, act: () => void): Frame => {
+      const cb = node();
+      (cb as unknown as { call: () => Frame }).call = (): Frame => {
+        order.push(tag);
+        act();
+        return Frame.nil;
+      };
+      return cb;
+    };
+    // The guarded work creates the managed value, so its own write commits;
+    // the first callback's write to `shared`, which it did not create, is
+    // refused, and the refusal ends the work before the second callback.
+    const guarded = (): void => {
+      const managed = node();
+      registerEffect(managed, make("writer", () => shared.set("k", Frame.nil)));
+      registerEffect(managed, make("sibling", () => {}));
+      managed.set("value", Frame.nil);
+    };
+    expect(() => withWriteGuard(new WriteGuard(), guarded)).toThrow(
+      RefusedWrite,
+    );
+    expect(order).toEqual(["writer"]);
+    expect(shared.get_here("k").is.missing).toBe(true);
+  });
+
   it("is a no-op for a value with no subscribers", () => {
     const managed = node();
     expect(hasEffectSubscribers(managed)).toBe(false);

@@ -8,8 +8,8 @@ refused write fires nothing, and the arrow is the only effect syntax.
 
 Run from the repository root: `deno task hc hc/effect-arrow.hc -t`.
 ```
-; .log_ [.count 0; .tick_ {@count (count + 1);}; .set-count_ {@count _;}];
-; .cell_ [.v 1; .put_ {@v _;}];
+; .log_ [.count 0; .tick_ {@count (count + 1);}; .set-count_ {@count _;};];
+; .cell_ [.v 1; .put_ {@v _;};];
 ; cell_ -> {log_.tick_ ()};
 ; log_.count
 # 0
@@ -28,8 +28,8 @@ Each committed write fires the callback once, however it is reached.
 Registering the same callback twice registers it once. A closure written
 twice is two callbacks.
 ```
-; .cell3_ [.v 0; .put_ {@v _;}];
-; .count3_ [.n 0; .tick_ {@n (n + 1);}];
+; .cell3_ [.v 0; .put_ {@v _;};];
+; .count3_ [.n 0; .tick_ {@n (n + 1);};];
 ; .tick3 {count3_.tick_ ()};
 ; cell3_ -> tick3;
 ; cell3_ -> tick3;

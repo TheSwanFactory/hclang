@@ -258,8 +258,8 @@ aggregate ignores a nil argument, so a step can decline an element
 The declaration is inherited like any method, and an `apply` in the surrounding
 scope is not a declaration
 ```
-; .Tick [.apply_ {@n (n + 1);}];
-; .Ticks {[.^ Tick; .n 0]};
+; .Tick [.apply_ {@n (n + 1);};];
+; .Ticks {[.^ Tick; .n 0;]};
 ; ([7, 7, 7] | (Ticks())) .n
 # 3
 ; .apply {_};
@@ -272,7 +272,7 @@ aggregate that declares `apply` by its rule: the first of the n steps answers
 the receiver, and each later step applies the running answer to it, so here the
 rule runs four times
 ```
-; .Units {[.row _; .apply {Units (_^.row + 1)}]};
+; .Units {[.row _; .apply {Units (_^.row + 1)};]};
 ; [(5 (Units 0)).row, (5 [Units 0]).#]
 # [4, 5]
 ```

@@ -17,24 +17,22 @@ describe("evaluate: schemas", () => {
 
   it("binds value with schema and reports assignment", () => {
     const result = evaluate(".one <1> 1");
-    expect(result.toString()).toEqual("[.one.<> <1>; .one 1;]");
+    expect(result.toString()).toEqual("[.one.<> <1>; .one 1; 1]");
   });
 
   it("rejects values that do not match the schema", () => {
     const result = evaluate(".one <1> 1; @one 2");
-    // The program frame holds `one`, so its own echo prints once from the
-    // property plane. The statement group does not hold it, so the echo
-    // inside that group is the only record of what that statement did.
     expect(result.toString()).toEqual(
-      "[.one.<> <1>; .one 1; ((.one 1); $!.type-error .one <1> 2)]",
+      "[.one.<> <1>; .one 1; $!.type-error .one <1> 2]",
     );
   });
 
   // Empty schema tests
   it("accepts any value with empty schema", () => {
     const result = evaluate(".x <> 42");
-    // Empty schema stores differently than full schemas
-    expect(result.toString()).toEqual("[.x <>; 42]");
+    // Empty schema stores differently than full schemas: `x` holds `<>`,
+    // and the declaration answers what it binds.
+    expect(result.toString()).toEqual("[.x <>; <>]");
   });
 
   it("allows reassignment with empty schema", () => {
@@ -63,14 +61,14 @@ describe("evaluate: schemas", () => {
   // Reassignment tests
   it("returns the assigned value when reassigning a variable", () => {
     const result = evaluate(".variable 42; .variable 113");
-    expect(result.at(0).toString()).toEqual("((.variable 42); 113)");
+    expect(result.at(-1).toString()).toEqual("113");
     expect(result.meta.variable.toString()).toEqual("113");
   });
 
   it("rejects reassignment of a constant without changing its value", () => {
     const result = evaluate(".Constant 21; .Constant 7");
-    expect(result.at(0).toString()).toEqual(
-      "((.Constant 21); $error{$is-constant .Constant})",
+    expect(result.at(-1).toString()).toEqual(
+      "$error{$is-constant .Constant}",
     );
     expect(result.meta.Constant.toString()).toEqual("21");
   });
@@ -87,7 +85,7 @@ describe("evaluate: schemas", () => {
     // Properties come first, and the schema prints beside the value it
     // grades rather than after the statements.
     expect(lines[0]).toEqual(".x.<> <1>; .x 1;");
-    expect(lines[1]).toEqual("((.x 1); 1)");
+    expect(lines[1]).toEqual("1");
   });
 
   describe("minimal deconstruction", () => {
@@ -336,9 +334,8 @@ describe("evaluate: schemas", () => {
 
     it("honors an explicit Byte unit and diagnoses zero widths", () => {
       expect(evaluate("<1@Byte> 0x12").toString()).toEqual("[0x12]");
-      expect(evaluate(".Byte <16@Bit>; <1@Byte> 0x1234").toString()).toContain(
-        "0x1234)",
-      );
+      expect(evaluate(".Byte <16@Bit>; <1@Byte> 0x1234").at(-1).toString())
+        .toEqual("0x1234");
       expect(evaluate(".Byte <16@Bit>; <1@Byte> 0x12").toString()).toContain(
         "$!.insufficient-bits <16@Bit> 0",
       );
@@ -441,7 +438,7 @@ describe("evaluate: schemas", () => {
       ".D <[.op <0xc>; .d {<(w)@Bit>};]>; .C <X, Y, D>; ";
     // The answer of the last statement after the prelude's declarations.
     const answer = (source: string) =>
-      evaluate(prelude + source).asArray().at(-1)?.asArray().at(-1)
+      evaluate(prelude + source).asArray().at(-1)
         ?.toString();
 
     it("matches literal fields by bits and answers the declared blob", () => {
@@ -566,12 +563,12 @@ describe("evaluate: schemas", () => {
     it("leaves schemas without bit layouts as enumerations", () => {
       for (
         const [source, expected] of [
-          ["<[.d {_}]> 5", "[$!.type-error <[.d { _ };]> 5]"],
+          ["<[.d {_};]> 5", "[$!.type-error <[.d { _ };]> 5]"],
           ["<[0xa]> 0xa", "[$!.type-error <[0xa]> 0xa]"],
           ["<[<1, 2>]> 1", "[$!.type-error <[<1, 2>]> 1]"],
           ["<[<>]> 0b1", "[$!.type-error <[<>]> 0b1]"],
           [
-            "<[.a <1, 2>; .d {_}]> 1",
+            "<[.a <1, 2>; .d {_};]> 1",
             "[$!.type-error <[.a <1, 2>; .a.<> <1, 2>; .d { _ };]> 1]",
           ],
         ]
@@ -590,7 +587,7 @@ describe("evaluate: schemas", () => {
       ".Y <[.op <0xb>; .h <4@Bit>;]>; .L <[.op <0xa>; .w <8@Bit>;]>; " +
       ".C <X, Y>; ";
     const answer = (source: string) =>
-      evaluate(prelude + source).asArray().at(-1)?.asArray().at(-1)
+      evaluate(prelude + source).asArray().at(-1)
         ?.toString();
 
     it("parses with the first option that matches the whole input", () => {
@@ -738,7 +735,7 @@ describe("evaluate: schemas", () => {
       // reads the value (spec/a15-closure-inspection.md).
       const result = evaluate(".x <1> 1; .y x");
       expect(result.toString()).toEqual(
-        "[.x.<> <1>; .x 1; .y 1; ((.x 1); .y 1)]",
+        "[.x.<> <1>; .x 1; .y 1; 1]",
       );
       expect(result.meta["y.<>"]).toBeUndefined();
     });
@@ -783,21 +780,21 @@ describe("evaluate: schemas", () => {
       const result = evaluate(".s {<_, 1>}; [s 1, s 2]");
       expect(result.meta["s.<>"]).toBeUndefined();
       expect(result.toString()).toEqual(
-        "[.s { <_, 1> }; ((.s { <_, 1> }); [<1, 1>, <2, 1>])]",
+        "[.s { <_, 1> }; [<1, 1>, <2, 1>]]",
       );
     });
     it("binds a one-term array of a schema as the array", () => {
       const result = evaluate(".u [<.x>]; [u, u.#]");
       expect(result.meta["u.<>"]).toBeUndefined();
       expect(result.toString()).toEqual(
-        "[.u [<.x>]; ((.u [<.x>]); [[<.x>], 1])]",
+        "[.u [<.x>]; [[<.x>], 1]]",
       );
     });
     it("prints a declared one-term closure of a schema as the closure", () => {
       // `c` prints as the literal `{<.x>}` prints outside a declaration.
       expect(evaluate("{<.x>}").toString()).toEqual("[{ <.x> }]");
       expect(evaluate(".c {<.x>}; c").toString()).toEqual(
-        "[.c { <.x> }; ((.c { <.x> }); { <.x> })]",
+        "[.c { <.x> }; { <.x> }]",
       );
     });
   });
@@ -832,12 +829,12 @@ describe("evaluate: schemas", () => {
     });
     it("binds the value unchanged", () => {
       expect(evaluate(".d <{_ ~ 1.5.<>}> 3; 1 / d").toString()).toEqual(
-        "[.d.<> <{ _ ~ (1 .5 .<>) }>; .d 3; ((.d 3); 1/3)]",
+        "[.d.<> <{ _ ~ (1 .5 .<>) }>; .d 3; 1/3]",
       );
     });
     it("admits a closure read from an aggregate", () => {
-      expect(evaluate(".n [.p {_.< 10}]; 5 ~ <n.p>").toString()).toEqual(
-        "[.n [.p { _ .< 10 };]; ((.n [.p { _ .< 10 };]); <>)]",
+      expect(evaluate(".n [.p {_.< 10};]; 5 ~ <n.p>").toString()).toEqual(
+        "[.n [.p { _ .< 10 };]; <>]",
       );
     });
     it("refuses an effectful predicate when the schema is built", () => {
@@ -903,7 +900,7 @@ describe("evaluate: schemas", () => {
     });
     it("admits a read-only closure over a file name", () => {
       expect(evaluate(".limit 10; 5 ~ <{_.< limit}>").toString()).toEqual(
-        "[.limit 10; ((.limit 10); <>)]",
+        "[.limit 10; <>]",
       );
     });
   });

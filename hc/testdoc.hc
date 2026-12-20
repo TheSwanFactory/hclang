@@ -59,7 +59,7 @@ Test closures
 Test identifiers
 ```
 ; .a-b 3
-# .a-b 3
+# 3
 ; a-b
 # 3
 ```
@@ -72,17 +72,17 @@ Test types
 ```
 ```## Empty schema accepts any value```
 ; .x <> 42
-# 42
+# <>
 ```## Number enumerations```
 ; .option <1,2,3> 2
-# .option 2
+# 2
 ; @option 3
 # 3
 ; @option 4
 # $!.type-error .option <1, 2, 3> 4
 ```## Single value schema (constant)```
 ; .const <42> 42
-# .const 42
+# 42
 ; @const 43
 # $!.type-error .const <42> 43
 ```## Multiple valid assignments```
@@ -98,7 +98,7 @@ Test types
 ; <> ()
 # <>
 ; .one <1> 1
-# .one 1
+# 1
 ; @one 2
 # $!.type-error .one <1> 2
 ```## Boolean and first-class type operations```
@@ -115,7 +115,7 @@ Test types
 ; “Q” ~ (1).<>
 # ()
 ```## Closure signatures apply defaults, require bare fields, and allow extras```
-; .join-name (.first “Jane”, .last) ^ {last “, ” first};
+; .join-name (.first “Jane”, .last)^{last “, ” first};
 ; join-name (.first “John”, .last “Doe”)
 # “Doe, John”
 ; join-name (.middle “Q”, .last “Doe”)
@@ -134,7 +134,7 @@ Test types
 ; double (.m 5)
 # $!invalid-argument-list (.m 5, $!missing-required-argument .n;)
 ```## A signature with several names names the argument's elements```
-; .spread (.s, .ways) ^ {[s, ways]};
+; .spread (.s, .ways)^{[s, ways]};
 ; spread [10, 3]
 # [10, 3]
 ; spread (.ways 3, 10)
@@ -232,13 +232,13 @@ Quote delimiters
 String schemas
 ```
 ; .color <"red","green","blue"> "red"
-# .color “red”
+# “red”
 ; @color "blue"
 # “blue”
 ; @color "purple"
 # $!.type-error .color <“red”, “green”, “blue”> “purple”
 ; .status <"ok"> "ok"
-# .status “ok”
+# “ok”
 ```
 Predicate schema candidates
 ```
@@ -247,7 +247,7 @@ Predicate schema candidates
 ; [0 ~ <0, {_.> 100}>, 101 ~ <0, {_.> 100}>, 50 ~ <0, {_.> 100}>]
 # [<>, <>, ()]
 ; .small-count <{_.< 10}> 5
-# .small-count 5
+# 5
 ; @small-count 50
 # $!.type-error .small-count <{ _ .< 10 }> 50
 ; “a” ~ <{_.< 10}>
@@ -285,29 +285,29 @@ HLIR primitive types from hc/hlir.hc (#536)
 ; .x <i32> 42
 # 42
 ; .mat <tensor [[2, 3], f64]> [[1, 2, 3], [4, 5, 6]]
-# .mat [[1, 2, 3], [4, 5, 6]]
+# [[1, 2, 3], [4, 5, 6]]
 ; .slice <tensor [[1, 2], f64]> [[1, 2]]
-# .slice [[1, 2]]
+# [[1, 2]]
 ; .idx <index> 0
-# .idx 0
+# 0
 ; .ratio <f64> 3.14
-# .ratio 3.14
+# 3.14
 ; .whole <i32> ratio
 # $!.type-error .whole <...
 ; ratio ~ <i32>
 # ()
 ; .truncated <i32> (trunc ratio)
-# .truncated 3
+# 3
 ; .small <i32> 42
-# .small 42
+# 42
 ; .wide <f64> small
-# .wide 42
+# 42
 ```
 Function signatures use `^` for the arguments and `^^` for the result
 contract. Argument schemas are not checked yet, and checking a closure
 value against a function type is a follow-up.
 ```
-; .f (.x <i32>, .y <f64>) ^ {x + y} ^^ <i32>;
+; .f (.x <i32>, .y <f64>)^{x + y}^^<i32>;
 ; f (.x 1, .y 2)
 # 3
 ; f (.x 1, .y 2.5)
@@ -332,7 +332,7 @@ HLIR widths admit both boundaries and refuse one past each
 ; [18446744073709551615 ~ <u64>, 18446744073709551616 ~ <u64>, 0 ~ <u64>, (0 - 1) ~ <u64>]
 # [<>, (), <>, ()]
 ; .top <i32> 2147483647
-# .top 2147483647
+# 2147483647
 ; .over <i32> 2147483648
 # $!.type-error .over <...
 ; [2047 ~ <int 12>, 2048 ~ <int 12>, 4095 ~ <uint 12>, 4096 ~ <uint 12>]
@@ -359,9 +359,9 @@ HLIR conversions answer the Int rung
 ```
 HLIR records admit exactly their properties
 ```
-; .complex (record [.re f64; .im f64]);
+; .complex (record [.re f64; .im f64;]);
 ; .z <complex> [.re 1.5; .im 2;]
-# .z [.re 1.5; .im 2;]
+# [.re 1.5; .im 2;]
 ; [.re 1.5;] ~ <complex>
 # ()
 ; [.re 1.5; .im 2; .k 0;] ~ <complex>
@@ -372,7 +372,7 @@ HLIR records admit exactly their properties
 # ()
 ; 1.5 ~ <complex>
 # ()
-; .pixel (record [.x i32; .y u8]);
+; .pixel (record [.x i32; .y u8;]);
 ; [[.x (0 - 5); .y 255;] ~ <pixel>, [.x 1; .y 256;] ~ <pixel>]
 # [<>, ()]
 ```

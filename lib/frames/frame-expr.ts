@@ -70,8 +70,9 @@ export class FrameExpr extends FrameList {
     for (const run of commaRuns(body)) {
       result = FrameExpr.evaluateRun(run, scope);
       // A sequence stops at the first failing statement, because later
-      // statements were written to run after the earlier ones succeeded.
-      if (result.isFailedResult()) return result;
+      // statements were written to run after the earlier ones succeeded. A
+      // statement fails when its value is an error, not when it holds one.
+      if (result.isError()) return result;
       last = run;
     }
     return FrameExpr.bodyAnswer(last, result);
@@ -91,10 +92,11 @@ export class FrameExpr extends FrameList {
    * as `(2, 3;)` is.
    */
   private static bodyAnswer(written: readonly Frame[], result: Frame): Frame {
-    return written.length === 1 && written[0].is.statement === true &&
-        !result.isFailedResult()
-      ? Frame.nil
-      : result;
+    if (written.length !== 1 || written[0].is.statement !== true) return result;
+    // A terminated statement that failed answers its failure, not the
+    // wrapper that recorded its terminator, so the caller's own statement
+    // holds the failure as a value: `[{1 / 0;} (), 5]` holds the error.
+    return result.isError() ? FrameExpr.answeredValue(result) : Frame.nil;
   }
 
   /** One statement of a sequenced body: a comma group, or a single term. */
@@ -306,19 +308,16 @@ export class FrameExpr extends FrameList {
    *
    * A statement that succeeded answers nothing (#635), so its wrapper is
    * empty and the value is nowhere for a reader to find. A failure keeps its
-   * payload, so a handler can catch it, and a declaration keeps its echo.
+   * payload, so a handler can catch it. A statement fails when its value is an
+   * error, not when it holds one: `.w [1 / 0, 1];` binds an aggregate that
+   * collected a failure, which is an ordinary value (spec a25/25c §3).
    */
   private asStatement(result: Frame): Frame {
     if (!this.is.statement) return result;
-    const failed = result.isFailedResult();
-    const declaration = result.is.declaration === true;
-    const statement = new FrameExpr(failed || declaration ? [result] : []);
+    const failed = result.isError();
+    const statement = new FrameExpr(failed ? [result] : []);
     statement.is.statement = true;
     statement.is.error = failed;
-    // A terminated declaration is still a declaration. The wrapper carries that
-    // so an aggregate can leave the echo out of its rendering without looking
-    // inside every statement it holds.
-    statement.is.declaration = declaration;
     return statement;
   }
 

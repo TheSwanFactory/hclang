@@ -63,9 +63,10 @@ export class FrameSchema extends FrameList implements FrameMatcher {
         result.compilationScope = scope;
         return result;
       }
-      const array = this.array_eval(input);
-      const limit = propagatedRecursionLimit(array);
+      const { answers } = this.array_eval(input);
+      const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
+      const array = answers.filter((term) => !FrameList.answersNothing(term));
       if (
         array.some((term) => {
           const predicate = schemaPredicateOf(term);
@@ -107,11 +108,9 @@ export class FrameSchema extends FrameList implements FrameMatcher {
   /**
    * A schema's terms are all type terms, so repetition repeats every one, a
    * statement too: `<.x; .y;>` and `<.x, .y>` are one type and repeat alike.
-   * A schema holds no properties, so only a held echo, were there one, would
-   * stay once.
    */
-  protected override repeatsTerm(term: Frame): boolean {
-    return !this.holdsAsProperty(term);
+  protected override repeatsTerm(_term: Frame): boolean {
+    return true;
   }
 
   /**

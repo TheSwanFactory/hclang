@@ -39,16 +39,18 @@ export class FrameGroup extends FrameList {
   public eval_one(input: EvaluationInput = []): Frame {
     const target = this.copy();
     target.is.source = false;
-    const result = this.data[0].in(this.scoped(input, target));
+    const { answers, names } = FrameList.evaluateDeclaring(
+      this.data,
+      this.scoped(input, target),
+      target,
+    );
+    const result = answers[0];
     if (result.is.recursionLimit === true) return result;
     // A statement answers nothing, so a group of one is nil: `(1;)` is `()`.
-    if (FrameExpr.answersNothing(result)) {
-      if (target.meta_length() === 0) return Frame.nil;
-      target.data = [];
-      return target;
+    if (target.meta_length() === 0) {
+      return FrameExpr.answersNothing(result) ? Frame.nil : result;
     }
-    if (target.meta_length() === 0) return result;
-    target.data = [result];
+    target.adoptAnswered(answers, names);
     return target;
   }
 
@@ -71,13 +73,15 @@ export class FrameGroup extends FrameList {
       const result = this.copy();
       result.is.source = false;
       const scope = this.scoped(input, result);
-      const evaluated = this.data.map((frame: Frame) => frame.in(scope));
+      const { answers: evaluated, names } = FrameList.evaluateDeclaring(
+        this.data,
+        scope,
+        result,
+      );
       const limit = propagatedRecursionLimit(evaluated);
       if (limit) return limit;
-      const answered = evaluated.filter((term) =>
-        !FrameExpr.answersNothing(term)
-      );
-      result.data = answered;
+      result.adoptAnswered(evaluated, names);
+      const answered = result.asArray();
       // The statements ran for their effect and answered nothing (#635), so
       // what is left is the group: `(1; 2)` is `(2)`, which is `2`, and a
       // group left with no term and no property is `()`. What is left
@@ -100,7 +104,7 @@ export class FrameGroup extends FrameList {
    * them, as every aggregate does, so `0 (.k 1; 4, 5)` holds `.k` alone.
    */
   protected override finishRepetition(): Frame {
-    return this.size() === 0 ? Frame.nil : this;
+    return this.size() === 0 && this.meta_length() === 0 ? Frame.nil : this;
   }
 }
 

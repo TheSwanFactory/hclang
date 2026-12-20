@@ -144,7 +144,7 @@ Deno.test("002.07: aligned tensor routing matches ranked Denum Star", () => {
     const loads = (xs: bigint[]) =>
       new FrameArray(xs.map((x) => new FrameCount(x)));
     const result = answer(
-      "($$.D ($$.a | [.~ $$.r])) * ($$.D ($$.b | [.~ $$.r]))",
+      "($$.D ($$.a | [.~ $$.r;])) * ($$.D ($$.b | [.~ $$.r;]))",
       {
         D: denum,
         r: new FrameCount(BigInt(rank)),

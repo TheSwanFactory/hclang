@@ -14,11 +14,12 @@ const check = (cases: readonly Case[]): void => {
 describe("spec a27/03: a group of one", () => {
   it("answers the group when its term declares into it", () => {
     check([
-      ["", "[(.a 1)]", "[(.a 1;)]"],
-      [".g (.a 1);", "[g.a, g.#, g.^]", "[1, 0, ()]"],
-      ["", "[(.a 1).#, (.a 1, .b 2).#]", "[0, 0]"],
-      ["", "[“” (.a 1)]", "[“(.a 1;)”]"],
-      [".f {(.k 1)};", "[f ()]", "[(.k 1;)]"],
+      // An unterminated declaration is both a property and an element.
+      ["", "[(.a 1)]", "[(.a 1; 1)]"],
+      [".g (.a 1);", "[g.a, g.#, g.^]", "[1, 1, ()]"],
+      ["", "[(.a 1).#, (.a 1, .b 2).#]", "[1, 2]"],
+      ["", "[“” (.a 1)]", "[“(.a 1; 1)”]"],
+      [".f {(.k 1)};", "[f ()]", "[(.k 1; 1)]"],
     ]);
   });
 
@@ -43,13 +44,13 @@ describe("spec a27/03: a group of one", () => {
     check([
       [".f (.n 1)^{n};", "[f, f ()]", "[((.n 1) ^ { n }), 1]"],
       [
-        ".f [(.a 1), .b] ^ {a + b};",
+        ".f [(.a 1), .b]^{a + b};",
         "[f (.b 2), f]",
         "[3, ([.a 1, .b] ^ { a + b })]",
       ],
-      [".f [(.a 1), (.b 2)] ^ {[a, b]};", "f ()", "[1, 2]"],
+      [".f [(.a 1), (.b 2)]^{[a, b]};", "f ()", "[1, 2]"],
       [
-        ".counted [(.a <0.<>>)]; .g counted ^ {a};",
+        ".counted [(.a <0.<>>)]; .g counted^{a};",
         "[g “x”, g 3]",
         "[$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;), 3]",
       ],

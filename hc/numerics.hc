@@ -364,19 +364,19 @@ arithmetic follows the value (#410)
 ; 5 ~ (0 - 1).<>
 # <>
 ; .int-of-count <IntType> 5
-# .int-of-count 5
+# 5
 ; (0 - 5) ~ (0 - 1).<>
 # <>
 ; .int-of-int <IntType> (0 - 5)
-# .int-of-int -5
+# -5
 ; 2 ~ 1.5.<>
 # <>
 ; .dec-of-count <DecType> 2
-# .dec-of-count 2
+# 2
 ; 2 ~ (1 / 3.0).<>
 # <>
 ; .num-of-count <NumType> 2
-# .num-of-count 2
+# 2
 ; (1 / 2) ~ 1.5.<>
 # ()
 ; .dec-of-rational <DecType> (1 / 2)
@@ -402,7 +402,7 @@ int type alone admits
 ; [5 ~ <(0 - 1).<>>, (0 - 5) ~ <(0 - 1).<>>, 1.5 ~ <(0 - 1).<>>]
 # [<>, <>, ()]
 ; .union-of-count <1.<>, (0 - 1).<>> 5
-# .union-of-count 5
+# 5
 ; .union-of-decimal <1.<>, (0 - 1).<>> 1.5
 # $!.type-error .union-of-decimal <(1).<>, (-1).<>> 1.5
 ```

@@ -8,7 +8,7 @@ The dyadic x positions are equally spaced (log2 N); y is linear.
 Independent conventional limits are labeled reference lines only.
 ```
 .xs [70,135,200,265,330,395,460,525,590];
-.y (.v, .top, .unit) ^ {
+.y (.v, .top, .unit)^{
   .delta ((top - v).#);
   40 + (((delta - (delta %% unit)) / unit).#)
 };

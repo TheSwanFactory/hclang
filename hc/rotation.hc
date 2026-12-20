@@ -17,7 +17,7 @@ Denums <- './hc/denum.hc';
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
 .Plane {.a _; (is-array a) ? {
-  (a.# = 4) ? {Denum (a | [.~ 2])} : {$!!.invalid-plane}
+  (a.# = 4) ? {Denum (a | [.~ 2;])} : {$!!.invalid-plane}
 } : {$!!.invalid-plane}};
 .X {.v _; Denum [.~ 1; v .0, v .2]};
 .Y {.v _; Denum [.~ 1; v .1, v .3]};

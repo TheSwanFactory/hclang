@@ -378,7 +378,7 @@ Spacing sets what is guarded:
 ; 1 + (1 / 0) $! {0}
 # 0
 ; .x (1 / 0) $!{0}; x
-# ((.x 0); 0)
+# 0
 ; .y (1 / 0) $! {0}; y
 # $!.name-missing ...
 ```
@@ -469,11 +469,11 @@ error.
 
 ```hc
 ; .loop {loop _}; (loop 1) $! {$#.#}
-# ((.loop { loop _ }); “recursion-limit”)
+# “recursion-limit”
 ; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
-# ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
-; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
-# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [.^ [.+ { _^ + _ };]; 1, 2]); “recursion-limit”)
+# “recursion-limit”
+; .recur-kind [.+ {_^ + _};]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
+# “recursion-limit”
 ```
 
 ## Special Values
@@ -742,7 +742,7 @@ bound to it. Written tight, the two group before the declaration:
 group or an array.
 
 ```hc
-.join-name (.first “Jane”, .last) ^ {last “, ” first}
+.join-name (.first “Jane”, .last)^{last “, ” first}
 ; join-name (.first “John”, .last “Doe”)
 # “Doe, John”
 ; join-name (.last “Doe”)
@@ -775,7 +775,7 @@ default takes a position like any other, so write defaults last. An element left
 over is refused, and a value that is not a list supplies no positions.
 
 ```hc
-.spread (.s, .ways) ^ {[s, ways]}
+.spread (.s, .ways)^{[s, ways]}
 ; spread [10, 3]
 # [10, 3]
 ; spread (.ways 3, 10)
@@ -804,7 +804,7 @@ contract without reading the body. Inside the call it is the name's schema,
 codifying the argument.
 
 ```hc
-.span (.lo <0.<>>, .hi <0.<>>) ^ {hi - lo}
+.span (.lo <0.<>>, .hi <0.<>>)^{hi - lo}
 ; span [2, 7]
 # 5
 ; span [2, “x”]
@@ -956,7 +956,7 @@ parent_.helper_ 10
 # 6
 
 # Class definition: a closure returning a fresh aggregate
-.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
+.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;};]};
 
 # Inheritance, declaring a parent instance
 .my-subclass {[.^ (my-class _); .describe {getProperty()}]};

@@ -811,8 +811,9 @@ describe("HCEval", () => {
       const input = `${setting};\n${key}`;
       hc_eval.call(input);
 
-      expect(out.length()).toEqual(2);
-      const output = out.asArray()[1];
+      // The terminated declaration answers nothing; only the read is an element.
+      expect(out.length()).toEqual(1);
+      const output = out.at(0);
       expect(output.toString()).toEqual(frame_value.toString());
     });
   });

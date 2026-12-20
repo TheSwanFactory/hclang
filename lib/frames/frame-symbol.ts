@@ -36,100 +36,6 @@ import {
 } from "../scan.ts";
 
 /**
- * What a declaration echo records: the scope it wrote, the key and the value.
- *
- * The scope is held directly. A `WeakRef` would look lighter, but every one an
- * evaluation creates is kept alive until the host's current job ends, and the
- * CLI runs a whole file as one job, so each call scope a closure declared into
- * outlived the program's use of it (#426). The echo and its scope form an
- * ordinary cycle, which the collector frees once neither is reachable.
- */
-export type FrameBinding = {
-  target: Frame;
-  key: string;
-  value: Frame;
-};
-
-/**
- * The echo a declaration answers, which is a declaration and not an element.
- *
- * An aggregate retains this in its data plane so the source it was built from
- * still prints, but a declaration wrote a property: counting it as an element
- * too would put one value in both planes and iterate it twice.
- */
-export class FrameLiteral extends FrameAtom {
-  constructor(
-    protected data: string | (() => string),
-    public readonly binding?: FrameBinding,
-  ) {
-    super(NilContext);
-    this.is.declaration = true;
-  }
-
-  /**
-   * The echo's text, rendered the first time it is asked for. Rendering it at
-   * declaration spelled out the whole declared value every time, and the echo
-   * is rarely printed: a Figure built from 16,384 children rendered all of
-   * them, each with its methods, and spent most of its time there (#435).
-   */
-  protected override toData(): string {
-    if (typeof this.data !== "string") this.data = this.data();
-    return this.data;
-  }
-
-  /**
-   * The same echo, held by `owner`. A copy of the declaring aggregate holds
-   * the copied property, so it needs an echo that names it as the holder.
-   */
-  public reownedBy(owner: Frame): FrameLiteral {
-    if (!this.binding) return this;
-    return new FrameLiteral(this.data, {
-      ...this.binding,
-      target: owner,
-    });
-  }
-}
-
-/**
- * The echo a `.^ p` declaration leaves in the aggregate it built. A frame
- * prints its declared parent from its parent field, in the place of its first
- * echo, so a parent set or changed later by a write prints as it is now (spec
- * a25/11, R1-5). A copy keeps the class, so the echo stays one.
- */
-export class ParentEcho extends FrameLiteral {
-  /** Read by `FrameList`'s printer, which cannot import this module. */
-  public readonly parentEcho = true;
-}
-
-/**
- * The declaration each closure answered by a redeclaration records.
- *
- * Redeclaring a name answers the new value rather than an echo, so `.f f`
- * still prints as the closure. A closure answer still has to name its binding,
- * so that `.f f ^^ <…>` rebinds `f` (#485). The answer is a copy of the
- * closure the name now holds: keyed by that one, the entry would also answer
- * for every other name that holds it, and `g ^^ <…>` would rebind `f`.
- */
-const redeclarations = new WeakMap<Frame, FrameBinding>();
-
-/** A copy of `closure`, the answer of a redeclaration recorded as `binding`. */
-const redeclaredClosure = (
-  closure: FrameLazy,
-  binding: FrameBinding,
-): FrameLazy => {
-  const answer = closure.boundCopy();
-  redeclarations.set(answer, binding);
-  return answer;
-};
-
-/**
- * The declaration `answer` records: its echo's binding, or the binding of the
- * redeclaration that answered it.
- */
-export const declaredBinding = (answer: Frame): FrameBinding | undefined =>
-  answer instanceof FrameLiteral ? answer.binding : redeclarations.get(answer);
-
-/**
  * Where a declaration writes: the key it assigns, and the value bound there
  * now when the name already resolves to a binding.
  */
@@ -500,12 +406,9 @@ export class FrameSymbol extends FrameAtom {
     }
     // `.^` declares the structural parent without visibility grading.
     if (this.data === "^") {
-      const previous = out.hasDeclaredParent() ? out.parent : Frame.missing;
       const refused = out.setParent(argument);
       if (refused) return refused;
-      return previous.is.missing && !this.member
-        ? new ParentEcho(() => `.^ ${argument.toString()}`)
-        : argument;
+      return argument;
     }
     const slot = this.declarationSlot(out);
     if (slot instanceof Frame) return slot;
@@ -526,19 +429,9 @@ export class FrameSymbol extends FrameAtom {
     const prior = this.priorValue(out, slot);
     if (prior instanceof Frame) return prior;
 
+    // A declaration answers the value it binds (spec a25/24f).
     out.set(slot.key, argument);
-    const binding = { target: out, key: slot.key, value: argument };
-    // A member write declares nothing in the frame it was written in, so it
-    // answers its value as a redeclaration does, new member or not.
-    if (prior.previous.is.missing && !this.member) {
-      return new FrameLiteral(
-        () => `.${this.data} ${argument.toString()}`,
-        binding,
-      );
-    }
-    return argument instanceof FrameLazy
-      ? redeclaredClosure(argument, binding)
-      : argument;
+    return argument;
   }
 
   /**
@@ -751,11 +644,7 @@ export class FrameSymbol extends FrameAtom {
     if (prior instanceof Frame) return prior;
     out.set(slot.key, schema);
     out.set(`${slot.key}.<>`, schema);
-    return new FrameLiteral(() => `.${this.data} ${schema.toString()}`, {
-      target: out,
-      key: slot.key,
-      value: schema,
-    });
+    return schema;
   }
 
   /**

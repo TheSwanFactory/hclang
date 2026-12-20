@@ -9,7 +9,7 @@ describe("evaluate: access and effects", () => {
       ".owner [.public 42; ._protected 21; .__private 7; .child {[public, protected, private]}];";
 
     expect(evaluate(`${declaration} owner.public`).at(0).toString())
-      .toMatch(/; 42\)$/);
+      .toEqual("42");
     expect(evaluate(`${declaration} owner.protected`).at(0).toString())
       .toContain("$!.is-protected .protected");
     expect(evaluate(`${declaration} owner.private`).at(0).toString())
@@ -117,7 +117,7 @@ describe("evaluate: access and effects", () => {
         "inner_.child.write_ 9; [x, inner_.x]",
     );
 
-    expect(result.at(0).asArray().at(-1)?.toString()).toEqual("[9, 5]");
+    expect(result.at(-1).toString()).toEqual("[9, 5]");
   });
 
   it("preserves receiver authority through conditional blocks", () => {
@@ -127,7 +127,7 @@ describe("evaluate: access and effects", () => {
         "child_.reparent_ 0; child_.marker",
     );
 
-    expect(result.at(-1).toString()).toMatch(/; 2\)$/);
+    expect(result.at(-1).toString()).toEqual("2");
     expect(result.meta.child_.parent).toBe(result.meta.next);
   });
 
@@ -282,7 +282,7 @@ describe("evaluate: access and effects", () => {
     const base = result.meta.base_;
     const derived = result.meta.derived_;
 
-    expect(result.at(0).toString()).toMatch(/; 99\)$/);
+    expect(result.at(0).toString()).toEqual("99");
     expect(base.get_here("_count").toString()).toEqual("99");
     expect(derived.get_here("_count").is.missing).toBe(true);
     expect(derived.meta.count).toBeUndefined();
@@ -482,24 +482,18 @@ describe("evaluate: access and effects", () => {
     ).toContain("$!.is-private .private");
   });
 
+  // A top-level `()` is no element, so each comparison is held in a list.
   it("compares handles symmetrically through their targets", () => {
-    expect(evaluate(".x [.a 1]; .y [.a 2]; x == y").at(0).toString())
-      .toContain("; ())");
-    expect(evaluate(".x [.a 1]; [.a 2] == x").at(0).toString())
-      .toContain("; ())");
-    expect(evaluate(".x [.a 1]; [.a 1] == x").at(0).toString())
-      .toContain("; <>)");
-    expect(evaluate(".x [.a 1]; x == [.a 1]").at(0).toString())
-      .toContain("; <>)");
+    expect(answer(".x [.a 1;]; .y [.a 2;]; [x == y]")).toEqual("[()]");
+    expect(answer(".x [.a 1;]; [[.a 2;] == x]")).toEqual("[()]");
+    expect(answer(".x [.a 1;]; [[.a 1;] == x]")).toEqual("[<>]");
+    expect(answer(".x [.a 1;]; [x == [.a 1;]]")).toEqual("[<>]");
   });
 
   it("answers identity through handles with ===", () => {
-    expect(evaluate(".x [.a 1]; x === x").at(0).toString())
-      .toContain("; <>)");
-    expect(evaluate(".x [.a 1]; .y x; y === x").at(0).toString())
-      .toContain("; <>)");
-    expect(evaluate(".x [.a 1]; [.a 1] === x").at(0).toString())
-      .toContain("; ())");
+    expect(answer(".x [.a 1;]; [x === x]")).toEqual("[<>]");
+    expect(answer(".x [.a 1;]; .y x; [y === x]")).toEqual("[<>]");
+    expect(answer(".x [.a 1;]; [[.a 1;] === x]")).toEqual("[()]");
   });
 
   it("copies immutable receivers before mutating methods", () => {
@@ -508,7 +502,7 @@ describe("evaluate: access and effects", () => {
         ".varying_ (fixed.mutator_ 113); varying_.accessor(), fixed.accessor()",
     );
 
-    expect(result.at(0).toString()).toContain("; 113, 42)");
+    expect(result.at(0).toString()).toEqual("(113, 42)");
     expect(result.meta.fixed.get_here("property").toString()).toEqual("42");
   });
 
@@ -519,7 +513,7 @@ describe("evaluate: access and effects", () => {
         "shared_.property, alias_.property",
     );
 
-    expect(result.at(0).toString()).toContain("; 113, 113)");
+    expect(result.at(0).toString()).toEqual("(113, 113)");
     expect(result.meta.shared_.get_here("property").toString()).toEqual(
       "113",
     );
@@ -546,7 +540,7 @@ describe("evaluate: access and effects", () => {
     );
 
     expect(result.at(0).toString()).toContain(".property 113;");
-    expect(result.at(0).toString()).not.toMatch(/; 999\)$/);
+    expect(result.at(0).toString()).not.toEqual("999");
   });
 
   it("constructs singleton frames from existing interpretations", () => {
@@ -556,7 +550,7 @@ describe("evaluate: access and effects", () => {
         "object_.set_ 42; object_.get()",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 13, 42\)$/);
+    expect(result.at(0).toString()).toEqual("(13, 42)");
   });
 
   it("constructs class instances by calling a frame-producing closure", () => {
@@ -565,7 +559,7 @@ describe("evaluate: access and effects", () => {
         ".instance (class 3); instance.get()",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 3\)$/);
+    expect(result.at(0).toString()).toEqual("3");
     expect(result.meta.instance.get_here("_property").toString()).toEqual(
       "3",
     );
@@ -603,7 +597,7 @@ describe("evaluate: access and effects", () => {
       ".f 9; .O {[.m {f}]}; .s {.f 5; .o (O()); o.m()}; s()",
     );
 
-    expect(result.at(0).asArray().at(-1)?.toString()).toEqual("9");
+    expect(result.at(-1).toString()).toEqual("9");
   });
 
   it("never acquires a missing member from the scope holding the aggregate", () => {
@@ -628,7 +622,7 @@ describe("evaluate: access and effects", () => {
         "first.get(), second.get()",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 1, 2\)$/);
+    expect(result.at(0).toString()).toEqual("(1, 2)");
     expect(result.meta.first.get_here("Value").toString()).toEqual("1");
     expect(result.meta.second.get_here("Value").toString()).toEqual("2");
     expect(result.meta.Class.meta.Value).toBeUndefined();
@@ -654,6 +648,18 @@ describe("evaluate: access and effects", () => {
         ".change_ {[1] & {@value 2}; @value 3}]; owner_.change_ 0",
     );
 
+    expect(aggregate.at(0).toString()).toContain(
+      "$!.type-error .value <1> 2",
+    );
+    expect(aggregate.meta.owner_.get_here("value").toString()).toEqual("1");
+    // A statement fails only when its value is an error, not when it holds
+    // one (a25/25c §3): a terminated aggregate of errors answers nothing, so
+    // the method answers its receiver, and a later statement still runs.
+    expect(trailingStatement.at(0).toString()).not.toContain("type-error");
+    expect(trailingStatement.meta.owner_.get_here("value").toString())
+      .toEqual("1");
+    expect(sequenced.at(0).toString()).not.toContain("type-error");
+    expect(sequenced.meta.owner_.get_here("value").toString()).toEqual("3");
     expect(constant.at(0).toString()).toContain(
       "$error{$is-constant .Value}",
     );
@@ -662,19 +668,6 @@ describe("evaluate: access and effects", () => {
       "$!.type-error .value <1> 2",
     );
     expect(schema.meta.owner_.get_here("value").toString()).toEqual("1");
-    expect(aggregate.at(0).toString()).toContain(
-      "$!.type-error .value <1> 2",
-    );
-    expect(aggregate.meta.owner_.get_here("value").toString()).toEqual("1");
-    expect(trailingStatement.at(0).toString()).toContain(
-      "$!.type-error .value <1> 2",
-    );
-    expect(trailingStatement.meta.owner_.get_here("value").toString())
-      .toEqual("1");
-    expect(sequenced.at(0).toString()).toContain(
-      "$!.type-error .value <1, 3> 2",
-    );
-    expect(sequenced.meta.owner_.get_here("value").toString()).toEqual("1");
   });
 
   it("covers #334's aggregate-error reproducer", () => {
@@ -708,7 +701,7 @@ describe("evaluate: access and effects", () => {
     // Copy-on-write is the only instance-copy caller: the call evaluates to
     // the new value and the original is untouched through its nested
     // aggregate, which a plumbing copy would have shared.
-    expect(result.at(0).toString()).toMatch(/; 5, 1\)$/);
+    expect(result.at(0).toString()).toEqual("(5, 1)");
     expect(
       result.meta.pair.get_here("inner_").get_here("n").toString(),
     ).toEqual("1");
@@ -720,7 +713,7 @@ describe("evaluate: access and effects", () => {
         "live_.bump_ 9; live_.inner_.n",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 9\)$/);
+    expect(result.at(0).toString()).toEqual("9");
     expect(
       result.meta.live_.get_here("inner_").get_here("n").toString(),
     ).toEqual("9");
@@ -761,7 +754,7 @@ describe("evaluate: access and effects", () => {
     const child = result.meta.child_;
 
     expect(child.parent).toBe(result.meta.newBase);
-    expect(result.at(-1).toString()).toMatch(/; 2\)$/);
+    expect(result.at(-1).toString()).toEqual("2");
   });
 
   it("re-parents only the functional copy of an immutable receiver", () => {
@@ -814,6 +807,6 @@ describe("evaluate: access and effects", () => {
         ".combined (compose [left, right]); combined.a, combined.b",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 1, 2\)$/);
+    expect(result.at(0).toString()).toEqual("(1, 2)");
   });
 });

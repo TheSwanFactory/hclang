@@ -49,3 +49,79 @@ arrow sections, W11, W14 and W15, test how dispatch policies schedule arrows.
 `hc/effect-arrow.hc`, and the witness is removed. Writing the same closure
 literal twice registers two callbacks; registration is idempotent per callback,
 so the testdoc names one.
+
+## 3. A declaration answers its value
+
+Applying 24f removes the echo: `FrameBinding`, `FrameLiteral`, `ParentEcho` and
+the redeclaration record go from `frame-symbol.ts`, and each list helper that
+read an echo back (`echoedBinding`, `renderedTerms`, `holdsAsProperty`,
+`reownedEcho`) goes from `frame-list.ts`. A declaration sets its slot and
+answers the value; `.^` answers its argument after setting the parent. What a
+list keeps is decided by one test: a term is an element unless it is a
+statement, and a statement that did not fail answers nothing. `(.a 1)` is
+`(.a 1; 1)`, `(2, .a 1)` is `(.a 1; 2, 1)` and `(.a 1;)` is `(.a 1;)`.
+
+### 3.1 A list records the names its terms declared
+
+Signatures and REST records read a declared term by its name, and with no echo
+the value no longer says which name it was declared as. So each list evaluated
+from source records, per kept term, the name that term declared, by comparing
+the list's properties before and after the term. `declaredNameAt` reads it,
+`positionalElements` answers the elements no name declared, and a copy keeps the
+record. A signature reads its names and defaults from it, a call's argument
+gives its declared terms by name, and a REST request record is one with no
+positional elements. Nothing reads the record to decide a value's type.
+
+### 3.2 Only the tight signature names a closure
+
+With nothing in `^` that knows signatures (25b §4), loose
+`.f (.a, .b) ^ {a + b}` binds `f` to the group and answers the closure, which
+nothing names. The tight spelling binds `f` to the closure. Every loose
+signature in `hc/`, `doc/` and the tests is rewritten tight. `^^` follows: it
+answers a copy of its closure with the return contract, and anything else
+unchanged, so `.f {…}^^<…>` binds the contracted copy.
+
+### 3.3 An object literal terminates its last declaration
+
+`[.re 1; .im 2]` now holds the element `2`. A class or record literal meant to
+hold only properties ends with `;`: `[.re 1; .im 2;]`. Every such literal in the
+bundled files, docs and tests is terminated. `hc/rest.hc` and `hc/rest-auth.hc`
+needed no change, since records are read by name (§3.1).
+
+### 3.4 A statement fails when its value is an error
+
+A statement failed when its value held an error, so `.w _;` with an argument
+that held one stopped its body. Now a statement fails only when its value is an
+error (`isError`), in `asStatement` and in the body's sequence loop, which is
+25b §1's first law: a value evaluates to itself.
+
+### 3.5 A failing terminated body answers its failure
+
+`{1 / 0;} ()` answered the wrapper that recorded the terminator, which is not an
+element, so `[{1 / 0;} (), 5]` lost the error. A body whose last statement is
+terminated answers nil when the statement succeeds and the failure itself when
+it fails (25b §2: only success answers nothing).
+
+### 3.6 Repetition keeps a group that holds only properties
+
+`finishRepetition` answered nil for a group with no elements, which dropped
+`(.a 1;)` when it was repeated. A group answers nil only when it holds neither
+elements nor properties.
+
+### 3.7 Claims that changed with the echo
+
+- A top-level program answers its terms, so `.x 1; .y 2; x + y` is
+  `[.x 1; .y 2; 3]` and a test reads the answer as `evaluate(src).at(-1)`.
+- A leading-operator declaration answers its value like any other: `- [1, 2]`.
+- `.x <> 42` binds `x` to `<>`, as master already did; the claim now shows it.
+
+### 3.8 Coverage
+
+Removing dispatch, the walker and the echo removed well-covered code, which
+lowered lib's branch rate below its floor. New tests cover the paths this branch
+changed: a signature term that declares no name, a bare name beside a
+declaration, `^^` on a non-closure, a type that is not a schema, a refused write
+ending arrow delivery, and a scoped term sized and applied. The REST refusal
+test terminates its declarations, so each assertion again reaches the refusal it
+names. `FrameList.nativeSizeShape` no longer repeats the observation-error check
+its two callers already make.

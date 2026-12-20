@@ -208,7 +208,7 @@ describe("FrameLazy", () => {
 
     it("declares into the call's frame, as top level declares into the file", () => {
       expect(text("{.a 1, .b 2; a + b} ()")).toEqual("3");
-      expect(text("{.a 1, a + 2} ()")).toEqual("(.a 1, 3)");
+      expect(text("{.a 1, a + 2} ()")).toEqual("(1, 3)");
     });
 
     it("is one statement of a sequence when `;` follows or precedes it", () => {

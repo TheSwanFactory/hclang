@@ -105,18 +105,26 @@ testing for nil, because a written `()` is data: `[(), 1]` keeps it.
 
 - `FrameExpr.in` still answers a wrapper for a statement, since the wrapper is
   how a list learns the term was terminated. `FrameList.answersNothing` reads
-  it: a successful statement that is not a declaration echo.
-- `FrameList.array_eval` and `FrameGroup.in` collect nothing for such a term. A
-  group left with one value answers that value, as a group written with one term
-  does, so `(1; 2)` is `2`; left with no term and no property it is `()`.
-- `FrameExpr.evaluateBody` and `stepBody` answer nil when the last statement of
-  a body was terminated, so `{1; 2}` is how a body returns a value.
+  it: a statement that did not fail.
+- `FrameList.adoptAnswered`, for an array and a group, collects nothing for such
+  a term. A group left with one value answers that value, as a group written
+  with one term does, so `(1; 2)` is `2`; left with no term and no property it
+  is `()`.
+- `FrameExpr.evaluateBody` answers nil when the last statement of a body was
+  terminated, so `{1; 2}` is how a body returns a value.
 
-Two things are deliberately not nothing. A failed statement answers its failure,
+One thing is deliberately not nothing. A failed statement answers its failure,
 so a handler can catch it and a sequence stops at it; a group that still holds
-another term beside it collected it (a13/10 §4.2). A terminated declaration
-leaves its echo, which is how an aggregate prints `.a 1;` once, from the
-property.
+another term beside it collected it (a13/10 §4.2).
+
+A declaration answers the value it binds (spec a25/24f), so an unterminated
+declaration is an element as well as a property: `(2, .a 1)` is `(.a 1; 2, 1)`,
+and a terminated one, `[.a 1;]`, is a property only. Each list evaluated from
+source records the name each kept term declared (`FrameList.evaluateDeclaring`).
+That record is how a signature knows that `2` in `(.a, .b 2)` is `b`'s default,
+in the position it was written, and how a call or a request record gives a
+declared term by name rather than by position: `f (1, .b 2)` gives `1` to the
+first open name and `b` by name (`positionalElements`, spec a25/25c §3).
 
 ## Operations
 
@@ -914,13 +922,12 @@ body, captures or contracts, whether or not its key carries the effect marker;
 on a closure-valued key the marker only lets the method write its receiver. The
 `^` signature and `^^` return contract are therefore bound onto a copy
 (`FrameLazy.withSignature` and `withReturn`, through `boundCopy`, which keeps
-the captured scope), and `BindType` and `BindReturn` rebind only the declared
-name to it. Every other name holding the original keeps its signature and
-contract, whether the closure was declared on that line or long before (#485). A
-redeclaration such as `.f f` answers the closure rather than an echo, so it
-answers a copy that records the declaration (`declaredBinding`), and
-`.f f ^^ <…>` rebinds `f`. A bare read such as `g ^^ <…>` declares nothing and
-binds nothing.
+the captured scope), and `BindType` and `BindReturn` answer that copy. A name
+holds it when the name is bound to the answer: `.f (.a, .b)^{…}` and `.f f^^<…>`
+bind `f`. Every other name holding the original keeps its signature and
+contract, whether the closure was declared on that line or long before (#485).
+Neither operator knows about names: a bare read such as `g ^^ <…>` answers a
+refined copy that nothing holds (spec a25/25b §3).
 
 `ClosureSignature` (`lib/frames/closure-signature.ts`) owns a `^` signature: the
 names it declares, and how a call's argument supplies them (spec a21/08). `^`
@@ -928,18 +935,18 @@ hands it whatever value the declaration bound, and it reads the names from a
 group, an array or a single name. The signature binds to the closure: `BindType`
 answers the closure with those names when its left operand is a signature, so
 `.double .n^{n + n}`, which groups as `.double (.n ^ {…})`, binds `double` to a
-value. The older spaced form `.f (.a, .b) ^ {…}` binds `f` to the group first,
-and `^` then rebinds it, which is kept. A value that declares no name is no
-signature. A closure takes one argument, so a signature with one name binds that
-argument whole, and a signature with several names fills them, in written order,
-from the elements of a group or an array, refusing an element left over. It asks
-whether a name was given through `getOwn`, as the call itself reads its
-argument, so an argument held under a name, which arrives as a handle, supplies
-its target's properties and elements. The names it supplies are declared in a
-fresh frame that `EvaluationScope.call` takes as the call's own, found ahead of
-the argument. The argument is never copied or written, so the body's `_` is what
-the caller passed and a write through it reaches a mutable argument (spec
-a21/09).
+value. Spaced, `.f (.a, .b) ^ {…}` binds `f` to the group and answers the signed
+closure, which nothing holds, so the tight spelling is the canonical one (spec
+a25/25b §3). A value that declares no name is no signature. A closure takes one
+argument, so a signature with one name binds that argument whole, and a
+signature with several names fills them, in written order, from the elements of
+a group or an array, refusing an element left over. It asks whether a name was
+given through `getOwn`, as the call itself reads its argument, so an argument
+held under a name, which arrives as a handle, supplies its target's properties
+and elements. The names it supplies are declared in a fresh frame that
+`EvaluationScope.call` takes as the call's own, found ahead of the argument. The
+argument is never copied or written, so the body's `_` is what the caller passed
+and a write through it reaches a mutable argument (spec a21/09).
 
 A call reads its explicit argument through `Frame.getOwn`: the argument's own
 properties and its declared parents, never its lexical scope, so the scope that

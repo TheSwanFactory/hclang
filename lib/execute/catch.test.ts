@@ -19,16 +19,10 @@ class Spy extends Frame {
   }
 }
 
-/** The last statement's value, looking through top-level groups. */
-const answer = (source: string, meta: Record<string, Frame> = {}): Frame => {
-  let value: Frame = evaluate(source, meta).asArray().at(-1) ?? Frame.nil;
-  while (
-    value.constructor === FrameExpr || value.constructor.name === "FrameGroup"
-  ) {
-    value = value.asArray().at(-1) ?? Frame.nil;
-  }
-  return value.referent();
-};
+/** The program's answer, looking through a failed statement's wrapper. */
+const answer = (source: string, meta: Record<string, Frame> = {}): Frame =>
+  FrameExpr.answeredValue(evaluate(source, meta).at(-1) ?? Frame.nil)
+    .referent();
 
 const text = (source: string, meta: Record<string, Frame> = {}): string =>
   evaluate(source, meta).toString();
@@ -53,7 +47,7 @@ Deno.test("a handler's answer replaces the error, nil included", () => {
 
 Deno.test("spacing sets what is guarded (a13/14 §5.1)", () => {
   // Tight: only the term before the catcher.
-  expect(text(".x (1 / 0) $!{0}; x")).toBe("[.x 0; ((.x 0); 0)]");
+  expect(text(".x (1 / 0) $!{0}; x")).toBe("[.x 0; 0]");
   expect(answer("1 + (1 / 0) $!{0}").toString()).toBe("1");
   expect(answer("[(1 / 0) $!{0}, 2]").toString()).toBe("[0, 2]");
   // Spaced: everything to its left, declarations included.
@@ -191,7 +185,9 @@ Deno.test("a multi-statement group collects like an aggregate (#555)", () => {
 Deno.test("an observation evaluates to itself", () => {
   // `{} [$#]` holds the observation as a term; calling it evaluates the term.
   const seen = new Spy();
-  const result = answer("(1 / 0) $!{($$.seen $#), ({} [$#]) ()}", { seen });
+  // The handler answers both terms; the second is the observation again.
+  const result = answer("(1 / 0) $!{($$.seen $#), ({} [$#]) ()}", { seen })
+    .asArray()[1];
   expect(result).toBe(seen.seen[0]);
   expect(result.toString()).toBe("$#.division-by-zero");
   expect(answer("(1 / 0) $!{(({} [$#]) ()) .#}").toString())
@@ -229,18 +225,23 @@ Deno.test("$# is dynamic and nests exactly (a13/14 §10)", () => {
 
 Deno.test("a written system kind survives binding, arguments and copies", () => {
   // PR #473 review: the kind is carried by the literal's frame.
-  expect(text(".k <$!.division-by-zero>; (1 / 0) $!{$# ~ k}"))
-    .toContain("<>)]");
-  expect(text(".o [1, <$!.division-by-zero>]; (1 / 0) $!{$# ~ (o .1)}"))
-    .toContain("<>)]");
+  // A match answers `<>`; a mismatch answers `()`, which is no element.
+  expect(answer(".k <$!.division-by-zero>; (1 / 0) $!{$# ~ k}").toString())
+    .toBe("<>");
+  expect(
+    answer(".o [1, <$!.division-by-zero>]; (1 / 0) $!{$# ~ (o .1)}")
+      .toString(),
+  ).toBe("<>");
   expect(text(".o [1, <$!.name-missing>]; (1 / 0) $!{$# ~ (o .1)}"))
-    .toContain("())]");
-  expect(text(".k <$!.division-by-zero>; .g {_}; (1 / 0) $!{$# ~ (g k)}"))
-    .toContain("<>)]");
-  expect(text(".f {(1 / 0) $!{$# ~ __}}; f <$!.division-by-zero>"))
-    .toContain("<>)]");
+    .toBe("[.o [1, <$!!.name-missing>];]");
+  expect(
+    answer(".k <$!.division-by-zero>; .g {_}; (1 / 0) $!{$# ~ (g k)}")
+      .toString(),
+  ).toBe("<>");
+  expect(answer(".f {(1 / 0) $!{$# ~ __}}; f <$!.division-by-zero>").toString())
+    .toBe("<>");
   expect(text(".f {(1 / 0) $!{$# ~ __}}; f <$!.name-missing>"))
-    .toContain("())]");
+    .toBe("[.f { (1 / 0) ($! { $# ~ __ }) };]");
   const literal = answer("$!.division-by-zero");
   expect(describedKind(literal)).toBe("$!.division-by-zero");
   expect(describedKind(literal.copy())).toBe("$!.division-by-zero");

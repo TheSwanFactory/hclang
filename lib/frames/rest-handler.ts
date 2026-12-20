@@ -85,10 +85,14 @@ const stringValue = (frame: Frame): string | undefined => {
   const value = frame.referent();
   return value instanceof FrameString ? value.characterContent() : undefined;
 };
-/** A record: an aggregate with properties and no elements. */
+/**
+ * A record: an aggregate whose terms give names only. A term that declared a
+ * name gives it by name, as it does to a call, so `[.path “x”]` is a record
+ * (spec a25/25c §3).
+ */
 const recordOf = (frame: Frame): FrameArray | undefined => {
   const value = frame.referent();
-  return value instanceof FrameArray && value.elements().length === 0
+  return value instanceof FrameArray && value.positionalElements().length === 0
     ? value
     : undefined;
 };

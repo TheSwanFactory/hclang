@@ -2,7 +2,7 @@ import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameGroup } from "./frame-group.ts";
 import { isFrameMatcher } from "./frame-match.ts";
-import type { FrameBinding } from "./frame-symbol.ts";
+import type { FrameList } from "./frame-list.ts";
 
 /**
  * One declared argument: its key, its default when it was written with one,
@@ -15,27 +15,38 @@ type SignatureName = {
   readonly holder: Frame;
 };
 
-/** The declaration a term echoes, read structurally as `frame-list.ts` reads it. */
-const echoedBinding = (term: Frame): FrameBinding | undefined =>
-  (term as unknown as { readonly binding?: FrameBinding }).binding;
-
 /** Whether a value is a group or an array. */
-const isList = (value: Frame): boolean =>
+const isList = (value: Frame): value is FrameList =>
   value instanceof FrameArray || value instanceof FrameGroup;
 
-/** A term of a signature, and the frame that holds what it declares. */
-type SignatureTerm = { readonly term: Frame; readonly holder: Frame };
+/**
+ * A term of a signature, the frame that holds what it declares, and the name
+ * it declared as the signature was evaluated, if it declared one.
+ */
+type SignatureTerm = {
+  readonly term: Frame;
+  readonly holder: Frame;
+  readonly declared?: string;
+};
+
+/** The terms of a list, each with the name it declared there. */
+const listTerms = (list: FrameList): SignatureTerm[] =>
+  list.asArray().map((term, index) => ({
+    term,
+    holder: list,
+    declared: list.declaredNameAt(index),
+  }));
 
 /**
  * A group that only declares, `(.a 1)` or `(.a <s>)`: it holds properties, and
  * each of its terms declares a name, so they are names of the list it is
  * written in.
  */
-const declaresOnly = (term: Frame): boolean =>
+const declaresOnly = (term: Frame): term is FrameGroup =>
   term instanceof FrameGroup && term.meta_length() > 0 &&
   term.size() > 0 &&
-  term.asArray().every((inner) =>
-    echoedBinding(inner) !== undefined || inner.isSymbol()
+  listTerms(term).every((inner) =>
+    inner.declared !== undefined || inner.term.isSymbol()
   );
 
 /**
@@ -45,19 +56,25 @@ const declaresOnly = (term: Frame): boolean =>
  */
 const termsOf = (written: Frame): SignatureTerm[] => {
   if (!isList(written)) return [{ term: written, holder: written }];
-  return written.asArray().flatMap((term) =>
-    declaresOnly(term)
-      ? term.asArray().map((inner) => ({ term: inner, holder: term }))
-      : [{ term, holder: written }]
+  return listTerms(written).flatMap((entry) =>
+    declaresOnly(entry.term) ? listTerms(entry.term) : [entry]
   );
 };
 
-/** The argument a term declares, if it declares one, and where it is held. */
+/**
+ * The argument a term declares, if it declares one, and where it is held. A
+ * term that declared a name with a value, as `.b 2` does, gives it that
+ * default; one that declared only a schema, as `.n <s>` does, gives none.
+ */
 const declaredName = (
-  { term, holder }: SignatureTerm,
+  { term, holder, declared }: SignatureTerm,
 ): SignatureName | undefined => {
-  const binding = echoedBinding(term);
-  if (binding) return { key: binding.key, fallback: binding.value, holder };
+  if (declared !== undefined) {
+    const value = holder.getOwn(declared);
+    return value.is.missing
+      ? { key: declared, holder }
+      : { key: declared, fallback: value, holder };
+  }
   return term.isSymbol() ? { key: term.spelling(), holder } : undefined;
 };
 
@@ -237,7 +254,7 @@ export class ClosureSignature {
    * What a one-name signature binds: the whole argument, as it was passed, so
    * an object or a mutable handle reaches the body under that name. Nil is no
    * argument, and a group with properties and no element, such as `(.m 5)`,
-   * gives its names only by name (spec a27/04), so neither supplies anything
+   * gives its names only by name (spec a27/04, a25/25c §3), so neither supplies anything
    * and the name falls to its default or is missing. An array is a value, so
    * an object such as `[.name “x”]` is bound whole.
    */
@@ -245,7 +262,7 @@ export class ClosureSignature {
     if (argument === Frame.nil) return [];
     const list = argument.referent();
     const byNameOnly = list instanceof FrameGroup && list.meta_length() > 0 &&
-      list.elements().length === 0;
+      list.positionalElements().length === 0;
     return byNameOnly ? [] : [argument];
   }
 
@@ -255,7 +272,7 @@ export class ClosureSignature {
    */
   private static positions(argument: Frame): Frame[] {
     const list = argument.referent();
-    return isList(list) ? list.elements() : [];
+    return isList(list) ? list.positionalElements() : [];
   }
 
   private static refusal(

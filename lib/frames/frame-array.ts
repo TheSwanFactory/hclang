@@ -88,12 +88,12 @@ export class FrameArray extends FrameList {
       // does not make it absorb declarations.
       result.declares = true;
       try {
-        const evaluated = this.array_eval(input, result);
+        const { answers, names } = this.array_eval(input, result);
         // A nest deeper than the host stack did not finish. Answer that error
         // rather than an array with a hole where the rest of the nest was.
-        const limit = propagatedRecursionLimit(evaluated);
+        const limit = propagatedRecursionLimit(answers);
         if (limit) return limit;
-        result.adoptData(evaluated);
+        result.adoptAnswered(answers, names);
       } finally {
         result.declares = false;
       }

@@ -532,7 +532,7 @@ answers nil; it is not a missing name.
 
 ```hc
 ; .nil ()
-# .nil ()
+# ()
 ```
 
 This is also used as boolean `false` (but not zero).
@@ -627,7 +627,7 @@ true.
 ; “Q” ~ “”.<>
 # <>
 ; .sx <1,2> 1; sx.<^>
-# ((.sx 1); <1, 2>)
+# <1, 2>
 ; [] ~ [[]]
 # <>
 ; 2 ~~~ [2]
@@ -642,7 +642,7 @@ Closures are just lazily evaluated expressions.
 
 ```hc
 ; .add {2 + 2}
-# .add { 2 + 2 }
+# { 2 + 2 }
 ```
 
 To evaluate them, apply an argument, such as `nil`:

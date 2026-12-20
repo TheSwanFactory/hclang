@@ -661,7 +661,7 @@ _all_, while nothing is a member of _nil_:
 We use `^` to specify the type signature of a closure, which may include
 optional defaults:
 ```
-; .join-name (.first “Jane”, .last) ^ {last “, ” first};
+; .join-name (.first “Jane”, .last)^{last “, ” first};
 ; join-name (.first “John”, .last “Doe”)
 # “Doe, John”
 ```
@@ -677,7 +677,7 @@ The return type is usually inferred, but can be specified explicitly using a
 trailing `^^`. The result a successful call exposes must conform to that schema,
 and a result that does not is refused rather than returned:
 ```
-; .small .x^{x} ^^ <1, 2, 3>;
+; .small .x^{x}^^<1, 2, 3>;
 ; small (.x 2)
 # 2
 ; small (.x 9)
@@ -693,9 +693,9 @@ being declared, so no other name that holds the closure sees the change. Here
 `earlier`, bound before, keep the closures they were given:
 ```
 ; .loose .x^{x};
-; .tight loose ^^ <1, 2, 3>;
+; .tight loose^^<1, 2, 3>;
 ; .earlier tight;
-; .tight tight ^^ <1>;
+; .tight tight^^<1>;
 ; [loose (.x 9), earlier (.x 2), tight (.x 2)]
 # [9, 2, $!.type-error <1> 2]
 ```
@@ -1085,7 +1085,7 @@ HC can also emulate the popular JSON[@Cite] format, or more precisely its
 CoffeeScript cousin CSON[@Cite].
 ```
 ; .first-name “John”, .last-name “Doe”, .phone-number +1.408.555.1212
-# (.first-name “John”, .last-name “Doe”, .phone-number +1.408.555.1212)
+# (“John”, “Doe”, +1.408.555.1212)
 ; .first-name “Jane”, .last-name “Smith”, .phone-number +1.650.555.1212
 # (“Jane”, “Smith”, +1.650.555.1212)
 ```
@@ -1134,9 +1134,9 @@ its parent scope:
 There is no built-in support for multiple inheritance.  However, because
 inheritance is just another expression, you are welcome to define your own:
 ```
-; .my-inheritance { [.a _.0.a; .b _.1.b] };
-; .my-base [.a 1];
-; .another-base [.b 2];
+; .my-inheritance { [.a _.0.a; .b _.1.b;] };
+; .my-base [.a 1;];
+; .another-base [.b 2;];
 ; .multiclass (my-inheritance [my-base, another-base]);
 ; multiclass.a
 # 1

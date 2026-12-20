@@ -54,10 +54,10 @@ describe("evaluate: member writes", () => {
 
     it("declares a parent", () => {
       expect(answer(
-        ".a [.k 1]; .b [.k 2]; .x_ [.^ a; 5];",
+        ".a [.k 1;]; .b [.k 2;]; .x_ [.^ a; 5];",
         "[.x_.^ b, x_.k]",
       )).toBe("[[.k 2;], 2]");
-      expect(answer(".b [.k 2]; .x_ [5];", "[.x_.^ b, x_.k]")).toBe(
+      expect(answer(".b [.k 2;]; .x_ [5];", "[.x_.^ b, x_.k]")).toBe(
         "[[.k 2;], 2]",
       );
     });
@@ -109,7 +109,7 @@ describe("evaluate: member writes", () => {
     });
 
     it("writes through an element of a mutable name", () => {
-      expect(answer(".rows_ [[.n 1]];", "[.rows_.0.n 5, rows_]")).toBe(
+      expect(answer(".rows_ [[.n 1;]];", "[.rows_.0.n 5, rows_]")).toBe(
         "[5, [[.n 5;]]]",
       );
     });
@@ -200,7 +200,7 @@ describe("evaluate: member writes", () => {
       const source = ".base_ [.items_ [1]]; " +
         ".derived [.^ base_; .put_ {.items_.0 _;}];";
       expect(answer(source, "[derived.put_ 9]")).toBe(
-        "[($!.copy-on-write-boundary .0);]",
+        "[$!.copy-on-write-boundary .0]",
       );
       expect(answer(source, "derived.put_ 9;", "base_.items_")).toBe("[1]");
     });
@@ -350,7 +350,7 @@ describe("evaluate: member writes", () => {
   });
 
   describe("a path that ends in the parent, `.name.^ base` (spec a21/21)", () => {
-    const base = ".Base [.apply {7}; .kind “base”];";
+    const base = ".Base [.apply {7}; .kind “base”;];";
 
     it("declares the parent of what the name holds", () => {
       expect(answer(base, ".d_ [3, 1];", ".d_.^ Base;", "[d_.kind, d_ 5]"))
@@ -360,7 +360,7 @@ describe("evaluate: member writes", () => {
     it("collects elements before the parent's Apply can take them", () => {
       expect(answer(
         base,
-        ".make {.d_ (_ | [.# 9]); .d_.^ Base; d_};",
+        ".make {.d_ (_ | [.# 9;]); .d_.^ Base; d_};",
         ".x (make [3, 1]);",
         "[x.#, x & {_}, x 5]",
       )).toBe("[9, [3, 1], 7]");

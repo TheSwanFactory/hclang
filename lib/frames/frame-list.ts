@@ -6,7 +6,6 @@ import { REPETITION_ELEMENT_LIMIT } from "./frame-numeric.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { isRuntimeClass } from "./runtime-class.ts";
-import type { FrameBinding } from "./frame-symbol.ts";
 
 /**
  * A term of a source statement, as it was written: a tight expression, terms
@@ -21,25 +20,6 @@ export const renderSourceTerm = (term: Frame): string =>
         ? `(${term.asArray().map(renderSourceTerm).join(" ")})`
         : term.toString(),
   );
-
-/**
- * The declaration a term recorded, when it is a declaration echo.
- *
- * Read structurally rather than by class, because the type is only needed to
- * name the binding: importing the symbol module for an `instanceof` would close
- * a cycle through this file's own base class.
- */
-const echoedBinding = (term: Frame): FrameBinding | undefined =>
-  (term as unknown as { readonly binding?: FrameBinding }).binding;
-
-/** Whether `term` is a parent echo (`ParentEcho`), or a statement of one. */
-const isParentEcho = (term: Frame): boolean => {
-  const echo = (frame: Frame | undefined): boolean =>
-    (frame as { parentEcho?: boolean } | undefined)?.parentEcho === true;
-  if (echo(term)) return true;
-  const terms = term.isPlainExpression() ? term.asArray() : [];
-  return terms.length === 1 && echo(terms[0]);
-};
 
 /**
  * The `IArrayConstructor` interface defines a constructor for creating
@@ -93,19 +73,6 @@ export class FrameList extends Frame {
   }
 
   /**
-   * The terms that print, which is every term this frame does not already hold.
-   *
-   * A declaration writes a property, and the property is what prints, so the
-   * echo an evaluated aggregate retains in its data plane is not rendered a
-   * second time. Printing both put one value in two places and made canonical
-   * output unreadable as input: `[.a 1; 1, 2, .a 1;]` re-read declares `.a`
-   * twice.
-   */
-  protected renderedTerms(): Array<Frame> {
-    return this.data.filter((item) => !this.holdsAsProperty(item));
-  }
-
-  /**
    * Each printed term with its separator: `;` after a statement and `,` after
    * anything else.
    */
@@ -116,17 +83,8 @@ export class FrameList extends Frame {
     const parent = this.hasDeclaredParent() && !isRuntimeClass(this.parent)
       ? `.^ ${renderNested(this.parent, () => this.parent.toString())};`
       : undefined;
-    let parentShown = false;
-    const result: string[] = [];
-    for (const obj of this.renderedTerms()) {
-      if (isParentEcho(obj)) {
-        if (parent && !parentShown) result.push(parent);
-        parentShown = true;
-        continue;
-      }
-      result.push(this.termString(obj));
-    }
-    if (parent && !parentShown) result.unshift(parent);
+    const result = this.data.map((obj) => this.termString(obj));
+    if (parent) result.unshift(parent);
     return result;
   }
 
@@ -177,7 +135,7 @@ export class FrameList extends Frame {
     if (this.meta_length() > 0) {
       parts.push(renderTerm(() => this.meta_string()));
     }
-    for (const term of this.renderedTerms()) {
+    for (const term of this.data) {
       const sep = term.is.statement ? ";" : ",";
       const text = this.is.source === true && term.isPlainExpression()
         ? renderTerm(() =>
@@ -190,27 +148,11 @@ export class FrameList extends Frame {
       this.string_close();
   }
 
-  /**
-   * The data plane as data equality reads it: each term's `dataString`,
-   * without the echoes of evaluated property declarations.
-   */
+  /** The data plane as data equality reads it: each term's `dataString`. */
   public override dataString(): string {
-    // Evaluated property declarations are retained as data-plane assignment
-    // echoes as well as metadata. Exclude those echoes from data-only equality.
-    const declarationEchoes = new Set(
-      this.meta_pairs().map(([key, value]) => `.${key} ${value}`),
-    );
-    const data = this.data.filter(
-      (item) => !declarationEchoes.has(item.toString()),
-    );
-    // Only the surviving items are rendered for output, so only they need the
-    // cycle guard. The membership test above needs no guard of its own: each
-    // descent within `item.toString()` is already guarded, so it terminates
-    // whether or not this frame is itself mid-render.
     return this.string_open() +
-      data.map((item) => renderNested(item, () => item.dataString())).join(
-        ",",
-      ) +
+      this.data.map((item) => renderNested(item, () => item.dataString()))
+        .join(",") +
       this.string_close();
   }
 
@@ -219,15 +161,6 @@ export class FrameList extends Frame {
     return this.data;
   }
 
-  /**
-   * The elements, which are the terms that answered a value of their own.
-   *
-   * A statement answers nothing, and a declaration this frame holds answers a
-   * property, so neither is an element. That is what makes properties and
-   * elements two planes rather than one list with configuration mixed into it,
-   * and it is why a value whose contents are all properties has nothing to
-   * iterate.
-   */
   /**
    * A list written in a body evaluates its terms where it stands, so it writes
    * what they write (spec a25/25b §7).
@@ -240,6 +173,15 @@ export class FrameList extends Frame {
     return Frame.writesAmong(this.elements(), declared);
   }
 
+  /**
+   * The elements, which are the terms that answered a value of their own.
+   *
+   * A statement answers nothing, so it is not an element; a declaration
+   * answers its value, so an unterminated one is (spec a25/24f). That is what
+   * makes properties and elements two planes rather than one list with
+   * configuration mixed into it, and it is why a value written with only
+   * terminated declarations has nothing to iterate.
+   */
   public override elements(): Array<Frame> {
     if (this.is.source === true && FrameList.walkSource) {
       return FrameList.walkSource(this.data);
@@ -279,7 +221,7 @@ export class FrameList extends Frame {
 
   /** Whether this term is one of the elements, as `elements()` reads them. */
   protected isElement(term: Frame): boolean {
-    return term.is.statement !== true && !this.holdsAsProperty(term);
+    return term.is.statement !== true;
   }
 
   /**
@@ -298,10 +240,12 @@ export class FrameList extends Frame {
     return super.sizeFor(key);
   }
 
-  /** The same branch boundary is used by Size and native path readings. */
+  /**
+   * The same branch boundary is used by Size and native path readings. Both
+   * callers, `nativeSize` and the weighted-path walk, have already refused an
+   * observation error.
+   */
   public override nativeSizeShape(): bigint | Frame[] | Frame {
-    const failure = this.observationError();
-    if (failure) return failure;
     const elements = this.sizeElements();
     return elements instanceof Frame || elements.length > 0 ? elements : 1n;
   }
@@ -377,44 +321,41 @@ export class FrameList extends Frame {
     return this;
   }
 
-  /**
-   * The value a term answered, looking through a statement's wrapper.
-   *
-   * A terminated declaration is still a declaration, so the echo has to be
-   * reachable through the wrapper that records the terminator.
-   */
-  protected answeredValue(term: Frame): Frame {
-    return term.is.statement === true && term instanceof FrameList &&
-        term.size() === 1
-      ? term.asArray()[0]
-      : term;
-  }
-
-  /**
-   * Whether this term is the echo of a declaration this frame itself holds.
-   *
-   * Ownership is the question, not whether a declaration happened. A term that
-   * declared into an enclosing scope leaves its echo here and its property
-   * there, so this frame's echo is the only record of it and dropping it would
-   * lose the value outright.
-   */
-  protected holdsAsProperty(term: Frame): boolean {
-    const binding = echoedBinding(this.answeredValue(term));
-    return binding !== undefined && binding.target === this;
-  }
-
   /** The number of terms in the data plane. */
   public size(): number {
     return this.data.length;
   }
 
   /**
-   * The plumbing copy, holding the same terms. A declaration echo this list
-   * holds is re-issued for the copy (`itemsFor`).
+   * The name each term declared as it was evaluated, aligned with the data
+   * plane, when this list was evaluated from source (spec a25/25c §3). A
+   * declaration answers its value, so `(.a, .b 2)` holds `.a` and `2`; this is
+   * how a signature still knows that `2` is `b`'s, in the position it was
+   * written. Undefined once the terms are replaced by anything else.
    */
+  protected declaredNames?: readonly (string | undefined)[];
+
+  /** The name the term at `index` declared, if it declared one. */
+  public declaredNameAt(index: number): string | undefined {
+    return this.declaredNames?.[index];
+  }
+
+  /**
+   * The elements a call fills a signature's names from, in order: every
+   * element but one that declared a name, which gives that name by name, so
+   * `(1, .b 2)` gives `1` by position and `b` by name (spec a25/25c §3).
+   */
+  public positionalElements(): Frame[] {
+    return this.data.filter((term, index) =>
+      this.isElement(term) && this.declaredNameAt(index) === undefined
+    ).map((term) => term.walked());
+  }
+
+  /** The plumbing copy, holding the same terms. */
   public override copy(): this {
     const clone = super.copy();
-    clone.adoptData(this.itemsFor(clone, (item) => item));
+    clone.adoptData([...this.data]);
+    clone.declaredNames = this.declaredNames;
     return clone;
   }
 
@@ -424,63 +365,68 @@ export class FrameList extends Frame {
    */
   protected adoptData(data: Array<Frame>): void {
     this.data = data;
+    this.declaredNames = undefined;
   }
 
   /**
-   * This frame's items as a copy holds them.
-   *
-   * An echo records which frame holds its property, so an echo this frame
-   * holds is re-issued for the copy. Otherwise the copy would print and
-   * iterate its own declarations as though another frame held them.
+   * Evaluates `terms` in `scope`, declaring into `target`, and notes the name
+   * each one declared there: a key it added, or one whose value it replaced.
+   * A schema declaration, `.n <s>`, declares `n`.
    */
-  protected itemsFor(clone: FrameList, other: (item: Frame) => Frame): Frame[] {
-    return this.data.map((item) =>
-      this.holdsAsProperty(item)
-        ? FrameList.reownedEcho(item, clone)
-        : other(item)
-    );
-  }
-
-  /**
-   * A declaration echo re-issued for `owner`, looking through a statement's
-   * wrapper. The echo is read structurally for the same reason as
-   * `echoedBinding`.
-   */
-  private static reownedEcho(term: Frame, owner: Frame): Frame {
-    if (term.is.statement === true && term instanceof FrameList) {
-      const wrapper = term.copy();
-      wrapper.data = term.data.map((inner) =>
-        FrameList.reownedEcho(inner, owner)
+  protected static evaluateDeclaring(
+    terms: readonly Frame[],
+    scope: EvaluationScope,
+    target: FrameList,
+  ): { answers: Frame[]; names: (string | undefined)[] } {
+    const names: (string | undefined)[] = [];
+    const answers = terms.map((term) => {
+      const before = new Map<string, Frame>(
+        target.meta_pairs().map(([key, value]) => [key, value]),
       );
-      return wrapper;
-    }
-    const echo = term as unknown as { reownedBy?(owner: Frame): Frame };
-    return echo.reownedBy ? echo.reownedBy(owner) : term;
+      const answer = term.in(scope);
+      const written = target.meta_pairs().find(([key, value]) =>
+        before.get(key) !== value
+      )?.[0];
+      names.push(written?.endsWith(".<>") ? written.slice(0, -3) : written);
+      return answer;
+    });
+    return { answers, names };
+  }
+
+  /**
+   * Holds what `evaluateDeclaring` answered, without the statements that answered
+   * nothing, and the names the kept terms declared.
+   */
+  protected adoptAnswered(
+    answers: readonly Frame[],
+    names: readonly (string | undefined)[],
+  ): void {
+    const kept = answers.map((_, index) => index).filter((index) =>
+      !FrameList.answersNothing(answers[index])
+    );
+    this.adoptData(kept.map((index) => answers[index]));
+    this.declaredNames = kept.map((index) => names[index]);
   }
 
   /** Evaluate source items with an explicit innermost declaration target. */
   protected array_eval(
     input: EvaluationInput,
-    out: Frame = this,
-  ): Array<Frame> {
+    out: FrameList = this,
+  ): { answers: Frame[]; names: (string | undefined)[] } {
     const scope = EvaluationScope.from(input).withWriteTarget(
       out,
       "construction",
     );
-    return this.data.map((frame) => frame.in(scope)).filter((term) =>
-      !FrameList.answersNothing(term)
-    );
+    return FrameList.evaluateDeclaring(this.data, scope, out);
   }
 
   /**
    * Whether `term` is what a successful statement left behind: a wrapper that
    * records the terminator, and holds a value nothing may read (#635).
    *
-   * A failed statement still answers its failure, and a terminated
-   * declaration is the echo of a property, so neither is nothing.
+   * A failed statement still answers its failure, so it is not nothing.
    */
   public static answersNothing(term: Frame): boolean {
-    return term.is.statement === true && term.is.error !== true &&
-      term.is.declaration !== true;
+    return term.is.statement === true && term.is.error !== true;
   }
 }

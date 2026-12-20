@@ -37,7 +37,7 @@ describe("evaluate", () => {
   // own keyed lookup is empty; the doubled stream read `()` for each value.
   it("streams property values through a name or an argument", () => {
     const last = (source: string) =>
-      evaluate(source).asArray().at(-1)?.asArray().at(-1)?.toString();
+      evaluate(source).asArray().at(-1)?.toString();
     expect(last(".n [.a 4; .b 2;]; n && {_}")).toEqual(
       "[[.a, 4], [.b, 2]]",
     );

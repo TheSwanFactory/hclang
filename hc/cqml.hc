@@ -49,7 +49,7 @@ Note that equal is an operator. Assignment is done directly by names, which can 
 ```
 ## Joins
 ```
-; .uc-name (.u,.c) ^ {u.name = c.name};
+; .uc-name (.u,.c)^{u.name = c.name};
 ; <Users,Contacts> | uc-name
 [
 #  (.name “Jane”, .role “Boss”, .phone 555.1212)

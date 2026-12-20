@@ -29,56 +29,46 @@ import { Member } from "../ops/membership.ts";
 const run = (source: string): Promise<string> => new HCLang().call(source);
 
 Deno.test("a closure that calls itself forever answers $!.recursion-limit", async () => {
-  expect(await run(".f {f _}; f 1")).toBe("((.f { f _ }); $!.recursion-limit)");
+  expect(await run(".f {f _}; f 1")).toBe("$!.recursion-limit");
 });
 
 Deno.test("a declared operator that calls itself answers $!.recursion-limit", async () => {
   // A class's `+` resolves `+` on its receiver first, so `_^ + _` calls the
   // same method again. This class is not a Denum.
-  expect(await run(".k [.+ {_^ + _}]; .x_ [1, 2]; .x_.^ k; x_ + 3")).toBe(
-    // The echo of `.x_` prints the parent the next statement gave it (a25/11).
-    "((.k [.+ { _^ + _ };]); (.x_ [.^ [.+ { _^ + _ };]; 1, 2]); $!.recursion-limit)",
+  expect(await run(".k [.+ {_^ + _};]; .x_ [1, 2]; .x_.^ k; x_ + 3")).toBe(
+    "$!.recursion-limit",
   );
 });
 
 Deno.test("two closures that call each other answer $!.recursion-limit", async () => {
-  expect(await run(".a {b _}; .b {a _}; a 1")).toBe(
-    "((.a { b _ }); (.b { a _ }); $!.recursion-limit)",
-  );
+  expect(await run(".a {b _}; .b {a _}; a 1")).toBe("$!.recursion-limit");
 });
 
 Deno.test("an array keeps a closure's recursion limit as an element", async () => {
-  expect(await run(".f {f _}; [f 1, 2]")).toBe(
-    "((.f { f _ }); [$!.recursion-limit, 2])",
-  );
+  expect(await run(".f {f _}; [f 1, 2]")).toBe("[$!.recursion-limit, 2]");
 });
 
 Deno.test("the recursion limit is a system error a handler can catch and match", async () => {
-  expect(await run(".g {g _}; (g 1) $! {$# .#}")).toBe(
-    "((.g { g _ }); “recursion-limit”)",
-  );
+  expect(await run(".g {g _}; (g 1) $! {$# .#}")).toBe("“recursion-limit”");
   expect(await run(".g {g _}; (g 1) $! {($# ~ <$!.recursion-limit>) ? {0}}"))
-    .toBe("((.g { g _ }); 0)");
+    .toBe("0");
 });
 
 Deno.test("the statements after an overflow still run", async () => {
-  expect(await run(".f {f _}; f 1; 2")).toBe(
-    "((.f { f _ }); ($!.recursion-limit); 2)",
-  );
+  // The failed statement stays in the program's answer, beside the last one.
+  expect(await run(".f {f _}; f 1; 2")).toBe("(($!.recursion-limit); 2)");
 });
 
 Deno.test("a recursion that ends within the stack is unchanged", async () => {
   expect(await run(".n {.m _; (m = 0) ? {0} : {1 + (n (m - 1))}}; n 100")).toBe(
-    "((.n { .m _; (m = 0) ? { 0 } : { 1 + (n (m - 1)) } }); 100)",
+    "100",
   );
 });
 
 Deno.test("a session keeps its declarations after an overflow", async () => {
   const hc = new HCLang();
-  expect(await hc.call(".f {f _}; f 1")).toBe(
-    "((.f { f _ }); $!.recursion-limit)",
-  );
-  expect(await hc.call(".h {_ + 1}; h 2")).toBe("((.h { _ + 1 }); 3)");
+  expect(await hc.call(".f {f _}; f 1")).toBe("$!.recursion-limit");
+  expect(await hc.call(".h {_ + 1}; h 2")).toBe("3");
   expect(await hc.call("f 1")).toBe("$!.recursion-limit");
 });
 
@@ -181,13 +171,8 @@ Deno.test("displaying a value nested past the host stack renders the error", () 
     .toBe("[$!.recursion-limit]\n2");
 });
 
-/** The last term of one source unit, without rendering the terms before it. */
-const lastTerm = (source: string): string => {
-  const out = evaluate(source);
-  const [group] = out.asArray();
-  const terms = group.asArray();
-  return terms[terms.length - 1].toString();
-};
+/** The answer of one source unit, without rendering the terms before it. */
+const lastTerm = (source: string): string => evaluate(source).at(-1).toString();
 
 Deno.test("comparing two iteratively built nests answers $!.recursion-limit", () => {
   const source = (depth: number): string => {
@@ -200,14 +185,14 @@ Deno.test("comparing two iteratively built nests answers $!.recursion-limit", ()
   for (; depth <= 65536; depth *= 2) {
     const last = lastTerm(source(depth));
     if (last === "“recursion-limit”") break;
-    expect(last).toBe("(<>)");
+    expect(last).toBe("<>");
   }
   expect(depth).toBeLessThanOrEqual(65536);
 });
 
 Deno.test("a declared-parent chain past the host stack answers $!.recursion-limit", async () => {
   expect(await run(".base [.n 7]; .mid [.^ base]; .tip [.^ mid]; tip.n"))
-    .toMatch(/; 7\)$/);
+    .toBe("7");
   const lookup = (depth: number): Frame => {
     let node = new Frame();
     for (let i = 0; i < depth; i++) {

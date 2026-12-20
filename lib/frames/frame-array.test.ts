@@ -33,23 +33,23 @@ describe("FrameArray", () => {
   });
 
   describe("properties print before elements", () => {
-    it("prints a declaration once, from the property plane it wrote", () => {
-      // Both planes held it before, so re-reading the output declared `.a`
-      // twice: once from the echo and once from the property.
-      expect(evaluate("[.a 1]").at(0).toString()).toEqual("[.a 1;]");
+    it("prints a declaration as a property, and its value as an element", () => {
+      // An unterminated declaration is both; `;` drops the element.
+      expect(evaluate("[.a 1]").at(0).toString()).toEqual("[.a 1; 1]");
+      expect(evaluate("[.a 1;]").at(0).toString()).toEqual("[.a 1;]");
     });
 
-    it("keeps an echo whose property landed somewhere else", () => {
+    it("leaves a property where its declaration landed", () => {
       // An aggregate under construction absorbs declarations, so it holds the
-      // property and prints it once.
+      // properties, then the values they answered as elements.
       expect(evaluate("(.a 1, .b 2)").at(0).toString())
-        .toEqual("(.a 1; .b 2;)");
+        .toEqual("(.a 1; .b 2; 1, 2)");
 
       // A bare comma expression is not one, so its terms declare into the
-      // enclosing scope and the echo is the only record left here. Dropping it
-      // would print the row as `()`.
-      expect(evaluate(".a 1, .b 2").at(0).toString())
-        .toEqual("(.a 1, .b 2)");
+      // enclosing scope and the row holds only their values.
+      const program = evaluate(".a 1, .b 2");
+      expect(program.toString()).toEqual("[.a 1; .b 2; (1, 2)]");
+      expect(program.at(-1).toString()).toEqual("(1, 2)");
     });
 
     it("prints an element-only aggregate unchanged", () => {
@@ -335,7 +335,7 @@ describe("FrameArray", () => {
       // The file scope is the output array, so a top-level declaration lands
       // on it; collecting each statement's result must not call it.
       const result = evaluate(".apply {()}; 1; 2");
-      expect(result.at(-1).asArray().at(-1)!.toString()).toEqual("2");
+      expect(result.at(-1).toString()).toEqual("2");
       expect(evaluate("[.apply {()}; 1, 2]").at(-1).toString())
         .toEqual("[.apply { () }; 1, 2]");
     });

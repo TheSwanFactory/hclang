@@ -244,7 +244,7 @@ elements answers an empty array
 ```hc
 ; [.meta 1; 2, 3] & {_}
 # [2, 3]
-; [.a 1] & {_}
+; [.a 1;] & {_}
 # []
 ; [] & {_}
 # []
@@ -402,16 +402,17 @@ Nowhere: this model is what v0.15.0 does, and `apply.hc` pins every part of it
 to an executable expectation.
 
 One detail worth knowing, because it looks like an exception and is not. A
-declaration prints once, from the property plane it wrote — but only the value
-that _holds_ the property leaves the echo out. A declaration made inside a group
-writes to the enclosing scope, so the group prints the echo, because there the
-echo is the only record of what that term did.
+declaration answers the value it binds, so an unterminated declaration is an
+element as well as a property, and a terminated one is a property only. A
+property-only value is written with `;` after each declaration.
 
 ```hc
 ; [.a 1; 2]
 # [.a 1; 2]
 ; (.a 1, .b 2)
-# (.a 1; .b 2;)
+# (.a 1; .b 2; 1, 2)
+; (.a 1; .b 2;) & {_}
+# []
 ```
 
 Before v0.15.0 the single operators were assigned the other way around: `|`

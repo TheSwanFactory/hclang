@@ -58,7 +58,7 @@ export const denumOf = (loads: readonly bigint[], rank?: bigint): Frame =>
 
 /** The answer of the last statement in a source sequence. */
 export const lastTermOfLast = (source: string): Frame =>
-  evaluate(source).at(-1).asArray().at(-1)!;
+  evaluate(source).at(-1);
 
 /** The answered value of the last statement, as a referent. */
 export const answerOfLast = (source: string): Frame =>
@@ -72,7 +72,7 @@ export const lastText = (source: string): string => {
 
 /** The text of the last term of the first statement's answer. */
 export const firstEntryLastText = (source: string): string | undefined =>
-  evaluate(source).at(0).asArray().at(-1)?.toString();
+  evaluate(source).at(-1).toString();
 
 /** The answer of the last line; earlier lines are setup statements. */
 export const lastResult = (...lines: string[]): Frame =>

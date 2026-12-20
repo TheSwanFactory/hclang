@@ -69,7 +69,6 @@ export { FrameSchema } from "./frames/frame-schema.ts";
 export { FrameString, FrameStringEnd } from "./frames/frame-string.ts";
 export {
   FrameCharacter,
-  FrameLiteral,
   FrameOperator,
   FrameSymbol,
 } from "./frames/frame-symbol.ts";
