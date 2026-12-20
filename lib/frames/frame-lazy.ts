@@ -57,7 +57,7 @@ export class FrameLazy extends FrameExpr {
     return this;
   }
 
-  public override call(
+  public override apply(
     argument: Frame,
     _parameter: Frame = Frame.nil,
   ): Frame {
