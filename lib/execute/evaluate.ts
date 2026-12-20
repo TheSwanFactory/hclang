@@ -43,9 +43,9 @@ export function evaluateInto(
   fileScope: Frame,
   hostNamespace: Frame,
 ): void {
-    const evaluator = new HCEval(out, fileScope, hostNamespace);
-    evaluator.call(input);
-    if (!evaluator.finish()) {
-      out.collect(Frame.error(evaluator.incompleteReason()), Frame.nil);
-    }
+  const evaluator = new HCEval(out, fileScope, hostNamespace);
+  evaluator.call(input);
+  if (!evaluator.finish()) {
+    out.collect(Frame.error(evaluator.incompleteReason()), Frame.nil);
+  }
 }

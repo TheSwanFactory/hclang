@@ -14,11 +14,7 @@ export {
   FrameOperator,
   FrameSymbol,
 } from "./frames/frame-symbol.ts";
-export {
-  type EvaluationRoots,
-  type Flags,
-  Frame,
-} from "./frames/frame.ts";
+export { type EvaluationRoots, type Flags, Frame } from "./frames/frame.ts";
 export {
   type Context,
   contextString,

@@ -9,7 +9,7 @@ const stripLastCommas = (array: string[]): string[] =>
 
 /** Renders evaluator output using the public `execute` line convention. */
 export const renderResults = (result: FrameArray): string => {
-    return stripLastCommas(result.toStringArray()).join("\n");
+  return stripLastCommas(result.toStringArray()).join("\n");
 };
 
 /**

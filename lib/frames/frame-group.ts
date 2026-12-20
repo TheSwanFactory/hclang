@@ -52,22 +52,22 @@ export class FrameGroup extends FrameList {
    * which every later call then answered again (#404).
    */
   public override in(input: EvaluationInput = []): Frame {
-      switch (this.size()) {
-        case 0: {
-          return Frame.nil;
-        }
-        case 1: {
-          return this.eval_one(input);
-        }
+    switch (this.size()) {
+      case 0: {
+        return Frame.nil;
       }
-      const result = this.copy();
-      result.is.source = false;
-      const scope = this.scoped(input, result);
-      const evaluated = this.data.map((frame: Frame) => frame.in(scope));
-      const limit = propagatedRecursionLimit(evaluated);
-      if (limit) return limit;
-      result.data = evaluated;
-      return result;
+      case 1: {
+        return this.eval_one(input);
+      }
+    }
+    const result = this.copy();
+    result.is.source = false;
+    const scope = this.scoped(input, result);
+    const evaluated = this.data.map((frame: Frame) => frame.in(scope));
+    const limit = propagatedRecursionLimit(evaluated);
+    if (limit) return limit;
+    result.data = evaluated;
+    return result;
   }
 
   /**

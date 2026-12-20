@@ -287,13 +287,13 @@ export class FrameLazy extends FrameExpr {
   ): Frame {
     const scope = this.prelude(argument, parameter, receiverState);
     if (scope instanceof Frame) return scope;
-      const result = FrameExpr.evaluateBody(
-        this.data,
-        scope,
-        this.is.sequence === true,
-      );
-      const answer = this.checkReturn(result);
-      return answer;
+    const result = FrameExpr.evaluateBody(
+      this.data,
+      scope,
+      this.is.sequence === true,
+    );
+    const answer = this.checkReturn(result);
+    return answer;
   }
 
   /** Everything `call` does before the body: an answer, or the body's scope. */
@@ -323,12 +323,12 @@ export class FrameLazy extends FrameExpr {
 
     if (this.data.length === 0) {
       // Codify the value, not the caller's captured evaluation context.
-        const codified = new FrameExpr(
-          argument.asArray(),
-          argument.meta_copy(),
-        );
-        codified.up = this;
-        return codified;
+      const codified = new FrameExpr(
+        argument.asArray(),
+        argument.meta_copy(),
+      );
+      codified.up = this;
+      return codified;
     }
 
     return this.scopeForCall(argument, parameter, receiverState, local);

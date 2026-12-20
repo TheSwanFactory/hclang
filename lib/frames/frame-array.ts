@@ -68,29 +68,29 @@ export class FrameArray extends FrameList {
    * refusal that leaves it ill-formed is the answer instead (`illFormed`).
    */
   public override in(input: EvaluationInput = []): Frame {
-      const result = new FrameArray([...this.data], this.meta_copy());
-      // A declared parent is carried in its own field, so propagation is a copy
-      // of that field rather than a flag dance over the lexical pointer.
-      if (this.hasDeclaredParent()) {
-        result.parent = this.parent;
-      }
-      // An aggregate accepts declarations while it is under construction, and
-      // says so rather than leaving a name to infer it from the context stack.
-      // The mark is scoped to that construction: once built, the aggregate is a
-      // value, so appearing in a later context stack (as a method receiver, say)
-      // does not make it absorb declarations.
-      result.declares = true;
-      try {
-        const evaluated = this.array_eval(input, result);
-        // A nest deeper than the host stack did not finish. Answer that error
-        // rather than an array with a hole where the rest of the nest was.
-        const limit = propagatedRecursionLimit(evaluated);
-        if (limit) return limit;
-        result.adoptData(evaluated);
-      } finally {
-        result.declares = false;
-      }
-      return FrameArray.illFormed(result.data) ?? result;
+    const result = new FrameArray([...this.data], this.meta_copy());
+    // A declared parent is carried in its own field, so propagation is a copy
+    // of that field rather than a flag dance over the lexical pointer.
+    if (this.hasDeclaredParent()) {
+      result.parent = this.parent;
+    }
+    // An aggregate accepts declarations while it is under construction, and
+    // says so rather than leaving a name to infer it from the context stack.
+    // The mark is scoped to that construction: once built, the aggregate is a
+    // value, so appearing in a later context stack (as a method receiver, say)
+    // does not make it absorb declarations.
+    result.declares = true;
+    try {
+      const evaluated = this.array_eval(input, result);
+      // A nest deeper than the host stack did not finish. Answer that error
+      // rather than an array with a hole where the rest of the nest was.
+      const limit = propagatedRecursionLimit(evaluated);
+      if (limit) return limit;
+      result.adoptData(evaluated);
+    } finally {
+      result.declares = false;
+    }
+    return FrameArray.illFormed(result.data) ?? result;
   }
 
   /**
@@ -130,12 +130,12 @@ export class FrameArray extends FrameList {
    * Spelling, private fields, the declared parent, and ids are not the value.
    */
   public override equals(other: Frame): Frame {
-      return this.sameMembers(other, (left, right) => left.equals(right));
+    return this.sameMembers(other, (left, right) => left.equals(right));
   }
 
   /** `==` is the same walk with `==` at every node. */
   public override typeEquals(other: Frame): Frame {
-      return this.sameMembers(other, (left, right) => left.typeEquals(right));
+    return this.sameMembers(other, (left, right) => left.typeEquals(right));
   }
 
   /** Pairs under comparison, so a frame reachable from itself terminates. */

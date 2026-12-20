@@ -244,7 +244,7 @@ export class MetaFrame {
     key: string,
     origin: MetaFrame = this,
   ): BindingResolution | undefined {
-      return MetaFrame.traverse(this, MetaFrame.BINDING_STEP, key, origin);
+    return MetaFrame.traverse(this, MetaFrame.BINDING_STEP, key, origin);
   }
 
   /**
@@ -256,8 +256,8 @@ export class MetaFrame {
    * scope, and globals are consulted once after the complete scope graph.
    */
   public get(key: string, origin: MetaFrame = this): Frame {
-      return MetaFrame.traverse(this, MetaFrame.VALUE_STEP, key, origin) ??
-        Frame.missing;
+    return MetaFrame.traverse(this, MetaFrame.VALUE_STEP, key, origin) ??
+      Frame.missing;
   }
 
   /** Local behavior used by the guarded lookup driver. */
@@ -865,7 +865,7 @@ export class Frame extends MetaFrame {
    * @returns either Frame.all (true) or Frame.nil (false), or the limit error
    */
   public equals(other: Frame): Frame {
-      return this.toString() === other.toString() ? Frame.all : Frame.nil;
+    return this.toString() === other.toString() ? Frame.all : Frame.nil;
   }
 
   /**
@@ -1082,7 +1082,7 @@ export class Frame extends MetaFrame {
 
   /** Compare only this frame's data plane, excluding metadata. */
   public dataEquals(other: Frame): Frame {
-      return this.dataString() === other.dataString() ? Frame.all : Frame.nil;
+    return this.dataString() === other.dataString() ? Frame.all : Frame.nil;
   }
 
   /** Compare only this frame's metadata plane, excluding data. */
