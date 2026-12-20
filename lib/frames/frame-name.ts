@@ -1,24 +1,156 @@
 import { Frame } from "./frame.ts";
+import { FrameAtom } from "./frame-atom.ts";
+import { FrameNote } from "./frame-note.ts";
+import { FrameOperator, FrameSymbol } from "./frame-symbol.ts";
+import type { ISourced } from "./meta-frame.ts";
+import { NilContext } from "./context.ts";
+import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
+import { authorizedReceiverWriteTarget } from "./bound-method.ts";
+import {
+  type AtomSyntax,
+  ScanDisposition,
+  type ScanResult,
+  type SigilStart,
+} from "../scan.ts";
 
-/** A name on the left binds. On the right it selects. */
-export class FrameName extends Frame {
-  static readonly syntax = /^\.(?:[\w-]+|[&|+*^?#])/;
+/**
+ * Inside a name, `#` is an operator character like `%`. Elsewhere it opens a
+ * comment, but after the dot it spells the size operators, such as `.#`,
+ * `.###`, so it joins the run. A spelling such as `.#%` is then one name, which nothing
+ * binds.
+ */
+const isOperatorChar = (char: string): boolean =>
+  char === Frame.kCOUNT || FrameOperator.Accepts(char);
 
-  constructor(text: string, private readonly scope?: Frame) {
-    super(text);
+/** A name accepts identifier and operator characters alike. */
+const includes = (char: string): boolean =>
+  FrameSymbol.SYMBOL_CHAR.test(char) || isOperatorChar(char);
+
+/** A name continues while its spelling stays one kind of identifier. */
+const recognizeName = (symbol: Frame, source = ""): ScanResult => {
+  const char = symbol.toString();
+  // The selecting dot plus any immediately repeated dots form the parameter
+  // ladder. Once a run has started, its first non-dot belongs to the next atom.
+  if (char === "." && (source === "" || /^\.+$/.test(source))) {
+    return { disposition: ScanDisposition.Consume };
+  }
+  if (source.startsWith(".")) {
+    return { disposition: ScanDisposition.CompleteRedispatch };
+  }
+  // Reserve observation spellings and leave a following schema closer alone.
+  // The caret inside .<^> is not an effect suffix.
+  if (
+    source === "<>" || source === "<^>" ||
+    (source.endsWith("^") && source !== "<^")
+  ) {
+    return { disposition: ScanDisposition.CompleteRedispatch };
+  }
+  // `.^` needs no rule of its own: `^` is an operator character, so it is
+  // consumed and completed like any other name.
+  if (!includes(char)) {
+    // A bare `.` or an operator spelling ends at a boundary, so only an
+    // identifier body reserves the anchor that would abut it.
+    return includeOrReserve(char, false, `${FrameName.NAME_BEGIN}${source}`);
+  }
+  if (source.length === 0) {
+    return { disposition: ScanDisposition.Consume };
   }
 
-  override in(scope: Frame): Frame {
-    return new FrameName(this.text, scope);
+  // An operator run is never split: `.%%%%`, `.##%%%%` and `.#####` are each
+  // one name, bound or not. An identifier ends where the kind changes, so
+  // `.foo#bar#` is `.foo` before a comment.
+  const startsWithOperator = isOperatorChar(source[0]);
+  const continuesIdentifier = char[0] === "-" && !startsWithOperator;
+  const sameKind = isOperatorChar(char[0]) === startsWithOperator;
+  return {
+    disposition: continuesIdentifier || sameKind
+      ? ScanDisposition.Consume
+      : ScanDisposition.CompleteRedispatch,
+  };
+};
+
+export class FrameName extends FrameAtom implements ISourced {
+  public override isName(): this is FrameName {
+    return true;
   }
 
-  override apply(argument: Frame): Frame {
-    if (!this.scope) throw new Error("$!.unbound-name");
-    this.scope.names.set(this.text.slice(1), argument);
-    return Frame.nil;
+  public static readonly NAME_BEGIN = ".";
+  /** The spelling that declares a parent, as `.^ base`. */
+  public static readonly PARENT_DECLARATION = "^";
+  public static readonly SIGIL_STARTS = [
+    { key: FrameName.NAME_BEGIN, mode: "atom" },
+  ] as const satisfies readonly SigilStart[];
+
+  public static readonly SYNTAX: AtomSyntax = {
+    NAME: "FrameName",
+    SIGIL_STARTS: FrameName.SIGIL_STARTS,
+    recognize: recognizeName,
+    finish: completeAtEnd,
+    fromSource: (source: string): Frame => new FrameName(source),
+  };
+
+  public source: string;
+  protected data: FrameSymbol;
+
+  constructor(source: string, meta = NilContext) {
+    super(meta);
+    this.data = FrameSymbol.for(source);
+    this.source = source;
   }
 
-  override called_by(receiver: Frame): Frame {
-    return receiver.member(this.text.slice(1));
+  /** Resolves parameter reads or declarations through their named roles. */
+  public override in(input: EvaluationInput = []): Frame {
+    const scope = EvaluationScope.from(input);
+    // A run of dots is the call-parameter ladder: `.` reads this call's
+    // parameter, `..` the enclosing call's, and so on. A miss is a read error.
+    // TODO(#601): no operator has supplied a parameter since v0.15.0, so in a
+    // program every level misses. `.` in a method now begins a path through
+    // the receiver; `..`, and `.` outside a method, are still undecided.
+    if (/^\.*$/.test(this.source)) {
+      const target = scope.parameterAt(this.source.length + 1);
+      if (target) return target;
+      // In a method, `.` is the first name of a path through the receiver
+      // (spec a21/19).
+      if (this.source === "" && scope.receiverState) {
+        return FrameSymbol.receiverName(scope.receiverState, scope);
+      }
+
+      return FrameNote.key(this.toString(), this);
+    }
+
+    // Construction declares the new aggregate's parent. Method-position `.^`
+    // instead re-parents the exact original-or-copy target authorized by the
+    // bound method's declared effect and receiver handle mutability.
+    if (
+      this.source === FrameName.PARENT_DECLARATION &&
+      scope.writeTargetRole !== "construction"
+    ) {
+      if (!scope.receiverState) {
+        return FrameSymbol.parentName(
+          scope.writeTarget,
+          scope,
+          `$!.parent-not-declarable .${this.source}`,
+        );
+      }
+      const target = authorizedReceiverWriteTarget(scope.receiverState);
+      if (!target) {
+        return FrameSymbol.parentName(
+          scope.writeTarget,
+          scope,
+          `$!.method-not-mutating .${this.source}`,
+        );
+      }
+      return this.data.setter(target);
+    }
+    return this.data.setter(scope.writeTarget, scope);
+  }
+
+  public override string_prefix(): string {
+    return FrameName.NAME_BEGIN;
+  }
+
+  protected override toData(): FrameSymbol {
+    return this.data;
   }
 }
