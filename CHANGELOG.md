@@ -5,6 +5,53 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.69.0 2026-12-19
+
+- **A closure's signature is its parent.** `p ^ f` sets `f`'s declared parent to
+  `p`, so `f.^` answers the signature and `.f_.^ (.a 1, .b)` signs `f_`. A call
+  reads the signature as it is at that moment. A name left open takes the value
+  lookup finds: the closure's own member, `.f_.a 3`, before the signature's
+  `.a 1`; the argument beats both. The name is the call's own, so `@a` in the
+  body reassigns it for that call only. A required name is still refused before
+  the body runs.
+- **`^` sets the parent of any frame.** `Base ^ [.b 3]` is `[.b 3; .^ Base;]`.
+  An aggregate reached through a marked name, or written in place, is changed in
+  place; one reached through a plain name is copied, and the copy answered.
+- **A frame prints the parent a program gave it.** A signed closure prints as
+  `((.a 1, .b) ^ { a + b })` and an aggregate as `[.b 3; .^ [.t 1;];]`, both of
+  which read back. A Denum's class, which the runtime attaches, does not print.
+- **Writing a closure's member is a certified write.** A footprint-dispatched
+  event may write `.c_.a 9` on a signed closure, and conflicts with an event
+  that calls it.
+
+## v0.68.0 2026-12-19
+
+- **A closure body's declarations are its own.** A plain declaration in a body
+  no longer lands in an argument the caller passed by a marked name:
+  `.Y_ [.a 1]; .plain {.a 9; a}; plain Y_` leaves `Y_.a` at `1`, and `.p _` no
+  longer writes the argument into itself. A body writes its caller by
+  reassigning, `{@key 113} base_`. `@` through an argument passed by a plain
+  name now answers `$!.not-mutable @key` instead of writing it (spec a25/11).
+- **A name applied to a closure reads the closure.** `f.k` is the closure's
+  member `k`, and `f.^` its parent, `()` when it has none; neither runs the
+  body, and the read never reaches the scope the closure was written in. A
+  closure therefore receives a name only inside an aggregate: `ks & {o (_ .0)}`
+  over `[[.x], [.y]]`, not `ks & {o _}` over `[.x, .y]`.
+- **A closure can be written through a marked name.** `.f_.k 3` and `.f_.^ sig`
+  write its member and its parent, which its body then reads before the scope it
+  was written in. Through an unmarked name the write is refused.
+- **Closure `===` is identity.** Two closures written alike are `=` but not
+  `===`; `.g f` makes `g === f`. `C.m === C.m` holds for one method on one
+  receiver.
+
+## v0.67.3 2026-12-19
+
+- **A signature held under a name is a signature.** `.counted [.a <0.<>>]`
+  followed by `counted ^ {a - a}` gave a closure with no signature, so its names
+  were unbound and its schemas unchecked, with no error. `^` now reads the
+  signature through the name, so `(counted ^ {0}) “x”` answers
+  `$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)` (spec a25/04).
+
 ## v0.67.2 2026-12-19
 
 - **A `^` signature checks the schemas it declares.** A name written with a

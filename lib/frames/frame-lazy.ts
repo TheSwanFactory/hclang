@@ -1,5 +1,5 @@
 import { Frame } from "./frame.ts";
-import { FrameType } from "./frame-type.ts";
+import { FrameHandle } from "./frame-handle.ts";
 import {
   atomsOf,
   FrameExpr,
@@ -11,6 +11,8 @@ import { type Context, NilContext } from "./context.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { renderSourceTerm } from "./frame-list.ts";
+import { isRuntimeClass } from "./runtime-class.ts";
+import { renderNested } from "./stringify.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
@@ -40,11 +42,9 @@ export class FrameLazy extends FrameExpr {
     super(data, meta);
   }
 
-  private signature?: ClosureSignature;
-
   // The optional `^^` output contract, complementary to the `^` input
-  // signature above. A declared return schema gates the body's result the way
-  // `signature` gates the argument, and nothing else: it is a type assertion
+  // signature, the closure's parent. A declared return schema gates the body's
+  // result the way `signature()` gates the argument, and nothing else: it is a type assertion
   // on the exposed value, not a freeze, copy, conversion, or callback.
   private returnContract?: Frame;
 
@@ -70,16 +70,41 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
-   * A copy of this closure with the `^` input signature. This closure is left
-   * as it was, so any other name that holds it keeps its own signature (#485).
-   * A value that declares no name is no signature, and leaves the copy with
-   * the one this closure had.
+   * A copy of this closure whose declared parent is `written`, which is its
+   * signature (spec a25/13, R4). This closure is left as it was, so any other
+   * name that holds it keeps its own (#485), until a closure read carries how
+   * it was reached (a26's R2).
+   *
+   * @returns The copy, or the refusal `setParent` answers, such as a cycle.
    */
-  public withSignature(written: Frame): FrameLazy {
+  public withSignature(written: Frame): Frame {
     const refined = this.boundCopy();
-    const signature = ClosureSignature.from(written);
-    if (signature) refined.signature = signature;
-    return refined;
+    return refined.setParent(written.referent()) ?? refined;
+  }
+
+  /**
+   * The signature a call reads from this closure's declared parent: the names
+   * it declares, in written order, and their schemas. It is read at each call,
+   * so a parent changed since keeps nothing stale (spec a25/13, R4).
+   */
+  private signature(): ClosureSignature | undefined {
+    return this.hasDeclaredParent()
+      ? ClosureSignature.from(this.parent)
+      : undefined;
+  }
+
+  /**
+   * What this closure holds under `key`: its own member, else the first of its
+   * declared parents that holds one, its signature among them (spec a25/13).
+   */
+  private member(key: string): Frame {
+    const own = this.getOwn(key);
+    if (!own.is.missing || !this.hasDeclaredParent()) return own;
+    // setParent refuses a cycle, so the chain ends.
+    for (let frame = this.parent.referent();; frame = frame.parent.referent()) {
+      const found = frame.getOwn(key);
+      if (!found.is.missing || !frame.hasDeclaredParent()) return found;
+    }
   }
 
   /**
@@ -121,6 +146,19 @@ export class FrameLazy extends FrameExpr {
 
   public override string_close(): string {
     return FrameLazy.LAZY_END;
+  }
+
+  /**
+   * The body in braces, after its signature when it has one: `(P ^ { body })`
+   * reads back as the same closure, signed with the same parent (spec
+   * a25/13, R1-5b). Its members and captured scope do not print.
+   */
+  public override toString(): string {
+    const body = super.toString();
+    if (!this.hasDeclaredParent() || isRuntimeClass(this.parent)) return body;
+    const parent = ClosureSignature.render(this.parent) ??
+      renderNested(this.parent, () => this.parent.toString());
+    return `(${parent} ^ ${body})`;
   }
 
   public override toStringArray(): string[] {
@@ -217,18 +255,6 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
-   * `.#` counts the body's represented words (#429). `.##` sums their native
-   * Sizes without execution or evaluation-site registration; an empty body
-   * retains Size 1. `.###` is the raw Denum of that Count and the words'
-   * Sizes. The operator reaches a
-   * closure as its argument and is answered before its body runs.
-   */
-  private sizeOperator(argument: Frame): Frame | undefined {
-    const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
-    return key === undefined ? undefined : this.sizeFor(key);
-  }
-
-  /**
    * A closure walks as the atoms of its body, each held with the scope this
    * copy was bound in, so a fold resumes them where the closure would have
    * run (spec a17). A template no evaluation has bound holds none.
@@ -245,6 +271,16 @@ export class FrameLazy extends FrameExpr {
   /** A closure is one atom of the body that holds it, never unwrapped. */
   public override walked(): Frame {
     return this;
+  }
+
+  /**
+   * `===` on a closure is identity, as on any frame that owns one (spec
+   * a25/11, R1-6): two closures written alike are `=`, and only one closure
+   * is `===` itself. A name reads the closure it holds, so `.g f` makes `g`
+   * identical to `f`.
+   */
+  public override identical(other: Frame): Frame {
+    return this === other.referent() ? Frame.all : Frame.nil;
   }
 
   /** Evaluates this closure with optional bound receiver capability. */
@@ -311,18 +347,23 @@ export class FrameLazy extends FrameExpr {
     parameter: Frame,
     receiverState?: ReceiverState,
   ): Frame | EvaluationScope {
-    if (
-      argument.isSymbol() && argument.is.address === true &&
-      argument.spelling() === "<>"
-    ) return FrameType.of(this);
-    const size = this.sizeOperator(argument);
-    if (size) return size;
+    // A name applied to a closure reads it, as it reads any frame: `f.k` is
+    // the member `k`, `f.^` its parent, `f.<>` its type and `f.#` its size
+    // (spec a25/11, R1-1). Only a value is an argument.
+    // It is read through a handle, as an aggregate is, so the read reaches
+    // the closure and its declared parents and never the scope it was
+    // written in (#400).
+    if (argument.isSymbol() && argument.is.address === true) {
+      return argument.called_by(
+        new FrameHandle(this, false, undefined, Frame.nil),
+      );
+    }
 
     // The signature declares the names it supplies into the call's own frame.
     // The argument reaches the body as it was passed, so `_` is the caller's
     // value and a write through it lands there (spec a21/09). An empty body
     // is checked too: its signature admits the argument before it is codified.
-    const local = this.signature?.supply(argument);
+    const local = this.signature()?.supply(argument, (key) => this.member(key));
     if (local?.is.error) return local;
 
     if (this.data.length === 0) {

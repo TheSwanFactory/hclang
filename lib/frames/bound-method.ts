@@ -127,6 +127,19 @@ export class BoundMethod extends Frame {
     return this.method.scopeForCall(argument, Frame.nil, state);
   }
 
+  /**
+   * A bound method is identical to another binding of the same method to the
+   * same receiver (spec a25/11, R1-6), so `C.m === C.m` holds although each
+   * read binds afresh.
+   */
+  public override identical(other: Frame): Frame {
+    const right = other.referent();
+    return right instanceof BoundMethod && right.method === this.method &&
+        right.receiverTarget.referent() === this.receiverTarget.referent()
+      ? Frame.all
+      : Frame.nil;
+  }
+
   public override call(argument: Frame, _parameter = Frame.nil): Frame {
     const state = this.receiverStateForCall();
     if (state instanceof Frame) return state;

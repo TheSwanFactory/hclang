@@ -2,6 +2,7 @@ import { Frame } from "./frames/frame.ts";
 import { Ops } from "./ops.ts";
 
 export { FrameAlias } from "./frames/frame-alias.ts";
+export { isRuntimeClass, markRuntimeClass } from "./frames/runtime-class.ts";
 export { FrameArray } from "./frames/frame-array.ts";
 export { FrameAtom } from "./frames/frame-atom.ts";
 export { FrameText, hasCharacterContent } from "./frames/frame-text.ts";

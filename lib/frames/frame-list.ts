@@ -5,6 +5,7 @@ import { FrameCount } from "./frame-count.ts";
 import { REPETITION_ELEMENT_LIMIT } from "./frame-numeric.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
+import { isRuntimeClass } from "./runtime-class.ts";
 import type { FrameBinding } from "./frame-symbol.ts";
 
 /**
@@ -30,6 +31,15 @@ export const renderSourceTerm = (term: Frame): string =>
  */
 const echoedBinding = (term: Frame): FrameBinding | undefined =>
   (term as unknown as { readonly binding?: FrameBinding }).binding;
+
+/** Whether `term` is a parent echo (`ParentEcho`), or a statement of one. */
+const isParentEcho = (term: Frame): boolean => {
+  const echo = (frame: Frame | undefined): boolean =>
+    (frame as { parentEcho?: boolean } | undefined)?.parentEcho === true;
+  if (echo(term)) return true;
+  const terms = term.isPlainExpression() ? term.asArray() : [];
+  return terms.length === 1 && echo(terms[0]);
+};
 
 /**
  * The `IArrayConstructor` interface defines a constructor for creating
@@ -100,17 +110,36 @@ export class FrameList extends Frame {
    * anything else.
    */
   public toStringDataArray(): Array<string> {
-    const result = this.renderedTerms().map((obj: Frame) => {
-      const sep = (obj.is.statement) ? ";" : ",";
-      // A source aggregate prints as it was written: each statement bare,
-      // with a tight expression nested in it parenthesised (spec a16). A
-      // value's terms print as themselves.
-      const text = this.is.source === true && obj.isPlainExpression()
-        ? obj.asArray().map(renderSourceTerm).join(" ")
-        : renderNested(obj, () => obj.toString());
-      return text + sep;
-    });
+    // A declared parent prints from the field, where its declaration was
+    // written or else first, however it was set (spec a25/11, R1-5). A class
+    // the runtime attached, such as a Denum's, does not print (a25/13, R1-5a).
+    const parent = this.hasDeclaredParent() && !isRuntimeClass(this.parent)
+      ? `.^ ${renderNested(this.parent, () => this.parent.toString())};`
+      : undefined;
+    let parentShown = false;
+    const result: string[] = [];
+    for (const obj of this.renderedTerms()) {
+      if (isParentEcho(obj)) {
+        if (parent && !parentShown) result.push(parent);
+        parentShown = true;
+        continue;
+      }
+      result.push(this.termString(obj));
+    }
+    if (parent && !parentShown) result.unshift(parent);
     return result;
+  }
+
+  /** One term as this list prints it, with its separator. */
+  private termString(obj: Frame): string {
+    const sep = (obj.is.statement) ? ";" : ",";
+    // A source aggregate prints as it was written: each statement bare,
+    // with a tight expression nested in it parenthesised (spec a16). A
+    // value's terms print as themselves.
+    const text = this.is.source === true && obj.isPlainExpression()
+      ? obj.asArray().map(renderSourceTerm).join(" ")
+      : renderNested(obj, () => obj.toString());
+    return text + sep;
   }
 
   /**
