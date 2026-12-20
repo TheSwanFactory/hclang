@@ -98,6 +98,10 @@ is an ordered pair of Rooms. A Xorridor is their ordered Cell strip;
 the endpoints are not part of that quotient. Refuse unequal widths or
 incompatible refinements rather than truncate or invent a comparison.
 The empty strip is the unique Xorridor on Floor 0.
+Precondition: each position of a Room refines an independent refinement.
+The strip checks only that each Cell compares one refinement, so a Room
+that repeats a refinement is admitted, not refused; the last claim
+below shows one.
 ```
 .compareRooms {
   .p _;
@@ -125,6 +129,8 @@ The empty strip is the unique Xorridor on Floor 0.
 # $!!.incompatible-refinements
 ; xorridor [[{a}], []]
 # $!!.unequal-floors
+; xorridor [[{a}, {a}], [{!a}, {a}]]
+# [[a, con], [a, id]]
 ```
 All nine comparisons of the three source forms. a and !!a are two
 expressions for one orientation, not three Rooms on Floor 1.
@@ -207,12 +213,16 @@ Independently assign both refinements either admissible value.
 For each of the four assignments, compare every ordered pair of
 Floor 2 Rooms through the value-reading path and the symbolic path.
 The actual orientations change under reversal of the supplied base;
-the labelled comparative strip does not.
+the labelled comparative strip does not. The matrix agreeing is not
+enough by itself, since it would also hold if every assignment read
+alike, so the second claim reads the Room a, !b directly under each.
 ```
 .assignments [(.a “affirmed”, .b “affirmed”), (.a “affirmed”, .b “opposed”), (.a “opposed”, .b “affirmed”), (.a “opposed”, .b “opposed”)];
 .symbolicMatrix (rooms & {.l _; rooms & {xorridor [l, _]}});
 ; assignments & {.env _; (rooms & {.l _; rooms & {evaluatedXorridor [[l, _], env]}}) = symbolicMatrix}
 # [<>, <>, <>, <>]
+; assignments & {.env _; (rooms .1) & {(evaluateOrientation [_, env]) .1}}
+# [[“affirmed”, “opposed”], [“affirmed”, “affirmed”], [“opposed”, “opposed”], [“opposed”, “affirmed”]]
 ```
 The Count observations count structure; they are not the representation
 of orientation. The opposition and independence assumptions are explicit.
