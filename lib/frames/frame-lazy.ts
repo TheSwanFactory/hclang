@@ -53,7 +53,6 @@ export class FrameLazy extends FrameExpr {
 
   public override in(contexts: Array<Frame> = [Frame.nil]): Frame {
     const context = contexts[0] ?? Frame.nil;
-    this.meta = this.meta_for(context);
     this.up = context;
     return this;
   }

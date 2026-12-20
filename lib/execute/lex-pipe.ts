@@ -22,8 +22,8 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
 
   constructor(out: Frame) {
     const syntax = getSyntax();
-    syntax[Frame.kOUT] = out;
-    super(syntax);
+    super({ ...syntax, [Frame.kOUT]: out });
+    for (const token of Object.values(syntax)) token.up = this;
     this.level = 0;
   }
 

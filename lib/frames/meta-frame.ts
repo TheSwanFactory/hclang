@@ -42,7 +42,7 @@ export class MetaFrame {
   public static id_count = 0;
 
   /**
-   * up is a reference to the parent frame.
+   * up is the enclosing evaluation context.
    */
   public up: Frame = {} as Frame; // forward-declare Frame
 
@@ -50,6 +50,7 @@ export class MetaFrame {
    * id is a unique identifier for each Frame.
    */
   public id: string;
+  public parent?: Frame;
 
   /**
    * meta is a map of key-value pairs for the Frame.
@@ -77,19 +78,18 @@ export class MetaFrame {
    */
 
   public get(key: string, origin: MetaFrame = this): Frame {
-    const result = this.get_here(key, origin);
-    if (!result.is.missing) {
-      return result;
+    for (let frame: MetaFrame | undefined = this; frame; frame = frame.parent) {
+      const value = frame.get_here(key, origin);
+      if (!value.is.missing) return value;
     }
-
-    let parent = this.up || Frame.globals;
-    if (parent.is.missing) {
+    let scope = this.up || Frame.globals;
+    if (scope.is.missing) {
       if (Frame.globals.is.missing) {
         return Frame.missing;
       }
-      parent = Frame.globals;
+      scope = Frame.globals;
     }
-    return parent.get(key, origin);
+    return scope.get(key, origin);
   }
 
   /**

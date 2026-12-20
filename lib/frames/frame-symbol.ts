@@ -6,7 +6,7 @@ import { type Context, NilContext } from "./context.ts";
 export class FrameSymbol extends FrameAtom {
   public static readonly SYMBOL_BEGIN = /[a-zA-Z]/;
   public static readonly SYMBOL_CHAR = /[-\w]/;
-  public static readonly OPERATOR_CHARS = /[&|?:+\-/*%=<>!]/;
+  public static readonly OPERATOR_CHARS = /[&|?:+\-/*%=<>!^]/;
 
   public static for(symbol: string): FrameSymbol {
     const exists = FrameSymbol.symbols[symbol];
@@ -28,7 +28,6 @@ export class FrameSymbol extends FrameAtom {
     for (const context of contexts) {
       const value = context.get(this.data);
       if (!value.is.missing) {
-        value.up = context;
         if (value.is.immediate === true) {
           return value.call(context);
         }
@@ -72,7 +71,7 @@ export class FrameSymbol extends FrameAtom {
 
 export class FrameOperator extends FrameSymbol {
   public static operator_chars(): string {
-    return "&|?:+\\-*%<>!";
+    return "&|?:+\\-*%<>!^";
     // FrameOperator.OPERATOR_CHARS.source.slice(1, -1)
   }
 
