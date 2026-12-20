@@ -6,6 +6,7 @@ import {
   discoverTestdocs,
   hasExpectations,
   isTestdoc,
+  printed,
   runInProcess,
   runInWorker,
   runTestdocs,
@@ -342,4 +343,11 @@ Deno.test("a worker reports what its testdoc's run threw", async () => {
   });
   expect(result.status).toBeUndefined();
   expect(result.threw).toMatch(/^NotFound: .*missing\.hc/);
+});
+
+Deno.test("a captured line reads as the console would print it", () => {
+  expect(printed(["HC testdoc:", "a.hc"])).toBe("HC testdoc: a.hc");
+  expect(printed(["options", { testdoc: true }, 3])).toBe(
+    "options { testdoc: true } 3",
+  );
 });

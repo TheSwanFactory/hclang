@@ -184,7 +184,7 @@ export interface RunOptions {
 }
 
 /** Joins console arguments the way a log line reads. */
-function printed(args: readonly unknown[]): string {
+export function printed(args: readonly unknown[]): string {
   return args.map((arg) => typeof arg === "string" ? arg : Deno.inspect(arg))
     .join(" ");
 }
@@ -212,10 +212,8 @@ export async function runInProcess(
     );
     return { status, lines };
   } catch (error) {
-    const threw = error instanceof Error
-      ? error.stack ?? String(error)
-      : String(error);
-    return { threw, lines };
+    // An Error inspects as its stack, which a structured clone would drop.
+    return { threw: Deno.inspect(error), lines };
   } finally {
     Object.assign(console, saved);
   }
