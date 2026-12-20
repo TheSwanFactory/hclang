@@ -1,13 +1,26 @@
 import { Frame } from "./frame.ts";
 import { FrameNote } from "./frame-note.ts";
-import { FrameLazy } from "./frame-lazy.ts";
 import { FrameSymbol } from "./frame-symbol.ts";
 import { type Context, NilContext } from "./context.ts";
 
-const findClosure = (contexts: Frame[]): FrameLazy | undefined => {
-  return contexts.find((context) => context instanceof FrameLazy) as
-    | FrameLazy
-    | undefined;
+/** Where a call keeps the closure it runs; see {@link Frame.boundIn}. */
+const RECEIVER = 2;
+
+/** Whether `contexts` are a call's: its receiver was bound into them. */
+const isCall = (contexts: Frame[]): boolean =>
+  contexts[RECEIVER]?.boundIn() !== undefined;
+
+/**
+ * The contexts of the call `level` calls out from `contexts`, counting the
+ * one running as 1; undefined when fewer calls enclose them (a25/23d).
+ */
+const callAt = (contexts: Frame[], level: number): Frame[] | undefined => {
+  let call: Frame[] | undefined = contexts;
+  for (let i = 1; call && isCall(call); i++) {
+    if (i === level) return call;
+    call = call[RECEIVER].boundIn();
+  }
+  return undefined;
 };
 
 export class FrameArg extends FrameSymbol {
@@ -20,6 +33,14 @@ export class FrameArg extends FrameSymbol {
   public static level(count = 1): FrameArg {
     const symbol = Array(count + 1).join(FrameArg.ARG_CHAR);
     return FrameArg._for(symbol);
+  }
+
+  /**
+   * The lexer hands over the text after the `_` sigil. The sigil is part of
+   * the level, so `__` is level 2 and `_^` is the first parameter.
+   */
+  public static fromSource(source: string): FrameArg {
+    return FrameArg._for(FrameArg.ARG_CHAR + source);
   }
 
   protected static args: { [key: string]: FrameArg } = {};
@@ -51,26 +72,17 @@ export class FrameArg extends FrameSymbol {
     return char === FrameArg.ARG_CHAR || char === FrameParam.ARG_CHAR;
   }
 
+  /**
+   * Each underscore is one call out: `_` is the argument of the call running,
+   * `__` the argument of the call its closure was evaluated in. Outside every
+   * call a deeper level stays an argument expression one level shallower, and
+   * a level no call answers is missing (a25/23d).
+   */
   public override in(contexts = [Frame.nil]): Frame {
     const level = this.data.length;
-    if (level <= 1) {
-      return contexts[0];
-    }
-
-    const closure = findClosure(contexts);
-    if (!closure) {
-      // When no closure, decrement the level
-      return FrameArg.level(level - 1);
-    }
-
-    let target: Frame | undefined = closure;
-    for (let i = 1; i < level; i++) {
-      target = target?.up;
-      if (!target) {
-        return FrameNote.key(this.data, this);
-      }
-    }
-    return target;
+    if (level > 1 && !isCall(contexts)) return FrameArg.level(level - 1);
+    const call = callAt(contexts, level);
+    return call ? call[0] : FrameNote.key(this.data, this);
   }
 }
 
@@ -98,29 +110,12 @@ export class FrameParam extends FrameSymbol {
         super(data)
     } */
 
+  /**
+   * Each caret is one call out: `_^` is the parameter of the call running,
+   * such as an iterator's index. A level no call answers is missing.
+   */
   public override in(contexts = [Frame.nil]): Frame {
-    const level = this.data.length - 1; // number of ^
-
-    // Parameters are stored in the contexts array
-    // contexts[0] is the argument, contexts[1] is the parameter
-    const paramIndex = level;
-    if (paramIndex < contexts.length) {
-      return contexts[paramIndex];
-    }
-
-    // If not in contexts, try walking up the closure chain
-    const closure = findClosure(contexts);
-    if (!closure) {
-      return FrameNote.key(this.data, this);
-    }
-
-    let target: Frame | undefined = closure;
-    for (let i = 0; i < level; i++) {
-      target = target?.up;
-      if (!target) {
-        return FrameNote.key(this.data, this);
-      }
-    }
-    return target;
+    const call = callAt(contexts, this.data.length - 1);
+    return call ? call[1] : FrameNote.key(this.data, this);
   }
 }

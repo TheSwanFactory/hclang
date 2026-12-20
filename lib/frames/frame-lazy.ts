@@ -51,11 +51,25 @@ export class FrameLazy extends FrameExpr {
     return [display + ","];
   }
 
+  /**
+   * Evaluating the closure the program wrote answers a closure value bound to
+   * the contexts it was evaluated in. The body is shared, never reparented, and
+   * the written closure is left as it was. A value evaluates to itself
+   * (a25/23d).
+   */
   public override in(contexts: Array<Frame> = [Frame.nil]): Frame {
-    const context = contexts[0] ?? Frame.nil;
-    this.up = context;
-    return this;
+    if (!this.is.written) return this;
+    const bound = new FrameLazy(this.data, { ...this.meta });
+    bound.up = contexts[0] ?? Frame.nil;
+    bound.contexts = [...contexts];
+    return bound;
   }
+
+  public override boundIn(): Frame[] | undefined {
+    return this.contexts;
+  }
+
+  private contexts?: Frame[];
 
   public override apply(
     argument: Frame,

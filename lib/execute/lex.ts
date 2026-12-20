@@ -12,7 +12,14 @@ import {
 import { LexPipe } from "./lex-pipe.ts";
 import { terminals } from "./terminals.ts";
 
-export type AtomFactory = new (body: string) => FrameAtom;
+/**
+ * An atom class. The lexer hands it the text after its sigil. A class whose
+ * sigil is part of its data completes the lexeme itself with `fromSource`.
+ */
+export type AtomFactory = {
+  new (body: string): FrameAtom;
+  fromSource?: (body: string) => FrameAtom;
+};
 
 export class Token extends FrameAtom {
   constructor(protected data: Frame) {
@@ -125,7 +132,8 @@ export class Lex extends Frame implements ISourced {
     if (this.body === "") {
       this.body = this.source;
     }
-    const frame = new this.Factory(this.body);
+    const frame = this.Factory.fromSource?.(this.body) ??
+      new this.Factory(this.body);
     this.body = "";
     return new Token(frame);
   }

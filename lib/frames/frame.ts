@@ -151,6 +151,15 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * A call evaluates its body in `[argument, parameter, receiver]`. The
+   * receiver answers the contexts it was itself evaluated in; any other Frame
+   * was not evaluated into a call, so it answers undefined (a25/23d).
+   */
+  public boundIn(): Frame[] | undefined {
+    return undefined;
+  }
+
+  /**
    * apply returns the Frame as the result of evaluation
    * with the given argument (and optional parameter)
    *

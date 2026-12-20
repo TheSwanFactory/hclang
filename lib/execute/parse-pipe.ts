@@ -8,11 +8,28 @@ import {
 } from "../frames.ts";
 import { type IFinish, Terminal } from "./terminals.ts";
 
+/**
+ * The parser owns what it builds: each term's parent is the list it was
+ * written in. Evaluation never reparents a term (a25/23d).
+ */
+const owning = <T extends Frame>(list: T): T => {
+  for (const item of list.asArray()) item.up = list;
+  return list;
+};
+
 export class ParsePipe extends FrameArray implements IFinish {
   public collector: Array<Frame>;
   protected Factory: IArrayConstructor;
 
-  constructor(out: Frame, factory: IArrayConstructor) {
+  /**
+   * @param written whether the program wrote this list's delimiters; the
+   * outermost unit of a source has none.
+   */
+  constructor(
+    out: Frame,
+    factory: IArrayConstructor,
+    protected written = false,
+  ) {
     const meta: Context = {};
     meta[ParsePipe.kOUT] = out;
     meta[Frame.kEND] = Terminal.end();
@@ -26,7 +43,7 @@ export class ParsePipe extends FrameArray implements IFinish {
       return this;
     }
     const term = this.asArray();
-    const expr = new FrameExpr(term);
+    const expr = owning(new FrameExpr(term));
     if (statement) {
       expr.is.statement = true;
     }
@@ -48,7 +65,7 @@ export class ParsePipe extends FrameArray implements IFinish {
   }
 
   public push(Factory: IArrayConstructor): ParsePipe {
-    const child = new ParsePipe(this, Factory);
+    const child = new ParsePipe(this, Factory, true);
     return child;
   }
 
@@ -72,6 +89,8 @@ export class ParsePipe extends FrameArray implements IFinish {
     this.next();
     const out = this.get(Frame.kOUT);
     const value = this.makeFrame();
+    // Written where it is evaluated; a nested list is reowned by its expression.
+    value.up = out;
     if (value instanceof FrameBind && value.isEmpty()) {
       return out;
     }
@@ -81,7 +100,8 @@ export class ParsePipe extends FrameArray implements IFinish {
   }
 
   protected makeFrame(): Frame {
-    const group = new this.Factory(this.collector, {});
+    const group = owning(new this.Factory(this.collector, {}));
+    if (this.written) group.is.written = true;
     this.collector = [];
     return group;
   }

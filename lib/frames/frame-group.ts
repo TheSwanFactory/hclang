@@ -12,7 +12,7 @@ export class FrameGroup extends FrameList {
 
     const result = new FrameGroup([]);
     // The outer group writes to the file. Written parentheses own their names.
-    result.is.declares = !this.up.is.missing;
+    result.is.declares = this.is.written === true;
     result.data = this.array_eval(contexts, result);
     return result.size() === 1 && !result.meta_length()
       ? result.data[0]

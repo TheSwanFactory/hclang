@@ -5,9 +5,6 @@ import { NilContext } from "./context.ts";
 export class FrameExpr extends FrameList {
   constructor(data: Array<Frame>, meta = NilContext) {
     super(data, meta);
-    data.forEach((item) => {
-      item.up = this;
-    });
   }
 
   public override in(contexts = [Frame.nil]): Frame {

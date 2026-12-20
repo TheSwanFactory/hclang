@@ -20,7 +20,9 @@ export class FrameArray extends FrameList {
     return FrameArray.END_ARRAY;
   }
 
+  /** Only the array the program wrote evaluates; a value answers itself. */
   public override in(contexts: Array<Frame> = [Frame.nil]): Frame {
+    if (!this.is.written) return this;
     const result = new FrameArray([]);
     result.is.declares = true;
     result.data = this.array_eval(contexts, result);
