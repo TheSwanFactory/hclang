@@ -5,6 +5,29 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.71.1 2026-12-20
+
+Nothing user-facing changed: this release speeds up the project's own tests.
+
+- **The testdocs run in parallel.** Each runs in a worker of its own, up to one
+  per CPU, and the log still prints each one whole, in sorted order. The step
+  took 3m39s in CI and now takes about 1m20s.
+- **A change to `spec/` or a `CLAUDE.md` alone skips the full suite,** on
+  pre-push and in CI, since nothing executes those files. Formatting is still
+  checked.
+
+## v0.71.0 2026-12-20
+
+- **`;` answers nothing.** A statement runs for its effect, and its value is no
+  longer a closure's result, an element, or an operand. `{1; 2;} ()` was `2` and
+  is now nothing; `{1; 2} ()` is still `2`. `(1; 2)` is `2` rather than
+  `((1); 2)`, and `[1; 2]` is `[2]`. A failed statement still answers its
+  failure, and a terminated declaration still declares: `(.a 1;) .a` is `1`.
+- **A group left with one term answers it.** `(1; 1 / 0;) $!{0}` catches the
+  failure, as `(1 / 0;) $!{0}` does, and `{2, 3;} ()` is `2`, as `(2, 3;)` is.
+- **A testdoc's `;` is found past a trailing comment,** so
+  `; {@k 113} b_; # sets` is a statement and needs no expectation.
+
 ## v0.70.0 2026-12-19
 
 - **A group of one declaration is a group.** `(.a 1)` printed as
