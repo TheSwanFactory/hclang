@@ -1,8 +1,4 @@
-import {
-  Frame,
-  FrameGroup,
-  FrameString,
-} from "../frames.ts";
+import { Frame, FrameGroup, FrameString } from "../frames.ts";
 import { EvalPipe } from "./eval-pipe.ts";
 import { Lex } from "./lex.ts";
 import { LexPipe } from "./lex-pipe.ts";
