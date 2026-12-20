@@ -1,8 +1,6 @@
 import { Frame } from "./frame.ts";
 import { FrameHandle } from "./frame-handle.ts";
-import {
-  FrameExpr,
-} from "./frame-expr.ts";
+import { FrameExpr } from "./frame-expr.ts";
 import { ClosureSignature } from "./closure-signature.ts";
 import { type Context, NilContext } from "./context.ts";
 import type { ReceiverState } from "./bound-method.ts";
