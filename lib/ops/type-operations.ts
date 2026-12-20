@@ -63,9 +63,9 @@ const reparent = (parent: Frame, value: Frame): Frame => {
 export const BindType = (source: Frame, body: Frame): Frame => {
   if (!(body instanceof FrameLazy)) return reparent(source, body);
   // A declaration on the left names the closure when what it declares is a
-  // signature: `.f (.a, .b) ^ {…}` binds `f`. A lone declaration whose value
-  // declares no name, `(.n 1)^{…}`, is itself the signature: one name with a
-  // default.
+  // signature: `.f (.a, .b) ^ {…}` binds `f`. A group of one declaration,
+  // `(.n 1)^{…}`, is a group like any other, so it is itself the signature:
+  // one name with a default (spec a27/03).
   const naming = source instanceof FrameLiteral && source.binding &&
       ClosureSignature.from(source.binding.value)
     ? source.binding
