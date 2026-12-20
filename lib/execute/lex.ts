@@ -1,25 +1,37 @@
+/**
+ * Generic monadic parser for HC atoms.
+ *
+ * `syntax.ts` configures one `Lex` with each registered syntax descriptor.
+ * After a source character selects that lexer through the `LexPipe` context,
+ * `Lex` folds subsequent characters into the atom, emits a `Token` containing
+ * the completed frame, and returns control to its parent pipe. `ParsePipe` then
+ * aggregates the frame without interpreting its lexical syntax.
+ *
+ * Recognition belongs to the registered descriptor, construction to an explicit
+ * value factory. `Lex` never builds a value in order to ask a question about
+ * syntax: an ordinary lexeme is recognized class-side, and only a stateful
+ * receiver installed by a transition is an object at all.
+ *
+ * Keep this reducer generic: type tests and branches that encode the syntax of
+ * an individual atom undermine the data-driven dispatch established by
+ * `getSyntax()`.
+ *
+ * @module
+ */
 import {
   type Any,
   Frame,
   FrameAtom,
-  FrameComment,
-  FrameName,
-  FrameOperator,
-  FrameQuote,
   type ISourced,
   NilContext,
 } from "../frames.ts";
-import { LexPipe } from "./lex-pipe.ts";
-import { terminals } from "./terminals.ts";
-
-/**
- * An atom class. The lexer hands it the text after its sigil. A class whose
- * sigil is part of its data completes the lexeme itself with `fromSource`.
- */
-export type AtomFactory = {
-  new (body: string): FrameAtom;
-  fromSource?: (body: string) => FrameAtom;
-};
+import { lexicalError } from "../sigilizer.ts";
+import {
+  type AtomSyntax,
+  ScanDisposition,
+  type ScanResponse,
+  type SyntaxFacet,
+} from "../scan.ts";
 
 export class Token extends FrameAtom {
   constructor(protected data: Frame) {
@@ -39,102 +51,123 @@ export class Token extends FrameAtom {
   }
 }
 
-export class Lex extends Frame implements ISourced {
-  public static isTerminal(char: string): boolean {
-    const terms = Object.keys(terminals);
-    return terms.includes(char);
-  }
+/**
+ * Mutable lexeme state shared by every lexical mode.
+ *
+ * The buffer lives here, which is why a descriptor can recognize source without
+ * holding any state of its own.
+ */
+export abstract class LexHost extends Frame implements ISourced {
+  public source = "";
+  protected body = "";
 
-  public source: string;
-  public pipe: LexPipe = new LexPipe(this);
-  protected body: string = "";
-  protected sample: FrameAtom;
-
-  public constructor(protected Factory: AtomFactory) {
+  protected constructor(facet: SyntaxFacet) {
     super();
-    this.sample = new Factory("");
-    this.source = "";
     this.is.void = true;
-    const name = this.sample.className();
-    this.id = this.id + "." + name;
-  }
-
-  public override call(argument: Frame, _parameter = Frame.nil): Frame {
-    const char = argument.toString();
-    const end = this.isEnd(char);
-    const terminal = Lex.isTerminal(char);
-    const not_quote = !this.isQuote();
-    const not_space = char !== " ";
-
-    if (end && terminal && not_space) { // ends token on a terminal
-      return this.finish(argument, true);
-    }
-    if (end) { // ends token, but not on a terminal
-      const use_arg_for_next_token = not_quote && !this.isComment();
-      const result = this.finish(argument, use_arg_for_next_token);
-      return result;
-    }
-
-    if (terminal && not_quote && not_space) { // unquoted terminal implicitly ends token
-      return this.finish(argument, true);
-    }
-
-    // otherwise, add to body since still in interior
-    // including quoted terminals
-
-    if (this.body === "") {
-      this.body = this.source;
-    }
-    this.body = this.body + argument.toString();
-    return this;
+    this.is.lexical = true;
+    this.id = this.id + "." + facet.NAME;
   }
 
   public override toString(): string {
     return this.id + `[${this.body}]`;
   }
 
-  protected isEnd(char: string): boolean {
-    if (this.Factory !== FrameName || this.body.length === 0) {
-      return !this.sample.canInclude(char);
-    }
-    if (this.sample.canInclude(char)) {
-      return FrameOperator.Accepts(char[0]) !==
-        FrameOperator.Accepts(this.body[0]);
-    }
-    return true;
+  protected lexemeSource(): string {
+    return this.body === "" ? this.source : this.body;
   }
 
-  protected isComment(): boolean {
-    return (this.sample instanceof FrameComment);
-  }
+  /** Resolve the terminal result frame at the end of the active output chain. */
+  protected scanContext(): Frame {
+    let context = this.get(Frame.kOUT);
+    const seen = new Set<Frame>();
 
-  protected isQuote(): boolean {
-    return (this.sample instanceof FrameQuote);
-  }
-
-  protected finish(argument: Frame, passAlong: boolean): Frame {
-    this.exportFrame();
-    if (passAlong) {
-      const result = this.up.call(argument);
-      return result;
+    while (!context.is.missing && !seen.has(context)) {
+      seen.add(context);
+      const next = context.get_here(Frame.kOUT, context);
+      if (next.is.missing) {
+        break;
+      }
+      context = next;
     }
+
+    return context;
+  }
+}
+
+export class Lex extends LexHost {
+  /** A stateful receiver installed by a transition, or none. */
+  private active: Frame | null = null;
+
+  public constructor(protected syntax: AtomSyntax) {
+    super(syntax);
+  }
+
+  public override scan(argument: Frame, _source = ""): ScanResponse {
+    const source = this.lexemeSource();
+    const context = this.scanContext();
+    return this.active === null
+      ? this.syntax.recognize(argument, source, context)
+      : this.active.scan(argument, source, context);
+  }
+
+  public override finishInput(): ScanResponse {
+    const source = this.lexemeSource();
+    return this.active === null
+      ? this.syntax.finish(source)
+      : this.active.finishInput(source);
+  }
+
+  public consumeScan(argument: Frame): Frame {
+    this.append(argument);
+    return this;
+  }
+
+  /**
+   * Emits one completed value and resets recognition.
+   *
+   * A family may either supply the value in its completion result or register a
+   * source factory. Completing with neither is a lexical protocol error, not a
+   * reason for a descriptor to carry a factory that deliberately throws.
+   */
+  public completeScan(value: Frame | null = null): Frame {
+    let completed = value;
+    if (completed === null) {
+      const createValue = this.syntax.fromSource;
+      if (createValue === undefined) {
+        return lexicalError(
+          `${this.syntax.NAME} completed without a value or source factory`,
+        );
+      }
+      if (this.body === "") {
+        this.body = this.source;
+      }
+      completed = createValue(this.body);
+    }
+
+    this.active = null;
+    this.body = "";
+    const out = this.get(Frame.kOUT);
+    out.call(new Token(completed));
     return this.up;
   }
 
-  protected exportFrame(): Frame {
-    const output: Token = this.makeFrame();
-    const out = this.get(Frame.kOUT);
-    const result = out.call(output);
-    return result;
+  public transitionScan(next: Frame): ScanResponse {
+    if (!(next instanceof FrameAtom)) {
+      return {
+        disposition: ScanDisposition.Error,
+        message: "lexical transition did not return an atom",
+      };
+    }
+    this.active = next;
+    this.body = "";
+    this.source = "";
+    return this;
   }
 
-  protected makeFrame(): Token {
+  private append(argument: Frame): void {
     if (this.body === "") {
       this.body = this.source;
     }
-    const frame = this.Factory.fromSource?.(this.body) ??
-      new this.Factory(this.body);
-    this.body = "";
-    return new Token(frame);
+    this.body += argument.toString();
   }
 }

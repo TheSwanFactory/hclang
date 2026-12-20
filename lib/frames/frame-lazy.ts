@@ -1,13 +1,143 @@
 import { Frame } from "./frame.ts";
-import { FrameExpr } from "./frame-expr.ts";
+import { FrameHandle } from "./frame-handle.ts";
+import {
+  atomsOf,
+  FrameExpr,
+  noteEnclosing,
+  sitesAround,
+} from "./frame-expr.ts";
+import { ClosureSignature } from "./closure-signature.ts";
 import { type Context, NilContext } from "./context.ts";
+import type { ReceiverState } from "./bound-method.ts";
+import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import { renderSourceTerm } from "./frame-list.ts";
+import { isRuntimeClass } from "./runtime-class.ts";
+import { renderNested } from "./stringify.ts";
+import { isFrameMatcher } from "./frame-match.ts";
+import type { SigilStart } from "../scan.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
+
+export { isStackOverflow } from "./stack-overflow.ts";
+
+// Both maps describe per-evaluation bound copies. The parsed/shared closure is
+// never a key, so evaluating one template in two scopes cannot rebind either
+// result or mutate the template's lexical ancestry.
+const capturedScopes = new WeakMap<FrameLazy, EvaluationScope>();
+const inlineCallbackReceiverStates = new WeakMap<FrameLazy, ReceiverState>();
 
 export class FrameLazy extends FrameExpr {
+  public static override readonly TAG: string = "FrameLazy";
+  public override isClosure(): this is FrameLazy {
+    return true;
+  }
+
   public static readonly LAZY_BEGIN = "{";
   public static readonly LAZY_END = "}";
+  public static readonly SIGIL_STARTS = [
+    { key: FrameLazy.LAZY_BEGIN, mode: "push" },
+    { key: FrameLazy.LAZY_END, mode: "pop" },
+  ] as const satisfies readonly SigilStart[];
 
   constructor(data: Array<Frame>, meta: Context = NilContext) {
     super(data, meta);
+  }
+
+  // The optional `^^` output contract, complementary to the `^` input
+  // signature, the closure's parent. A declared return schema gates the body's
+  // result the way `signature()` gates the argument, and nothing else: it is a type assertion
+  // on the exposed value, not a freeze, copy, conversion, or callback.
+  private returnContract?: Frame;
+
+  /**
+   * Reads a resource as an unevaluated closure, bound at `site` (#443). The
+   * parser lives in `lib/execute`, which installs this, since this module
+   * cannot import it.
+   */
+  public static quote?: (resource: Frame, site?: EvaluationScope) => Frame;
+
+  /**
+   * A copy of this closure that keeps the scope and receiver capability it
+   * captured. Both are side tables keyed by the closure, so a plain `copy`
+   * would leave the copy unbound. `^` and `^^` refine such a copy (#485).
+   */
+  public boundCopy(): FrameLazy {
+    const copy = this.copy();
+    const scope = capturedScopes.get(this);
+    if (scope) capturedScopes.set(copy, scope);
+    const receiverState = inlineCallbackReceiverStates.get(this);
+    if (receiverState) inlineCallbackReceiverStates.set(copy, receiverState);
+    return copy;
+  }
+
+  /**
+   * A copy of this closure whose declared parent is `written`, which is its
+   * signature (spec a25/13, R4). This closure is left as it was, so any other
+   * name that holds it keeps its own (#485), until a closure read carries how
+   * it was reached (a26's R2).
+   *
+   * @returns The copy, or the refusal `setParent` answers, such as a cycle.
+   */
+  public withSignature(written: Frame): Frame {
+    const refined = this.boundCopy();
+    return refined.setParent(written.referent()) ?? refined;
+  }
+
+  /**
+   * The signature a call reads from this closure's declared parent: the names
+   * it declares, in written order, and their schemas. It is read at each call,
+   * so a parent changed since keeps nothing stale (spec a25/13, R4).
+   */
+  private signature(): ClosureSignature | undefined {
+    return this.hasDeclaredParent()
+      ? ClosureSignature.from(this.parent)
+      : undefined;
+  }
+
+  /**
+   * What this closure holds under `key`: its own member, else the first of its
+   * declared parents that holds one, its signature among them (spec a25/13).
+   */
+  private member(key: string): Frame {
+    const own = this.getOwn(key);
+    if (!own.is.missing || !this.hasDeclaredParent()) return own;
+    // setParent refuses a cycle, so the chain ends.
+    for (let frame = this.parent.referent();; frame = frame.parent.referent()) {
+      const found = frame.getOwn(key);
+      if (!found.is.missing || !frame.hasDeclaredParent()) return found;
+    }
+  }
+
+  /**
+   * A copy of this closure with the `^^` return contract, leaving this one
+   * unchanged for any other name that holds it (#485). The schema is kept as
+   * written and only consulted after the body runs, so copying the closure
+   * template, which the per-evaluation `bind` does, carries the contract
+   * to the bound copy.
+   */
+  public withReturn(returnContract: Frame): FrameLazy {
+    const refined = this.boundCopy();
+    refined.returnContract = returnContract;
+    return refined;
+  }
+
+  /**
+   * Checks a completed body result against the declared `^^` contract. An
+   * undeclared closure keeps HC's implicit constructive behavior and returns
+   * the result unchanged. A result that is already a failure is propagated
+   * without a second complaint, since the body never produced a value to
+   * expose. Otherwise a non-conforming result is refused as a `$!.type-error`,
+   * naming the declared schema and the offending value.
+   */
+  private checkReturn(result: Frame): Frame {
+    const contract = this.returnContract;
+    if (!contract) return result;
+    if (result.is.error) return result;
+    if (isFrameMatcher(contract) && !contract.match(result).matched) {
+      return Frame.error(
+        `$!.type-error ${contract.toString()} ${result.toString()}`,
+      );
+    }
+    return result;
   }
 
   public override string_open(): string {
@@ -18,101 +148,237 @@ export class FrameLazy extends FrameExpr {
     return FrameLazy.LAZY_END;
   }
 
-  public override toStringArray(): string[] {
-    // Closures should not display their captured environment metadata
-    // Only show the closure body, not the context it was created in
-    const result = this.toStringDataArray();
-    // Note: We deliberately skip adding meta_string() here
-    // unlike the base FrameList implementation
+  /**
+   * The body in braces, after its signature when it has one: `(P ^ { body })`
+   * reads back as the same closure, signed with the same parent (spec
+   * a25/13, R1-5b). Its members and captured scope do not print.
+   */
+  public override toString(): string {
+    const body = super.toString();
+    if (!this.hasDeclaredParent() || isRuntimeClass(this.parent)) return body;
+    const parent = ClosureSignature.render(this.parent) ??
+      renderNested(this.parent, () => this.parent.toString());
+    return `(${parent} ^ ${body})`;
+  }
 
-    // Strip the trailing comma from the last element
+  public override toStringArray(): string[] {
+    // Closures display their body, never the environment they captured.
+    const result = this.toStringDataArray();
     if (result.length > 0) {
-      const n = result.length - 1;
-      const last = result[n];
+      const index = result.length - 1;
+      const last = result[index];
       if (last.endsWith(",")) {
-        result[n] = last.substring(0, last.length - 1);
+        result[index] = last.substring(0, last.length - 1);
       }
     }
     return result;
   }
 
   public override toStringDataArray(): string[] {
-    const stringify = (obj: Frame): string => {
-      if (obj instanceof FrameExpr) {
-        const terms = obj.asArray().map(stringify).join(" ");
-        return obj.is.statement ? terms + ";" : terms;
-      }
-      return obj.toString();
-    };
-    const parts = this.data.map(stringify);
-    // Closures always use space separators, not commas
-    const body = parts.join(" ").trim();
-    // Add padding spaces around non-empty body
+    // A body prints as it was written, so it reads back: `;` after a
+    // statement, `, ` between terms the source separated, and a tight
+    // expression, terms that abut as `o.x` does, in parentheses, since the
+    // spacing that bound them cannot be restored (spec a16).
+    const parts: string[] = [];
+    this.data.forEach((term: Frame, index) => {
+      const statement = term.isPlainExpression();
+      const text = statement
+        ? term.asArray().map(renderSourceTerm).join(" ")
+        : renderSourceTerm(term);
+      // Only two statements the source separated take a comma; a body built
+      // from bare terms, as a test may build one, is one juxtaposition.
+      const previous = this.data[index - 1];
+      const separated = index > 0 && statement &&
+        previous.isPlainExpression() && previous.is.statement !== true;
+      parts.push(
+        (separated ? ", " : index > 0 ? " " : "") + text +
+          (term.is.statement ? ";" : ""),
+      );
+    });
+    const body = parts.join("").trim();
     const display = body.length > 0 ? ` ${body} ` : body;
     return [display + ","];
   }
 
-  /**
-   * Evaluating the closure the program wrote answers a closure value bound to
-   * the contexts it was evaluated in. The body is shared, never reparented, and
-   * the written closure is left as it was. A value evaluates to itself
-   * (a25/23d).
-   */
-  public override in(contexts: Array<Frame> = [Frame.nil]): Frame {
-    if (!this.is.written) return this;
-    const bound = new FrameLazy(this.data, { ...this.meta });
-    bound.up = contexts[0] ?? Frame.nil;
-    bound.contexts = [...contexts];
+  /** Binds a reusable closure template to one immutable evaluation scope. */
+  public bind(input: EvaluationInput): FrameLazy {
+    if (capturedScopes.has(this)) return this;
+
+    const scope = EvaluationScope.from(input);
+    if (scope.closure instanceof FrameLazy) noteEnclosing(this, scope.closure);
+    const bound = this.copy();
+    bound.up = scope.lexicalTarget;
+    capturedScopes.set(bound, scope);
+    if (scope.receiverState) {
+      inlineCallbackReceiverStates.set(bound, scope.receiverState);
+    }
     return bound;
   }
 
-  public override boundIn(): Frame[] | undefined {
-    return this.contexts;
+  public override in(input: EvaluationInput = []): Frame {
+    return this.bind(input);
   }
 
-  private contexts?: Frame[];
+  /** The scope this bound copy captured; a template no read bound has none. */
+  public capturedScope(): EvaluationScope | undefined {
+    return capturedScopes.get(this) ?? this.legacyCapture();
+  }
 
-  public override apply(
+  /**
+   * The scope a call of this closure would evaluate its body in, built as
+   * `call` builds it, without running the body. A static walk of the body
+   * resolves names against this scope's lookup frames (`access-footprint.ts`).
+   */
+  public scopeForCall(
     argument: Frame,
-    _parameter: Frame = Frame.nil,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+    local?: Frame,
+  ): EvaluationScope {
+    return EvaluationScope.call(
+      argument,
+      parameter,
+      this,
+      this.capturedScope(),
+      receiverState,
+      local,
+    );
+  }
+
+  /** Returns state only when this literal was evaluated in that invocation. */
+  public receiverStateForCallback(
+    receiverState: ReceiverState,
+  ): ReceiverState | undefined {
+    return inlineCallbackReceiverStates.get(this) === receiverState
+      ? receiverState
+      : undefined;
+  }
+
+  /**
+   * A closure walks as the atoms of its body, each held with the scope this
+   * copy was bound in, so a fold resumes them where the closure would have
+   * run (spec a17). A template no evaluation has bound holds none.
+   */
+  public override elements(): Frame[] {
+    return atomsOf(this.data, sitesAround(this.data), capturedScopes.get(this));
+  }
+
+  /** Counting needs the atoms only, so it skips the scope wrappers. */
+  protected override countedElements(): Frame[] {
+    return atomsOf(this.data, sitesAround(this.data));
+  }
+
+  /** A closure is one atom of the body that holds it, never unwrapped. */
+  public override walked(): Frame {
+    return this;
+  }
+
+  /**
+   * `===` on a closure is identity, as on any frame that owns one (spec
+   * a25/11, R1-6): two closures written alike are `=`, and only one closure
+   * is `===` itself. A name reads the closure it holds, so `.g f` makes `g`
+   * identical to `f`.
+   */
+  public override identical(other: Frame): Frame {
+    return this === other.referent() ? Frame.all : Frame.nil;
+  }
+
+  /** Evaluates this closure with optional bound receiver capability. */
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
   ): Frame {
-    if (this.data.length === 0) {
-      const codified = new FrameExpr(
-        argument.asArray(),
-        this.meta_for(argument),
+    const scope = this.prelude(argument, parameter, receiverState);
+    if (scope instanceof Frame) return scope;
+    let result: Frame;
+    try {
+      result = FrameExpr.evaluateBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
       );
+    } catch (error) {
+      // A recursion that never ends exhausts the host stack. The innermost
+      // call with room left to build an error answers `$!.recursion-limit`,
+      // which then propagates as any failure does, so the program sees an HC
+      // error it can catch rather than a host exception that loses the
+      // statement. Every other exception is not ours to translate.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
+    return this.checkReturn(result);
+  }
+
+  /**
+   * `call`, one statement at a time (`FrameExpr.stepBody`). The generator
+   * yields after each statement and returns what `call` would have answered.
+   * A call that never reaches the body, a size operator, an empty body, or a
+   * refused argument, is one step.
+   */
+  public *steps(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Generator<Frame, Frame> {
+    const scope = this.prelude(argument, parameter, receiverState);
+    if (scope instanceof Frame) {
+      yield scope;
+      return scope;
+    }
+    try {
+      const result = yield* FrameExpr.stepBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+      );
+      return this.checkReturn(result);
+    } catch (error) {
+      // The dispatcher steps a body instead of calling it. A stack overflow
+      // in that step is the same limit `call` answers.
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
+  }
+
+  /** Everything `call` does before the body: an answer, or the body's scope. */
+  private prelude(
+    argument: Frame,
+    parameter: Frame,
+    receiverState?: ReceiverState,
+  ): Frame | EvaluationScope {
+    // A name applied to a closure reads it, as it reads any frame: `f.k` is
+    // the member `k`, `f.^` its parent, `f.<>` its type and `f.#` its size
+    // (spec a25/11, R1-1). Only a value is an argument.
+    // It is read through a handle, as an aggregate is, so the read reaches
+    // the closure and its declared parents and never the scope it was
+    // written in (#400).
+    if (argument.isSymbol() && argument.is.address === true) {
+      return argument.called_by(
+        new FrameHandle(this, false, undefined, Frame.nil),
+      );
+    }
+
+    // The signature declares the names it supplies into the call's own frame.
+    // The argument reaches the body as it was passed, so `_` is the caller's
+    // value and a write through it lands there (spec a21/09). An empty body
+    // is checked too: its signature admits the argument before it is codified.
+    const local = this.signature()?.supply(argument, (key) => this.member(key));
+    if (local?.is.error) return local;
+
+    if (this.data.length === 0) {
+      // Codify the value, not the caller's captured evaluation context.
+      const codified = new FrameExpr(argument.asArray(), argument.meta_copy());
       codified.up = this;
       return codified;
     }
 
-    const expr = new FrameExpr(this.data, this.meta_for(argument));
-    expr.up = this;
-    expr.is.declares = true;
-    return expr.in([argument, _parameter, this]);
+    return this.scopeForCall(argument, parameter, receiverState, local);
   }
 
-  /** A closure runs on nothing like any other argument (a25/23e). */
-  public override apply_nil(parameter: Frame): Frame {
-    return this.apply(Frame.nil, parameter);
-  }
-
-  protected meta_for(context: Frame): Context {
-    const contextMeta = context.meta === NilContext ? {} : context.meta;
-    const selfMeta = this.meta === NilContext ? {} : this.meta;
-
-    const leading = Object.keys(selfMeta).filter((key) =>
-      !(key in contextMeta)
-    );
-    const contextKeys = Object.keys(contextMeta);
-    const trailing = Object.keys(selfMeta).filter((
-      key,
-    ) => (key in contextMeta));
-
-    const orderedKeys = [...leading, ...contextKeys, ...trailing];
-    const MetaNew: Context = {};
-    orderedKeys.forEach((key) => {
-      MetaNew[key] = (key in contextMeta) ? contextMeta[key] : selfMeta[key];
-    });
-    return MetaNew;
+  private legacyCapture(): EvaluationScope | undefined {
+    return this.up && !this.up.is.missing
+      ? EvaluationScope.root(this.up)
+      : undefined;
   }
 }

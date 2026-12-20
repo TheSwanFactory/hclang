@@ -6,6 +6,17 @@ export class FrameAtom extends Frame {
     super(meta);
   }
 
+  /**
+   * A void atom, such as a comment, keeps an explicit Count zero; only nil
+   * itself has no Count (011.18k).
+   */
+  public override sizeFor(key: string): Frame {
+    if (key === Frame.kCOUNT && this.is.void) {
+      return this.observationError() ?? Frame.count(0n);
+    }
+    return super.sizeFor(key);
+  }
+
   public string_prefix(): string {
     return "";
   }
@@ -14,14 +25,14 @@ export class FrameAtom extends Frame {
     return "";
   }
 
-  public string_start(): string {
-    return this.string_prefix();
-  }
-
   public toStringData(): string {
     const data = this.toData();
     const dataString = data == null ? "" : data.toString();
     return this.string_prefix() + dataString + this.string_suffix();
+  }
+
+  public override dataString(): string {
+    return this.toStringData();
   }
 
   public override toString(): string {
@@ -34,14 +45,7 @@ export class FrameAtom extends Frame {
       this.string_close();
   }
 
-  public canInclude(char: string): boolean {
-    return char !== this.string_suffix();
-  }
-
   protected toData(): Any {
     return null;
   }
-}
-
-export class FrameQuote extends FrameAtom {
 }

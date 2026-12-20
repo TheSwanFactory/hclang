@@ -60,14 +60,6 @@ rather than answering the question again somewhere else.
 
 ## Copying, writing and tracking
 
-- **No type tests for authority.** Whether a write lands in place or on a copy
-  is answered by the handle a value was reached through, and by nothing else.
-  Never branch on `instanceof`, `isClosure()` or `ownsIdentity()` to read,
-  write, copy or walk. The footprint walk follows the same rule: it visits the
-  names in a body and records a read or a write by the marker on the handle each
-  name reaches
-  ([a25/17](../../spec/a25-signature-as-parent/17-Claude-no-special-cases-applied.md)).
-  Existing type tests are debt to remove, never a pattern to copy.
 - **Every copy call site picks one kind.** Each one is either a plumbing
   `copy()` or an object-semantic `instanceCopy()`, never a mix. Bodies are never
   copied ([Copy Contract](../../doc/extra/ARCHITECTURE.md#copy-contract)).

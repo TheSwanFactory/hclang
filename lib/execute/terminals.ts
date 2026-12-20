@@ -1,16 +1,17 @@
 import {
-  type Any,
   type Context,
   Frame,
   FrameArray,
   FrameGroup,
   FrameLazy,
   FrameNote,
+  FrameSchema,
   FrameSymbol,
   type IArrayConstructor,
   NilContext,
 } from "../frames.ts";
 import type { ICurryFunction } from "../ops.ts";
+import type { SigilStart } from "../scan.ts";
 
 export type IAction = {
   [key: string]: Frame | IArrayConstructor;
@@ -30,7 +31,6 @@ const terminate: ICurryFunction = (pipe: Frame, parameter: Frame): Frame => {
   }
 
   const note = FrameNote.key(pipe.id, pipe);
-  // console.error("terminate", pipe);
   return note;
 };
 
@@ -46,10 +46,6 @@ export class Terminal extends Frame {
 
   public override apply(argument: Frame, parameter: Frame): Frame {
     return this.data(argument, parameter);
-  }
-
-  protected toData(): Any {
-    return this.data;
   }
 
   public override toString(): string {
@@ -72,12 +68,20 @@ const addTerminal = (char: string, key: string): void => {
   terminals[char] = new Terminal(perform(action));
 };
 
-function addGroup(Grouper: IArrayConstructor): void {
-  const sample = new Grouper([], NilContext);
-  const open = sample.string_open();
-  const close = sample.string_close();
-  terminals[open] = new Terminal(perform({ push: Grouper }));
-  terminals[close] = new Terminal(perform({ pop: Grouper }));
+type GroupFactory = IArrayConstructor & {
+  readonly SIGIL_STARTS: readonly SigilStart[];
+};
+
+function addGroup(Grouper: GroupFactory): void {
+  for (const { key, mode } of Grouper.SIGIL_STARTS) {
+    if (mode !== "push" && mode !== "pop") {
+      throw new Error(`Invalid structural Sigil mode: ${mode}`);
+    }
+    const action = Grouper === FrameSchema && key === FrameSchema.BEGIN_SCHEMA
+      ? "angle"
+      : mode;
+    terminals[key] = new Terminal(perform({ [action]: Grouper }));
+  }
 }
 
 terminals[Frame.kEND] = Terminal.end();
@@ -88,3 +92,4 @@ addTerminal(" ", "bind");
 addGroup(FrameArray);
 addGroup(FrameGroup);
 addGroup(FrameLazy);
+addGroup(FrameSchema);

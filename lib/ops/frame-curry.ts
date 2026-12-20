@@ -1,15 +1,23 @@
 import { Frame } from "../frames/frame.ts";
+import { FrameLazy } from "../frames/frame-lazy.ts";
+import type { ReceiverState } from "../frames/bound-method.ts";
+import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 
 /**
- * ICurryFunction is a type that converts a source Frame
- * and a block Frame into a new Frame.
+ * Converts a source Frame and block into a result, optionally preserving the
+ * active receiver capability across a built-in control-flow callback.
  */
-export type ICurryFunction = (source: Frame, block: Frame) => Frame;
+export type ICurryFunction = (
+  source: Frame,
+  block: Frame,
+  receiverState?: ReceiverState,
+  site?: EvaluationScope,
+) => Frame;
 
-/**
- * FrameCurry is a class that extends the Frame class to represent a curried function.
- */
+/** A curried built-in operation bound to its source Frame. */
 export class FrameCurry extends Frame {
+  private callbackReceiverState?: ReceiverState;
+
   constructor(
     protected Func: ICurryFunction,
     protected Source: Frame,
@@ -19,20 +27,38 @@ export class FrameCurry extends Frame {
     this.id += "." + key;
   }
 
+  private site?: EvaluationScope;
+
   /**
-   * apply invokes the previously-curried function with the given argument.
-   *
-   * @param argument
-   * @param _parameter
-   * @returns
+   * Records the scope the operator was written in. The curry is fresh for
+   * each evaluation, so this costs a field: no copy, and the scope is held
+   * only as long as the curry is. A fold alone reads it (spec a17).
    */
-  public override apply(argument: Frame, _parameter: Frame): Frame {
-    return this.Func(this.Source, argument);
+  public override atSite(site: EvaluationScope): this {
+    this.site = site;
+    return this;
   }
 
-  /** An operator's right operand is data, nil included: it never chooses. */
-  public override call(argument: Frame, parameter = Frame.nil): Frame {
-    return this.apply(argument, parameter);
+  /** Captures method state on this fresh operation lookup for its callbacks. */
+  public withReceiverState(receiverState: ReceiverState): this {
+    this.callbackReceiverState = receiverState;
+    return this;
+  }
+
+  /**
+   * Invokes the operation, delegating receiver state only to a callback literal
+   * evaluated in the same method invocation.
+   */
+  public override call(
+    argument: Frame,
+    _parameter: Frame = Frame.nil,
+    _receiverState?: ReceiverState,
+  ): Frame {
+    const receiverState = this.callbackReceiverState;
+    const callbackReceiverState = receiverState && argument instanceof FrameLazy
+      ? argument.receiverStateForCallback(receiverState)
+      : undefined;
+    return this.Func(this.Source, argument, callbackReceiverState, this.site);
   }
 
   public override toString(): string {

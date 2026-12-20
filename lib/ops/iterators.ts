@@ -1,17 +1,228 @@
-import { type Frame, FrameArray, FrameNumber } from "../frames.ts";
+// Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
+import { Frame } from "../frames/frame.ts";
+import { FrameArray } from "../frames/frame-array.ts";
+import { FrameBlob } from "../frames/frame-blob.ts";
+import { FrameSymbol } from "../frames/frame-symbol.ts";
+import { BoundMethod } from "../frames/bound-method.ts";
+import { FrameLazy } from "../frames/frame-lazy.ts";
+import { FrameList } from "../frames/frame-list.ts";
+import { FrameResource } from "../frames/frame-resource.ts";
+import { FrameString } from "../frames/frame-string.ts";
+import { FrameWord } from "../frames/frame-word.ts";
+import { FrameScoped } from "../frames/frame-expr.ts";
+import type { EvaluationScope } from "../frames/evaluation-scope.ts";
+import { closureFromAtoms } from "../frames/reread.ts";
+import type { ReceiverState } from "../frames/bound-method.ts";
+import { weightedLeaves } from "../frames/weighted-path.ts";
 
-export const MapEnumerable = (source: Frame, block: Frame): FrameArray =>
+/**
+ * Iteration is application, twice.
+ *
+ * Both operators apply each streamed value to the value on their right, and
+ * differ only in what becomes of each answer: a reduce keeps it as the receiver
+ * for the next value, a map keeps the answers apart. Neither adds a verb, and
+ * neither inspects what it was handed, so a text receiver is as ordinary as a
+ * closure and there is no second calling convention to learn.
+ *
+ * Doubling an operator changes what is applied rather than what happens to the
+ * answer: the stream widens from values to `[key, value]` tuples, where the key
+ * is the symbol that addresses the member. The tuple exists only as an
+ * iteration argument; no pair is stored.
+ */
+
+/** Pairs an address with the value it names, for one step of a doubled stream. */
+const tuple = (key: string, value: Frame): FrameArray =>
+  new FrameArray([FrameSymbol.address(key), value]);
+
+/**
+ * The complete view of a value: visible properties, then elements by index.
+ *
+ * Print order and iteration order are the same order, which is what keeps
+ * canonical output re-readable as input.
+ */
+const members = (source: Frame): Frame[] => {
+  // A handle (a name, or a closure's argument) lists its target's keys but
+  // answers no keyed lookup of its own, so read the values from the target.
+  const owner = source.referent();
+  const properties = owner.visibleKeys().map((key) =>
+    tuple(key, owner.get_here(key))
+  );
+  const elements = source.elements().map((value, index) =>
+    tuple(index.toString(), value)
+  );
+  return [...properties, ...elements];
+};
+
+/**
+ * `&` applies each element on its own and keeps the answers apart.
+ *
+ * A map never accumulates into its receiver (#417): each element is applied
+ * to the receiver's collecting copy, a fresh aggregate sharing its members,
+ * as applying through an immutable name already does. A reduce may write its
+ * fresh intermediate in place because only the final answer escapes; a map
+ * answers once per element, so an aggregate that no name holds would
+ * otherwise collect every element and be answered each time.
+ */
+export const MapElements = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): FrameArray =>
   new FrameArray(
-    source.asArray().map((value, i) =>
-      block.apply(value, FrameNumber.for(i.toString()))
+    source.elements().map((value) =>
+      receiver.collectingCopy().call(value, Frame.nil, receiverState)
     ),
   );
 
-export const ReduceEnumerable = (source: Frame, block: Frame): Frame =>
-  source.asArray().reduce(
-    // The evaluator's own step: evaluate the term where it was written, then
-    // apply the running answer to it (a25/23b).
-    (sum: Frame, value: Frame, i: number): Frame =>
-      sum.call(value.in([value.up]), FrameNumber.for(i.toString())),
-    block,
+/**
+ * `&|` applies each element on its own, as `&` does, and splices the answers
+ * into one fresh array: each answer contributes its elements, in order and
+ * shared, and a nil answer contributes nothing (#421). Anything which is not
+ * an aggregate is its own single element, so `xs &| {_}` concatenates the
+ * aggregates xs holds, and a block that answers nil for some elements filters.
+ */
+export const SpliceElements = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): FrameArray =>
+  new FrameArray(
+    source.elements().flatMap((value) => {
+      const answer = receiver.collectingCopy().call(
+        value,
+        Frame.nil,
+        receiverState,
+      );
+      // A mapped string is still one result, not an aggregate to splice.
+      // String iteration as a *source* does not change &|'s scalar rule.
+      return answer.is.void
+        ? []
+        : answer.referent() instanceof FrameString
+        ? [answer]
+        : answer.elements();
+    }),
   );
+
+/**
+ * `|` threads each element through the receiver the last step answered.
+ *
+ * Folding code runs it (#429). A fold applies each element to the answer so
+ * far, which is what the evaluator does with terms, except that the evaluator
+ * keeps the scope apart from the running answer: folding atoms one at a time
+ * would look the second name up in the first answer. So a closure is called
+ * with the receiver, and a stream holding a walked word is re-read as the
+ * closure it spells and called the same way: `{x + 1} | (.x 5)` is `6`, and
+ * `{…} | (args)` is a second spelling of `{…} (args)`.
+ */
+export const ReduceElements = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+  site?: EvaluationScope,
+): Frame => {
+  // A resource folded into the empty closure is read as one: parsed, not
+  // evaluated, so a file can be walked before anything in it runs (#443).
+  if (
+    FrameLazy.quote && receiver instanceof FrameLazy &&
+    receiver.size() === 0 && source.referent() instanceof FrameResource
+  ) {
+    return FrameLazy.quote(source.referent(), site);
+  }
+  const code = source instanceof FrameScoped
+    ? source.live()
+    : source.referent();
+  if (code instanceof FrameLazy || code instanceof BoundMethod) {
+    return code.call(receiver, Frame.nil, receiverState);
+  }
+  // Only an aggregate is inspected: a stream's elements are produced by
+  // reading it, and the read belongs to the fold.
+  if (code instanceof FrameList) {
+    // A held aggregate walks with its closure's scope, so its words resume
+    // there rather than at the site.
+    const values = (source instanceof FrameScoped ? source : code).elements();
+    // A walk is code when it holds a word or a term held with its closure's
+    // scope, so `{(…)} & {_}` resumes as `{x}` does.
+    if (
+      values.some((value) =>
+        value instanceof FrameWord || value instanceof FrameScoped
+      )
+    ) {
+      return closureFromAtoms(values, site).call(
+        receiver,
+        Frame.nil,
+        receiverState,
+      );
+    }
+  }
+  // A completion-aware receiver takes the whole stream once (a20 record 20d).
+  // HC's sources are finite: an aggregate, or a resource whose read is
+  // already buffered within its grant's budget, so `elements()` is bounded
+  // and the fold's byte budget then stops accumulation at the limit.
+  const writer = receiver.referent();
+  if (writer instanceof FrameResource && writer.writesOnCompletion()) {
+    // A blob enumerates its bits as counts, so a blob writer is written as
+    // the one blob it is, whose bits become bytes (20d decision 13).
+    const whole = source.referent();
+    return writer.foldText(
+      whole instanceof FrameBlob ? [whole] : source.elements(),
+    );
+  }
+  return source.reduce(receiver, receiverState);
+};
+
+/** `&&` maps the same stream widened to `[key, value]` tuples, as `&` does. */
+export const MapMembers = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): FrameArray =>
+  new FrameArray(
+    members(source).map((member) =>
+      receiver.collectingCopy().call(member, Frame.nil, receiverState)
+    ),
+  );
+
+/** `||` reduces that widened stream, threading exactly as `|` does. */
+export const ReduceMembers = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): Frame => {
+  // A completion-aware receiver takes the named members once as a form, and
+  // refuses indexed ones rather than dropping them (a20 record 20d).
+  const writer = receiver.referent();
+  if (writer instanceof FrameResource && writer.writesOnCompletion()) {
+    const owner = source.referent();
+    return writer.foldForm(
+      owner.visibleKeys().map((key) => [key, owner.get_here(key)] as const),
+      source.elements(),
+    );
+  }
+  return Frame.reduceInto(members(source), receiver, receiverState);
+};
+
+/** `&&&` maps actual weighted terminals, in the order Size visits them. */
+export const MapLeaves = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): Frame => {
+  const leaves = weightedLeaves(source);
+  if (leaves instanceof Frame) return leaves;
+  return new FrameArray(
+    leaves.map((leaf) =>
+      receiver.collectingCopy().call(leaf, Frame.nil, receiverState)
+    ),
+  );
+};
+
+/** `|||` folds those same terminals through the receiver, without executing source code. */
+export const ReduceLeaves = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): Frame => {
+  const leaves = weightedLeaves(source);
+  if (leaves instanceof Frame) return leaves;
+  return Frame.reduceInto(leaves, receiver, receiverState);
+};

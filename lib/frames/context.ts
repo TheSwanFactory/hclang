@@ -1,4 +1,4 @@
-import { Frame } from "./frame.ts";
+import type { Frame } from "./frame.ts";
 
 /**
  * StringMap is a map of strings to strings.
@@ -6,14 +6,21 @@ import { Frame } from "./frame.ts";
 export type StringMap = { [key: string]: string };
 
 /**
- * Context is a map of symbols to frames.
- * Typically, you create them using `make_context`
- * from a `StringMap`.
- * It is passed in as an optional argument to `evaluate`,
- * and used to resolve symbols during evaluation.
+ * A map of embedding-supplied names to HC frames.
+ *
+ * Passing a `Context` to `evaluate` or `execute` exposes it as the host
+ * namespace: source must spell `$$.name` to read a binding. The map is never an
+ * ordinary bare-name lookup layer, and HC declarations or aliases cannot
+ * replace its bindings. Mutable values remain explicit capabilities and retain
+ * their normal effects when read through a mutable name.
  *
  * @example
- * const context: Context = make_context({ "a": "1" });
+ * ```ts
+ * import { type Context, evaluate, make_context } from "jsr:@swanfactory/hclang";
+ *
+ * const host: Context = make_context({ a: "1" });
+ * const result = evaluate("$$.a", host);
+ * ```
  */
 export type Context = { [key: string]: Frame };
 
@@ -21,30 +28,6 @@ export type Context = { [key: string]: Frame };
  * NilContext is an empty context.
  */
 export const NilContext: Context = {};
-
-/**
- * contextEqual compares two contexts for equality.
- *
- * @param left
- * @param right
- * @returns true if the contexts are equal
- */
-export function contextEqual(
-  left: Context,
-  right: Context,
-): boolean {
-  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
-  console.log(`contextEqual.keys`, keys);
-  for (const key of keys) {
-    const lvalue = left[key];
-    const rvalue = right[key];
-    console.log(`contextEqual.${key}`, lvalue, rvalue);
-    if (!lvalue || !rvalue || !lvalue.isEqualTo(rvalue)) {
-      return false;
-    }
-  }
-  return true;
-}
 
 /**
  * contextString returns a string representation of the context.
@@ -56,7 +39,9 @@ export function contextString(
   context: Context,
 ): string {
   return Object.entries(context).map(([key, value]) => {
-    if (key === Frame.kOUT) {
+    // `Frame.kOUT`, spelled out so this module imports Frame only as a type:
+    // a value import would evaluate frame.ts, which needs NilContext, first.
+    if (key === ">>") {
       return `.${key} ${value.id};`;
     } else {
       return `.${key} ${value};`;

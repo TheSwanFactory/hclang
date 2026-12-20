@@ -99,6 +99,20 @@ describe("execute", () => {
       const result = execute(input);
       expect(result.toString()).toEqual("123");
     });
+
+    it("joins blobs", () => {
+      const bithex = execute("0b1 0x5");
+      expect(bithex.toString()).toEqual("0b10101");
+
+      const dual0 = execute("0b00 0b00");
+      expect(dual0.toString()).toEqual("0b0000");
+
+      const right0 = execute("0b01 0b00");
+      expect(right0.toString()).toEqual("0b0100");
+
+      const left0 = execute("0b00 0b01");
+      expect(left0.toString()).toEqual("0b0001");
+    });
   });
 
   describe("identifiers", () => {
@@ -120,6 +134,28 @@ describe("execute", () => {
       const input = ".&";
       const result = execute(input);
       expect(result.toString()).toContain("&");
+    });
+
+    it("curries", () => {
+      const input = "[`a`].&";
+      const result = execute(input);
+      expect(result).toContain("FrameCurry");
+    });
+  });
+
+  describe("byte.strings", () => {
+    it("reads n characters", () => {
+      const input = "\\1\\a";
+      const result = execute(input);
+      expect(result.toString()).toEqual(input);
+    });
+
+    it("resolves a computed symbolic length to canonical numeric output", () => {
+      const result = execute(
+        ".v 4\n.h 2\n.size (v * h)\n\\size\\01234567",
+      );
+
+      expect(result).toContain("\\8\\01234567");
     });
   });
 });

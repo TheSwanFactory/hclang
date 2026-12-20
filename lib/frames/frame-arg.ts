@@ -2,29 +2,75 @@ import { Frame } from "./frame.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameSymbol } from "./frame-symbol.ts";
 import { type Context, NilContext } from "./context.ts";
+import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import { includeOrReserve } from "./atom-syntax.ts";
+import {
+  type AtomSyntax,
+  ScanDisposition,
+  type ScanResult,
+  type SigilStart,
+} from "../scan.ts";
 
-/** Where a call keeps the closure it runs; see {@link Frame.boundIn}. */
-const RECEIVER = 2;
+/** An underscore run denotes a level; a trailing suffix names the argument. */
+const completeArg = (source: string): FrameArg =>
+  /^_*$/.test(source)
+    ? FrameArg.level(source.length + 1)
+    : new FrameArg(`_${source}`);
 
-/** Whether `contexts` are a call's: its receiver was bound into them. */
-const isCall = (contexts: Frame[]): boolean =>
-  contexts[RECEIVER]?.boundIn() !== undefined;
-
-/**
- * The contexts of the call `level` calls out from `contexts`, counting the
- * one running as 1; undefined when fewer calls enclose them (a25/23d).
- */
-const callAt = (contexts: Frame[], level: number): Frame[] | undefined => {
-  let call: Frame[] | undefined = contexts;
-  for (let i = 1; call && isCall(call); i++) {
-    if (i === level) return call;
-    call = call[RECEIVER].boundIn();
-  }
-  return undefined;
-};
+/** A leading caret after `_` denotes a parameter level. */
+const completeLexeme = (source: string): FrameArg | FrameParam =>
+  source.startsWith(FrameParam.ARG_CHAR)
+    ? FrameParam.level(source.length)
+    : completeArg(source);
 
 export class FrameArg extends FrameSymbol {
+  public static override readonly TAG: string = "FrameArg";
   public static readonly ARG_CHAR = "_";
+  public static override readonly SIGIL_STARTS: readonly SigilStart[] = [
+    { key: FrameArg.ARG_CHAR, mode: "atom" },
+  ];
+
+  public static override readonly SYNTAX: AtomSyntax = {
+    NAME: "FrameArg",
+    SIGIL_STARTS: FrameArg.SIGIL_STARTS,
+    recognize: (symbol: Frame, source = ""): ScanResult => {
+      const char = symbol.toString();
+
+      // An underscore is an identifier continuation, so an anchor abutting the
+      // run is reserved just as it is after any other word-shaped atom. A
+      // caret ends the lexeme without being one, so `_^$` stays legal.
+      const reserved = includeOrReserve(
+        char,
+        false,
+        `${FrameArg.ARG_CHAR}${source}`,
+      );
+      if (reserved.disposition === ScanDisposition.Error) return reserved;
+
+      // A caret immediately after the selecting `_` changes this lexeme from
+      // an argument to a parameter. The source buffer carries the whole level,
+      // so no runtime FrameParam is needed as a receiver.
+      if (source.startsWith(FrameParam.ARG_CHAR)) {
+        return char === FrameParam.ARG_CHAR
+          ? { disposition: ScanDisposition.Consume }
+          : {
+            disposition: ScanDisposition.CompleteRedispatch,
+            frame: completeLexeme(source),
+          };
+      }
+
+      if (char === FrameArg.ARG_CHAR || char === FrameParam.ARG_CHAR) {
+        return { disposition: ScanDisposition.Consume };
+      }
+      return {
+        disposition: ScanDisposition.CompleteRedispatch,
+        frame: completeLexeme(source),
+      };
+    },
+    finish: (source = ""): ScanResult => ({
+      disposition: ScanDisposition.CompleteConsume,
+      frame: completeLexeme(source),
+    }),
+  };
 
   public static here(): FrameArg {
     return FrameArg.level();
@@ -35,21 +81,9 @@ export class FrameArg extends FrameSymbol {
     return FrameArg._for(symbol);
   }
 
-  /**
-   * The lexer hands over the text after the `_` sigil. The sigil is part of
-   * the level, so `__` is level 2 and `_^` is the first parameter.
-   */
-  public static fromSource(source: string): FrameArg {
-    return FrameArg._for(FrameArg.ARG_CHAR + source);
-  }
-
   protected static args: { [key: string]: FrameArg } = {};
 
   protected static _for(symbol: string): FrameArg {
-    if (symbol.includes(FrameParam.ARG_CHAR)) {
-      const level = symbol.length - 1;
-      return FrameParam.level(level) as unknown as FrameArg;
-    }
     const exists = FrameArg.args[symbol];
     return exists || (FrameArg.args[symbol] = new FrameArg(symbol));
   }
@@ -64,29 +98,23 @@ export class FrameArg extends FrameSymbol {
     super(normalized, meta);
   }
 
-  public override string_start(): string {
-    return FrameArg.ARG_CHAR;
-  }
-
-  public override canInclude(char: string): boolean {
-    return char === FrameArg.ARG_CHAR || char === FrameParam.ARG_CHAR;
-  }
-
-  /**
-   * Each underscore is one call out: `_` is the argument of the call running,
-   * `__` the argument of the call its closure was evaluated in. Outside every
-   * call a deeper level stays an argument expression one level shallower, and
-   * a level no call answers is missing (a25/23d).
-   */
-  public override in(contexts = [Frame.nil]): Frame {
+  public override in(input: EvaluationInput = []): Frame {
+    const scope = EvaluationScope.from(input);
     const level = this.data.length;
-    if (level > 1 && !isCall(contexts)) return FrameArg.level(level - 1);
-    const call = callAt(contexts, level);
-    return call ? call[0] : FrameNote.key(this.data, this);
+    const target = scope.argumentRead(level);
+    if (target) return target;
+
+    // Outside a closure, an unresolved level remains an argument expression at
+    // the next shallower level. Inside a closure, the requested scope is truly
+    // missing and is reported as such.
+    return scope.enclosing
+      ? FrameNote.key(this.data, this)
+      : FrameArg.level(level - 1);
   }
 }
 
 export class FrameParam extends FrameSymbol {
+  public static override readonly TAG: string = "FrameParam";
   public static readonly ARG_CHAR = "^";
 
   public static there(): FrameParam {
@@ -110,12 +138,13 @@ export class FrameParam extends FrameSymbol {
         super(data)
     } */
 
-  /**
-   * Each caret is one call out: `_^` is the parameter of the call running,
-   * such as an iterator's index. A level no call answers is missing.
-   */
-  public override in(contexts = [Frame.nil]): Frame {
-    const call = callAt(contexts, this.data.length - 1);
-    return call ? call[1] : FrameNote.key(this.data, this);
+  public override in(input: EvaluationInput = []): Frame {
+    const scope = EvaluationScope.from(input);
+    const level = this.data.length - 1;
+    // Each caret is one enclosing lexical scope, at every level. The iterator
+    // parameter (key, index, or accumulator) is not reachable here: it has its
+    // own spelling, the bare name `.`, resolved by FrameName.
+    const target = scope.lexicalAt(level);
+    return target ?? FrameNote.key(this.data, this);
   }
 }

@@ -1,10 +1,15 @@
 import {
   Frame,
-  FrameString,
+  FrameInt,
+  FrameOperator,
+  FrameSchema,
   FrameSymbol,
   type IArrayConstructor,
 } from "../frames.ts";
+import type { ScanResponse } from "../scan.ts";
+import { Token } from "./lex.ts";
 import type { ParsePipe } from "./parse-pipe.ts";
+import { lexicalError, sigilizer } from "../sigilizer.ts";
 import { getSyntax } from "./syntax.ts";
 import type { IAction, IFinish, IPerformer } from "./terminals.ts";
 
@@ -19,24 +24,76 @@ function ensure_factory(factory: IArrayConstructor | Frame): IArrayConstructor {
 
 export class LexPipe extends Frame implements IFinish, IPerformer {
   public level: number;
+  private logicalEnd = false;
+  private angleLookahead: "<" | "<-" | undefined;
 
   constructor(out: Frame) {
     const syntax = getSyntax();
-    super({ ...syntax, [Frame.kOUT]: out });
-    for (const token of Object.values(syntax)) token.up = this;
+    syntax[Frame.kOUT] = out;
+    super(syntax);
     this.level = 0;
   }
 
-  public lex_string(input: string): Frame {
-    const source = new FrameString(input);
-    return this.lex(source);
+  public override scan(argument: Frame): ScanResponse {
+    const pending = this.angleLookahead;
+    if (pending === undefined) return super.scan(argument);
+
+    const symbol = argument.toString();
+    if (pending === "<") {
+      if (symbol === "-") {
+        this.angleLookahead = "<-";
+        return this;
+      }
+
+      this.angleLookahead = undefined;
+      const pushed = this.perform({ push: FrameSchema });
+      return pushed === this ? super.scan(argument) : pushed;
+    }
+
+    this.angleLookahead = undefined;
+    if (FrameInt.NUMBER_CHAR.test(symbol)) {
+      const pushed = this.perform({ push: FrameSchema });
+      if (pushed !== this) return pushed;
+      const withMinus = sigilizer.scan(this, FrameSymbol.for("-"));
+      return sigilizer.scan(withMinus, argument);
+    }
+
+    this.emitImportArrow();
+    return super.scan(argument);
   }
 
-  public lex(source: FrameString): Frame {
-    return source.reduce(this);
+  /** Flush a logical source line while leaving open structures for later lines. */
+  public endLine(receiver: Frame): Frame {
+    this.logicalEnd = true;
+    try {
+      return sigilizer.scan(receiver, FrameSymbol.end());
+    } finally {
+      this.logicalEnd = false;
+    }
   }
 
-  public finish(_parameter: Frame): LexPipe {
+  public finish(_parameter: Frame): Frame {
+    const pending = this.angleLookahead;
+    this.angleLookahead = undefined;
+    if (pending === "<") {
+      const pushed = this.perform({ push: FrameSchema });
+      if (pushed !== this) return pushed;
+    } else if (pending === "<-") {
+      this.emitImportArrow();
+    }
+
+    const parser = this.get(Frame.kOUT) as ParsePipe;
+    if (parser.strictStructure && !this.logicalEnd && this.level !== 0) {
+      return this.structureFailure("unclosed", `${this.level}`);
+    }
+    // A line that ends inside an open structure ends a term, as a newline
+    // character does there, so a line-fed source and a character-fed one
+    // parse a multi-line aggregate alike rather than closing it row by row.
+    if (this.level !== 0) {
+      this.unbind().next(false);
+      return this;
+    }
+
     const next_parser = this.unbind();
     const output = FrameSymbol.end();
     next_parser.call(output);
@@ -51,8 +108,13 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
     return next_parser;
   }
 
-  public perform(action: IAction): LexPipe {
+  public perform(action: IAction): Frame {
     for (const [key, value] of Object.entries(action)) {
+      if (key === "angle") {
+        this.angleLookahead = "<";
+        continue;
+      }
+
       const skip = key === "push";
       let parser = this.unbind(skip);
       switch (key) {
@@ -65,13 +127,16 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
           break;
         }
         case "end": {
-          if (value instanceof Frame) {
-            parser.finish(value);
-          } else {
-            console.error(
-              `LexPipe.perform.end.failed: value ${value} is not a Frame`,
+          if (this.level !== 0) {
+            parser.next(false);
+            break;
+          }
+          if (!(value instanceof Frame)) {
+            throw new Error(
+              `Expected Frame for end action, but received: '${value}'`,
             );
           }
+          parser.finish(value);
           break;
         }
         case "bind": {
@@ -87,12 +152,20 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
           break;
         }
         case "pop": {
+          const factory = ensure_factory(value);
           if (this.level === 0) {
-            console.error("LexPipe.perform.pop.failed: already at top level");
+            if (parser.strictStructure) {
+              return this.structureFailure("unmatched", factory.name);
+            }
             break;
           }
-          const factory = ensure_factory(value);
           if (!parser.canPop(factory)) {
+            if (parser.strictStructure) {
+              return this.structureFailure(
+                "mismatched",
+                `${factory.name} ${parser.factoryName()}`,
+              );
+            }
             break;
           }
           parser = parser.pop(factory);
@@ -103,5 +176,14 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
       }
     }
     return this;
+  }
+
+  private emitImportArrow(): void {
+    const parser = this.get(Frame.kOUT) as ParsePipe;
+    parser.call(new Token(new FrameOperator("<-")));
+  }
+
+  private structureFailure(kind: string, detail: string): Frame {
+    return lexicalError(`$!.parse-${kind}-structure ${detail}`);
   }
 }

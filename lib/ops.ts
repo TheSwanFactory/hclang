@@ -1,23 +1,67 @@
-import { FrameNote } from "./frames/frame-note.ts";
+import { IfElse, IfThen } from "./ops/conditionals.ts";
+import { CartElements, ZipElements } from "./ops/pairings.ts";
 import { FrameOps } from "./ops/frame-ops.ts";
-import { MapEnumerable, ReduceEnumerable } from "./ops/iterators.ts";
-import { Add, Multiply, Subtract } from "./ops/math.ts";
+import {
+  MapElements,
+  MapLeaves,
+  MapMembers,
+  ReduceElements,
+  ReduceLeaves,
+  ReduceMembers,
+  SpliceElements,
+} from "./ops/iterators.ts";
+import {
+  Add,
+  Divide,
+  Equals,
+  GreaterThan,
+  GreaterThanOrEqual,
+  Identical,
+  LessThan,
+  LessThanOrEqual,
+  Modulo,
+  Multiply,
+  Power,
+  Subtract,
+  TypeEquals,
+} from "./ops/math.ts";
+import { IdenticalMember, Member, TypedMember } from "./ops/membership.ts";
+import { Arrow, BindReturn, BindType } from "./ops/type-operations.ts";
 
-export { FrameCurry } from "./ops/frame-curry.ts";
+import "./ops/frame-curry.ts";
 export type { ICurryFunction } from "./ops/frame-curry.ts";
 
 export const Ops = new FrameOps({
-  "^": (parent, child) => {
-    if (child.is.void) return child;
-    for (let p: typeof child | undefined = parent; p; p = p.parent) {
-      if (p === child) return FrameNote.type("cyclic parent");
-    }
-    child.parent = parent;
-    return child;
-  },
-  "&": MapEnumerable,
-  "|": ReduceEnumerable,
+  "&": MapElements,
+  "&&": MapMembers,
+  "&&&": MapLeaves,
+  "&|": SpliceElements,
+  "&|&": CartElements,
+  "|&|": ZipElements,
+  ":": IfElse,
+  "?": IfThen,
+  "|": ReduceElements,
+  "||": ReduceMembers,
+  "|||": ReduceLeaves,
   "+": Add,
   "-": Subtract,
   "*": Multiply,
+  "/": Divide,
+  "%%": Modulo,
+  "**": Power,
+  "=": Equals,
+  "==": TypeEquals,
+  "===": Identical,
+  ">": GreaterThan,
+  ">>": GreaterThan,
+  ">=": GreaterThanOrEqual,
+  "<": LessThan,
+  "<<": LessThan,
+  "<=": LessThanOrEqual,
+  "~": Member,
+  "~~": TypedMember,
+  "~~~": IdenticalMember,
+  "^": BindType,
+  "^^": BindReturn,
+  "->": Arrow,
 });

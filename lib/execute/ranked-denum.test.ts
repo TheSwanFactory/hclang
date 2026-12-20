@@ -1,0 +1,139 @@
+import { expect } from "@std/expect";
+import { FrameArray, FrameCount, FrameExpr } from "../frames.ts";
+import { FrameHandle } from "../frames/frame-handle.ts";
+import { tryDenumState } from "../frames/fourth-hash.ts";
+import { constructDenum } from "./denum-prologue.ts";
+import { evaluate } from "./evaluate.ts";
+
+const count = (n: bigint) => new FrameCount(n);
+/** A ranked Denum of phase `p` and loads `w`: the loads, then p zero children. */
+const denum = (p: bigint, r: bigint, w: bigint[]) =>
+  constructDenum(
+    [...w, ...Array.from({ length: Number(p) }, () => 0n)].map(count),
+    count(r),
+  );
+const value = (
+  source: string,
+  a = denum(1n, 1n, [3n, 5n]),
+  b = denum(1n, 1n, [7n, 2n]),
+) => FrameExpr.answeredValue(evaluate(source, { a, b }).at(-1)).referent();
+const state = (p: bigint, r: bigint, w: bigint[]) => ({
+  phase: p,
+  rank: r,
+  loads: w,
+});
+Deno.test("002.11: ranked construction, normalized zero, and raw observation", () => {
+  const z = denum(0n, 1n, []);
+  expect(tryDenumState(z)).toEqual(state(0n, 1n, [0n, 0n]));
+  expect(tryDenumState(z.sizeFor("###"))).toEqual(state(0n, 1n, [0n, 0n]));
+  expect(z.sizeFor("##").toString()).toBe("1");
+  expect(z.sizeFor("####").toString()).toBe("[0]");
+  const a = denum(3n, 2n, [3n, 0n, 1n, 0n]);
+  expect(a.sizeFor("##").toString()).toBe("4");
+  expect(a.sizeFor("####").toString()).toBe("[2, 0]");
+  expect(new FrameArray([a]).sizeFor("##").toString()).toBe("4");
+  expect(tryDenumState(new FrameArray([a]).sizeFor("###"))).toEqual({
+    count: 1n,
+    loads: [4n],
+  });
+  expect(tryDenumState(a.sizeFor("###"))).toEqual(
+    state(3n, 2n, [3n, 0n, 1n, 0n]),
+  );
+  // Addresses are cyclic: fewer children leave the other addresses empty.
+  expect(tryDenumState(denum(0n, 2n, [1n, 0n])))
+    .toEqual(state(2n, 2n, [1n, 0n, 0n, 0n]));
+  // Any Count rank is a rank.
+  expect(tryDenumState(constructDenum([], count(6n))))
+    .toEqual(state(0n, 6n, Array.from({ length: 64 }, () => 0n)));
+});
+Deno.test("#623: ranked merge and BSP product answer one load per address", () => {
+  // A computed result has no Apply history: whatever the operands' phases,
+  // it is written as its loads, at phase zero.
+  expect(tryDenumState(value("$$.a + $$.b"))).toEqual(state(0n, 1n, [10n, 7n]));
+  const p = value("$$.a * $$.b");
+  expect(tryDenumState(p)).toEqual(state(0n, 1n, [31n, 41n]));
+  expect(p.sizeFor("##").toString()).toBe("72");
+  expect(p.sizeFor("####").toString()).toBe("[-10]");
+  expect(value("($$.a * $$.b).####").toString()).toBe("[-10]");
+  const next = FrameExpr.answeredValue(
+    new FrameHandle(p, false).call(count(1n)),
+  ).referent();
+  expect(tryDenumState(next)).toEqual(state(1n, 1n, [32n, 41n]));
+});
+Deno.test("002.11: full receiver units, merge is not replay, mixed ranks refuse", () => {
+  const a = denum(0n, 1n, [3n, 5n]);
+  const z = denum(0n, 1n, []);
+  const e = denum(0n, 1n, [1n, 0n]);
+  for (const [op, b] of [["+", z], ["*", e]] as const) {
+    expect(tryDenumState(value(`$$.a ${op} $$.b`, a, b))).toEqual(
+      tryDenumState(a),
+    );
+    expect(tryDenumState(value(`$$.b ${op} $$.a`, a, b))).toEqual(
+      tryDenumState(a),
+    );
+  }
+  expect(tryDenumState(value("$$.a * $$.b", a, z))).toEqual(tryDenumState(z));
+  // Merging adds loads by address; Apply appends at the phase.
+  const e1 = denum(1n, 1n, [1n, 0n]);
+  expect(tryDenumState(value("$$.a + $$.b", e1, e1))).toEqual(
+    state(0n, 1n, [2n, 0n]),
+  );
+  expect(tryDenumState(value("$$.a 1", e1, e1)))
+    .toEqual(state(0n, 1n, [1n, 1n]));
+  const raw = denum(0n, 1n, [0n, 0n]);
+  expect(tryDenumState(value("$$.a * $$.b", raw, e))).toEqual(
+    tryDenumState(raw),
+  );
+  const mixed = denum(0n, 2n, []);
+  for (const op of ["+", "*"]) {
+    expect(value(`$$.a ${op} $$.b`, a, mixed).toString()).toContain(
+      "denum-rank-domain",
+    );
+  }
+});
+Deno.test("002.11: rank two and octonion basis products use pinned BSP", () => {
+  const basis = (r: bigint, i: number) =>
+    denum(
+      0n,
+      r,
+      Array.from({ length: 2 ** Number(r) }, (_, k) => k === i ? 1n : 0n),
+    );
+  const rank2 = value("$$.a * $$.b", basis(2n, 1), basis(2n, 1));
+  expect(tryDenumState(rank2)).toEqual(state(0n, 2n, [0n, 0n, 1n, 0n]));
+  const a = basis(4n, 1), b = basis(4n, 2), c = basis(4n, 4);
+  const ab = value("$$.a * $$.b", a, b), bc = value("$$.a * $$.b", b, c);
+  expect(tryDenumState(value("$$.a * $$.b", ab, c))).toEqual(
+    tryDenumState(basis(4n, 7)),
+  );
+  expect(tryDenumState(value("$$.a * $$.b", a, bc))).toEqual(
+    tryDenumState(basis(4n, 15)),
+  );
+});
+
+Deno.test("002.11: plain operands refuse ranked Denums and rank zero has no antipode", () => {
+  expect(value("[1, 2] + $$.a").toString()).toBe("$!.denum-rank-domain");
+  // A plain right operand still Flops without Denum recognition.
+  expect(value("[1, 2] + [3]").toString()).toBe("[1, 2, 3]");
+  const natural = constructDenum([count(3n), count(1n)]);
+  expect(natural.sizeFor("####").toString()).not.toBe("[2]");
+  expect(value("$$.a.####", natural).toString()).not.toBe("[2]");
+});
+
+Deno.test("#623: a child's own members are its own; the type alone decides", () => {
+  // Binding `{.x _; …}` on a fresh Denum names the argument inside itself.
+  const bound = denum(1n, 1n, [3n, 5n]);
+  bound.set("x", bound);
+  expect(bound.sizeFor("####").toString()).toBe("[-2]");
+  expect(tryDenumState(bound)).toEqual(state(1n, 1n, [3n, 5n]));
+  // Any other member, even one that overrides a class method, is the child's.
+  const edited = denum(1n, 1n, [3n, 5n]);
+  edited.set("y", count(3n));
+  expect(tryDenumState(edited)).toEqual(state(1n, 1n, [3n, 5n]));
+  const shadowing = denum(1n, 1n, [3n, 5n]);
+  shadowing.set("conjugate", shadowing);
+  expect(tryDenumState(shadowing)).toEqual(state(1n, 1n, [3n, 5n]));
+  // Outside the type it is no Denum: a child that is not a Count.
+  const outside = denum(0n, 1n, [3n, 5n]);
+  (outside as FrameArray).collect(new FrameArray([]));
+  expect(tryDenumState(outside)).toBeUndefined();
+});
