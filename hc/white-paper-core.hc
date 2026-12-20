@@ -16,7 +16,7 @@
 # .base_ [.key 42;]
 ; base_ .key
 # 42
-; {.key 113} base_
+; {@key 113} base_
 # 113
 ; base_ .key
 # 113

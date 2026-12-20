@@ -173,7 +173,7 @@ describe("FrameAlias", () => {
     const readContext = new Frame({
       atom: new FrameString("read context"),
     });
-    const handle = new FrameHandle(target, false, undefined, readContext);
+    const handle = new FrameHandle(target, true, undefined, readContext);
 
     expect(handle.get(key).toString()).toEqual("“neutron”");
     const setter = frame_alias.in([handle]);
@@ -181,6 +181,16 @@ describe("FrameAlias", () => {
 
     expect(parentLexical.get_here(key)).toBe(value_2);
     expect(readContext.get_here(key).toString()).toEqual("“read context”");
+  });
+
+  it("reassigns nothing through an immutable handle (a25/11)", () => {
+    const target = new Frame({ atom: value_1 });
+    const handle = new FrameHandle(target, false);
+
+    const result = frame_alias.in([handle]).call(value_2);
+
+    expect(result.toString()).toEqual(`$!.not-mutable @${key}`);
+    expect(target.get_here(key)).toBe(value_1);
   });
 
   it("terminates a cyclic lexical search as missing", () => {

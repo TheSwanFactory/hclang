@@ -151,7 +151,8 @@ describe("evaluate: boolean and type operations", () => {
     it("still lets a closure under contract write a mutable Figure", () => {
       // Supplied through the argument, and captured through a mutating method.
       expect(answer(
-        ".X_ [1]; .f {.o 2; o} ^^ <2>; .g f; f X_; [X_, g [], f []]",
+        ".X_ [.o 0; 1]; .f {@o 2; o} ^^ <2>; .g f; f X_; " +
+          "[X_, g [.o 0], f [.o 0]]",
       )).toEqual("[[.o 2; 1], 2, 2]");
       expect(answer(
         ".Cell [.n 0; .set_ {@n 5}]; .cell_ Cell; " +

@@ -230,10 +230,11 @@ export class EvaluationScope {
    * the argument to the argument", which is what made a closure's write target
    * and its argument the same frame and produced a self-referential binding.
    *
-   * A mutable handle argument is the one exception, because the caller asked
-   * for a mutable view by spelling the name with the effect marker (`x_`). A
-   * plain name also arrives as a handle, but an immutable one, and it grants no
-   * write: `f x` must not change `x`.
+   * The argument's mark does not change this (spec a25/11, R5-1). A caller
+   * that passes a marked name, `f x_`, lets the body write it, but only by
+   * reassigning a name it already has, `@key 113`, or through a method. A
+   * plain declaration in the body is always the call's own, so `.p _` never
+   * writes the argument into itself.
    *
    * `local` is the call's own frame when the caller has already declared into
    * it, as a `^` signature does with the names it supplies. Those names are
@@ -247,9 +248,8 @@ export class EvaluationScope {
     receiverState?: ReceiverState,
     local: Frame = new Frame(),
   ): EvaluationScope {
-    const writable = argument instanceof FrameHandle && argument.isMutable();
-    const target = writable ? argument.unwrap() : local;
-    const targetRole: WriteTargetRole = writable ? "handle" : "statement";
+    const target = local;
+    const targetRole: WriteTargetRole = "statement";
 
     const lookupFrames = [local, argument];
     if (!parameter.is.void) lookupFrames.push(parameter);

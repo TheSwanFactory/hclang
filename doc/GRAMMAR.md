@@ -566,7 +566,22 @@ and `.foo` is a name. Everything else is one applied to the other:
 ```
 
 Applied to a value it never defines a name: `@nowhere 5` is `$!.name-missing`.
-In a method it sets the receiver's member, which needs a mutating method.
+In a method it sets the receiver's member, which needs a mutating method. In a
+closure it can set a name of the argument, which is how a body writes its
+caller, and only when the caller passed a marked name:
+
+```hc
+.base_ [.key 42;];
+.fixed [.key 42;];
+{@key 113} base_;
+; base_.key
+# 113
+; {@key 113} fixed
+# $!.not-mutable @key
+```
+
+A plain declaration in the body, `{.key 113} base_`, is the call's own and never
+reaches the argument.
 
 An alias is also the one name that can hold a name. A dot name cannot, because a
 name applied to a name is a path. Since nothing else can do it, an alias applied
