@@ -1,5 +1,5 @@
 import { Frame } from "./frame.ts";
-import { FrameType } from "./frame-type.ts";
+import { FrameHandle } from "./frame-handle.ts";
 import {
   atomsOf,
   FrameExpr,
@@ -217,18 +217,6 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
-   * `.#` counts the body's represented words (#429). `.##` sums their native
-   * Sizes without execution or evaluation-site registration; an empty body
-   * retains Size 1. `.###` is the raw Denum of that Count and the words'
-   * Sizes. The operator reaches a
-   * closure as its argument and is answered before its body runs.
-   */
-  private sizeOperator(argument: Frame): Frame | undefined {
-    const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
-    return key === undefined ? undefined : this.sizeFor(key);
-  }
-
-  /**
    * A closure walks as the atoms of its body, each held with the scope this
    * copy was bound in, so a fold resumes them where the closure would have
    * run (spec a17). A template no evaluation has bound holds none.
@@ -311,12 +299,17 @@ export class FrameLazy extends FrameExpr {
     parameter: Frame,
     receiverState?: ReceiverState,
   ): Frame | EvaluationScope {
-    if (
-      argument.isSymbol() && argument.is.address === true &&
-      argument.spelling() === "<>"
-    ) return FrameType.of(this);
-    const size = this.sizeOperator(argument);
-    if (size) return size;
+    // A name applied to a closure reads it, as it reads any frame: `f.k` is
+    // the member `k`, `f.^` its parent, `f.<>` its type and `f.#` its size
+    // (spec a25/11, R1-1). Only a value is an argument.
+    // It is read through a handle, as an aggregate is, so the read reaches
+    // the closure and its declared parents and never the scope it was
+    // written in (#400).
+    if (argument.isSymbol() && argument.is.address === true) {
+      return argument.called_by(
+        new FrameHandle(this, false, undefined, Frame.nil),
+      );
+    }
 
     // The signature declares the names it supplies into the call's own frame.
     // The argument reaches the body as it was passed, so `_` is the caller's

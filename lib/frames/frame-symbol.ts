@@ -608,8 +608,9 @@ export class FrameSymbol extends FrameAtom {
   private memberSetter(member: string): Frame {
     const scope = this.member?.scope ?? this.writtenIn ??
       EvaluationScope.from([this.get(Frame.kOUT)]);
-    const held = this.pathRead(scope);
-    if (held.is.error === true || held.isFailedResult()) return held;
+    const read = this.pathRead(scope);
+    if (read.is.error === true || read.isFailedResult()) return read;
+    const held = this.closureHolder(read);
     if (!(held instanceof FrameHandle)) {
       return Frame.error(`$!.not-an-aggregate .${this.data}`);
     }
@@ -622,6 +623,20 @@ export class FrameSymbol extends FrameAtom {
       scope,
     };
     return setter;
+  }
+
+  /**
+   * A closure is a frame like any other (spec a25/11, R1-2), so a path may
+   * write its members and parent. A read answers the closure itself rather
+   * than a handle, so the path's first name gives the handle its authority
+   * here, as `projectRead` does for an aggregate.
+   */
+  private closureHolder(read: Frame): Frame {
+    if (!read.isClosure() || read instanceof FrameHandle) return read;
+    const mutable = this.member
+      ? this.member.holder.isMutable()
+      : touchesIdentity(this.data);
+    return new FrameHandle(read, mutable);
   }
 
   /**
