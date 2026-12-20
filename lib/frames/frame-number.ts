@@ -6,6 +6,12 @@ export class FrameNumber extends FrameAtom {
   public static readonly NUMBER_BEGIN = /[1-9]/;
   public static readonly NUMBER_CHAR = /\d/;
 
+  public static for(digits: string): FrameNumber {
+    const exists = FrameNumber.numbers[digits];
+    return exists || (FrameNumber.numbers[digits] = new FrameNumber(digits));
+  }
+
+  protected static numbers: { [key: string]: FrameNumber } = {};
   protected data: number;
 
   constructor(source: string, meta: Context = NilContext) {
