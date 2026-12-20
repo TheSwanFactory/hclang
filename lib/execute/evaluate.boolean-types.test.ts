@@ -141,7 +141,7 @@ describe("evaluate: boolean and type operations", () => {
       expect(answer(
         ".f .x^{x} ^^ <1, 2>; f (.x 1, .signature [.y], .x_ {9}); " +
           "[f (.x 2), f (.x 3), f]",
-      )).toEqual("[2, $!.type-error <1, 2> 3, { x }]");
+      )).toEqual("[2, $!.type-error <1, 2> 3, (.x ^ { x })]");
       expect(answer(
         ".outer {.inner .x^{x} ^^ <1>; inner}; .i (outer ()); " +
           "i (.x 9, .inner {7}); [i (.x 1), i (.x 9)]",

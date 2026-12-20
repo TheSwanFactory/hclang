@@ -253,6 +253,13 @@ export class EvaluationScope {
 
     const lookupFrames = [local, argument];
     if (!parameter.is.void) lookupFrames.push(parameter);
+    // The closure's own members and declared parents, its signature among
+    // them, come next, ahead of a receiver and the scope it was written in
+    // (spec a25/13, R4). Read through a handle with a read context, they
+    // reach no further: the closure's lexical scope is read below, in place.
+    if (closure) {
+      lookupFrames.push(new FrameHandle(closure, false, undefined, Frame.nil));
+    }
     // A block nested in a method runs with the receiver state its method
     // forwarded, and the enclosing method scope already holds the receiver
     // layers behind the method's own locals. Pushing them again here would put

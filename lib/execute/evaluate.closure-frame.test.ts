@@ -89,3 +89,92 @@ describe("spec a25/11: a closure is a frame like any other", () => {
     ]);
   });
 });
+
+describe("spec a25/13: `^` is the parent write", () => {
+  it("R4: a closure's signature is its parent, read at each call", () => {
+    check([
+      [
+        ".f (.a 1, .b) ^ {a + b};",
+        "[f (.b 2), f [5, 6], f.^, f (.a 3, .b 4)]",
+        "[3, 11, (.a 1; .b), 7]",
+      ],
+      [".double .n^{n * 2};", "[double.^, double 4]", "[.n, 8]"],
+      [".f_ {a + b}; .f_.^ (.a 1, .b);", "[f_ (.b 6), f_ [1, 7]]", "[7, 8]"],
+    ]);
+  });
+
+  it("R4: a default is found by lookup, never copied into the call", () => {
+    check([
+      // The closure's own member beats its parent's default, and the
+      // argument beats both.
+      [".f_ (.a 1) ^ {a}; .f_.a 3;", "[f_ (), f_ (.a 4)]", "[3, 4]"],
+      // A parent changed since the closure was signed is read as it is now.
+      [".s_ [.a 1]; .f s_ ^ {a}; .s_.a 5;", "[f ()]", "[5]"],
+    ]);
+  });
+
+  it("R4 (C3): a call refuses a required name before the body runs", () => {
+    expect(answer(".f (.a 1, .b) ^ {a + b};", "f (.a 2)")).toContain(
+      "$!",
+    );
+  });
+
+  it("F8: `^` with a frame on the right sets that frame's parent", () => {
+    check([
+      [".B [.t 1];", "[(B ^ [.b 3]).t]", "[1]"],
+      [".B [.t 1];", "[B ^ [.b 3]]", "[[.b 3; .^ [.t 1;];]]"],
+      // Through a marked name the frame is changed in place.
+      [".B [.t 1]; .x_ [.b 3]; B ^ x_;", "[x_.t]", "[1]"],
+      // Through an unmarked name a copy is changed and answered.
+      [".B [.t 1]; .x [.b 3]; .y (B ^ x);", "[y.t, x.^]", "[1, ()]"],
+      // An atom has no identity to share, so its copy takes the parent.
+      [".B [.t 1];", "[B ^ 5, (B ^ 5).t]", "[5, 1]"],
+    ]);
+    expect(answer(".x_ [.b 3];", "x_ ^ x_")).toContain("$!.cyclic-parent");
+  });
+
+  it("R1-5b: a signed closure prints as `(P ^ { body })`, which reads back", () => {
+    check([
+      [".f (.a 1, .b) ^ {a + b};", "[f]", "[((.a 1, .b) ^ { a + b })]"],
+      [
+        ".f ((.a 1; .b) ^ { a + b });",
+        "[f (.b 2), f.^]",
+        "[3, (.a 1; .b)]",
+      ],
+      // Its own members do not print.
+      [
+        ".f_ (.b, .c 0) ^ {b}; .f_.k 3;",
+        "[f_, f_.k]",
+        "[((.b, .c 0) ^ { b }), 3]",
+      ],
+      // Names print in written order, with their schemas, so positions read
+      // back as they were written.
+      [
+        ".f ((.b, .c 0) ^ { b + c });",
+        "[f [1, 7], f (.b 2)]",
+        "[8, 2]",
+      ],
+      [
+        ".z (.a <0.<>> 2)^{a}; .y (.n 1)^{n}; .x (.a <0.<>>)^{a};",
+        "[z, y, x]",
+        "[((.a <(0).<>> 2) ^ { a }), ((.n 1) ^ { n }), ((.a <(0).<>>) ^ { a })]",
+      ],
+      [
+        ".z ((.a <(0).<>> 2) ^ { a });",
+        "[z (), z 5, z (0 - 1)]",
+        "[2, 5, $!invalid-argument-list ($!.type-error .a <(0).<>> -1;)]",
+      ],
+      [".f {_ + 1};", "[f]", "[{ _ + 1 }]"],
+    ]);
+  });
+
+  it("R1-5: a frame prints the parent a program set, where it reads back", () => {
+    check([
+      [".y [.b 3; .^ [.t 1;];];", "[y.t, y]", "[1, [.b 3; .^ [.t 1;];]]"],
+    ]);
+  });
+
+  it("R1-5a: a parent the runtime attached does not print", () => {
+    check([["", "[5.###]", "[[5]]"]]);
+  });
+});

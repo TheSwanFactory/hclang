@@ -92,6 +92,17 @@ export class FrameLiteral extends FrameAtom {
 }
 
 /**
+ * The echo a `.^ p` declaration leaves in the aggregate it built. A frame
+ * prints its declared parent from its parent field, in the place of its first
+ * echo, so a parent set or changed later by a write prints as it is now (spec
+ * a25/11, R1-5). A copy keeps the class, so the echo stays one.
+ */
+export class ParentEcho extends FrameLiteral {
+  /** Read by `FrameList`'s printer, which cannot import this module. */
+  public readonly parentEcho = true;
+}
+
+/**
  * The declaration each closure answered by a redeclaration records.
  *
  * Redeclaring a name answers the new value rather than an echo, so `.f f`
@@ -501,7 +512,7 @@ export class FrameSymbol extends FrameAtom {
       const refused = out.setParent(argument);
       if (refused) return refused;
       return previous.is.missing && !this.member
-        ? new FrameLiteral(() => `.^ ${argument.toString()}`)
+        ? new ParentEcho(() => `.^ ${argument.toString()}`)
         : argument;
     }
     const slot = this.declarationSlot(out);

@@ -11,6 +11,8 @@ import { type Context, NilContext } from "./context.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { renderSourceTerm } from "./frame-list.ts";
+import { isRuntimeClass } from "./runtime-class.ts";
+import { renderNested } from "./stringify.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
@@ -40,11 +42,9 @@ export class FrameLazy extends FrameExpr {
     super(data, meta);
   }
 
-  private signature?: ClosureSignature;
-
   // The optional `^^` output contract, complementary to the `^` input
-  // signature above. A declared return schema gates the body's result the way
-  // `signature` gates the argument, and nothing else: it is a type assertion
+  // signature, the closure's parent. A declared return schema gates the body's
+  // result the way `signature()` gates the argument, and nothing else: it is a type assertion
   // on the exposed value, not a freeze, copy, conversion, or callback.
   private returnContract?: Frame;
 
@@ -70,16 +70,27 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
-   * A copy of this closure with the `^` input signature. This closure is left
-   * as it was, so any other name that holds it keeps its own signature (#485).
-   * A value that declares no name is no signature, and leaves the copy with
-   * the one this closure had.
+   * A copy of this closure whose declared parent is `written`, which is its
+   * signature (spec a25/13, R4). This closure is left as it was, so any other
+   * name that holds it keeps its own (#485), until a closure read carries how
+   * it was reached (a26's R2).
+   *
+   * @returns The copy, or the refusal `setParent` answers, such as a cycle.
    */
-  public withSignature(written: Frame): FrameLazy {
+  public withSignature(written: Frame): Frame {
     const refined = this.boundCopy();
-    const signature = ClosureSignature.from(written);
-    if (signature) refined.signature = signature;
-    return refined;
+    return refined.setParent(written.referent()) ?? refined;
+  }
+
+  /**
+   * The signature a call reads from this closure's declared parent: the names
+   * it declares, in written order, and their schemas. It is read at each call,
+   * so a parent changed since keeps nothing stale (spec a25/13, R4).
+   */
+  private signature(): ClosureSignature | undefined {
+    return this.hasDeclaredParent()
+      ? ClosureSignature.from(this.parent)
+      : undefined;
   }
 
   /**
@@ -121,6 +132,19 @@ export class FrameLazy extends FrameExpr {
 
   public override string_close(): string {
     return FrameLazy.LAZY_END;
+  }
+
+  /**
+   * The body in braces, after its signature when it has one: `(P ^ { body })`
+   * reads back as the same closure, signed with the same parent (spec
+   * a25/13, R1-5b). Its members and captured scope do not print.
+   */
+  public override toString(): string {
+    const body = super.toString();
+    if (!this.hasDeclaredParent() || isRuntimeClass(this.parent)) return body;
+    const parent = ClosureSignature.render(this.parent) ??
+      renderNested(this.parent, () => this.parent.toString());
+    return `(${parent} ^ ${body})`;
   }
 
   public override toStringArray(): string[] {
@@ -325,7 +349,7 @@ export class FrameLazy extends FrameExpr {
     // The argument reaches the body as it was passed, so `_` is the caller's
     // value and a write through it lands there (spec a21/09). An empty body
     // is checked too: its signature admits the argument before it is codified.
-    const local = this.signature?.supply(argument);
+    const local = this.signature()?.supply(argument);
     if (local?.is.error) return local;
 
     if (this.data.length === 0) {

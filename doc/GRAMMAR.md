@@ -460,7 +460,7 @@ error.
 ; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
 # ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
 ; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
-# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [1, 2]); ([.+ { _^ + _ };]); “recursion-limit”)
+# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [.^ [.+ { _^ + _ };]; 1, 2]); ([.+ { _^ + _ };]); “recursion-limit”)
 ```
 
 ## Special Values

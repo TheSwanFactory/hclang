@@ -26,15 +26,20 @@ describe("ClosureSignature", () => {
     });
 
     it("reads a lone declaration as one name with a default", () => {
+      // The default is found through the closure's parent, not placed here
+      // (spec a25/13, R4), so supplying nothing declares nothing and refuses
+      // nothing.
       const local = signatureOf("(.n 1)").supply(frame.Frame.nil);
-      expect(local.getOwn("n").toString()).toBe("1");
+      expect(local.is.error).not.toBe(true);
+      expect(local.getOwn("n").is.missing).toBe(true);
     });
 
     it("reads a signature held under a name through its handle", () => {
       const held = new FrameHandle(value("[.a <0.<>>, .b 2]"), false);
       const signature = ClosureSignature.from(held);
       expect(signature).toBeDefined();
-      expect(signature!.supply(value("[7]")).getOwn("b").toString()).toBe("2");
+      expect(signature!.supply(value("[7]")).getOwn("a").toString()).toBe("7");
+      expect(signature!.supply(value("[7]")).getOwn("b").is.missing).toBe(true);
       expect(signature!.supply(value("[“x”]")).toString()).toBe(
         "$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)",
       );
@@ -105,11 +110,11 @@ describe("ClosureSignature", () => {
       expect(read(local, "s", "ways")).toBe("10 -");
     });
 
-    it("fills a default in its written place, or leaves it standing", () => {
+    it("fills a default's written place, or leaves it to lookup", () => {
       expect(read(defaulted.supply(value("[1, 9, 3]")), "a", "b", "c"))
         .toBe("1 9 3");
       expect(read(defaulted.supply(value("(.c 3, 1)")), "a", "b", "c"))
-        .toBe("1 2 -");
+        .toBe("1 - -");
     });
 
     it("reports the names no position reached", () => {
@@ -172,8 +177,9 @@ describe("ClosureSignature", () => {
     });
 
     it("admits a default, which its declaration already checked", () => {
-      expect(defaulted.supply(frame.Frame.nil).getOwn("n").toString())
-        .toBe("2");
+      const local = defaulted.supply(frame.Frame.nil);
+      expect(local.is.error).not.toBe(true);
+      expect(local.getOwn("n").is.missing).toBe(true);
     });
 
     it("reports a missing name as missing, not mismatched", () => {
@@ -181,6 +187,37 @@ describe("ClosureSignature", () => {
         "$!invalid-argument-list ($!missing-required-argument .a;, " +
           "$!missing-required-argument .b;)",
       );
+    });
+  });
+
+  describe("render", () => {
+    const render = (source: string): string | undefined =>
+      ClosureSignature.render(value(source));
+
+    it("prints names in written order, with schemas and defaults", () => {
+      expect(render("(.b, .c 0)")).toBe("(.b, .c 0)");
+      expect(render("[.a <0.<>> 2, .b]")).toBe("[.a <(0).<>> 2, .b]");
+      expect(render("(.n 1)")).toBe("(.n 1)");
+      expect(render("(.a <0.<>>)")).toBe("(.a <(0).<>>)");
+    });
+
+    it("leaves anything but a pure signature to the ordinary printer", () => {
+      // A single name prints as itself.
+      expect(ClosureSignature.render(name("a"))).toBeUndefined();
+      // An element that declares no name.
+      expect(render("[.t 1; 5]")).toBeUndefined();
+      // A member no term declares.
+      const extra = value("[.a 1]");
+      extra.set("k", count(3n));
+      expect(ClosureSignature.render(extra)).toBeUndefined();
+      // A parent of its own.
+      const parented = value("[.a 1]");
+      parented.setParent(value("[.t 1]"));
+      expect(ClosureSignature.render(parented)).toBeUndefined();
+      // A name written twice.
+      expect(
+        ClosureSignature.render(new frame.FrameGroup([name("a"), name("a")])),
+      ).toBeUndefined();
     });
   });
 });

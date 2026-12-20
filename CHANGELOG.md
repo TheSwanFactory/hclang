@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.69.0 2026-12-19
+
+- **A closure's signature is its parent.** `p ^ f` sets `f`'s declared parent to
+  `p`, so `f.^` answers the signature and `.f_.^ (.a 1, .b)` signs `f_`. A call
+  reads the signature as it is at that moment, and finds a default by lookup:
+  the closure's own member, `.f_.a 3`, beats the signature's `.a 1`, and the
+  argument beats both. A required name is still refused before the body runs.
+- **`^` sets the parent of any frame.** `Base ^ [.b 3]` is `[.b 3; .^ Base;]`.
+  An aggregate reached through a marked name, or written in place, is changed in
+  place; one reached through a plain name is copied, and the copy answered.
+- **A frame prints the parent a program gave it.** A signed closure prints as
+  `((.a 1, .b) ^ { a + b })` and an aggregate as `[.b 3; .^ [.t 1;];]`, both of
+  which read back. A Denum's class, which the runtime attaches, does not print.
+- **Writing a closure's member is a certified write.** A footprint-dispatched
+  event may write `.c_.a 9` on a signed closure, and conflicts with an event
+  that calls it.
+
 ## v0.68.0 2026-12-19
 
 - **A closure body's declarations are its own.** A plain declaration in a body

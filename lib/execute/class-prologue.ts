@@ -17,7 +17,12 @@
  *
  * @module
  */
-import { EvaluationScope, Frame, FrameArray } from "../frames.ts";
+import {
+  EvaluationScope,
+  Frame,
+  FrameArray,
+  markRuntimeClass,
+} from "../frames.ts";
 import { HC_SOURCES } from "../bundle/hc-sources.ts";
 import { evaluateSourceText } from "./resource-import.ts";
 
@@ -50,6 +55,11 @@ export function loadClassNames(
   const namespace = new FrameArray([]);
   const result = evaluateSourceText(source, EvaluationScope.root(namespace));
   if (result.isFailedResult() || result.observationError()) return result;
+  // Whatever the file declares may become a value's parent, such as the class
+  // every Denum names, and a parent the runtime attached does not print.
+  for (const key of namespace.meta_keys()) {
+    markRuntimeClass(namespace.getOwn(key));
+  }
   const values: Frame[] = [];
   for (const name of prologue.names) {
     const value = namespace.getOwn(name);

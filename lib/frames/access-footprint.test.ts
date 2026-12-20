@@ -57,6 +57,11 @@ const PROGRAM = `
 .keep-key {@k .nowhere; k};
 .key-read {@k .n; y_ k};
 .alias-read {y_ @n};
+.c_ (.a 1) ^ {a};
+.closure-write {.c_.a 9};
+.call-c {c_ ()};
+.b_ {a};
+.first-member {.b_.a 9};
 `;
 
 /** A program, its identities, and names read as a statement would read them. */
@@ -325,6 +330,33 @@ describe("potential footprint: a member write (spec a21/14)", () => {
     const { footprint, name } = program();
     expect(names(footprint("grouped-write").writes, name)).toEqual(["y"]);
     expect(ran("grouped-write").wrote).toEqual(["y"]);
+  });
+
+  it("writes a closure that holds the member (spec a25/13)", () => {
+    const { footprint, scope } = program();
+    const closure = scope.get_here("c_");
+    expect([...footprint("closure-write").writes]).toContain(closure);
+    // A call reads the members and signature the write may change.
+    expect([...footprint("call-c").reads]).toContain(closure);
+    expect(
+      footprintsConflict(footprint("closure-write"), footprint("call-c")),
+    ).toBe(true);
+    const outcome = ran("closure-write");
+    expect(outcome.result).toEqual("9");
+    const certified = program();
+    const admitted = dispatch(
+      [{ label: "closure-write", target: certified.read("closure-write") }],
+      "footprint",
+    ).outcomes[0];
+    expect(admitted.result.toString()).toEqual("9");
+    expect(certified.scope.get_here("c_").get_here("a").toString()).toEqual(
+      "9",
+    );
+  });
+
+  it("is opaque when the write gives a closure its first member", () => {
+    const { footprint } = program();
+    expect(footprint("first-member").unresolved).toEqual([".b_ FrameLazy"]);
   });
 
   it("admits the write under a footprint certificate", () => {

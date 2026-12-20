@@ -80,6 +80,45 @@ export class ClosureSignature {
   }
 
   /**
+   * `parent` as a signature is written: its names in written order, each with
+   * the default or schema it holds now, so a closure signed with it prints as
+   * `(P ^ {…})` and reads back with the same positions (spec a25/13, R1-5b).
+   * A list prints its members before its elements, which would move a bare
+   * name behind a name with a default. Undefined when `parent` holds anything
+   * but names, which then prints as any frame does.
+   */
+  public static render(parent: Frame): string | undefined {
+    const written = parent.referent();
+    // A group of one declaration answers what the declaration answered: the
+    // echo of `(.a 1)`, which names the group it wrote into, or the name of
+    // `(.a <s>)`, which holds it as the frame it declared into.
+    const echo = isList(written) ? undefined : echoedBinding(written)?.target ??
+      (written.isSymbol() ? written.meta[Frame.kOUT] : undefined);
+    const holder = echo ?? written;
+    if (!isList(holder) || holder.hasDeclaredParent()) return undefined;
+    const names = (echo ? [written] : holder.asArray()).map(declaredName);
+    const keys = new Set(names.map((name) => name?.key));
+    if (names.some((name) => !name) || keys.size !== names.length) {
+      return undefined;
+    }
+    const memberOf = (key: string): string =>
+      key.endsWith(".<>") ? key.slice(0, -3) : key;
+    if (holder.meta_keys().some((key) => !keys.has(memberOf(key)))) {
+      return undefined;
+    }
+    const terms = (names as SignatureName[]).map(({ key }) => {
+      const value = holder.getOwn(key);
+      const schema = holder.meta[`${key}.<>`];
+      return [`.${key}`, schema, value.is.missing ? undefined : value]
+        .filter((part) => part !== undefined).join(" ");
+    });
+    const [open, close] = holder instanceof FrameArray
+      ? ["[", "]"]
+      : ["(", ")"];
+    return open + terms.join(", ") + close;
+  }
+
+  /**
    * The names this signature supplies for a call, declared in a fresh frame
    * that becomes the call's own, or the refusal that lists what the call left
    * missing or passed beyond the names.
@@ -102,19 +141,18 @@ export class ClosureSignature {
       local.set(open[index].key, value)
     );
 
-    const missing: string[] = [];
-    for (const name of open.slice(supplied.length)) {
-      if (name.fallback) local.set(name.key, name.fallback);
-      else missing.push(name.key);
-    }
-    // Whatever else the signature holds rides along. A name's schema is the
-    // signature's contract, so it governs the call frame however the value
-    // arrived, even past a schema the caller declared for it.
-    const schemaKeys = new Set(this.names.map(({ key }) => `${key}.<>`));
-    for (const [key, value] of this.written.meta_pairs()) {
-      const given = !argument.getOwn(key).is.missing ||
-        !local.get_here(key).is.missing;
-      if (schemaKeys.has(key) || !given) local.set(key, value);
+    // A name left open with a default is found by lookup, through the
+    // closure's parent, which is this signature (spec a25/13, R4). Nothing is
+    // copied from it. A name with no default is missing.
+    const missing = open.slice(supplied.length)
+      .filter((name) => !name.fallback)
+      .map((name) => name.key);
+    // A name's schema is the signature's contract, so it governs the call
+    // frame however the value arrived, even past a schema the caller declared
+    // for it.
+    for (const { key } of this.names) {
+      const schema = this.written.meta[`${key}.<>`];
+      if (schema) local.set(`${key}.<>`, schema);
     }
 
     const unexpected = single ? [] : supplied.slice(open.length);
@@ -143,7 +181,9 @@ export class ClosureSignature {
       const schema = this.written.meta[`${key}.<>`];
       if (!schema || !isFrameMatcher(schema)) continue;
       const given = argument.getOwn(key);
-      const value = given.is.missing ? local.get_here(key) : given;
+      const placed = given.is.missing ? local.get_here(key) : given;
+      // A default is read from the signature as it is now (R4).
+      const value = placed.is.missing ? this.written.getOwn(key) : placed;
       if (value.is.missing || schema.match(value).matched) continue;
       errors.push(`$!.type-error .${key} ${schema} ${value};`);
     }

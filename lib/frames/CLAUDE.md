@@ -31,8 +31,8 @@ rather than answering the question again somewhere else.
   traversal, and keep lookup free of commits under a probe.
 - **Closure signatures:** `ClosureSignature` in `closure-signature.ts` decides
   which names a `^` signature declares and how a call's argument supplies them.
-  `FrameLazy` only holds one and asks it
-  ([Context](../../doc/extra/ARCHITECTURE.md#context)).
+  A closure's signature is its declared parent: `FrameLazy` reads one from it at
+  each call and asks it ([Context](../../doc/extra/ARCHITECTURE.md#context)).
 - **Names and values:** `foo` is a value and `.foo` is a name, and
   `FrameSymbol.called_by` decides by dispatch what one applied to the other
   does: bind, select, path or call. Never decide it in `FrameExpr`'s term fold

@@ -36,7 +36,8 @@ Deno.test("a declared operator that calls itself answers $!.recursion-limit", as
   // A class's `+` resolves `+` on its receiver first, so `_^ + _` calls the
   // same method again. This class is not a Denum.
   expect(await run(".k [.+ {_^ + _}]; .x_ [1, 2]; .x_.^ k; x_ + 3")).toBe(
-    "((.k [.+ { _^ + _ };]); (.x_ [1, 2]); ([.+ { _^ + _ };]); $!.recursion-limit)",
+    // The echo of `.x_` prints the parent the next statement gave it (a25/11).
+    "((.k [.+ { _^ + _ };]); (.x_ [.^ [.+ { _^ + _ };]; 1, 2]); ([.+ { _^ + _ };]); $!.recursion-limit)",
   );
 });
 
