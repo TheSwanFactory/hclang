@@ -14,6 +14,51 @@ type PendingTest = {
   statement: boolean;
 };
 
+/** The closing delimiter of each text literal a `#` can sit inside. */
+const TEXT_CLOSERS: Readonly<Record<string, string>> = {
+  "“": "”",
+  '"': '"',
+  "'": "'",
+  "`": "`",
+};
+
+/**
+ * One line of source without its comments. A comment runs from a `#` that
+ * follows whitespace, outside a text literal, to the next `#`, or to the end
+ * of the line when none closes it.
+ *
+ * @param source One example line.
+ * @returns The source with each comment removed.
+ */
+function withoutComments(source: string): string {
+  let kept = "";
+  let closer: string | undefined;
+  let depth = 0;
+  for (let index = 0; index < source.length; index++) {
+    const character = source[index];
+    if (closer !== undefined) {
+      kept += character;
+      // Curly quotes nest, so only the matching closer ends the literal.
+      if (character === "“" && closer === "”") depth++;
+      else if (character === closer && --depth === 0) closer = undefined;
+      continue;
+    }
+    // A `#` that abuts what precedes it is part of an operator, as in `.#`.
+    if (character === "#" && (index === 0 || /\s/.test(source[index - 1]))) {
+      const end = source.indexOf("#", index + 1);
+      if (end < 0) break;
+      index = end;
+      continue;
+    }
+    if (character in TEXT_CLOSERS) {
+      closer = TEXT_CLOSERS[character];
+      depth = 1;
+    }
+    kept += character;
+  }
+  return kept;
+}
+
 /**
  * Strips the curly quotes a recorded string is rendered in.
  *
@@ -254,8 +299,13 @@ export class HCTest extends Frame {
     return unquote(value).trim().length > 0;
   }
 
+  /**
+   * Whether an example's source is a statement, which answers nothing and so
+   * takes no expectation. A trailing comment does not hide the terminator:
+   * `; x; # note` is a statement as `; x;` is.
+   */
   private isStatementSource(source: string): boolean {
-    return unquote(source).trimEnd().endsWith(";");
+    return withoutComments(unquote(source)).trimEnd().endsWith(";");
   }
 
   private clearMarkers(): void {

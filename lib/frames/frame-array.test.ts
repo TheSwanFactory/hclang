@@ -474,9 +474,9 @@ describe("FrameArray", () => {
       expect(text("(2 [[1, 2]]).##")).toEqual("6");
     });
 
-    it("keeps a statement once, as a reduce's receiver does", () => {
-      expect(text("2 [1; 2, 3]")).toEqual("[(1); 2, 3, 2, 3]");
-      expect(text("0 [1; 2, 3]")).toEqual("[(1);]");
+    it("repeats nothing for a statement, which answered nothing (#635)", () => {
+      expect(text("2 [1; 2, 3]")).toEqual("[2, 3, 2, 3]");
+      expect(text("0 [1; 2, 3]")).toEqual("[]");
     });
 
     it("shares the elements rather than copying them", () => {

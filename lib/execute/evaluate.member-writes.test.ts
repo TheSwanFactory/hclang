@@ -32,7 +32,7 @@ describe("evaluate: member writes", () => {
     it("answers the value it wrote", () => {
       expect(answer(shelf, ".shelf_.1 5")).toBe("5");
       expect(answer(shelf, ".shelf_.owner 3")).toBe("3");
-      expect(answer(shelf, "[.shelf_.owner 3; 2]")).toBe("[(3); 2]");
+      expect(answer(shelf, "[.shelf_.owner 3; 2]")).toBe("[2]");
     });
 
     it("writes the identity every name of it reads", () => {

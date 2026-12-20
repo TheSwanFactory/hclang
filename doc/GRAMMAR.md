@@ -380,7 +380,7 @@ Spacing sets what is guarded:
 ; .x (1 / 0) $!{0}; x
 # ((.x 0); 0)
 ; .y (1 / 0) $! {0}; y
-# ((0); $!.name-missing ...
+# $!.name-missing ...
 ```
 
 The first sum guards only `(1 / 0)` and the second guards the whole sum. The
@@ -438,9 +438,22 @@ the else branch, because `:` tests the then-branch's answer:
 An aggregate that collected a failure is not one, so `[(1 / 0), 7] $! {0}` is
 the array. The guarded expression runs once, and recovery does not resume it:
 statements after the failure do not run. A group of two or more statements
-collects like an aggregate instead (a13/10 §4.2, a13/11 §3): `(1 / 0; 2) $!{0}`
-is `(($!.division-by-zero /); 2)`, and `2` runs. A one-term group answers its
-term, so `(1 / 0;) $!{0}` is `0` while `(1; 1 / 0;) $!{0}` is the group.
+collects like an aggregate instead (a13/10 §4.2, a13/11 §3): `2` runs, and the
+group holds the failure. A one-term group answers its term, so its failure is
+caught:
+
+```hc
+; (1 / 0; 2) $!{0}
+# (($!.division-by-zero /); 2)
+; (1 / 0;) $!{0}
+# 0
+; (1; 1 / 0;) $!{0}
+# 0
+```
+
+What is left decides, not how many statements were written. A statement that
+succeeds answers nothing, as [Statements](#statements) describes, so the `1;`
+left no term behind and `(1; 1 / 0;)` holds what `(1 / 0;)` holds.
 
 A recursion that never ends is an error too. When a call runs out of the host's
 stack it answers `$!.recursion-limit`, which propagates and can be caught like
@@ -460,7 +473,7 @@ error.
 ; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
 # ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
 ; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
-# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [.^ [.+ { _^ + _ };]; 1, 2]); ([.+ { _^ + _ };]); “recursion-limit”)
+# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [.^ [.+ { _^ + _ };]; 1, 2]); “recursion-limit”)
 ```
 
 ## Special Values
@@ -607,11 +620,80 @@ mag (.x 1; .y 2;)
 ```
 
 A closure body evaluates semicolon-separated statements in source order and
-returns the value of its last statement. For example, `{1; 2}` returns `2`.
-Declarations made by an earlier statement remain available to later statements
-in the same call, so `{.k {7}; k()}` returns `7`. A body containing only one
-statement retains its existing value and representation. A statement that fails
-ends the sequence, so the statements after it do not run.
+answers the value of its last expression, the one no `;` ends. For example,
+`{1; 2}` answers `2`. Declarations made by an earlier statement remain available
+to later statements in the same call, so `{.k {7}; k()}` answers `7`. A
+statement that fails ends the sequence, so the statements after it do not run,
+and the failure is what the call answers.
+
+### Statements
+
+`;` is what answers nothing. A statement, an expression that `;` ends, runs for
+its effect, and its value is never an answer: it is not an element, not a
+closure's result and not an operand.
+
+```hc
+; [1; 2]
+# [2]
+; (1; 2)
+# 2
+; (1; 2) + 1
+# 3
+; (1;)
+# ()
+; {1; 2;} ()
+# ()
+; {1; 2} ()
+# 2
+; {.a 1; .b 2;} ()
+# ()
+; {_;} 3
+# ()
+; (1;) | ()
+# ()
+; {2, 3;} ()
+# 2
+```
+
+In the last, `2,` is an expression and only `3;` answers nothing, as in
+`(2, 3;)`.
+
+A body that ends in `;` therefore answers nothing, whatever it declared on the
+way. Leave the last expression unterminated to return its value. A name bound to
+a group of statements is bound to nothing:
+
+```hc
+.only-statements (1;);
+.terminated {1;};
+; only-statements
+# ()
+; terminated () + 1
+# 1
+```
+
+A terminated declaration still declares. Setting a property sets it in the frame
+under construction, so the property is there although the statement answered
+nothing:
+
+```hc
+; (.a 1;) .a
+# 1
+; [.a 1; 2;]
+# [.a 1;]
+```
+
+Only success answers nothing. A statement that fails answers its failure, so a
+handler can still catch it:
+
+```hc
+; {1 / 0;} () $!{0}
+# 0
+; {1 / 0; 2;} () $!{$#.#}
+# “division-by-zero”
+```
+
+Walking a closure's source is a walk of syntax, not of values, so it keeps `;`
+as a word: `{3;} & {_}` is `[3, ;]`.
 
 ### Declaration Scope in a Call
 
@@ -627,17 +709,18 @@ was given. The argument is read-only for the duration of the call:
 `x` names the argument here, and the argument itself is unchanged.
 
 Those declarations live only for that call. They are visible to later statements
-in the same body, and they are gone once the call returns, because the body's
-value is its last statement rather than the frame it declared into:
+in the same body, and they are gone once the call returns, because the body
+answers its last expression rather than the frame it declared into:
 
 ```hc
 .broken {.a 1; .b 2;}
 .made broken();
-; made.a
-# $!.name-missing ...
+; made
+# ()
 ```
 
-`made` is the last statement, `(.b 2)`, so `made.a` is missing.
+Every statement of `broken` ends in `;`, so the call answers nothing and `made`
+is `()`.
 
 To return something with reachable properties, construct and return an
 aggregate. This is the idiom for object factories and classes:

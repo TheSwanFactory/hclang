@@ -44,9 +44,8 @@ export class FrameExpr extends FrameList {
    *
    * A body assembled programmatically from bare atoms, or from statements with
    * no recorded `;`, stays one juxtaposed expression, which is what the Frame
-   * API has always meant by a multi-item body. A one-term body keeps its
-   * existing value and representation either way, so a trailing separator
-   * alone does not unwrap a single statement.
+   * API has always meant by a multi-item body. A body whose last statement
+   * was terminated answers nothing (`bodyAnswer`), a one-term body included.
    */
   public static evaluateBody(
     body: readonly Frame[],
@@ -54,7 +53,12 @@ export class FrameExpr extends FrameList {
     sequence = false,
   ): Frame {
     const scope = EvaluationScope.from(input);
-    if (body.length === 1) return FrameExpr.evaluateTerms(body, scope);
+    if (body.length === 1) {
+      return FrameExpr.bodyAnswer(
+        body,
+        FrameExpr.evaluateTerms(body, scope),
+      );
+    }
     if (!sequence) {
       return isCommaExpression(body)
         ? FrameExpr.commaGroup(body, scope)
@@ -62,13 +66,35 @@ export class FrameExpr extends FrameList {
     }
 
     let result = Frame.nil;
+    let last: readonly Frame[] = [];
     for (const run of commaRuns(body)) {
       result = FrameExpr.evaluateRun(run, scope);
       // A sequence stops at the first failing statement, because later
       // statements were written to run after the earlier ones succeeded.
       if (result.isFailedResult()) return result;
+      last = run;
     }
-    return result;
+    return FrameExpr.bodyAnswer(last, result);
+  }
+
+  /**
+   * What a body answers after its last run, `written`, gave `result`.
+   *
+   * A statement runs for its effect and answers nothing (#635), so a body
+   * whose last run is one terminated statement answers nil: `{1; 2;} ()` is
+   * `()`, and `{1; 2} ()` is how a body returns `2`. Only success answers
+   * nothing. A failure is still the body's answer, so a caller can catch it.
+   *
+   * A run of several terms is a comma group, and `FrameGroup.in` already
+   * decided what it answers by the one rule for a run of statements: its
+   * `3;` answered nothing and its `2,` is the value, so `{2, 3;} ()` is `2`,
+   * as `(2, 3;)` is.
+   */
+  private static bodyAnswer(written: readonly Frame[], result: Frame): Frame {
+    return written.length === 1 && written[0].is.statement === true &&
+        !result.isFailedResult()
+      ? Frame.nil
+      : result;
   }
 
   /**
@@ -94,12 +120,14 @@ export class FrameExpr extends FrameList {
       return result;
     }
     let result = Frame.nil;
+    let last: readonly Frame[] = [];
     for (const run of commaRuns(body)) {
       result = FrameExpr.evaluateRun(run, scope);
       yield result;
       if (result.isFailedResult()) return result;
+      last = run;
     }
-    return result;
+    return FrameExpr.bodyAnswer(last, result);
   }
 
   /** One statement of a sequenced body: a comma group, or a single term. */
@@ -306,15 +334,24 @@ export class FrameExpr extends FrameList {
     return setter.defineSchema(value);
   }
 
+  /**
+   * What a statement answers: a wrapper that records the terminator.
+   *
+   * A statement that succeeded answers nothing (#635), so its wrapper is
+   * empty and the value is nowhere for a reader to find. A failure keeps its
+   * payload, so a handler can catch it, and a declaration keeps its echo.
+   */
   private asStatement(result: Frame): Frame {
     if (!this.is.statement) return result;
-    const statement = new FrameExpr([result]);
+    const failed = result.isFailedResult();
+    const declaration = result.is.declaration === true;
+    const statement = new FrameExpr(failed || declaration ? [result] : []);
     statement.is.statement = true;
-    statement.is.error = result.isFailedResult();
+    statement.is.error = failed;
     // A terminated declaration is still a declaration. The wrapper carries that
     // so an aggregate can leave the echo out of its rendering without looking
     // inside every statement it holds.
-    statement.is.declaration = result.is.declaration === true;
+    statement.is.declaration = declaration;
     return statement;
   }
 
