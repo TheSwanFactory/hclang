@@ -246,4 +246,19 @@ describe("a26 record 07: loans follow lineage, commits follow references", () =>
       )).toEqual("[[1, 9, 9]]");
     }
   });
+
+  it("a loan's copy of a container starts its slots in that loan (09)", () => {
+    check([
+      [
+        ".r [.a 1]; .p_ r; .box [p_]; .b2_ box; .b2_.x 1; .p_.a 9;",
+        "[r.a, p_.a, (box .0).a, (b2_ .0).a]",
+        "[1, 9, 1, 1]",
+      ],
+      [
+        ".r [.a 1]; .p_ r; .box [p_]; .b2_ box; .b2_.x 1; .b2_.0.a 7;",
+        "[r.a, p_.a, (box .0).a, (b2_ .0).a]",
+        "[1, 1, 1, 7]",
+      ],
+    ]);
+  });
 });
