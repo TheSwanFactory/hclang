@@ -73,4 +73,19 @@ describe("spec a25/11: a closure is a frame like any other", () => {
       "$!.name-missing",
     );
   });
+
+  it("R1-6: closure === is identity, and = stays structural", () => {
+    check([
+      [
+        ".f {a}; .g {a}; .h f;",
+        "[f === g, f === f, f === h, {a} === {a}, f = g]",
+        "[(), <>, <>, (), <>]",
+      ],
+      [
+        ".C [.m {1}]; .D [.m {1}];",
+        "[C.m === C.m, C.m === D.m, C.m = D.m]",
+        "[<>, (), <>]",
+      ],
+    ]);
+  });
 });

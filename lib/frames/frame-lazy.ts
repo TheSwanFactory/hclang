@@ -235,6 +235,16 @@ export class FrameLazy extends FrameExpr {
     return this;
   }
 
+  /**
+   * `===` on a closure is identity, as on any frame that owns one (spec
+   * a25/11, R1-6): two closures written alike are `=`, and only one closure
+   * is `===` itself. A name reads the closure it holds, so `.g f` makes `g`
+   * identical to `f`.
+   */
+  public override identical(other: Frame): Frame {
+    return this === other.referent() ? Frame.all : Frame.nil;
+  }
+
   /** Evaluates this closure with optional bound receiver capability. */
   public override call(
     argument: Frame,
