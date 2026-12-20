@@ -114,7 +114,7 @@ try {
     ],
     { cwd: emptyDirectory },
   );
-  if (figures.stdout.trim() !== "((<>); <>)") {
+  if (figures.stdout.trim() !== "<>") {
     throw new Error(
       `npm CLI did not import the bundled Figures module from an empty directory\n${figures.stdout}${figures.stderr}`,
     );

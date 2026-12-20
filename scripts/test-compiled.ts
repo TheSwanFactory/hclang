@@ -27,7 +27,7 @@ const CASES: readonly { source: string; expected: string; what: string }[] = [
   {
     what: "import the bundled Figures module",
     source: "Figures <- './hc/figures.hc'; ([] &|& []) = []",
-    expected: "((<>); <>)",
+    expected: "<>",
   },
   {
     // Full Native Denum arithmetic is available in every distribution.

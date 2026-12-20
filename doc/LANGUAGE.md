@@ -158,6 +158,10 @@ aggregates:
 - _non-enumerable_: `statement ;` # dictionary-like
 - _enumerable_: `expression,` # array-like
 
+A statement runs for its effect and answers nothing: `[1; 2]` is `[2]`, and a
+closure body that ends in `;` answers `()`. The [grammar](GRAMMAR.md#statements)
+has the cases.
+
 This is another key insight. Virtually every real-world data structure has both
 a header of named properties and a variable-length list or tree of enumerated
 items (e.g., TCP, HTTP, HTML documents, HTML tags, etc.). Yet somehow there is

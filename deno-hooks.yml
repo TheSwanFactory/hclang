@@ -7,5 +7,6 @@ hooks:
     - deno fmt --check
     - deno lint
   pre-push:
-    # The full gate, the same command CI runs.
-    - deno task test:all
+    # The full gate, the same command CI runs, unless the push changes only
+    # spec/ and CLAUDE.md files, which nothing executes (scripts/text-only.ts).
+    - deno run --allow-run --allow-read scripts/text-only.ts --pre-push

@@ -5,14 +5,16 @@
  * worker (`cli/rest/rest-worker.ts`), may mention a network or worker primitive.
  * `lib/` stays permissionless and browser-safe, and the transport stays
  * reachable only from `RestHandler`'s `exchange`, after the policy check.
- * Tests are not shipped source, so they are not scanned.
+ * Tests are not shipped source, so they are not scanned. Nor is the testdoc
+ * runner (`cli/test-docs.ts`), which is test harness: it is never shipped,
+ * and its workers inherit `test:doc`'s permissions, which grant no network.
  */
 import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 import { fromFileUrl, relative } from "@std/path";
 const REPO = fromFileUrl(new URL("../", import.meta.url));
 const SCANNED = ["lib", "cli"];
-const ALLOWED = new Set(["cli/rest/rest-worker.ts"]);
+const ALLOWED = new Set(["cli/rest/rest-worker.ts", "cli/test-docs.ts"]);
 const PRIMITIVES = [
   "fetch(",
   "Deno.connect",

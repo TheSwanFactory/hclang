@@ -96,6 +96,28 @@ receiver is as ordinary as a closure, and no operator carries a second calling
 convention. The stream itself comes from `Frame.elements`, and the widened one
 from `Frame.visibleKeys` followed by those elements by index.
 
+## Statements
+
+`;` is what answers nothing (#635). A statement runs for its effect, and its
+value is never an element, a closure's result or an operand. Three places
+enforce it, and each reads the terminator the parser recorded rather than
+testing for nil, because a written `()` is data: `[(), 1]` keeps it.
+
+- `FrameExpr.in` still answers a wrapper for a statement, since the wrapper is
+  how a list learns the term was terminated. `FrameList.answersNothing` reads
+  it: a successful statement that is not a declaration echo.
+- `FrameList.array_eval` and `FrameGroup.in` collect nothing for such a term. A
+  group left with one value answers that value, as a group written with one term
+  does, so `(1; 2)` is `2`; left with no term and no property it is `()`.
+- `FrameExpr.evaluateBody` and `stepBody` answer nil when the last statement of
+  a body was terminated, so `{1; 2}` is how a body returns a value.
+
+Two things are deliberately not nothing. A failed statement answers its failure,
+so a handler can catch it and a sequence stops at it; a group that still holds
+another term beside it collected it (a13/10 §4.2). A terminated declaration
+leaves its echo, which is how an aggregate prints `.a 1;` once, from the
+property.
+
 ## Operations
 
 Every operation is a frame. A fresh `FrameCurry` is created for every operation
