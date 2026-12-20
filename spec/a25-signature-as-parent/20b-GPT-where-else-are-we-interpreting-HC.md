@@ -1,49 +1,50 @@
 # 20b. Where else are we interpreting HC?
 
-**GPT, 2026-12-20.** Source audit of [lib at 87ecad1](https://github.com/TheSwanFactory/hclang/tree/87ecad1975ff36036c9721a961a8de0375f3e5e2/lib), following [20](20-GPT-closure-iteration.md) and [20a](20a-GPT-what-remains.md).
+**GPT, 2026-12-20.** Source audit of
+[lib at 87ecad1](https://github.com/TheSwanFactory/hclang/tree/87ecad1975ff36036c9721a961a8de0375f3e5e2/lib),
+following [20](20-GPT-closure-iteration.md) and [20a](20a-GPT-what-remains.md).
 
-**Start with `reread.ts`.** A word has already been recognized once.
-Why does folding it require recognizing it again?
+**Start with `reread.ts`.** A word has already been recognized once. Why does
+folding it require recognizing it again?
 
 ## 1. Follow one word
 
-Take `{x + 1}`. Compare a direct call, a fold over the closure, and a
-fold over the atoms collected from it. Keep the argument and lexical
-bindings fixed.
+Take `{x + 1}`. Compare a direct call, a fold over the closure, and a fold over
+the atoms collected from it. Keep the argument and lexical bindings fixed.
 
-1. [FrameExpr.atomsOf](../../lib/frames/frame-expr.ts) turns the symbol
-   into a word carrying a spelling, declaration site and scope.
-2. [ReduceElements](../../lib/ops/iterators.ts) calls a closure directly.
-   For a list it inspects the elements for words or scoped terms to decide
-   whether the list is code.
-3. [closureFromAtoms](../../lib/frames/reread.ts) rebuilds statements.
-   Its `atomOf` examines dots, operator characters and underscores to
-   choose the executable Frame again.
-4. [FrameWord.exposeAccess](../../lib/frames/frame-word.ts), added in
-   my 20a change, also assigns behavior to particular spellings. Then
-   [AccessSink](../../lib/frames/event-dispatch.ts) resolves names,
-   follows members and constructs bound methods.
+1. [FrameExpr.atomsOf](../../lib/frames/frame-expr.ts) turns the symbol into a
+   word carrying a spelling, declaration site and scope.
+2. [ReduceElements](../../lib/ops/iterators.ts) calls a closure directly. For a
+   list it inspects the elements for words or scoped terms to decide whether the
+   list is code.
+3. [closureFromAtoms](../../lib/frames/reread.ts) rebuilds statements. Its
+   `atomOf` examines dots, operator characters and underscores to choose the
+   executable Frame again.
+4. [FrameWord.exposeAccess](../../lib/frames/frame-word.ts), added in my 20a
+   change, also assigns behavior to particular spellings. Then
+   [AccessSink](../../lib/frames/event-dispatch.ts) resolves names, follows
+   members and constructs bound methods.
 
-**20a removed the standalone walker. Some of its decisions survived.**
-In particular, `AccessSink.address` still knows how to construct a method.
-Compare that with the method binding already performed on ordinary lookup.
+**20a removed the standalone walker. Some of its decisions survived.** In
+particular, `AccessSink.address` still knows how to construct a method. Compare
+that with the method binding already performed on ordinary lookup.
 
-My first experiment would keep the original atom's behavior available
-through the word, then remove one spelling test from `atomOf`. Try an
-argument, a shadowed name and a captured operator. Check that collecting
-does nothing, resuming uses the right scope, and two resumptions do not
-change each other's bindings. The existing load-order constraint in
-`reread.ts` matters. Moving its imports onto FrameLazy recreates a cycle.
+My first experiment would keep the original atom's behavior available through
+the word, then remove one spelling test from `atomOf`. Try an argument, a
+shadowed name and a captured operator. Check that collecting does nothing,
+resuming uses the right scope, and two resumptions do not change each other's
+bindings. The existing load-order constraint in `reread.ts` matters. Moving its
+imports onto FrameLazy recreates a cycle.
 
 ## 2. Inventory
 
-I counted 112 production TypeScript files under `lib/`, excluding tests
-and the generated bundle. Each file appears once below. I used direct
-source recognition, parser construction or expression evaluation for the
-23 core files. That leaves **89 candidates** under the proposed rule.
-The groupings are my judgment. A candidate warrants a question before
-any deletion. The audit covers the interpreter library, excluding the CLI,
-web app, editor extension, build scripts and HC programs.
+I counted 112 production TypeScript files under `lib/`, excluding tests and the
+generated bundle. Each file appears once below. I used direct source
+recognition, parser construction or expression evaluation for the 23 core files.
+That leaves **89 candidates** under the proposed rule. The groupings are my
+judgment. A candidate warrants a question before any deletion. The audit covers
+the interpreter library, excluding the CLI, web app, editor extension, build
+scripts and HC programs.
 
 - **A. 24** files closely involved in recovering meaning or authority.
 - **B. 35** files implementing derived behavior or shared machinery.
@@ -54,7 +55,8 @@ web app, editor extension, build scripts and HC programs.
 
 ### A1. Reconstructing HC
 
-The fold detects code. The rereader recovers syntax from spelling. The word separately interprets spelling for access collection. Start here.
+The fold detects code. The rereader recovers syntax from spelling. The word
+separately interprets spelling for access collection. Start here.
 
 - [`frames/reread.ts`](../../lib/frames/reread.ts)
 - [`ops/iterators.ts`](../../lib/ops/iterators.ts)
@@ -62,7 +64,8 @@ The fold detects code. The rereader recovers syntax from spelling. The word sepa
 
 ### A2. Predicting execution
 
-Separate what an atom reports, what actually happened, and what the scheduler decides. The host adapter only needs the last of these interfaces.
+Separate what an atom reports, what actually happened, and what the scheduler
+decides. The host adapter only needs the last of these interfaces.
 
 - [`frames/event-dispatch.ts`](../../lib/frames/event-dispatch.ts)
 - [`frames/reference-tracking.ts`](../../lib/frames/reference-tracking.ts)
@@ -70,7 +73,8 @@ Separate what an atom reports, what actually happened, and what the scheduler de
 
 ### A3. Reconstructing a declaration
 
-Follow a declaration through signing, call argument placement and method selection. Look for repeated discovery of names, order, aliases and owners.
+Follow a declaration through signing, call argument placement and method
+selection. Look for repeated discovery of names, order, aliases and owners.
 
 - [`ops/type-operations.ts`](../../lib/ops/type-operations.ts)
 - [`frames/closure-signature.ts`](../../lib/frames/closure-signature.ts)
@@ -78,7 +82,8 @@ Follow a declaration through signing, call argument placement and method selecti
 
 ### A4. Reconstructing a call
 
-Trace one inherited method through binding, immediate call, stored call and scope release. Can each step consume the receiver and scope already supplied?
+Trace one inherited method through binding, immediate call, stored call and
+scope release. Can each step consume the receiver and scope already supplied?
 
 - [`frames/evaluation-scope.ts`](../../lib/frames/evaluation-scope.ts)
 - [`frames/bound-method.ts`](../../lib/frames/bound-method.ts)
@@ -87,7 +92,8 @@ Trace one inherited method through binding, immediate call, stored call and scop
 
 ### A5. Reconstructing schemas
 
-Bit layouts inspect aliases, captures and nested syntax. Separate interpretation of HC declarations from matching a compiled layout against input.
+Bit layouts inspect aliases, captures and nested syntax. Separate interpretation
+of HC declarations from matching a compiled layout against input.
 
 - [`frames/schema-compiler.ts`](../../lib/frames/schema-compiler.ts)
 - [`frames/schema-bit-matcher.ts`](../../lib/frames/schema-bit-matcher.ts)
@@ -98,7 +104,8 @@ Bit layouts inspect aliases, captures and nested syntax. Separate interpretation
 
 ### A6. Recognizing HC classes in the host
 
-Identify which observations require knowledge of a particular HC class. Ask the value for those observations. Keep loading and validation at the host boundary.
+Identify which observations require knowledge of a particular HC class. Ask the
+value for those observations. Keep loading and validation at the host boundary.
 
 - [`frames/fourth-hash.ts`](../../lib/frames/fourth-hash.ts)
 - [`frames/runtime-class.ts`](../../lib/frames/runtime-class.ts)
@@ -110,7 +117,9 @@ Identify which observations require knowledge of a particular HC class. Ask the 
 
 ### B1. Sharing and mutation
 
-Test whether one account of a binding and its authority can drive copying, redirects and publication. Preserve immutable observations, alias independence and callback order.
+Test whether one account of a binding and its authority can drive copying,
+redirects and publication. Preserve immutable observations, alias independence
+and callback order.
 
 - [`frames/loan.ts`](../../lib/frames/loan.ts)
 - [`frames/reader-snapshot.ts`](../../lib/frames/reader-snapshot.ts)
@@ -120,7 +129,9 @@ Test whether one account of a binding and its authority can drive copying, redir
 
 ### B2. Operator implementation
 
-Keep the operator vocabulary visible. Question every operator that selects an operand implementation by class. Try deriving pairings through ordinary iteration.
+Keep the operator vocabulary visible. Question every operator that selects an
+operand implementation by class. Try deriving pairings through ordinary
+iteration.
 
 - [`ops.ts`](../../lib/ops.ts)
 - [`ops/frame-ops.ts`](../../lib/ops/frame-ops.ts)
@@ -132,7 +143,8 @@ Keep the operator vocabulary visible. Question every operator that selects an op
 
 ### B3. Numerical and structural operations
 
-Look for repeated traversal. Weighted paths already ask the node for its shape. Preserve every occurrence, cycle checks and resource bounds.
+Look for repeated traversal. Weighted paths already ask the node for its shape.
+Preserve every occurrence, cycle checks and resource bounds.
 
 - [`frames/dimensional-algebra.ts`](../../lib/frames/dimensional-algebra.ts)
 - [`frames/joint-interaction.ts`](../../lib/frames/joint-interaction.ts)
@@ -141,7 +153,9 @@ Look for repeated traversal. Weighted paths already ask the node for its shape. 
 
 ### B4. Values produced by evaluation
 
-These have no independent syntax registration. Keep behavior specific to the resulting value there. Check for duplicated promotion, rendering and error dispatch.
+These have no independent syntax registration. Keep behavior specific to the
+resulting value there. Check for duplicated promotion, rendering and error
+dispatch.
 
 - [`frames/frame-decimal.ts`](../../lib/frames/frame-decimal.ts)
 - [`frames/frame-int.ts`](../../lib/frames/frame-int.ts)
@@ -155,7 +169,9 @@ These have no independent syntax registration. Keep behavior specific to the res
 
 ### B5. Shared Frame behavior
 
-Check whether shared code makes decisions for concrete children. The metadata entry point is a re-export. The base Frame and list implementations deserve more scrutiny than that file.
+Check whether shared code makes decisions for concrete children. The metadata
+entry point is a re-export. The base Frame and list implementations deserve more
+scrutiny than that file.
 
 - [`frames/frame.ts`](../../lib/frames/frame.ts)
 - [`frames/frame-atom.ts`](../../lib/frames/frame-atom.ts)
@@ -167,7 +183,8 @@ Check whether shared code makes decisions for concrete children. The metadata en
 
 ### B6. Rendering and failure
 
-Distinguish reporting and recursion protection from a second account of what values mean.
+Distinguish reporting and recursion protection from a second account of what
+values mean.
 
 - [`frames/stringify.ts`](../../lib/frames/stringify.ts)
 - [`frames/error-kind.ts`](../../lib/frames/error-kind.ts)
@@ -177,7 +194,9 @@ Distinguish reporting and recursion protection from a second account of what val
 
 ### C1. Parsing machinery
 
-Use the registered syntax descriptors as the model. Inspect the import rewrite in ParsePipe and the angle delimiter decision in terminals for behavior still owned centrally.
+Use the registered syntax descriptors as the model. Inspect the import rewrite
+in ParsePipe and the angle delimiter decision in terminals for behavior still
+owned centrally.
 
 - [`scan.ts`](../../lib/scan.ts)
 - [`sigilizer.ts`](../../lib/sigilizer.ts)
@@ -191,7 +210,8 @@ Use the registered syntax descriptors as the model. Inspect the import rewrite i
 
 ### C2. Sessions and executable examples
 
-Look for a second interpretation of HC in the harness. Keep session history and the comparison of observed answers with claims.
+Look for a second interpretation of HC in the harness. Keep session history and
+the comparison of observed answers with claims.
 
 - [`execute/hc-lang.ts`](../../lib/execute/hc-lang.ts)
 - [`execute/hc-test.ts`](../../lib/execute/hc-test.ts)
@@ -199,7 +219,8 @@ Look for a second interpretation of HC in the harness. Keep session history and 
 
 ### C3. Host entry points and imports
 
-Bindings, grants, loading and embedding are host responsibilities. Any extra interpretation of a term here needs an explanation.
+Bindings, grants, loading and embedding are host responsibilities. Any extra
+interpretation of a term here needs an explanation.
 
 - [`execute/host-namespace.ts`](../../lib/execute/host-namespace.ts)
 - [`execute/env-visibility.ts`](../../lib/execute/env-visibility.ts)
@@ -209,7 +230,8 @@ Bindings, grants, loading and embedding are host responsibilities. Any extra int
 
 ### C4. Resources and time
 
-Separate access to the outside world from the behavior of an HC resource value. Preserve grants and deterministic test clocks.
+Separate access to the outside world from the behavior of an HC resource value.
+Preserve grants and deterministic test clocks.
 
 - [`frames/frame-resource.ts`](../../lib/frames/frame-resource.ts)
 - [`frames/resource-binding.ts`](../../lib/frames/resource-binding.ts)
@@ -220,7 +242,8 @@ Separate access to the outside world from the behavior of an HC resource value. 
 
 ### C5. Network boundary
 
-Keep authorization, validation and transport limits intact. Review whether any HC semantics leak into this layer.
+Keep authorization, validation and transport limits intact. Review whether any
+HC semantics leak into this layer.
 
 - [`frames/rest-authority.ts`](../../lib/frames/rest-authority.ts)
 - [`frames/rest-handler.ts`](../../lib/frames/rest-handler.ts)
@@ -229,7 +252,8 @@ Keep authorization, validation and transport limits intact. Review whether any H
 
 ### C6. Packaging
 
-Entry points, registration order and version metadata. Low priority unless importing a module changes evaluation unexpectedly.
+Entry points, registration order and version metadata. Low priority unless
+importing a module changes evaluation unexpectedly.
 
 - [`frames.ts`](../../lib/frames.ts)
 - [`mod.ts`](../../lib/mod.ts)
@@ -239,7 +263,8 @@ Entry points, registration order and version metadata. Low priority unless impor
 
 ### D1. Registered atoms
 
-These own lexical descriptors. Check FrameSymbol separately because it also projects values, binds methods and publishes writes.
+These own lexical descriptors. Check FrameSymbol separately because it also
+projects values, binds methods and publishes writes.
 
 - [`frames/frame-alias.ts`](../../lib/frames/frame-alias.ts)
 - [`frames/frame-arg.ts`](../../lib/frames/frame-arg.ts)
@@ -257,7 +282,8 @@ These own lexical descriptors. Check FrameSymbol separately because it also proj
 
 ### D2. Structural syntax
 
-The parser constructs these Frames. Verify that their behavior survives collection and resumption.
+The parser constructs these Frames. Verify that their behavior survives
+collection and resumption.
 
 - [`frames/frame-array.ts`](../../lib/frames/frame-array.ts)
 - [`frames/frame-group.ts`](../../lib/frames/frame-group.ts)
@@ -267,7 +293,8 @@ The parser constructs these Frames. Verify that their behavior survives collecti
 
 ### D3. Expressions and evaluation
 
-The core comparison group. Inspect the schema shortcuts in FrameExpr and the separate atom walks used for iteration and counting.
+The core comparison group. Inspect the schema shortcuts in FrameExpr and the
+separate atom walks used for iteration and counting.
 
 - [`frames/frame-expr.ts`](../../lib/frames/frame-expr.ts)
 - [`execute/eval-pipe.ts`](../../lib/execute/eval-pipe.ts)
@@ -277,11 +304,10 @@ The core comparison group. Inspect the schema shortcuts in FrameExpr and the sep
 
 ## 3. The deletion test
 
-Pick a file and name the decision it makes. Find the Frame that already
-had enough information to make that decision. If the Frame can supply
-the answer directly, remove the rediscovery and keep the observable
-behavior. If no Frame can, identify the missing information first.
+Pick a file and name the decision it makes. Find the Frame that already had
+enough information to make that decision. If the Frame can supply the answer
+directly, remove the rediscovery and keep the observable behavior. If no Frame
+can, identify the missing information first.
 
-The strongest sign of progress would be adding a new syntactic Frame
-without teaching a rereader, iterator and footprint collector how to
-recognize it again.
+The strongest sign of progress would be adding a new syntactic Frame without
+teaching a rereader, iterator and footprint collector how to recognize it again.
