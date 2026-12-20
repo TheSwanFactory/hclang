@@ -79,8 +79,14 @@ export class FrameOperator extends FrameSymbol {
     return FrameOperator.OPERATOR_CHARS.test(char);
   }
 
+  /** An operator is already a value, so evaluating it answers itself. */
   public override in(_contexts: Frame[] = [Frame.nil]): Frame {
-    return FrameSymbol.for(this.data);
+    return this;
+  }
+
+  /** Applied to a value, an operator selects on it, as its symbol does. */
+  public override called_by(context: Frame): Frame {
+    return FrameSymbol.for(this.data).called_by(context);
   }
 
   public override string_start(): string {

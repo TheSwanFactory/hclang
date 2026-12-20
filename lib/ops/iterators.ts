@@ -15,7 +15,9 @@ export const ReduceEnumerable = (source: Frame, block: Frame): Frame => {
   const FrameReducer = (sum: Frame, value: Frame): Frame => {
     const param = FrameNumber.for(i.toString());
     i += 1;
-    return sum.call(value, param);
+    // The evaluator's own step: evaluate the term where it was written, then
+    // apply the running answer to it (a25/23b).
+    return sum.call(value.in([value.up]), param);
   };
   const result: Frame = source.asArray().reduce(FrameReducer, block);
   return result;
