@@ -1,25 +1,33 @@
 import { Frame } from "./frame.ts";
+import { FrameArray } from "./frame-array.ts";
+import { FrameGroup } from "./frame-group.ts";
 
-/** Each operand sees the same scope. Only the running answer changes. */
-export class FrameExpr extends Frame {
-  constructor(readonly terms: Frame[]) {
-    super();
+export class FrameExpr extends FrameArray {
+  static readonly comma = new Frame(",");
+  static readonly semicolon = new Frame(";");
+
+  override apply(argument: Frame): Frame {
+    const local = new Frame();
+    local.names.set("_", argument);
+    local.layers.push(argument, this, ...this.layers);
+    return new FrameExpr(this.items).in(local);
   }
 
-  override in(scope: Frame): Frame {
-    let answer: Frame | undefined;
-    for (const term of this.terms) {
-      const value = term.in(scope);
+  // A sequence of values starts with its receiver. Syntax starts unbound.
+  override in(scope: Frame | undefined, answer?: Frame): Frame {
+    const results = new FrameGroup();
+    for (const term of this.items) {
+      if (term === FrameExpr.comma || term === FrameExpr.semicolon) {
+        if (term === FrameExpr.comma && answer && answer !== Frame.nil) {
+          results.items.push(answer);
+        }
+        answer = undefined;
+        continue;
+      }
+      const value = scope ? term.in(scope) : term;
       answer = answer ? answer.call(value) : value;
     }
-    return answer ?? Frame.nil;
-  }
-
-  override elements(): Frame[] {
-    return this.terms;
-  }
-
-  override toString(): string {
-    return this.terms.join(" ") + (this.statement ? ";" : "");
+    if (answer && answer !== Frame.nil) results.items.push(answer);
+    return results.collapse();
   }
 }

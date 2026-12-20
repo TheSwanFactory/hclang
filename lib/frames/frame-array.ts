@@ -38,7 +38,7 @@ export class FrameArray extends Frame {
     return value;
   }
 
-  override apply(item: Frame): FrameArray {
+  override apply(item: Frame): Frame {
     return new FrameArray([...this.items, item]);
   }
 

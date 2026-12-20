@@ -58,14 +58,6 @@ export class Frame {
     return [this];
   }
 
-  map(receiver: Frame, collect: (items: Frame[]) => Frame): Frame {
-    return collect(this.elements().map((item) => receiver.apply(item)));
-  }
-
-  fold(seed: Frame): Frame {
-    return this.elements().reduce((answer, item) => answer.call(item), seed);
-  }
-
   isFailedResult(): boolean {
     return false;
   }

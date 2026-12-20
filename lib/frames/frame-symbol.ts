@@ -1,5 +1,5 @@
 import { Frame } from "./frame.ts";
-import { FrameArray } from "./frame-array.ts";
+import { FrameExpr } from "./frame-expr.ts";
 import { FrameCount } from "./frame-count.ts";
 
 export class FrameSymbol extends Frame {
@@ -24,12 +24,18 @@ const operations = new Map<string, Operation>([
   ["+", arithmetic((a, b) => a + b)],
   ["-", arithmetic((a, b) => a - b)],
   ["*", arithmetic((a, b) => a * b)],
-  ["|", (source, receiver) => source.fold(receiver)],
-  [
-    "&",
-    (source, receiver) =>
-      source.map(receiver, (items) => new FrameArray(items)),
-  ],
+  ["|", (source, argument) => {
+    if (source instanceof FrameExpr) return source.apply(argument);
+    return new FrameExpr(source.elements()).in(undefined, argument);
+  }],
+  ["&", (source, receiver) => {
+    const result = new FrameExpr();
+    for (const term of source.elements()) {
+      result.items.push(receiver.apply(term));
+    }
+    result.layers.push(source, ...source.layers);
+    return result;
+  }],
   ["^", (parent, value) => value.withParent(parent)],
   [
     "?",
