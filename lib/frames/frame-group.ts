@@ -14,6 +14,8 @@ export class FrameGroup extends FrameList {
     // The outer group writes to the file. Written parentheses own their names.
     result.is.declares = !this.up.is.missing;
     result.data = this.array_eval(contexts, result);
-    return result.size() === 1 && !result.meta_length() ? result.data[0] : result;
+    return result.size() === 1 && !result.meta_length()
+      ? result.data[0]
+      : result;
   }
 }
