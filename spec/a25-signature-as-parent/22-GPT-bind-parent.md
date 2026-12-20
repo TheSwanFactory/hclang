@@ -2,8 +2,8 @@
 
 **`p ^ x` binds `p` as the declared parent of `x` and answers `x`.**
 
-The same rule applies to every Frame. Ordinary lookup asks the child first,
-then its parent. The child keeps its own behavior.
+The same rule applies to every Frame. Ordinary lookup asks the child first, then
+its parent. The child keeps its own behavior.
 
 ## 1. An ordinary Frame
 
@@ -22,8 +22,8 @@ The answer is `[1, 3]`. The parent supplies `a`. The child supplies `b`.
 [f (), f (.a 7)]
 ```
 
-The answer is `[1, 7]`. Binding the parent leaves the body unevaluated.
-The tight spelling groups the parent and closure before `.f` receives them.
+The answer is `[1, 7]`. Binding the parent leaves the body unevaluated. The
+tight spelling groups the parent and closure before `.f` receives them.
 
 In `.add (.a, .b)^{a + b}`, the work of `^` ends when the closure has its
 parent. How `add [1, 2]` binds positions to names is a question for application.
