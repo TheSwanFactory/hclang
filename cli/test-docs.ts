@@ -148,27 +148,138 @@ export async function discoverTestdocs(
   return files.sort();
 }
 
+/** One testdoc to run: its name in the log, its file, and its `--rest` grants. */
+export interface TestdocEntry {
+  readonly label: string;
+  /** The file's URL, as a string so that it can be posted to a worker. */
+  readonly href: string;
+  readonly rest?: string;
+}
+
+/** A line a testdoc's run printed, and whether it went to stdout or stderr. */
+export interface PrintedLine {
+  readonly stream: "log" | "error";
+  readonly text: string;
+}
+
+/**
+ * What one testdoc's run produced: its exit status, or the error it threw,
+ * and every line it printed, in order.
+ */
+export interface TestdocResult {
+  readonly status?: number;
+  readonly threw?: string;
+  readonly lines: readonly PrintedLine[];
+}
+
+/** Runs one testdoc and reports what it produced. */
+export type TestdocRunner = (entry: TestdocEntry) => Promise<TestdocResult>;
+
+/** How {@linkcode runTestdocs} runs each testdoc, and how many at once. */
+export interface RunOptions {
+  /** Defaults to {@linkcode runInWorker}. */
+  readonly run?: TestdocRunner;
+  /** Defaults to the number of CPUs. */
+  readonly jobs?: number;
+}
+
+/** Joins console arguments the way a log line reads. */
+function printed(args: readonly unknown[]): string {
+  return args.map((arg) => typeof arg === "string" ? arg : Deno.inspect(arg))
+    .join(" ");
+}
+
+/**
+ * Runs one testdoc in this isolate, capturing what it prints instead of
+ * printing it. Two runs in one isolate must not overlap, since each replaces
+ * the global console while it runs.
+ */
+export async function runInProcess(
+  entry: TestdocEntry,
+): Promise<TestdocResult> {
+  const lines: PrintedLine[] = [];
+  const { log, info, debug, error, warn } = console;
+  const saved = { log, info, debug, error, warn };
+  const capture = (stream: PrintedLine["stream"]) => (...args: unknown[]) =>
+    lines.push({ stream, text: printed(args) });
+  console.log = console.info = console.debug = capture("log");
+  console.error = console.warn = capture("error");
+  try {
+    const environment = visibleEnvironment((name) => Deno.env.get(name));
+    const status = await main(
+      getEval(environment, undefined, entry.rest),
+      getOptions(["--testdoc", fromFileUrl(entry.href)]),
+    );
+    return { status, lines };
+  } catch (error) {
+    const threw = error instanceof Error
+      ? error.stack ?? String(error)
+      : String(error);
+    return { threw, lines };
+  } finally {
+    Object.assign(console, saved);
+  }
+}
+
+/**
+ * Runs one testdoc in a fresh worker, so that it shares no module state with
+ * any other testdoc and runs on a core of its own.
+ */
+export function runInWorker(entry: TestdocEntry): Promise<TestdocResult> {
+  const worker = new Worker(new URL("./testdoc-worker.ts", import.meta.url), {
+    type: "module",
+  });
+  return new Promise<TestdocResult>((resolve) => {
+    worker.onmessage = (event: MessageEvent<TestdocResult>) =>
+      resolve(event.data);
+    worker.onerror = (event: ErrorEvent) => {
+      event.preventDefault();
+      resolve({ threw: event.message, lines: [] });
+    };
+    worker.postMessage(entry);
+  }).finally(() => worker.terminate());
+}
+
+/** Admits at most `jobs` calls at a time, in the order they arrive. */
+function gate(jobs: number): <T>(work: () => Promise<T>) => Promise<T> {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return async (work) => {
+    if (active >= jobs) await new Promise<void>((go) => waiting.push(go));
+    active++;
+    try {
+      return await work();
+    } finally {
+      active--;
+      waiting.shift()?.();
+    }
+  };
+}
+
 /**
  * Execute every discovered testdoc independently; any failure fails the suite.
+ * The testdocs run concurrently, and each one's output is printed whole, in
+ * sorted order, so the log reads as it would if they ran one at a time.
  *
  * @param directory Where the `.hc` testdocs are.
  * @param marktests Where the marktests are, or undefined to run none.
+ * @param options How to run each testdoc, and how many at once.
  * @returns 0 when every testdoc passes, 1 otherwise.
  */
 export async function runTestdocs(
   directory: URL = HC_DOC_DIR,
   marktests?: URL,
+  options: RunOptions = {},
 ): Promise<number> {
-  const files = [
+  const files: TestdocEntry[] = [
     ...(await discoverTestdocs(directory)).map((name) => ({
       label: name,
-      url: new URL(name, directory),
+      href: new URL(name, directory).href,
       rest: testdocRest(name),
     })),
     ...(marktests ? await discoverMarktests(marktests) : []).map((name) => ({
       label: `doc/${name}`,
-      url: new URL(name, marktests),
-      rest: undefined,
+      href: new URL(name, marktests).href,
     })),
   ];
   if (files.length === 0) {
@@ -176,22 +287,30 @@ export async function runTestdocs(
     return 1;
   }
 
+  const run = options.run ?? runInWorker;
+  const admit = gate(
+    Math.max(1, options.jobs ?? navigator.hardwareConcurrency),
+  );
+  const results = files.map((entry) =>
+    admit(() =>
+      run(entry).catch((error): TestdocResult => ({
+        threw: String(error),
+        lines: [],
+      }))
+    )
+  );
+
   let failed = 0;
-  for (const { label: file, url, rest } of files) {
+  for (const [index, { label: file }] of files.entries()) {
+    const { status, threw, lines } = await results[index];
     console.log(`\nHC testdoc: ${file}`);
-    try {
-      const environment = visibleEnvironment((name) => Deno.env.get(name));
-      const status = await main(
-        getEval(environment, undefined, rest),
-        getOptions(["--testdoc", fromFileUrl(url)]),
-      );
-      if (status !== 0) {
-        failed++;
-        console.error(`HC testdoc failed: ${file}`);
-      }
-    } catch (error) {
+    for (const { stream, text } of lines) console[stream](text);
+    if (threw !== undefined) {
       failed++;
-      console.error(`HC testdoc threw: ${file}`, error);
+      console.error(`HC testdoc threw: ${file}`, threw);
+    } else if (status !== 0) {
+      failed++;
+      console.error(`HC testdoc failed: ${file}`);
     }
   }
 

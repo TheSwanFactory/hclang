@@ -6,7 +6,11 @@ import {
   discoverTestdocs,
   hasExpectations,
   isTestdoc,
+  runInProcess,
+  runInWorker,
   runTestdocs,
+  type TestdocEntry,
+  type TestdocResult,
 } from "./test-docs.ts";
 
 function directoryUrl(path: string): URL {
@@ -123,10 +127,15 @@ Deno.test("counts a testdoc whose run throws as failed and runs the rest", async
     console.error = (...args: unknown[]) =>
       diagnostics.push(args.join(" "));
     console.log = (...args: unknown[]) => logs.push(args.join(" "));
-    expect(await runTestdocs(directory)).toBe(1);
-    expect(diagnostics).toEqual([
-      "HC testdoc threw: a-throws.hc Error: vanished",
-    ]);
+    // Run in this isolate, where the patched Deno.open applies.
+    expect(
+      await runTestdocs(directory, undefined, { run: runInProcess, jobs: 1 }),
+    )
+      .toBe(1);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatch(
+      /^HC testdoc threw: a-throws\.hc Error: vanished\n\s+at /,
+    );
     expect(logs.at(-1)).toEqual("HC testdocs: 2 executed; 1 failed");
   } finally {
     Deno.open = open;
@@ -220,4 +229,117 @@ Deno.test("runs marktests beside the testdocs and fails on an error outside a cl
     await Deno.remove(dir, { recursive: true });
     await Deno.remove(docs, { recursive: true });
   }
+});
+
+/** Captures console.log and console.error while `body` runs. */
+async function capturing(body: () => Promise<void>): Promise<string[]> {
+  const { log, error } = console;
+  const lines: string[] = [];
+  console.log = (...args: unknown[]) => lines.push(args.join(" "));
+  console.error = (...args: unknown[]) => lines.push(`!${args.join(" ")}`);
+  try {
+    await body();
+  } finally {
+    Object.assign(console, { log, error });
+  }
+  return lines;
+}
+
+Deno.test("prints each testdoc's output whole, in sorted order, however the runs finish", async () => {
+  const dir = await Deno.makeTempDir();
+  const directory = directoryUrl(dir);
+  try {
+    for (const name of ["a.hc", "b.hc", "c.hc"]) {
+      await Deno.writeTextFile(
+        new URL(name, directory),
+        "#!/usr/bin/env hc\n; 1\n# 1\n",
+      );
+    }
+    // a finishes last and b fails; at most two run at once.
+    const delays: Record<string, number> = { "a.hc": 30, "b.hc": 0, "c.hc": 0 };
+    let active = 0;
+    let most = 0;
+    const run = async (entry: TestdocEntry): Promise<TestdocResult> => {
+      most = Math.max(most, ++active);
+      await new Promise((done) => setTimeout(done, delays[entry.label]));
+      active--;
+      return {
+        status: entry.label === "b.hc" ? 1 : 0,
+        lines: [
+          { stream: "log", text: `ran ${entry.label}` },
+          { stream: "error", text: `warned ${entry.label}` },
+        ],
+      };
+    };
+    let code = -1;
+    const lines = await capturing(async () => {
+      code = await runTestdocs(directory, undefined, { run, jobs: 2 });
+    });
+    expect(code).toBe(1);
+    expect(most).toBe(2);
+    expect(lines).toEqual([
+      "\nHC testdoc: a.hc",
+      "ran a.hc",
+      "!warned a.hc",
+      "\nHC testdoc: b.hc",
+      "ran b.hc",
+      "!warned b.hc",
+      "!HC testdoc failed: b.hc",
+      "\nHC testdoc: c.hc",
+      "ran c.hc",
+      "!warned c.hc",
+      "HC testdocs: 3 executed; 1 failed",
+    ]);
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
+});
+
+Deno.test("counts a run that rejects as a testdoc that threw", async () => {
+  const dir = await Deno.makeTempDir();
+  const directory = directoryUrl(dir);
+  try {
+    await Deno.writeTextFile(
+      new URL("a.hc", directory),
+      "#!/usr/bin/env hc\n; 1\n# 1\n",
+    );
+    let code = -1;
+    const lines = await capturing(async () => {
+      code = await runTestdocs(directory, undefined, {
+        run: () => Promise.reject(new Error("no worker")),
+      });
+    });
+    expect(code).toBe(1);
+    expect(lines).toContain("!HC testdoc threw: a.hc Error: no worker");
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
+});
+
+Deno.test("a worker reports a testdoc's status and output without printing it", async () => {
+  const dir = await Deno.makeTempDir();
+  const directory = directoryUrl(dir);
+  try {
+    const file = new URL("fails.hc", directory);
+    await Deno.writeTextFile(file, "#!/usr/bin/env hc\n; 1\n# 2\n");
+    let result: TestdocResult | undefined;
+    const printed = await capturing(async () => {
+      result = await runInWorker({ label: "fails.hc", href: file.href });
+    });
+    expect(printed).toEqual([]);
+    expect(result?.status).toBe(1);
+    expect(result?.threw).toBeUndefined();
+    expect(result?.lines.map(({ text }) => text).join("\n")).toContain("2");
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
+});
+
+Deno.test("a worker reports what its testdoc's run threw", async () => {
+  const result = await runInWorker({
+    label: "missing.hc",
+    href: "file:///nonexistent/missing.hc",
+  });
+  expect(result.status).toBeUndefined();
+  expect(result.threw).toMatch(/^NotFound: .*missing\.hc/);
 });

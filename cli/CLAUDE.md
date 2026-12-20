@@ -11,8 +11,10 @@ until the marker is removed. Comment out examples that must not be evaluated.
 
 `deno task test:doc` discovers files in `hc/` automatically: an HC shebang
 (`#!/usr/bin/env hc`) plus at least one adjacent `; source` / `# expected` pair
-marks a testdoc. Every discovered file runs in an independent evaluator session,
-in sorted filename order. Do not add filenames to a task manifest. Files without
+marks a testdoc. Every discovered file runs in a worker of its own, so in an
+independent evaluator session that shares no module state with the others. Up to
+one per CPU run at once, and each one's output is printed whole, in sorted
+filename order. Do not add filenames to a task manifest. Files without
 executable expectations remain ordinary HC modules or examples. A new HC file
 with expectation pairs but without the HC shebang is rejected instead of
 silently skipped. The legacy exceptions are listed in `cli/test-docs.ts`.
