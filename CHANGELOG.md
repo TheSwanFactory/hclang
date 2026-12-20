@@ -9,9 +9,11 @@
 
 - **A closure's signature is its parent.** `p ^ f` sets `f`'s declared parent to
   `p`, so `f.^` answers the signature and `.f_.^ (.a 1, .b)` signs `f_`. A call
-  reads the signature as it is at that moment, and finds a default by lookup:
-  the closure's own member, `.f_.a 3`, beats the signature's `.a 1`, and the
-  argument beats both. A required name is still refused before the body runs.
+  reads the signature as it is at that moment. A name left open takes the value
+  lookup finds: the closure's own member, `.f_.a 3`, before the signature's
+  `.a 1`; the argument beats both. The name is the call's own, so `@a` in the
+  body reassigns it for that call only. A required name is still refused before
+  the body runs.
 - **`^` sets the parent of any frame.** `Base ^ [.b 3]` is `[.b 3; .^ Base;]`.
   An aggregate reached through a marked name, or written in place, is changed in
   place; one reached through a plain name is copied, and the copy answered.

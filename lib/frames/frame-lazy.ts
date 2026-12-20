@@ -94,6 +94,20 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
+   * What this closure holds under `key`: its own member, else the first of its
+   * declared parents that holds one, its signature among them (spec a25/13).
+   */
+  private member(key: string): Frame {
+    const own = this.getOwn(key);
+    if (!own.is.missing || !this.hasDeclaredParent()) return own;
+    // setParent refuses a cycle, so the chain ends.
+    for (let frame = this.parent.referent();; frame = frame.parent.referent()) {
+      const found = frame.getOwn(key);
+      if (!found.is.missing || !frame.hasDeclaredParent()) return found;
+    }
+  }
+
+  /**
    * A copy of this closure with the `^^` return contract, leaving this one
    * unchanged for any other name that holds it (#485). The schema is kept as
    * written and only consulted after the body runs, so copying the closure
@@ -349,7 +363,7 @@ export class FrameLazy extends FrameExpr {
     // The argument reaches the body as it was passed, so `_` is the caller's
     // value and a write through it lands there (spec a21/09). An empty body
     // is checked too: its signature admits the argument before it is codified.
-    const local = this.signature()?.supply(argument);
+    const local = this.signature()?.supply(argument, (key) => this.member(key));
     if (local?.is.error) return local;
 
     if (this.data.length === 0) {

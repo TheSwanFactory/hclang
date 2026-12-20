@@ -178,3 +178,26 @@ describe("spec a25/13: `^` is the parent write", () => {
     check([["", "[5.###]", "[[5]]"]]);
   });
 });
+
+describe("spec a25/16: Shannon's review of 14", () => {
+  it("reads a default or schema written in a nested group", () => {
+    check([
+      [".f [(.a 1)] ^ {a};", "[f (), f]", "[1, ([.a 1] ^ { a })]"],
+      [".f [(.a 1), .b] ^ {a + b};", "f (.b 2)", "3"],
+      [".f [(.a 1), (.b 2)] ^ {[a, b]};", "f ()", "[1, 2]"],
+      [
+        ".counted [(.a <0.<>>)]; .g counted ^ {a};",
+        "[g “x”, g 3]",
+        "[$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;), 3]",
+      ],
+    ]);
+  });
+
+  it("binds a default in the call's own frame, where `@` reassigns it", () => {
+    check([
+      [".f (.k 1)^{@k 2; k};", "f ()", "2"],
+      [".s_ [.k 1]; .f s_ ^ {@k 2; k};", "[f (), s_.k]", "[2, 1]"],
+      [".f_ (.k 1)^{@k 2; k}; .f_.k 5;", "[f_ (), f_.k]", "[2, 5]"],
+    ]);
+  });
+});

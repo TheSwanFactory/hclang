@@ -26,12 +26,10 @@ describe("ClosureSignature", () => {
     });
 
     it("reads a lone declaration as one name with a default", () => {
-      // The default is found through the closure's parent, not placed here
-      // (spec a25/13, R4), so supplying nothing declares nothing and refuses
-      // nothing.
+      // With no closure to look through, the default is read from the frame
+      // that holds it, and bound in the call's own frame (spec a25/16).
       const local = signatureOf("(.n 1)").supply(frame.Frame.nil);
-      expect(local.is.error).not.toBe(true);
-      expect(local.getOwn("n").is.missing).toBe(true);
+      expect(local.getOwn("n").toString()).toBe("1");
     });
 
     it("reads a signature held under a name through its handle", () => {
@@ -39,7 +37,7 @@ describe("ClosureSignature", () => {
       const signature = ClosureSignature.from(held);
       expect(signature).toBeDefined();
       expect(signature!.supply(value("[7]")).getOwn("a").toString()).toBe("7");
-      expect(signature!.supply(value("[7]")).getOwn("b").is.missing).toBe(true);
+      expect(signature!.supply(value("[7]")).getOwn("b").toString()).toBe("2");
       expect(signature!.supply(value("[“x”]")).toString()).toBe(
         "$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)",
       );
@@ -110,11 +108,11 @@ describe("ClosureSignature", () => {
       expect(read(local, "s", "ways")).toBe("10 -");
     });
 
-    it("fills a default's written place, or leaves it to lookup", () => {
+    it("fills a default in its written place, or leaves it standing", () => {
       expect(read(defaulted.supply(value("[1, 9, 3]")), "a", "b", "c"))
         .toBe("1 9 3");
       expect(read(defaulted.supply(value("(.c 3, 1)")), "a", "b", "c"))
-        .toBe("1 - -");
+        .toBe("1 2 -");
     });
 
     it("reports the names no position reached", () => {
@@ -177,15 +175,38 @@ describe("ClosureSignature", () => {
     });
 
     it("admits a default, which its declaration already checked", () => {
-      const local = defaulted.supply(frame.Frame.nil);
-      expect(local.is.error).not.toBe(true);
-      expect(local.getOwn("n").is.missing).toBe(true);
+      expect(defaulted.supply(frame.Frame.nil).getOwn("n").toString())
+        .toBe("2");
     });
 
     it("reports a missing name as missing, not mismatched", () => {
       expect(counted.supply(value("[]")).toString()).toBe(
         "$!invalid-argument-list ($!missing-required-argument .a;, " +
           "$!missing-required-argument .b;)",
+      );
+    });
+  });
+
+  describe("supply, with a closure to look through", () => {
+    it("binds the default lookup finds, over the one the signature holds", () => {
+      const local = signatureOf("(.n 1)").supply(
+        frame.Frame.nil,
+        (key) => key === "n" ? count(5n) : frame.Frame.missing,
+      );
+      expect(local.getOwn("n").toString()).toBe("5");
+    });
+
+    it("reads a nested group's default and schema (spec a25/16)", () => {
+      const nested = signatureOf("[(.a 1), (.b <0.<>>)]");
+      const local = nested.supply(value("(.b 2)"));
+      expect(local.getOwn("a").toString()).toBe("1");
+      // A name the argument gave is read from it, not declared here.
+      expect(local.getOwn("b").is.missing).toBe(true);
+      expect(nested.supply(value("(.b “x”)")).toString()).toBe(
+        "$!invalid-argument-list (.b “x”, $!.type-error .b <(0).<>> “x”;)",
+      );
+      expect(ClosureSignature.render(value("[(.a 1), .c]"))).toBe(
+        "[.a 1, .c]",
       );
     });
   });

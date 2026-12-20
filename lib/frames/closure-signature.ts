@@ -4,8 +4,16 @@ import { FrameGroup } from "./frame-group.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { FrameBinding } from "./frame-symbol.ts";
 
-/** One declared argument: its key, and its default when it was written with one. */
-type SignatureName = { readonly key: string; readonly fallback?: Frame };
+/**
+ * One declared argument: its key, its default when it was written with one,
+ * and the frame that holds its default and schema. That is the signature
+ * itself, or a group of one declaration nested in it, as in `[(.a 1), .b]`.
+ */
+type SignatureName = {
+  readonly key: string;
+  readonly fallback?: Frame;
+  readonly holder: Frame;
+};
 
 /** The declaration a term echoes, read structurally as `frame-list.ts` reads it. */
 const echoedBinding = (term: Frame): FrameBinding | undefined =>
@@ -19,11 +27,26 @@ const isList = (value: Frame): boolean =>
 const termsOf = (written: Frame): Frame[] =>
   isList(written) ? written.asArray() : [written];
 
-/** The argument a term of a signature declares, if it declares one. */
-const declaredName = (term: Frame): SignatureName | undefined => {
+/**
+ * The argument a term of `written` declares, if it declares one. A name in a
+ * list was declared into the frame it names as its out frame, which is a
+ * nested group when it was written as `(.a <s>)`.
+ */
+const declaredName = (
+  term: Frame,
+  written: Frame,
+): SignatureName | undefined => {
   const binding = echoedBinding(term);
-  if (binding) return { key: binding.key, fallback: binding.value };
-  return term.isSymbol() ? { key: term.spelling() } : undefined;
+  if (binding) {
+    return {
+      key: binding.key,
+      fallback: binding.value,
+      holder: binding.target,
+    };
+  }
+  if (!term.isSymbol()) return undefined;
+  const out = term === written ? undefined : term.meta[Frame.kOUT];
+  return { key: term.spelling(), holder: out && isList(out) ? out : written };
 };
 
 /**
@@ -49,10 +72,11 @@ export class ClosureSignature {
    * arguments cannot share a name, so `^` refuses such a signature.
    */
   public static duplicateName(written: Frame): string | undefined {
-    const terms = termsOf(written.referent());
+    const signature = written.referent();
+    const terms = termsOf(signature);
     const seen = new Set<string>();
     for (const term of terms) {
-      const name = declaredName(term);
+      const name = declaredName(term, signature);
       if (!name) continue;
       if (seen.has(name.key)) return name.key;
       seen.add(name.key);
@@ -71,7 +95,7 @@ export class ClosureSignature {
     const signature = written.referent();
     const names = new Map<string, SignatureName>();
     for (const term of termsOf(signature)) {
-      const name = declaredName(term);
+      const name = declaredName(term, signature);
       if (name) names.set(name.key, { ...names.get(name.key), ...name });
     }
     return names.size > 0
@@ -96,7 +120,9 @@ export class ClosureSignature {
       (written.isSymbol() ? written.meta[Frame.kOUT] : undefined);
     const holder = echo ?? written;
     if (!isList(holder) || holder.hasDeclaredParent()) return undefined;
-    const names = (echo ? [written] : holder.asArray()).map(declaredName);
+    const names = (echo ? [written] : holder.asArray()).map((term) =>
+      declaredName(term, holder)
+    );
     const keys = new Set(names.map((name) => name?.key));
     if (names.some((name) => !name) || keys.size !== names.length) {
       return undefined;
@@ -106,9 +132,10 @@ export class ClosureSignature {
     if (holder.meta_keys().some((key) => !keys.has(memberOf(key)))) {
       return undefined;
     }
-    const terms = (names as SignatureName[]).map(({ key }) => {
-      const value = holder.getOwn(key);
-      const schema = holder.meta[`${key}.<>`];
+    const terms = (names as SignatureName[]).map((name) => {
+      const { key } = name;
+      const value = name.holder.getOwn(key);
+      const schema = name.holder.meta[`${key}.<>`];
       return [`.${key}`, schema, value.is.missing ? undefined : value]
         .filter((part) => part !== undefined).join(" ");
     });
@@ -127,8 +154,15 @@ export class ClosureSignature {
    * it, and only the names it did not give are declared here. It is read as a
    * call reads it, through `getOwn`, because a value held under a name arrives
    * as a handle whose properties are its target's.
+   *
+   * @param lookup Finds an open name's default as the closure reads it: its
+   *   own member first, then its parents. A name it misses is read from the
+   *   frame that holds its default.
    */
-  public supply(argument: Frame): Frame {
+  public supply(
+    argument: Frame,
+    lookup: (key: string) => Frame = () => Frame.missing,
+  ): Frame {
     const local = new Frame();
     const open = this.names.filter((name) =>
       argument.getOwn(name.key).is.missing
@@ -141,17 +175,24 @@ export class ClosureSignature {
       local.set(open[index].key, value)
     );
 
-    // A name left open with a default is found by lookup, through the
-    // closure's parent, which is this signature (spec a25/13, R4). Nothing is
-    // copied from it. A name with no default is missing.
-    const missing = open.slice(supplied.length)
+    // A name left open with a default is bound in the call's own frame to
+    // the value lookup finds now: the closure's member, then its signature
+    // (spec a25/13, R4). The name is the call's, so `@name` reassigns it
+    // there (a25/16). A name with no default is missing.
+    const defaulted = open.slice(supplied.length);
+    for (const name of defaulted.filter((name) => name.fallback)) {
+      const found = lookup(name.key);
+      const value = found.is.missing ? name.holder.getOwn(name.key) : found;
+      if (!value.is.missing) local.set(name.key, value);
+    }
+    const missing = defaulted
       .filter((name) => !name.fallback)
       .map((name) => name.key);
     // A name's schema is the signature's contract, so it governs the call
     // frame however the value arrived, even past a schema the caller declared
     // for it.
-    for (const { key } of this.names) {
-      const schema = this.written.meta[`${key}.<>`];
+    for (const { key, holder } of this.names) {
+      const schema = holder.meta[`${key}.<>`];
       if (schema) local.set(`${key}.<>`, schema);
     }
 
@@ -177,13 +218,11 @@ export class ClosureSignature {
    */
   private mismatches(argument: Frame, local: Frame): string[] {
     const errors: string[] = [];
-    for (const { key } of this.names) {
-      const schema = this.written.meta[`${key}.<>`];
+    for (const { key, holder } of this.names) {
+      const schema = holder.meta[`${key}.<>`];
       if (!schema || !isFrameMatcher(schema)) continue;
       const given = argument.getOwn(key);
-      const placed = given.is.missing ? local.get_here(key) : given;
-      // A default is read from the signature as it is now (R4).
-      const value = placed.is.missing ? this.written.getOwn(key) : placed;
+      const value = given.is.missing ? local.get_here(key) : given;
       if (value.is.missing || schema.match(value).matched) continue;
       errors.push(`$!.type-error .${key} ${schema} ${value};`);
     }
