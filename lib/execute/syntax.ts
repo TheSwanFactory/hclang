@@ -21,21 +21,14 @@ import { terminals } from "./terminals.ts";
 import type { AtomSyntax, RunSyntax, SyntaxFacet } from "../scan.ts";
 
 export const syntaxFacets: Array<SyntaxFacet> = [
-  frame.FrameAlias.SYNTAX,
   frame.FrameArg.SYNTAX,
-  frame.FrameBlob.SYNTAX,
-  frame.FrameBytes.SYNTAX,
   frame.FrameComment.SYNTAX,
-  frame.FrameDoc.SYNTAX,
   frame.FrameName.SYNTAX,
-  frame.FrameScopeAnchor.SYNTAX,
   frame.FrameCount.SYNTAX,
   frame.FrameOperator.SYNTAX,
   frame.FrameString.SYNTAX,
   frame.FrameStringEnd.SYNTAX,
   frame.FrameSymbol.SYNTAX,
-  frame.FrameTime.SYNTAX,
-  frame.FrameURI.SYNTAX,
 ];
 
 type LexFactory = (facet: SyntaxFacet) => frame.Frame;

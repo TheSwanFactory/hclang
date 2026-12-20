@@ -5,7 +5,6 @@ import { FrameWord } from "./frame-word.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameArray } from "./frame-array.ts";
-import type { FrameSchema } from "./frame-schema.ts";
 import { FrameType } from "./frame-type.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import {
@@ -15,20 +14,12 @@ import {
 } from "./bound-method.ts";
 import { methodEffect, touchesIdentity } from "./effect-marker.ts";
 import { FrameCurry } from "../ops/frame-curry.ts";
-import { isFrameMatcher } from "./frame-match.ts";
 import { type Context, NilContext } from "./context.ts";
 import {
   type EvaluationInput,
   EvaluationScope,
   isResumedLookup,
 } from "./evaluation-scope.ts";
-import {
-  activeLookupProbe,
-  nameRootRole,
-  noteNameRoot,
-  versionOf,
-} from "./reference-tracking.ts";
-import { Loan } from "./loan.ts";
 import {
   completeAtEnd,
   includeOrEnd,
@@ -324,19 +315,12 @@ export class FrameSymbol extends FrameAtom {
    * `getOwn` and the others by `get`, with visibility graded from the
    * receiver when there is one. It answers the first value that is not
    * missing, an error included, or undefined when every layer misses.
-   *
-   * The footprint walk (`event-dispatch.ts`) runs this same read under a
-   * lookup probe, so a certificate lists exactly the frames it consults.
    */
   public lookupIn(scope: NameScope): NameRead | undefined {
     // A method body resolves against its receiver, so visibility asks the same
     // question no matter which path the access arrives by.
     const receiver = scope.receiverState?.receiver;
-    const probe = activeLookupProbe();
     for (const context of scope.lookupFrames()) {
-      // A probe's answer comes from the layer that answers, not from an
-      // earlier one that found a value and then missed.
-      probe?.startLayer();
       const explicitOrigin = this.get_here(Frame.kOUT);
       const origin = receiver ??
         (context instanceof FrameHandle && !explicitOrigin.is.missing
@@ -446,48 +430,8 @@ export class FrameSymbol extends FrameAtom {
         : touchesIdentity(this.data),
       copyOnWrite,
       continuation,
-      context instanceof FrameHandle
-        ? context.loan ?? this.slotLoan(context, resolved)
-        : this.scopeLoan(context, origin, resolved),
     );
     return copyOnWrite ? handle.heldBy(context) : handle;
-  }
-
-  /**
-   * The loan of the lexical slot this name was read from, if it belongs to
-   * one. A lookup frame may answer a name it does not hold, as a closure
-   * answers its enclosing scope's names, so the loan is asked of the frame
-   * that owns the slot.
-   */
-  private scopeLoan(
-    context: Frame,
-    origin: Frame,
-    value: Frame,
-  ): Loan | undefined {
-    if (Object.hasOwn(context.meta, this.data)) {
-      return Loan.at(context, this.data, value);
-    }
-    const binding = context.resolve(this.data, origin);
-    return binding?.owner instanceof Frame
-      ? Loan.at(binding.owner, binding.key, value)
-      : undefined;
-  }
-
-  /**
-   * The loan of the structural slot this name read through a marked handle,
-   * if the slot belongs to one (Q21). Through an unmarked handle the slot
-   * lends no authority, so it carries none.
-   */
-  private slotLoan(context: FrameHandle, value: Frame): Loan | undefined {
-    if (!context.isMutable()) return undefined;
-    const owner = context.unwrap();
-    if (Frame.isIndexKey(this.data) && owner instanceof FrameArray) {
-      const slot = owner.physicalElementSlot(Number(this.data));
-      return slot < 0
-        ? undefined
-        : Loan.atSlot(owner, "element", String(slot), value);
-    }
-    return Loan.atSlot(owner, "member", this.data, value);
   }
 
   /** Whether a method was found on the receiver or its declared parents. */
@@ -504,58 +448,7 @@ export class FrameSymbol extends FrameAtom {
     return false;
   }
 
-  /**
-   * Resolve the schema belonging to this binding, not to its bound value. A
-   * lookup frame that declares a schema for the name governs it there, as a
-   * call frame does for the names a `^` signature declares, even when the
-   * value itself is read from the argument behind it.
-   */
-  public bindingSchema(input: EvaluationInput = []): Frame {
-    const scope = EvaluationScope.from(input);
-    const first = scope.argument;
-    for (const context of scope.lookupFrames()) {
-      const declared = Object.hasOwn(context.meta, `${this.data}.<>`)
-        ? context.meta[`${this.data}.<>`]
-        : undefined;
-      if (declared) return declared;
-      const binding = context.resolve(this.data, context);
-      if (!binding) continue;
-      if (binding.value.is.error) return binding.value;
-      const schema = binding.owner.meta[`${binding.key}.<>`];
-      return schema ?? Frame.error(`$!.schema-missing .${this.data}`);
-    }
-    return FrameNote.key(first.id + "." + this.data, first);
-  }
-
   public override apply(argument: Frame, _parameter: Frame): Frame {
-    const loan = this.member?.holder.loan;
-    if (loan && this.member?.holder.isMutable()) {
-      const prepared = loan.prepare(this.member.holder.unwrap());
-      if (!prepared) {
-        return Frame.error("$!.copy-on-write-boundary ." + this.data);
-      }
-      const version = versionOf(prepared.copy);
-      let published = false;
-      try {
-        // A parent read through this loan follows its mark into the fork.
-        // Validate the actual link before publishing, including self-links.
-        // An operand read through this loan denotes its identity in the
-        // fork (Q16), for every key: lender and independent-loan operands
-        // keep theirs. The parent link is validated against the fork too.
-        const operand = argument instanceof FrameHandle &&
-            argument.loan === loan
-          ? prepared.remap(argument.unwrap())
-          : argument;
-        const answer = this.applyToTarget(prepared.copy, operand);
-        if (versionOf(prepared.copy) !== version) {
-          prepared.publish();
-          published = true;
-        }
-        return answer;
-      } finally {
-        if (!published) prepared.discard();
-      }
-    }
     const out = this.member
       ? this.memberTarget(this.member)
       : this.get(Frame.kOUT);
@@ -583,9 +476,8 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
-      // The element keeps the lineage of the name it came from (Q21).
       if (this.member) {
-        return this.writeElement(out, argument, Loan.lineage(source));
+        return this.writeElement(out, argument);
       }
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
@@ -602,41 +494,10 @@ export class FrameSymbol extends FrameAtom {
     }
     const slot = this.declarationSlot(out);
     if (slot instanceof Frame) return slot;
-    const schemaKey = `${slot.key}.<>`;
-
-    if (argument.isSchema()) {
-      out.set(schemaKey, argument);
-      return this;
-    }
-
-    const schema = out.get(schemaKey);
-    if (!schema.is.missing && !this.matchesSchema(schema, argument)) {
-      return Frame.error(
-        `$!.type-error .${this.data} ${schema.toString()} ${argument.toString()}`,
-      );
-    }
-
     const prior = this.priorValue(out, slot);
     if (prior instanceof Frame) return prior;
 
-    const declaresName = !this.member &&
-      this.writtenIn?.writeTargetRole === "statement";
-    // The slot's role and lineage publish with the write, before any
-    // subscriber runs (Q17): a callback that reenters, or one that throws,
-    // must find the new value already in its loan.
-    out.set(slot.key, argument, () => {
-      Loan.clear(out, slot.key);
-      if (declaresName) {
-        noteNameRoot(out, slot.key, touchesIdentity(slot.key));
-      }
-      // A lexical name and a structural member take the same lineage from
-      // the projection they were bound from (Q13, Q21). @name setters reuse
-      // an existing slot without a declaration scope. A read-only lexical
-      // root starts nothing: only a marked one can write.
-      if (nameRootRole(out, slot.key) !== false) {
-        Loan.lineage(source)?.bind(out, slot.key, argument);
-      }
-    });
+    out.set(slot.key, argument);
     const binding = { target: out, key: slot.key, value: argument };
     // A member write declares nothing in the frame it was written in, so it
     // answers its value as a redeclaration does, new member or not.
@@ -688,12 +549,11 @@ export class FrameSymbol extends FrameAtom {
    *
    * @returns The value written, or `$!.bounds-exceeded` further out.
    */
-  private writeElement(out: Frame, value: Frame, lineage?: Loan): Frame {
+  private writeElement(out: Frame, value: Frame): Frame {
     const written = out instanceof FrameArray &&
       out.writeElement(
         Number(this.data),
         value,
-        (slot) => lineage?.bind(out, String(slot), value, "element"),
       );
     return written ? value : Frame.error(`$!.bounds-exceeded .${this.data}`);
   }
@@ -851,27 +711,6 @@ export class FrameSymbol extends FrameAtom {
     return setter;
   }
 
-  /** Complete a statement whose declared value is the schema itself. */
-  public defineSchema(schema: FrameSchema): Frame {
-    // A name that only continues a path declares nothing, so it has no
-    // schema to define.
-    if (this.refusal || this.receiverPath) {
-      return Frame.error("$!.unsupported-schema-definition");
-    }
-    const out = this.get(Frame.kOUT);
-    const slot = this.declarationSlot(out);
-    if (slot instanceof Frame) return slot;
-    const prior = this.priorValue(out, slot);
-    if (prior instanceof Frame) return prior;
-    out.set(slot.key, schema);
-    out.set(`${slot.key}.<>`, schema);
-    return new FrameLiteral(() => `.${this.data} ${schema.toString()}`, {
-      target: out,
-      key: slot.key,
-      value: schema,
-    });
-  }
-
   /**
    * A pending declaration takes nil as its value, so `.x ()` and `@x ()` bind
    * the name to nil (spec a21/03). Nil applied to most receivers leaves them
@@ -924,10 +763,6 @@ export class FrameSymbol extends FrameAtom {
     // name up, so the scope a value was read from never answers for it (#411).
     const sizeKey = this.sizeOperatorKey();
     if (sizeKey !== undefined) return context.referent().sizeFor(sizeKey);
-    if (this.is.address === true && this.data === "####") {
-      const ranked = Frame.diaphoric?.(context.referent());
-      if (ranked !== undefined) return ranked;
-    }
     // A dotted arithmetic operator is the operator itself: `xs ./ 3` is
     // `xs / 3` (GRAMMAR "Mathematical Operators"). Resolved as a name, it
     // missed a named aggregate and was found in the scope the name was read
@@ -1036,10 +871,6 @@ export class FrameSymbol extends FrameAtom {
 
   protected override toData(): string {
     return this.data === "$$" ? "\n" : this.data;
-  }
-
-  private matchesSchema(schema: Frame, value: Frame): boolean {
-    return !isFrameMatcher(schema) || schema.match(value).matched;
   }
 
   private isConstant(key = this.data): boolean {

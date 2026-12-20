@@ -1,10 +1,8 @@
-import type { AccessSink } from "./event-dispatch.ts";
 import { Frame } from "./frame.ts";
 import { FrameList } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
 import { FrameWord } from "./frame-word.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
-import { pinCapturedScope } from "./invocation-lifetime.ts";
 import { renderNested } from "./stringify.ts";
 
 /**
@@ -23,12 +21,6 @@ export class FrameExpr extends FrameList {
   /** Evaluates this expression without exposing its statement wrapper. */
   public evaluate(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input).withLayer(this);
-    const retrieval = this.schemaRetrieval(scope);
-    if (retrieval) return retrieval;
-
-    const definition = this.schemaDefinition(scope);
-    if (definition) return definition;
-
     return FrameExpr.evaluateTerms(this.data, scope);
   }
 
@@ -68,37 +60,6 @@ export class FrameExpr extends FrameList {
       result = FrameExpr.evaluateRun(run, scope);
       // A sequence stops at the first failing statement, because later
       // statements were written to run after the earlier ones succeeded.
-      if (result.isFailedResult()) return result;
-    }
-    return result;
-  }
-
-  /**
-   * `evaluateBody`, one statement at a time.
-   *
-   * The generator yields after each statement of a sequenced body and returns
-   * the body's value, with the same stops and the same scope as
-   * `evaluateBody`, so a body stepped to completion answers what a called one
-   * answers. A body that is not a sequence, or has one term, is one step. The
-   * statement is the finest boundary the language defines between two
-   * effects of one body, so it is the unit an event dispatcher may interleave
-   * at (`event-dispatch.ts`); nothing inside a statement is a boundary.
-   */
-  public static *stepBody(
-    body: readonly Frame[],
-    input: EvaluationInput,
-    sequence = false,
-  ): Generator<Frame, Frame> {
-    const scope = EvaluationScope.from(input);
-    if (body.length === 1 || !sequence) {
-      const result = FrameExpr.evaluateBody(body, scope, sequence);
-      yield result;
-      return result;
-    }
-    let result = Frame.nil;
-    for (const run of commaRuns(body)) {
-      result = FrameExpr.evaluateRun(run, scope);
-      yield result;
       if (result.isFailedResult()) return result;
     }
     return result;
@@ -282,30 +243,6 @@ export class FrameExpr extends FrameList {
       failure,
       () => FrameExpr.evaluateTerms(body, scope),
     );
-  }
-
-  private schemaRetrieval(scope: EvaluationScope): Frame | undefined {
-    if (
-      this.data.length !== 2 || !this.data[0].isSymbol() ||
-      !this.data[1].isName() || this.data[1].source !== "<^>"
-    ) return undefined;
-    return this.data[0].bindingSchema(resumedScope(this.data[0], scope));
-  }
-
-  private schemaDefinition(scope: EvaluationScope): Frame | undefined {
-    if (!this.is.statement || this.data.length !== 2) return undefined;
-    const name = unwrapSingleton(this.data[0]);
-    const schema = unwrapSingleton(this.data[1]);
-    if (!name.isName() || !schema.isSchema()) {
-      return undefined;
-    }
-    const setter = name.in(scope);
-    const value = schema.in(scope);
-    if (value.is.error) return value;
-    if (!setter.isSymbol() || !value.isSchema()) {
-      return Frame.error("$!.unsupported-schema-definition");
-    }
-    return setter.defineSchema(value);
   }
 
   private asStatement(result: Frame): Frame {
@@ -594,17 +531,11 @@ export function noteEnclosing(inner: FrameExpr, outer: FrameExpr): void {
  * it, or folding it, binds a closure there first.
  */
 export class FrameScoped extends Frame {
-  public override exposeAccess(sink: AccessSink): void {
-    if (this.term.resolvesInScope()) this.term.exposeAccess(sink);
-    else sink.group(this.elements());
-  }
-
   constructor(
     public readonly term: Frame,
     public readonly scope: EvaluationScope,
   ) {
     super();
-    pinCapturedScope(scope);
   }
 
   /** The term, a closure bound where it would have been. */
@@ -692,8 +623,6 @@ export function resumeAt(
   scope: EvaluationScope,
   site?: EvaluationScope,
 ): Frame {
-  pinCapturedScope(scope);
-  if (site) pinCapturedScope(site);
   resumptions.set(term, { scope, site });
   return term;
 }
@@ -713,23 +642,6 @@ FrameList.sizeSource = sizeAtomsOf;
 /** The declarations around a closure body, as far as a walk has seen them. */
 export function sitesAround(body: readonly Frame[]): Sites {
   return (body[0] && enclosingSites.get(body[0])) ?? new Map();
-}
-
-/**
- * Looks through the parse wrappers around one term: a group, or a plain
- * expression. A closure or an array of one term is a value, not a wrapper, so
- * `.c {<.x>}` declares the closure rather than the schema inside it (#428).
- */
-function unwrapSingleton(frame: Frame): Frame {
-  let result = frame;
-  while (
-    result instanceof FrameList &&
-    (result.isClass("FrameGroup") || isPlainExpr(result)) &&
-    result.size() === 1
-  ) {
-    result = result.asArray()[0];
-  }
-  return result;
 }
 
 /** The catch operator `$!`, as the lexer completes it (`FrameCatch`). */

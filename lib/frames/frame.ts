@@ -1,29 +1,7 @@
-import type { AccessSink } from "./event-dispatch.ts";
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
-import { isStackOverflow } from "./stack-overflow.ts";
-import { renderNested } from "./stringify.ts";
-import {
-  afterCommit,
-  beforeCommit,
-  beforeValueCommit,
-} from "./effect-registry.ts";
-import {
-  activeLookupProbe,
-  guardAccess,
-  noteAnswer,
-  noteCopiedHoldings,
-  noteCreated,
-  noteHolding,
-  noteRead,
-  noteWrite,
-  PARENT_KEY,
-} from "./reference-tracking.ts";
 import type { FrameName } from "./frame-name.ts";
 import type { FrameSymbol } from "./frame-symbol.ts";
-import type { FrameSchema } from "./frame-schema.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
-import type { ICurryFunction } from "../ops/frame-curry.ts";
-import type { IArrayConstructor } from "./frame-list.ts";
 import type { ScanResponse } from "../scan.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import type { EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
@@ -77,11 +55,6 @@ type LookupStep<T> = {
   /** What `frame` answers for `found`, found at `frame` or below it. */
   unwind(frame: MetaFrame, found: T, key: string): T;
 };
-
-/** Last matched spelling per physical pattern slot, for effect deduplication.
- * This is lookup bookkeeping, not a mutation of a shared pattern template.
- */
-const patternSpellings = new WeakMap<MetaFrame, Map<string, string>>();
 
 /**
  * MetaFrame is the parent class of Frame, providing methods for managing metadata.
@@ -153,20 +126,12 @@ export class MetaFrame {
     const name = this.constructor.name;
     const id = name + "." + MetaFrame.id_count++;
     this.id = "$:" + id;
-    noteCreated(this as unknown as Frame);
   }
 
   /**
    * get_here retrieves a Frame by key from the current context.
    */
   public get_here(key: string, _origin: MetaFrame = this): Frame {
-    // A keyed lookup is a read of this frame's state, a miss included: the
-    // miss is this frame's answer that the key is absent, and it decides
-    // whether the lookup falls through or matches a pattern. Guarded before
-    // anything is resolved, so a refusal sees and changes nothing
-    // (reference-tracking.ts).
-    guardAccess(this as unknown as Frame, "read");
-    noteRead(this as unknown as Frame);
     const exact = this.resolve_here(key, _origin);
     if (exact != null) return exact.value;
     return this.match_here(key);
@@ -279,16 +244,7 @@ export class MetaFrame {
     key: string,
     origin: MetaFrame = this,
   ): BindingResolution | undefined {
-    try {
       return MetaFrame.traverse(this, MetaFrame.BINDING_STEP, key, origin);
-    } catch (error) {
-      // A declared-parent chain is a host recursion. Unwinding to this call
-      // leaves room to answer the error instead of escaping evaluation.
-      if (isStackOverflow(error)) {
-        return { owner: this, key, value: Frame.recursionLimit() };
-      }
-      throw error;
-    }
   }
 
   /**
@@ -300,13 +256,8 @@ export class MetaFrame {
    * scope, and globals are consulted once after the complete scope graph.
    */
   public get(key: string, origin: MetaFrame = this): Frame {
-    try {
       return MetaFrame.traverse(this, MetaFrame.VALUE_STEP, key, origin) ??
         Frame.missing;
-    } catch (error) {
-      if (isStackOverflow(error)) return Frame.recursionLimit();
-      throw error;
-    }
   }
 
   /** Local behavior used by the guarded lookup driver. */
@@ -348,7 +299,6 @@ export class MetaFrame {
     visit(frame, key, origin): Frame | undefined {
       const local = frame.lookup_here(key, origin);
       if (local.is.missing) return undefined;
-      noteAnswer(frame as Frame, local);
       return local;
     },
     unwind(frame, found, key): Frame {
@@ -428,55 +378,12 @@ export class MetaFrame {
 
   /**
    * set adds a new key-value pair to the current context.
-   *
-   * This is the single commit point for a named-property mutation, so it is
-   * where an `A -> B` effect boundary observes a *committed* change (006.17
-   * §3-4): after the write lands, any callback registered on this value is a
-   * new invocation. Firing is a no-op for the common case of a value with no
-   * subscribers (a `WeakMap.has` check), and is skipped for a write that does
-   * not change the stored value, so a re-assignment of the same frame is not a
-   * mutation.
-   *
-   * `publish` installs the slot's own bookkeeping, such as its loan (spec
-   * a26/07, Q17). It runs once the write has landed and before any subscriber
-   * hears of it, so a callback never sees the new value with the old
-   * bookkeeping, and a refused write leaves the old bookkeeping in place.
    */
-  public set(key: string, value: Frame, publish?: () => void): MetaFrame {
-    const previous = this.meta[key];
-    // Refused before even allocating the metadata plane.
-    if (previous !== value) beforeValueCommit(this as unknown as Frame);
+  public set(key: string, value: Frame): MetaFrame {
     if (this.meta === NilContext) this.meta = {};
     this.meta[key] = value;
-    if (previous !== value) patternSpellings.get(this)?.delete(key);
-    noteHolding(this as unknown as Frame, key, value);
-    publish?.();
-    if (previous !== value) afterCommit(this as unknown as Frame);
     return this;
   }
-
-  /**
-   * Install an exact, preflighted member redirect as internal bookkeeping.
-   * Unlike a user write this must not run subscribers halfway through a split.
-   */
-  public redirectMemberSlot(key: string, expected: Frame, value: Frame): void {
-    if (this.meta[key] !== expected) {
-      throw new Error("stale member redirect");
-    }
-    this.meta[key] = value;
-    if (expected !== value) patternSpellings.get(this)?.delete(key);
-    noteHolding(this as unknown as Frame, key, value);
-    noteWrite(this as unknown as Frame);
-  }
-
-  /** Install a preflighted redirect of the declared parent, without effects. */
-  public redirectParentSlot(expected: Frame, value: Frame): void {
-    if (this.parent !== expected) throw new Error("stale parent redirect");
-    this.parent = value;
-    noteHolding(this as unknown as Frame, PARENT_KEY, value, "parent");
-    noteWrite(this as unknown as Frame);
-  }
-
   /** Whether this frame carries an explicitly declared parent. */
   public hasDeclaredParent(): boolean {
     return this.parent != null && !this.parent.is.missing;
@@ -491,19 +398,7 @@ export class MetaFrame {
     if (this.wouldCreateParentCycle(parent)) {
       return Frame.error("$!.cyclic-parent .^");
     }
-    const previous = this.parent;
-    // As in `set`, re-setting the parent already held is not a mutation.
-    if (previous !== parent) beforeValueCommit(this as unknown as Frame);
     this.parent = parent;
-    // The parent edge is a holding too (reference-tracking.ts): it is how a
-    // name reaches the parent, though it conveys no authority of its own.
-    noteHolding(
-      this as unknown as Frame,
-      PARENT_KEY,
-      parent,
-      "parent",
-    );
-    if (previous !== parent) afterCommit(this as unknown as Frame);
     return undefined;
   }
 
@@ -558,15 +453,13 @@ export class MetaFrame {
       if (key === Frame.kOUT) {
         return `.${key} ${value.id};`;
       }
-      return `.${key} ${renderNested(value, () => value.toString())};`;
+      return `.${key} ${value.toString()};`;
     }).join(" ");
   }
 
   /**
    * Each matching pattern answers a projection with the matched spelling;
    * never rewrite the shared template or an answer returned earlier.
-   * Preserve the existing effect seam: a spelling change is guarded and
-   * notifies once. A probe only marks the match, with no projection or write.
    * Patterns are tried in key insertion order, and the last match wins.
    */
   protected match_here(target: string): Frame {
@@ -577,23 +470,12 @@ export class MetaFrame {
         const pattern = new RegExp(isPattern[1]);
         if (pattern.test(target)) {
           result = value;
-          const probe = activeLookupProbe();
-          if (probe) probe.pattern = true;
-          else if ("source" in value) {
+          if ("source" in value) {
             const seed = value as ISourced;
-            const last = patternSpellings.get(this)?.get(key) ?? seed.source;
-            const changed = last !== target;
-            if (changed) beforeCommit(this as unknown as Frame);
             if (seed.source !== target) {
               const projection = seed.copy() as ISourced;
               projection.source = target;
               result = projection;
-            }
-            if (changed) {
-              let spellings = patternSpellings.get(this);
-              if (!spellings) patternSpellings.set(this, spellings = new Map());
-              spellings.set(key, target);
-              afterCommit(this as unknown as Frame);
             }
           }
         }
@@ -697,32 +579,11 @@ function inspectFlags(flags: Flags): string {
 }
 
 /**
- * The `Any` type represents a value that can be primitives or Frames
- * (used primarily for parsing).
- */
-export type Any =
-  | null
-  | string
-  | number
-  | bigint
-  | boolean
-  | Frame
-  | Array<Frame>
-  | Flags
-  | ICurryFunction
-  | IArrayConstructor;
-
-/**
  * The `Frame` class represents a instantiable frame in the system.
  * It extends the `MetaFrame` class and provides methods for
  * manipulating and interacting with frames.
  */
 export class Frame extends MetaFrame {
-  /** A literal contributes no access to shared bindings. */
-  public exposeAccess(sink: AccessSink): void {
-    sink.clear();
-  }
-
   /**
    * kOUT is where the Frame writes output when evaluated.
    */
@@ -740,8 +601,6 @@ export class Frame extends MetaFrame {
    * issue occurrence/figure 010.02).
    */
   public static readonly kLEAVES = "##";
-  /** `.###` returns a constructive raw Denum, not a signed residual. */
-  public static readonly kRAW_DENUM = "###";
   /**
    * The size operators, the only names spelled with `#` (#411). Each answers
    * for its receiver through `sizeFor`, never through name lookup.
@@ -749,7 +608,6 @@ export class Frame extends MetaFrame {
   public static readonly SIZE_OPERATORS: readonly string[] = [
     Frame.kCOUNT,
     Frame.kLEAVES,
-    Frame.kRAW_DENUM,
   ];
   /**
    * BEGIN_EXPR is the symbol for the beginning of an expression.
@@ -864,11 +722,6 @@ export class Frame extends MetaFrame {
     }
     if (isMissing) {
       this.is.missing = true;
-    }
-    if (meta !== NilContext) {
-      for (const [key, value] of Object.entries(meta)) {
-        if (key !== Frame.kOUT) noteHolding(this, key, value);
-      }
     }
   }
 
@@ -1004,25 +857,6 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * `toString`, or a shallow rendering when the value is nested deeper than
-   * the host stack. The ordinary printer still throws, so equality can tell
-   * an unfinished comparison from two strings that merely look alike.
-   */
-  public renderWithinStack(): string {
-    try {
-      return this.toString();
-    } catch (error) {
-      if (isStackOverflow(error)) return this.renderOverflow();
-      throw error;
-    }
-  }
-
-  /** What `renderWithinStack` shows when `toString` exhausts the host stack. */
-  protected renderOverflow(): string {
-    return "$!.recursion-limit";
-  }
-
-  /**
    * equals compares two Frames for equality.
    * The default implementation is to compare their string representation.
    * A value nested deeper than the host stack answers `$!.recursion-limit`
@@ -1031,12 +865,7 @@ export class Frame extends MetaFrame {
    * @returns either Frame.all (true) or Frame.nil (false), or the limit error
    */
   public equals(other: Frame): Frame {
-    try {
       return this.toString() === other.toString() ? Frame.all : Frame.nil;
-    } catch (error) {
-      if (isStackOverflow(error)) return Frame.recursionLimit();
-      throw error;
-    }
   }
 
   /**
@@ -1128,15 +957,6 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Whether this is a schema, asked without importing `FrameSchema`.
-   *
-   * @ignore
-   */
-  public isSchema(): this is FrameSchema {
-    return false;
-  }
-
-  /**
    * Whether this is a closure, asked without importing `FrameLazy`.
    *
    * @ignore
@@ -1161,14 +981,6 @@ export class Frame extends MetaFrame {
 
   /** Installed by FrameCount without importing a subclass into its base. */
   public static count: (value: bigint) => Frame;
-
-  /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
-  public static denum: (source: Frame) => Frame;
-  /**
-   * Installed by `fourth-hash.ts`: a ranked Denum's antipodal signed vector
-   * for `.####`, or `undefined` to leave other fourth-hash lookups alone.
-   */
-  public static diaphoric?: (source: Frame) => Frame | undefined;
 
   /**
    * Whether this value is itself an error, flagged as such. A diagnostic
@@ -1208,8 +1020,6 @@ export class Frame extends MetaFrame {
         const size = this.nativeSize(new Set());
         return typeof size === "bigint" ? Frame.count(size) : size;
       }
-      case Frame.kRAW_DENUM:
-        return Frame.denum(this);
       default:
         return Frame.nil;
     }
@@ -1250,7 +1060,6 @@ export class Frame extends MetaFrame {
     for (const frame of declaredChain(this.referent())) {
       const local = frame.lookup_here(key, origin);
       if (!local.is.missing) {
-        noteAnswer(frame, local);
         return this.lookup_result(local, key);
       }
     }
@@ -1273,12 +1082,7 @@ export class Frame extends MetaFrame {
 
   /** Compare only this frame's data plane, excluding metadata. */
   public dataEquals(other: Frame): Frame {
-    try {
       return this.dataString() === other.dataString() ? Frame.all : Frame.nil;
-    } catch (error) {
-      if (isStackOverflow(error)) return Frame.recursionLimit();
-      throw error;
-    }
   }
 
   /** Compare only this frame's metadata plane, excluding data. */
@@ -1563,12 +1367,6 @@ export class Frame extends MetaFrame {
     clone.meta = this.meta_copy();
     clone.is = { ...this.is };
     clone.id = `$:${this.className()}.${MetaFrame.id_count++}`;
-    // `Object.create` bypasses the constructor, so the clone registers its
-    // construction and its duplicated holdings here (reference-tracking.ts).
-    noteCreated(clone as unknown as Frame);
-    if (clone.meta !== NilContext) {
-      noteCopiedHoldings(clone as unknown as Frame);
-    }
     return clone;
   }
 
@@ -1593,9 +1391,7 @@ export class Frame extends MetaFrame {
     if (keys.length === 0) return false;
     // Replacing a value with itself stores nothing new: not a commit (Q18).
     if (member === replacement) return true;
-    beforeValueCommit(this);
     this.replaceMetadataMembers(keys, member, replacement);
-    afterCommit(this);
     return true;
   }
 
@@ -1613,8 +1409,6 @@ export class Frame extends MetaFrame {
   ): void {
     for (const key of keys) {
       this.meta[key] = replacement;
-      if (member !== replacement) patternSpellings.get(this)?.delete(key);
-      noteHolding(this, key, replacement);
     }
   }
 

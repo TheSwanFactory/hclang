@@ -1,6 +1,5 @@
 import { FrameExpr } from "./frame-expr.ts";
 import { Frame, propagatedRecursionLimit } from "./frame.ts";
-import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameList } from "./frame-list.ts";
 import { NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
@@ -53,7 +52,6 @@ export class FrameGroup extends FrameList {
    * which every later call then answered again (#404).
    */
   public override in(input: EvaluationInput = []): Frame {
-    try {
       switch (this.size()) {
         case 0: {
           return Frame.nil;
@@ -70,10 +68,6 @@ export class FrameGroup extends FrameList {
       if (limit) return limit;
       result.data = evaluated;
       return result;
-    } catch (error) {
-      if (isStackOverflow(error)) return Frame.recursionLimit();
-      throw error;
-    }
   }
 
   /**

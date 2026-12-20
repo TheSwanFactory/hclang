@@ -1,6 +1,5 @@
 import { evaluate } from "./evaluate.ts";
 import { type Context, type FrameArray, NilContext } from "../frames.ts";
-import { isStackOverflow } from "../frames/stack-overflow.ts";
 
 const stripLastCommas = (array: string[]): string[] =>
   array.map((item) => {
@@ -10,17 +9,7 @@ const stripLastCommas = (array: string[]): string[] =>
 
 /** Renders evaluator output using the public `execute` line convention. */
 export const renderResults = (result: FrameArray): string => {
-  try {
     return stripLastCommas(result.toStringArray()).join("\n");
-  } catch (error) {
-    // One collected result nested past the host stack must not discard the
-    // rest of the submission. Each result renders on its own, and a value
-    // that cannot be printed shows `$!.recursion-limit`.
-    if (!isStackOverflow(error)) throw error;
-    return stripLastCommas(
-      result.asArray().map((item) => item.renderWithinStack()),
-    ).join("\n");
-  }
 };
 
 /**

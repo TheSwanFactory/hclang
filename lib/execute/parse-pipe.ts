@@ -5,19 +5,11 @@ import {
   FrameBind,
   FrameExpr,
   FrameGroup,
-  FrameImport,
-  FrameName,
-  FrameOperator,
-  FrameSchema,
-  FrameSymbol,
   type IArrayConstructor,
-  type ImportSourceEvaluator,
-  type ImportTarget,
 } from "../frames.ts";
 import { type IFinish, Terminal } from "./terminals.ts";
 
 export type ParsePipeOptions = {
-  readonly importSource?: ImportSourceEvaluator;
   readonly emitCompletedForms?: boolean;
   readonly strictStructure?: boolean;
 };
@@ -64,7 +56,7 @@ export class ParsePipe extends FrameArray implements IFinish {
     if (statement) {
       expr.is.statement = true;
     }
-    this.collector.push(this.importExpression(expr));
+    this.collector.push(expr);
     this.reset();
 
     if (statement && this.emitsCompletedForms()) {
@@ -130,9 +122,6 @@ export class ParsePipe extends FrameArray implements IFinish {
       out.call(terminal);
       return result;
     }
-    if (value instanceof FrameSchema && value.isEmpty()) {
-      value = Frame.all;
-    }
     const result = out.call(value);
     out.call(terminal);
     return result;
@@ -165,73 +154,4 @@ export class ParsePipe extends FrameArray implements IFinish {
     const out = this.get(Frame.kOUT);
     out.call(this.makeFrame());
   }
-
-  private importExpression(expr: FrameExpr): FrameExpr {
-    if (this.Factory === FrameBind) return expr;
-
-    let terms = expr.asArray().map(unwrapImportTerm);
-    if (
-      terms.length === 2 &&
-      (terms[1] instanceof FrameBind || terms[1] instanceof FrameExpr)
-    ) {
-      const remainder = terms[1].asArray().map(unwrapImportTerm);
-      if (
-        remainder[0] instanceof FrameOperator &&
-        remainder[0].operator === "<-"
-      ) {
-        terms = [terms[0], ...remainder];
-      }
-    }
-    const arrows = terms.filter((term) =>
-      term instanceof FrameOperator && term.operator === "<-"
-    );
-    if (arrows.length === 0) return expr;
-
-    const fail = (): FrameExpr =>
-      wrapExpression(
-        Frame.error(`$!.resource-import-syntax ${expr.toString()}`),
-        expr,
-      );
-    if (
-      arrows.length !== 1 || terms.length !== 3 ||
-      !(terms[1] instanceof FrameOperator) ||
-      terms[1].operator !== "<-" || this.options.importSource === undefined
-    ) {
-      return fail();
-    }
-
-    let target: ImportTarget;
-    if (terms[0] instanceof FrameName && terms[0].source === "") {
-      target = { kind: "local" };
-    } else if (
-      terms[0] instanceof FrameSymbol &&
-      Object.getPrototypeOf(terms[0]) === FrameSymbol.prototype
-    ) {
-      target = { kind: "named", key: terms[0].spelling() };
-    } else {
-      return fail();
-    }
-
-    return wrapExpression(
-      new FrameImport(target, terms[2], this.options.importSource),
-      expr,
-    );
-  }
-}
-
-function unwrapImportTerm(frame: Frame): Frame {
-  let result = frame;
-  while (
-    (result instanceof FrameBind || result instanceof FrameExpr) &&
-    result.size() === 1
-  ) {
-    result = result.asArray()[0];
-  }
-  return result;
-}
-
-function wrapExpression(value: Frame, source: FrameExpr): FrameExpr {
-  const result = new FrameExpr([value]);
-  if (source.is.statement === true) result.is.statement = true;
-  return result;
 }

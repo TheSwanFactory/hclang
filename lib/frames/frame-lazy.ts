@@ -15,17 +15,6 @@ import { isRuntimeClass } from "./runtime-class.ts";
 import { renderNested } from "./stringify.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
-import { isStackOverflow } from "./stack-overflow.ts";
-import {
-  beginInvocation,
-  finishInvocation,
-  pinCapturedScope,
-  pinReturnedValue,
-} from "./invocation-lifetime.ts";
-import { releaseHoldings } from "./reference-tracking.ts";
-
-export { isStackOverflow } from "./stack-overflow.ts";
-
 // Both maps describe per-evaluation bound copies. The parsed/shared closure is
 // never a key, so evaluating one template in two scopes cannot rebind either
 // result or mutate the template's lexical ancestry.
@@ -212,7 +201,6 @@ export class FrameLazy extends FrameExpr {
     if (capturedScopes.has(this)) return this;
 
     const scope = EvaluationScope.from(input);
-    pinCapturedScope(scope);
     if (scope.closure instanceof FrameLazy) noteEnclosing(this, scope.closure);
     const bound = this.copy();
     bound.up = scope.lexicalTarget;
@@ -299,63 +287,13 @@ export class FrameLazy extends FrameExpr {
   ): Frame {
     const scope = this.prelude(argument, parameter, receiverState);
     if (scope instanceof Frame) return scope;
-    beginInvocation(scope);
-    try {
       const result = FrameExpr.evaluateBody(
         this.data,
         scope,
         this.is.sequence === true,
       );
       const answer = this.checkReturn(result);
-      pinReturnedValue(scope, answer);
       return answer;
-    } catch (error) {
-      // A recursion that never ends exhausts the host stack. The innermost
-      // call with room left to build an error answers `$!.recursion-limit`,
-      // which then propagates as any failure does, so the program sees an HC
-      // error it can catch rather than a host exception that loses the
-      // statement. Every other exception is not ours to translate.
-      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
-      throw error;
-    } finally {
-      finishInvocation(scope);
-    }
-  }
-
-  /**
-   * `call`, one statement at a time (`FrameExpr.stepBody`). The generator
-   * yields after each statement and returns what `call` would have answered.
-   * A call that never reaches the body, a size operator, an empty body, or a
-   * refused argument, is one step.
-   */
-  public *steps(
-    argument: Frame,
-    parameter: Frame = Frame.nil,
-    receiverState?: ReceiverState,
-  ): Generator<Frame, Frame> {
-    const scope = this.prelude(argument, parameter, receiverState);
-    if (scope instanceof Frame) {
-      yield scope;
-      return scope;
-    }
-    beginInvocation(scope);
-    try {
-      const result = yield* FrameExpr.stepBody(
-        this.data,
-        scope,
-        this.is.sequence === true,
-      );
-      const answer = this.checkReturn(result);
-      pinReturnedValue(scope, answer);
-      return answer;
-    } catch (error) {
-      // The dispatcher steps a body instead of calling it. A stack overflow
-      // in that step is the same limit `call` answers.
-      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
-      throw error;
-    } finally {
-      finishInvocation(scope);
-    }
   }
 
   /** Everything `call` does before the body: an answer, or the body's scope. */
@@ -385,16 +323,12 @@ export class FrameLazy extends FrameExpr {
 
     if (this.data.length === 0) {
       // Codify the value, not the caller's captured evaluation context.
-      try {
         const codified = new FrameExpr(
           argument.asArray(),
           argument.meta_copy(),
         );
         codified.up = this;
         return codified;
-      } finally {
-        if (local) releaseHoldings(local);
-      }
     }
 
     return this.scopeForCall(argument, parameter, receiverState, local);
