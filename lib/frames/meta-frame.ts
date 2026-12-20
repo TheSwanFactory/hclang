@@ -78,7 +78,13 @@ export class MetaFrame {
    */
 
   public get(key: string, origin: MetaFrame = this): Frame {
-    for (let frame: MetaFrame | undefined = this; frame; frame = frame.parent) {
+    const own = this.get_here(key, origin);
+    if (!own.is.missing) return own;
+    for (
+      let frame: MetaFrame | undefined = this.parent;
+      frame;
+      frame = frame.parent
+    ) {
       const value = frame.get_here(key, origin);
       if (!value.is.missing) return value;
     }

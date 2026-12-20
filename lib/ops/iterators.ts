@@ -5,7 +5,7 @@ export const MapEnumerable = (source: Frame, block: Frame): FrameArray => {
   const array: Frame[] = source.asArray().map((value): Frame => {
     const param = FrameNumber.for(i.toString());
     i += 1;
-    return block.call(value, param);
+    return block.apply(value, param);
   });
   return new FrameArray(array);
 };

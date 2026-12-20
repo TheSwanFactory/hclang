@@ -26,8 +26,13 @@ export class FrameCurry extends Frame {
    * @param _parameter
    * @returns
    */
-  public override call(argument: Frame, _parameter: Frame): Frame {
+  public override apply(argument: Frame, _parameter: Frame): Frame {
     return this.Func(this.Source, argument);
+  }
+
+  /** An operator's right operand is data, nil included: it never chooses. */
+  public override call(argument: Frame, parameter = Frame.nil): Frame {
+    return this.apply(argument, parameter);
   }
 
   public override toString(): string {

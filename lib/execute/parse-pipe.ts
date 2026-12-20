@@ -71,7 +71,7 @@ export class ParsePipe extends FrameArray implements IFinish {
   public finish(terminal: Frame): Frame {
     this.next();
     const out = this.get(Frame.kOUT);
-    let value = this.makeFrame();
+    const value = this.makeFrame();
     if (value instanceof FrameBind && value.isEmpty()) {
       return out;
     }
