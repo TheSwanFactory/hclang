@@ -1,9 +1,6 @@
 import { FrameNote } from "./frames/frame-note.ts";
 import { FrameOps } from "./ops/frame-ops.ts";
-import {
-  MapEnumerable,
-  ReduceEnumerable,
-} from "./ops/iterators.ts";
+import { MapEnumerable, ReduceEnumerable } from "./ops/iterators.ts";
 import { Add, Multiply, Subtract } from "./ops/math.ts";
 
 export { FrameCurry } from "./ops/frame-curry.ts";
