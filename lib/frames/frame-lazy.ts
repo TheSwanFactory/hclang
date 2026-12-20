@@ -39,7 +39,8 @@ export class FrameLazy extends FrameExpr {
   public override toStringDataArray(): string[] {
     const stringify = (obj: Frame): string => {
       if (obj instanceof FrameExpr) {
-        return obj.asArray().map(stringify).join(" ");
+        const terms = obj.asArray().map(stringify).join(" ");
+        return obj.is.statement ? terms + ";" : terms;
       }
       return obj.toString();
     };
@@ -86,6 +87,7 @@ export class FrameLazy extends FrameExpr {
 
     const expr = new FrameExpr(this.data, this.meta_for(argument));
     expr.up = this;
+    expr.is.declares = true;
     return expr.in([argument, _parameter, this]);
   }
 

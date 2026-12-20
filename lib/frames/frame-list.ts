@@ -69,7 +69,11 @@ export class FrameList extends Frame {
     return this.data.length;
   }
 
+  /** The values of the items; a statement answers nothing, so none (a25/23f). */
   protected array_eval(contexts: Frame[], result: FrameList): Frame[] {
-    return this.data.map((item) => item.in([...contexts, result]));
+    return this.data.flatMap((item) => {
+      const value = item.in([...contexts, result]);
+      return item.is.statement ? [] : [value];
+    });
   }
 }

@@ -7,19 +7,18 @@ export class FrameExpr extends FrameList {
     super(data, meta);
   }
 
+  /**
+   * Evaluates each term, then applies the running answer to it. A statement,
+   * which `;` ends, is evaluated for its effect and answers nothing, so the
+   * fold does not take it (a25/23f).
+   */
   public override in(contexts = [Frame.nil]): Frame {
     contexts.push(this);
     const result = this.data.reduce((sum: Frame, item: Frame): Frame => {
       const value = item.in(contexts);
-      const next_sum = sum.call(value);
-      return next_sum;
+      return item.is.statement ? sum : sum.call(value);
     }, Frame.nil);
-
-    if (this.is.statement) {
-      this.data = [result];
-      return this;
-    }
-    return result;
+    return this.is.statement ? Frame.nil : result;
   }
 
   public override apply(argument: Frame, parameter = Frame.nil): Frame {
