@@ -160,6 +160,12 @@ export class FrameAlias extends FrameAtom {
         return found;
       }
       if (found) {
+        // A name found through an immutable handle, such as an argument
+        // passed by a plain name, grants no write (spec a25/11, R5-1): the
+        // caller is written only through a name it marked.
+        if (context instanceof FrameHandle && !context.isMutable()) {
+          return Frame.error(`$!.not-mutable @${key}`);
+        }
         return this.setterFor(found, key, receiverState?.copyOnWrite);
       }
     }

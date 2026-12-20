@@ -295,9 +295,13 @@ describe("walking a closure (#429)", () => {
   describe("a name kept in a variable", () => {
     it("reads the member later, applied by an aggregate", () => {
       expect(answer(".o [.x 5]; @k .x; o k")).toContain("; 5)");
-      expect(answer(".o [.x 5, .y 6]; .ks [.x, .y]; ks & {o _}")).toContain(
+      expect(answer(".o [.x 5, .y 6]; .ks [.x, .y]; ks & o")).toContain(
         "[5, 6]",
       );
+      // A name applied to a closure reads the closure (spec a25/11, R1-1),
+      // so a closure receives a name only inside an aggregate.
+      expect(answer(".o [.x 5, .y 6]; .ks [[.x], [.y]]; ks & {o (_ .0)}"))
+        .toContain("[5, 6]");
     });
 
     it("prints and compares as the name", () => {

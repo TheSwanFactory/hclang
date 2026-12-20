@@ -3,6 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 
 import * as frame from "../frames.ts";
 import { ClosureSignature } from "./closure-signature.ts";
+import { FrameHandle } from "./frame-handle.ts";
 import { lastResult as value } from "../test-helpers.test.ts";
 
 const name = (key: string): frame.FrameSymbol => frame.FrameSymbol.address(key);
@@ -25,8 +26,26 @@ describe("ClosureSignature", () => {
     });
 
     it("reads a lone declaration as one name with a default", () => {
+      // With no closure to look through, the default is read from the frame
+      // that holds it, and bound in the call's own frame (spec a25/16).
       const local = signatureOf("(.n 1)").supply(frame.Frame.nil);
       expect(local.getOwn("n").toString()).toBe("1");
+    });
+
+    it("reads a signature held under a name through its handle", () => {
+      const held = new FrameHandle(value("[.a <0.<>>, .b 2]"), false);
+      const signature = ClosureSignature.from(held);
+      expect(signature).toBeDefined();
+      expect(signature!.supply(value("[7]")).getOwn("a").toString()).toBe("7");
+      expect(signature!.supply(value("[7]")).getOwn("b").toString()).toBe("2");
+      expect(signature!.supply(value("[“x”]")).toString()).toBe(
+        "$!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)",
+      );
+      expect(
+        ClosureSignature.duplicateName(
+          new FrameHandle(value("[.a, .a]"), false),
+        ),
+      ).toBe("a");
     });
 
     it("is no signature when nothing declares a name", () => {
@@ -165,6 +184,61 @@ describe("ClosureSignature", () => {
         "$!invalid-argument-list ($!missing-required-argument .a;, " +
           "$!missing-required-argument .b;)",
       );
+    });
+  });
+
+  describe("supply, with a closure to look through", () => {
+    it("binds the default lookup finds, over the one the signature holds", () => {
+      const local = signatureOf("(.n 1)").supply(
+        frame.Frame.nil,
+        (key) => key === "n" ? count(5n) : frame.Frame.missing,
+      );
+      expect(local.getOwn("n").toString()).toBe("5");
+    });
+
+    it("reads a nested group's default and schema (spec a25/16)", () => {
+      const nested = signatureOf("[(.a 1), (.b <0.<>>)]");
+      const local = nested.supply(value("(.b 2)"));
+      expect(local.getOwn("a").toString()).toBe("1");
+      // A name the argument gave is read from it, not declared here.
+      expect(local.getOwn("b").is.missing).toBe(true);
+      expect(nested.supply(value("(.b “x”)")).toString()).toBe(
+        "$!invalid-argument-list (.b “x”, $!.type-error .b <(0).<>> “x”;)",
+      );
+      expect(ClosureSignature.render(value("[(.a 1), .c]"))).toBe(
+        "[.a 1, .c]",
+      );
+    });
+  });
+
+  describe("render", () => {
+    const render = (source: string): string | undefined =>
+      ClosureSignature.render(value(source));
+
+    it("prints names in written order, with schemas and defaults", () => {
+      expect(render("(.b, .c 0)")).toBe("(.b, .c 0)");
+      expect(render("[.a <0.<>> 2, .b]")).toBe("[.a <(0).<>> 2, .b]");
+      expect(render("(.n 1)")).toBe("(.n 1)");
+      expect(render("(.a <0.<>>)")).toBe("(.a <(0).<>>)");
+    });
+
+    it("leaves anything but a pure signature to the ordinary printer", () => {
+      // A single name prints as itself.
+      expect(ClosureSignature.render(name("a"))).toBeUndefined();
+      // An element that declares no name.
+      expect(render("[.t 1; 5]")).toBeUndefined();
+      // A member no term declares.
+      const extra = value("[.a 1]");
+      extra.set("k", count(3n));
+      expect(ClosureSignature.render(extra)).toBeUndefined();
+      // A parent of its own.
+      const parented = value("[.a 1]");
+      parented.setParent(value("[.t 1]"));
+      expect(ClosureSignature.render(parented)).toBeUndefined();
+      // A name written twice.
+      expect(
+        ClosureSignature.render(new frame.FrameGroup([name("a"), name("a")])),
+      ).toBeUndefined();
     });
   });
 });

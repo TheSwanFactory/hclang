@@ -20,10 +20,25 @@ describe("evaluate: closures with arguments", () => {
       expect(last(".X [1];\n.f {.o 2; o};\nf X;\nX\n")).toEqual("[1]");
     });
 
-    it("writes through a name declared mutable", () => {
-      expect(last(".X_ [1];\n.f {.o 2; o};\nf X_;\nX_\n")).toEqual(
+    it("writes through a name declared mutable, by reassigning", () => {
+      expect(last(".X_ [.o 0; 1];\n.f {@o 2; o};\nf X_;\nX_\n")).toEqual(
         "[.o 2; 1]",
       );
+    });
+
+    it("declares in its own frame whatever the argument's mark (a25/11)", () => {
+      expect(last(".X_ [1];\n.f {.o 2; o};\nf X_;\nX_\n")).toEqual("[1]");
+      expect(last(".x_ [.a 1];\n.f {.p _; 0};\nf x_;\nx_\n")).toEqual(
+        "[.a 1;]",
+      );
+    });
+
+    it("reassigns nothing through an argument passed by a plain name", () => {
+      expect(last(".fixed [.key 42];\n{@key 113} fixed\n")).toEqual(
+        "$!.not-mutable @key",
+      );
+      expect(last(".fixed [.key 42];\n{@key 113} fixed;\nfixed.key\n"))
+        .toEqual("42");
     });
 
     it("leaves a child reached by name untouched under map", () => {

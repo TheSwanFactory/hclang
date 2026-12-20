@@ -455,7 +455,7 @@ callee write through it:
 ; .base_ [.key 42;];
 ; base_ .key # gets property
 # 42
-; {.key 113} base_; # sets property
+; {@key 113} base_; # sets property
 ; base_ .key
 # 113
 ; .fixed [.key 42;];

@@ -29,20 +29,21 @@ export class FrameGroup extends FrameList {
   }
 
   /**
-   * A group of one answers its term, carrying the group's properties. They
-   * are collected on a fresh copy, so one evaluation's declarations reach its
-   * own answer and never a later evaluation of the same group (#404).
+   * A group of one answers its term's value, so grouping is only precedence:
+   * `(x)` is `x`. When evaluating the term gave the group a property, as
+   * `(.a 1)` does, it answers the group, holding that value as its one term,
+   * so nothing is written onto a value it did not create (spec a27/03). The
+   * group is a fresh copy, so one evaluation's declarations never reach a
+   * later evaluation of the same group (#404).
    */
   public eval_one(input: EvaluationInput = []): Frame {
     const target = this.copy();
     target.is.source = false;
     const result = this.data[0].in(this.scoped(input, target));
     if (result.is.recursionLimit === true) return result;
-
-    target.meta_pairs().forEach(([key, value]) => {
-      result.set(key, value);
-    });
-    return result;
+    if (target.meta_length() === 0) return result;
+    target.data = [result];
+    return target;
   }
 
   /**

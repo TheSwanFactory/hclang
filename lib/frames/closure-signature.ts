@@ -5,8 +5,16 @@ import { isFrameMatcher } from "./frame-match.ts";
 import type { FrameBinding } from "./frame-symbol.ts";
 import { releaseHoldings } from "./reference-tracking.ts";
 
-/** One declared argument: its key, and its default when it was written with one. */
-type SignatureName = { readonly key: string; readonly fallback?: Frame };
+/**
+ * One declared argument: its key, its default when it was written with one,
+ * and the frame that holds its default and schema. That is the signature
+ * itself, or a group of one declaration nested in it, as in `[(.a 1), .b]`.
+ */
+type SignatureName = {
+  readonly key: string;
+  readonly fallback?: Frame;
+  readonly holder: Frame;
+};
 
 /** The declaration a term echoes, read structurally as `frame-list.ts` reads it. */
 const echoedBinding = (term: Frame): FrameBinding | undefined =>
@@ -16,11 +24,42 @@ const echoedBinding = (term: Frame): FrameBinding | undefined =>
 const isList = (value: Frame): boolean =>
   value instanceof FrameArray || value instanceof FrameGroup;
 
-/** The argument a term of a signature declares, if it declares one. */
-const declaredName = (term: Frame): SignatureName | undefined => {
+/** A term of a signature, and the frame that holds what it declares. */
+type SignatureTerm = { readonly term: Frame; readonly holder: Frame };
+
+/**
+ * A group that only declares, `(.a 1)` or `(.a <s>)`: it holds properties, and
+ * each of its terms declares a name, so they are names of the list it is
+ * written in.
+ */
+const declaresOnly = (term: Frame): boolean =>
+  term instanceof FrameGroup && term.meta_length() > 0 &&
+  term.size() > 0 &&
+  term.asArray().every((inner) =>
+    echoedBinding(inner) !== undefined || inner.isSymbol()
+  );
+
+/**
+ * The terms of a signature: a list's elements, or the one name it is. A group
+ * in a list that only declares contributes its own terms, which it holds
+ * (spec a27/03): `[(.a 1), .b]` declares `a` and `b`.
+ */
+const termsOf = (written: Frame): SignatureTerm[] => {
+  if (!isList(written)) return [{ term: written, holder: written }];
+  return written.asArray().flatMap((term) =>
+    declaresOnly(term)
+      ? term.asArray().map((inner) => ({ term: inner, holder: term }))
+      : [{ term, holder: written }]
+  );
+};
+
+/** The argument a term declares, if it declares one, and where it is held. */
+const declaredName = (
+  { term, holder }: SignatureTerm,
+): SignatureName | undefined => {
   const binding = echoedBinding(term);
-  if (binding) return { key: binding.key, fallback: binding.value };
-  return term.isSymbol() ? { key: term.spelling() } : undefined;
+  if (binding) return { key: binding.key, fallback: binding.value, holder };
+  return term.isSymbol() ? { key: term.spelling(), holder } : undefined;
 };
 
 /**
@@ -42,16 +81,12 @@ export class ClosureSignature {
   ) {}
 
   /**
-   * The signature `written` declares: a group or an array of names, or a
-   * single name, as in `.n^{…}`. Anything that declares no name is not a
-   * signature.
-   */
-  /**
    * The name `written` declares twice, if it does (spec a21/22). Two
    * arguments cannot share a name, so `^` refuses such a signature.
    */
   public static duplicateName(written: Frame): string | undefined {
-    const terms = isList(written) ? written.asArray() : [written];
+    const signature = written.referent();
+    const terms = termsOf(signature);
     const seen = new Set<string>();
     for (const term of terms) {
       const name = declaredName(term);
@@ -62,16 +97,57 @@ export class ClosureSignature {
     return undefined;
   }
 
+  /**
+   * The signature `written` declares: a group or an array of names, or a
+   * single name, as in `.n^{…}`, read through a handle. Anything that
+   * declares no name is not a signature.
+   */
   public static from(written: Frame): ClosureSignature | undefined {
-    const terms = isList(written) ? written.asArray() : [written];
+    // A signature held under a name arrives as a handle, which is transparent:
+    // the signature is the frame it refers to.
+    const signature = written.referent();
     const names = new Map<string, SignatureName>();
-    for (const term of terms) {
+    for (const term of termsOf(signature)) {
       const name = declaredName(term);
       if (name) names.set(name.key, { ...names.get(name.key), ...name });
     }
     return names.size > 0
-      ? new ClosureSignature(written, [...names.values()])
+      ? new ClosureSignature(signature, [...names.values()])
       : undefined;
+  }
+
+  /**
+   * `parent` as a signature is written: its names in written order, each with
+   * the default or schema it holds now, so a closure signed with it prints as
+   * `(P ^ {…})` and reads back with the same positions (spec a25/13, R1-5b).
+   * A list prints its members before its elements, which would move a bare
+   * name behind a name with a default. Undefined when `parent` holds anything
+   * but names, which then prints as any frame does.
+   */
+  public static render(parent: Frame): string | undefined {
+    const holder = parent.referent();
+    if (!isList(holder) || holder.hasDeclaredParent()) return undefined;
+    const names = termsOf(holder).map(declaredName);
+    const keys = new Set(names.map((name) => name?.key));
+    if (names.some((name) => !name) || keys.size !== names.length) {
+      return undefined;
+    }
+    const memberOf = (key: string): string =>
+      key.endsWith(".<>") ? key.slice(0, -3) : key;
+    if (holder.meta_keys().some((key) => !keys.has(memberOf(key)))) {
+      return undefined;
+    }
+    const terms = (names as SignatureName[]).map((name) => {
+      const { key } = name;
+      const value = name.holder.getOwn(key);
+      const schema = name.holder.meta[`${key}.<>`];
+      return [`.${key}`, schema, value.is.missing ? undefined : value]
+        .filter((part) => part !== undefined).join(" ");
+    });
+    const [open, close] = holder instanceof FrameArray
+      ? ["[", "]"]
+      : ["(", ")"];
+    return open + terms.join(", ") + close;
   }
 
   /**
@@ -83,8 +159,15 @@ export class ClosureSignature {
    * it, and only the names it did not give are declared here. It is read as a
    * call reads it, through `getOwn`, because a value held under a name arrives
    * as a handle whose properties are its target's.
+   *
+   * @param lookup Finds an open name's default as the closure reads it: its
+   *   own member first, then its parents. A name it misses is read from the
+   *   frame that holds its default.
    */
-  public supply(argument: Frame): Frame {
+  public supply(
+    argument: Frame,
+    lookup: (key: string) => Frame = () => Frame.missing,
+  ): Frame {
     const local = new Frame();
     let admitted = false;
     try {
@@ -99,19 +182,25 @@ export class ClosureSignature {
         local.set(open[index].key, value)
       );
 
-      const missing: string[] = [];
-      for (const name of open.slice(supplied.length)) {
-        if (name.fallback) local.set(name.key, name.fallback);
-        else missing.push(name.key);
+      // A name left open with a default is bound in the call's own frame to
+      // the value lookup finds now: the closure's member, then its signature
+      // (spec a25/13, R4). The name is the call's, so `@name` reassigns it
+      // there (a25/16). A name with no default is missing.
+      const defaulted = open.slice(supplied.length);
+      for (const name of defaulted.filter((name) => name.fallback)) {
+        const found = lookup(name.key);
+        const value = found.is.missing ? name.holder.getOwn(name.key) : found;
+        if (!value.is.missing) local.set(name.key, value);
       }
-      // Whatever else the signature holds rides along. A name's schema is the
-      // signature's contract, so it governs the call frame however the value
-      // arrived, even past a schema the caller declared for it.
-      const schemaKeys = new Set(this.names.map(({ key }) => `${key}.<>`));
-      for (const [key, value] of this.written.meta_pairs()) {
-        const given = !argument.getOwn(key).is.missing ||
-          !local.get_here(key).is.missing;
-        if (schemaKeys.has(key) || !given) local.set(key, value);
+      const missing = defaulted
+        .filter((name) => !name.fallback)
+        .map((name) => name.key);
+      // A name's schema is the signature's contract, so it governs the call
+      // frame however the value arrived, even past a schema the caller declared
+      // for it.
+      for (const { key, holder } of this.names) {
+        const schema = holder.meta[`${key}.<>`];
+        if (schema) local.set(`${key}.<>`, schema);
       }
 
       const unexpected = single ? [] : supplied.slice(open.length);
@@ -142,8 +231,8 @@ export class ClosureSignature {
    */
   private mismatches(argument: Frame, local: Frame): string[] {
     const errors: string[] = [];
-    for (const { key } of this.names) {
-      const schema = this.written.meta[`${key}.<>`];
+    for (const { key, holder } of this.names) {
+      const schema = holder.meta[`${key}.<>`];
       if (!schema || !isFrameMatcher(schema)) continue;
       const given = argument.getOwn(key);
       const value = given.is.missing ? local.get_here(key) : given;
@@ -156,12 +245,17 @@ export class ClosureSignature {
   /**
    * What a one-name signature binds: the whole argument, as it was passed, so
    * an object or a mutable handle reaches the body under that name. Nil is no
-   * argument, and a lone declaration such as `(.m 5)` is an argument given by
-   * name, so neither supplies anything and the name falls to its default or
-   * is missing.
+   * argument, and a group with properties and no element, such as `(.m 5)`,
+   * gives its names only by name (spec a27/04), so neither supplies anything
+   * and the name falls to its default or is missing. An array is a value, so
+   * an object such as `[.name “x”]` is bound whole.
    */
   private static wholeArgument(argument: Frame): Frame[] {
-    return argument === Frame.nil || echoedBinding(argument) ? [] : [argument];
+    if (argument === Frame.nil) return [];
+    const list = argument.referent();
+    const byNameOnly = list instanceof FrameGroup && list.meta_length() > 0 &&
+      list.elements().length === 0;
+    return byNameOnly ? [] : [argument];
   }
 
   /**

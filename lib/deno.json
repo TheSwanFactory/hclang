@@ -1,6 +1,6 @@
 {
   "name": "@swanfactory/hclang",
-  "version": "0.67.2",
+  "version": "0.70.0",
   "description": "Homoiconic C - pure JavaScript library",
   "license": "MIT",
   "repository": {

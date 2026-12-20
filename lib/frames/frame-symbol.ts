@@ -98,6 +98,17 @@ export class FrameLiteral extends FrameAtom {
 }
 
 /**
+ * The echo a `.^ p` declaration leaves in the aggregate it built. A frame
+ * prints its declared parent from its parent field, in the place of its first
+ * echo, so a parent set or changed later by a write prints as it is now (spec
+ * a25/11, R1-5). A copy keeps the class, so the echo stays one.
+ */
+export class ParentEcho extends FrameLiteral {
+  /** Read by `FrameList`'s printer, which cannot import this module. */
+  public readonly parentEcho = true;
+}
+
+/**
  * The declaration each closure answered by a redeclaration records.
  *
  * Redeclaring a name answers the new value rather than an echo, so `.f f`
@@ -586,7 +597,7 @@ export class FrameSymbol extends FrameAtom {
       const refused = out.setParent(argument);
       if (refused) return refused;
       return previous.is.missing && !this.member
-        ? new FrameLiteral(() => `.^ ${argument.toString()}`)
+        ? new ParentEcho(() => `.^ ${argument.toString()}`)
         : argument;
     }
     const slot = this.declarationSlot(out);
@@ -714,8 +725,9 @@ export class FrameSymbol extends FrameAtom {
   private memberSetter(member: string): Frame {
     const scope = this.member?.scope ?? this.writtenIn ??
       EvaluationScope.from([this.get(Frame.kOUT)]);
-    const held = this.pathRead(scope);
-    if (held.is.error === true || held.isFailedResult()) return held;
+    const read = this.pathRead(scope);
+    if (read.is.error === true || read.isFailedResult()) return read;
+    const held = this.closureHolder(read);
     if (!(held instanceof FrameHandle)) {
       return Frame.error(`$!.not-an-aggregate .${this.data}`);
     }
@@ -728,6 +740,20 @@ export class FrameSymbol extends FrameAtom {
       scope,
     };
     return setter;
+  }
+
+  /**
+   * A closure is a frame like any other (spec a25/11, R1-2), so a path may
+   * write its members and parent. A read answers the closure itself rather
+   * than a handle, so the path's first name gives the handle its authority
+   * here, as `projectRead` does for an aggregate.
+   */
+  private closureHolder(read: Frame): Frame {
+    if (!read.isClosure() || read instanceof FrameHandle) return read;
+    const mutable = this.member
+      ? this.member.holder.isMutable()
+      : touchesIdentity(this.data);
+    return new FrameHandle(read, mutable);
   }
 
   /**

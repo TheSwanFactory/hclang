@@ -368,14 +368,20 @@ function unwrap(frame: Frame): Frame {
 
 /**
  * Whether a frame is state an event could share: an aggregate, which owns
- * identity, or a plain scope frame, which holds bindings a `@name` can write.
- * Atoms, closures and parsed expressions are values or code, never state.
+ * identity, a plain scope frame, which holds bindings a `@name` can write, or
+ * a closure that holds members or a signature, which a marked name can write
+ * and every call reads (spec a25/11, R1-2; a25/13). Atoms, parsed expressions
+ * and a closure that holds nothing are values or code, never state, so a
+ * write that would give a closure its first member makes the event opaque
+ * (`walkReferent`).
  * The dispatcher applies the same test to an event's actual accesses, so a
  * write to a plain scope is as visible after the fact as one to an aggregate.
  */
 export function isState(frame: Frame): boolean {
   if (frame.is.missing || frame.is.void) return false;
-  return frame.ownsIdentity() || frame.isClass("Frame");
+  if (frame.ownsIdentity() || frame.isClass("Frame")) return true;
+  return frame instanceof FrameLazy &&
+    (frame.meta_length() > 0 || frame.hasDeclaredParent());
 }
 
 /** The identities a frame holds: its bindings, elements, and declared parent. */
@@ -526,7 +532,16 @@ function walkPath(
     if (written > 0 && index === 0 && term.isName() && term.source === "") {
       stepReceiver(walk, cursor, site, handedOn);
     } else if (written > 0 && index === 0 && term.isName()) {
-      stepSymbol(walk, cursor, new FrameSymbol(term.source), site, handedOn);
+      // The head of a member write holds the member: a closure there is
+      // the frame written, not code the event runs (spec a25/13).
+      stepSymbol(
+        walk,
+        cursor,
+        new FrameSymbol(term.source),
+        site,
+        handedOn,
+        true,
+      );
     } else if (written > 0 && index === written) {
       // A computed name reads what its arithmetic reads.
       if (computesName(term)) walkPath(walk, term.asArray(), site);
@@ -534,7 +549,7 @@ function walkPath(
     } else if (term.is.operator === true) {
       stepOperator(walk, cursor, term);
     } else if (term.isName()) {
-      stepName(walk, cursor, term.source, site, handedOn);
+      stepName(walk, cursor, term.source, site, handedOn, index < written);
     } else if (term.isClass("FrameAlias")) {
       // An alias sets the name defined earlier when something is applied
       // to it, and applied by what the path holds it selects that member, as
@@ -587,6 +602,7 @@ function stepName(
   source: string,
   site: Site,
   handedOn: boolean,
+  holder = false,
 ): void {
   if (cursor.current === undefined) {
     if (touchesIdentity(source)) {
@@ -594,7 +610,14 @@ function stepName(
     }
     return;
   }
-  cursor.current = walkName(walk, source, cursor.current, handedOn, site);
+  cursor.current = walkName(
+    walk,
+    source,
+    cursor.current,
+    handedOn,
+    site,
+    holder,
+  );
 }
 
 /** An alias `@name`, a write to the binding it names. */
@@ -615,8 +638,9 @@ function stepSymbol(
   term: FrameSymbol,
   site: Site,
   handedOn: boolean,
+  holder = false,
 ): void {
-  cursor.current = walkSymbol(walk, term, site, handedOn);
+  cursor.current = walkSymbol(walk, term, site, handedOn, holder);
   if (cursor.current === undefined) cursor.refused = true;
 }
 
@@ -731,6 +755,7 @@ function walkSymbol(
   term: FrameSymbol,
   site: Site,
   handedOn: boolean,
+  holder = false,
 ): Referents | undefined {
   const spelling = term.spelling();
   if (term.isClass("FrameArg") || term.isClass("FrameParam")) {
@@ -772,7 +797,15 @@ function walkSymbol(
   // Lookup answered an error (`$!.is-private .x`): the name denotes that
   // value, and the read goes no further.
   if (lookup.value?.is.error) return fresh;
-  return walkReferent(walk, spelling, lookup.found, site, handedOn, undefined);
+  return walkReferent(
+    walk,
+    spelling,
+    lookup.found,
+    site,
+    handedOn,
+    undefined,
+    holder,
+  );
 }
 
 /** A dotted name applied to the path so far: a member, a parent, or a method. */
@@ -782,6 +815,7 @@ function walkName(
   current: Referents,
   handedOn: boolean,
   site: Site,
+  holder = false,
 ): Referents | undefined {
   if (/^\.*$/.test(source)) {
     // The parameter ladder reads the call's own parameters, not state.
@@ -824,6 +858,7 @@ function walkName(
       },
       handedOn,
       current.mutable,
+      holder,
     );
     frames.push(...referents.frames);
     mutable ||= referents.mutable;
@@ -891,11 +926,18 @@ function walkReferent(
   site: Site,
   handedOn: boolean,
   pathAuthority: boolean | undefined,
+  holder = false,
 ): Referents {
   walk.readBinding(found.owner);
   const value = unwrap(found.value);
   const marked = touchesIdentity(spelling);
-  if (value instanceof FrameLazy) {
+  if (value instanceof FrameLazy && holder && !isState(value)) {
+    // A member written to a closure that holds nothing makes it state that no
+    // other event's walk could have counted it reading (spec a25/13).
+    walk.refuse(`.${spelling} ${value.className()}`);
+    return fresh;
+  }
+  if (value instanceof FrameLazy && !holder) {
     const onReceiver = site.receiver !== undefined &&
       isOnReceiverPath(site.receiver, found.owner);
     // A mutating method writes its receiver only through authority: a bare

@@ -141,7 +141,7 @@ describe("evaluate: boolean and type operations", () => {
       expect(answer(
         ".f .x^{x} ^^ <1, 2>; f (.x 1, .signature [.y], .x_ {9}); " +
           "[f (.x 2), f (.x 3), f]",
-      )).toEqual("[2, $!.type-error <1, 2> 3, { x }]");
+      )).toEqual("[2, $!.type-error <1, 2> 3, (.x ^ { x })]");
       expect(answer(
         ".outer {.inner .x^{x} ^^ <1>; inner}; .i (outer ()); " +
           "i (.x 9, .inner {7}); [i (.x 1), i (.x 9)]",
@@ -151,7 +151,8 @@ describe("evaluate: boolean and type operations", () => {
     it("still lets a closure under contract write a mutable Figure", () => {
       // Supplied through the argument, and captured through a mutating method.
       expect(answer(
-        ".X_ [1]; .f {.o 2; o} ^^ <2>; .g f; f X_; [X_, g [], f []]",
+        ".X_ [.o 0; 1]; .f {@o 2; o} ^^ <2>; .g f; f X_; " +
+          "[X_, g [.o 0], f [.o 0]]",
       )).toEqual("[[.o 2; 1], 2, 2]");
       expect(answer(
         ".Cell [.n 0; .set_ {@n 5}]; .cell_ Cell; " +

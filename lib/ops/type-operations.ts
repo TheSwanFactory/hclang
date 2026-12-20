@@ -1,5 +1,6 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
+import { FrameHandle } from "../frames/frame-handle.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
 import { ClosureSignature } from "../frames/closure-signature.ts";
 import { declaredBinding, FrameLiteral } from "../frames/frame-symbol.ts";
@@ -37,16 +38,34 @@ export const HasType = (source: Frame, type: Frame): Frame => {
 };
 
 /**
- * Replace a provisional signature binding with its validated closure. The
- * signature is bound onto a copy of the closure, so a closure that another
- * name already holds keeps its own signature there (#485).
+ * `p ^ x` for an `x` that is no closure: the same parent write as `.x_.^ p`
+ * (spec a25/13, F8). An aggregate reached through a marked name, or written
+ * just now, is changed in place; one reached through an unmarked name is
+ * copied, and the copy changed and answered. A value with no identity, such
+ * as an atom, has nothing to share, so its copy is changed.
+ */
+const reparent = (parent: Frame, value: Frame): Frame => {
+  const target = value.referent();
+  const inPlace = target.ownsIdentity() &&
+    !(value instanceof FrameHandle && !value.isMutable());
+  const written = inPlace ? target : target.copy();
+  const refused = written.setParent(parent.referent());
+  if (refused) return refused;
+  return inPlace ? value : written;
+};
+
+/**
+ * `p ^ x`: `p` becomes the declared parent of `x` (spec a25/13, R4). For a
+ * closure the parent is its signature, bound onto a copy of the closure, so a
+ * closure that another name already holds keeps its own signature there
+ * (#485).
  */
 export const BindType = (source: Frame, body: Frame): Frame => {
-  if (!(body instanceof FrameLazy)) return source;
+  if (!(body instanceof FrameLazy)) return reparent(source, body);
   // A declaration on the left names the closure when what it declares is a
-  // signature: `.f (.a, .b) ^ {…}` binds `f`. A lone declaration whose value
-  // declares no name, `(.n 1)^{…}`, is itself the signature: one name with a
-  // default.
+  // signature: `.f (.a, .b) ^ {…}` binds `f`. A group of one declaration,
+  // `(.n 1)^{…}`, is a group like any other, so it is itself the signature:
+  // one name with a default (spec a27/03).
   const naming = source instanceof FrameLiteral && source.binding &&
       ClosureSignature.from(source.binding.value)
     ? source.binding
@@ -58,7 +77,9 @@ export const BindType = (source: Frame, body: Frame): Frame => {
   }
   if (naming) {
     const { target, key, value } = naming;
-    target.set(key, body.withSignature(value));
+    const signed = body.withSignature(value);
+    if (signed.is.error) return signed;
+    target.set(key, signed);
     return source;
   }
   // The signature binds to the closure (spec a21/17): `.n^{…}` and
