@@ -5,6 +5,26 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.68.0 2026-12-19
+
+- **A closure body's declarations are its own.** A plain declaration in a body
+  no longer lands in an argument the caller passed by a marked name:
+  `.Y_ [.a 1]; .plain {.a 9; a}; plain Y_` leaves `Y_.a` at `1`, and `.p _` no
+  longer writes the argument into itself. A body writes its caller by
+  reassigning, `{@key 113} base_`. `@` through an argument passed by a plain
+  name now answers `$!.not-mutable @key` instead of writing it (spec a25/11).
+- **A name applied to a closure reads the closure.** `f.k` is the closure's
+  member `k`, and `f.^` its parent, `()` when it has none; neither runs the
+  body, and the read never reaches the scope the closure was written in. A
+  closure therefore receives a name only inside an aggregate: `ks & {o (_ .0)}`
+  over `[[.x], [.y]]`, not `ks & {o _}` over `[.x, .y]`.
+- **A closure can be written through a marked name.** `.f_.k 3` and `.f_.^ sig`
+  write its member and its parent, which its body then reads before the scope it
+  was written in. Through an unmarked name the write is refused.
+- **Closure `===` is identity.** Two closures written alike are `=` but not
+  `===`; `.g f` makes `g === f`. `C.m === C.m` holds for one method on one
+  receiver.
+
 ## v0.67.3 2026-12-19
 
 - **A signature held under a name is a signature.** `.counted [.a <0.<>>]`
