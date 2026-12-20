@@ -69,8 +69,7 @@ export class FrameList extends Frame {
     return this.data.length;
   }
 
-  protected array_eval(contexts: Array<Frame>): Array<Frame> {
-    contexts.push(this);
-    return this.data.map((f: Frame) => f.in(contexts));
+  protected array_eval(contexts: Frame[], result: FrameList): Frame[] {
+    return this.data.map((item) => item.in([...contexts, result]));
   }
 }

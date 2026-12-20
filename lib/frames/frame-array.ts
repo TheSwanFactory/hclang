@@ -21,8 +21,10 @@ export class FrameArray extends FrameList {
   }
 
   public override in(contexts: Array<Frame> = [Frame.nil]): Frame {
-    const array = this.array_eval(contexts);
-    return new FrameArray(array);
+    const result = new FrameArray([]);
+    result.is.declares = true;
+    result.data = this.array_eval(contexts, result);
+    return result;
   }
 
   public override get(key: string, origin: MetaFrame = this): Frame {

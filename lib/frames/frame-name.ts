@@ -17,7 +17,7 @@ export class FrameName extends FrameAtom implements ISourced {
   }
 
   public override in(contexts = [Frame.nil]): Frame {
-    const out = contexts[0];
+    const out = contexts.findLast((frame) => frame.is.declares) ?? contexts[0];
     const setter = this.data.setter(out);
     return setter;
   }
