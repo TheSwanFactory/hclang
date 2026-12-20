@@ -72,14 +72,21 @@ describe("evaluate: closures with arguments", () => {
       expect(result.toString()).toEqual("[“BabyBabyBaby”]");
     });
 
-    it("returns the last statement while preserving one-statement results", () => {
+    it("returns the last unterminated statement; a terminated one answers nothing (#635)", () => {
       const two = evaluate(".two {1; 2}").meta.two as frame.FrameLazy;
       const setup = evaluate(".h {.k {7}; k()}").meta.h as frame.FrameLazy;
       const one = evaluate(".one {1;}").meta.one as frame.FrameLazy;
 
       expect(two.call(frame.Frame.nil).toString()).toEqual("2");
       expect(setup.call(frame.Frame.nil).toString()).toEqual("7");
-      expect(one.call(frame.Frame.nil).toString()).toEqual("(1)");
+      expect(one.call(frame.Frame.nil)).toBe(frame.Frame.nil);
+      const both = evaluate(".both {1; 2;}").meta.both as frame.FrameLazy;
+      expect(both.call(frame.Frame.nil)).toBe(frame.Frame.nil);
+      const declares = evaluate(".d {.a 1; .b 2;}").meta.d as frame.FrameLazy;
+      expect(declares.call(frame.Frame.nil)).toBe(frame.Frame.nil);
+      // Only success answers nothing: a failed statement is the answer.
+      const fails = evaluate(".e {1 / 0;}").meta.e as frame.FrameLazy;
+      expect(fails.call(frame.Frame.nil).isFailedResult()).toBe(true);
     });
 
     it("sequences only a body the source separated with `;`", () => {
@@ -96,8 +103,10 @@ describe("evaluate: closures with arguments", () => {
       second.is.statement = true;
       const assembled = new frame.FrameLazy([first, second]);
 
+      // Juxtaposed, the two statements are applied to each other rather than
+      // run in turn, and each answers nothing (#635).
       expect(assembled.is.sequence).toBeUndefined();
-      expect(assembled.call(frame.Frame.nil).toString()).toEqual("(1)");
+      expect(assembled.call(frame.Frame.nil).toString()).toEqual("()");
     });
 
     it("stops a sequenced body at its first failing statement", () => {

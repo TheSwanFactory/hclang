@@ -41,6 +41,12 @@ export class FrameGroup extends FrameList {
     target.is.source = false;
     const result = this.data[0].in(this.scoped(input, target));
     if (result.is.recursionLimit === true) return result;
+    // A statement answers nothing, so a group of one is nil: `(1;)` is `()`.
+    if (FrameExpr.answersNothing(result)) {
+      if (target.meta_length() === 0) return Frame.nil;
+      target.data = [];
+      return target;
+    }
     if (target.meta_length() === 0) return result;
     target.data = [result];
     return target;
@@ -68,8 +74,20 @@ export class FrameGroup extends FrameList {
       const evaluated = this.data.map((frame: Frame) => frame.in(scope));
       const limit = propagatedRecursionLimit(evaluated);
       if (limit) return limit;
-      result.data = evaluated;
-      return result;
+      const answered = evaluated.filter((term) =>
+        !FrameExpr.answersNothing(term)
+      );
+      result.data = answered;
+      // The statements ran for their effect and answered nothing (#635), so
+      // what is left is the group: `(1; 2)` is `(2)`, which is `2`, and a
+      // group left with no term and no property is `()`. What is left
+      // decides, not how many statements were written: `(1; 1 / 0;)` holds
+      // what `(1 / 0;)` holds, so it answers that failure.
+      if (answered.length === evaluated.length || result.meta_length() > 0) {
+        return result;
+      }
+      if (answered.length === 0) return Frame.nil;
+      return answered.length === 1 ? answered[0] : result;
     } catch (error) {
       if (isStackOverflow(error)) return Frame.recursionLimit();
       throw error;

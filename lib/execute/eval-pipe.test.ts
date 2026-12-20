@@ -41,8 +41,11 @@ describe("EvalPipe", () => {
     expect(parser.get(frame.Frame.kOUT)).toBe(evaluator);
     expect(parser.strictStructure).toBe(true);
 
+    // A completed statement is evaluated and answers nothing (#635).
     new frame.FrameString("1;").scanInto(sourcePipe, false);
-    expect(out.asArray()[0].toString()).toEqual("(1)");
+    expect(out.asArray()).toEqual([]);
+    new frame.FrameString("1 / 0;").scanInto(sourcePipe, false);
+    expect(out.asArray()[0].toString()).toEqual("($!.division-by-zero /)");
 
     new frame.FrameString("[2 ").scanInto(sourcePipe, false);
     expect(sourcePipe.finish(frame.Frame.nil).toString()).toContain(

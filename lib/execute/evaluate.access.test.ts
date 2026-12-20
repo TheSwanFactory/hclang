@@ -505,10 +505,10 @@ describe("evaluate: access and effects", () => {
   it("copies immutable receivers before mutating methods", () => {
     const result = evaluate(
       ".fixed [.property 42; .accessor {property}; .mutator_ {@property _;}]; " +
-        ".varying_ (fixed.mutator_ 113); varying_.accessor(); fixed.accessor()",
+        ".varying_ (fixed.mutator_ 113); varying_.accessor(), fixed.accessor()",
     );
 
-    expect(result.at(0).toString()).toContain("(113); 42)");
+    expect(result.at(0).toString()).toContain("; 113, 42)");
     expect(result.meta.fixed.get_here("property").toString()).toEqual("42");
   });
 
@@ -516,10 +516,10 @@ describe("evaluate: access and effects", () => {
     const result = evaluate(
       ".shared_ [.property 42; .mutator_ {@property _;}]; " +
         ".alias_ shared_; alias_.mutator_ 113; " +
-        "shared_.property; alias_.property",
+        "shared_.property, alias_.property",
     );
 
-    expect(result.at(0).toString()).toContain("(113); 113)");
+    expect(result.at(0).toString()).toContain("; 113, 113)");
     expect(result.meta.shared_.get_here("property").toString()).toEqual(
       "113",
     );
@@ -552,12 +552,11 @@ describe("evaluate: access and effects", () => {
   it("constructs singleton frames from existing interpretations", () => {
     const result = evaluate(
       ".object_ [._property 13; .get {_property}; " +
-        ".set_ {@property _;}]; object_.get(); " +
+        ".set_ {@property _;}]; object_.get(), " +
         "object_.set_ 42; object_.get()",
     );
 
-    expect(result.at(0).toString()).toContain("(13)");
-    expect(result.at(0).toString()).toMatch(/; 42\)$/);
+    expect(result.at(0).toString()).toMatch(/; 13, 42\)$/);
   });
 
   it("constructs class instances by calling a frame-producing closure", () => {
@@ -626,10 +625,10 @@ describe("evaluate: access and effects", () => {
     const result = evaluate(
       ".Class {[.Value _; .get {Value}]}; " +
         ".first (Class 1); .second (Class 2); " +
-        "first.get(); second.get()",
+        "first.get(), second.get()",
     );
 
-    expect(result.at(0).toString()).toMatch(/; \(1\); 2\)$/);
+    expect(result.at(0).toString()).toMatch(/; 1, 2\)$/);
     expect(result.meta.first.get_here("Value").toString()).toEqual("1");
     expect(result.meta.second.get_here("Value").toString()).toEqual("2");
     expect(result.meta.Class.meta.Value).toBeUndefined();
@@ -703,13 +702,13 @@ describe("evaluate: access and effects", () => {
   it("updates an immutable receiver functionally, at any depth", () => {
     const result = evaluate(
       ".pair [.inner_ [.n 1; .set-n_ {@n _;}]; .bump_ {inner_.set-n_ _}]; " +
-        "(pair.bump_ 5).inner_.n; pair.inner_.n",
+        "(pair.bump_ 5).inner_.n, pair.inner_.n",
     );
 
     // Copy-on-write is the only instance-copy caller: the call evaluates to
     // the new value and the original is untouched through its nested
     // aggregate, which a plumbing copy would have shared.
-    expect(result.at(0).toString()).toMatch(/; \(5\); 1\)$/);
+    expect(result.at(0).toString()).toMatch(/; 5, 1\)$/);
     expect(
       result.meta.pair.get_here("inner_").get_here("n").toString(),
     ).toEqual("1");
@@ -812,9 +811,9 @@ describe("evaluate: access and effects", () => {
     const result = evaluate(
       ".compose { [.a _.0.a; .b _.1.b] }; " +
         ".left [.a 1]; .right [.b 2]; " +
-        ".combined (compose [left, right]); combined.a; combined.b",
+        ".combined (compose [left, right]); combined.a, combined.b",
     );
 
-    expect(result.at(0).toString()).toMatch(/; \(1\); 2\)$/);
+    expect(result.at(0).toString()).toMatch(/; 1, 2\)$/);
   });
 });
