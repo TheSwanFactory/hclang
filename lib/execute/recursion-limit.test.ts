@@ -53,12 +53,6 @@ Deno.test("an array keeps a closure's recursion limit as an element", async () =
   );
 });
 
-Deno.test("dispatching a runaway closure answers $!.recursion-limit", async () => {
-  expect(await run(".f {f _}; $$.dispatch.sequential [[f, 1]]")).toBe(
-    "((.f { f _ }); [.trace “0:1”; .waited [[]]; .escapes [0]; $!.recursion-limit])",
-  );
-});
-
 Deno.test("the recursion limit is a system error a handler can catch and match", async () => {
   expect(await run(".g {g _}; (g 1) $! {$# .#}")).toBe(
     "((.g { g _ }); “recursion-limit”)",

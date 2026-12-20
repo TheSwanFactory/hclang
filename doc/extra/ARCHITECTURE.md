@@ -409,11 +409,6 @@ thing a dot name cannot do; since nothing else can, it defines itself in the
 scope it was written in when no earlier definition exists. `@plus .+` is how a
 name comes to hold an operator's name (#566).
 
-The footprint walk reads the same forms. `memberWriteEnd` in
-`access-footprint.ts` finds a name followed by names, through a group of one
-term, and counts what holds the member as written. An alias applied to a name
-that nothing defined earlier declares a local.
-
 A pending declaration also takes nil as its value (v0.63.0,
 [`a21/03`](../../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()`
 and `@x ()` bind `x` to nil, so a test result can be named and a nil argument
@@ -751,117 +746,42 @@ declares how a name may be used, not a promise that an enclosing copy will share
 its target. Reach the inner identity through a mutable outer handle when sharing
 is the point.
 
-## Reference Tracking (ART)
+## Effects: the Arrow and the Write Guard
 
-The effect marker grants authority; it does not record use.
-`reference-tracking.ts` keeps three runtime facts apart that the marker alone
-cannot answer (`spec/a12-reference-tracking-and-event-dispatch.md`):
+`A -> B` is the only effect syntax
+([a25/24h](../../spec/a25-signature-as-parent/24h-Claude-ruling-on-question-5.md)).
+`effect-registry.ts` registers the callback `B` on the value `A` holds, and
+every commit point opens with `beforeCommit` and closes with `afterCommit`,
+which runs the written value's callbacks: `MetaFrame.set`, `setParent`,
+`replaceMember`, `match_here` when it rewrites a bound name's source, and
+`FrameArray.collect`, `reset` and `writeElement`. Registering is guarded like a
+write and fires nothing.
 
-- **Possession.** `holdersOf(x)` lists every live binding that holds the
-  aggregate `x`: holder frame, key, the plane the key addresses (`kind`), and
-  whether the key claims mutation authority. A **member** holding is a named
-  binding, graded by its marker; an **element** holding is an index into a
-  `FrameArray`'s data plane, always mutable because an index hands out the
-  identity itself; a **parent** holding is the declared-parent edge, keyed `^`,
-  never mutable because the edge conveys lookup and no authority of its own. The
-  grade describes the key alone: what a path may write is set by its first name,
-  so a member under an unmarked key is still written through a marked holder.
-  The index is maintained at every commit of a binding: `MetaFrame.set`,
-  `replaceMember` (both planes), `setParent`, `FrameArray.collect`, `reset`,
-  every whole assignment of the data plane (`adoptData`), and the copy paths
-  that duplicate bindings without `set`. A value stored as a handle is indexed
-  by the identity behind it. Only identity-owning values are indexed; a holding
-  says a name _could_ write, not that anything is writing.
-- **Version.** `versionOf(x)` counts the mutations committed on `x`. It advances
-  at every commit point, `set` (when the stored frame changes), `replaceMember`,
-  `setParent`, `collect` and `reset`, so a read can be dated against the
-  versions xᵢ an identity passed through.
-- **Actual access.** `withAccessRecord(record, work)` makes `record` receive
-  every committed write and every keyed or element read that happens while
-  `work` runs, each dated by version, with the frames constructed meanwhile kept
-  apart so a functional-update copy is not mistaken for shared state. Writes are
-  observed completely, because every commit lands at the seams above. Reads are
-  observed at `get_here` and `FrameArray.elements`, where evaluation reads
-  state; a host that reaches into `meta` directly is not seen.
-- **Guard.** A record may carry a `guard`, a predicate over (frame, access).
-  `guardAccess` runs at the same seams, before the mutation lands or the value
-  is handed out, and throws `UncertifiedAccess` when an active record's guard
-  refuses a frame it did not create. This is how an admitted footprint becomes
-  an enforced certificate rather than an after-the-fact comparison.
+`write-guard.ts` makes a piece of work read-only towards everything it did not
+make. While a `WriteGuard` is active, every frame constructed notes itself as
+created (`noteCreated`, in the `MetaFrame` constructor and in `copy`), and
+`beforeCommit` refuses a write to any frame the guard's work did not create,
+throwing `RefusedWrite` before the write lands. Whether a frame was created is a
+fact about when it was made, never about what kind of frame it is.
 
-Outside an active record a read costs one length check and a write one `WeakMap`
-update. Holders are held strongly: a `WeakRef` would be kept alive for the whole
-job (#426), and a strong edge from a value to its holder only closes a cycle the
-collector frees once neither is reachable.
+Schema predicates are the guard's one user (`schema-predicate.ts`, spec #536,
+[a25/25b §7](../../spec/a25-signature-as-parent/25b-Claude-rulings-on-25a.md)):
 
-## Potential Footprints and Event Dispatch
-
-An **event** is one call of a `BoundMethod` or a bound closure with an argument.
-`potentialFootprint(target, argument)` walks the body as data, grades each name
-by `touchesIdentity`, and resolves it against the scope the call would run in
-(`scopeForCall`) to the identity it denotes now. A bare name is resolved by
-lookup's own traversal (`FrameSymbol.lookupIn`) under a lookup probe, which
-records every frame it consults and writes nothing. A write can land only
-through a path whose first name is marked, so a marked name handed on whole, a
-marked method reached with authority, a marked local declaration, the owner of
-an `@name`, the receiver of a path that begins with `.`, the holder of a
-`.name.member value` write, and every member and element of a writable identity
-are the potential writes; every resolved referent and everything reachable from
-it is a potential read. The walk carries the authority the path holds: an
-unmarked first name hands out an immutable handle, through which a mutating
-method is a functional update, and a marked one hands out the identity itself,
-as does every member read through it (so `h_.inner.set_ 9` writes the inner
-identity and `h.inner_.set_ 9` does not, as the runtime does). An element that
-is itself a mutable handle carries its own authority. A path that ends in a
-computed name counts its holder written whole. Inside a functional update every
-write forks or meets `$!.copy-on-write-boundary`, so nothing reached there
-counts as written. A closure handed in as the argument is walked where it was
-written, since the body may call it, and so is every callback an arrow
-registered on an identity the event may write (`effectSubscribersOf`), since a
-committed write invokes it. A name the walk cannot resolve, an import, a
-resource, or a `BoundMethod` reached as a value makes the footprint _opaque_.
-The walk over-approximates and refuses rather than guesses; it is not an alias
-analysis, and a closure it reaches only through a value, an element of an
-aggregate it reads or of a data argument, is not walked.
-
-`dispatch(events, policy)` steps events statement by statement
-(`FrameExpr.stepBody`): the statement is the finest effect boundary a body
-defines, so it is the unit two events may interleave at, and nothing inside one
-is a boundary. Under `footprint`, events start in program order, and an event
-starts only when no unfinished earlier event and no running event has a
-conflicting footprint (a write meeting a read or write, or either side opaque),
-so conflicting events run in program order; a later event never starts ahead of
-an earlier one that has not started, since the earlier footprint is read only at
-its start and could by then name what the later one wrote. Readers are
-serialized against writers rather than given snapshots. `interleave` coordinates
-nothing and is the executable counterexample: two read-then-write events on one
-`x` lose an update, which is what shows that separate statements, and separate
-calls, are not a transaction.
-
-Admission rests only on the footprint the walk infers, read when the event is
-about to start, so a name an earlier event rebound is resolved to what it
-denotes then. A caller's `declared` footprint can widen the inferred one and is
-checked against what the event did (`undeclared`); it can never narrow it, so no
-unverified claim admits a conflict. Each event runs under an `AccessRecord`;
-under `footprint` and `certified-sequential` the record's guard is the footprint
-admission rested on, so every keyed or indexed lookup (a miss included), every
-commit of shared state, every arrow registration (a write of the managed value)
-and every pattern match that rewrites a bound value's source is checked against
-it before it happens, where state is what the walk counts as state: an aggregate
-or a plain scope `Frame` whose binding a `@name` can rebind. An access outside
-the certificate is refused there, with nothing read or written, and the event
-ends with `$!.uncertified-read` or `$!.uncertified-write` (`refused`); a refusal
-inside an arrow callback stops delivery at once, and a dispatcher handles only
-refusals by its own events' guards (`UncertifiedAccess.record`). The baseline
-`footprint` is held to is `certified-sequential`: the same events alone in
-program order, each stopping at its first refused access with its certified
-prefix kept (spec a12 §Soundness, conditional on seam-complete natives). Under
-`sequential` and `interleave` no guard is installed and shared state touched
-outside the potential footprint is reported afterwards as an **escape**
-(`escapes`, `readEscapes`), the diagnostic the guard turns into a refusal. An
-event the walk cannot read is opaque and serialized against everything. None of
-this is threads, a transaction, or rollback: a refused event keeps the certified
-writes it committed before the refusal.
+- **When a schema is built,** a predicate is refused with
+  `$!.schema-predicate-effect` if the atoms `&` collects from it establish a
+  write by themselves. `Frame.writesAmong` reads the atoms one statement at a
+  time, and each term answers `writesIn` for itself: a dotted word that begins
+  its statement declares its name, an alias given a value writes the name it
+  stands for unless the predicate declared it, a marked member given a value
+  writes its receiver unless the statement begins with a declared name, a list
+  written in the body writes what its terms write, and a closure written in the
+  body writes nothing, since it runs only when called. What a call will do is
+  not predicted.
+- **While it matches,** each call and each evaluated schema term runs under a
+  `WriteGuard`, so a write the build could not see, through the matched value or
+  a closure held in an aggregate, is refused before it lands and the match fails
+  with the same reason. The frames the call creates, its own bindings included,
+  stay writable.
 
 ## Numeric Ladder
 

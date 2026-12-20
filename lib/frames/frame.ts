@@ -2,16 +2,7 @@ import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { afterCommit, beforeCommit } from "./effect-registry.ts";
-import {
-  activeLookupProbe,
-  guardAccess,
-  noteAnswer,
-  noteCopiedHoldings,
-  noteCreated,
-  noteHolding,
-  noteRead,
-  PARENT_KEY,
-} from "./reference-tracking.ts";
+import { noteCreated } from "./write-guard.ts";
 import type { FrameName } from "./frame-name.ts";
 import type { FrameSymbol } from "./frame-symbol.ts";
 import type { FrameSchema } from "./frame-schema.ts";
@@ -149,13 +140,6 @@ export class MetaFrame {
    * get_here retrieves a Frame by key from the current context.
    */
   public get_here(key: string, _origin: MetaFrame = this): Frame {
-    // A keyed lookup is a read of this frame's state, a miss included: the
-    // miss is this frame's answer that the key is absent, and it decides
-    // whether the lookup falls through or matches a pattern. Guarded before
-    // anything is resolved, so a refusal sees and changes nothing
-    // (reference-tracking.ts).
-    guardAccess(this as unknown as Frame, "read");
-    noteRead(this as unknown as Frame);
     const exact = this.resolve_here(key, _origin);
     if (exact != null) return exact.value;
     return this.match_here(key);
@@ -337,7 +321,6 @@ export class MetaFrame {
     visit(frame, key, origin): Frame | undefined {
       const local = frame.lookup_here(key, origin);
       if (local.is.missing) return undefined;
-      noteAnswer(frame as Frame, local);
       return local;
     },
     unwind(frame, found, key): Frame {
@@ -434,7 +417,6 @@ export class MetaFrame {
     // Refused before the write lands, so a refusal changes nothing.
     if (previous !== value) beforeCommit(this as unknown as Frame);
     this.meta[key] = value;
-    noteHolding(this as unknown as Frame, key, value, previous);
     if (previous !== value) afterCommit(this as unknown as Frame);
     return this;
   }
@@ -457,14 +439,6 @@ export class MetaFrame {
     // As in `set`, re-setting the parent already held is not a mutation.
     if (previous !== parent) beforeCommit(this as unknown as Frame);
     this.parent = parent;
-    // The parent edge is a holding too (reference-tracking.ts): it is how a
-    // name reaches the parent, though it conveys no authority of its own.
-    noteHolding(
-      this as unknown as Frame,
-      PARENT_KEY,
-      parent,
-      previous && !previous.is.missing ? previous : undefined,
-    );
     if (previous !== parent) afterCommit(this as unknown as Frame);
     return undefined;
   }
@@ -547,9 +521,7 @@ export class MetaFrame {
         const pattern = new RegExp(isPattern[1]);
         if (pattern.test(target)) {
           result = value;
-          const probe = activeLookupProbe();
-          if (probe) probe.pattern = true;
-          else if (
+          if (
             "source" in result && (result as ISourced).source !== target
           ) {
             beforeCommit(this as unknown as Frame);
@@ -1110,6 +1082,52 @@ export class Frame extends MetaFrame {
     return this;
   }
 
+  /**
+   * Whether `atoms`, a body collected with `&`, write state it did not
+   * declare (spec a25/25b §7). The atoms are read one statement at a time,
+   * and each term answers for itself through `writesIn`. Only what the terms
+   * establish by themselves counts: what a call will do is not predicted.
+   */
+  public static writesAmong(
+    atoms: readonly Frame[],
+    declared: Set<string> = new Set(),
+  ): boolean {
+    let statement: Frame[] = [];
+    const ends = (): boolean => {
+      const terms = statement;
+      statement = [];
+      return terms.some((term, at) => term.writesIn(terms, at, declared));
+    };
+    for (const atom of atoms) {
+      if (!atom.endsStatement()) statement.push(atom);
+      else if (ends()) return true;
+    }
+    return ends();
+  }
+
+  /**
+   * Whether this term, at `at` in a collected `statement`, writes a binding
+   * that is not in `declared`. A term that declares a name adds it. By default
+   * a term writes nothing.
+   */
+  public writesIn(
+    _statement: readonly Frame[],
+    _at: number,
+    _declared: Set<string>,
+  ): boolean {
+    return false;
+  }
+
+  /** Whether this collected term separates statements, as `;` and `,` do. */
+  public endsStatement(): boolean {
+    return false;
+  }
+
+  /** Whether this term reads a binding named in `declared`. */
+  public declaredIn(_declared: ReadonlySet<string>): boolean {
+    return false;
+  }
+
   /** Installed by FrameCount without importing a subclass into its base. */
   public static count: (value: bigint) => Frame;
 
@@ -1201,7 +1219,6 @@ export class Frame extends MetaFrame {
     for (const frame of declaredChain(this.referent())) {
       const local = frame.lookup_here(key, origin);
       if (!local.is.missing) {
-        noteAnswer(frame, local);
         return this.lookup_result(local, key);
       }
     }
@@ -1515,11 +1532,8 @@ export class Frame extends MetaFrame {
     clone.is = { ...this.is };
     clone.id = `$:${this.className()}.${MetaFrame.id_count++}`;
     // `Object.create` bypasses the constructor, so the clone registers its
-    // construction and its duplicated holdings here (reference-tracking.ts).
+    // construction here (write-guard.ts).
     noteCreated(clone as unknown as Frame);
-    if (clone.meta !== NilContext) {
-      noteCopiedHoldings(clone as unknown as Frame);
-    }
     return clone;
   }
 
@@ -1545,7 +1559,6 @@ export class Frame extends MetaFrame {
       if (value === member) {
         if (!replaced) beforeCommit(this as unknown as Frame);
         this.meta[key] = replacement;
-        noteHolding(this as unknown as Frame, key, replacement, member);
         replaced = true;
       }
     }

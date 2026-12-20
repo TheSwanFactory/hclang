@@ -15,9 +15,7 @@
  * enforces inside it. The root overlays the bundled, read-only `hc/` files, so
  * `Figures <- './hc/figures.hc'` reads the shipped Figures source and nothing
  * else widens, in the CLI, in the browser playground and in every session after
- * `reset()`. The dispatcher is bound beside it (`$$.dispatch`), so a testdoc
- * can hand its own closures to each dispatch policy (`hc/art-dispatch-vact.hc`)
- * and runs in a session as it does under the CLI.
+ * `reset()`.
  *
  * @module
  */
@@ -25,8 +23,6 @@ import {
   CLOCK_SCHEME,
   ClockHandler,
   type Context,
-  DISPATCH_KEY,
-  dispatchNamespace,
   Frame,
   FrameResource,
   RealClock,
@@ -39,7 +35,7 @@ import { withHCBundle } from "../bundle/hc-bundle.ts";
 import { mamlNamespace } from "../maml/native-boundary.ts";
 
 /**
- * Builds a host namespace, root binding and dispatcher included.
+ * Builds a host namespace, root binding included.
  *
  * @param context Host bindings, which are copied rather than adopted.
  * @param store The store under the root, before the bundled `hc/` overlay.
@@ -60,7 +56,6 @@ export function hostNamespace(
     RESOURCE_ROOT_KEY,
     FrameResource.root(withHCBundle(store), handlers),
   );
-  host.set(DISPATCH_KEY, dispatchNamespace());
   host.set("maml", mamlNamespace());
   return host;
 }

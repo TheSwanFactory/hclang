@@ -12,7 +12,6 @@ import {
   notifyEffect,
   registerEffect,
 } from "./effect-registry.ts";
-import { versionOf } from "./reference-tracking.ts";
 
 /** A managed value that records how many times a mutation committed on it. */
 const node = (): Frame => new FrameArray([]);
@@ -212,9 +211,7 @@ describe("every commit site notifies (#529)", () => {
     const managed = node();
     const parent = node();
     managed.setParent(parent);
-    const before = versionOf(managed);
     expect(firesOn(managed, () => managed.setParent(parent))).toBe(0);
-    expect(versionOf(managed)).toBe(before + 1); // the registration alone
   });
   it("MetaFrame.match_here (unreachable from HC on a subscribed value)", () => {
     const managed = node();
@@ -262,14 +259,10 @@ describe("every commit site notifies (#529)", () => {
     const managed = node();
     const first = counter();
     const second = counter();
-    // Registration fires nothing, but it still notes a write of the
-    // subscriber list, so the version and footprint tracking see it.
-    const before = versionOf(managed);
+    // Registration fires nothing.
     registerEffect(managed, first.callback);
-    expect(versionOf(managed)).toBe(before + 1);
     expect(first.fired.count).toBe(0);
     registerEffect(managed, second.callback);
-    expect(versionOf(managed)).toBe(before + 2);
     // Re-declaring an arrow already registered fires nothing either.
     registerEffect(managed, first.callback);
     expect([first.fired.count, second.fired.count]).toEqual([0, 0]);

@@ -14,7 +14,6 @@ import {
   FrameExpr,
   FrameSymbol,
 } from "./frames.ts";
-import type { DispatchEvent } from "./frames/event-dispatch.ts";
 import { constructDenum } from "./execute/denum-prologue.ts";
 import { evaluate } from "./execute/evaluate.ts";
 
@@ -46,14 +45,6 @@ export class CountingExpression extends Frame {
 /** Reads a name as a statement would, so the answer is a handle. */
 export const readName = (scope: Frame, key: string): Frame =>
   FrameSymbol.for(key).in(EvaluationScope.root(scope));
-
-/** A dispatch event whose target is `key` read in `scope`. */
-export const dispatchEvent = (
-  scope: Frame,
-  label: string,
-  key: string,
-  argument?: Frame,
-): DispatchEvent => ({ label, target: readName(scope, key), argument });
 
 /** A Count frame for `n`. */
 export const countOf = (n: bigint): FrameCount => new FrameCount(n);

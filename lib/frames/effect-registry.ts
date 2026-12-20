@@ -1,10 +1,5 @@
 import type { Frame } from "./frame.ts";
-import {
-  guardAccess,
-  noteWrite,
-  refuseCommitUnderProbe,
-  UncertifiedAccess,
-} from "./reference-tracking.ts";
+import { guardWrite, RefusedWrite } from "./write-guard.ts";
 
 /**
  * The effect-boundary registry for the `A -> B` arrow (occurrence/history
@@ -47,14 +42,13 @@ import {
  *   remaining callbacks and rounds still run; the first such exception is
  *   rethrown once delivery for the outermost commit has finished, so a host
  *   bug is never silently swallowed (PR #475 review). The one exception is a
- *   guard refusal (`UncertifiedAccess`, `reference-tracking.ts`): it is not a
- *   callback failure but the end of the event the commit belongs to, so it
+ *   refused write (`RefusedWrite`, `write-guard.ts`): it is not a callback
+ *   failure but the end of the guarded work the commit belongs to, so it
  *   propagates at once and no later callback or round runs.
  * - **Registration is a write of the managed value.** The subscriber list is
  *   part of the value's state: it decides what every later committed write of
- *   the value invokes. So registering is guarded and noted as a write of the
- *   managed value, like any commit, and an event that registers an arrow
- *   conflicts with every event that reads or writes that value.
+ *   the value invokes. So registering is guarded like any commit, and it fires
+ *   nothing.
  * - **Nested mutation / reentrancy.** Every committed mutation is a new
  *   invocation, nested ones included (PR #475 review). While a value's
  *   callbacks are running, a further committed mutation of that same value
@@ -113,62 +107,35 @@ export function registerEffect(managed: Frame, callback: Frame): Frame {
   const existing = subscribers.get(managed);
   if (!existing) {
     subscribers.set(managed, [callback]);
-    afterRegister(managed);
     return managed;
   }
   if (existing.includes(callback)) return managed;
   existing.push(callback);
-  afterRegister(managed);
   return managed;
 }
 
 /**
  * Opens a commit to `frame`: guards the write before it lands, so a refusal
- * changes nothing. A commit under a lookup probe throws. Every commit path
- * calls it, then `afterCommit` (or, for a registration, `afterRegister`) once
- * the write has landed (reference-tracking.ts).
+ * changes nothing (write-guard.ts). Every commit path calls it, then
+ * `afterCommit` once the write has landed. A registration opens a commit too,
+ * and closes without notifying.
  */
 export function beforeCommit(frame: Frame): void {
-  refuseCommitUnderProbe(frame);
-  guardAccess(frame, "write");
+  guardWrite(frame);
 }
 
 /**
- * Closes a commit to `frame` after the write has landed: notes the write,
- * then runs the frame's effect subscribers, if it has any. Every commit site
- * closes through here, so every committed mutation notifies. A commit under a
- * lookup probe throws, a path that skipped `beforeCommit` included.
+ * Closes a commit to `frame` after the write has landed: runs the frame's
+ * effect subscribers, if it has any. Every commit site closes through here, so
+ * every committed mutation notifies.
  */
 export function afterCommit(frame: Frame): void {
-  refuseCommitUnderProbe(frame);
-  noteWrite(frame);
   if (hasEffectSubscribers(frame)) notifyEffect(frame);
-}
-/**
- * Closes a registration on `managed`: notes the write of its subscriber list,
- * and fires nothing. Declaring an arrow is not a mutation of the value it
- * observes, so neither the new callback nor any earlier one runs. A
- * registration under a lookup probe throws, as any commit does.
- */
-function afterRegister(managed: Frame): void {
-  refuseCommitUnderProbe(managed);
-  noteWrite(managed);
 }
 
 /** Whether a value carries any effect-boundary subscribers. */
 export function hasEffectSubscribers(managed: Frame): boolean {
   return subscribers.has(managed);
-}
-
-/**
- * The callbacks a committed mutation of `managed` would invoke, in order.
- * Read by the footprint walk (`access-footprint.ts`): a write to a managed
- * value runs its callbacks, so their effects belong to the writer's event.
- * The list can change only by a registration, which is a write of `managed`,
- * so a certificate that writes `managed` cannot see it change while it runs.
- */
-export function effectSubscribersOf(managed: Frame): readonly Frame[] {
-  return subscribers.get(managed) ?? [];
 }
 
 /**
@@ -211,8 +178,8 @@ export function notifyEffect(managed: Frame): void {
         try {
           invoke(callback, managed);
         } catch (error) {
-          // A refusal ends the event here: no sibling runs after it.
-          if (error instanceof UncertifiedAccess) throw error;
+          // A refused write ends the guarded work here: no sibling runs.
+          if (error instanceof RefusedWrite) throw error;
           thrown ??= { error };
         }
       }

@@ -1,7 +1,6 @@
 import { Frame } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import type { MethodEffect } from "./effect-marker.ts";
-import type { EvaluationScope } from "./evaluation-scope.ts";
 
 /** Runtime brand for receiver writes authorized only by BoundMethod. */
 const RECEIVER_WRITE_AUTHORIZED = Symbol("receiverWriteAuthorized");
@@ -116,18 +115,6 @@ export class BoundMethod extends Frame {
   }
 
   /**
-   * The scope a call would run the body in, with the receiver capability a
-   * call would select, without running the body (`access-footprint.ts`). The
-   * selection is the real one: a functional update's scope reads its instance
-   * copy as receiver, so a walk over it sees writes land on the copy.
-   */
-  public scopeForCall(argument: Frame): EvaluationScope | Frame {
-    const state = this.receiverStateForCall();
-    if (state instanceof Frame) return state;
-    return this.method.scopeForCall(argument, Frame.nil, state);
-  }
-
-  /**
    * A bound method is identical to another binding of the same method to the
    * same receiver (spec a25/11, R1-6), so `C.m === C.m` holds although each
    * read binds afresh.
@@ -148,20 +135,6 @@ export class BoundMethod extends Frame {
     // the lookup order, and a shared body's captured scope is whichever instance
     // was built last, so a method would read another instance's fields.
     const result = this.method.call(argument, Frame.nil, state);
-    return this.answer(result, state);
-  }
-
-  /** `call`, one statement at a time (`FrameLazy.steps`). */
-  public *steps(
-    argument: Frame,
-    _parameter = Frame.nil,
-  ): Generator<Frame, Frame> {
-    const state = this.receiverStateForCall();
-    if (state instanceof Frame) {
-      yield state;
-      return state;
-    }
-    const result = yield* this.method.steps(argument, Frame.nil, state);
     return this.answer(result, state);
   }
 

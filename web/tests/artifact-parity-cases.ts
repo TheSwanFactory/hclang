@@ -16,11 +16,10 @@ export const CASES: readonly (readonly [string, string])[] = [
   ],
   ["a grouped schema declares a schema", ".v (<.x>); v [.x 1]"],
   [
-    "a dispatch reads each event's footprint",
-    ".x_ [.n 5; .set_ {@n _;}]; .y_ [.n 10; .set_ {@n _;}]; " +
-    ".incr-x {.a x_.n; x_.set_ (a + 1); x_.n}; " +
-    ".incr-y {.a y_.n; y_.set_ (a + 1); y_.n}; " +
-    "$$.dispatch.footprint [incr-x, incr-y]",
+    "an arrow fires on a committed write",
+    ".log_ [.count 0; .tick_ {@count (count + 1);}]; " +
+    ".cell_ [.v 1; .put_ {@v _;}]; cell_ -> {log_.tick_ ()}; " +
+    "cell_.put_ 2; log_.count",
   ],
   // A non-BMP character is two UTF-16 units and one code point. Minification
   // must not turn that character symbol back into a name or a surrogate pair.

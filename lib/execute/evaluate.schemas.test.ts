@@ -850,13 +850,28 @@ describe("evaluate: schemas", () => {
       );
       expect(result.meta["tally"]?.toString()).toEqual("0");
     });
-    it("refuses a predicate that calls a writing closure", () => {
+    // Building a schema predicts no call (spec a25/25b §7): a predicate
+    // that calls a writing closure builds, and the guard refuses the write.
+    it("refuses a predicate's call that writes when it matches", () => {
       const source = ".tally 0; .bump {@tally (tally + 1); <>}; .p {bump _}; ";
-      expect(evaluate(source + "<p>").toString()).toContain(
+      expect(evaluate(source + "<p>").toString()).toContain("<{ bump _ }>");
+      const result = evaluate(source + "[5 ~ <p>, <p> 5]");
+      expect(result.toString()).toContain("[(), $!.schema-predicate-effect]");
+      expect(result.meta["tally"]?.toString()).toEqual("0");
+    });
+    it("refuses a marked member call on an undeclared name", () => {
+      const source = ".c_ [.n 0; .set_ {@n _;}]; ";
+      expect(evaluate(source + "<{c_.set_ 1; <>}>").toString()).toContain(
         "$!.schema-predicate-effect",
       );
-      const result = evaluate(source + "5 ~ <p>");
-      expect(result.meta["tally"]?.toString()).toEqual("0");
+      expect(
+        evaluate("<{.d_ [.n 0; .set_ {@n _;}]; d_.set_ 1; <>}>").toString(),
+      ).not.toContain("$!.schema-predicate-effect");
+    });
+    it("lets a predicate set a name it declared", () => {
+      expect(evaluate("5 ~ <{.v 0; @v _; v.< 10}>").toString()).toEqual(
+        "[<>]",
+      );
     });
     // The construction-time walk cannot see these writes, so the call's
     // guard refuses them and the match fails with nothing written.

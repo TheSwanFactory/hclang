@@ -31,6 +31,15 @@ export class FrameLazy extends FrameExpr {
     return true;
   }
 
+  /** Writing a closure in a body defines it; its body runs only when called. */
+  public override writesIn(
+    _statement: readonly Frame[],
+    _at: number,
+    _declared: Set<string>,
+  ): boolean {
+    return false;
+  }
+
   public static readonly LAZY_BEGIN = "{";
   public static readonly LAZY_END = "}";
   public static readonly SIGIL_STARTS = [
@@ -225,11 +234,9 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
-   * The scope a call of this closure would evaluate its body in, built as
-   * `call` builds it, without running the body. A static walk of the body
-   * resolves names against this scope's lookup frames (`access-footprint.ts`).
+   * The scope a call of this closure evaluates its body in.
    */
-  public scopeForCall(
+  private scopeForCall(
     argument: Frame,
     parameter: Frame = Frame.nil,
     receiverState?: ReceiverState,
@@ -308,37 +315,6 @@ export class FrameLazy extends FrameExpr {
       throw error;
     }
     return this.checkReturn(result);
-  }
-
-  /**
-   * `call`, one statement at a time (`FrameExpr.stepBody`). The generator
-   * yields after each statement and returns what `call` would have answered.
-   * A call that never reaches the body, a size operator, an empty body, or a
-   * refused argument, is one step.
-   */
-  public *steps(
-    argument: Frame,
-    parameter: Frame = Frame.nil,
-    receiverState?: ReceiverState,
-  ): Generator<Frame, Frame> {
-    const scope = this.prelude(argument, parameter, receiverState);
-    if (scope instanceof Frame) {
-      yield scope;
-      return scope;
-    }
-    try {
-      const result = yield* FrameExpr.stepBody(
-        this.data,
-        scope,
-        this.is.sequence === true,
-      );
-      return this.checkReturn(result);
-    } catch (error) {
-      // The dispatcher steps a body instead of calling it. A stack overflow
-      // in that step is the same limit `call` answers.
-      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
-      throw error;
-    }
   }
 
   /** Everything `call` does before the body: an answer, or the body's scope. */

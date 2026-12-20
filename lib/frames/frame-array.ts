@@ -14,13 +14,6 @@ import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import { NilContext } from "./context.ts";
-import {
-  guardAccess,
-  noteElements,
-  noteHolding,
-  noteRead,
-  PARENT_KEY,
-} from "./reference-tracking.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
 import type { SigilStart } from "../scan.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
@@ -59,20 +52,12 @@ export class FrameArray extends FrameList {
   /** An aggregate holding `data` as its terms and `meta` as its properties. */
   constructor(data: Array<Frame>, meta = NilContext) {
     super(data, meta);
-    // An aggregate holds its elements from birth (reference-tracking.ts).
-    noteElements(this, data);
   }
 
   /**
    * Assigning the element plane whole releases the elements held before and
    * holds the new ones, element i under the key `i`.
    */
-  protected override adoptData(data: Array<Frame>): void {
-    const previous = this.data;
-    super.adoptData(data);
-    if (previous !== data) noteElements(this, data, previous);
-  }
-
   /** An aggregate begins with `[`. */
   public override string_open(): string {
     return FrameArray.BEGIN_ARRAY;
@@ -95,7 +80,6 @@ export class FrameArray extends FrameList {
       // of that field rather than a flag dance over the lexical pointer.
       if (this.hasDeclaredParent()) {
         result.parent = this.parent;
-        noteHolding(result, PARENT_KEY, this.parent);
       }
       // An aggregate accepts declarations while it is under construction, and
       // says so rather than leaving a name to infer it from the context stack.
@@ -235,13 +219,6 @@ export class FrameArray extends FrameList {
     return this.copy();
   }
 
-  /** Reading the element plane is a read of this aggregate's state. */
-  public override elements(): Frame[] {
-    guardAccess(this, "read");
-    noteRead(this);
-    return super.elements();
-  }
-
   /** Elements are members too, so a held element can be replaced in place. */
   public override replaceMember(member: Frame, replacement: Frame): boolean {
     const replaced = super.replaceMember(member, replacement);
@@ -250,7 +227,6 @@ export class FrameArray extends FrameList {
       if (item !== member) return;
       if (!replaced && !elementReplaced) beforeCommit(this);
       this.data[index] = replacement;
-      noteHolding(this, String(index), replacement, member);
       elementReplaced = true;
     });
     if (elementReplaced && !replaced) afterCommit(this);
@@ -272,10 +248,8 @@ export class FrameArray extends FrameList {
       this.collect(value);
       return true;
     }
-    const previous = this.data[index];
     beforeCommit(this);
     this.data[index] = value;
-    noteHolding(this, String(index), value, previous);
     afterCommit(this);
     return true;
   }
@@ -397,7 +371,6 @@ export class FrameArray extends FrameList {
     if (!value.is.void) {
       beforeCommit(this);
       this.data.push(value);
-      noteHolding(this, String(this.data.length - 1), value);
       afterCommit(this);
     }
     return this;

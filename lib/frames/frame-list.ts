@@ -228,6 +228,18 @@ export class FrameList extends Frame {
    * and it is why a value whose contents are all properties has nothing to
    * iterate.
    */
+  /**
+   * A list written in a body evaluates its terms where it stands, so it writes
+   * what they write (spec a25/25b §7).
+   */
+  public override writesIn(
+    _statement: readonly Frame[],
+    _at: number,
+    declared: Set<string>,
+  ): boolean {
+    return Frame.writesAmong(this.elements(), declared);
+  }
+
   public override elements(): Array<Frame> {
     if (this.is.source === true && FrameList.walkSource) {
       return FrameList.walkSource(this.data);

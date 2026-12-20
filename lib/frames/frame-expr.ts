@@ -97,39 +97,6 @@ export class FrameExpr extends FrameList {
       : result;
   }
 
-  /**
-   * `evaluateBody`, one statement at a time.
-   *
-   * The generator yields after each statement of a sequenced body and returns
-   * the body's value, with the same stops and the same scope as
-   * `evaluateBody`, so a body stepped to completion answers what a called one
-   * answers. A body that is not a sequence, or has one term, is one step. The
-   * statement is the finest boundary the language defines between two
-   * effects of one body, so it is the unit an event dispatcher may interleave
-   * at (`event-dispatch.ts`); nothing inside a statement is a boundary.
-   */
-  public static *stepBody(
-    body: readonly Frame[],
-    input: EvaluationInput,
-    sequence = false,
-  ): Generator<Frame, Frame> {
-    const scope = EvaluationScope.from(input);
-    if (body.length === 1 || !sequence) {
-      const result = FrameExpr.evaluateBody(body, scope, sequence);
-      yield result;
-      return result;
-    }
-    let result = Frame.nil;
-    let last: readonly Frame[] = [];
-    for (const run of commaRuns(body)) {
-      result = FrameExpr.evaluateRun(run, scope);
-      yield result;
-      if (result.isFailedResult()) return result;
-      last = run;
-    }
-    return FrameExpr.bodyAnswer(last, result);
-  }
-
   /** One statement of a sequenced body: a comma group, or a single term. */
   private static evaluateRun(
     run: readonly Frame[],
@@ -643,6 +610,23 @@ export class FrameScoped extends Frame {
 
   public override referent(path = new Set<Frame>()): Frame {
     return this.referenceThrough(this.term, path);
+  }
+
+  /** A scoped term answers for the term it holds. */
+  public override writesIn(
+    statement: readonly Frame[],
+    at: number,
+    declared: Set<string>,
+  ): boolean {
+    return this.term.writesIn(statement, at, declared);
+  }
+
+  public override endsStatement(): boolean {
+    return this.term.endsStatement();
+  }
+
+  public override declaredIn(declared: ReadonlySet<string>): boolean {
+    return this.term.declaredIn(declared);
   }
 
   public override elements(): Frame[] {

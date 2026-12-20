@@ -183,6 +183,19 @@ export class FrameAlias extends FrameAtom {
     return true;
   }
 
+  /**
+   * An alias given a value sets the name it stands for, so it writes unless
+   * the guarded work declared that name. One given nothing only names it, as
+   * `@Bit` does in `<8 @Bit>` (spec a25/25b §7).
+   */
+  public override writesIn(
+    statement: readonly Frame[],
+    at: number,
+    declared: Set<string>,
+  ): boolean {
+    return at + 1 < statement.length && !declared.has(this.data.toString());
+  }
+
   public override string_prefix(): string {
     return FrameAlias.ALIAS_BEGIN;
   }
