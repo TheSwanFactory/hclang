@@ -5,7 +5,9 @@ import * as frame from "../frames.ts";
 
 describe("evaluate: grouping", () => {
   it("looks up a child's own names before the parent's", () => {
-    const out = evaluate(".base [.a 1, .b 2];\n.child base^[.b 3];\n[child.a, child.b]");
+    const out = evaluate(
+      ".base [.a 1, .b 2];\n.child base^[.b 3];\n[child.a, child.b]",
+    );
     expect(out.at(-1).toString()).toBe("[1, 3]");
     expect(out.get("child").parent).toBe(out.get("base"));
     expect(out.get_here("a").is.missing).toBe(true);
