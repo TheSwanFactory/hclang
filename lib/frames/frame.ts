@@ -57,7 +57,9 @@ enum Visibility {
  * answer for a key, and how it passes on an answer found through its links.
  */
 type LookupStep<T> = {
-  /** The frame's own answer for `key`, or undefined when it has none. */
+  /** The answer of the frame the lookup starts at, or undefined. */
+  start(frame: MetaFrame, key: string, origin: MetaFrame): T | undefined;
+  /** A linked frame's own answer for `key`, or undefined when it has none. */
   visit(frame: MetaFrame, key: string, origin: MetaFrame): T | undefined;
   /** What `frame` answers for `found`, found at `frame` or below it. */
   unwind(frame: MetaFrame, found: T, key: string): T;
@@ -287,6 +289,15 @@ export class MetaFrame {
     return this.get_here(key, origin);
   }
 
+  /**
+   * What the frame a lookup starts at answers itself. A linked frame answers
+   * only `lookup_here`: a declared parent passes on its names, never its
+   * elements, which belong to the frame that holds them (spec a28/10g).
+   */
+  protected lookup_start(key: string, origin: MetaFrame): Frame {
+    return this.lookup_here(key, origin);
+  }
+
   /** Non-global links in lookup precedence order. */
   protected lookup_links(): Frame[] {
     const links: Frame[] = [];
@@ -318,6 +329,10 @@ export class MetaFrame {
    * finds, and passes a value found below it through `lookup_result`.
    */
   private static readonly VALUE_STEP: LookupStep<Frame> = {
+    start(frame, key, origin): Frame | undefined {
+      const local = frame.lookup_start(key, origin);
+      return local.is.missing ? undefined : local;
+    },
     visit(frame, key, origin): Frame | undefined {
       const local = frame.lookup_here(key, origin);
       if (local.is.missing) return undefined;
@@ -333,6 +348,9 @@ export class MetaFrame {
    * `resolve_here` finds, and passes a binding found below it on unchanged.
    */
   private static readonly BINDING_STEP: LookupStep<BindingResolution> = {
+    start(frame, key, origin): BindingResolution | undefined {
+      return frame.resolve_here(key, origin);
+    },
     visit(frame, key, origin): BindingResolution | undefined {
       return frame.resolve_here(key, origin);
     },
@@ -356,7 +374,7 @@ export class MetaFrame {
     key: string,
     origin: MetaFrame,
   ): T | undefined {
-    const local = step.visit(start, key, origin);
+    const local = step.start(start, key, origin);
     if (local !== undefined) return step.unwind(start, local, key);
 
     // Allocate traversal state only after an immediate local miss.
@@ -824,10 +842,13 @@ export class Frame extends MetaFrame {
    * §2): every value hands out keys under `&&`, and each one selects what `&`
    * hands out for it. A binding under the key comes first, as the lexer's
    * characters are bound, and a key past the elements misses as any unbound
-   * key does, for every value (spec a28/08a).
+   * key does, for every value (spec a28/08a). Only the frame the lookup
+   * starts at reads its elements; a declared parent passes on names, so a key
+   * past the receiver's elements misses rather than reading the parent's
+   * (spec a28/10g).
    */
-  protected override lookup_here(key: string, origin: MetaFrame): Frame {
-    const bound = super.lookup_here(key, origin);
+  protected override lookup_start(key: string, origin: MetaFrame): Frame {
+    const bound = this.lookup_here(key, origin);
     if (!bound.is.missing || !Frame.isIndexKey(key)) return bound;
     return this.at(Number(key));
   }
@@ -1288,8 +1309,12 @@ export class Frame extends MetaFrame {
    * binds a method it finds to that target.
    */
   public getOwn(key: string, origin: MetaFrame = this): Frame {
-    for (const frame of declaredChain(this.referent())) {
-      const local = frame.lookup_here(key, origin);
+    const own = this.referent();
+    for (const frame of declaredChain(own)) {
+      // The receiver reads its own elements; its declared parents, names only.
+      const local = frame === own
+        ? frame.lookup_start(key, origin)
+        : frame.lookup_here(key, origin);
       if (!local.is.missing) {
         return this.lookup_result(local, key);
       }

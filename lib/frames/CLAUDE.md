@@ -25,8 +25,9 @@ rather than answering the question again somewhere else.
   ([Declared Parents](../../doc/extra/ARCHITECTURE.md#declared-parents)).
 - **Lookup traversal:** the private `MetaFrame.traverse`, with `walk`, owns the
   traversal and its cycle guard; `get` and `resolve` go through it. A
-  specialization customizes `lookup_here`, `lookup_links` or `lookup_result`. It
-  never recurses through the public `get`; never copy the traversal.
+  specialization customizes `lookup_here`, `lookup_start`, `lookup_links` or
+  `lookup_result`. It never recurses through the public `get`; never copy the
+  traversal.
 - **Closure signatures:** `ClosureSignature` in `closure-signature.ts` decides
   which names a `^` signature declares and how a call's argument supplies them.
   A closure's signature is its declared parent: `FrameLazy` reads one from it at

@@ -118,3 +118,12 @@ a closure that declares a text takes a text's character (spec a28/10e E1)
 # [<>, <>, <>, <>]
 ; .f (.s <“”.<>>)^{s + “!”}; [f “b”, f (“abc” .1)]
 # [“b!”, “b!”]
+```
+## A declared parent
+
+A declared parent passes on its names, never its elements: the elements belong
+to the frame that holds them, so a key past the receiver's elements misses even
+when the parent has one there (spec a28/10g)
+```
+; .p [.a 1; 7, 8]; .q [.^ p; 9]; [q & {_}, q .0, q .a, (q .1) $!{$# ~ <$!.name-missing>}]
+# [[9], 9, 1, <>]

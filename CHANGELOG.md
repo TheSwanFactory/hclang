@@ -26,8 +26,10 @@ What a primitive does in one position, it does in every position (spec a28).
 - **A read past the end misses, for every value.** `[7, 8, 9] .3` is
   `$!.name-missing`, as an unbound key is, no longer `$!.bounds-exceeded`; a
   handler that matched `<$!.bounds-exceeded>` for a read should match
-  `<$!.name-missing>`. A key moved below `.0` and a write more than one past the
-  end still refuse with `$!.bounds-exceeded`.
+  `<$!.name-missing>`. A declared parent passes on its names, not its elements:
+  with `.q [.^ [7, 8]; 9]`, `q .1` misses rather than reading the parent's `8`.
+  A key moved below `.0` and a write more than one past the end still refuse
+  with `$!.bounds-exceeded`.
 - **`~`, `~~` and `~~~` find a member among the elements `&` hands out, for
   every value.** `“b” ~ “abc”` and `1 ~ 0b101` hold, and so does `“a” ~ “a”`,
   which was nil. Nil, `<>` and a schema on the right still test a type.

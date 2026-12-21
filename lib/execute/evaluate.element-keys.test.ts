@@ -14,6 +14,19 @@ describe("evaluate: element keys", () => {
     expect(answer("[10, 20, 30] (.0 + 7)")).toContain("$!.name-missing");
   });
 
+  it("reads only the receiver's elements, never a declared parent's (a28/10g)", () => {
+    // `q & {_}` is `[9]`, so `q .1` is past the end, though `p` has a `.1`.
+    expect(answer(".p [7, 8]; .q [.^ p; 9];", "q .1")).toContain(
+      "$!.name-missing",
+    );
+    expect(answer(".p {.f 3}; .q [.^ p; 9];", "q .1")).toContain(
+      "$!.name-missing",
+    );
+    // The receiver's own elements, and the names it inherits, still read.
+    expect(answer(".p [.a 1; 7, 8]; .q [.^ p; 9];", "[q .0, q .a, q & {_}]"))
+      .toBe("[9, 1, [9]]");
+  });
+
   it("turns a key stream into numeric positions", () => {
     expect(answer("[10, 20, 30] && {(_ .0) - .0}")).toBe("[0, 1, 2]");
   });
