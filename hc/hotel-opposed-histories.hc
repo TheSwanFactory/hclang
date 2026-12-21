@@ -6,33 +6,60 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/22a062fbf4301
 
 This test bridges Hotel Pull and the locked Shtuka 002.11 fixed-rank
 Denum contract. Construct ordered, bracketed Xorridor histories first.
-Read their destination and accumulated Twist with the existing Hotel
-Pull/CD reader, independently of ranked multiplication. Then count
-the actual occurrences at the corresponding antipodal addresses.
+Read their destination and accumulated Twist with the shared typed Hotel
+constructor, independently of ranked multiplication and the preserved
+encoded Pull/CD oracle. Count occurrences at antipodal addresses only
+at the receiver boundary.
 
-A leaf is [direction]; a binary join is [leftHistory, rightHistory].
-The leaf convention is the fixed BSP reference. The numbers encode
-Xorridor comparisons, not Rooms or signed coefficients.
+Legacy fixtures spell a leaf [direction index] and a join [left, right].
+Decode them at the boundary into actual ordered typed Cells; the join
+itself sees neither indices nor signs. The fixed BSP reference is the
+explicit ordered selector. The numbers encode directions, not Rooms.
 ```
-Hotel <- './hc/hotel-pull.hc';
+Hotel <- './hc/hotel-constructors.hc';
+Oracle <- './hc/hotel-pull.hc';
 KD <- './hc/denum.hc';
-.observeHistory {.h _;
+.observeEncoded {.h _;
   (h.# = 1) ? {[(h .0), 0]} : {
-    .l (observeHistory (h .0)); .r (observeHistory (h .1));
+    .l (observeEncoded (h .0)); .r (observeEncoded (h .1));
     .a (l .0); .b (r .0);
-    [Hotel.bitxor [a, b], (((l .1) + (r .1) + (Hotel.cd (Hotel.pull [a, b]))) %% 2)]
+    [Oracle.bitxor [a, b], (((l .1) + (r .1) + (Oracle.cd (Oracle.pull [a, b]))) %% 2)]
   }};
+.a <“affirmed”, “opposed”>;
+.b <“affirmed”, “opposed”>;
+.c <“affirmed”, “opposed”>;
+.d <“affirmed”, “opposed”>;
+.bases [{a}, {b}, {c}, {d}];
+.reverse {.xs _; (Hotel.range xs.#) & {.i _; Hotel.at [xs, (((xs.# - 1) - i).#)]}};
+.catalog {.floor _; (Hotel.directionRows (reverse (Hotel.prefix [bases, floor]))) & {reverse _}};
+.catalog4 (catalog 4);
+.readTree (.h, .dirs)^{
+  (h.# = 1) ? {Hotel.historyLeaf (Hotel.at [dirs, h .0])} : {
+    Hotel.historyJoin [(readTree [h .0, dirs]), (readTree [h .1, dirs])]
+  }
+};
+.readAll (.hs, .dirs)^{hs & {readTree [_, dirs]}};
+.reading (.h, .dirs)^{[(Hotel.addressFor [dirs, h.destination]), (Hotel.bitForKind (h.action .1))]};
+.observeHistory {.h _; reading [(readTree [h, catalog4]), catalog4]};
 .stay [0];
 .ret [[1], [1]];
 .opposed {.h _; [ret, h]};
-.address {.p _; .h (p .0); .d (p .1); .r (observeHistory h);
-  (r .0) + (d * (r .1))};
-.historyDenum {.p _; .rank (p .0); .hs (p .1);
+.floorCatalog {.rank _; catalog ((rank = 1) ? {1} : {((rank - 1).#)})};
+.address (.h, .dirs, .d)^{
+  .r (reading [h, dirs]);
+  (r .0) + (d * (r .1))
+};
+.typedHistoryDenum (.rank, .dirs, .hs)^{
   .n (2 ** rank); .d ((n / 2).#);
-  .addresses (hs & {.h _; address [h, d]});
+  .addresses (hs & {address [_, dirs, d]});
   .loads ((Hotel.range n) & {.i _;
     (addresses &| {.j _; (i = j) ? {[1]} : {[]}}).#});
-  KD.Denum (loads | [.~ rank;])};
+  KD.Denum (loads | [.~ rank;])
+};
+.historyDenum (.rank, .hs)^{
+  .dirs (floorCatalog rank);
+  typedHistoryDenum [rank, dirs, (readAll [hs, dirs])]
+};
 .snapshot {.x _; [(x .~), (KD.loads-of x), (x.##), (x.####)]};
 ```
 The two histories of Zero are distinct constructions. Return reverses
@@ -63,12 +90,15 @@ constructs every ordered pair as a new history via immediate Cart.
 Compare rank, all raw loads, represented Size and signed observation, not
 merely the final gap.
 ```
-.checkArithmetic {.p _; .rank (p .0); .a (p .1); .b (p .2);
-  .x (historyDenum [rank, a]); .y (historyDenum [rank, b]);
-  .s (historyDenum [rank, (a + b)]);
-  .t (historyDenum [rank, (a &|& b)]);
+.checkArithmetic (.rank, .a, .b)^{
+  .dirs (floorCatalog rank);
+  .left (readAll [a, dirs]); .right (readAll [b, dirs]);
+  .x (typedHistoryDenum [rank, dirs, left]); .y (typedHistoryDenum [rank, dirs, right]);
+  .s (typedHistoryDenum [rank, dirs, (left + right)]);
+  .t (typedHistoryDenum [rank, dirs, (Hotel.historyCart [left, right])]);
   [(((snapshot (x + y)) = (snapshot s)) ? {1} : {0}),
-    (((snapshot (x * y)) = (snapshot t)) ? {1} : {0})]};
+    (((snapshot (x * y)) = (snapshot t)) ? {1} : {0})]
+};
 .A [stay, stay, stay, ret];
 .B [stay, ret, ret];
 ; snapshot (historyDenum [1, A])
@@ -209,4 +239,30 @@ to the existing abstraction, not a new runtime history primitive,
 rank conversion, generic native Star semantics, or a ranked conjugation
 contract. The ordinary Frame Size of a comparison label or a tree is
 not the numerical tally of history occurrences.
+
+The encoded reader is now an oracle. Compare it with the typed join, not
+with another implementation of the same address recursion. Compare
+actual source occurrences and destination-local cancellation.
 ```
+.oracleSamples [stay, ret, (opposed [3]), (opposed (opposed [3])), [[[1], [2]], [4]], [[1], [[2], [4]]], [[10], (opposed [15])]];
+; oracleSamples & {.h _; (observeHistory h) = (observeEncoded h)}
+# [<>, <>, <>, <>, <>, <>, <>]
+.dirs1 (catalog 1);
+.leftTyped (readAll [A5, dirs1]);
+.rightTyped (readAll [B4, dirs1]);
+.joined (Hotel.historyCart [leftTyped, rightTyped]);
+.first (joined .0);
+; [joined.#, (first.left === (leftTyped .0)), (first.right === (rightTyped .0))]
+# [20, <>, <>]
+; snapshot (typedHistoryDenum [1, dirs1, joined])
+# [1, [9, 11], 20, [-2]]
+; Hotel.destinationBalance [(dirs1 .0), joined]
+# [con, con]
+.zeroProduct (Hotel.historyCart [(readAll [za, catalog4]), (readAll [zb, catalog4])]);
+; [zeroProduct.#, (Hotel.destinationKinds [(catalog4 .5), zeroProduct]).#, (Hotel.destinationKinds [(catalog4 .14), zeroProduct]).#, Hotel.destinationBalance [(catalog4 .5), zeroProduct], Hotel.destinationBalance [(catalog4 .14), zeroProduct]]
+# [4, 2, 2, [], []]
+.noncancel (readAll [[stay, (opposed [1])], dirs1]);
+; [Hotel.destinationBalance [(dirs1 .0), noncancel], Hotel.destinationBalance [(dirs1 .1), noncancel]]
+# [[id], [con]]
+; Hotel.historyLeaf []
+# $!!.empty-history-floor
