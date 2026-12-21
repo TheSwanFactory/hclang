@@ -64,10 +64,7 @@ the refinement and the comparison. Invalid inputs yield no Cell.
 The id/con tags inside the orientation representation are relative to
 the supplied symbolic base a, not an absolute origin of the Hotel.
 ```
-.compareOrientations {
-  .p _;
-  .left (p .0);
-  .right (p .1);
+.compareOrientations (.left, .right)^{
   (left.# = 2) ? {
     (right.# = 2) ? {
       ((left .0) === (right .0)) ? {
@@ -76,7 +73,7 @@ the supplied symbolic base a, not an absolute origin of the Hotel.
     } : {[]}
   } : {[]}
 };
-.cell { .p _; compareOrientations [(orientation (p .0)), (orientation (p .1))] };
+.cell (.left, .right)^{compareOrientations [(orientation left), (orientation right)]};
 ; cell [{a}, {!a}]
 # [a, con]
 ; cell [{!a}, {!!a}]
@@ -106,20 +103,17 @@ The strip checks only that each Cell compares one refinement, so a Room
 that repeats a refinement is admitted, not refused; the last claim
 below shows one.
 ```
-.compareRooms {
-  .p _;
-  .tube (p .0);
-  .compare (p .1);
+.compareRooms (.tube, .compare)^{
   .left (tube .0);
   .right (tube .1);
   (left.# = right.#) ? {
-    .cells (left && {compare [_.1, right (_.0)]});
-    .validCount ((cells &| {(_.# = 2) ? {[1]} : {[]}}).#);
+    .cells ((left |&| right) & {compare _});
+    .validCount ((cells &| {(_.# = 2) ? {[1]}}).#);
     (validCount = left.#) ? {cells} : {$!!.incompatible-refinements}
   } : {$!!.unequal-floors}
 };
 .xorridor {compareRooms [_, cell]};
-.strip { (xorridor _) & {.c _; c .1} };
+.strip {(xorridor _) & {_.1}};
 ; xorridor [[], []]
 # []
 ; xorridor [[{a}], [{!a}]]
@@ -169,15 +163,13 @@ once, `bases`, and a word finds its own by identity.
 .bases [{a}, {b}];
 .baseOf {
   .word _;
-  bases &| {.base _; (((base & {_}) .0) === word) ? {[base]} : {[]}}
+  bases &| {(((_ & {_}) .0) === word) ? {[__]}}
 };
 .opposeValue {
   (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
 };
-.evaluateOrientation {
-  .p _;
-  .descriptor (orientation (p .0));
-  .env (p .1);
+.evaluateOrientation (.form, .env)^{
+  .descriptor (orientation form);
   (descriptor.# = 2) ? {
     .word (descriptor .0);
     .read [((baseOf word) .0) env];
@@ -203,16 +195,11 @@ once, `bases`, and a word finds its own by identity.
 # []
 ; evaluateOrientation [{a}, (.b “opposed”)]
 # []
-.evaluatedCell {
-  .p _;
-  .pair (p .0);
-  .env (p .1);
+.evaluatedCell (.pair, .env)^{
   compareOrientations [(evaluateOrientation [pair .0, env]), (evaluateOrientation [pair .1, env])]
 };
-.evaluatedXorridor {
-  .p _;
-  .env (p .1);
-  compareRooms [p .0, {.pair _; evaluatedCell [pair, env]}]
+.evaluatedXorridor (.tube, .env)^{
+  compareRooms [tube, {evaluatedCell [_, env]}]
 };
 ; evaluatedXorridor [[[{a}, {b}], [{!!a}, {!b}]], defaultValues]
 # [[a, id], [b, con]]
@@ -259,35 +246,23 @@ reused occurrences. A new final observation is a fresh descriptor array
 ```
 .windowCell {compareOrientations _};
 .windowLabel {(windowCell _) .1};
-.reentryCell {
-  .p _;
-  compareOrientations [(windowCell (p .0)), (windowCell (p .1))]
+.reentryCell (.previous, .proposed)^{
+  compareOrientations [(windowCell previous), (windowCell proposed)]
 };
 .recurrence {((reentryCell _) .1) = idCell};
 .recursion {((reentryCell _) .1) = conCell};
 .alwaysId {(windowLabel (_ .1)) = idCell};
 .alwaysCon {(windowLabel (_ .1)) = conCell};
 .reentryRules [alwaysId, recurrence, recursion, alwaysCon];
-.advanceWindow {
-  .p _;
-  .pair (p .0);
-  .accept (p .1);
-  .options (p .2);
+.advanceWindow (.pair, .accept, .options)^{
   .middle (pair .1);
-  .matches (options &| {
-    .candidate _;
-    (accept [pair, [middle, candidate]]) ? {[candidate]} : {[]}
-  });
+  .matches (options &| {(accept [pair, [middle, _]]) ? {[__]}});
   (matches.# = 1) ? {[middle, 1 (matches .0)]} : {$!!.nonunique-continuation}
 };
 .windowProbe {
   .options _;
   .initial ((options &|& options) & {.pair _; [1 (pair .0), 1 (pair .1)]});
-  .advanceAll {
-    .p _;
-    .rule (p .1);
-    (p .0) & {advanceWindow [_, rule, options]}
-  };
+  .advanceAll (.windows, .rule)^{windows & {advanceWindow [_, rule, options]}};
   .endpoints {_ & {.pair _; [((pair .0) .1), ((pair .1) .1)]}};
   .images (reentryRules & {advanceAll [initial, _]});
   .twiceS (advanceAll [images .1, recurrence]);
@@ -415,8 +390,9 @@ The witness's choice of orientation does not affect the action kind.
 Inputs here are Cells produced by the comparator and a pair of
 admissible orientations of the target refinement. For Cartesian
 encounters choose the left refinement as target. The output is a fresh
-Cell together with references to both source Cells. This is a strip of
-comparison occurrences, not a claim of independent Floor refinements.
+Cell together with named references to both source Cells: cell, left,
+and right. This is a strip of comparison occurrences, not a claim of
+independent Floor refinements.
 
 The Cart follows the ordered encounter policy of
 hc/hotel-xorridor-arithmetic.hc. It reuses the typed comparator at both
@@ -425,38 +401,29 @@ steps, with no XOR lookup, signed numbers or comparison across bindings.
 .bOptions ([{b}, {!b}] & {orientation _});
 .cellOptions {
   .options _;
-  options & {.candidate _; compareOrientations [options .0, candidate]}
+  options & {compareOrientations [options .0, _]}
 };
 .aCells (cellOptions symbolicOptions);
 .bCells (cellOptions bOptions);
-.transportCell {
-  .p _;
-  .source (p .0);
-  .options (p .1);
+.transportCell (.source, .options)^{
   .origin (options .0);
   .matches (options &| {
-    .candidate _;
-    .seen (compareOrientations [origin, candidate]);
-    ((seen .1) = (source .1)) ? {[seen]} : {[]}
+    .seen (compareOrientations [origin, _]);
+    ((seen .1) = (source .1)) ? {[seen]}
   });
   (matches.# = 1) ? {matches .0} : {$!!.nonunique-transport}
 };
-.composeEncounter {
-  .p _;
-  .pair (p .0);
-  .options (p .1);
-  .left (pair .0);
-  .right (pair .1);
-  .transported (transportCell [right, options]);
-  .result (compareOrientations [left, transported]);
-  (result.# = 2) ? {[result, left, right]} : {$!!.incompatible-action-target}
+.composeEncounter (.pair, .options)^{
+  .leftCell (pair .0);
+  .rightCell (pair .1);
+  .transported (transportCell [rightCell, options]);
+  .result (compareOrientations [leftCell, transported]);
+  (result.# = 2) ? {[.cell result; .left leftCell; .right rightCell;]} : {$!!.incompatible-action-target}
 };
-.actionProduct {
-  .p _;
-  .options (p .2);
-  ((p .0) &|& (p .1)) & {composeEncounter [_, options]}
+.actionProduct (.leftCells, .rightCells, .options)^{
+  (leftCells &|& rightCells) & {composeEncounter [_, options]}
 };
-.encounterCells {_ & {_.0}};
+.encounterCells {_ & {_.cell}};
 .cellKinds {_ & {_.1}};
 ; aCells
 # [[a, id], [a, con]]
@@ -478,14 +445,14 @@ steps, with no XOR lookup, signed numbers or comparison across bindings.
 # [[a, id], [a, con], [a, con], [a, id]]
 ; encounterCells (actionProduct [bCells, aCells, bOptions])
 # [[b, id], [b, con], [b, con], [b, id]]
-.crossProvenance (crossProduct && {
-  .e (_.1);
-  .pair (crossPairs (_.0));
-  [(e .1) === (pair .0), (e .2) === (pair .1), (e .0) === (pair .0), (e .0) === (pair .1)]
+.crossProvenance ((crossProduct |&| crossPairs) & {
+  .e (_.0);
+  .pair (_.1);
+  [(e.left) === (pair .0), (e.right) === (pair .1), (e.cell) === (pair .0), (e.cell) === (pair .1)]
 });
 ; crossProvenance
 # [[<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()]]
-; [((crossProduct .0) .0) = ((crossProduct .3) .0), ((crossProduct .0) .0) === ((crossProduct .3) .0)]
+; [((crossProduct .0).cell) = ((crossProduct .3).cell), ((crossProduct .0).cell) === ((crossProduct .3).cell)]
 # [<>, ()]
 .aForms [forms .0, forms .1];
 .bForms [{b}, {!b}];
@@ -506,9 +473,9 @@ steps, with no XOR lookup, signed numbers or comparison across bindings.
 ```
 Now observe the balance of comparison kinds. Keep the raw typed strip
 and the Cart records; cancellation only operates on the projected
-kind list. Partition by kind, then drop one head from each partition
-until one is empty. Every recursive step removes two entries, so
-termination follows from the decreasing finite Count. The remaining
+kind list. Partition by kind, Zip the two partitions to identify all
+opposed pairs, then retain the unmatched tails. Zip truncates at the
+shorter partition, so the tails contain at most one kind. The remaining
 kind and its multiplicity are the proposed normal form. The cross-sum
 relation from the existing Hotel arithmetic testdoc checks equality
 of signed classes without performing signed subtraction.
@@ -519,22 +486,20 @@ balance observation, including provenance of a balanced product.
 ```
 .kindParts {
   .ks _;
-  [(ks &| {.k _; (k = idCell) ? {[k]} : {[]}}),
-    (ks &| {.k _; (k = conCell) ? {[k]} : {[]}})]
+  [(ks &| {(_ = idCell) ? {[__]}}),
+    (ks &| {(_ = conCell) ? {[__]}})]
 };
-.headAddress (([idCell] && {_.0}) .0);
-.dropHead {(_ && {.entry _; ((entry .0) = headAddress) ? {[]} : {[entry .1]}}) &| {_}};
+.from (.xs, .n)^{(xs && {((_ .0) .>= (.0 + n)) ? {[__ .1]} : {[]}}) &| {_}};
+.dropHead {from [_, 1]};
 ; kindParts [idCell, conCell, idCell]
 # [[id, id], [con]]
 ; [dropHead [], dropHead [idCell], dropHead [idCell, conCell]]
 # [[], [], [con]]
-.cancelKinds {
-  .p _;
-  .es (p .0);
-  .cs (p .1);
-  (es.# = 0) ? {cs} : {
-    (cs.# = 0) ? {es} : {cancelKinds [(dropHead es), (dropHead cs)]}
-  }
+; [from [[idCell, conCell], 0], from [[idCell, conCell], 2], from [[idCell, conCell], 3]]
+# [[id, con], [], []]
+.cancelKinds (.es, .cs)^{
+  .paired ((es |&| cs).#);
+  (from [es, paired]) + (from [cs, paired])
 };
 .normalizeKinds {
   .ks _;
@@ -542,10 +507,9 @@ balance observation, including provenance of a balanced product.
   (((parts .0).# + (parts .1).#) = ks.#) ? {cancelKinds parts} : {$!!.unknown-action}
 };
 .kindCounts {(kindParts _) & {_.#}};
-.sameBalance {
-  .p _;
-  .l (kindCounts (p .0));
-  .r (kindCounts (p .1));
+.sameBalance (.leftKinds, .rightKinds)^{
+  .l (kindCounts leftKinds);
+  .r (kindCounts rightKinds);
   (((l .0) + (r .1)) = ((r .0) + (l .1)))
 };
 .balancedById (actionProduct [aCells, [bCells .0], symbolicOptions]);
@@ -564,9 +528,9 @@ balance observation, including provenance of a balanced product.
 # [<>, <>, ()]
 ; [balancedById.#, balancedByCon.#, (normalizeKinds balanceById).#, (normalizeKinds balanceByCon).#]
 # [2, 2, 0, 0]
-.balancedProvenance (balancedByCon && {
-  .e (_.1);
-  [(e .1) === (aCells (_.0)), (e .2) === (bCells .1), (e .0) === (e .1)]
+.balancedProvenance ((balancedByCon |&| aCells) & {
+  .e (_.0);
+  [(e.left) === (_.1), (e.right) === (bCells .1), (e.cell) === (e.left)]
 });
 ; balancedProvenance
 # [[<>, <>, ()], [<>, <>, ()]]
