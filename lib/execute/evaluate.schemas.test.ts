@@ -173,6 +173,23 @@ describe("evaluate: schemas", () => {
         .toEqual("$!.division-by-zero /");
     });
 
+    it("takes the term before `.<^>` as the key, written or folded (spec a25/31a)", () => {
+      const h = ".h [.a <0.<>> 1; .b 2;];";
+      // A symbol names the key as `.a` does; it is not evaluated.
+      expect(evaluate(`${h} .a “x”; [h a .<^>, h.a.<^>]`).at(-1).toString())
+        .toEqual("[<(0).<>>, <(0).<>>]");
+      // A fold's running answer is the holder.
+      expect(
+        evaluate(`${h} [{.a .<^>} | h, {.b .<^>} | h, {.z .<^>} | h]`).at(-1)
+          .toString(),
+      ).toEqual("[<(0).<>>, $!.schema-missing .b, $!.name-missing .z]");
+      // Nil is no holder, so it reads the scope's schema, written or folded.
+      expect(
+        evaluate(".a <0.<>> 1; [() a .<^>, {a .<^>} | (), a.<^>]").at(-1)
+          .toString(),
+      ).toEqual("[<(0).<>>, <(0).<>>, <(0).<>>]");
+    });
+
     it("selects direct properties in schema order without mutation", () => {
       const result = evaluate("<.x, .z> [.x 1; .y 2; .z 3;]");
       expect(result.toString()).toEqual("[[1, 3]]");

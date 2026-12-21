@@ -192,10 +192,12 @@ describe("walking a closure (#429)", () => {
         "$!.schema-missing .x",
       );
       // The fold puts its receiver ahead of the statement, so it reads as
-      // `() x .<^>` does, written where the closure was.
+      // `() x .<^>` does, written where the closure was. Nil is no holder,
+      // so both read the scope's schema for `x` (spec a25/31a).
       const id = /\.\d+\./;
       expect(answer(".x 5; .f {x .<^>}; (f & {_}) | ()").replace(id, "."))
         .toEqual(answer(".x 5; () x .<^>").replace(id, "."));
+      expect(answer(".x 5; () x .<^>")).toContain("$!.schema-missing .x");
     });
 
     it("refuses a resumed write outside its own frame", () => {

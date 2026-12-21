@@ -606,10 +606,14 @@ running its body. Nested type terms use `<1.<>>`, replacing `<~~1>`.
 to `name.<^>`; `.x <1,2> 1; x.<^>` retrieves `<1,2>`, while `x.<>` retrieves the
 runtime count type. Through a path, `o.x.<^>` reads the schema `o` declares for
 `x`, in `o` or its declared parents, never its lexical scope; for a closure,
-`f.^.a.<^>` reads its signature's schema for `a` (spec a25/31). The internal
-stored schema key `x.<>` and schema validation on assignment are unchanged.
-Existing `value ~ schema` expressions retain rich matching; ordinary arrays now
-support immediate membership, so `[] ~ [[]]` is true.
+`f.^.a.<^>` reads its signature's schema for `a` (spec a25/31). The term before
+`.<^>` is the key, written `.x` or `x`, and is never evaluated, so a fold asks
+its running answer: `{.x .<^>} | o` reads as `o .x .<^>`. A rule that walks a
+closure asks it about the closure's own words this way. Nil is no holder, so
+`() x .<^>` reads the scope's schema, as `x.<^>` does (spec a25/31a). The
+internal stored schema key `x.<>` and schema validation on assignment are
+unchanged. Existing `value ~ schema` expressions retain rich matching; ordinary
+arrays now support immediate membership, so `[] ~ [[]]` is true.
 
 ```hc
 ; 1 ~ <>
@@ -631,6 +635,8 @@ support immediate membership, so `[] ~ [[]]` is true.
 ; .sx <1,2> 1; sx.<^>
 # <1, 2>
 ; .ox [.x <1,2> 1;]; ox.x.<^>
+# <1, 2>
+; .ox [.x <1,2> 1;]; {.x .<^>} | ox
 # <1, 2>
 ; [] ~ [[]]
 # <>
