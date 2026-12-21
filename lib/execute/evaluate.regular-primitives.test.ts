@@ -38,6 +38,24 @@ describe("evaluate: regular primitives (spec a28)", () => {
       expect(answer(".x 1; (1 = 1) ? {.x 2; x};", "x")).toBe("1");
     });
 
+    it("runs a walked term, and a method, where it stands", () => {
+      // A walked closure folds where its closure was bound; a walked
+      // aggregate answers itself, read-only.
+      expect(answer(".f {{2}};", "(1 = 1) ? ((f & {_}) .0)")).toBe("2");
+      expect(answer(".f {[1]};", "(1 = 1) ? ((f & {_}) .0)")).toBe("[1]");
+      // A method folds against its receiver.
+      expect(answer(".o [.n 5; .m {_^ .n}];", "(1 = 1) ? o.m")).toBe("5");
+      expect(answer(".o [.n 5; .m {n}];", "[(1 = 1) ? o.m, () : o.m]"))
+        .toBe("[5, 5]");
+    });
+
+    it("runs an argument as its value would run", () => {
+      // A closure handed in folds where it was written; an aggregate answers
+      // itself through the name that holds it.
+      expect(answer(".h {(1 = 1) ? _};", "[h {5}, h [5]]")).toBe("[5, [5]]");
+      expect(answer(".k {.f _; (1 = 1) ? f};", "k {7}")).toBe("7");
+    });
+
     it("still falls through to `:` when the then-branch answers nil", () => {
       expect(answer("5 ? {()} : {1}")).toBe("1");
     });
@@ -67,6 +85,26 @@ describe("evaluate: regular primitives (spec a28)", () => {
 
     it("leaves a number's key composition alone", () => {
       expect(answer("5 .0")).toBe("5.0");
+    });
+  });
+
+  describe("one rule per reader (a28/10)", () => {
+    it("folds a closure as its words fold", () => {
+      expect(answer("[{+ 1} | 5, ({+ 1} & {_}) | 5]")).toBe("[6, 6]");
+      expect(answer(".g {[({[_]} | ()), (({[_]} & {_}) | ())]};", "g 7"))
+        .toBe("[[7], [7]]");
+    });
+
+    it("finds a member among the elements `&` hands out, for every value", () => {
+      expect(answer("[“a” ~ “a”, “abc” ~ “abc”, “abc” ~ [“abc”], 5 ~ 5]"))
+        .toBe("[<>, (), <>, <>]");
+      expect(answer("[“b” ~ “abc”, 1 ~ 0b101, 5 ~ <0.<>>]"))
+        .toBe("[<>, <>, <>]");
+    });
+
+    it("splices a text answer into its characters", () => {
+      expect(answer("[[1, 2] &| {“ab”}, [1, 2] &| {[“ab”]}]"))
+        .toBe("[[“a”, “b”, “a”, “b”], [“ab”, “ab”]]");
     });
   });
 });

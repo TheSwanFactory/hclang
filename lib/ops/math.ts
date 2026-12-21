@@ -50,6 +50,7 @@ const arithmetic = (
   if (refused) return refused;
   const left = source.referent();
   const right = block.referent();
+  // kind test: two numbers take numeric arithmetic.
   return left instanceof FrameNumeric && right instanceof FrameNumeric
     ? operation(left, right)
     : refuse(left, right);
@@ -89,6 +90,7 @@ const arithmeticOr = (
 /** The operand as an element key, when it is one. */
 const keyOf = (operand: Frame): FrameSymbol | undefined => {
   const value = operand.referent();
+  // kind test: an element key is a symbol with a position (a21/07).
   return value instanceof FrameSymbol && value.elementPosition() !== undefined
     ? value
     : undefined;
@@ -101,6 +103,7 @@ const positionOf = (operand: Frame): bigint | undefined =>
 /** A whole, nonnegative offset, or undefined for any other operand. */
 const offsetOf = (operand: Frame): bigint | undefined => {
   const value = operand.referent();
+  // kind test: a key moves only by a Count (a21/22).
   return value instanceof FrameCount ? value.data : undefined;
 };
 
@@ -162,6 +165,7 @@ export const Add = (source: Frame, block: Frame): Frame =>
       // candidate Denum, so plain operands skip it.
       (a, b) => {
         const right = b.referent();
+        // kind test: only a classed array can be a ranked Denum.
         const state = right instanceof FrameArray &&
             right.hasDeclaredParent()
           ? tryDenumState(right)
@@ -191,6 +195,7 @@ export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
   const refused = left.observationError() ?? right.observationError();
   if (refused) return refused;
   if (
+    // kind test: the occurrence product is defined on plain arrays.
     !(left instanceof FrameArray) || !(right instanceof FrameArray) ||
     left.hasDeclaredParent() || right.hasDeclaredParent()
   ) {
@@ -223,6 +228,7 @@ export const Multiply = (source: Frame, block: Frame): Frame =>
  */
 export const Divide = (source: Frame, block: Frame): Frame => {
   const left = source.referent();
+  // kind test: dealing is a list operation (007.27, a28/10 §4).
   if (left instanceof FrameArray || left instanceof FrameGroup) {
     return failure(left) ?? failure(block) ?? deal(left, block);
   }
@@ -282,6 +288,7 @@ export function installDivisionCarrier(construct: DivisionCarrier): void {
 
 const deal = (source: FrameArray | FrameGroup, block: Frame): Frame => {
   const divisor = block.referent();
+  // kind test: the divisor is a channel Count.
   if (!(divisor instanceof FrameCount) || typeof divisor.data !== "bigint") {
     return Frame.error("$!.division-domain /");
   }
@@ -357,6 +364,7 @@ const ordering = (
 ) =>
 (source: Frame, block: Frame): Frame =>
   arithmetic(source, block, operation, (left, right) => {
+    // kind test: two texts order by code point.
     if (left instanceof FrameString && right instanceof FrameString) {
       const comparison = compareCodePoints(
         left.characterContent(),

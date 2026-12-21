@@ -1,15 +1,16 @@
 import { Frame } from "../frames/frame.ts";
-import { FrameList } from "../frames/frame-list.ts";
 import { isFrameMatcher } from "../frames/frame-match.ts";
 import { HasType } from "./type-operations.ts";
 
 type Comparison = (candidate: Frame, element: Frame) => Frame;
 
-/** Only aggregates expose immediate elements; scalar iteration is not membership. */
+/**
+ * A member is one of the elements `&` hands out, for every value (spec
+ * a28/10 §2): a text's characters, a blob's bits, and a plain value, which is
+ * its one element.
+ */
 const member = (candidate: Frame, host: Frame, same: Comparison): Frame => {
-  const right = host.referent();
-  if (!(right instanceof FrameList)) return Frame.nil;
-  for (const element of right.elements()) {
+  for (const element of host.referent().elements()) {
     const compared = same(candidate, element);
     // A comparison that exhausted the host stack is not "absent".
     if (compared.is.recursionLimit === true) return compared;

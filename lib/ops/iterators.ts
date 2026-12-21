@@ -7,7 +7,6 @@ import { BoundMethod } from "../frames/bound-method.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
 import { FrameList } from "../frames/frame-list.ts";
 import { FrameResource } from "../frames/frame-resource.ts";
-import { FrameString } from "../frames/frame-string.ts";
 import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 import { foldAtoms } from "../frames/reread.ts";
@@ -92,13 +91,9 @@ export const SpliceElements = (
         Frame.nil,
         receiverState,
       );
-      // A mapped string is still one result, not an aggregate to splice.
-      // String iteration as a *source* does not change &|'s scalar rule.
-      return answer.is.void
-        ? []
-        : answer.referent() instanceof FrameString
-        ? [answer]
-        : answer.elements();
+      // Every answer splices into the elements `&` would hand out, a text
+      // into its characters (spec a28/10 §3); wrap one to keep it whole.
+      return answer.is.void ? [] : answer.elements();
     }),
   );
 
@@ -121,23 +116,28 @@ export const ReduceElements = (
   // A resource folded into the empty closure is read as one: parsed, not
   // evaluated, so a file can be walked before anything in it runs (#443).
   if (
+    // kind test: a resource folded into the empty closure is parsed, not evaluated (#443).
     FrameLazy.quote && receiver instanceof FrameLazy &&
     receiver.size() === 0 && source.referent() instanceof FrameResource
   ) {
     return FrameLazy.quote(source.referent(), site);
   }
+  // kind test: a held term resumes in its closure's scope (a25/27e F3).
   const code = source instanceof FrameScoped
     ? source.live()
     : source.referent();
-  // A closure folds its body from the receiver; it is not called
-  // (spec a25/25b §5).
-  if (code instanceof FrameLazy) return code.foldFrom(receiver, receiverState);
+  // A closure folds as its words do, through the element path below (spec
+  // a28/10 §1). A method folds against its receiver, which its words alone
+  // would lose, so it keeps its own fold until #639 carries the receiver.
+  // kind test: a method folds against its receiver (a28/10 §1, #639).
   if (code instanceof BoundMethod) return code.foldFrom(receiver);
   // Only an aggregate is inspected: a stream's elements are produced by
   // reading it, and the read belongs to the fold.
+  // kind test: only an aggregate is inspected; a stream is read by the fold itself.
   if (code instanceof FrameList) {
     // A held aggregate walks with its closure's scope, so its words resume
     // there rather than at the site.
+    // kind test: a held aggregate walks with its closure's scope.
     const values = (source instanceof FrameScoped ? source : code).elements();
     // A walk is code when it holds a word or a term held with its closure's
     // scope, so `{(…)} & {_}` resumes as `{x}` does.
@@ -150,11 +150,13 @@ export const ReduceElements = (
   // already buffered within its grant's budget, so `elements()` is bounded
   // and the fold's byte budget then stops accumulation at the limit.
   const writer = receiver.referent();
+  // kind test: a completion-aware resource takes the whole stream once (a20/20d).
   if (writer instanceof FrameResource && writer.writesOnCompletion()) {
     // A blob enumerates its bits as counts, so a blob writer is written as
     // the one blob it is, whose bits become bytes (20d decision 13).
     const whole = source.referent();
     return writer.foldText(
+      // kind test: a blob is written as the one blob it is (a20/20d decision 13).
       whole instanceof FrameBlob ? [whole] : source.elements(),
     );
   }
@@ -182,6 +184,7 @@ export const ReduceMembers = (
   // A completion-aware receiver takes the named members once as a form, and
   // refuses indexed ones rather than dropping them (a20 record 20d).
   const writer = receiver.referent();
+  // kind test: a completion-aware resource takes the members once as a form (a20/20d).
   if (writer instanceof FrameResource && writer.writesOnCompletion()) {
     const owner = source.referent();
     return writer.foldForm(

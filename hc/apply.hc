@@ -476,6 +476,8 @@ aggregate already did with a missing-name note
 symbols. A character is data, never a name to resolve or an operator to run.
 Unicode code points are the units of ordinary iteration. Folding those symbols
 into text rejoins their characters. An empty string contributes no elements.
+`&|` splices a text answer into its characters, as it splices any answer into
+its elements; wrap the text to keep it whole (spec a28/10 §3).
 ```
 ; “a+#” & {_}
 # [“a”, “+”, “#”]
@@ -486,6 +488,8 @@ into text rejoins their characters. An empty string contributes no elements.
 ; “” | []
 # []
 ; [1, 2] &| {“ab”}
+# [“a”, “b”, “a”, “b”]
+; [1, 2] &| {[“ab”]}
 # [“ab”, “ab”]
 ; './out.txt' “é😀”
 # 2

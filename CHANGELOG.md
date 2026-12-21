@@ -28,6 +28,14 @@ What a primitive does in one position, it does in every position (spec a28).
   handler that matched `<$!.bounds-exceeded>` for a read should match
   `<$!.name-missing>`. A key moved below `.0` and a write more than one past the
   end still refuse with `$!.bounds-exceeded`.
+- **`~`, `~~` and `~~~` find a member among the elements `&` hands out, for
+  every value.** `“b” ~ “abc”` and `1 ~ 0b101` hold, and so do `5 ~ 5` and
+  `“a” ~ “a”`, which were nil: a plain value is its one element. Nil, `<>` and a
+  schema on the right still test a type.
+- **`&|` splices a text answer into its characters.** `[1, 2] &| {“ab”}` is
+  `[“a”, “b”, “a”, “b”]`; answer `[“ab”]` to keep the text whole.
+- **`hc/regular-primitives.hc`** claims each reader on each kind of value, and
+  states where a number, nil, `<>` and a schema differ.
 - **`hc/basics.hc`** bundles `from [xs, n]`, the elements from the key `.n` on
   (`[]` past the end), and `either [c, yes, no]`, a two-way choice whose
   then-branch may answer nil without running the else-branch, as `c ? {x} : {y}`

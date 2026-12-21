@@ -134,7 +134,11 @@ describe("FrameString", () => {
     expect(evaluate("“abc” | “”").at(0).toString()).toBe("“abc”");
     expect(evaluate("“😀é” && {_}").at(0).toString())
       .toBe("[[.0, “😀”], [.1, “é”]]");
+    // `&|` splices a text answer into its characters, as it splices any
+    // answer into its elements (spec a28/10 §3); a body wraps it to keep it.
     expect(evaluate("[1, 2] &| {“ab”}").at(0).toString())
+      .toBe("[“a”, “b”, “a”, “b”]");
+    expect(evaluate("[1, 2] &| {[“ab”]}").at(0).toString())
       .toBe("[“ab”, “ab”]");
   });
 });

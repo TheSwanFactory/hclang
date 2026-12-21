@@ -269,8 +269,9 @@ operators. Other scalar values, such as a number, still stream one element.
 ## `&|` splices the answers
 
 `&|` maps as `&` does, then splices the answers into one array: each answer
-contributes its elements, and anything that is not an aggregate is one element.
-A nil answer contributes nothing, so a conditional filters
+contributes the elements `&` would hand out: an aggregate its elements, a text
+its characters, and a plain value itself. A nil answer contributes nothing, so a
+conditional filters
 
 ```hc
 ; [[1], [2, 3]] &| {_}

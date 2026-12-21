@@ -273,7 +273,9 @@ not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
   first, and two element keys by position (`.1 .< .2`). Any other pair is
   `$!.numeric-domain <op> <LeftClass> <RightClass>`, so `1.< “a”` is
   `$!.numeric-domain < FrameCount FrameString`
-- **Member of**: `~` (predicate/membership test)
+- **Member of**: `~` (predicate/membership test). Against a value that is not a
+  schema, `x ~ v` asks whether `x` is one of the elements `&` hands out for `v`:
+  `“b” ~ “abc”` and `5 ~ 5` hold (spec a28/10 §2)
 
 ### Logical Operators
 

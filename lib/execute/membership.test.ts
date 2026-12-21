@@ -57,6 +57,12 @@ Deno.test("native membership parses tight and spaced operators with HC applicati
     "0b10101 ~ <[.head <3@Bit>; .tail <[@Bit]>;]>",
     "“Q” ~ “”.<>",
     "2 ~~ <2>",
+    // A plain value is its one element, and a text's elements are its
+    // characters (spec a28/10 §2).
+    "1 ~ 1",
+    "“a” ~ “a”",
+    "“b” ~ “abc”",
+    "1 ~ 0b101",
   ];
   const no = [
     "[] ~ []",
@@ -65,8 +71,7 @@ Deno.test("native membership parses tight and spaced operators with HC applicati
     "2 ~~ [5 - 3]",
     "2 ~~~ [5 - 3]",
     "2 ~ [3]",
-    "1 ~ 1",
-    "“a” ~ “a”",
+    "“abc” ~ “abc”",
     "1 ~ [.k 1;]",
     "1 ~ [.^ [1];]",
     "2 ~ ()",
