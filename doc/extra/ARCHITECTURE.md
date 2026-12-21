@@ -536,17 +536,22 @@ not print (`copyRuntimeClass`).
 The complete lookup graph is broader than that declared chain: lexical `up`
 links are rewritten freely, and handles add target links, so either can cycle.
 `MetaFrame.get` therefore owns one guarded traversal for every built-in frame.
-It checks `lookup_here` first, then follows the links from `lookup_links` with
-declared parents before lexical `up`, sharing one seen-set. A revisit is a miss
-for that branch rather than an error or recursive overflow, and `Frame.globals`
-is consulted once as the final tier after the non-global graph is exhausted.
+It checks the starting frame's `lookup_start` first, then follows the links from
+`lookup_links` with declared parents before lexical `up`, asking each linked
+frame's `lookup_here` and sharing one seen-set. `lookup_start` is `lookup_here`
+plus the frame's own elements under an index key: elements belong to the frame
+that holds them, so a declared parent passes on its names but never its elements
+(spec a28/10h). A revisit is a miss for that branch rather than an error or
+recursive overflow, and `Frame.globals` is consulted once as the final tier
+after the non-global graph is exhausted.
 
 Specialized frames customize the template through protected hooks instead of
 recursing through public `get`: `lookup_here` supplies computed local values,
-`lookup_links` supplies structural links such as a handle target, and
-`lookup_result` transforms a successful value, such as binding a method to its
-handle target. Keeping traversal and cycle state in `MetaFrame.get` prevents a
-specialization from accidentally resetting the guard.
+`lookup_start` adds what only the starting frame answers, `lookup_links`
+supplies structural links such as a handle target, and `lookup_result`
+transforms a successful value, such as binding a method to its handle target.
+Keeping traversal and cycle state in `MetaFrame.get` prevents a specialization
+from accidentally resetting the guard.
 
 ## Effect Marker
 

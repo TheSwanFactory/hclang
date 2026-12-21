@@ -1,26 +1,35 @@
 import { Frame } from "../frames/frame.ts";
-import { FrameList } from "../frames/frame-list.ts";
 import { isFrameMatcher } from "../frames/frame-match.ts";
 import { HasType } from "./type-operations.ts";
 
 type Comparison = (candidate: Frame, element: Frame) => Frame;
 
-/** Only aggregates expose immediate elements; scalar iteration is not membership. */
+/**
+ * A member is one of the elements `&` hands out, for every value (spec
+ * a28/10 §2): a text's characters, a blob's bits, a resource's characters,
+ * read as `&` reads them, and the positions a number counts (a28/11).
+ */
 const member = (candidate: Frame, host: Frame, same: Comparison): Frame => {
-  const right = host.referent();
-  if (!(right instanceof FrameList)) return Frame.nil;
-  for (const element of right.elements()) {
+  let unread: Frame | undefined;
+  for (const element of host.referent().elements()) {
+    // An element that is an error, such as a resource's refused read, is one
+    // the host could not hand out, so the candidate may be it (a28/10c §2).
+    if (element.is.error === true) {
+      unread ??= element;
+      continue;
+    }
     const compared = same(candidate, element);
     // A comparison that exhausted the host stack is not "absent".
     if (compared.is.recursionLimit === true) return compared;
     if (compared === Frame.all) return Frame.all;
   }
-  return Frame.nil;
+  return unread ?? Frame.nil;
 };
 
 /** `~` preserves rich type/schema matching on matcher hosts. */
 export const Member = (candidate: Frame, host: Frame): Frame => {
   const right = host.referent();
+  // kind test: a matcher on the right tests a type, not membership (a28/10 §2).
   if (right === Frame.all || right === Frame.nil || isFrameMatcher(right)) {
     return HasType(candidate.referent(), right);
   }

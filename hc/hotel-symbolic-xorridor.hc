@@ -21,12 +21,12 @@ whatever the word is named (spec a25/31a).
 .Orientation <“affirmed”, “opposed”>;
 .a <“affirmed”, “opposed”>;
 .b <“affirmed”, “opposed”>;
-.idCell (({id} & {_}) .0);
-.conCell (({con} & {_}) .0);
-.wordType ((({a} & {_}) .0).<>);
-.schemaMark (({a .<^>} & {_}) .1);
-.bang (({!a} & {_}) .0);
-.doubleBang (({!!a} & {_}) .0);
+.idCell ({id} .0);
+.conCell ({con} .0);
+.wordType (({a} .0).<>);
+.schemaMark ({a .<^>} .1);
+.bang ({!a} .0);
+.doubleBang ({!!a} .0);
 .readSchema {[_, schemaMark] | ()};
 .acceptOrientation {
   .p _;
@@ -64,10 +64,7 @@ the refinement and the comparison. Invalid inputs yield no Cell.
 The id/con tags inside the orientation representation are relative to
 the supplied symbolic base a, not an absolute origin of the Hotel.
 ```
-.compareOrientations {
-  .p _;
-  .left (p .0);
-  .right (p .1);
+.compareOrientations (.left, .right)^{
   (left.# = 2) ? {
     (right.# = 2) ? {
       ((left .0) === (right .0)) ? {
@@ -76,7 +73,7 @@ the supplied symbolic base a, not an absolute origin of the Hotel.
     } : {[]}
   } : {[]}
 };
-.cell { .p _; compareOrientations [(orientation (p .0)), (orientation (p .1))] };
+.cell (.left, .right)^{compareOrientations [(orientation left), (orientation right)]};
 ; cell [{a}, {!a}]
 # [a, con]
 ; cell [{!a}, {!!a}]
@@ -106,20 +103,17 @@ The strip checks only that each Cell compares one refinement, so a Room
 that repeats a refinement is admitted, not refused; the last claim
 below shows one.
 ```
-.compareRooms {
-  .p _;
-  .tube (p .0);
-  .compare (p .1);
+.compareRooms (.tube, .compare)^{
   .left (tube .0);
   .right (tube .1);
   (left.# = right.#) ? {
-    .cells (left && {compare [_.1, right (_.0)]});
-    .validCount ((cells &| {(_.# = 2) ? {[1]} : {[]}}).#);
+    .cells ((left |&| right) & {compare _});
+    .validCount ((cells &| {(_.# = 2) ? {[1]}}).#);
     (validCount = left.#) ? {cells} : {$!!.incompatible-refinements}
   } : {$!!.unequal-floors}
 };
 .xorridor {compareRooms [_, cell]};
-.strip { (xorridor _) & {.c _; c .1} };
+.strip {(xorridor _) & {_.1}};
 ; xorridor [[], []]
 # []
 ; xorridor [[{a}], [{!a}]]
@@ -169,15 +163,13 @@ once, `bases`, and a word finds its own by identity.
 .bases [{a}, {b}];
 .baseOf {
   .word _;
-  bases &| {.base _; (((base & {_}) .0) === word) ? {[base]} : {[]}}
+  bases &| {((_ .0) === word) ? {[_]}}
 };
 .opposeValue {
   (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
 };
-.evaluateOrientation {
-  .p _;
-  .descriptor (orientation (p .0));
-  .env (p .1);
+.evaluateOrientation (.form, .env)^{
+  .descriptor (orientation form);
   (descriptor.# = 2) ? {
     .word (descriptor .0);
     .read [((baseOf word) .0) env];
@@ -203,16 +195,11 @@ once, `bases`, and a word finds its own by identity.
 # []
 ; evaluateOrientation [{a}, (.b “opposed”)]
 # []
-.evaluatedCell {
-  .p _;
-  .pair (p .0);
-  .env (p .1);
+.evaluatedCell (.pair, .env)^{
   compareOrientations [(evaluateOrientation [pair .0, env]), (evaluateOrientation [pair .1, env])]
 };
-.evaluatedXorridor {
-  .p _;
-  .env (p .1);
-  compareRooms [p .0, {.pair _; evaluatedCell [pair, env]}]
+.evaluatedXorridor (.tube, .env)^{
+  compareRooms [tube, {evaluatedCell [_, env]}]
 };
 ; evaluatedXorridor [[[{a}, {b}], [{!!a}, {!b}]], defaultValues]
 # [[a, id], [b, con]]
@@ -245,46 +232,48 @@ the original closure's declaration alone.
 ```
 # 017.08 — Where does order four live?
 
-Each window has two observations of ONE refinement. A rule lists the
-required next comparison for id and con respectively. Keep the middle
-observation and search both continuations with the existing comparator.
-Neither a quarter-turn nor the next endpoint is supplied by the rule.
+Each window has two observations of ONE refinement. Form the Cell of
+each window, then compare those Cells with the same comparator. CORE
+Re-Entry preserves this comparative Orientation (Recurrence), or changes
+it (Recursion). The caller chooses a branch; CORE does not privilege one.
+For comparison, include the two constant-label rules as controls.
+
+Keep the middle occurrence and search both admissible continuations.
+The rule sees the old and proposed windows; it never supplies the next
+endpoint or a table of quarter-turns. The options supply readings, not
+reused occurrences. A new final observation is a fresh descriptor array
+(the HC repetition of one array copies its container).
 ```
-.keepLabel [idCell, conCell];
-.flipLabel [conCell, idCell];
-.labelRules [[idCell, idCell], keepLabel, flipLabel, [conCell, conCell]];
-.windowLabel {(compareOrientations _) .1};
-.advanceWindow {
-  .p _;
-  .pair (p .0);
-  .rule (p .1);
-  .options (p .2);
+.windowCell {compareOrientations _};
+.windowLabel {(windowCell _) .1};
+.reentryCell (.previous, .proposed)^{
+  compareOrientations [(windowCell previous), (windowCell proposed)]
+};
+.recurrence {((reentryCell _) .1) = idCell};
+.recursion {((reentryCell _) .1) = conCell};
+.alwaysId {(windowLabel (_ .1)) = idCell};
+.alwaysCon {(windowLabel (_ .1)) = conCell};
+.reentryRules [alwaysId, recurrence, recursion, alwaysCon];
+.advanceWindow (.pair, .accept, .options)^{
   .middle (pair .1);
-  .target (((windowLabel pair) = idCell) ? {rule .0} : {rule .1});
-  .matches (options &| {
-    .candidate _;
-    ((windowLabel [middle, candidate]) = target) ? {[candidate]} : {[]}
-  });
-  (matches.# = 1) ? {[middle, matches .0]} : {$!!.nonunique-continuation}
+  .matches (options &| {(accept [pair, [middle, _]]) ? {[_]}});
+  (matches.# = 1) ? {[middle, 1 (matches .0)]} : {$!!.nonunique-continuation}
 };
 .windowProbe {
   .options _;
-  .initial (options &|& options);
-  .advanceAll {
-    .p _;
-    .rule (p .1);
-    (p .0) & {advanceWindow [_, rule, options]}
-  };
+  .initial ((options &|& options) & {.pair _; [1 (pair .0), 1 (pair .1)]});
+  .advanceAll (.windows, .rule)^{windows & {advanceWindow [_, rule, options]}};
   .endpoints {_ & {.pair _; [((pair .0) .1), ((pair .1) .1)]}};
-  .images (labelRules & {advanceAll [initial, _]});
-  .twiceS (advanceAll [images .1, keepLabel]);
-  .twiceI (advanceAll [images .2, flipLabel]);
-  .thirdI (advanceAll [twiceI, flipLabel]);
-  .fourthI (advanceAll [thirdI, flipLabel]);
+  .images (reentryRules & {advanceAll [initial, _]});
+  .twiceS (advanceAll [images .1, recurrence]);
+  .twiceI (advanceAll [images .2, recursion]);
+  .thirdI (advanceAll [twiceI, recursion]);
+  .fourthI (advanceAll [thirdI, recursion]);
   [images & {endpoints _}, endpoints twiceS, endpoints twiceI, endpoints fourthI,
     initial & {windowLabel _}, (images .2) & {windowLabel _}, twiceI & {windowLabel _}]
 };
-.symbolicProbe (windowProbe ([{a}, {!a}] & {orientation _}));
+.symbolicOptions ([{a}, {!a}] & {orientation _});
+.symbolicProbe (windowProbe symbolicOptions);
 ```
 In input order aa, a!a, !aa, !a!a, inspect each image. The constant
 rules repeat rows. Preservation and exchange each permute four rows.
@@ -331,3 +320,224 @@ to compare both concrete runs in absolute affirmed-first order.
 # [[“affirmed”, “affirmed”], [“affirmed”, “opposed”], [“opposed”, “affirmed”], [“opposed”, “opposed”]]
 ; upProbe .5
 # [con, id, id, con]
+
+```
+# 017.08c — Re-Entry retains an occurrence
+
+A descriptor array owns identity. Two fresh descriptors may have equal
+readings (=) yet different identities (===). The overlap is the original
+middle descriptor, not just a matching reading. The new endpoint is
+fresh even when Recurrence reads the same orientation again.
+Four recursive advances restore readings, not the original occurrences.
+
+The five groups below observe (1) equal-valued distinct initial
+occurrences; (2) Recurrence retaining the middle and adding a fresh
+equal-valued occurrence; (3) the four successive overlaps under
+Recursion; (4) the first new reading differing in identity from its
+candidate exemplar; and (5) the fourth window equal in readings but
+distinct in both endpoint identities.
+```
+.occurrenceProbe {
+  .options _;
+  .first (1 (options .0));
+  .middle (1 (options .0));
+  .initial [first, middle];
+  .s (advanceWindow [initial, recurrence, options]);
+  .i1 (advanceWindow [initial, recursion, options]);
+  .i2 (advanceWindow [i1, recursion, options]);
+  .i3 (advanceWindow [i2, recursion, options]);
+  .i4 (advanceWindow [i3, recursion, options]);
+  [[first = middle, first === middle],
+    [(s .0) === middle, (s .0) === first, (s .1) = first, (s .1) === first, (s .1) === middle],
+    [(i1 .0) === middle, (i2 .0) === (i1 .1), (i3 .0) === (i2 .1), (i4 .0) === (i3 .1)],
+    [(i1 .1) = (options .1), (i1 .1) === (options .1)],
+    [i4 = initial, (i4 .0) === first, (i4 .1) === middle]]
+};
+; occurrenceProbe symbolicOptions
+# [[<>, ()], [<>, (), <>, (), ()], [<>, <>, <>, <>], [<>, ()], [<>, (), ()]]
+; occurrenceProbe upOptions
+# [[<>, ()], [<>, (), <>, (), ()], [<>, <>, <>, <>], [<>, ()], [<>, (), ()]]
+; occurrenceProbe downOptions
+# [[<>, ()], [<>, (), <>, (), ()], [<>, <>, <>, <>], [<>, ()], [<>, (), ()]]
+```
+The continuation must be unique, not just the first candidate.
+```
+.sampleWindow [1 (symbolicOptions .0), 1 (symbolicOptions .0)];
+; advanceWindow [sampleWindow, recursion, []]
+# $!!.nonunique-continuation
+; advanceWindow [sampleWindow, recursion, [symbolicOptions .1, symbolicOptions .1]]
+# $!!.nonunique-continuation
+
+```
+# 017.09c — Transport comparison actions and observe a balance
+
+For a differing pair, Recurrence swaps the readings, but does not
+swap the two original occurrences.
+```
+.differingWindow [1 (symbolicOptions .0), 1 (symbolicOptions .1)];
+.differingReturn (advanceWindow [differingWindow, recurrence, symbolicOptions]);
+; [(differingReturn .0) === (differingWindow .1), (differingReturn .1) = (differingWindow .0), (differingReturn .1) === (differingWindow .0)]
+# [<>, <>, ()]
+```
+A Cell carries the binding of its refinement and the observed action
+kind. Two independent binary refinements need not have a shared origin.
+Directly comparing their Cells is still refused.
+
+Transport only a preserve/reverse action into the target refinement:
+choose the target's first admissible reading as a witness, compare it
+with both alternatives, and select the unique Cell of the source kind.
+The witness's choice of orientation does not affect the action kind.
+Inputs here are Cells produced by the comparator and a pair of
+admissible orientations of the target refinement. For Cartesian
+encounters choose the left refinement as target. The output is a fresh
+Cell together with named references to both source Cells: cell, left,
+and right. This is a strip of comparison occurrences, not a claim of
+independent Floor refinements.
+
+The Cart follows the ordered encounter policy of
+hc/hotel-xorridor-arithmetic.hc. It reuses the typed comparator at both
+steps, with no XOR lookup, signed numbers or comparison across bindings.
+```
+.bOptions ([{b}, {!b}] & {orientation _});
+.cellOptions {
+  .options _;
+  options & {compareOrientations [options .0, _]}
+};
+.aCells (cellOptions symbolicOptions);
+.bCells (cellOptions bOptions);
+.transportCell (.source, .options)^{
+  .origin (options .0);
+  .matches (options &| {
+    .seen (compareOrientations [origin, _]);
+    ((seen .1) = (source .1)) ? {[seen]}
+  });
+  (matches.# = 1) ? {matches .0} : {$!!.nonunique-transport}
+};
+.composeEncounter (.pair, .options)^{
+  .leftCell (pair .0);
+  .rightCell (pair .1);
+  .transported (transportCell [rightCell, options]);
+  .result (compareOrientations [leftCell, transported]);
+  (result.# = 2) ? {[.cell result; .left leftCell; .right rightCell;]} : {$!!.incompatible-action-target}
+};
+.actionProduct (.leftCells, .rightCells, .options)^{
+  (leftCells &|& rightCells) & {composeEncounter [_, options]}
+};
+.encounterCells {_ & {_.cell}};
+.cellKinds {_ & {_.1}};
+; aCells
+# [[a, id], [a, con]]
+; bCells
+# [[b, id], [b, con]]
+; compareOrientations [aCells .0, bCells .0]
+# []
+; compareOrientations [aCells .1, bCells .1]
+# []
+; bCells & {transportCell [_, symbolicOptions]}
+# [[a, id], [a, con]]
+; bCells & {transportCell [_, [symbolicOptions .1, symbolicOptions .0]]}
+# [[a, id], [a, con]]
+; composeEncounter [[aCells .0, bCells .0], bOptions]
+# $!!.incompatible-action-target
+.crossPairs (aCells &|& bCells);
+.crossProduct (actionProduct [aCells, bCells, symbolicOptions]);
+; encounterCells crossProduct
+# [[a, id], [a, con], [a, con], [a, id]]
+; encounterCells (actionProduct [bCells, aCells, bOptions])
+# [[b, id], [b, con], [b, con], [b, id]]
+.crossProvenance ((crossProduct |&| crossPairs) & {
+  .e (_.0);
+  .pair (_.1);
+  [(e.left) === (pair .0), (e.right) === (pair .1), (e.cell) === (pair .0), (e.cell) === (pair .1)]
+});
+; crossProvenance
+# [[<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()]]
+; [((crossProduct .0).cell) = ((crossProduct .3).cell), ((crossProduct .0).cell) === ((crossProduct .3).cell)]
+# [<>, ()]
+.aForms [forms .0, forms .1];
+.bForms [{b}, {!b}];
+.assignmentReads (assignments & {
+  .env _;
+  [aForms & {evaluateOrientation [_, env]}, bForms & {evaluateOrientation [_, env]}]
+});
+; assignmentReads & {.opts _; [(opts .0) & {_.1}, (opts .1) & {_.1}]}
+# [[[“affirmed”, “opposed”], [“affirmed”, “opposed”]], [[“affirmed”, “opposed”], [“opposed”, “affirmed”]], [[“opposed”, “affirmed”], [“affirmed”, “opposed”]], [[“opposed”, “affirmed”], [“opposed”, “affirmed”]]]
+.concreteAgreement (assignmentReads & {
+  .opts _;
+  .aRead (opts .0);
+  .bRead (opts .1);
+  (encounterCells (actionProduct [(cellOptions aRead), (cellOptions bRead), aRead])) = (encounterCells crossProduct)
+});
+; concreteAgreement
+# [<>, <>, <>, <>]
+```
+Now observe the balance of comparison kinds. Keep the raw typed strip
+and the Cart records; cancellation only operates on the projected
+kind list. Partition by kind, Zip the two partitions to identify all
+opposed pairs, then retain the unmatched tails. Zip truncates at the
+shorter partition, so the tails contain at most one kind. The remaining
+kind and its multiplicity are the proposed normal form. The cross-sum
+relation from the existing Hotel arithmetic testdoc checks equality
+of signed classes without performing signed subtraction.
+
+These finite probes do not certify an integer ring or a universal
+property. They exercise the typed action bridge and a structural
+balance observation, including provenance of a balanced product.
+```
+.kindParts {
+  .ks _;
+  [(ks &| {(_ = idCell) ? {[_]}}),
+    (ks &| {(_ = conCell) ? {[_]}})]
+};
+Basics <- './hc/basics.hc';
+.from (Basics.from);
+.dropHead {from [_, 1]};
+; kindParts [idCell, conCell, idCell]
+# [[id, id], [con]]
+; [dropHead [], dropHead [idCell], dropHead [idCell, conCell]]
+# [[], [], [con]]
+; [from [[idCell, conCell], 0], from [[idCell, conCell], 2], from [[idCell, conCell], 3]]
+# [[id, con], [], []]
+.cancelKinds (.es, .cs)^{
+  .paired ((es |&| cs).#);
+  (from [es, paired]) + (from [cs, paired])
+};
+.normalizeKinds {
+  .ks _;
+  .parts (kindParts ks);
+  (((parts .0).# + (parts .1).#) = ks.#) ? {cancelKinds parts} : {$!!.unknown-action}
+};
+.kindCounts {(kindParts _) & {_.#}};
+.sameBalance (.leftKinds, .rightKinds)^{
+  .l (kindCounts leftKinds);
+  .r (kindCounts rightKinds);
+  (((l .0) + (r .1)) = ((r .0) + (l .1)))
+};
+.balancedById (actionProduct [aCells, [bCells .0], symbolicOptions]);
+.balancedByCon (actionProduct [aCells, [bCells .1], symbolicOptions]);
+.balanceById (cellKinds (encounterCells balancedById));
+.balanceByCon (cellKinds (encounterCells balancedByCon));
+; [balanceById, balanceByCon]
+# [[id, con], [con, id]]
+; [normalizeKinds [], normalizeKinds balanceById, normalizeKinds balanceByCon]
+# [[], [], []]
+; [normalizeKinds [idCell], normalizeKinds [conCell], normalizeKinds [idCell, conCell, idCell], normalizeKinds [conCell, idCell, conCell]]
+# [[id], [con], [id], [con]]
+; normalizeKinds [idCell, 7]
+# $!!.unknown-action
+; [sameBalance [balanceById, []], sameBalance [balanceByCon, []], sameBalance [[idCell], []]]
+# [<>, <>, ()]
+; [balancedById.#, balancedByCon.#, (normalizeKinds balanceById).#, (normalizeKinds balanceByCon).#]
+# [2, 2, 0, 0]
+.balancedProvenance ((balancedByCon |&| aCells) & {
+  .e (_.0);
+  [(e.left) === (_.1), (e.right) === (bCells .1), (e.cell) === (e.left)]
+});
+; balancedProvenance
+# [[<>, <>, ()], [<>, <>, ()]]
+; cellKinds (encounterCells (actionProduct [[aCells .1], [bCells .1], symbolicOptions]))
+# [id]
+; [normalizeKinds (balanceById + [conCell]), normalizeKinds (balanceByCon + [idCell])]
+# [[con], [id]]
+; [balanceById, balanceByCon, balanceById + [idCell], balanceByCon + [conCell], [], [idCell], [conCell]] & {.ks _; sameBalance [ks, normalizeKinds ks]}
+# [<>, <>, <>, <>, <>, <>, <>]

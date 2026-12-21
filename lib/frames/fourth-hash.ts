@@ -250,8 +250,8 @@ export function observeDenum(source: Frame): Frame {
     return construct([]);
   }
   const loads: FrameCount[] = [];
-  for (const child of source.elements()) {
-    // A scalar exposes itself as its sole element. That is a valid one-load
+  for (const child of source.referent().operands()) {
+    // A scalar contributes itself as its sole load. That is a valid one-load
     // observation, not a cyclic aggregate. Only an array holding itself is
     // an invalid self-child.
     if (aggregate && child.referent() === source.referent()) {

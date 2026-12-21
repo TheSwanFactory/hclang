@@ -9,8 +9,13 @@ import { FrameNumeric } from "./frame-numeric.ts";
 
 /** A first-class runtime type extracted from a representative Frame. */
 export class FrameType extends Frame implements FrameMatcher {
+  /**
+   * @param comparedType the type the representative compares as: its
+   * `valueType()`, which `==` asks as well (spec a28/10e E1)
+   * @param representative the value the type was read from
+   */
   public constructor(
-    private readonly FrameClass: typeof Frame,
+    private readonly comparedType: unknown,
     private readonly representative: Frame,
   ) {
     super();
@@ -18,10 +23,7 @@ export class FrameType extends Frame implements FrameMatcher {
 
   public static of(representative: Frame): FrameType {
     representative = representative.referent();
-    return new FrameType(
-      representative.constructor as typeof Frame,
-      representative,
-    );
+    return new FrameType(representative.valueType(), representative);
   }
 
   public matches(value: Frame): boolean {
@@ -29,14 +31,16 @@ export class FrameType extends Frame implements FrameMatcher {
   }
 
   /**
-   * Membership is exact, except on the numeric ladder: a ranked numeric type
+   * Membership is exact, by the type a value compares as, so a text's
+   * character is a text here as it is to `==`. The exception is the numeric
+   * ladder: a ranked numeric type
    * admits a value from its own rung or any lower rung, and the value is bound
    * unchanged (#410). Narrowing is refused whatever the value, and unranked
    * numerics and every other subclass pair still match exactly.
    */
   public match(value: Frame): MatchResult {
     const referent = value.referent();
-    return referent.constructor === this.FrameClass ||
+    return referent.valueType() === this.comparedType ||
         this.admitsLowerRung(referent)
       ? matchSuccess(value)
       : matchFailure(

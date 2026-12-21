@@ -9,6 +9,7 @@ import { isFrameMatcher } from "../frames/frame-match.ts";
 export const HasType = (source: Frame, type: Frame): Frame => {
   if (type === Frame.all) return Frame.all;
   if (type === Frame.nil) return Frame.nil;
+  // kind test: only a matcher (a type or a schema) can match a value.
   if (isFrameMatcher(type)) {
     return type.match(source).matched ? Frame.all : Frame.nil;
   }
@@ -25,6 +26,7 @@ export const HasType = (source: Frame, type: Frame): Frame => {
 const reparent = (parent: Frame, value: Frame): Frame => {
   const target = value.referent();
   const inPlace = target.ownsIdentity() &&
+    // kind test: an unmarked name withholds the write (a25/13 F8, #639).
     !(value instanceof FrameHandle && !value.isMutable());
   const written = inPlace ? target : target.copy();
   const refused = written.setParent(parent.referent());
@@ -39,6 +41,7 @@ const reparent = (parent: Frame, value: Frame): Frame => {
  * (#485).
  */
 export const BindType = (source: Frame, body: Frame): Frame => {
+  // kind test: a closure's parent is its signature, bound to a copy (#485).
   if (!(body instanceof FrameLazy)) return reparent(source, body);
   const twice = ClosureSignature.duplicateName(source);
   if (twice !== undefined) {
@@ -58,4 +61,5 @@ export const BindType = (source: Frame, body: Frame): Frame => {
  * `.f {…}^^<…>`. Anything but a closure is answered unchanged.
  */
 export const BindReturn = (source: Frame, returnType: Frame): Frame =>
+  // kind test: only a closure has a return contract.
   source instanceof FrameLazy ? source.withReturn(returnType) : source;

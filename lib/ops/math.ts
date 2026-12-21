@@ -5,6 +5,7 @@ import { FrameArray } from "../frames/frame-array.ts";
 import { FrameCount } from "../frames/frame-count.ts";
 import { FrameGroup } from "../frames/frame-group.ts";
 import { FrameString } from "../frames/frame-string.ts";
+import { hasCharacterContent } from "../frames/frame-text.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
@@ -50,6 +51,7 @@ const arithmetic = (
   if (refused) return refused;
   const left = source.referent();
   const right = block.referent();
+  // kind test: two numbers take numeric arithmetic.
   return left instanceof FrameNumeric && right instanceof FrameNumeric
     ? operation(left, right)
     : refuse(left, right);
@@ -89,6 +91,7 @@ const arithmeticOr = (
 /** The operand as an element key, when it is one. */
 const keyOf = (operand: Frame): FrameSymbol | undefined => {
   const value = operand.referent();
+  // kind test: an element key is a symbol with a position (a21/07).
   return value instanceof FrameSymbol && value.elementPosition() !== undefined
     ? value
     : undefined;
@@ -101,6 +104,7 @@ const positionOf = (operand: Frame): bigint | undefined =>
 /** A whole, nonnegative offset, or undefined for any other operand. */
 const offsetOf = (operand: Frame): bigint | undefined => {
   const value = operand.referent();
+  // kind test: a key moves only by a Count (a21/22).
   return value instanceof FrameCount ? value.data : undefined;
 };
 
@@ -162,6 +166,7 @@ export const Add = (source: Frame, block: Frame): Frame =>
       // candidate Denum, so plain operands skip it.
       (a, b) => {
         const right = b.referent();
+        // kind test: only a classed array can be a ranked Denum.
         const state = right instanceof FrameArray &&
             right.hasDeclaredParent()
           ? tryDenumState(right)
@@ -191,6 +196,7 @@ export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
   const refused = left.observationError() ?? right.observationError();
   if (refused) return refused;
   if (
+    // kind test: the occurrence product is defined on plain arrays.
     !(left instanceof FrameArray) || !(right instanceof FrameArray) ||
     left.hasDeclaredParent() || right.hasDeclaredParent()
   ) {
@@ -223,6 +229,7 @@ export const Multiply = (source: Frame, block: Frame): Frame =>
  */
 export const Divide = (source: Frame, block: Frame): Frame => {
   const left = source.referent();
+  // kind test: dealing is a list operation (007.27, a28/10 §4).
   if (left instanceof FrameArray || left instanceof FrameGroup) {
     return failure(left) ?? failure(block) ?? deal(left, block);
   }
@@ -282,6 +289,7 @@ export function installDivisionCarrier(construct: DivisionCarrier): void {
 
 const deal = (source: FrameArray | FrameGroup, block: Frame): Frame => {
   const divisor = block.referent();
+  // kind test: the divisor is a channel Count.
   if (!(divisor instanceof FrameCount) || typeof divisor.data !== "bigint") {
     return Frame.error("$!.division-domain /");
   }
@@ -350,6 +358,16 @@ const compareCodePoints = (left: string, right: string): -1 | 0 | 1 => {
  * does not. Any other pair is a
  * numeric-domain error (#361), since nil here would read as false.
  */
+/**
+ * The characters a value orders by, when it compares as text: a text, or a
+ * text's character, which compares as text does (spec a28/10c §1).
+ */
+const orderedText = (frame: Frame): string | undefined =>
+  // kind test: two texts order by code point.
+  frame.valueType() === FrameString && hasCharacterContent(frame)
+    ? frame.characterContent()
+    : undefined;
+
 const ordering = (
   operator: DomainOperator,
   operation: NumericOperation,
@@ -357,12 +375,12 @@ const ordering = (
 ) =>
 (source: Frame, block: Frame): Frame =>
   arithmetic(source, block, operation, (left, right) => {
-    if (left instanceof FrameString && right instanceof FrameString) {
-      const comparison = compareCodePoints(
-        left.characterContent(),
-        right.characterContent(),
-      );
-      return holds(comparison) ? Frame.all : Frame.nil;
+    const leftText = orderedText(left);
+    const rightText = orderedText(right);
+    if (leftText !== undefined && rightText !== undefined) {
+      return holds(compareCodePoints(leftText, rightText))
+        ? Frame.all
+        : Frame.nil;
     }
     const leftAt = positionOf(left);
     const rightAt = positionOf(right);

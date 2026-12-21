@@ -38,9 +38,8 @@ describe("evaluate: grouping", () => {
   });
 
   it("returns nil for empty ()", () => {
-    const result = evaluate("()");
-    const output = result.at(0);
-    expect(output).toBeInstanceOf(frame.FrameNote);
+    // Nil collects nothing, so the program answers an empty array.
+    expect(evaluate("()").elements()).toEqual([]);
   });
 
   it("returns FrameArray for empty [] with spaces", () => {

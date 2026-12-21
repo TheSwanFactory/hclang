@@ -46,11 +46,11 @@ export class FrameTypedNumber extends FrameNumeric {
    * folded, so `9.8.m2` and `9.8.m.m` are different quantities, exactly as
    * `1000.0.m` and `1.0.km` already are.
    */
-  protected override lookup_here(key: string, origin: MetaFrame): Frame {
+  protected override lookup_start(key: string, origin: MetaFrame): Frame {
     if (FrameTypedNumber.isUnitSegment(key)) {
       return new FrameTypedNumber(this.magnitude, `${this.unit}.${key}`);
     }
-    return super.lookup_here(key, origin);
+    return super.lookup_start(key, origin);
   }
 
   /** `==` also asks the magnitude's rung: `3.m == 3.0.m` is nil. */

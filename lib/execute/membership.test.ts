@@ -57,16 +57,24 @@ Deno.test("native membership parses tight and spaced operators with HC applicati
     "0b10101 ~ <[.head <3@Bit>; .tail <[@Bit]>;]>",
     "“Q” ~ “”.<>",
     "2 ~~ <2>",
+    // A number hands out the positions it counts (spec a28/11), and a text's
+    // elements are its characters (spec a28/10 §2).
+    "0 ~ 1",
+    "4 ~ 5",
+    "“a” ~ “a”",
+    "“b” ~ “abc”",
+    "1 ~ 0b101",
   ];
   const no = [
     "[] ~ []",
+    "1 ~ 1",
+    "0 ~ 0",
     "[] ~ [[[]]]",
     "[] ~~~ [[]]",
     "2 ~~ [5 - 3]",
     "2 ~~~ [5 - 3]",
     "2 ~ [3]",
-    "1 ~ 1",
-    "“a” ~ “a”",
+    "“abc” ~ “abc”",
     "1 ~ [.k 1;]",
     "1 ~ [.^ [1];]",
     "2 ~ ()",
@@ -160,4 +168,34 @@ Deno.test("distinct Fano points exercise the complete membership ladder in HC", 
   const source = `{.p []; .q []; .line [p];
     [q ~ line, q ~~ line, q ~~~ line, p ~~~ line]} ()`;
   expect(evaluate(source).at(0).toString()).toEqual("[<>, <>, (), <>]");
+});
+
+Deno.test("an element the host could not hand out answers, never absence (a28/10c §2)", () => {
+  expect(evaluate("“a” ~ [1 / 0]").at(0).toString()).toEqual(
+    "$!.division-by-zero /",
+  );
+  expect(evaluate("“a” ~~ [1 / 0]").at(0).toString()).toEqual(
+    "$!.division-by-zero /",
+  );
+  // A member found anywhere holds, whatever the order of the error.
+  expect(evaluate("[1 ~ [1, 1 / 0], 1 ~ [1 / 0, 1]]").at(0).toString())
+    .toEqual("[<>, <>]");
+});
+
+Deno.test("a text's character is a member as its one-character text (a28/10c §1)", () => {
+  expect(
+    evaluate("[“b” ~~ “abc”, “b” ~~~ “abc”, (“abc” .1) ~~ [“b”]]").at(0)
+      .toString(),
+  ).toEqual("[<>, <>, <>]");
+});
+
+Deno.test("a type read from a text admits a text's character (a28/10e E1)", () => {
+  const source = `.c (“abc” .1);
+    [c ~ <“”.<>>, (c + “”) ~ <“”.<>>, “b” ~ <c.<>>, 5 ~ <“”.<>>, c ~ <0.<>>]`;
+  expect(evaluate(source).at(0).toString()).toEqual("[<>, <>, <>, (), ()]");
+  expect(
+    FrameType.of(new FrameString("b")).matches(
+      new FrameString("abc").elements()[1],
+    ),
+  ).toBe(true);
 });

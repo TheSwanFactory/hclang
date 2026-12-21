@@ -250,7 +250,7 @@ A non-mutating `apply` answers whatever its body answers, usually a new
 instance. A step that answers nil leaves the receiver as it was, the same way an
 aggregate ignores a nil argument, so a step can decline an element
 ```
-; .Max {[.best _; .apply {(_ .> best) ? {Max __}}]};
+; .Max {[.best _; .apply {(_ .> best) ? {Max _}}]};
 ; .Count {[.n _; .apply {Count (n + 1)}]};
 ; ([“a”, “b”, “c”] | (Count 0)) .n
 # 3
@@ -423,11 +423,11 @@ one
 ; [.1 .< .2, .2 .< .1, .1 .<= .1, .1 = 1]
 # [<>, (), <>, ()]
 ```
-A position past the end is the bounds error any key gives, and a key cannot move
-below the first
+A position past the end misses, as any unbound key does (spec a28/08a), and a
+key cannot move below the first
 ```
-; [10, 20, 30] (.0 + 7)
-# $!.bounds-exceeded “[0..3].7”;
+; ([10, 20, 30] (.0 + 7)) $!{$# ~ <$!.name-missing>}
+# <>
 ; .1 - 3
 # $!.bounds-exceeded .1 - 3
 ```
@@ -476,6 +476,8 @@ aggregate already did with a missing-name note
 symbols. A character is data, never a name to resolve or an operator to run.
 Unicode code points are the units of ordinary iteration. Folding those symbols
 into text rejoins their characters. An empty string contributes no elements.
+`&|` splices a text answer into its characters, as it splices any answer into
+its elements; wrap the text to keep it whole (spec a28/10 §3).
 ```
 ; “a+#” & {_}
 # [“a”, “+”, “#”]
@@ -486,6 +488,8 @@ into text rejoins their characters. An empty string contributes no elements.
 ; “” | []
 # []
 ; [1, 2] &| {“ab”}
+# [“a”, “b”, “a”, “b”]
+; [1, 2] &| {[“ab”]}
 # [“ab”, “ab”]
 ; './out.txt' “é😀”
 # 2

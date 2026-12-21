@@ -249,6 +249,73 @@ describe("FrameTime", () => {
     });
   });
 
+  describe("each spelling the grammar allows, and each it refuses", () => {
+    it("reads an offset of hours alone, and a time without seconds", () => {
+      expect(time("2026-08-21T08:30:00+05").toString()).toEqual(
+        "%2026-08-21T03:30:00Z%",
+      );
+      expect(time("2026-08-21T08:30Z").toString()).toEqual(
+        "%2026-08-21T08:30:00Z%",
+      );
+      expect(time("PT1.5S").toString()).toEqual("%PT1.5S%");
+    });
+
+    it("refuses an offset past a day, and a duration missing its T", () => {
+      for (
+        const body of [
+          "2026-08-21T08:30:00+24:00",
+          "2026-08-21T08:30:00+05:60",
+          "P1H",
+        ]
+      ) {
+        expect(time(body).toString()).toEqual(`$!.time-malformed %${body}%`);
+      }
+    });
+  });
+
+  describe("every pair the dimensional table names no result for", () => {
+    it("scales from either side, and refuses a scale that is not exact", () => {
+      expect(rendered("2 * %PT1H%")).toEqual("%PT2H%");
+      expect(rendered("%PT1H% * 1.5")).toEqual("%PT1H30M%");
+      expect(rendered("%PT1S% / 3")).toEqual(
+        "$!.time-inexact / FrameDuration FrameCount",
+      );
+      expect(rendered("%PT1S% * (1 / 3)")).toEqual(
+        "$!.time-inexact * FrameDuration FrameRational",
+      );
+      expect(rendered("%PT1H% * (1 / 3.0)")).toEqual(
+        "$!.numeric-domain * FrameDuration FrameNumber",
+      );
+    });
+
+    it("refuses a sum, a product or a quotient across kinds", () => {
+      for (
+        const [source, kinds] of [
+          ["%PT1H% + 1", "+ FrameDuration FrameCount"],
+          ["%2026-01-01% + %2026-01-01%", "+ FrameDateTime FrameDateTime"],
+          ["%PT1H% - %2026-01-01%", "- FrameDuration FrameDateTime"],
+          ["%2026-01-01% * 2", "* FrameDateTime FrameCount"],
+          ["%PT1H% * %PT1H%", "* FrameDuration FrameDuration"],
+          ["2 / %PT1H%", "/ FrameCount FrameDuration"],
+        ]
+      ) {
+        expect(rendered(source)).toEqual(`$!.numeric-domain ${kinds}`);
+      }
+    });
+
+    it("orders peers both ways, and refuses an order across kinds", () => {
+      expect(rendered("[%PT1H% .< %PT2H%, %PT2H% .> %PT1H%]")).toEqual(
+        "[<>, <>]",
+      );
+      expect(rendered("%PT1H% .< %2026-01-01%")).toEqual(
+        "$!.numeric-domain < FrameDuration FrameDateTime",
+      );
+      expect(rendered("%PT1H% .< 5")).toEqual(
+        "$!.numeric-domain < FrameDuration FrameCount",
+      );
+    });
+  });
+
   describe("FrameDateTime.at and FrameDuration.of", () => {
     it("refuse a body of the wrong kind, because a harness misconfigured is a bug", () => {
       expect(() => FrameDateTime.at("PT1H")).toThrow(TypeError);

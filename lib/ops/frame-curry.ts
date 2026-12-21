@@ -55,6 +55,7 @@ export class FrameCurry extends Frame {
     _receiverState?: ReceiverState,
   ): Frame {
     const receiverState = this.callbackReceiverState;
+    // kind test: only a closure body runs with a forwarded receiver (#639).
     const callbackReceiverState = receiverState && argument instanceof FrameLazy
       ? argument.receiverStateForCallback(receiverState)
       : undefined;

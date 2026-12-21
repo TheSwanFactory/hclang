@@ -63,6 +63,10 @@ Deno.test("14b: public pairing, repetition and leaf iteration are distinct", () 
     .toBe("[[1, 4], [2, 5]]");
   expect(read("[“ab”,[0,3]] &&& {_}").toString()).toBe("[“ab”, 0, 3]");
   expect(read("[] &&& {_}").toString()).toBe("[[]]");
+  // A source whose leaves cannot be read answers its failure, mapped or
+  // folded.
+  expect(read("[1 / 0] &&& {_}").toString()).toBe("$!.division-by-zero /");
+  expect(read("[1 / 0] ||| {_}").toString()).toBe("$!.division-by-zero /");
   expect(read("([].###) &&& {_}").elements()).toHaveLength(1);
   expect(read("([].###) ||| [9]").elements()).toHaveLength(2);
   expect(read("2 * 3").toString()).toBe("6");

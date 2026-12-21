@@ -5,6 +5,65 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.73.0 2026-12-21
+
+What a primitive does in one position, it does in every position (spec a28).
+
+- **A conditional's branch reads `_` as the code around it does.** `?` and `:`
+  fold a closure branch from nil rather than calling it with nil, so `_`, `__`
+  and the carets mean in a branch what they mean around it:
+  `.sole {(_.# = 1) ? {_ .0} : {$!!.not-unique}}; sole [4]` is `4`, not `.0`.
+  This breaks code that wrote `__` or an extra caret inside a branch: write `_`
+  and one caret fewer. A named closure folds where it was written, as `f | ()`
+  does; write `c ? {f ()}` to call it. A plain value, an aggregate included,
+  answers itself as before.
+- **A folded closure is not a caret level.** A closure called inside a branch
+  counts its carets from the scope the branch was written in.
+- **An index key selects from any value with elements.** `{a - b} .1` is the
+  word `-`, `(7, 8, 9) .1` is `8` and `“abc” .1` is `“b”`: each answers what `&`
+  hands out at that position, with the key `&&` gives. A binding under the key
+  comes first.
+- **A read past the end misses, for every value.** `[7, 8, 9] .3` is
+  `$!.name-missing`, as an unbound key is, no longer `$!.bounds-exceeded`; a
+  handler that matched `<$!.bounds-exceeded>` for a read should match
+  `<$!.name-missing>`. A declared parent passes on its names, not its elements:
+  with `.q [.^ [7, 8]; 9]`, `q .1` misses rather than reading the parent's `8`,
+  and a number as a parent composes no key for its child (`3 .1` is still
+  `3.1`). A key moved below `.0` and a write more than one past the end still
+  refuse with `$!.bounds-exceeded`.
+- **`~`, `~~` and `~~~` find a member among the elements `&` hands out, for
+  every value.** `“b” ~ “abc”` and `1 ~ 0b101` hold, and so does `“a” ~ “a”`,
+  which was nil. Nil, `<>` and a schema on the right still test a type. An
+  element that is an error answers when no element matches: `“a” ~ [1 / 0]` is
+  `$!.division-by-zero /`, not nil.
+- **A text's character compares, orders and joins as text** (spec a28/10c).
+  `“b” == (“abc” .1)`, `“b” ~~ “abc”` and `(“abc” .1) .< “c”` hold, and
+  `(“abc” .1) + “x”` is `“bx”`, no longer `“x”`. Folding a text rebuilds it:
+  `“abc” | ()` is `“abc”`, no longer `“c”`, and `“abc” & {_ “!”}` is
+  `[“a!”, “b!”, “c!”]`, as the same one-character texts in an array answer. A
+  type read from a text admits a character too: `(“abc” .1) ~ <“”.<>>` holds,
+  and a closure that declares `<“”.<>>` takes one. `===` follows `==` for a
+  character, so `(“abc” .1) === “b”` holds.
+- **`~` reads a resource**, as `&` does: `“a” ~ './hc/basics.hc'` holds, where
+  it was nil without a read. The read goes through the store, with its grant and
+  budget, and a refused read answers the refusal rather than nil.
+- **A number hands out the positions it counts.** `5 & {_}` is
+  `[4, 3, 2, 1, 0]`, not `[5]`, and `0 & {_}` is `[]`, so `.#` is the number of
+  elements for a number too. `&&`, `|`, `|&|`, `&|&` and `~` read the same
+  elements: `4 ~ 5` holds and `5 ~ 5` does not, and `5 | “”` is `“43210”`. Write
+  `[5]` to pass a number as one element. A number still joins whole: `[7] + 2`
+  is `[7, 2]`, and `&|` keeps a number answer. A sign or a fraction follows
+  `.#`: `(0 - 2) & {_}` and `2.5 & {_}` are `[1, 0]`. Reading a number above
+  1,000,000 answers `$!.repetition-size 1000000`.
+- **`&|` splices a text answer into its characters.** `[1, 2] &| {“ab”}` is
+  `[“a”, “b”, “a”, “b”]`; answer `[“ab”]` to keep the text whole.
+- **`hc/regular-primitives.hc`** claims each reader on each kind of value, and
+  states where a number, nil, `<>` and a schema differ.
+- **`hc/basics.hc`** bundles `from [xs, n]`, the elements from the key `.n` on
+  (`[]` past the end; members set aside), and `either [c, yes, no]`, a two-way
+  choice whose then-branch may answer nil without running the else-branch, as
+  `c ? {x} : {y}` does.
+
 ## v0.72.1 2026-12-21
 
 - **`.<^>` reads a schema through a path.** `o.x.<^>` answers the schema `o`

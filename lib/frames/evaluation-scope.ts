@@ -193,7 +193,10 @@ export class EvaluationScope {
       lookupFrames: layers.frames,
       lookupMembers: layers.members,
       closure,
-      lexicalTarget: local,
+      // A folded literal is not a caret level (spec a28/08 §1.2): a closure
+      // written in it counts its carets from the scope the fold was written
+      // in, though the fold's declarations land in its own frame.
+      lexicalTarget: this.lexicalTarget,
     });
   }
 

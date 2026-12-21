@@ -10,8 +10,24 @@ describe("evaluate: element keys", () => {
     expect(answer("@k .1;", "k + 1")).toBe(".2");
   });
 
-  it("answers the usual bounds error past the end", () => {
-    expect(answer("[10, 20, 30] (.0 + 7)")).toContain("$!.bounds-exceeded");
+  it("misses past the end, as any unbound key does (a28/08a)", () => {
+    expect(answer("[10, 20, 30] (.0 + 7)")).toContain("$!.name-missing");
+  });
+
+  it("reads only the receiver's elements, never a declared parent's (a28/10h)", () => {
+    // `q & {_}` is `[9]`, so `q .1` is past the end, though `p` has a `.1`.
+    expect(answer(".p [7, 8]; .q [.^ p; 9];", "q .1")).toContain(
+      "$!.name-missing",
+    );
+    expect(answer(".p {.f 3}; .q [.^ p; 9];", "q .1")).toContain(
+      "$!.name-missing",
+    );
+    // A number composes a key only where the lookup starts, never as a parent.
+    expect(answer(".p [.^ 3; 9];", "p .1")).toContain("$!.name-missing");
+    expect(answer(".n 5;", "[3 .1, n .1]")).toBe("[3.1, 5.1]");
+    // The receiver's own elements, and the names it inherits, still read.
+    expect(answer(".p [.a 1; 7, 8]; .q [.^ p; 9];", "[q .0, q .a, q & {_}]"))
+      .toBe("[9, 1, [9]]");
   });
 
   it("turns a key stream into numeric positions", () => {
@@ -28,7 +44,7 @@ describe("evaluate: element keys", () => {
   });
 
   it("filters by position with an ordering", () => {
-    expect(answer("[5, 6, 7] && {((_ .0) .>= .1) ? {__ .1}}"))
+    expect(answer("[5, 6, 7] && {((_ .0) .>= .1) ? {_ .1}}"))
       .toBe("[(), 6, 7]");
   });
 

@@ -56,7 +56,7 @@ export class FrameDecimal extends FrameNumeric {
     this.spelling = source;
   }
 
-  protected override lookup_here(key: string, origin: MetaFrame): Frame {
+  protected override lookup_start(key: string, origin: MetaFrame): Frame {
     if (/^\d+$/.test(key)) {
       return this.spelling.startsWith("-")
         ? Frame.error("$!.numeric-domain property FrameDecimal")
@@ -67,7 +67,7 @@ export class FrameDecimal extends FrameNumeric {
         ? Frame.error("$!.numeric-domain property FrameDecimal")
         : new FrameTypedNumber(this, key);
     }
-    return super.lookup_here(key, origin);
+    return super.lookup_start(key, origin);
   }
 
   public override exactInt(max?: bigint): bigint | Frame {

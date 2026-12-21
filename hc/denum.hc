@@ -134,7 +134,7 @@ A rank-zero tally has no antipodes and refuses.
     ranked [t, gather [cs, 0, n]]}};
 .opposite {.d _; (is-denum d) ? {opposite-of [(loads-of d), (d .~)]} : {$!!.invalid-denum}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
-  (x & {_.##}) | (natural (d & {_}))};
+  (([] + x) & {_.##}) | (natural (d & {_}))};
 
 ```
 The class supplies rank zero. Represented Size is the numerical sum of the

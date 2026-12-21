@@ -93,14 +93,13 @@ then-branch that answers nil falls through
 # 1
 ```
 
-A branch written as a closure is a closure like any other. Its own underscore is
-the nil it was called with, so the enclosing closure's argument is one
-underscore further out
+A branch written as a closure is folded from nil where it stands, not called, so
+its underscore reads what the code around it reads (spec a28/08)
 
 ```hc
 ; {(_ .> 1) ? {_}} 5
-# ()
-; {(_ .> 1) ? {__ * 2}} 5
+# 5
+; {(_ .> 1) ? {_ * 2}} 5
 # 10
 ```
 
@@ -210,7 +209,7 @@ through a mutable name such as `summer_` it fills the receiver in place. A step
 that answers nil keeps the receiver as it was, so a rule can decline an element
 
 ```hc
-; .Max {[.best _; .apply {(_ .> best) ? {Max __}}]};
+; .Max {[.best _; .apply {(_ .> best) ? {Max _}}]};
 ; ([3, 9, 4] | (Max 0)) .best
 # 9
 ```
@@ -252,31 +251,39 @@ elements answers an empty array
 
 A string streams its Unicode code points as inert character symbols, just like a
 text resource. Their display is character text; they are not pending names or
-operators. Other scalar values, such as a number, still stream one element.
+operators. A character compares, orders and joins as the one-character text that
+prints the same, so folding a text rebuilds it (spec a28/10c §1). A number
+streams the positions it counts, down to zero: `3 & {_}` is `[2, 1, 0]` and `0`
+streams nothing (spec a28/11).
 
 ```hc
 ; “abc” & {_}
 # [“a”, “b”, “c”]
 ; “abc” | “”
 # “abc”
+; “abc” | ()
+# “abc”
+; [(“abc” .1) == “b”, (“abc” .1) .< “c”]
+# [<>, <>]
 ; “é😀” && {_}
 # [[.0, “é”], [.1, “😀”]]
 ; “” & {_}
 # []
-; 1 & {_}
-# [1]
+; 3 & {_}
+# [2, 1, 0]
 ```
 
 ## `&|` splices the answers
 
 `&|` maps as `&` does, then splices the answers into one array: each answer
-contributes its elements, and anything that is not an aggregate is one element.
-A nil answer contributes nothing, so a conditional filters
+contributes the elements `&` would hand out: an aggregate its elements, a text
+its characters, and a plain value itself. A nil answer contributes nothing, so a
+conditional filters
 
 ```hc
 ; [[1], [2, 3]] &| {_}
 # [1, 2, 3]
-; [1, 2, 3, 4] &| {(_ = 2) ? {__}}
+; [1, 2, 3, 4] &| {(_ = 2) ? {_}}
 # [2]
 ```
 

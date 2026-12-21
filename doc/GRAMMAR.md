@@ -208,13 +208,15 @@ complete at a colon with or without intervening space.
   a longer name. See [FRAME-DENUM](extra/FRAME-DENUM.md) for the Denum class.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
-  closure was written, never on how it was invoked. `_`/`__` and `_^`/`_^^` are
-  two unrelated ladders — one walks argument scopes, the other lexical scopes —
-  so `_^` is not "`_` plus one" and never skips a level to compensate for how it
-  was called. In a method, the level that reaches the aggregate the method was
-  written in is the method's receiver: `_^` from the body, `_^^` from a block
-  one level in. So an inherited method or a functional copy reads its own
-  fields, which a bare name cannot do when the argument has the same field.
+  closure was written, never on how it was invoked. A closure that is folded
+  rather than called, such as a conditional's branch, is not a level (spec
+  a28/08). `_`/`__` and `_^`/`_^^` are two unrelated ladders — one walks
+  argument scopes, the other lexical scopes — so `_^` is not "`_` plus one" and
+  never skips a level to compensate for how it was called. In a method, the
+  level that reaches the aggregate the method was written in is the method's
+  receiver: `_^` from the body, `_^^` from a block one level in. So an inherited
+  method or a functional copy reads its own fields, which a bare name cannot do
+  when the argument has the same field.
 
 A method reads its own and its inherited properties by plain name, so there is
 no reader spelled `^`: `^.property` is not a super reference.
@@ -227,7 +229,8 @@ All mathematical operators can use optional `.` prefix:
 
 - Addition: `+` or `.+`. Two numbers add. Otherwise `x + y` applies each
   immediate element of `y` to `x` in order (Flop): `[1, 2] + [3, 4]` is
-  `[1, 2, 3, 4]`.
+  `[1, 2, 3, 4]`. A number is one operand: `[1, 2] + 3` is `[1, 2, 3]`, though
+  `3 & {_}` is `[2, 1, 0]`.
 - Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
   Denums and key arithmetic below, is `$!.flop-domain -`.
 - Multiplication: `*` or `.*`. Two numbers multiply. Two ordinary arrays repeat
@@ -271,7 +274,9 @@ not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
   first, and two element keys by position (`.1 .< .2`). Any other pair is
   `$!.numeric-domain <op> <LeftClass> <RightClass>`, so `1.< “a”` is
   `$!.numeric-domain < FrameCount FrameString`
-- **Member of**: `~` (predicate/membership test)
+- **Member of**: `~` (predicate/membership test). Against a value that is not a
+  schema, `x ~ v` asks whether `x` is one of the elements `&` hands out for `v`:
+  `“b” ~ “abc”` and `4 ~ 5` hold (spec a28/10 §2, 11)
 
 ### Logical Operators
 
@@ -281,16 +286,32 @@ not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
 - **Else (or else)**: `:` evaluates its right operand when the left is nil, and
   answers the left otherwise
 
-Both are ordinary operators, not special forms, and each evaluates its right
-operand by applying it to nil. Nil calls a closure and leaves any other value as
-it is, so a branch may be a closure or a plain value: `5 ? 3 : 1` and
-`5 ? {3} : {1}` both answer `3`. A branch written as a closure is a closure like
-any other: its own `_` is that nil, the enclosing argument is `__`, and each `^`
-of `_^` counts it (see [Special Identifiers](#special-identifiers)).
+Both are ordinary operators, not special forms, and each runs its right operand
+where it stands (spec a28/08). A closure folds its body from nil, as `{…} | ()`
+does, and any other value answers itself, so a branch may be a closure or a
+plain value: `5 ? 3 : 1` and `5 ? {3} : {1}` both answer `3`. A fold binds no
+argument, so `_`, `__` and the carets mean in a branch what they mean around it,
+and a named closure folds where it was written:
 
+```hc
+; {(_ = 2) ? {[_]} : {“no”}} 2
+# [2]
+; .g {.f {[_]}; [f | (), f (), (1 = 1) ? f]}; g 7
+# [[7], [()], [7]]
+```
+
+`?` is "and then" and `:` is "or else", each regular on its own. Read as a pair,
 `c ? {x} : {y}` is the two operators in a row, so `:` tests what `?` answered,
-not `c`. It matches a ternary only while `x` does not answer nil:
-`5 ? {()} : {1}` answers `1`.
+not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
+`;` answers nothing. For a two-way choice use `either [c, {x}, {y}]` from
+`hc/basics.hc` (spec a28/05):
+
+```hc
+; 5 ? {()} : {1}
+# 1
+; .o_ [.n 1;]; (1 = 1) ? {.o_.n 2;} : {.o_.n 3;}; o_.n
+# 3
+```
 
 ### Functional Operators
 

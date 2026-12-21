@@ -70,7 +70,7 @@ export class FrameInt extends FrameNumeric {
     this.spelling = rendered;
   }
 
-  protected override lookup_here(key: string, origin: MetaFrame): Frame {
+  protected override lookup_start(key: string, origin: MetaFrame): Frame {
     if (/^\d+$/.test(key)) {
       const sign = /^[+-]/.exec(this.spelling)?.[0] ?? "";
       const digits = normalizeDecimalDigits(
@@ -78,7 +78,7 @@ export class FrameInt extends FrameNumeric {
       );
       return new FrameDecimal(`${sign}${digits}.${key}`);
     }
-    return super.lookup_here(key, origin);
+    return super.lookup_start(key, origin);
   }
 
   public override exactInt(max?: bigint): bigint | Frame {
