@@ -392,3 +392,169 @@ The continuation must be unique, not just the first candidate.
 # $!!.nonunique-continuation
 ; advanceWindow [sampleWindow, recursion, [symbolicOptions .1, symbolicOptions .1]]
 # $!!.nonunique-continuation
+
+```
+# 017.09c — Transport comparison actions and observe a balance
+
+For a differing pair, Recurrence swaps the readings, but does not
+swap the two original occurrences.
+```
+.differingWindow [1 (symbolicOptions .0), 1 (symbolicOptions .1)];
+.differingReturn (advanceWindow [differingWindow, recurrence, symbolicOptions]);
+; [(differingReturn .0) === (differingWindow .1), (differingReturn .1) = (differingWindow .0), (differingReturn .1) === (differingWindow .0)]
+# [<>, <>, ()]
+```
+A Cell carries the binding of its refinement and the observed action
+kind. Two independent binary refinements need not have a shared origin.
+Directly comparing their Cells is still refused.
+
+Transport only a preserve/reverse action into the target refinement:
+choose the target's first admissible reading as a witness, compare it
+with both alternatives, and select the unique Cell of the source kind.
+The witness's choice of orientation does not affect the action kind.
+Inputs here are Cells produced by the comparator and a pair of
+admissible orientations of the target refinement. For Cartesian
+encounters choose the left refinement as target. The output is a fresh
+Cell together with references to both source Cells. This is a strip of
+comparison occurrences, not a claim of independent Floor refinements.
+
+The Cart follows the ordered encounter policy of
+hc/hotel-xorridor-arithmetic.hc. It reuses the typed comparator at both
+steps, with no XOR lookup, signed numbers or comparison across bindings.
+```
+.bOptions ([{b}, {!b}] & {orientation _});
+.cellOptions {
+  .options _;
+  options & {.candidate _; compareOrientations [options .0, candidate]}
+};
+.aCells (cellOptions symbolicOptions);
+.bCells (cellOptions bOptions);
+.transportCell {
+  .p _;
+  .source (p .0);
+  .options (p .1);
+  .origin (options .0);
+  .matches (options &| {
+    .candidate _;
+    .seen (compareOrientations [origin, candidate]);
+    ((seen .1) = (source .1)) ? {[seen]} : {[]}
+  });
+  (matches.# = 1) ? {matches .0} : {$!!.nonunique-transport}
+};
+.composeEncounter {
+  .p _;
+  .pair (p .0);
+  .options (p .1);
+  .left (pair .0);
+  .right (pair .1);
+  .transported (transportCell [right, options]);
+  .result (compareOrientations [left, transported]);
+  (result.# = 2) ? {[result, left, right]} : {$!!.incompatible-action-target}
+};
+.actionProduct {
+  .p _;
+  .options (p .2);
+  ((p .0) &|& (p .1)) & {composeEncounter [_, options]}
+};
+.encounterCells {_ & {_.0}};
+.cellKinds {_ & {_.1}};
+; aCells
+# [[a, id], [a, con]]
+; bCells
+# [[b, id], [b, con]]
+; compareOrientations [aCells .0, bCells .0]
+# []
+; compareOrientations [aCells .1, bCells .1]
+# []
+; bCells & {transportCell [_, symbolicOptions]}
+# [[a, id], [a, con]]
+; bCells & {transportCell [_, [symbolicOptions .1, symbolicOptions .0]]}
+# [[a, id], [a, con]]
+; composeEncounter [[aCells .0, bCells .0], bOptions]
+# $!!.incompatible-action-target
+.crossPairs (aCells &|& bCells);
+.crossProduct (actionProduct [aCells, bCells, symbolicOptions]);
+; encounterCells crossProduct
+# [[a, id], [a, con], [a, con], [a, id]]
+; encounterCells (actionProduct [bCells, aCells, bOptions])
+# [[b, id], [b, con], [b, con], [b, id]]
+; crossProduct && {
+  .e (_.1);
+  .pair (crossPairs (_.0));
+  [(e .1) === (pair .0), (e .2) === (pair .1), (e .0) === (pair .0), (e .0) === (pair .1)]
+}
+# [[<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()]]
+; [((crossProduct .0) .0) = ((crossProduct .3) .0), ((crossProduct .0) .0) === ((crossProduct .3) .0)]
+# [<>, ()]
+; assignments & {
+  .env _;
+  .as [(evaluateOrientation [{a}, env]), (evaluateOrientation [{!a}, env])];
+  .bs [(evaluateOrientation [{b}, env]), (evaluateOrientation [{!b}, env])];
+  (encounterCells (actionProduct [(cellOptions as), (cellOptions bs), as])) = (encounterCells crossProduct)
+}
+# [<>, <>, <>, <>]
+```
+Now observe the balance of comparison kinds. Keep the raw typed strip
+and the Cart records; cancellation only operates on the projected
+kind list. Partition by kind, then drop one head from each partition
+until one is empty. Every recursive step removes two entries, so
+termination follows from the decreasing finite Count. The remaining
+kind and its multiplicity are the proposed normal form. The cross-sum
+relation from the existing Hotel arithmetic testdoc checks equality
+of signed classes without performing signed subtraction.
+
+These finite probes do not certify an integer ring or a universal
+property. They exercise the typed action bridge and a structural
+balance observation, including provenance of a balanced product.
+```
+.kindParts {
+  .ks _;
+  [(ks &| {(_ = idCell) ? {[_]} : {[]}}),
+    (ks &| {(_ = conCell) ? {[_]} : {[]}})]
+};
+.dropHead {(_ && {(_.0 = 0) ? {[]} : {[_.1]}}) &| {_}};
+.cancelKinds {
+  .p _;
+  .es (p .0);
+  .cs (p .1);
+  (es.# = 0) ? {cs} : {
+    (cs.# = 0) ? {es} : {cancelKinds [(dropHead es), (dropHead cs)]}
+  }
+};
+.normalizeKinds {
+  .ks _;
+  .parts (kindParts ks);
+  (((parts .0).# + (parts .1).#) = ks.#) ? {cancelKinds parts} : {$!!.unknown-action}
+};
+.kindCounts {(kindParts _) & {_.#}};
+.sameBalance {
+  .p _;
+  .l (kindCounts (p .0));
+  .r (kindCounts (p .1));
+  (((l .0) + (r .1)) = ((r .0) + (l .1)))
+};
+.balancedById (actionProduct [aCells, [bCells .0], symbolicOptions]);
+.balancedByCon (actionProduct [aCells, [bCells .1], symbolicOptions]);
+.balanceById (cellKinds (encounterCells balancedById));
+.balanceByCon (cellKinds (encounterCells balancedByCon));
+; [balanceById, balanceByCon]
+# [[id, con], [con, id]]
+; [normalizeKinds [], normalizeKinds balanceById, normalizeKinds balanceByCon]
+# [[], [], []]
+; [normalizeKinds [idCell, conCell, idCell], normalizeKinds [conCell, idCell, conCell]]
+# [[id], [con]]
+; normalizeKinds [idCell, 7]
+# $!!.unknown-action
+; [sameBalance [balanceById, []], sameBalance [balanceByCon, []], sameBalance [[idCell], []]]
+# [<>, <>, ()]
+; [balancedById.#, balancedByCon.#, (normalizeKinds balanceById).#, (normalizeKinds balanceByCon).#]
+# [2, 2, 0, 0]
+; balancedByCon && {
+  .e (_.1);
+  [(e .1) === (aCells (_.0)), (e .2) === (bCells .1), (e .0) === (e .1)]
+}
+# [[<>, <>, ()], [<>, <>, ()]]
+; cellKinds (encounterCells (actionProduct [[aCells .1], [bCells .1], symbolicOptions]))
+# [id]
+; [normalizeKinds (balanceById + [conCell]), normalizeKinds (balanceByCon + [idCell])]
+# [[con], [id]]
