@@ -46,7 +46,7 @@ describe("FrameText", () => {
 
   describe("an aggregate's declared toText (#398)", () => {
     const point =
-      ".Point {[.X (_ .0); .Y (_ .1); .toText {“(” X “, ” Y “)”}]}; " +
+      ".Point {[.X (_ .0); .Y (_ .1); .toText {“(” X “, ” Y “)”};]}; " +
       ".p (Point [3, 5]); ";
 
     it("contributes the method's answer", () => {

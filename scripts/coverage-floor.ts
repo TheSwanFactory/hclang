@@ -133,7 +133,6 @@ export const suitePlan = (full: boolean): SuiteItem[] =>
   PACKAGES.flatMap((row): SuiteItem[] => {
     if (full && row.name === "web") {
       return [
-        { kind: "test", step: task("test:partition-check") },
         { kind: "coverage", row },
         { kind: "test", step: task("test:consumer", "web") },
         { kind: "test", step: task("test:doc") },

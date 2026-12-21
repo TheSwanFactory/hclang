@@ -46,7 +46,7 @@ export class AliasName extends FrameSymbol {
   ): Frame {
     const found = this.findSetter();
     if (argument instanceof FrameSymbol && argument.is.address === true) {
-      const held = FrameSymbol.address(argument.spelling());
+      const held = argument.held();
       const setter = undefinedNames.has(found)
         ? FrameSymbol.for(this.data).setter(this.local)
         : found;
@@ -135,7 +135,7 @@ export class FrameAlias extends FrameAtom {
       if (!authorizedReceiverWriteTarget(receiverState)) {
         return Frame.error(`$!.method-not-mutating @${key}`);
       }
-      return this.setterFor(receiverFound, key, receiverState?.copyOnWrite);
+      return this.setterFor(receiverFound, key);
     }
 
     if (receiver) {
@@ -148,7 +148,7 @@ export class FrameAlias extends FrameAtom {
         const lexicalFound = this.find(context, key, origin, seen);
         if (lexicalFound instanceof Frame) return lexicalFound;
         if (lexicalFound) {
-          return this.setterFor(lexicalFound, key, receiverState?.copyOnWrite);
+          return this.setterFor(lexicalFound, key);
         }
       }
       return this.undefinedName(key);
@@ -166,7 +166,7 @@ export class FrameAlias extends FrameAtom {
         if (context instanceof FrameHandle && !context.isMutable()) {
           return Frame.error(`$!.not-mutable @${key}`);
         }
-        return this.setterFor(found, key, receiverState?.copyOnWrite);
+        return this.setterFor(found, key);
       }
     }
     return this.undefinedName(key);
@@ -181,6 +181,19 @@ export class FrameAlias extends FrameAtom {
 
   public override resolvesInScope(): boolean {
     return true;
+  }
+
+  /**
+   * An alias given a value sets the name it stands for, so it writes unless
+   * the guarded work declared that name. One given nothing only names it, as
+   * `@Bit` does in `<8 @Bit>` (spec a25/25b §7).
+   */
+  public override writesIn(
+    statement: readonly Frame[],
+    at: number,
+    declared: Set<string>,
+  ): boolean {
+    return at + 1 < statement.length && !declared.has(this.data.toString());
   }
 
   public override string_prefix(): string {
@@ -198,7 +211,7 @@ export class FrameAlias extends FrameAtom {
     seen: Set<Frame> = new Set(),
     followLexical = true,
     followInheritedLexical = followLexical,
-  ): { out: Frame; key: string } | Frame | undefined {
+  ): AliasSlot | Frame | undefined {
     if (
       context === Frame.missing || context === undefined || seen.has(context)
     ) {
@@ -234,21 +247,19 @@ export class FrameAlias extends FrameAtom {
         followInheritedLexical,
         followInheritedLexical,
       );
-      if (inherited) return inherited;
+      if (inherited instanceof Frame || inherited?.lexical) return inherited;
+      if (inherited) {
+        return { ...inherited, via: [context, ...(inherited.via ?? [])] };
+      }
     }
-    return followLexical
-      ? this.find(context.up, key, origin, seen, followLexical)
-      : undefined;
+    if (!followLexical) return undefined;
+    const lexical = this.find(context.up, key, origin, seen, followLexical);
+    return lexical instanceof Frame || !lexical
+      ? lexical
+      : { ...lexical, via: undefined, lexical: true };
   }
 
-  private setterFor(
-    found: { out: Frame; key: string },
-    key: string,
-    copyOnWrite?: WeakSet<Frame>,
-  ): Frame {
-    if (copyOnWrite && !copyOnWrite.has(found.out)) {
-      return Frame.error(`$!.copy-on-write-boundary .${key}`);
-    }
+  private setterFor(found: AliasSlot, key: string): Frame {
     // A resumed walk reads its closure's scope and never writes it: a walk
     // can be recombined, so a resumed write would be one the closure itself
     // never makes (spec a17).
@@ -261,6 +272,35 @@ export class FrameAlias extends FrameAtom {
     if (isReadOnlyLookup(found.out)) {
       return Frame.error(`$!.read-only-scope @${key}`);
     }
-    return FrameSymbol.for(found.key).setter(found.out);
+    const name = FrameSymbol.for(found.key);
+    return found.via
+      ? name.setterThrough(inheritedPlace(found.via), found.out)
+      : name.setter(found.out);
   }
 }
+
+/**
+ * Where an alias writes: the frame holding the slot and its key, and, for a
+ * slot it inherits, the frames whose declared parents led there, nearest
+ * first. A slot found through a lexical scope is no inherited slot.
+ */
+type AliasSlot = {
+  out: Frame;
+  key: string;
+  via?: Frame[];
+  lexical?: boolean;
+};
+
+/**
+ * The place of the parent at the end of `via`, read through each declared
+ * parent on the way (spec a25/27a §1). A write through it copies each shared
+ * parent into the link that reaches it, top-down, so a write to an inherited
+ * slot never shows through another binding of the parent.
+ */
+const inheritedPlace = (via: Frame[]): FrameHandle => {
+  let place = new FrameHandle(via[0], true);
+  for (const frame of via) {
+    place = new FrameHandle(frame.parent, true).heldBy(place, "^");
+  }
+  return place;
+};

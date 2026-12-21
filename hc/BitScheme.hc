@@ -215,7 +215,7 @@ Schemas can be thought of as a cross between type signatures and regular express
 The current declaration syntax binds a schema and an initial value in one expression:
 ```
 ; .enum123 <1,2,3> 2
-# .enum123 2
+# 2
 ; enum123
 # 2
 ; @enum123 4

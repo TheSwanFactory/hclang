@@ -35,9 +35,10 @@ describe("quoting a source as a closure (#443)", () => {
 
   it("answers, when called, the group of its lines' values", () => {
     // A file's lines are implicit commas, so the file is one comma
-    // expression, and calling its quote answers that expression's group.
+    // expression, and calling its quote answers that expression's group. Each
+    // declaration answers its value; the names bind in the call's frame.
     expect(quote({ "f.hc": file }, "('./f.hc' | {}) ()")).toEqual(
-      "(.a 1, .b 2, .g (.a 5; 5), .f { .a 9; a }, 7, [1, 2, (.a 5; 5), 9])",
+      "(1, 2, (.a 5; 5), { .a 9; a }, 7, [1, 2, (.a 5; 5), 9])",
     );
   });
 
@@ -70,7 +71,7 @@ describe("quoting a source as a closure (#443)", () => {
         `${walked} [(gw .3) === (gw .0), (gw .3) === (w .3)]`,
       ),
     )
-      .toContain("; [<>, ()])");
+      .toEqual("[<>, ()]");
     expect(quote({ "r.hc": source }, "('./r.hc' | {}) ()")).toContain("120)");
   });
 
@@ -78,7 +79,7 @@ describe("quoting a source as a closure (#443)", () => {
     expect(quote(
       { "f.hc": file },
       ".q ('./f.hc' | {}); .w1 (q & {“” _}); q (); [w1 = (q & {“” _}), w1 = (('./f.hc' | {}) & {“” _})]",
-    )).toContain("; [<>, <>])");
+    )).toEqual("[<>, <>]");
   });
 
   it("reads what an import would run: no examples, and imports inert", () => {
@@ -89,8 +90,8 @@ describe("quoting a source as a closure (#443)", () => {
     expect(quote(
       { "fig.hc": fig, "figures.hc": figures },
       ".fq ('./fig.hc' | {}); [(fq & {“” _}), (“” (fq ()))]",
-    )).toContain(
-      "[[“. <- './figures.hc'”, “;”, “[]”, “&|&”, “[[], []]”], “[]”])",
+    )).toEqual(
+      "[[“. <- './figures.hc'”, “;”, “[]”, “&|&”, “[[], []]”], “[]”]",
     );
   });
 

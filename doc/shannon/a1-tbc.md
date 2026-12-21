@@ -27,7 +27,7 @@ represented by `@`. They unify control flow concepts such as `return`, `yield`,
 `await`, and error handling into a single, declarative mechanism.
 
 ```sh
-.add (.x .y) ^ {@ (.x + .y)}
+.add (.x .y)^{@ (.x + .y)}
 .add (3 4)  # Output: 7
 ```
 
@@ -42,7 +42,7 @@ TBC adopts **HCLang’s keywordless style**, replacing imperative constructs lik
 `if`, `return`, and `try` with **data-like flows**:
 
 ```sh
-.divide (.x .y) ^ {
+.divide (.x .y)^{
   .match (.y)
     <(0 -> @ ("Error: Division by zero"))
     (_ -> @ (.x / .y))
@@ -85,7 +85,7 @@ IO.puts("Hello, world!")  # Equivalent to automatic rendering in TBC
 Functions are **bound** with `^` and use `@` for continuations:
 
 ```sh
-.add (.x .y) ^ {@ (.x + .y)}
+.add (.x .y)^{@ (.x + .y)}
 
 .add (3 4)  # Output: 7
 ```
@@ -109,10 +109,10 @@ TBC continuations resemble Elixir’s pipelines but operate explicitly through
 `@`:
 
 ```sh
-.add (.x .y) ^ {@ (.x + .y)}
-.multiply (.x .y) ^ {@ (.x * .y)}
+.add (.x .y)^{@ (.x + .y)}
+.multiply (.x .y)^{@ (.x * .y)}
 
-.add (3 4) ^ {@ (.sum {
+.add (3 4)^{@ (.sum {
   .multiply (.sum 2)  # Output: 14
 })}
 ```
@@ -135,7 +135,7 @@ IO.puts(result)  # Must explicitly output the result
 TBC uses **pattern matching** for declarative control flow:
 
 ```sh
-.divide (.x .y) ^ {
+.divide (.x .y)^{
   .match (.y)
     <(0 -> @ ("Error: Division by zero"))
     (_ -> @ (.x / .y))

@@ -14,7 +14,6 @@ import {
   FrameExpr,
   FrameSymbol,
 } from "./frames.ts";
-import type { DispatchEvent } from "./frames/event-dispatch.ts";
 import { constructDenum } from "./execute/denum-prologue.ts";
 import { evaluate } from "./execute/evaluate.ts";
 
@@ -47,14 +46,6 @@ export class CountingExpression extends Frame {
 export const readName = (scope: Frame, key: string): Frame =>
   FrameSymbol.for(key).in(EvaluationScope.root(scope));
 
-/** A dispatch event whose target is `key` read in `scope`. */
-export const dispatchEvent = (
-  scope: Frame,
-  label: string,
-  key: string,
-  argument?: Frame,
-): DispatchEvent => ({ label, target: readName(scope, key), argument });
-
 /** A Count frame for `n`. */
 export const countOf = (n: bigint): FrameCount => new FrameCount(n);
 
@@ -67,7 +58,7 @@ export const denumOf = (loads: readonly bigint[], rank?: bigint): Frame =>
 
 /** The answer of the last statement in a source sequence. */
 export const lastTermOfLast = (source: string): Frame =>
-  evaluate(source).at(-1).asArray().at(-1)!;
+  evaluate(source).at(-1);
 
 /** The answered value of the last statement, as a referent. */
 export const answerOfLast = (source: string): Frame =>
@@ -81,7 +72,7 @@ export const lastText = (source: string): string => {
 
 /** The text of the last term of the first statement's answer. */
 export const firstEntryLastText = (source: string): string | undefined =>
-  evaluate(source).at(0).asArray().at(-1)?.toString();
+  evaluate(source).at(-1).toString();
 
 /** The answer of the last line; earlier lines are setup statements. */
 export const lastResult = (...lines: string[]): Frame =>

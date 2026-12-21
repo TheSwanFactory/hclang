@@ -76,7 +76,7 @@ describe("evaluate: a statement answers nothing (#635)", () => {
   });
 
   it("answers its failure, because only success answers nothing", () => {
-    expect(text("{1 / 0;} ()")).toEqual("[($!.division-by-zero /);]");
+    expect(text("{1 / 0;} ()")).toEqual("[$!.division-by-zero /]");
     expect(text("{1 / 0;} () $!{0}")).toEqual("[0]");
     expect(text("{1 / 0; 2;} ()")).toEqual("[$!.division-by-zero /]");
     expect(text("(1 / 0;) $!{0}")).toEqual("[0]");

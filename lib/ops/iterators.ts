@@ -8,10 +8,9 @@ import { FrameLazy } from "../frames/frame-lazy.ts";
 import { FrameList } from "../frames/frame-list.ts";
 import { FrameResource } from "../frames/frame-resource.ts";
 import { FrameString } from "../frames/frame-string.ts";
-import { FrameWord } from "../frames/frame-word.ts";
 import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
-import { closureFromAtoms } from "../frames/reread.ts";
+import { foldAtoms } from "../frames/reread.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import { weightedLeaves } from "../frames/weighted-path.ts";
 
@@ -107,12 +106,11 @@ export const SpliceElements = (
  * `|` threads each element through the receiver the last step answered.
  *
  * Folding code runs it (#429). A fold applies each element to the answer so
- * far, which is what the evaluator does with terms, except that the evaluator
- * keeps the scope apart from the running answer: folding atoms one at a time
- * would look the second name up in the first answer. So a closure is called
- * with the receiver, and a stream holding a walked word is re-read as the
- * closure it spells and called the same way: `{x + 1} | (.x 5)` is `6`, and
- * `{…} | (args)` is a second spelling of `{…} (args)`.
+ * far, which is what the evaluator does with terms, so a closure's body is
+ * evaluated with the receiver as its first running answer, and a stream
+ * holding a walked word is re-read as the closure it spells and folded the
+ * same way: `{+ 1} | 5` is `5 + 1`. A fold is not a call, so nothing binds
+ * `_` (spec a25/25b §5).
  */
 export const ReduceElements = (
   source: Frame,
@@ -131,9 +129,10 @@ export const ReduceElements = (
   const code = source instanceof FrameScoped
     ? source.live()
     : source.referent();
-  if (code instanceof FrameLazy || code instanceof BoundMethod) {
-    return code.call(receiver, Frame.nil, receiverState);
-  }
+  // A closure folds its body from the receiver; it is not called
+  // (spec a25/25b §5).
+  if (code instanceof FrameLazy) return code.foldFrom(receiver, receiverState);
+  if (code instanceof BoundMethod) return code.foldFrom(receiver);
   // Only an aggregate is inspected: a stream's elements are produced by
   // reading it, and the read belongs to the fold.
   if (code instanceof FrameList) {
@@ -142,16 +141,8 @@ export const ReduceElements = (
     const values = (source instanceof FrameScoped ? source : code).elements();
     // A walk is code when it holds a word or a term held with its closure's
     // scope, so `{(…)} & {_}` resumes as `{x}` does.
-    if (
-      values.some((value) =>
-        value instanceof FrameWord || value instanceof FrameScoped
-      )
-    ) {
-      return closureFromAtoms(values, site).call(
-        receiver,
-        Frame.nil,
-        receiverState,
-      );
+    if (values.some((value) => value.resumes())) {
+      return foldAtoms(values, receiver, site, receiverState);
     }
   }
   // A completion-aware receiver takes the whole stream once (a20 record 20d).

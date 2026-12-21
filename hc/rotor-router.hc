@@ -24,17 +24,17 @@ the original Frames across channels without measuring them, keeping routing
 order and identity. `.###` is the native observer.
 ```
 .channel-load {.c _; (c.# = 0) ? {0} : {c.##}};
-.load-total {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
+.load-total {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)};]; (w | acc) .total};
 .history {.cs _; .k (cs.#); .w ((cs .0).#); .pad [];
   (k = 1) ? {cs .0} : {(w = 0) ? {[]} : {
     .even ((((cs &| {_}).#) = (k * w)) ? {1} : {0});
     .padded ((even = 1) ? {cs} : {cs & {.ch _; (ch.# = w) ? {ch} : {ch pad}}});
     .flat ((((padded &| {_}) / w) .channels) &| {_});
     (even = 1) ? {flat} : {flat &| {.x _; (x === (_^^^^ .pad)) ? {[]} : {[x]}}}}}};
-.round-robin (.s, .ways) ^ {.q (((s - (s %% ways)) / ways).#);
+.round-robin (.s, .ways)^{.q (((s - (s %% ways)) / ways).#);
   [.low q; .short 0; .ok 1;
     .apply_ {.c _; .lo (_^ .low); .seen (_^ .short); .fine (_^ .ok);
-      @ok ((((c = (lo + 1)) ? {seen = 0} : {c = lo}) ? {fine = 1}) ? {1} : {0}); @short ((c = lo) ? {1} : {seen});}]};
+      @ok ((((c = (lo + 1)) ? {seen = 0} : {c = lo}) ? {fine = 1}) ? {1} : {0}); @short ((c = lo) ? {1} : {seen});};]};
 .router-instance {.cs _; [
     .channels cs;
     .apply_ {.x _; .cs (_^ .channels); .n ((cs &| {_}).#);
@@ -43,7 +43,7 @@ order and identity. `.###` is the native observer.
     .# {((_^ .channels) &| {_}).#};
     .## {.s (load-total ((_^ .channels) & {channel-load _})); (s = 0) ? {1} : {s}};
     ./ {.ways _; ((_^^ .history) (_^ .channels)) / ways};
-    .toText {“RotorRouter(” (_^ .channels) “)”}
+    .toText {“RotorRouter(” (_^ .channels) “)”};
   ]};
 .RotorRouter {((_ ~ ([].<>)) ? {(__ .#) .> 0}) ? {.a __;
   ((a &| {.x _; (x ~ ([].<>)) ? {[]} : {[x]}}).# = 0) ? {.cs (a & {_ | []}); .k (cs.#); .n ((cs &| {_}).#);
@@ -97,11 +97,11 @@ list is empty, holds a value that is not a channel, or holds channels. Its
 third hash is the derived Denum of a Frame with no children. A router of one
 channel answers the rank-zero Denum of its routed Sizes.
 ```
-; “” [.channels []].###
+; “” [.channels [];].###
 # “Denum []”
-; “” [.channels [5]].###
+; “” [.channels [5];].###
 # “Denum []”
-; “” [.channels [[5]]].###
+; “” [.channels [[5]];].###
 # “Denum []”
 ; “” (RotorRouter [[5]]).###
 # “Denum [5]”

@@ -378,7 +378,7 @@ Spacing sets what is guarded:
 ; 1 + (1 / 0) $! {0}
 # 0
 ; .x (1 / 0) $!{0}; x
-# ((.x 0); 0)
+# 0
 ; .y (1 / 0) $! {0}; y
 # $!.name-missing ...
 ```
@@ -469,11 +469,11 @@ error.
 
 ```hc
 ; .loop {loop _}; (loop 1) $! {$#.#}
-# ((.loop { loop _ }); “recursion-limit”)
+# “recursion-limit”
 ; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
-# ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
-; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
-# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [.^ [.+ { _^ + _ };]; 1, 2]); “recursion-limit”)
+# “recursion-limit”
+; .recur-kind [.+ {_^ + _};]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
+# “recursion-limit”
 ```
 
 ## Special Values
@@ -532,10 +532,11 @@ method reached by the same path: it must carry the trailing underscore, and no
 later name grants or withholds any. So `.fixed.1 5` is `$!.not-mutable .fixed`
 and `.outer.inner_.n 5` is `$!.not-mutable .outer`, while `.outer_.inner.n 5`
 and `.rows_.0.n 5` write. A handle stored as an element is a value, and keeps
-the authority it was stored with. A name that holds no aggregate is
-`$!.not-an-aggregate`. The member's own rules still apply: its schema, its
-visibility, and its constancy. A constant name such as `Shelf_` still writes its
-members, because the write rebinds nothing.
+the authority it was stored with. Every frame has members, so a marked name
+holding a number writes one too: `.n_ 3; .n_.x 1` writes `x` into `n_`'s value.
+The member's own rules still apply: its schema, its visibility, and its
+constancy. A constant name such as `Shelf_` still writes its members, because
+the write rebinds nothing.
 
 Inside a mutating method reached through an immutable handle the write lands on
 the copy the call answers, as the method's other writes do.
@@ -735,30 +736,33 @@ aggregate. This is the idiom for object factories and classes:
 ### Closure Signatures
 
 `^` gives a closure a signature: the names of its arguments. A bare name is
-required, and a name written with a value has that value as its default. The
-signature binds to the closure, and the result is a value, so a name can then be
-bound to it. Written tight, the two group before the declaration:
-`.double .n^{n + n}` is `.double (.n ^ {n + n})`. The signature is one name, a
-group or an array.
+required and is a position, in written order. A name written with a value is a
+member with that value as its default, and is given by name. The signature binds
+to the closure, and the result is a value, so a name can then be bound to it.
+Written tight, the two group before the declaration: `.double .n^{n + n}` is
+`.double (.n ^ {n + n})`. The signature is one name, a group or an array.
 
 ```hc
-.join-name (.first “Jane”, .last) ^ {last “, ” first}
+.join-name (.first “Jane”, .last)^{last “, ” first}
 ; join-name (.first “John”, .last “Doe”)
 # “Doe, John”
 ; join-name (.last “Doe”)
 # “Doe, Jane”
-; join-name (.middle “Q”)
+; join-name (.middle “Q”;)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```
 
 A closure takes one argument, and the signature says how that argument supplies
 the names. A name the argument carries as a property is always taken from it,
-and extra properties are allowed.
+and extra properties are allowed. A declaration answers its value, so
+`(.middle “Q”)` also holds the element `“Q”`; an argument meant to give names
+only terminates its declarations, `(.middle “Q”;)`.
 
 **One name names the argument.** Whatever was passed is bound whole, so an array
 is not unwrapped and an object or a mutable handle reaches the body under that
-name. Nil is no argument, and a lone declaration such as `(.m 5)` is an argument
-given by name; with either, the name takes its default or is reported missing.
+name. Nil is no argument, and a group that only declares, such as `(.m 5;)`,
+gives its names by name; with either, the name takes its default or is reported
+missing.
 
 ```hc
 .double .n^{n + n}
@@ -770,15 +774,19 @@ given by name; with either, the name takes its default or is reported missing.
 ```
 
 **Several names name the elements.** The elements of a group or an array fill,
-in written order, the names the argument did not give by name. A name with a
-default takes a position like any other, so write defaults last. An element left
-over is refused, and a value that is not a list supplies no positions.
+in written order, the positions the argument did not give by name. A name with a
+default is no position, so `(.b, .c 0)` has one, `b`: `f [1, 7]` refuses the
+`7`, and `f (.b 1, .c 7)` gives both by name. A name that wants a default and a
+position states both, `(.c 0; .b, .c)`. An element left over is refused, and a
+value that is not a list supplies no positions. With no position left open, an
+argument that gives names is read by name, and its elements are what its
+declarations answered, one for each.
 
 ```hc
-.spread (.s, .ways) ^ {[s, ways]}
+.spread (.s, .ways)^{[s, ways]}
 ; spread [10, 3]
 # [10, 3]
-; spread (.ways 3, 10)
+; spread (.ways 3; 10)
 # [10, 3]
 ; spread [10]
 # $!invalid-argument-list ($!missing-required-argument .ways;)
@@ -787,8 +795,8 @@ over is refused, and a value that is not a list supplies no positions.
 ```
 
 So an array meant as one argument among several is wrapped or named:
-`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience; there
-is no way to skip one, and a name past a default is reached by naming it.
+`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience, and
+there is no way to skip one.
 
 The names a signature supplies are declared in the call's own frame, as if the
 body began `.n _;`. The body's `_` is the argument exactly as it was passed, so
@@ -804,7 +812,7 @@ contract without reading the body. Inside the call it is the name's schema,
 codifying the argument.
 
 ```hc
-.span (.lo <0.<>>, .hi <0.<>>) ^ {hi - lo}
+.span (.lo <0.<>>, .hi <0.<>>)^{hi - lo}
 ; span [2, 7]
 # 5
 ; span [2, “x”]
@@ -956,7 +964,7 @@ parent_.helper_ 10
 # 6
 
 # Class definition: a closure returning a fresh aggregate
-.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
+.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;};]};
 
 # Inheritance, declaring a parent instance
 .my-subclass {[.^ (my-class _); .describe {getProperty()}]};

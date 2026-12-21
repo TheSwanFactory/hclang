@@ -150,7 +150,7 @@ describe("live REST transport over loopback", () => {
         ResourceHandlers.of(install.handlers),
       ),
     }).asArray().at(-1);
-    return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+    return (answer ?? Frame.nil).toString();
   };
   const evidence = (): RestEvidence[] =>
     Deno.readTextFileSync(`${directory}/evidence/loopback.jsonl`).trim()
@@ -335,10 +335,10 @@ describe("live REST transport over loopback", () => {
             ResourceHandlers.of(writes.handlers),
           ),
         }).asArray().at(-1);
-        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+        return (answer ?? Frame.nil).toString();
       };
       expect(write(`[“a”, “b”] | '${base}notes'`)).toEqual("2");
-      expect(write(`[.k “v”] || '${base}notes'`)).toEqual("3");
+      expect(write(`[.k “v”;] || '${base}notes'`)).toEqual("3");
       const started = Date.now();
       expect(write(`“x” | '${base}slow-500'`)).toEqual(
         `$!.resource-status 500 '${base}slow-500'`,
@@ -1205,7 +1205,7 @@ Deno.test({
       const run = (source: string): string => {
         const answer = evaluate(source, { [RESOURCE_ROOT_KEY]: root })
           .asArray().at(-1);
-        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+        return (answer ?? Frame.nil).toString();
       };
       const at = (id: string, path: string) =>
         `http://127.0.0.1:${port}/${id}/${path}`;
@@ -1367,7 +1367,7 @@ Deno.test({
       const run = (source: string): string => {
         const answer = evaluate(source, { [RESOURCE_ROOT_KEY]: resources })
           .asArray().at(-1);
-        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+        return (answer ?? Frame.nil).toString();
       };
       expect(run(`'${origin}/good/a' | “”`)).toEqual("“ok”");
       expect(run(`'${origin}/good/b' | “”`)).toEqual("“ok”");
@@ -1609,7 +1609,7 @@ Deno.test({
       );
       const answer = evaluate(`'${base}hop?x=1' | “”`, {
         [RESOURCE_ROOT_KEY]: root,
-      }).asArray().at(-1)?.asArray().at(-1);
+      }).asArray().at(-1);
       expect(answer?.toString()).toEqual("“ok”");
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(

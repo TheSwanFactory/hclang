@@ -1,6 +1,7 @@
-import { Frame } from "./frame.ts";
+import { type AtomFold, Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { NilContext } from "./context.ts";
+import { touchesIdentity } from "./effect-marker.ts";
 import type { EvaluationScope } from "./evaluation-scope.ts";
 
 /**
@@ -54,6 +55,27 @@ export class FrameWord extends FrameAtom {
     return new FrameWord(spelling, true, site);
   }
 
+  /**
+   * How a word resumes in a fold, as the atom it spells: installed by
+   * `reread.ts`, which can import the symbol classes this module cannot.
+   */
+  public static resume?: (word: FrameWord, site?: EvaluationScope) => Frame;
+
+  /**
+   * A `;` word ends a statement and a `,` word a term; any other word
+   * resumes as the atom it spells (spec a25/27e F3).
+   */
+  public override foldInto(fold: AtomFold): void {
+    if (this.data === ";") return fold.endStatement();
+    if (this.data === ",") return fold.endElement();
+    fold.push(FrameWord.resume?.(this, fold.site) ?? this);
+  }
+
+  /** A word is walked code. */
+  public override resumes(): boolean {
+    return true;
+  }
+
   /** The spelling without its dot. */
   public spelling(): string {
     return this.data;
@@ -66,6 +88,36 @@ export class FrameWord extends FrameAtom {
 
   public override string_prefix(): string {
     return this.dotted ? "." : "";
+  }
+
+  /**
+   * A dotted word that begins its statement declares its name. One later in
+   * the statement selects a member, and a marked member given a value writes
+   * the path's receiver, unless the statement begins with a declared name:
+   * `x_.set_ 5` writes `x_` (spec a25/25b §7).
+   */
+  public override writesIn(
+    statement: readonly Frame[],
+    at: number,
+    declared: Set<string>,
+  ): boolean {
+    if (!this.dotted) return false;
+    if (at === 0) {
+      declared.add(this.data);
+      return false;
+    }
+    return touchesIdentity(this.data) && at + 1 < statement.length &&
+      !statement[0].declaredIn(declared);
+  }
+
+  /** The words `;` and `,` separate a collected body's statements. */
+  public override endsStatement(): boolean {
+    return !this.dotted && (this.data === ";" || this.data === ",");
+  }
+
+  /** A word reads the binding its spelling names. */
+  public override declaredIn(declared: ReadonlySet<string>): boolean {
+    return !this.dotted && declared.has(this.data);
   }
 
   protected override toData(): string {

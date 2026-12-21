@@ -32,7 +32,7 @@ KD <- './hc/denum.hc';
   .addresses (hs & {.h _; address [h, d]});
   .loads ((Hotel.range n) & {.i _;
     (addresses &| {.j _; (i = j) ? {[1]} : {[]}}).#});
-  KD.Denum (loads | [.~ rank])};
+  KD.Denum (loads | [.~ rank;])};
 .snapshot {.x _; [(x .~), (KD.loads-of x), (x.##), (x.####)]};
 ```
 The two histories of Zero are distinct constructions. Return reverses

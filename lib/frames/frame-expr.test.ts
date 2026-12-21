@@ -160,8 +160,8 @@ describe("walking an expression (#429, spec a16, a17)", () => {
       // not by its text.
       expect(last(".f {g [3]}; ((f & {_}) .1) = [3.0]").toString())
         .toEqual("<>");
-      expect(last(".f {g [3]}; ((f & {_}) .1) = [4]").toString())
-        .toEqual("()");
+      expect(last(".f {g [3]}; [((f & {_}) .1) = [4]]").toString())
+        .toEqual("[()]");
     });
     it("is a plain expression when its term is one", () => {
       const tight = last(".o [.x 5]; .f {g o.x}; (f & {_}) .1");
@@ -170,6 +170,18 @@ describe("walking an expression (#429, spec a16, a17)", () => {
       const aggregate = last(".f {g [3]}; (f & {_}) .1");
       expect(aggregate).toBeInstanceOf(FrameScoped);
       expect(aggregate.isPlainExpression()).toBe(false);
+    });
+    it("sizes as its term does, and applies a copy of it", () => {
+      const held = ".f {g [3, 4]}; ((f & {_}) .1)";
+      const scoped = last(held) as FrameScoped;
+      expect(scoped).toBeInstanceOf(FrameScoped);
+      expect(last(`${held} .##`).toString()).toEqual(
+        scoped.term.sizeFor("##").toString(),
+      );
+      expect(last(`${held} 5`).toString()).toEqual("[3, 4, 5]");
+      // The application collected onto a copy: the walk still holds [3, 4].
+      expect(last(".f {g [3, 4]}; .w ((f & {_}) .1); w 5; w").toString())
+        .toEqual("[3, 4]");
     });
     it("has its term's data plane", () => {
       // Two walks that hold different aggregates have different data planes.

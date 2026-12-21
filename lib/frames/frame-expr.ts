@@ -1,4 +1,4 @@
-import { Frame } from "./frame.ts";
+import { type AtomFold, Frame } from "./frame.ts";
 import { FrameList } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
 import { FrameWord } from "./frame-word.ts";
@@ -21,6 +21,11 @@ export class FrameExpr extends FrameList {
   /** Evaluates this expression without exposing its statement wrapper. */
   public evaluate(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input).withLayer(this);
+    // A statement's own forms read its head, and a fold's running answer is
+    // ahead of the head, so they are only the reduction of these terms.
+    if (this.start !== undefined) {
+      return FrameExpr.evaluateTerms(this.data, scope, this.start);
+    }
     const retrieval = this.schemaRetrieval(scope);
     if (retrieval) return retrieval;
 
@@ -28,6 +33,20 @@ export class FrameExpr extends FrameList {
     if (definition) return definition;
 
     return FrameExpr.evaluateTerms(this.data, scope);
+  }
+
+  /**
+   * The running answer a fold begins this expression's reduction from, when
+   * a fold built it (spec a25/27a §2.7): the ordinary reduction, given its
+   * first answer rather than nil.
+   */
+  private start?: Frame;
+
+  /** The expression of `terms` whose reduction begins from `start`. */
+  public static startingFrom(terms: Frame[], start: Frame): FrameExpr {
+    const expr = new FrameExpr(terms);
+    expr.start = start;
+    return expr;
   }
 
   /**
@@ -46,13 +65,18 @@ export class FrameExpr extends FrameList {
    * no recorded `;`, stays one juxtaposed expression, which is what the Frame
    * API has always meant by a multi-item body. A body whose last statement
    * was terminated answers nothing (`bodyAnswer`), a one-term body included.
+   *
+   * A fold passes `start`, its receiver, as the running answer the body's
+   * first term is applied to (spec a25/25b §5): `{+ 1} | 5` is `5 + 1`.
    */
   public static evaluateBody(
-    body: readonly Frame[],
+    written: readonly Frame[],
     input: EvaluationInput,
     sequence = false,
+    start?: Frame,
   ): Frame {
     const scope = EvaluationScope.from(input);
+    const body = start === undefined ? written : seeded(written, start);
     if (body.length === 1) {
       return FrameExpr.bodyAnswer(
         body,
@@ -70,8 +94,9 @@ export class FrameExpr extends FrameList {
     for (const run of commaRuns(body)) {
       result = FrameExpr.evaluateRun(run, scope);
       // A sequence stops at the first failing statement, because later
-      // statements were written to run after the earlier ones succeeded.
-      if (result.isFailedResult()) return result;
+      // statements were written to run after the earlier ones succeeded. A
+      // statement fails when its value is an error, not when it holds one.
+      if (result.isError()) return result;
       last = run;
     }
     return FrameExpr.bodyAnswer(last, result);
@@ -91,43 +116,11 @@ export class FrameExpr extends FrameList {
    * as `(2, 3;)` is.
    */
   private static bodyAnswer(written: readonly Frame[], result: Frame): Frame {
-    return written.length === 1 && written[0].is.statement === true &&
-        !result.isFailedResult()
-      ? Frame.nil
-      : result;
-  }
-
-  /**
-   * `evaluateBody`, one statement at a time.
-   *
-   * The generator yields after each statement of a sequenced body and returns
-   * the body's value, with the same stops and the same scope as
-   * `evaluateBody`, so a body stepped to completion answers what a called one
-   * answers. A body that is not a sequence, or has one term, is one step. The
-   * statement is the finest boundary the language defines between two
-   * effects of one body, so it is the unit an event dispatcher may interleave
-   * at (`event-dispatch.ts`); nothing inside a statement is a boundary.
-   */
-  public static *stepBody(
-    body: readonly Frame[],
-    input: EvaluationInput,
-    sequence = false,
-  ): Generator<Frame, Frame> {
-    const scope = EvaluationScope.from(input);
-    if (body.length === 1 || !sequence) {
-      const result = FrameExpr.evaluateBody(body, scope, sequence);
-      yield result;
-      return result;
-    }
-    let result = Frame.nil;
-    let last: readonly Frame[] = [];
-    for (const run of commaRuns(body)) {
-      result = FrameExpr.evaluateRun(run, scope);
-      yield result;
-      if (result.isFailedResult()) return result;
-      last = run;
-    }
-    return FrameExpr.bodyAnswer(last, result);
+    if (written.length !== 1 || written[0].is.statement !== true) return result;
+    // A terminated statement that failed answers its failure, not the
+    // wrapper that recorded its terminator, so the caller's own statement
+    // holds the failure as a value: `[{1 / 0;} (), 5]` holds the error.
+    return result.isError() ? FrameExpr.answeredValue(result) : Frame.nil;
   }
 
   /** One statement of a sequenced body: a comma group, or a single term. */
@@ -206,19 +199,28 @@ export class FrameExpr extends FrameList {
   private static evaluateTerms(
     terms: readonly Frame[],
     scope: EvaluationScope,
+    start?: Frame,
   ): Frame {
     return terms.some(isCatch)
-      ? FrameExpr.catchSpaced(terms, scope)
-      : FrameExpr.reduceTerms(terms, scope);
+      ? FrameExpr.catchSpaced(terms, scope, start)
+      : FrameExpr.reduceTerms(terms, scope, start);
   }
 
+  /**
+   * Reduces `terms` left to right from `start`, or from nil. A start is an
+   * answer already, so every term is applied to it as a later term is
+   * applied to the answer before it.
+   */
   private static reduceTerms(
     terms: readonly Frame[],
     scope: EvaluationScope,
+    start?: Frame,
   ): Frame {
-    let sum = Frame.nil;
-    for (let index = 0; index < terms.length; index++) {
-      const item = terms[index];
+    let sum = start ?? Frame.nil;
+    const offset = start === undefined ? 0 : 1;
+    for (let at = 0; at < terms.length; at++) {
+      const index = at + offset;
+      const item = terms[at];
       if (isCatcher(item)) {
         if (index === 0) return Frame.error("$!.catch-operand-missing");
         // A catcher after a success has nothing to handle and is not run.
@@ -234,15 +236,16 @@ export class FrameExpr extends FrameList {
       if (sum.isError()) continue;
 
       let value = item.in(resumedScope(item, scope));
-      while (value.is.error === true && isCatcher(terms[index + 1])) {
-        value = FrameExpr.handle(value, terms[++index] as FrameExpr, scope);
+      while (value.is.error === true && isCatcher(terms[at + 1])) {
+        value = FrameExpr.handle(value, terms[++at] as FrameExpr, scope);
       }
       if (value.is.error === true) {
         sum = value;
         continue;
       }
+      const position = at + offset;
       if (
-        index === 0 && value.isSymbol() &&
+        position === 0 && value.isSymbol() &&
         value.sizeOperatorKey() !== undefined
       ) {
         sum = value;
@@ -251,13 +254,13 @@ export class FrameExpr extends FrameList {
       // An explicit nil receiver still has a Size. The initial nil accumulator
       // is not a receiver, so a leading .## remains an address (#411).
       if (
-        index > 0 && sum.is.void && value.isSymbol() &&
+        position > 0 && sum.is.void && value.isSymbol() &&
         value.sizeOperatorKey() !== undefined
       ) {
         sum = value.called_by(sum);
         continue;
       }
-      if (index > 0 && value.is.operator === true) {
+      if (position > 0 && value.is.operator === true) {
         sum = value.called_by(sum, Frame.nil).atSite(scope);
         continue;
       }
@@ -270,6 +273,7 @@ export class FrameExpr extends FrameList {
   private static catchSpaced(
     terms: readonly Frame[],
     scope: EvaluationScope,
+    start?: Frame,
   ): Frame {
     const parts: Frame[][] = [[]];
     for (const term of terms) {
@@ -277,11 +281,13 @@ export class FrameExpr extends FrameList {
       else parts.at(-1)!.push(term);
     }
     const [guarded, ...handlers] = parts;
-    if (guarded.length === 0) return Frame.error("$!.catch-operand-missing");
+    if (guarded.length === 0 && start === undefined) {
+      return Frame.error("$!.catch-operand-missing");
+    }
     if (handlers.some((part) => part.length === 0)) {
       return Frame.error("$!.catch-handler-missing");
     }
-    let result = FrameExpr.reduceTerms(guarded, scope);
+    let result = FrameExpr.reduceTerms(guarded, scope, start);
     for (const part of handlers) {
       if (!result.isError()) break;
       result = Frame.catchWith(
@@ -339,19 +345,16 @@ export class FrameExpr extends FrameList {
    *
    * A statement that succeeded answers nothing (#635), so its wrapper is
    * empty and the value is nowhere for a reader to find. A failure keeps its
-   * payload, so a handler can catch it, and a declaration keeps its echo.
+   * payload, so a handler can catch it. A statement fails when its value is an
+   * error, not when it holds one: `.w [1 / 0, 1];` binds an aggregate that
+   * collected a failure, which is an ordinary value (spec a25/25c §3).
    */
   private asStatement(result: Frame): Frame {
     if (!this.is.statement) return result;
-    const failed = result.isFailedResult();
-    const declaration = result.is.declaration === true;
-    const statement = new FrameExpr(failed || declaration ? [result] : []);
+    const failed = result.isError();
+    const statement = new FrameExpr(failed ? [result] : []);
     statement.is.statement = true;
     statement.is.error = failed;
-    // A terminated declaration is still a declaration. The wrapper carries that
-    // so an aggregate can leave the echo out of its rendering without looking
-    // inside every statement it holds.
-    statement.is.declaration = declaration;
     return statement;
   }
 
@@ -575,6 +578,19 @@ function isCommaExpression(terms: readonly Frame[]): boolean {
     );
 }
 
+/** A body whose first term is applied to `start`, as a fold applies it. */
+function seeded(body: readonly Frame[], start: Frame): Frame[] {
+  const [first, ...rest] = body;
+  const terms = first === undefined
+    ? []
+    : isPlainExpr(first)
+    ? first.asArray()
+    : [first];
+  const head = FrameExpr.startingFrom(terms, start);
+  if (first?.is.statement === true) head.is.statement = true;
+  return [head, ...rest];
+}
+
 /**
  * A sequenced body split at its `;`s: each run is the terms of one statement,
  * a comma expression when it has more than one.
@@ -636,13 +652,40 @@ export class FrameScoped extends Frame {
     super();
   }
 
+  /** A held term resumes in its closure's scope (spec a25/27e F3). */
+  public override foldInto(fold: AtomFold): void {
+    fold.push(resumeAt(this.term.copy(), this.scope, fold.site));
+  }
+
+  /** A term held with its closure's scope is walked code. */
+  public override resumes(): boolean {
+    return true;
+  }
+
   /** The term, a closure bound where it would have been. */
   public live(): Frame {
     return isClosure(this.term) ? this.term.in(this.scope) : this.term;
   }
 
-  public override referent(path = new Set<Frame>()): Frame {
+  public override referent(path: Set<Frame> = new Set<Frame>()): Frame {
     return this.referenceThrough(this.term, path);
+  }
+
+  /** A scoped term answers for the term it holds. */
+  public override writesIn(
+    statement: readonly Frame[],
+    at: number,
+    declared: Set<string>,
+  ): boolean {
+    return this.term.writesIn(statement, at, declared);
+  }
+
+  public override endsStatement(): boolean {
+    return this.term.endsStatement();
+  }
+
+  public override declaredIn(declared: ReadonlySet<string>): boolean {
+    return this.term.declaredIn(declared);
   }
 
   public override elements(): Frame[] {

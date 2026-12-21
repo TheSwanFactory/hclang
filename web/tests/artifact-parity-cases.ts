@@ -15,13 +15,6 @@ export const CASES: readonly (readonly [string, string])[] = [
     ".Vec [.n 3; .+ {.a (_^ .n); .b (_ .n); [.n (a + b)]}]; (Vec + [.n 4]).n",
   ],
   ["a grouped schema declares a schema", ".v (<.x>); v [.x 1]"],
-  [
-    "a dispatch reads each event's footprint",
-    ".x_ [.n 5; .set_ {@n _;}]; .y_ [.n 10; .set_ {@n _;}]; " +
-    ".incr-x {.a x_.n; x_.set_ (a + 1); x_.n}; " +
-    ".incr-y {.a y_.n; y_.set_ (a + 1); y_.n}; " +
-    "$$.dispatch.footprint [incr-x, incr-y]",
-  ],
   // A non-BMP character is two UTF-16 units and one code point. Minification
   // must not turn that character symbol back into a name or a surrogate pair.
   ["a string iterates Unicode characters", "“é😀” & {_}"],

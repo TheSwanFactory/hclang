@@ -68,8 +68,3 @@ never as the boundary.
   `deno task test:recount` runs it, and the `Recount` workflow runs it in CI
   only when `hc/math/` or `hc/denum.hc` changes. Run it yourself after changing
   anything else those files depend on, such as `lib/` evaluation.
-- `$$.dispatch` is part of the host surface of **every** program the CLI runs,
-  not only `-t` testdocs. It grants no authority: each event is a closure the
-  program already holds, run with the authority it already has. `HCLang`
-  sessions install the same bridge, so a bundled testdoc that dispatches runs in
-  the playground too.

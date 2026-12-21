@@ -9,7 +9,7 @@ describe("evaluate: access and effects", () => {
       ".owner [.public 42; ._protected 21; .__private 7; .child {[public, protected, private]}];";
 
     expect(evaluate(`${declaration} owner.public`).at(0).toString())
-      .toMatch(/; 42\)$/);
+      .toEqual("42");
     expect(evaluate(`${declaration} owner.protected`).at(0).toString())
       .toContain("$!.is-protected .protected");
     expect(evaluate(`${declaration} owner.private`).at(0).toString())
@@ -117,7 +117,7 @@ describe("evaluate: access and effects", () => {
         "inner_.child.write_ 9; [x, inner_.x]",
     );
 
-    expect(result.at(0).asArray().at(-1)?.toString()).toEqual("[9, 5]");
+    expect(result.at(-1).toString()).toEqual("[9, 5]");
   });
 
   it("preserves receiver authority through conditional blocks", () => {
@@ -127,7 +127,7 @@ describe("evaluate: access and effects", () => {
         "child_.reparent_ 0; child_.marker",
     );
 
-    expect(result.at(-1).toString()).toMatch(/; 2\)$/);
+    expect(result.at(-1).toString()).toEqual("2");
     expect(result.meta.child_.parent).toBe(result.meta.next);
   });
 
@@ -273,7 +273,7 @@ describe("evaluate: access and effects", () => {
     expect(owner.meta.protected).toBeUndefined();
   });
 
-  it("writes inherited protected declarations without creating shadows", () => {
+  it("writes an inherited protected declaration in its parent copy, without a shadow (a25/27a §1)", () => {
     const result = evaluate(
       ".base_ [._count 41]; " +
         ".derived_ [.^ base_; .read {count}; .set-count_ {@count _;}]; " +
@@ -282,14 +282,27 @@ describe("evaluate: access and effects", () => {
     const base = result.meta.base_;
     const derived = result.meta.derived_;
 
-    expect(result.at(0).toString()).toMatch(/; 99\)$/);
-    expect(base.get_here("_count").toString()).toEqual("99");
+    expect(result.at(0).toString()).toEqual("99");
+    // `base_` is shared, so the write copies it into the derived frame's
+    // parent link and lands there, and the derived frame grows no shadow.
+    expect(base.get_here("_count").toString()).toEqual("41");
+    expect(derived.parent.get_here("_count").toString()).toEqual("99");
     expect(derived.get_here("_count").is.missing).toBe(true);
     expect(derived.meta.count).toBeUndefined();
   });
 
+  it("gives a method held by a name or an element no write authority (a25/27a §2.3)", () => {
+    const cell = ".x_ [.v 1; .set_ {@v _;};];";
+    expect(answer(cell + " .m x_.set_; [(m 9).v, x_.v]")).toEqual("[9, 1]");
+    expect(answer(cell + " .ms [x_.set_]; [((ms .0) 9).v, x_.v]")).toEqual(
+      "[9, 1]",
+    );
+    expect(answer(cell + " x_.set_ 9; x_.v")).toEqual("9");
+  });
+
   describe("copy on write (#401)", () => {
     it("shares what a functional update never writes", () => {
+      // `@fig fig` binds `kid` once more, which shares it (a25/27a §1).
       expect(answer(
         ".kid [.n 1]; .k [.fig kid; .touch_ {@fig fig;}]; " +
           ".c (k.touch_ ()); [c.fig === kid, c === k]",
@@ -316,81 +329,83 @@ describe("evaluate: access and effects", () => {
     });
   });
 
-  it("rejects inherited writes through a copy-on-write receiver", () => {
+  // A functional update is a write through the receiver's place (a25/27a
+  // §1): an inherited slot it writes is in a shared parent, which is copied
+  // into the update's own copy first, so the base keeps its value.
+  it("writes an inherited slot of a functional update in its own parent copy", () => {
     const result = evaluate(
       ".base_ [._count 41]; " +
         ".derived [.^ base_; .set-count_ {@count _;}]; " +
-        "derived.set-count_ 99",
+        ".copy (derived.set-count_ 99)",
     );
     const base = result.meta.base_;
     const derived = result.meta.derived;
+    const copy = result.meta.copy;
 
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .count",
-    );
+    expect(result.at(0).toString()).not.toContain("$!");
     expect(base.get_here("_count").toString()).toEqual("41");
-    expect(derived.get_here("_count").is.missing).toBe(true);
-    expect(derived.meta.count).toBeUndefined();
+    expect(derived.parent).toBe(base);
+    expect(copy.parent.get_here("_count").toString()).toEqual("99");
+    expect(copy.get_here("_count").is.missing).toBe(true);
+    expect(copy.meta.count).toBeUndefined();
   });
 
-  it("rejects nested inherited writes across a copy-on-write boundary", () => {
-    const result = evaluate(
+  it("copies the parents of a nested inherited write, top-down", () => {
+    const nested = evaluate(
       ".base_ [._count 41]; " +
         ".derived [.^ base_; " +
         ".inner_ [.^ base_; .set-count_ {@count _;}]; " +
         ".bump_ {inner_.set-count_ _}]; " +
-        "derived.bump_ 99",
+        ".copy (derived.bump_ 99)",
     );
+    expect(nested.meta.base_.get_here("_count").toString()).toEqual("41");
+    expect(
+      nested.meta.copy.get_here("inner_").parent.get_here("_count")
+        .toString(),
+    ).toEqual("99");
 
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .count",
-    );
-    expect(result.meta.base_.get_here("_count").toString()).toEqual("41");
-  });
-
-  it("preserves copy boundaries across repeated aggregate lookup", () => {
-    const result = evaluate(
+    const deep = evaluate(
       ".base_ [._count 1]; " +
         ".derived [.inner_ [.leaf_ [.^ base_; " +
         ".set-count_ {@count _;}]]; " +
         ".bump_ {inner_.leaf_.set-count_ _}]; " +
-        "derived.bump_ 9",
+        ".copy (derived.bump_ 9)",
     );
-
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .count",
-    );
-    expect(result.meta.base_.get_here("_count").toString()).toEqual("1");
+    expect(deep.meta.base_.get_here("_count").toString()).toEqual("1");
+    expect(
+      deep.meta.copy.get_here("inner_").get_here("leaf_").parent
+        .get_here("_count").toString(),
+    ).toEqual("9");
   });
 
-  it("rejects writes to aggregates inherited by a copied receiver", () => {
+  it("copies an inherited member a functional update writes", () => {
     const result = evaluate(
       ".base_ [.inner_ [.own 1; .set-own_ {@own _;}]]; " +
         ".derived [.^ base_; .bump_ {inner_.set-own_ _}]; " +
-        "derived.bump_ 99",
+        ".copy (derived.bump_ 99)",
     );
-    const inner = result.meta.base_.get_here("inner_");
 
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .set-own",
-    );
-    expect(inner.get_here("own").toString()).toEqual("1");
+    expect(result.meta.base_.get_here("inner_").get_here("own").toString())
+      .toEqual("1");
+    expect(
+      result.meta.copy.parent.get_here("inner_").get_here("own").toString(),
+    ).toEqual("99");
   });
 
-  it("rejects re-parenting shared state inherited by a copied receiver", () => {
+  it("re-parents an inherited member only in the update's copy", () => {
     const result = evaluate(
       ".next [.marker 9]; " +
         ".base [.inner_ [.value 1; .reparent_ {.^ _;}]]; " +
         ".owner [.^ base; .change_ {inner_.reparent_ next}]; " +
-        "owner.change_ 0",
+        ".copy (owner.change_ 0)",
     );
     const sharedInner = result.meta.base.get_here("inner_");
 
-    expect(result.at(-1).toString()).toContain(
-      "$!.copy-on-write-boundary .reparent",
-    );
     expect(sharedInner.hasDeclaredParent()).toBe(false);
     expect(sharedInner.get_here("value").toString()).toEqual("1");
+    expect(result.meta.copy.parent.get_here("inner_").parent).toBe(
+      result.meta.next,
+    );
   });
 
   it("allows the same nested writes through mutable receivers", () => {
@@ -408,10 +423,20 @@ describe("evaluate: access and effects", () => {
     expect(result.at(0).toString()).not.toContain(
       "$!.copy-on-write-boundary",
     );
+    // Each base is shared, so each write copies it into the child's parent
+    // link first, and the bases keep their values (a25/27a §1).
     expect(result.meta.countbase_.get_here("_count").toString()).toEqual(
-      "9",
+      "1",
     );
-    expect(inheritedInner.get_here("own").toString()).toEqual("99");
+    expect(
+      result.meta.deep_.get_here("inner_").get_here("leaf_").parent
+        .get_here("_count").toString(),
+    ).toEqual("9");
+    expect(inheritedInner.get_here("own").toString()).toEqual("1");
+    expect(
+      result.meta.inheritor_.parent.get_here("inner_").get_here("own")
+        .toString(),
+    ).toEqual("99");
   });
 
   it("does not retain copy-on-write restrictions on returned values", () => {
@@ -428,7 +453,11 @@ describe("evaluate: access and effects", () => {
     expect(result.at(0).toString()).not.toContain(
       "$!.copy-on-write-boundary",
     );
-    expect(base.get_here("_count").toString()).toEqual("99");
+    // `base_` is shared, so the write copies it into the update's parent
+    // link, and reaches neither `derived`'s parent nor `base_` (a25/27a §1).
+    expect(base.get_here("_count").toString()).toEqual("41");
+    expect(derived.parent.get_here("_count").toString()).toEqual("41");
+    expect(copy.parent.get_here("_count").toString()).toEqual("99");
     expect(derived.get_here("own").toString()).toEqual("1");
     expect(copy.get_here("own").toString()).toEqual("2");
   });
@@ -482,24 +511,18 @@ describe("evaluate: access and effects", () => {
     ).toContain("$!.is-private .private");
   });
 
+  // A top-level `()` is no element, so each comparison is held in a list.
   it("compares handles symmetrically through their targets", () => {
-    expect(evaluate(".x [.a 1]; .y [.a 2]; x == y").at(0).toString())
-      .toContain("; ())");
-    expect(evaluate(".x [.a 1]; [.a 2] == x").at(0).toString())
-      .toContain("; ())");
-    expect(evaluate(".x [.a 1]; [.a 1] == x").at(0).toString())
-      .toContain("; <>)");
-    expect(evaluate(".x [.a 1]; x == [.a 1]").at(0).toString())
-      .toContain("; <>)");
+    expect(answer(".x [.a 1;]; .y [.a 2;]; [x == y]")).toEqual("[()]");
+    expect(answer(".x [.a 1;]; [[.a 2;] == x]")).toEqual("[()]");
+    expect(answer(".x [.a 1;]; [[.a 1;] == x]")).toEqual("[<>]");
+    expect(answer(".x [.a 1;]; [x == [.a 1;]]")).toEqual("[<>]");
   });
 
   it("answers identity through handles with ===", () => {
-    expect(evaluate(".x [.a 1]; x === x").at(0).toString())
-      .toContain("; <>)");
-    expect(evaluate(".x [.a 1]; .y x; y === x").at(0).toString())
-      .toContain("; <>)");
-    expect(evaluate(".x [.a 1]; [.a 1] === x").at(0).toString())
-      .toContain("; ())");
+    expect(answer(".x [.a 1;]; [x === x]")).toEqual("[<>]");
+    expect(answer(".x [.a 1;]; .y x; [y === x]")).toEqual("[<>]");
+    expect(answer(".x [.a 1;]; [[.a 1;] === x]")).toEqual("[()]");
   });
 
   it("copies immutable receivers before mutating methods", () => {
@@ -508,18 +531,18 @@ describe("evaluate: access and effects", () => {
         ".varying_ (fixed.mutator_ 113); varying_.accessor(), fixed.accessor()",
     );
 
-    expect(result.at(0).toString()).toContain("; 113, 42)");
+    expect(result.at(0).toString()).toEqual("(113, 42)");
     expect(result.meta.fixed.get_here("property").toString()).toEqual("42");
   });
 
-  it("synchronizes mutable aliases through shared identity", () => {
+  it("shares a value through a held name (a25/24i §3)", () => {
     const result = evaluate(
       ".shared_ [.property 42; .mutator_ {@property _;}]; " +
-        ".alias_ shared_; alias_.mutator_ 113; " +
-        "shared_.property, alias_.property",
+        "@alias .shared_; alias.mutator_ 113; " +
+        "shared_.property, alias.property",
     );
 
-    expect(result.at(0).toString()).toContain("; 113, 113)");
+    expect(result.at(0).toString()).toEqual("(113, 113)");
     expect(result.meta.shared_.get_here("property").toString()).toEqual(
       "113",
     );
@@ -546,7 +569,7 @@ describe("evaluate: access and effects", () => {
     );
 
     expect(result.at(0).toString()).toContain(".property 113;");
-    expect(result.at(0).toString()).not.toMatch(/; 999\)$/);
+    expect(result.at(0).toString()).not.toEqual("999");
   });
 
   it("constructs singleton frames from existing interpretations", () => {
@@ -556,7 +579,7 @@ describe("evaluate: access and effects", () => {
         "object_.set_ 42; object_.get()",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 13, 42\)$/);
+    expect(result.at(0).toString()).toEqual("(13, 42)");
   });
 
   it("constructs class instances by calling a frame-producing closure", () => {
@@ -565,7 +588,7 @@ describe("evaluate: access and effects", () => {
         ".instance (class 3); instance.get()",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 3\)$/);
+    expect(result.at(0).toString()).toEqual("3");
     expect(result.meta.instance.get_here("_property").toString()).toEqual(
       "3",
     );
@@ -603,7 +626,7 @@ describe("evaluate: access and effects", () => {
       ".f 9; .O {[.m {f}]}; .s {.f 5; .o (O()); o.m()}; s()",
     );
 
-    expect(result.at(0).asArray().at(-1)?.toString()).toEqual("9");
+    expect(result.at(-1).toString()).toEqual("9");
   });
 
   it("never acquires a missing member from the scope holding the aggregate", () => {
@@ -628,7 +651,7 @@ describe("evaluate: access and effects", () => {
         "first.get(), second.get()",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 1, 2\)$/);
+    expect(result.at(0).toString()).toEqual("(1, 2)");
     expect(result.meta.first.get_here("Value").toString()).toEqual("1");
     expect(result.meta.second.get_here("Value").toString()).toEqual("2");
     expect(result.meta.Class.meta.Value).toBeUndefined();
@@ -654,6 +677,18 @@ describe("evaluate: access and effects", () => {
         ".change_ {[1] & {@value 2}; @value 3}]; owner_.change_ 0",
     );
 
+    expect(aggregate.at(0).toString()).toContain(
+      "$!.type-error .value <1> 2",
+    );
+    expect(aggregate.meta.owner_.get_here("value").toString()).toEqual("1");
+    // A statement fails only when its value is an error, not when it holds
+    // one (a25/25c §3): a terminated aggregate of errors answers nothing, so
+    // the method answers its receiver, and a later statement still runs.
+    expect(trailingStatement.at(0).toString()).not.toContain("type-error");
+    expect(trailingStatement.meta.owner_.get_here("value").toString())
+      .toEqual("1");
+    expect(sequenced.at(0).toString()).not.toContain("type-error");
+    expect(sequenced.meta.owner_.get_here("value").toString()).toEqual("3");
     expect(constant.at(0).toString()).toContain(
       "$error{$is-constant .Value}",
     );
@@ -662,19 +697,6 @@ describe("evaluate: access and effects", () => {
       "$!.type-error .value <1> 2",
     );
     expect(schema.meta.owner_.get_here("value").toString()).toEqual("1");
-    expect(aggregate.at(0).toString()).toContain(
-      "$!.type-error .value <1> 2",
-    );
-    expect(aggregate.meta.owner_.get_here("value").toString()).toEqual("1");
-    expect(trailingStatement.at(0).toString()).toContain(
-      "$!.type-error .value <1> 2",
-    );
-    expect(trailingStatement.meta.owner_.get_here("value").toString())
-      .toEqual("1");
-    expect(sequenced.at(0).toString()).toContain(
-      "$!.type-error .value <1, 3> 2",
-    );
-    expect(sequenced.meta.owner_.get_here("value").toString()).toEqual("1");
   });
 
   it("covers #334's aggregate-error reproducer", () => {
@@ -708,7 +730,7 @@ describe("evaluate: access and effects", () => {
     // Copy-on-write is the only instance-copy caller: the call evaluates to
     // the new value and the original is untouched through its nested
     // aggregate, which a plumbing copy would have shared.
-    expect(result.at(0).toString()).toMatch(/; 5, 1\)$/);
+    expect(result.at(0).toString()).toEqual("(5, 1)");
     expect(
       result.meta.pair.get_here("inner_").get_here("n").toString(),
     ).toEqual("1");
@@ -720,7 +742,7 @@ describe("evaluate: access and effects", () => {
         "live_.bump_ 9; live_.inner_.n",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 9\)$/);
+    expect(result.at(0).toString()).toEqual("9");
     expect(
       result.meta.live_.get_here("inner_").get_here("n").toString(),
     ).toEqual("9");
@@ -761,7 +783,7 @@ describe("evaluate: access and effects", () => {
     const child = result.meta.child_;
 
     expect(child.parent).toBe(result.meta.newBase);
-    expect(result.at(-1).toString()).toMatch(/; 2\)$/);
+    expect(result.at(-1).toString()).toEqual("2");
   });
 
   it("re-parents only the functional copy of an immutable receiver", () => {
@@ -794,17 +816,26 @@ describe("evaluate: access and effects", () => {
     expect(child.parent).toBe(result.meta.oldBase);
   });
 
-  it("rejects an indirect parent cycle reached through a mutating method", () => {
+  it("refuses a parent cycle through a mutating method (a25/27a §2.2)", () => {
     const result = evaluate(
-      ".left_ [.reparent_ {.^ _;}]; .right_ [.^ left_]; " +
-        "left_.reparent_ right_",
+      ".self_ [.reparent_ {.^ _;};]; [self_.reparent_ self_]",
     );
-    const left = result.meta.left_;
-    const right = result.meta.right_;
 
-    expect(result.at(-1).toString()).toContain("$!.cyclic-parent .^");
-    expect(left.hasDeclaredParent()).toBe(false);
-    expect(right.parent).toBe(left);
+    expect(result.at(-1).toString()).toEqual("[$!.cyclic-parent .^]");
+    expect(result.meta.self_.hasDeclaredParent()).toBe(false);
+  });
+
+  it("forms no cycle when the writer gets a copy (a25/27a §1)", () => {
+    // `right_` holds `left_` as its parent, so `left_` is shared: the write
+    // lands in the writer's copy, whose parent is `right_`, and `right_`
+    // keeps the frame it had.
+    const result = evaluate(
+      ".left_ [.reparent_ {.^ _;}]; .right_ [.^ left_;]; " +
+        ".old left_; left_.reparent_ right_; [left_.^ === right_, right_.^ === old]",
+    );
+
+    expect(result.at(-1).toString()).toEqual("[<>, <>]");
+    expect(result.meta.left_).not.toBe(result.meta.old);
   });
 
   it("supports user-defined multiple-base composition", () => {
@@ -814,6 +845,6 @@ describe("evaluate: access and effects", () => {
         ".combined (compose [left, right]); combined.a, combined.b",
     );
 
-    expect(result.at(0).toString()).toMatch(/; 1, 2\)$/);
+    expect(result.at(0).toString()).toEqual("(1, 2)");
   });
 });

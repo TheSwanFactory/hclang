@@ -23,7 +23,7 @@ V <- './hc/refinable.hc';
 .Less R.Less;
 .Multiply R.Multiply;
 .Negate R.Negate;
-.plane {Denum (_ | [.~ 2])};
+.plane {Denum (_ | [.~ 2;])};
 .argand {.z _; [(z .0) - (z .2), (z .1) - (z .3)]};
 .norm2 {.v _; ((v .0) ** 2) + ((v .1) ** 2)};
 .dot {.ab _; .a (ab .0); .b (ab .1); (((a .0) * (b .0)) + ((a .1) * (b .1))) + ((a .2) * (b .2))};

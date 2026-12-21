@@ -51,7 +51,7 @@ describe("FrameGroup", () => {
         ["(1, 2)", "2", "3"],
         ["(1, [2, 3])", "2", "6"],
         ["((1, 2), (3, 4))", "2", "10"],
-        ["(.a 1, 2, 3)", "2", "5"],
+        ["(.a 1, 2, 3)", "3", "6"],
       ];
       for (const [group, count, leaves] of table) {
         const immediate = last(`${group}.#`);
@@ -112,8 +112,7 @@ describe("FrameGroup", () => {
     });
 
     it("keeps a group's properties once, with or without elements", () => {
-      // A held property leaves its echo as a term, so a group of properties
-      // alone is still a group, whatever the count.
+      // A group of properties alone is still a group, whatever the count.
       expect(text(".gr (.k 1; .j 2;);", "[(2 gr).k, (2 gr).#, (2 gr) === ()]"))
         .toEqual("[1, 0, ()]");
       expect(answer(".gp (.k 1; 4, 5);", "0 gp"))
@@ -141,7 +140,7 @@ describe("FrameGroup", () => {
         .toEqual("[[.a 1; .b 2;], [.a 2; .b 3;]]");
       expect(text(".g {(_, 1)};", "[g 1, g 2]")).toEqual("[(1, 1), (2, 1)]");
       expect(text(".c {(.a _, 7)};", "[(c 1).a, (c 2).a, (c 3).#]"))
-        .toEqual("[1, 2, 1]");
+        .toEqual("[1, 2, 2]");
     });
 
     it("answers each element's values in a map block", () => {

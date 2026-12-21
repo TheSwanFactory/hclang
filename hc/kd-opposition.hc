@@ -11,7 +11,7 @@ coordinates, pi, e or floating-point arithmetic enter the stop.
 This experiment works on load arrays, not a proposal for Denum Count
 or phase. Each sweep is deliberately limited to 1 <= N <= 256.
 ```
-.step (.n, .w) ^ {
+.step (.n, .w)^{
   .r (w .0); .u (w .1); .l (w .2); .d (w .3);
   [(n * r) + d, (n * u) + r, (n * l) + u, (n * d) + l]
 };
@@ -25,10 +25,10 @@ or phase. Each sweep is deliberately limited to 1 <= N <= 256.
         @previous (frozen ? {prior} : {old});
         @w (frozen ? {old} : {step [nn, old]});
         @k (frozen ? {j} : {j + 1});
-      }];
+      };];
     .result (((5 * n) [0]) | runner);
     (crossed result.w) ? {
-      [.k result.k; .previous result.previous; .w result.w]
+      [.k result.k; .previous result.previous; .w result.w;]
     } : {$!!.opposition-not-reached}
   } : {$!!.opposition-resolution}
 };
@@ -48,7 +48,7 @@ unmatched excess on the known larger side and convert to Count.
     ((p .3) * b) + ((q .3) * a)
   ];
   .g (((mixed .2) - (mixed .0)).#);
-  [.g g; .h mixed; .e [(mixed .0) + g, mixed .1, mixed .2, mixed .3]]
+  [.g g; .h mixed; .e [(mixed .0) + g, mixed .1, mixed .2, mixed .3];]
 };
 ```
 Round nonnegative ratios to eight decimal places, half up, in integer
@@ -56,7 +56,7 @@ arithmetic. Store the scaled integer until the final text projection.
 No huge integer is converted to a floating-point number.
 ```
 .scale 100000000;
-.round8 (.numerator, .denominator) ^ {
+.round8 (.numerator, .denominator)^{
   .top ((2 * numerator * scale) + denominator);
   .bottom (2 * denominator);
   (((top - (top %% bottom)) / bottom).#)

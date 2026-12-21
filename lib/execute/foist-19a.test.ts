@@ -69,14 +69,19 @@ Deno.test("a Denum is an array of its loads under its class (spec a21/21)", () =
   // A hand-written child of the class is a Denum too.
   expect(last(".D ([].###.^); .x ([.^ D; .~ 1; 3, 1].###); [x.~, x & {_}]"))
     .toEqual("[1, [3, 1]]");
-  // Unary minus has no special Denum meaning, even through a name.
-  expect(last(".d ([3, 1].###); - d")).toContain(".- ");
+  // Unary minus has no special Denum meaning, even through a name: a leading
+  // `-` declares itself and answers its value, unnegated.
+  expect(last(".d ([3, 1].###); - d")).toEqual("[3, 1]");
   // An array that declares a Count under another parent is no Denum.
-  expect(last(".K [.x 1]; - [.^ K; .# 2; 3, 1]")).toContain(".- ");
+  expect(last(".K [.x 1;]; - [.^ K; .# 2; 3, 1]"))
+    .toEqual("[.# 2; .^ [.x 1;]; 3, 1]");
   // Applying advances a mutable Denum in place, and answers a copy otherwise.
   // At rank zero it appends.
   expect(last(".d_ ([3, 1].###); d_ 5; [d_.#, d_ & {_}]"))
     .toEqual("[3, [3, 1, 5]]");
+  // The writer gets the copy, so another name keeps what it had (a25/27a).
+  expect(last(".d_ ([3, 1].###); .e d_; d_ 5; [d_.#, e.#]"))
+    .toEqual("[3, 2]");
   expect(last(".f ([3, 1].###); .g (f 5); [f.#, g.#, g & {_}]"))
     .toEqual("[2, 3, [3, 1, 5]]");
 });

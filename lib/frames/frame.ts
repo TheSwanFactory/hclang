@@ -1,17 +1,8 @@
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
-import {
-  activeLookupProbe,
-  guardAccess,
-  noteAnswer,
-  noteCopiedHoldings,
-  noteCreated,
-  noteHolding,
-  noteRead,
-  PARENT_KEY,
-} from "./reference-tracking.ts";
+import { guardWrite, noteCreated } from "./write-guard.ts";
+import { copyRuntimeClass } from "./runtime-class.ts";
 import type { FrameName } from "./frame-name.ts";
 import type { FrameSymbol } from "./frame-symbol.ts";
 import type { FrameSchema } from "./frame-schema.ts";
@@ -149,13 +140,6 @@ export class MetaFrame {
    * get_here retrieves a Frame by key from the current context.
    */
   public get_here(key: string, _origin: MetaFrame = this): Frame {
-    // A keyed lookup is a read of this frame's state, a miss included: the
-    // miss is this frame's answer that the key is absent, and it decides
-    // whether the lookup falls through or matches a pattern. Guarded before
-    // anything is resolved, so a refusal sees and changes nothing
-    // (reference-tracking.ts).
-    guardAccess(this as unknown as Frame, "read");
-    noteRead(this as unknown as Frame);
     const exact = this.resolve_here(key, _origin);
     if (exact != null) return exact.value;
     return this.match_here(key);
@@ -337,7 +321,6 @@ export class MetaFrame {
     visit(frame, key, origin): Frame | undefined {
       const local = frame.lookup_here(key, origin);
       if (local.is.missing) return undefined;
-      noteAnswer(frame as Frame, local);
       return local;
     },
     unwind(frame, found, key): Frame {
@@ -418,13 +401,9 @@ export class MetaFrame {
   /**
    * set adds a new key-value pair to the current context.
    *
-   * This is the single commit point for a named-property mutation, so it is
-   * where an `A -> B` effect boundary observes a *committed* change (006.17
-   * §3-4): after the write lands, any callback registered on this value is a
-   * new invocation. Firing is a no-op for the common case of a value with no
-   * subscribers (a `WeakMap.has` check), and is skipped for a write that does
-   * not change the stored value, so a re-assignment of the same frame is not a
-   * mutation.
+   * This is the single commit point for a named-property mutation, so the
+   * write guard checks it here before it lands. A write that does not change
+   * the stored value is not a mutation and is not checked.
    */
   public set(key: string, value: Frame): MetaFrame {
     if (this.meta === NilContext) {
@@ -432,10 +411,9 @@ export class MetaFrame {
     }
     const previous = this.meta[key];
     // Refused before the write lands, so a refusal changes nothing.
-    if (previous !== value) beforeCommit(this as unknown as Frame);
+    if (previous !== value) guardWrite(this as unknown as Frame);
     this.meta[key] = value;
-    noteHolding(this as unknown as Frame, key, value, previous);
-    if (previous !== value) afterCommit(this as unknown as Frame);
+    if (previous !== value) value.noteBound();
     return this;
   }
 
@@ -455,17 +433,9 @@ export class MetaFrame {
     }
     const previous = this.parent;
     // As in `set`, re-setting the parent already held is not a mutation.
-    if (previous !== parent) beforeCommit(this as unknown as Frame);
+    if (previous !== parent) guardWrite(this as unknown as Frame);
     this.parent = parent;
-    // The parent edge is a holding too (reference-tracking.ts): it is how a
-    // name reaches the parent, though it conveys no authority of its own.
-    noteHolding(
-      this as unknown as Frame,
-      PARENT_KEY,
-      parent,
-      previous && !previous.is.missing ? previous : undefined,
-    );
-    if (previous !== parent) afterCommit(this as unknown as Frame);
+    if (previous !== parent) parent.noteBound();
     return undefined;
   }
 
@@ -547,15 +517,12 @@ export class MetaFrame {
         const pattern = new RegExp(isPattern[1]);
         if (pattern.test(target)) {
           result = value;
-          const probe = activeLookupProbe();
-          if (probe) probe.pattern = true;
-          else if (
+          if (
             "source" in result && (result as ISourced).source !== target
           ) {
-            beforeCommit(this as unknown as Frame);
+            guardWrite(this as unknown as Frame);
             const sourced = result as ISourced;
             sourced.source = target;
-            afterCommit(this as unknown as Frame);
           }
         }
       }
@@ -672,6 +639,21 @@ export type Any =
   | Flags
   | ICurryFunction
   | IArrayConstructor;
+
+/**
+ * What a fold of walked atoms does with each atom it meets (spec a25/27e F3):
+ * each atom calls the step it stands for.
+ */
+export interface AtomFold {
+  /** Where a word that was walked resumes, when no scope of its own holds it. */
+  readonly site?: EvaluationScope;
+  /** Ends the statement being read, as `;` does. */
+  endStatement(): void;
+  /** Ends the term being read without ending a statement, as `,` does. */
+  endElement(): void;
+  /** Adds a term to the statement being read. */
+  push(term: Frame): void;
+}
 
 /**
  * The `Frame` class represents a instantiable frame in the system.
@@ -1110,6 +1092,52 @@ export class Frame extends MetaFrame {
     return this;
   }
 
+  /**
+   * Whether `atoms`, a body collected with `&`, write state it did not
+   * declare (spec a25/25b §7). The atoms are read one statement at a time,
+   * and each term answers for itself through `writesIn`. Only what the terms
+   * establish by themselves counts: what a call will do is not predicted.
+   */
+  public static writesAmong(
+    atoms: readonly Frame[],
+    declared: Set<string> = new Set(),
+  ): boolean {
+    let statement: Frame[] = [];
+    const ends = (): boolean => {
+      const terms = statement;
+      statement = [];
+      return terms.some((term, at) => term.writesIn(terms, at, declared));
+    };
+    for (const atom of atoms) {
+      if (!atom.endsStatement()) statement.push(atom);
+      else if (ends()) return true;
+    }
+    return ends();
+  }
+
+  /**
+   * Whether this term, at `at` in a collected `statement`, writes a binding
+   * that is not in `declared`. A term that declares a name adds it. By default
+   * a term writes nothing.
+   */
+  public writesIn(
+    _statement: readonly Frame[],
+    _at: number,
+    _declared: Set<string>,
+  ): boolean {
+    return false;
+  }
+
+  /** Whether this collected term separates statements, as `;` and `,` do. */
+  public endsStatement(): boolean {
+    return false;
+  }
+
+  /** Whether this term reads a binding named in `declared`. */
+  public declaredIn(_declared: ReadonlySet<string>): boolean {
+    return false;
+  }
+
   /** Installed by FrameCount without importing a subclass into its base. */
   public static count: (value: bigint) => Frame;
 
@@ -1201,7 +1229,6 @@ export class Frame extends MetaFrame {
     for (const frame of declaredChain(this.referent())) {
       const local = frame.lookup_here(key, origin);
       if (!local.is.missing) {
-        noteAnswer(frame, local);
         return this.lookup_result(local, key);
       }
     }
@@ -1503,6 +1530,81 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * How many bindings hold this frame, saturating at 2 (spec a25/27a §1): 0
+   * is fresh, 1 held, 2 shared. Every binding counts, to a name, an element,
+   * a member or a parent; the count never goes down.
+   */
+  private bindings = 0;
+
+  /** Records one more binding of this frame. */
+  public noteBound(): void {
+    if (this.bindings < 2) this.bindings += 1;
+  }
+
+  /**
+   * Whether more than one binding holds this frame, so a write through one of
+   * them would show through another (spec a25/27a §1).
+   */
+  public isShared(): boolean {
+    return this.bindings > 1;
+  }
+
+  /**
+   * The copy a write installs for its writer when this frame is shared (spec
+   * a25/27a §1): fresh, and holding each of this frame's members a second
+   * time, so a later write below it copies them in turn.
+   */
+  public writeCopy(): Frame {
+    const copy = this.instanceCopy();
+    copy.bindings = 0;
+    copy.bindMembers();
+    copyRuntimeClass(this, copy);
+    return copy;
+  }
+
+  /** Records the bindings a copy makes of what it shares with its source. */
+  protected bindMembers(): void {
+    for (const value of Object.values(this.meta)) value.noteBound();
+    if (this.hasDeclaredParent()) this.parent.noteBound();
+  }
+
+  /**
+   * This value as an answer, once it has left the name that reached it: a
+   * group's term, a call's result. Authority comes only from the marked name
+   * a path starts at, so an answer carries none (spec a25/25b §6).
+   */
+  public withoutAuthority(): Frame {
+    return this;
+  }
+
+  /**
+   * What a path through this value reads its members from: the value itself,
+   * unless it is a name a value holds, when the path follows that name
+   * (spec a25/24i §3).
+   */
+  public followed(): Frame {
+    return this;
+  }
+
+  /**
+   * What a member write writes when its path starts at a name holding this
+   * value: undefined, so the write lands in this value, unless this is a name
+   * a value holds, when the path follows it (spec a25/24i §3).
+   */
+  public heldPath(): Frame | undefined {
+    return undefined;
+  }
+
+  /**
+   * What an aggregate stores when this value becomes its element: the value
+   * itself. A name's handle stores what it refers to, since authority belongs
+   * to the place a write goes through, never to a stored value (spec a25/27a).
+   */
+  public forBinding(): Frame {
+    return this;
+  }
+
+  /**
    * The plumbing copy: a shallow clone with an independent metadata map, flags,
    * and id, for interpreter internals that need those and nothing more. It
    * makes no object-semantic promise, so callers must not treat it as one;
@@ -1514,45 +1616,73 @@ export class Frame extends MetaFrame {
     clone.meta = this.meta_copy();
     clone.is = { ...this.is };
     clone.id = `$:${this.className()}.${MetaFrame.id_count++}`;
+    clone.bindings = 0;
     // `Object.create` bypasses the constructor, so the clone registers its
-    // construction and its duplicated holdings here (reference-tracking.ts).
+    // construction here (write-guard.ts).
     noteCreated(clone as unknown as Frame);
-    if (clone.meta !== NilContext) {
-      noteCopiedHoldings(clone as unknown as Frame);
-    }
     return clone;
   }
 
   /**
-   * The instance copy: the object-semantic operation, taken when copy-on-write
-   * shields an immutable receiver from a mutating method. Atoms are immutable
-   * and closures are shared bodies, so for them sharing is unobservable and the
-   * default is to share. Aggregates own identity, so `FrameArray` overrides this
-   * to hand back a fresh aggregate whose members are still shared (#401).
+   * The instance copy: the object-semantic operation a write takes when the
+   * frame it writes is shared (spec a25/27a §1). Every frame is mutable, so
+   * every frame copies: a fresh frame whose members are still shared (#401).
    */
   public instanceCopy(): Frame {
-    return this;
+    return this.copy();
   }
 
   /**
-   * Replaces a member that is exactly `member` with `replacement`, answering
-   * whether one was found. Copy-on-write uses it to install a copy of a member
-   * into the copy that holds it, so only declared slots are searched here.
+   * Puts `copy` in the one slot `key` of this frame, where `member` is held, as
+   * a write's copy of a shared member (spec a25/27a §1). A write replaces the
+   * exact slot it came by and no other that holds the same value (spec
+   * a25/27e F1): `^` names the declared parent, an index key an element, and
+   * any other key a binding. Arrows registered through that slot follow it to
+   * the copy (spec a25/27e T3). The copy equals what it replaces, so this is
+   * no commit: the write that follows is. Answers whether `member` was there.
    */
-  public replaceMember(member: Frame, replacement: Frame): boolean {
-    let replaced = false;
-    for (const [key, value] of this.meta_pairs()) {
-      if (value === member) {
-        if (!replaced) beforeCommit(this as unknown as Frame);
-        this.meta[key] = replacement;
-        noteHolding(this as unknown as Frame, key, replacement, member);
-        replaced = true;
-      }
+  public installCopy(member: Frame, copy: Frame, key: string): boolean {
+    if (key === "^") {
+      if (this.parent !== member) return false;
+      this.parent = copy;
+    } else if (this.meta[key] === member) {
+      this.meta[key] = copy;
+    } else if (!this.installElement(key, member, copy)) {
+      return false;
     }
-    // An element-plane commit is a mutation too; a copy-on-write install lands
-    // on a fresh copy that carries no subscribers, so it never fires here.
-    if (replaced) afterCommit(this as unknown as Frame);
-    return replaced;
+    copy.noteBound();
+    return true;
+  }
+
+  /**
+   * Puts this atom into a fold of walked atoms (spec a25/27e F3). An atom
+   * kept as it was walked is a term of the statement being read; a separator
+   * or a word supplies its own behavior.
+   */
+  public foldInto(fold: AtomFold): void {
+    fold.push(this);
+  }
+
+  /**
+   * Whether this atom is walked code a fold resumes, as a word or a term held
+   * with its closure's scope is, rather than a value kept as it was.
+   */
+  public resumes(): boolean {
+    return false;
+  }
+
+  /** Whether this frame's own slot `key` holds `member`. */
+  public holdsAt(key: string, member: Frame): boolean {
+    return key === "^" ? this.parent === member : this.meta[key] === member;
+  }
+
+  /** Puts `copy` in the element `key` names, where `member` is; a frame has none. */
+  protected installElement(
+    _key: string,
+    _member: Frame,
+    _copy: Frame,
+  ): boolean {
+    return false;
   }
 
   /**

@@ -52,15 +52,12 @@ describe("stringify cycle detection", () => {
     expect(owner.toString()).toMatch(anId);
   });
 
-  it("still excludes declaration echoes from the data plane", () => {
-    // The echo filter compares rendered forms, so cycle safety must not change
-    // which items it removes.
-    const echoed = new frame.FrameArray([]);
-    echoed.set("x", new frame.FrameNumber("1"));
-    echoed.asArray().push(new frame.FrameLiteral(".x 1"));
-    echoed.asArray().push(new frame.FrameNumber("2"));
+  it("compares only the data plane, not the properties", () => {
+    const array = new frame.FrameArray([]);
+    array.set("x", new frame.FrameNumber("1"));
+    array.asArray().push(new frame.FrameNumber("2"));
 
-    expect(echoed.dataString()).toEqual("[2]");
+    expect(array.dataString()).toEqual("[2]");
   });
 
   it("renders a mutual metadata cycle between two frames", () => {
