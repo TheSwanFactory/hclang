@@ -122,3 +122,12 @@ partition rule. Its README says nothing in the evaluator calls it, since HC has
 no partitioned execution. It is concurrency work, so it is deleted, with its
 `test:partition-check` task, its place in `check` and `test:all`, and its step
 in the full coverage suite. `scripts/coverage-floor.test.ts` passes, 25 of 25.
+
+## 8. A release check that was already red
+
+CI's `build` had failed since the v0.72.0 bump (`282ea0f`), before this record.
+Every test, testdoc and coverage floor passed; `deno publish --dry-run` refused
+a slow type in the public API: `FrameHandle.referent(path = new Set<Frame>())`
+had no explicit parameter type. It and the same override in `FrameExpr` now
+declare `path: Set<Frame>`. With arrows removed, lib's branch coverage in CI is
+96.01% against its 96% floor.

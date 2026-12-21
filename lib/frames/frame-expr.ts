@@ -667,7 +667,7 @@ export class FrameScoped extends Frame {
     return isClosure(this.term) ? this.term.in(this.scope) : this.term;
   }
 
-  public override referent(path = new Set<Frame>()): Frame {
+  public override referent(path: Set<Frame> = new Set<Frame>()): Frame {
     return this.referenceThrough(this.term, path);
   }
 
