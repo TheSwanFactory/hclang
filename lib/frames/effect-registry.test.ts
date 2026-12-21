@@ -6,6 +6,7 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameName } from "./frame-name.ts";
 import {
   afterCommit,
+  carryEffects,
   EFFECT_DELIVERY_LIMIT,
   hasEffectSubscribers,
   installEffectInvoker,
@@ -259,18 +260,20 @@ describe("every commit site notifies (#529)", () => {
     });
     expect(fired).toBe(1);
   });
-  it("Frame.replaceMember (unreachable from HC on a subscribed value)", () => {
+  it("Frame.installCopy is no commit: the write that follows it is", () => {
     const managed = node();
     const member = node();
     managed.set("k", member);
-    expect(firesOn(managed, () => managed.replaceMember(member, node())))
-      .toBe(1);
+    expect(firesOn(managed, () => managed.installCopy(member, node(), "k")))
+      .toBe(0);
   });
-  it("FrameArray.replaceMember on an element (unreachable from HC on a subscribed value)", () => {
-    const member = node();
-    const managed = new FrameArray([member]);
-    expect(firesOn(managed, () => managed.replaceMember(member, node())))
-      .toBe(1);
+  it("carryEffects gives a write's copy the arrows of what it replaces", () => {
+    const managed = node();
+    const copy = node();
+    registerEffect(managed, node());
+    carryEffects(managed, copy);
+    expect(hasEffectSubscribers(copy)).toBe(true);
+    carryEffects(node(), node());
   });
   it("FrameArray.collect (unreachable from HC on a subscribed value)", () => {
     const managed = new FrameArray([]);

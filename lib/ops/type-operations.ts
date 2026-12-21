@@ -40,8 +40,7 @@ const reparent = (parent: Frame, value: Frame): Frame => {
   const inPlace = target.ownsIdentity() &&
     !(value instanceof FrameHandle && !value.isMutable());
   const written = inPlace ? target : target.copy();
-  // Binding a value as a parent binds a copy of it (spec a25/25b §6).
-  const refused = written.setParent(parent.referent().heldCopy());
+  const refused = written.setParent(parent.referent());
   if (refused) return refused;
   return inPlace ? value : written;
 };
@@ -86,7 +85,7 @@ export const BindReturn = (source: Frame, returnType: Frame): Frame =>
  * is mutable.
  *
  * The managed identity is `A`'s referent — the same frame a mutating write
- * lands its `set`/`replaceMember` on — so a handle (`a_`) and the value it
+ * lands its `set` on — so a handle (`a_`) and the value it
  * wraps register one and the same subscription. The arrow answers `A`
  * unchanged, so it composes left-associatively like `^`/`^^` and leaves the
  * one-shot/return spellings untouched. A left operand with no mutable identity

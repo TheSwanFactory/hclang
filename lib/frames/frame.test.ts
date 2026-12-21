@@ -188,36 +188,49 @@ describe("Frame", () => {
   });
 });
 
-describe("heldCopy (spec a25/24i §3, 25b §6)", () => {
-  it("copies members, so a write to one never shows through the other", () => {
+describe("binding counts (spec a25/27a §1)", () => {
+  it("counts bindings, saturating at shared", () => {
+    const value = new FrameArray([]);
+    expect(value.isShared()).toBe(false);
+    new FrameArray([]).set("a", value);
+    expect(value.isShared()).toBe(false);
+    new FrameArray([value]);
+    new FrameArray([value]);
+    expect(value.isShared()).toBe(true);
+  });
+
+  it("starts a write copy fresh, holding its members once more", () => {
     const inner = new FrameArray([new FrameInt(1n)]);
-    const outer = new FrameArray([inner]);
-    const copy = outer.heldCopy();
+    const base = new FrameArray([]);
+    const outer = new FrameArray([]);
+    outer.set("inner", inner);
+    outer.setParent(base);
+    const copy = outer.writeCopy();
     expect(copy).not.toBe(outer);
-    expect(copy.at(0)).not.toBe(inner);
-    expect(copy.toString()).toEqual(outer.toString());
+    expect(copy.isShared()).toBe(false);
+    expect(copy.getOwn("inner")).toBe(inner);
+    expect(inner.isShared()).toBe(true);
+    expect(base.isShared()).toBe(true);
   });
 
-  it("keeps a cycle one cycle", () => {
-    const loop = new FrameArray([]);
-    loop.set("self", loop);
-    const copy = loop.heldCopy();
-    expect(copy).not.toBe(loop);
-    expect(copy.getOwn("self")).toBe(copy);
-  });
-
-  it("copies a declared parent", () => {
-    const base = new FrameArray([new FrameInt(1n)]);
-    const child = new FrameArray([]);
-    child.setParent(base);
-    const copy = child.heldCopy();
-    expect(copy.parent).not.toBe(base);
-    expect(copy.parent.toString()).toEqual(base.toString());
-  });
-
-  it("answers nil, missing and all as themselves", () => {
-    expect(Frame.nil.heldCopy()).toBe(Frame.nil);
-    expect(Frame.missing.heldCopy()).toBe(Frame.missing);
-    expect(Frame.all.heldCopy()).toBe(Frame.all);
+  it("installs a copy under its key, anywhere it is held, or not at all", () => {
+    const member = new FrameArray([]);
+    const base = new FrameArray([]);
+    const holder = new FrameArray([member]);
+    holder.set("m", member);
+    holder.setParent(base);
+    const byKey = new FrameArray([]);
+    expect(holder.installCopy(member, byKey, "m")).toBe(true);
+    expect(holder.getOwn("m")).toBe(byKey);
+    expect(holder.at(0)).toBe(member);
+    const anywhere = new FrameArray([]);
+    expect(holder.installCopy(member, anywhere)).toBe(true);
+    expect(holder.at(0)).toBe(anywhere);
+    const parentCopy = new FrameArray([]);
+    expect(holder.installCopy(base, parentCopy, "^")).toBe(true);
+    expect(holder.parent).toBe(parentCopy);
+    expect(holder.installCopy(new FrameArray([]), new FrameArray([]))).toBe(
+      false,
+    );
   });
 });

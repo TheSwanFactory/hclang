@@ -184,10 +184,10 @@ export class BoundMethod extends Frame {
       );
     }
 
-    // Only the receiver is copied now. A member is copied when a write is
-    // about to land on it, so whatever the call never writes keeps its
-    // identity (#401).
-    const target = this.receiverTarget.instanceCopy();
+    // Only the receiver is copied now, holding its members a second time. A
+    // member is copied when a write is about to land on it, so whatever the
+    // call never writes keeps its identity (#401, spec a25/27a §1).
+    const target = this.receiverTarget.writeCopy();
     const copyOnWrite = this.copyOnWrite ?? new WeakSet<Frame>();
     copyOnWrite.add(target);
     return receiverState(

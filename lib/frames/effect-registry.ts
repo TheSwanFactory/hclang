@@ -16,11 +16,12 @@ import { guardWrite, RefusedWrite } from "./write-guard.ts";
  * commit site opens with `beforeCommit` and closes with `afterCommit`, and
  * `afterCommit` notifies the written value's subscribers. So every committed
  * mutation of a value notifies its subscribers, at whichever site it lands
- * (`MetaFrame.set`, `setParent` and `match_here`, `replaceMember`, and
+ * (`MetaFrame.set`, `setParent` and `match_here`, and
  * `FrameArray.collect` and `reset`). A callback registered on a value fires
  * for every actor that writes it and for none that merely fails or rolls back
  * (a refused write throws in `beforeCommit` before it lands, and a functional
- * update writes a *copy* that carries no subscribers).
+ * update writes a *copy* that carries no subscribers; a marked write's copy
+ * carries them, `carryEffects`).
  *
  * Registering a subscriber is the one commit that does not notify. It writes
  * only the subscriber list, not the value, so it closes with `afterRegister`,
@@ -112,6 +113,16 @@ export function registerEffect(managed: Frame, callback: Frame): Frame {
   if (existing.includes(callback)) return managed;
   existing.push(callback);
   return managed;
+}
+
+/**
+ * Moves the arrows registered on `from` to `copy`, the copy a write made of
+ * it for the name that wrote it (spec a25/27a §1). That name now holds the
+ * copy, so the arrows it registered keep firing when it is written.
+ */
+export function carryEffects(from: Frame, copy: Frame): void {
+  const existing = subscribers.get(from);
+  if (existing) subscribers.set(copy, [...existing]);
 }
 
 /**

@@ -21,7 +21,7 @@ rather than answering the question again somewhere else.
   ([Visibility](../../doc/extra/ARCHITECTURE.md#visibility)).
 - **Declared parents:** `setParent` is the only path that attaches a parent, and
   it rejects cycles; a plumbing copy (`FrameArray.in`, `Frame.copy()`) carries
-  the source's existing link, and `.^` binds a held copy of its value
+  the source's existing link, and `.^` shares its value like any binding
   ([Declared Parents](../../doc/extra/ARCHITECTURE.md#declared-parents)).
 - **Lookup traversal:** the private `MetaFrame.traverse`, with `walk`, owns the
   traversal and its cycle guard; `get` and `resolve` go through it. A
@@ -56,9 +56,10 @@ rather than answering the question again somewhere else.
 
 ## Copying, writing and tracking
 
-- **Every copy call site picks one kind.** Each one is a plumbing `copy()`, an
-  object-semantic `instanceCopy()`, or the `heldCopy()` a second binding takes,
-  never a mix. Bodies are never copied
+- **Every copy call site picks one kind.** Each one is a plumbing `copy()` or
+  the object-semantic `instanceCopy()` a write takes, never a mix. Binding never
+  copies; it counts (`noteBound`). A new path that stores a value counts it, or
+  a write elsewhere shows through it. Bodies are never copied
   ([Copy Contract](../../doc/extra/ARCHITECTURE.md#copy-contract)).
 - **Write only what the operation created.** What an operation is handed is
   read-only (#419). A walk never copies and never writes.

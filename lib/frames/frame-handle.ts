@@ -1,6 +1,7 @@
 import { type EvaluationRoots, Frame } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
-import { BoundMethod, type ReceiverState } from "./bound-method.ts";
+import { BoundMethod } from "./bound-method.ts";
+import { carryEffects } from "./effect-registry.ts";
 import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { Context } from "./context.ts";
@@ -38,61 +39,104 @@ export class FrameHandle extends Frame {
     this.up = target;
   }
 
-  /** What this handle was read from during a functional update (#401). */
+  /** The frame this handle was read from, and the key it was read under. */
   private holder?: Frame;
+  private key?: string;
 
   public unwrap(): Frame {
     return this.target;
   }
 
   /**
-   * A marked name holds this value and may change it, so an aggregate holds a
-   * copy. A value only unmarked names hold never changes, so the aggregate
-   * holds it as this read-only handle, and its identity is kept.
+   * An aggregate stores what a name refers to, never the name's handle:
+   * authority belongs to the place a write goes through (spec a25/27a).
    */
   public override forBinding(): Frame {
-    return this.mutable ? this.heldCopy() : this;
-  }
-
-  /** A held copy of a handle is a held copy of what it refers to. */
-  public override heldCopy(seen: Map<Frame, Frame> = new Map()): Frame {
-    return this.target.heldCopy(seen);
+    return this.target;
   }
 
   /**
-   * Records what this handle was read from, so a write through it during a
-   * functional update can copy the path down to its target.
+   * Records where this handle's target is held, `holder` under `key`, so a
+   * write through it can put a copy of a shared target there (spec a25/27a).
    */
-  public heldBy(holder: Frame): this {
+  public heldBy(holder: Frame, key?: string): this {
     this.holder = holder;
+    this.key = key;
     return this;
   }
 
   /**
-   * The target a write through this handle may land on during a functional
-   * update, copied into the copy-on-write graph first (#401).
+   * The target a write through this handle lands on (spec a25/27a §1).
    *
-   * A functional update copies only its receiver. When a write is about to
-   * reach a member the call has not copied yet, that member is copied now and
-   * installed in the copy that holds it, copying that holder first if it too
-   * is still shared, and this handle follows the copy. A target reached
-   * through a shared declared parent has no copied holder, so it answers
-   * nothing and the write meets `$!.copy-on-write-boundary`.
+   * A target only one binding holds is written in place. A shared one is
+   * copied first, and the copy put where this handle read it, so the write
+   * never shows through another binding: the writer gets the copy. Its holder
+   * is resolved the same way first, so a path copies top-down. A copy made
+   * for a marked writer keeps the arrows registered on what it replaces.
+   *
+   * During a functional update (#401) only the call's own copies may be
+   * written, so a target held outside them answers nothing and the write
+   * meets `$!.copy-on-write-boundary`.
    */
   public copyOnWriteTarget(): Frame | undefined {
     const graph = this.copyOnWrite;
-    if (!graph || graph.has(this.target)) return this.target;
-
+    if (graph ? graph.has(this.target) : !this.target.isShared()) {
+      return this.target;
+    }
     const holder = this.holder instanceof FrameHandle
       ? this.holder.copyOnWriteTarget()
       : this.holder;
-    if (!holder || !graph.has(holder)) return undefined;
-
-    const copy = this.target.instanceCopy();
-    if (!holder.replaceMember(this.target, copy)) return undefined;
-    graph.add(copy);
+    if (!holder || (graph && !graph.has(holder))) {
+      return graph ? undefined : this.target;
+    }
+    const copy = this.target.writeCopy();
+    if (
+      !FrameHandle.place(holder, this.target, copy, this.key) &&
+      !FrameHandle.placeAtOwner(holder, this.target, copy, this.key)
+    ) {
+      return graph ? undefined : this.target;
+    }
+    graph?.add(copy);
+    if (!graph && this.mutable) carryEffects(this.target, copy);
     this.target = copy;
     return copy;
+  }
+
+  /**
+   * Puts `copy` where `holder` holds `member`, under `key` or in its declared
+   * parents, and answers whether it found the slot. A shared parent on the way
+   * is copied into the link that reaches it first, so an inherited slot the
+   * write changes is the writer's own.
+   */
+  private static place(
+    holder: Frame,
+    member: Frame,
+    copy: Frame,
+    key?: string,
+  ): boolean {
+    if (holder.installCopy(member, copy, key)) return true;
+    if (!holder.hasDeclaredParent()) return false;
+    const parent = holder.parent;
+    if (!parent.isShared()) return FrameHandle.place(parent, member, copy, key);
+    const parentCopy = parent.writeCopy();
+    if (!FrameHandle.place(parentCopy, member, copy, key)) return false;
+    return holder.installCopy(parent, parentCopy);
+  }
+
+  /**
+   * Puts `copy` in the binding `key` resolves to from `holder`, when the name
+   * was found in a scope that encloses it rather than in its own slots or
+   * declared parents: a closure reads the names it was written among.
+   */
+  private static placeAtOwner(
+    holder: Frame,
+    member: Frame,
+    copy: Frame,
+    key?: string,
+  ): boolean {
+    const binding = key === undefined ? undefined : holder.resolve(key);
+    return binding !== undefined &&
+      (binding.owner as Frame).installCopy(member, copy, binding.key);
   }
 
   /** A handle already says whether its reader may write; keep it as it is. */
@@ -201,17 +245,8 @@ export class FrameHandle extends Frame {
     return Frame.missing;
   }
 
-  /** A call through a name is the call its value takes through a handle. */
-  public override call(
-    argument: Frame,
-    parameter: Frame = Frame.nil,
-    receiverState?: ReceiverState,
-  ): Frame {
-    return this.target.callThrough(this, argument, parameter, receiverState);
-  }
-
   public override called_by(context: Frame, parameter: Frame): Frame {
-    return context.applyHeld(this.target, parameter, this.mutable);
+    return context.apply(this.target, parameter);
   }
 
   /** Transparency covers application: a named aggregate collects like its literal. */
@@ -236,11 +271,13 @@ export class FrameHandle extends Frame {
     // whether it writes the target or answers an updated copy, and a nil
     // answer leaves the accumulator as it was (`applyDeclared`, in
     // `declared-protocol.ts`).
+    const effect = methodEffect(declared.key);
+    if (effect.mutating && this.mutable) this.copyOnWriteTarget();
     const result = new BoundMethod(
       declared.method as FrameLazy,
       this.target,
       this.mutable,
-      methodEffect(declared.key),
+      effect,
       this.copyOnWrite,
       this.readContext,
     ).call(argument, parameter);

@@ -207,4 +207,51 @@ describe("FrameHandle", () => {
       expect(result.toString()).toEqual(value.toString());
     });
   });
+
+  describe("the place a write goes through (spec a25/27a §1)", () => {
+    const shared = (): FrameArray => {
+      const value = new FrameArray([]);
+      value.noteBound();
+      value.noteBound();
+      return value;
+    };
+
+    it("writes a target only it holds in place", () => {
+      const value = new FrameArray([]);
+      expect(new FrameHandle(value, true).copyOnWriteTarget()).toBe(value);
+    });
+
+    it("writes a shared target in place when it records no place", () => {
+      const value = shared();
+      expect(new FrameHandle(value, true).copyOnWriteTarget()).toBe(value);
+      const stranger = new FrameArray([]);
+      expect(
+        new FrameHandle(value, true).heldBy(stranger).copyOnWriteTarget(),
+      ).toBe(value);
+    });
+
+    it("copies a shared target into its holder, through a shared parent", () => {
+      const value = shared();
+      const base = shared();
+      base.set("v", value);
+      const holder = new FrameArray([]);
+      holder.setParent(base);
+      const handle = new FrameHandle(value, true).heldBy(holder, "v");
+      const copy = handle.copyOnWriteTarget();
+      expect(copy).not.toBe(value);
+      expect(holder.parent).not.toBe(base);
+      expect(holder.parent.getOwn("v")).toBe(copy);
+      expect(base.getOwn("v")).toBe(value);
+    });
+
+    it("leaves a shared parent alone when the slot is not in it", () => {
+      const value = shared();
+      const base = shared();
+      const holder = new FrameArray([]);
+      holder.setParent(base);
+      const handle = new FrameHandle(value, true).heldBy(holder, "v");
+      expect(handle.copyOnWriteTarget()).toBe(value);
+      expect(holder.parent).toBe(base);
+    });
+  });
 });

@@ -2,16 +2,6 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 import { evaluate } from "./evaluate.ts";
 import { firstEntryLastText as answer } from "../test-helpers.test.ts";
-import type { Frame } from "../frames.ts";
-
-/**
- * Binding a value as a parent binds a copy of it (spec a25/25b §6): the
- * child's parent equals what was bound and is never that frame itself.
- */
-const expectParentCopy = (child: Frame, bound: Frame): void => {
-  expect(child.parent).not.toBe(bound);
-  expect(child.parent.toString()).toEqual(bound.toString());
-};
 
 describe("evaluate: access and effects", () => {
   it("enforces visibility through ordinary property syntax", () => {
@@ -138,7 +128,7 @@ describe("evaluate: access and effects", () => {
     );
 
     expect(result.at(-1).toString()).toEqual("2");
-    expectParentCopy(result.meta.child_, result.meta.next);
+    expect(result.meta.child_.parent).toBe(result.meta.next);
   });
 
   it("preserves functional receiver updates through iterator blocks", () => {
@@ -283,7 +273,7 @@ describe("evaluate: access and effects", () => {
     expect(owner.meta.protected).toBeUndefined();
   });
 
-  it("writes an inherited protected declaration in its parent copy, without a shadow (a25/25b §6)", () => {
+  it("writes an inherited protected declaration in its parent copy, without a shadow (a25/27a §1)", () => {
     const result = evaluate(
       ".base_ [._count 41]; " +
         ".derived_ [.^ base_; .read {count}; .set-count_ {@count _;}]; " +
@@ -293,8 +283,8 @@ describe("evaluate: access and effects", () => {
     const derived = result.meta.derived_;
 
     expect(result.at(0).toString()).toEqual("99");
-    // The parent is a copy of `base_`, so the write lands there, not in
-    // `base_`, and the derived frame grows no shadow of its own.
+    // `base_` is shared, so the write copies it into the derived frame's
+    // parent link and lands there, and the derived frame grows no shadow.
     expect(base.get_here("_count").toString()).toEqual("41");
     expect(derived.parent.get_here("_count").toString()).toEqual("99");
     expect(derived.get_here("_count").is.missing).toBe(true);
@@ -303,12 +293,11 @@ describe("evaluate: access and effects", () => {
 
   describe("copy on write (#401)", () => {
     it("shares what a functional update never writes", () => {
-      // `@fig fig` binds `fig` a second time, so it binds a copy
-      // (a25/24i §3): what the update writes is no longer `kid`.
+      // `@fig fig` binds `kid` once more, which shares it (a25/27a §1).
       expect(answer(
         ".kid [.n 1]; .k [.fig kid; .touch_ {@fig fig;}]; " +
-          ".c (k.touch_ ()); [c.fig === kid, c.fig = kid, c === k]",
-      )).toEqual("[(), <>, ()]");
+          ".c (k.touch_ ()); [c.fig === kid, c === k]",
+      )).toEqual("[<>, ()]");
       expect(answer(
         ".p [.v 1; .w [.n 2]; .set_ {@v _;}]; .q (p.set_ 9); " +
           "[q.v, p.v, q.w === p.w]",
@@ -331,81 +320,83 @@ describe("evaluate: access and effects", () => {
     });
   });
 
-  it("rejects inherited writes through a copy-on-write receiver", () => {
+  // A functional update is a write through the receiver's place (a25/27a
+  // §1): an inherited slot it writes is in a shared parent, which is copied
+  // into the update's own copy first, so the base keeps its value.
+  it("writes an inherited slot of a functional update in its own parent copy", () => {
     const result = evaluate(
       ".base_ [._count 41]; " +
         ".derived [.^ base_; .set-count_ {@count _;}]; " +
-        "derived.set-count_ 99",
+        ".copy (derived.set-count_ 99)",
     );
     const base = result.meta.base_;
     const derived = result.meta.derived;
+    const copy = result.meta.copy;
 
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .count",
-    );
+    expect(result.at(0).toString()).not.toContain("$!");
     expect(base.get_here("_count").toString()).toEqual("41");
-    expect(derived.get_here("_count").is.missing).toBe(true);
-    expect(derived.meta.count).toBeUndefined();
+    expect(derived.parent).toBe(base);
+    expect(copy.parent.get_here("_count").toString()).toEqual("99");
+    expect(copy.get_here("_count").is.missing).toBe(true);
+    expect(copy.meta.count).toBeUndefined();
   });
 
-  it("rejects nested inherited writes across a copy-on-write boundary", () => {
-    const result = evaluate(
+  it("copies the parents of a nested inherited write, top-down", () => {
+    const nested = evaluate(
       ".base_ [._count 41]; " +
         ".derived [.^ base_; " +
         ".inner_ [.^ base_; .set-count_ {@count _;}]; " +
         ".bump_ {inner_.set-count_ _}]; " +
-        "derived.bump_ 99",
+        ".copy (derived.bump_ 99)",
     );
+    expect(nested.meta.base_.get_here("_count").toString()).toEqual("41");
+    expect(
+      nested.meta.copy.get_here("inner_").parent.get_here("_count")
+        .toString(),
+    ).toEqual("99");
 
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .count",
-    );
-    expect(result.meta.base_.get_here("_count").toString()).toEqual("41");
-  });
-
-  it("preserves copy boundaries across repeated aggregate lookup", () => {
-    const result = evaluate(
+    const deep = evaluate(
       ".base_ [._count 1]; " +
         ".derived [.inner_ [.leaf_ [.^ base_; " +
         ".set-count_ {@count _;}]]; " +
         ".bump_ {inner_.leaf_.set-count_ _}]; " +
-        "derived.bump_ 9",
+        ".copy (derived.bump_ 9)",
     );
-
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .count",
-    );
-    expect(result.meta.base_.get_here("_count").toString()).toEqual("1");
+    expect(deep.meta.base_.get_here("_count").toString()).toEqual("1");
+    expect(
+      deep.meta.copy.get_here("inner_").get_here("leaf_").parent
+        .get_here("_count").toString(),
+    ).toEqual("9");
   });
 
-  it("rejects writes to aggregates inherited by a copied receiver", () => {
+  it("copies an inherited member a functional update writes", () => {
     const result = evaluate(
       ".base_ [.inner_ [.own 1; .set-own_ {@own _;}]]; " +
         ".derived [.^ base_; .bump_ {inner_.set-own_ _}]; " +
-        "derived.bump_ 99",
+        ".copy (derived.bump_ 99)",
     );
-    const inner = result.meta.base_.get_here("inner_");
 
-    expect(result.at(0).toString()).toContain(
-      "$!.copy-on-write-boundary .set-own",
-    );
-    expect(inner.get_here("own").toString()).toEqual("1");
+    expect(result.meta.base_.get_here("inner_").get_here("own").toString())
+      .toEqual("1");
+    expect(
+      result.meta.copy.parent.get_here("inner_").get_here("own").toString(),
+    ).toEqual("99");
   });
 
-  it("rejects re-parenting shared state inherited by a copied receiver", () => {
+  it("re-parents an inherited member only in the update's copy", () => {
     const result = evaluate(
       ".next [.marker 9]; " +
         ".base [.inner_ [.value 1; .reparent_ {.^ _;}]]; " +
         ".owner [.^ base; .change_ {inner_.reparent_ next}]; " +
-        "owner.change_ 0",
+        ".copy (owner.change_ 0)",
     );
     const sharedInner = result.meta.base.get_here("inner_");
 
-    expect(result.at(-1).toString()).toContain(
-      "$!.copy-on-write-boundary .reparent",
-    );
     expect(sharedInner.hasDeclaredParent()).toBe(false);
     expect(sharedInner.get_here("value").toString()).toEqual("1");
+    expect(result.meta.copy.parent.get_here("inner_").parent).toBe(
+      result.meta.next,
+    );
   });
 
   it("allows the same nested writes through mutable receivers", () => {
@@ -423,8 +414,8 @@ describe("evaluate: access and effects", () => {
     expect(result.at(0).toString()).not.toContain(
       "$!.copy-on-write-boundary",
     );
-    // Each parent is the child's own copy (a25/25b §6), so the writes land
-    // in the copies and the bases keep their values.
+    // Each base is shared, so each write copies it into the child's parent
+    // link first, and the bases keep their values (a25/27a §1).
     expect(result.meta.countbase_.get_here("_count").toString()).toEqual(
       "1",
     );
@@ -453,8 +444,8 @@ describe("evaluate: access and effects", () => {
     expect(result.at(0).toString()).not.toContain(
       "$!.copy-on-write-boundary",
     );
-    // Copying reaches parents (a25/25b §6): the update's copy has its own
-    // parent, so its write reaches neither `derived`'s parent nor `base_`.
+    // `base_` is shared, so the write copies it into the update's parent
+    // link, and reaches neither `derived`'s parent nor `base_` (a25/27a §1).
     expect(base.get_here("_count").toString()).toEqual("41");
     expect(derived.parent.get_here("_count").toString()).toEqual("41");
     expect(copy.parent.get_here("_count").toString()).toEqual("99");
@@ -759,7 +750,7 @@ describe("evaluate: access and effects", () => {
 
     // The declared parent has its own field, so it is not confused with the
     // lexical scope the instance happens to have been evaluated in.
-    expectParentCopy(instance, result.meta.base);
+    expect(instance.parent).toBe(result.meta.base);
     expect(instance.hasDeclaredParent()).toBe(true);
     expect(result.at(0).toString()).toContain(
       "[42, 21, $!.is-private .private]",
@@ -782,7 +773,7 @@ describe("evaluate: access and effects", () => {
     );
     const child = result.meta.child_;
 
-    expectParentCopy(child, result.meta.newBase);
+    expect(child.parent).toBe(result.meta.newBase);
     expect(result.at(-1).toString()).toEqual("2");
   });
 
@@ -796,9 +787,9 @@ describe("evaluate: access and effects", () => {
     const child = result.meta.child;
     const updated = result.meta.updated_;
 
-    expectParentCopy(child, result.meta.oldBase);
+    expect(child.parent).toBe(result.meta.oldBase);
     expect(updated).not.toBe(child);
-    expectParentCopy(updated, result.meta.newBase);
+    expect(updated.parent).toBe(result.meta.newBase);
     expect(result.at(-1).toString()).toContain("[1, 2]");
   });
 
@@ -813,22 +804,29 @@ describe("evaluate: access and effects", () => {
     expect(result.at(-1).toString()).toContain(
       "$!.method-not-mutating .^",
     );
-    expectParentCopy(child, result.meta.oldBase);
+    expect(child.parent).toBe(result.meta.oldBase);
   });
 
-  it("forms no parent cycle through a mutating method (a25/25b §6)", () => {
-    // Each parent bound is a copy, so `left_` gets a copy of `right_`, whose
-    // parent is a copy of `left_` as it was, and the chain ends.
+  it("refuses a parent cycle through a mutating method (a25/27a §2.2)", () => {
+    const result = evaluate(
+      ".self_ [.reparent_ {.^ _;};]; [self_.reparent_ self_]",
+    );
+
+    expect(result.at(-1).toString()).toEqual("[$!.cyclic-parent .^]");
+    expect(result.meta.self_.hasDeclaredParent()).toBe(false);
+  });
+
+  it("forms no cycle when the writer gets a copy (a25/27a §1)", () => {
+    // `right_` holds `left_` as its parent, so `left_` is shared: the write
+    // lands in the writer's copy, whose parent is `right_`, and `right_`
+    // keeps the frame it had.
     const result = evaluate(
       ".left_ [.reparent_ {.^ _;}]; .right_ [.^ left_;]; " +
-        "left_.reparent_ right_; [left_.^.^.^]",
+        ".old left_; left_.reparent_ right_; [left_.^ === right_, right_.^ === old]",
     );
-    const left = result.meta.left_;
-    const right = result.meta.right_;
 
-    expect(result.at(-1).toString()).toEqual("[()]");
-    expectParentCopy(left, right);
-    expect(right.parent).not.toBe(left);
+    expect(result.at(-1).toString()).toEqual("[<>, <>]");
+    expect(result.meta.left_).not.toBe(result.meta.old);
   });
 
   it("supports user-defined multiple-base composition", () => {

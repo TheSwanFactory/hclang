@@ -79,12 +79,13 @@ A delimiter earns its keep only when it changes what the delimited text denotes:
 
 ### No Special Cases
 
-Every frame is mutable. A write lands in place when its path starts at a marked
-name, and is refused otherwise; on a value no name holds it answers a functional
-update instead. Binding a value a second time copies it. Nothing else decides:
-never ask what kind of frame a value is (closure, aggregate, atom, code) to
-decide a read, a write, a copy or a walk. When a design seems to need such a
-test, the abstraction is wrong; fix it instead
+Every frame is mutable. A write lands when its path starts at a marked name, and
+is refused otherwise; on a value no name holds it answers a functional update
+instead. Binding shares a value; a write never shows through another binding,
+because the writer gets the copy. Nothing else decides: never ask what kind of
+frame a value is (closure, aggregate, atom, code) to decide a read, a write, a
+copy or a walk. When a design seems to need such a test, the abstraction is
+wrong; fix it instead
 ([a25/09](spec/a25-signature-as-parent/09-HCL-no-more-special-cases.md),
 [a25/17](spec/a25-signature-as-parent/17-Claude-no-special-cases-applied.md)).
 

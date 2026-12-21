@@ -108,8 +108,8 @@ describe("spec a25/13: `^` is the parent write", () => {
       // The closure's own member beats its parent's default, and the
       // argument beats both.
       [".f_ (.a 1)^{a}; .f_.a 3;", "[f_ (), f_ (.a 4)]", "[3, 4]"],
-      // A parent bound from a marked name is a copy (a25/25b §6), so a
-      // later write to that name leaves the signature as it was.
+      // The parent is shared, so a later write through `s_` lands in the
+      // writer's copy and leaves the signature as it was (a25/27a §1).
       [".s_ [.a 1;]; .f s_^{a}; .s_.a 5;", "[f ()]", "[1]"],
       // The parent is a read, so a path through it writes nothing.
       [".f_ (.a 1)^{a}; .f_.^.a 5;", "[f_ ()]", "[1]"],
@@ -133,10 +133,9 @@ describe("spec a25/13: `^` is the parent write", () => {
       // An atom has no identity to share, so its copy takes the parent.
       [".B [.t 1];", "[B ^ 5, (B ^ 5).t]", "[5, 1]"],
     ]);
-    // A held parent is bound as a copy (a25/25b §6), so a frame given
-    // itself as parent gets a copy of itself, and no cycle forms.
-    expect(answer(".x_ [.b 3]; x_ ^ x_;", "[x_.^.b, x_.^.^]"))
-      .toEqual("[3, ()]");
+    // Binding shares (a25/27a §2.2), so a frame given itself as parent
+    // would be a cycle, and is refused.
+    expect(answer(".x_ [.b 3];", "x_ ^ x_")).toContain("$!.cyclic-parent");
   });
 
   it("R1-5b: a signed closure prints as `(P ^ { body })`, which reads back", () => {

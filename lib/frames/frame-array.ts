@@ -207,35 +207,15 @@ export class FrameArray extends FrameList {
     }
   }
 
-  /**
-   * An instance copy is a fresh aggregate whose members are shared, so a
-   * member keeps its identity until a write is about to land on it. Copy on
-   * write copies that member then, into the copy that holds it
-   * (`FrameHandle.copyOnWriteTarget`, #401), so writing through the copy is
-   * still invisible through the original at any depth. A declared parent rides
-   * along in its own field, and the id is always fresh.
-   */
-  public override instanceCopy(): Frame {
-    const copy = this.copy();
-    // Copying reaches parents (spec a25/25b §6): the copy's inherited slots
-    // are its own, so a write the update makes there never reaches the
-    // original's parent.
-    if (copy.hasDeclaredParent()) copy.parent = copy.parent.instanceCopy();
-    return copy;
-  }
-
-  /** Elements are members too, so a held element can be replaced in place. */
-  public override replaceMember(member: Frame, replacement: Frame): boolean {
-    const replaced = super.replaceMember(member, replacement);
-    let elementReplaced = false;
+  /** Elements are members too, so a write's copy can be put where one was. */
+  protected override installAnywhere(member: Frame, copy: Frame): boolean {
+    let found = super.installAnywhere(member, copy);
     this.data.forEach((item, index) => {
       if (item !== member) return;
-      if (!replaced && !elementReplaced) beforeCommit(this);
-      this.data[index] = replacement;
-      elementReplaced = true;
+      this.data[index] = copy;
+      found = true;
     });
-    if (elementReplaced && !replaced) afterCommit(this);
-    return replaced || elementReplaced;
+    return found;
   }
 
   /**
@@ -255,6 +235,7 @@ export class FrameArray extends FrameList {
     }
     beforeCommit(this);
     this.data[index] = value;
+    value.noteBound();
     afterCommit(this);
     return true;
   }
@@ -376,6 +357,7 @@ export class FrameArray extends FrameList {
     if (!value.is.void) {
       beforeCommit(this);
       this.data.push(value);
+      value.noteBound();
       afterCommit(this);
     }
     return this;

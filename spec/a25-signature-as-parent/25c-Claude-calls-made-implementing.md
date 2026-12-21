@@ -243,3 +243,52 @@ One claim changed: a signature bound from a marked name is a copy, so
 `.s_ [.a 1;]; .f s_^{a}; .s_.a 5; f ()` is `1`, where the test said a parent
 changed since signing is read as it is now. That is 25b §6 applied to a
 signature.
+
+## 7. Binding counts; the writer copies (27a phase 1)
+
+[27a](27a-Claude-rulings-on-26a-and-27.md) §1 replaces §5 and §6's copy at
+binding with a count and a copy at the write. The first phase keeps the handle
+as what carries the place, so a place is a handle that records the frame its
+target was read from and the key (`FrameHandle.heldBy`). Every handle a read
+answers records one. The calls made:
+
+- **Only stored bindings count.** A name, an element, a member and a parent
+  count when they are stored (`MetaFrame.set`, `setParent`, a list's terms,
+  `FrameArray.writeElement` and `collect`, and installing a write's copy). A
+  call's argument and its receiver are not counted, because they are read
+  through the caller's place: counting them made a marked call copy its own
+  receiver, and `_` then named a frame no one held. Counting too much only
+  copies more, so a count is added wherever a path stores and is never removed.
+- **A write's copy holds its members a second time** (`Frame.writeCopy`). So a
+  later write below it finds them shared and copies them in turn, and a
+  functional update needs no copy graph to stay lazy (#401). The copy graph
+  stays for one thing only: a functional update refuses a write that reaches a
+  lexical scope rather than its receiver (`$!.copy-on-write-boundary`).
+- **An inherited slot is the writer's.** A write that lands in a declared parent
+  copies each shared parent on the way into the link that reaches it, top-down,
+  for an alias write (`FrameAlias`, `ownParents`) and for a path or method write
+  (`FrameHandle.place`). The tests that expected `$!.copy-on-write-boundary`
+  from a functional update writing an inherited slot now find the write in the
+  update's own parent copy, with the base unchanged. A name found through a
+  closure's enclosing scope is placed where it resolves (`placeAtOwner`): until
+  it was, `.cell_ Cell` then a closure's `cell_.set_ ()` wrote `Cell` too.
+- **A declared application copies a shared receiver first**, as a method found
+  by lookup does, so `.e d_; d_ 5` leaves `e` as it was.
+- **A marked writer's copy keeps the arrows** registered on what it replaced
+  (`carryEffects`), so the name that registered them still fires them. A
+  functional update's copy carries none, as before.
+- **Installing a copy is no commit.** It equals what it replaces, and the write
+  that follows is the commit, so the arrow fires once.
+- **Every frame's instance copy is a copy**, and a closure's keeps the scope it
+  was bound in (`FrameLazy.boundCopy`).
+
+One claim 27a §2.2 named could not revert. `self_.reparent_ self_` is refused as
+a cycle again, as on master. `left_.reparent_ right_`, after
+`.right_ [.^ left_;]`, is not: `left_` is then held by its name and as
+`right_`'s parent, so it is shared, and the write lands in the writer's copy.
+`left_`'s new parent is `right_`, `right_` keeps the frame it had, and no cycle
+forms. That is §1 applied; `hc/class-support.hc` states it.
+
+The marked-point line of 27a §2.1 is a claim in `hc/composition.hc`, beside the
+identity of `.xc x_` before and after a write. 27's probes D1 to D5 answer as
+27a rules: `x_ === y` is now `<>` in D5.

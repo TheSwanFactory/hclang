@@ -61,19 +61,35 @@ collects it beside what follows.
 # (($!.division-by-zero /); 2)
 ```
 3. Copying, parents and sharing by name are the same for an ordinary frame
-and a closure. Binding a value a second time binds a copy.
+and a closure. Binding shares a value; a write never shows through another
+binding, because the writer gets the copy (spec a25/27a).
 ```
 ; .x_ [.v 1;];
 ; .f_ {1};
 ; .f_.v 1;
 ; .xc x_;
 ; .fc f_;
+; [xc === x_, fc === f_, (x_) === x_]
+# [<>, <>, <>]
 ; .x_.v 2;
 ; .f_.v 2;
 ; [xc.v, fc.v, x_.v, f_.v]
 # [1, 1, 2, 2]
+; [xc === x_, fc === f_]
+# [(), ()]
 ```
-A parent is bound as a copy, for a frame and for a closure's signature.
+A marked point on a line is the point itself until something writes it, so
+the line keeps its incidence.
+```
+; .P_ [.n 1;];
+; .Q [.n 2;];
+; .line [P_, Q];
+; [P_ ~~~ line, (line .0) === P_, P_ ~ line]
+# [<>, <>, <>]
+```
+A parent is one more binding of the same kind, for a frame and for a
+closure's signature, so a write through the parent's name leaves both as
+they were.
 ```
 ; .p_ [.a 1;];
 ; .child p_^[.b 2;];

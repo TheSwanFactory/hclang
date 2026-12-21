@@ -418,7 +418,10 @@ export class MetaFrame {
     // Refused before the write lands, so a refusal changes nothing.
     if (previous !== value) beforeCommit(this as unknown as Frame);
     this.meta[key] = value;
-    if (previous !== value) afterCommit(this as unknown as Frame);
+    if (previous !== value) {
+      value.noteBound();
+      afterCommit(this as unknown as Frame);
+    }
     return this;
   }
 
@@ -440,7 +443,10 @@ export class MetaFrame {
     // As in `set`, re-setting the parent already held is not a mutation.
     if (previous !== parent) beforeCommit(this as unknown as Frame);
     this.parent = parent;
-    if (previous !== parent) afterCommit(this as unknown as Frame);
+    if (previous !== parent) {
+      parent.noteBound();
+      afterCommit(this as unknown as Frame);
+    }
     return undefined;
   }
 
@@ -716,11 +722,6 @@ export class Frame extends MetaFrame {
       const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
       if (key) return this.sizeFor(key);
       return Frame.isBooleanNegation(argument) ? Frame.nil : this;
-    }
-
-    /** The total type is one value, so it is its own copy. */
-    override heldCopy(): Frame {
-      return this;
     }
   })();
 
@@ -1526,26 +1527,42 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * A copy that shares nothing a write could reach: what binding a held value
-   * a second time binds, to another name, into an aggregate or as a parent
-   * (spec a25/24i §3, 25b §6). Its members are copied in turn, so a write
-   * through either name never shows through the other. Copying reaches
-   * parents (spec a25/25b §6): a declared parent is copied too, so a write
-   * that lands in an inherited slot stays in this copy. A copy of a class the
-   * runtime attaches is one too, so it still does not print. Nothing has nothing
-   * to copy, so nil and missing are their own copies. `seen` keeps a cycle
-   * one cycle.
+   * How many bindings hold this frame, saturating at 2 (spec a25/27a §1): 0
+   * is fresh, 1 held, 2 shared. Every binding counts, to a name, an element,
+   * a member or a parent; the count never goes down.
    */
-  public heldCopy(seen: Map<Frame, Frame> = new Map()): Frame {
-    if (this.is.void || this.is.missing) return this;
-    const done = seen.get(this);
-    if (done) return done;
-    const clone = this.unsharedCopy();
-    seen.set(this, clone);
-    copyRuntimeClass(this, clone);
-    clone.copyMembers(seen);
-    if (clone.hasDeclaredParent()) clone.parent = clone.parent.heldCopy(seen);
-    return clone;
+  private bindings = 0;
+
+  /** Records one more binding of this frame. */
+  public noteBound(): void {
+    if (this.bindings < 2) this.bindings += 1;
+  }
+
+  /**
+   * Whether more than one binding holds this frame, so a write through one of
+   * them would show through another (spec a25/27a §1).
+   */
+  public isShared(): boolean {
+    return this.bindings > 1;
+  }
+
+  /**
+   * The copy a write installs for its writer when this frame is shared (spec
+   * a25/27a §1): fresh, and holding each of this frame's members a second
+   * time, so a later write below it copies them in turn.
+   */
+  public writeCopy(): Frame {
+    const copy = this.instanceCopy();
+    copy.bindings = 0;
+    copy.bindMembers();
+    copyRuntimeClass(this, copy);
+    return copy;
+  }
+
+  /** Records the bindings a copy makes of what it shares with its source. */
+  protected bindMembers(): void {
+    for (const value of Object.values(this.meta)) value.noteBound();
+    if (this.hasDeclaredParent()) this.parent.noteBound();
   }
 
   /**
@@ -1576,48 +1593,12 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * A call reaching this value through `handle`, the name that holds it: by
-   * default the handle is called as a value is, so the operand decides and
-   * application goes through the handle. A value that runs when called runs.
-   *
-   * @ignore
-   */
-  public callThrough(
-    handle: Frame,
-    argument: Frame,
-    parameter: Frame,
-    _receiverState?: ReceiverState,
-  ): Frame {
-    return argument.called_by(handle, parameter);
-  }
-
-  /**
-   * What this value is as an aggregate's element: itself, unless a marked
-   * name holds it, when the aggregate holds a copy (spec a25/24i §3).
+   * What an aggregate stores when this value becomes its element: the value
+   * itself. A name's handle stores what it refers to, since authority belongs
+   * to the place a write goes through, never to a stored value (spec a25/27a).
    */
   public forBinding(): Frame {
     return this;
-  }
-
-  /**
-   * Applies this frame to `value`, which a name already holds; `writable`
-   * says whether that name was marked. Binding is the one application that
-   * copies it, so a binder overrides this.
-   */
-  public applyHeld(value: Frame, parameter: Frame, _writable: boolean): Frame {
-    return this.apply(value, parameter);
-  }
-
-  /** The shallow copy a held copy starts from. */
-  protected unsharedCopy(): Frame {
-    return this.copy();
-  }
-
-  /** Replaces each member of a fresh copy with its held copy. */
-  protected copyMembers(seen: Map<Frame, Frame>): void {
-    for (const key of Object.keys(this.meta)) {
-      this.meta[key] = this.meta[key].heldCopy(seen);
-    }
   }
 
   /**
@@ -1632,6 +1613,7 @@ export class Frame extends MetaFrame {
     clone.meta = this.meta_copy();
     clone.is = { ...this.is };
     clone.id = `$:${this.className()}.${MetaFrame.id_count++}`;
+    clone.bindings = 0;
     // `Object.create` bypasses the constructor, so the clone registers its
     // construction here (write-guard.ts).
     noteCreated(clone as unknown as Frame);
@@ -1639,34 +1621,43 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * The instance copy: the object-semantic operation, taken when copy-on-write
-   * shields an immutable receiver from a mutating method. Atoms are immutable
-   * and closures are shared bodies, so for them sharing is unobservable and the
-   * default is to share. Aggregates own identity, so `FrameArray` overrides this
-   * to hand back a fresh aggregate whose members are still shared (#401).
+   * The instance copy: the object-semantic operation a write takes when the
+   * frame it writes is shared (spec a25/27a §1). Every frame is mutable, so
+   * every frame copies: a fresh frame whose members are still shared (#401).
    */
   public instanceCopy(): Frame {
-    return this;
+    return this.copy();
   }
 
   /**
-   * Replaces a member that is exactly `member` with `replacement`, answering
-   * whether one was found. Copy-on-write uses it to install a copy of a member
-   * into the copy that holds it, so only declared slots are searched here.
+   * Puts `copy` where this frame holds `member`, under `key` when it is held
+   * there, as a write's copy of a shared member (spec a25/27a §1). The copy
+   * equals what it replaces, so this is no commit: the write that follows is.
+   * Answers whether `member` was found.
    */
-  public replaceMember(member: Frame, replacement: Frame): boolean {
-    let replaced = false;
-    for (const [key, value] of this.meta_pairs()) {
-      if (value === member) {
-        if (!replaced) beforeCommit(this as unknown as Frame);
-        this.meta[key] = replacement;
-        replaced = true;
-      }
+  public installCopy(member: Frame, copy: Frame, key?: string): boolean {
+    if (key !== undefined && this.meta[key] === member) {
+      this.meta[key] = copy;
+    } else if (!this.installAnywhere(member, copy)) {
+      return false;
     }
-    // An element-plane commit is a mutation too; a copy-on-write install lands
-    // on a fresh copy that carries no subscribers, so it never fires here.
-    if (replaced) afterCommit(this as unknown as Frame);
-    return replaced;
+    copy.noteBound();
+    return true;
+  }
+
+  /** Puts `copy` in each slot of this frame that holds `member`. */
+  protected installAnywhere(member: Frame, copy: Frame): boolean {
+    let found = false;
+    for (const [key, value] of this.meta_pairs()) {
+      if (value !== member) continue;
+      this.meta[key] = copy;
+      found = true;
+    }
+    if (this.parent === member) {
+      this.parent = copy;
+      found = true;
+    }
+    return found;
   }
 
   /**

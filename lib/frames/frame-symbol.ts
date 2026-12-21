@@ -342,18 +342,11 @@ export class FrameSymbol extends FrameAtom {
     const mutable = context instanceof FrameHandle
       ? context.isMutable()
       : touchesIdentity(this.data);
-    // A closure only a marked name can write is handed out through a handle
-    // too, so a second binding knows to copy it (spec a25/24i §3).
-    const handed = resolved instanceof FrameArray ||
-      (mutable && resolved instanceof FrameLazy);
-    if (!handed) return resolved;
-    const handle = new FrameHandle(
-      resolved,
-      mutable,
-      copyOnWrite,
-      continuation,
-    );
-    return copyOnWrite ? handle.heldBy(context) : handle;
+    if (!(resolved instanceof FrameArray)) return resolved;
+    // The handle is the place a write goes through: it records where the
+    // value is held, so a write can copy it there first (spec a25/27a §1).
+    return new FrameHandle(resolved, mutable, copyOnWrite, continuation)
+      .heldBy(context, this.data);
   }
 
   /** Whether a method was found on the receiver or its declared parents. */
@@ -424,21 +417,6 @@ export class FrameSymbol extends FrameAtom {
       : undefined;
   }
 
-  /**
-   * A name binds a copy of a value another name holds: binding it a second
-   * time copies it (spec a25/24i §3). The copy is made where a write could
-   * show it, when either name is marked. A value only unmarked names hold
-   * never changes, so they share it, and its identity is kept.
-   */
-  public override applyHeld(
-    value: Frame,
-    parameter: Frame,
-    writable: boolean,
-  ): Frame {
-    const copied = writable || touchesIdentity(String(this.data));
-    return this.apply(copied ? value.heldCopy() : value, parameter);
-  }
-
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const out = this.member
       ? this.memberTarget(this.member)
@@ -471,8 +449,8 @@ export class FrameSymbol extends FrameAtom {
     }
     // `.^` declares the structural parent without visibility grading.
     if (this.data === "^") {
-      // Binding a value as a parent binds a copy of it (spec a25/25b §6).
-      const refused = out.setParent(argument.referent().heldCopy());
+      // Binding a value as a parent shares it (spec a25/27a §1).
+      const refused = out.setParent(argument);
       if (refused) return refused;
       return argument;
     }
@@ -590,8 +568,12 @@ export class FrameSymbol extends FrameAtom {
    * so any value a name holds has members to write, and only the marker
    * decides whether the write lands (spec a25/24i §5).
    */
-  private holderOf(value: Frame, mutable: boolean): FrameHandle {
-    return new FrameHandle(value.referent(), mutable);
+  private holderOf(
+    value: Frame,
+    mutable: boolean,
+    holder: Frame,
+  ): FrameHandle {
+    return new FrameHandle(value.referent(), mutable).heldBy(holder, this.data);
   }
 
   /**
@@ -641,6 +623,7 @@ export class FrameSymbol extends FrameAtom {
       return this.holderOf(
         holder.unwrap().get(this.data, this.member.origin),
         holder.isMutable(),
+        holder,
       );
     }
     const name = new FrameSymbol(this.data);
@@ -670,6 +653,7 @@ export class FrameSymbol extends FrameAtom {
       read.context instanceof FrameHandle
         ? read.context.isMutable()
         : touchesIdentity(this.data),
+      read.context,
     );
   }
 

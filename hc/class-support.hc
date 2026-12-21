@@ -244,19 +244,19 @@ its functional copy; the original keeps its declared parent.`
 ; [blocked-child_.reparent(new-parent)]
 # [$!.method-not-mutating .^]
 
-`Binding a value as a parent binds a copy of it (spec a25/25b §6), so binding
-cannot form a cycle: a frame given itself as parent gets a copy of itself, and
-a frame given its own child gets a copy of that child, whose parent is a copy
-of the frame as it was.`
+`Binding shares a value, so a frame given itself as parent would be a cycle,
+and the writer refuses it (spec a25/27a §2.2). A frame its child holds as
+parent is shared, so re-parenting it lands in the writer's copy: the child
+keeps the frame it had, and no cycle forms (spec a25/27a §1).`
 ; .self_ [.reparent_ {.^ _;};];
-; self_.reparent_ self_;
-; [self_.^.^]
-# [()]
+; [self_.reparent_ self_]
+# [$!.cyclic-parent .^]
 ; .left_ [.reparent_ {.^ _;}];
 ; .right_ [.^ left_;];
+; .before left_;
 ; left_.reparent_ right_;
-; [left_.^.^.^]
-# [()]
+; [left_.^ === right_, right_.^ === before]
+# [<>, <>]
 
 `Multiple-base behavior is ordinary user-defined composition, not inheritance
 syntax or a built-in policy.`

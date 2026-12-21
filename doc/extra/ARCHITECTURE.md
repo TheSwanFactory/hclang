@@ -410,11 +410,12 @@ stored with. Key arithmetic on a written name answers a name
 method `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name whose
 path goes through the receiver with the authority the call was given
 ([`a21/19`](../../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
-A functional update forks the target through `FrameHandle.copyOnWriteTarget`. An
-element key binds through `FrameArray.writeElement`, a tracked commit that
-replaces the element or appends at the position one past the end. Any other name
-commits through the declaration path it always used, with visibility graded from
-the scope the path was written in.
+A write lands on the handle's `copyOnWriteTarget`
+([Copy Contract](#copy-contract)). An element key binds through
+`FrameArray.writeElement`, a tracked commit that replaces the element or appends
+at the position one past the end. Any other name commits through the declaration
+path it always used, with visibility graded from the scope the path was written
+in.
 
 An alias `@name` is a name that refers to the `name` defined earlier.
 `FrameAlias.in` answers an `AliasName`, which looks that definition up only when
@@ -513,14 +514,14 @@ position determines which object it targets:
 
 `setParent` remains the only path that attaches a parent, and it rejects any
 direct or indirect cycle before changing the link; a plumbing copy
-(`FrameArray.in`, `Frame.copy()`) carries the source's existing link. Binding a
-value as a parent is a second binding of it, so `.^` binds a held copy
-(`Frame.heldCopy`, spec a25/25b §6): a write a child makes to an inherited slot
-lands in its own parent and never in a parent other values share. For the same
-reason no binding from HC source can form a cycle, since the parent bound is
-always a fresh frame; the frame-level guard stays for native callers. A copy of
-a class the runtime attaches, such as the Denum class, is marked as one, so it
-still does not print (`copyRuntimeClass`).
+(`FrameArray.in`, `Frame.copy()`) carries the source's existing link. A parent
+is one more binding of its value, so `.^` shares it (spec a25/27a §1), and a
+frame given itself as parent is refused as a cycle. A write a child makes to an
+inherited slot copies each shared parent on the way into the link that reaches
+it (`FrameAlias`'s `ownParents`, `FrameHandle.place`), so it lands in the
+child's own parent and never in one other values share. A copy of a class the
+runtime attaches, such as the Denum class, is marked as one, so it still does
+not print (`copyRuntimeClass`).
 
 The complete lookup graph is broader than that declared chain: lexical `up`
 links are rewritten freely, and handles add target links, so either can cycle.
@@ -715,50 +716,41 @@ of them:
   metadata map, flags, and a fresh id, for interpreter internals that need those
   and nothing more. It promises no object semantics; nested aggregates are
   shared.
-- **Instance copy** — `Frame.instanceCopy()`. The object-semantic operation,
-  taken only by copy-on-write, where a mutating method is reached through an
-  immutable handle. It gives an aggregate fresh identity and shares its members;
-  atoms and closure bodies are shared too, because neither owns identity a write
-  can land on. A declared parent is copied into its own field, so a write to an
-  inherited slot stays in the copy, and the id is always fresh.
-- **Held copy** — `Frame.heldCopy()`. What binding a value a second time binds
-  (spec a25/24i §3, 25b §6): to another name, into an aggregate, or as a parent.
-  It shares nothing a write could reach: members, elements and the declared
-  parent are copied in turn, cycles stay cycles, and bodies are still shared. A
-  binder takes one only where a write could show it, when the name the value was
-  read through or the name it is bound to is marked (`FrameSymbol.applyHeld`),
-  and always for a parent; a value only unmarked names hold never changes, so
-  they share it and its identity is kept.
+- **Instance copy** — `Frame.instanceCopy()`. The object-semantic operation a
+  write takes, through `Frame.writeCopy()`, when the frame it writes is shared.
+  It gives the frame fresh identity and shares its members and declared parent;
+  a closure's copy keeps the scope it was bound in (`FrameLazy.boundCopy`).
 
-Copy-on-write therefore means functional update: `p.set_ 2` leaves `p` alone and
-evaluates to the new value. Bodies are never copied — a bound method passes its
-receiver as an explicit argument rather than rewriting a copied closure.
+Binding never copies (spec a25/27a §1). Every binding counts: a name, an
+element, a member, a parent. A frame counts its bindings up to two
+(`Frame.noteBound`, `isShared`), and the count never goes down, so over-counting
+can only copy more than needed, never let a write show through. A write goes
+through a place, the handle it was read by, which records the frame holding its
+target and the key (`FrameHandle.heldBy`). Before the write lands,
+`FrameHandle.copyOnWriteTarget` resolves that holder the same way, top-down, and
+when the target is shared puts a `writeCopy` of it where the holder held it
+(`Frame.installCopy`). The writer's place holds the copy and every other binding
+keeps what it had. A write copy holds each of its members a second time, so a
+later write below it copies them in turn. Installing a copy is no commit: the
+copy equals what it replaces, and the write that follows is the commit. A copy
+made for a marked writer carries the arrows registered on what it replaced
+(`carryEffects`), so the name that registered them still fires them.
 
-The copy is lazy (#401). `BoundMethod` copies only the receiver. A handle read
-during the call records what it was read from (`FrameHandle.heldBy`), and when a
-mutating method is about to run through a mutable one whose target the call has
-not copied, `FrameHandle.copyOnWriteTarget` copies that target, installs the
-copy in its holder with `replaceMember`, copying the holder first if it is still
-shared, and follows the copy. So a call copies exactly the path down to what it
-writes, and whatever it never writes keeps its identity: a Figure the receiver
-holds is still the same Figure in the result. The original is still untouched at
-any depth, because nothing is written before it is copied. The result shares its
-unwritten members with the original, as a persistent data structure does, so a
-later in-place write through a mutable name reaches that shared member like any
-other alias of it.
+A mutating method reached through an unmarked name is a functional update:
+`p.set_ 2` leaves `p` alone and evaluates to the new value. Bodies are never
+copied — a bound method passes its receiver as an explicit argument rather than
+rewriting a copied closure. The copy is lazy (#401). `BoundMethod` takes a write
+copy of the receiver only, so whatever the call never writes keeps its identity:
+a Figure the receiver holds is still the same Figure in the result, and the
+original is untouched at any depth, because everything under the copy is shared
+and so copied before it is written. An inherited slot is reached through the
+copy's parent link, so it is copied into that link too.
 
-A declared parent remains shared rather than joining the instance copy. During a
-copy-on-write call, `BoundMethod` therefore records the aggregates the call has
-copied as call-scoped ownership provenance. Before a nested mutable method
-receives any write brand, its receiver must belong to that copied graph, which a
-path copy arranges for anything held by a copy; a receiver reached through a
-shared declared parent has no copied holder, so the call returns
-`$!.copy-on-write-boundary .method`. Alias resolution also checks that its
-physical declaration owner belongs to the graph, so reaching a shared declared
-parent returns `$!.copy-on-write-boundary .name` instead of mutating shared
-state. The provenance follows repeated dotted handle traversal, and the
-authority-minting check protects structural writes such as `.^` as well as
-aliases. An ordinary mutable receiver still updates an inherited owner directly.
+During a functional update `BoundMethod` records the frames the call has copied
+as call-scoped provenance. A write may land only in them, so a write that
+reaches a lexical scope instead of the receiver returns
+`$!.copy-on-write-boundary .name`, and a mutable method reached on something the
+call has not copied returns `$!.copy-on-write-boundary .method`.
 
 The boundary belongs to the invocation, not to the returned aggregate. A
 functional result can later be bound through a mutable name and then exercise
@@ -781,9 +773,9 @@ is the point.
 `effect-registry.ts` registers the callback `B` on the value `A` holds, and
 every commit point opens with `beforeCommit` and closes with `afterCommit`,
 which runs the written value's callbacks: `MetaFrame.set`, `setParent`,
-`replaceMember`, `match_here` when it rewrites a bound name's source, and
-`FrameArray.collect`, `reset` and `writeElement`. Registering is guarded like a
-write and fires nothing.
+`match_here` when it rewrites a bound name's source, and `FrameArray.collect`,
+`reset` and `writeElement`. Registering is guarded like a write and fires
+nothing.
 
 `write-guard.ts` makes a piece of work read-only towards everything it did not
 make. While a `WriteGuard` is active, every frame constructed notes itself as

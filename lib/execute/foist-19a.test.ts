@@ -79,6 +79,9 @@ Deno.test("a Denum is an array of its loads under its class (spec a21/21)", () =
   // At rank zero it appends.
   expect(last(".d_ ([3, 1].###); d_ 5; [d_.#, d_ & {_}]"))
     .toEqual("[3, [3, 1, 5]]");
+  // The writer gets the copy, so another name keeps what it had (a25/27a).
+  expect(last(".d_ ([3, 1].###); .e d_; d_ 5; [d_.#, e.#]"))
+    .toEqual("[3, 2]");
   expect(last(".f ([3, 1].###); .g (f 5); [f.#, g.#, g & {_}]"))
     .toEqual("[2, 3, [3, 1, 5]]");
 });

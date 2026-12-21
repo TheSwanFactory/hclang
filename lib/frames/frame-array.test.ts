@@ -410,12 +410,12 @@ describe("FrameArray", () => {
       expect(clone.get("inner")).toBe(inner);
       expect(clone.at(0)).toBe(inner);
 
-      // A write installs a copy of the member in both planes of the copy that
-      // holds it, and leaves the original holding the original.
-      const copiedInner = inner.instanceCopy();
-      expect(clone.replaceMember(inner, copiedInner)).toBe(true);
+      // A write installs a copy of the member in the slot it wrote through,
+      // and leaves every other binding holding the original (a25/27a §1).
+      const copiedInner = inner.writeCopy();
+      expect(clone.installCopy(inner, copiedInner, "inner")).toBe(true);
       expect(clone.get("inner")).toBe(copiedInner);
-      expect(clone.at(0)).toBe(copiedInner);
+      expect(clone.at(0)).toBe(inner);
       expect(outer.get("inner")).toBe(inner);
       expect(outer.at(0)).toBe(inner);
     });
@@ -443,17 +443,15 @@ describe("FrameArray", () => {
       expect(clone.get("right").at(0)).toBe(left);
     });
 
-    it("copies a declared parent and takes a fresh id (a25/25b §6)", () => {
+    it("shares a declared parent and takes a fresh id (a25/27a §1)", () => {
       const base = new FrameArray([]);
-      base.set("count", new FrameArray([]));
       const derived = new FrameArray([]);
       derived.setParent(base);
 
       const clone = derived.instanceCopy();
 
-      // The copy's own parent, so a write to an inherited slot stays in it.
-      expect(clone.parent).not.toBe(base);
-      expect(clone.parent.toString()).toEqual(base.toString());
+      // A write to an inherited slot copies the parent then (`FrameAlias`).
+      expect(clone.parent).toBe(base);
       expect(clone.hasDeclaredParent()).toBe(true);
       expect(clone.id).not.toEqual(derived.id);
     });

@@ -60,6 +60,7 @@ export class FrameList extends Frame {
   /** A list holding `data` as its terms and `meta` as its properties. */
   constructor(protected data: Array<Frame>, meta: Context = NilContext) {
     super(meta);
+    for (const term of data) term.noteBound();
   }
 
   /** A list begins with `(`. */
@@ -351,12 +352,6 @@ export class FrameList extends Frame {
     ).map((term) => term.walked());
   }
 
-  /** A held copy copies its elements as well as its members. */
-  protected override copyMembers(seen: Map<Frame, Frame>): void {
-    super.copyMembers(seen);
-    this.data = this.data.map((term) => term.heldCopy(seen));
-  }
-
   /** The plumbing copy, holding the same terms. */
   public override copy(): this {
     const clone = super.copy();
@@ -370,6 +365,7 @@ export class FrameList extends Frame {
    * can observe the elements it stops and starts holding (`FrameArray`).
    */
   protected adoptData(data: Array<Frame>): void {
+    for (const term of data) term.noteBound();
     this.data = data;
     this.declaredNames = undefined;
   }

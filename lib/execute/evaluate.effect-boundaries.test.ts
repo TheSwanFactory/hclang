@@ -116,8 +116,8 @@ describe("evaluate: effect boundaries and relactional semantics (006.17)", () =>
           "owner_.set_ 5;\n" +
           "ro.value",
       )).toContain("5");
-      // `.ro owner_` binds the value a second time, which is a copy: a value
-      // an unmarked name holds never changes.
+      // `.ro owner_` shares the value, so the write through `owner_` lands
+      // in the writer's copy and `ro` keeps what it had (a25/27a §1).
       expect(last(
         ".owner_ [.value 1; .set_ {@value _;}];\n" +
           ".ro owner_;\n" +
@@ -127,16 +127,16 @@ describe("evaluate: effect boundaries and relactional semantics (006.17)", () =>
     });
 
     it("denies an unmarked name write authority over the owner's value", () => {
-      // `ro` holds a copy of the owner's value under an unmarked name, so
-      // reaching a mutating method through it is a functional update: the
-      // owner's value is never written through it (§2.2, §5; a25/24i §3).
+      // `ro` holds the owner's value under an unmarked name, so reaching a
+      // mutating method through it is a functional update: the owner's value
+      // is never written through it (§2.2, §5; a25/27a).
       const r = evaluate(
         ".owner_ [.value 1; .set_ {@value _;}];\n" +
           ".ro owner_;\n" +
           "ro.set_ 5",
       );
-      // A second binding is a copy (a25/24i §3), not the owner's value.
-      expect(r.meta.ro).not.toBe(r.meta.owner_);
+      // Binding shares the value (a25/27a §1); only a write copies it.
+      expect(r.meta.ro).toBe(r.meta.owner_);
       expect(r.meta.owner_.get_here("value").toString()).toEqual("1");
       // The write produced an updated copy, leaving the live value untouched.
       expect(r.asArray().at(-1)?.toString()).toContain(".value 5");

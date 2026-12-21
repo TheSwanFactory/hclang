@@ -12,6 +12,7 @@ import {
   isResumedLookup,
 } from "./evaluation-scope.ts";
 import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
+import { carryEffects } from "./effect-registry.ts";
 import { authorizedReceiverWriteTarget } from "./bound-method.ts";
 import type { AtomSyntax, ScanResult, SigilStart } from "../scan.ts";
 import type { ReceiverState } from "./bound-method.ts";
@@ -211,7 +212,7 @@ export class FrameAlias extends FrameAtom {
     seen: Set<Frame> = new Set(),
     followLexical = true,
     followInheritedLexical = followLexical,
-  ): { out: Frame; key: string } | Frame | undefined {
+  ): AliasSlot | Frame | undefined {
     if (
       context === Frame.missing || context === undefined || seen.has(context)
     ) {
@@ -247,21 +248,23 @@ export class FrameAlias extends FrameAtom {
         followInheritedLexical,
         followInheritedLexical,
       );
-      if (inherited) return inherited;
+      if (inherited instanceof Frame || inherited?.lexical) return inherited;
+      if (inherited) {
+        return { ...inherited, via: [context, ...(inherited.via ?? [])] };
+      }
     }
-    return followLexical
-      ? this.find(context.up, key, origin, seen, followLexical)
-      : undefined;
+    if (!followLexical) return undefined;
+    const lexical = this.find(context.up, key, origin, seen, followLexical);
+    return lexical instanceof Frame || !lexical
+      ? lexical
+      : { ...lexical, via: undefined, lexical: true };
   }
 
   private setterFor(
-    found: { out: Frame; key: string },
+    found: AliasSlot,
     key: string,
     copyOnWrite?: WeakSet<Frame>,
   ): Frame {
-    if (copyOnWrite && !copyOnWrite.has(found.out)) {
-      return Frame.error(`$!.copy-on-write-boundary .${key}`);
-    }
     // A resumed walk reads its closure's scope and never writes it: a walk
     // can be recombined, so a resumed write would be one the closure itself
     // never makes (spec a17).
@@ -274,6 +277,48 @@ export class FrameAlias extends FrameAtom {
     if (isReadOnlyLookup(found.out)) {
       return Frame.error(`$!.read-only-scope @${key}`);
     }
-    return FrameSymbol.for(found.key).setter(found.out);
+    const out = found.via && (!copyOnWrite || copyOnWrite.has(found.via[0]))
+      ? ownParents(found.via, copyOnWrite)
+      : found.out;
+    if (copyOnWrite && !copyOnWrite.has(out)) {
+      return Frame.error(`$!.copy-on-write-boundary .${key}`);
+    }
+    return FrameSymbol.for(found.key).setter(out);
   }
 }
+
+/**
+ * Where an alias writes: the frame holding the slot and its key, and, for a
+ * slot it inherits, the frames whose declared parents led there, nearest
+ * first. A slot found through a lexical scope is no inherited slot.
+ */
+type AliasSlot = {
+  out: Frame;
+  key: string;
+  via?: Frame[];
+  lexical?: boolean;
+};
+
+/**
+ * The parent at the end of `via`, as the writer's own (spec a25/27a §1): each
+ * shared parent on the way is copied into the link that reaches it, top-down,
+ * so a write to an inherited slot never shows through another binding of the
+ * parent. A copy made for a marked writer keeps the parent's arrows; one made
+ * during a functional update is that update's own.
+ */
+const ownParents = (via: Frame[], copyOnWrite?: WeakSet<Frame>): Frame => {
+  let holder = via[0];
+  for (let step = 0; step < via.length; step += 1) {
+    const parent = holder.parent;
+    if (!parent.isShared()) {
+      holder = parent;
+      continue;
+    }
+    const copy = parent.writeCopy();
+    holder.installCopy(parent, copy);
+    if (copyOnWrite) copyOnWrite.add(copy);
+    else carryEffects(parent, copy);
+    holder = copy;
+  }
+  return holder;
+};
