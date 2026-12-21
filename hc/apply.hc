@@ -423,11 +423,11 @@ one
 ; [.1 .< .2, .2 .< .1, .1 .<= .1, .1 = 1]
 # [<>, (), <>, ()]
 ```
-A position past the end is the bounds error any key gives, and a key cannot move
-below the first
+A position past the end misses, as any unbound key does (spec a28/08a), and a
+key cannot move below the first
 ```
-; [10, 20, 30] (.0 + 7)
-# $!.bounds-exceeded “[0..3].7”;
+; ([10, 20, 30] (.0 + 7)) $!{$# ~ <$!.name-missing>}
+# <>
 ; .1 - 3
 # $!.bounds-exceeded .1 - 3
 ```

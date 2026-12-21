@@ -448,8 +448,8 @@ Syntactically, numbers are just special identifiers recognized by the runtime.
 
 An index key selects what `&` hands out for that position, from any value that
 has elements: an array's elements, a closure's words, a group's elements and a
-text's characters (spec a28/08). Past the end, an array refuses with
-`$!.bounds-exceeded`, and anything else misses as an unbound name does.
+text's characters (spec a28/08). Past the end, every value misses, as an unbound
+name does (spec a28/08a).
 
 ```hc
 ; [[7, 8, 9] .1, {a - b} .1, (7, 8, 9) .1, “abc” .1]

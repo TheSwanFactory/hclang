@@ -11,9 +11,6 @@ import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { FrameList } from "./frame-list.ts";
-// Loaded for its installer: FrameNote supplies `Frame.outOfBounds`.
-import "./frame-note.ts";
-import type { MetaFrame } from "./meta-frame.ts";
 import { NilContext } from "./context.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
 import type { SigilStart } from "../scan.ts";
@@ -253,15 +250,6 @@ export class FrameArray extends FrameList {
     this.data[index] = value;
     value.noteBound();
     return true;
-  }
-
-  /**
-   * An index key reads the element there before any binding, and a key past
-   * the elements refuses as `$!.bounds-exceeded`; any other key, a binding.
-   */
-  protected override lookup_here(key: string, origin: MetaFrame): Frame {
-    if (Frame.isIndexKey(key)) return this.at(Number(key));
-    return super.lookup_here(key, origin);
   }
 
   /**

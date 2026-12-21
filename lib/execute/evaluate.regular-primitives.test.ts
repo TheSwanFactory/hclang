@@ -60,9 +60,9 @@ describe("evaluate: regular primitives (spec a28)", () => {
       expect(answer("0b101 .1")).toBe("0");
     });
 
-    it("misses past the end, and an array still refuses", () => {
+    it("misses past the end, an array included (a28/08a)", () => {
       expect(answer("{a} .1")).toContain("$!.name-missing");
-      expect(answer("[7, 8, 9] .3")).toContain("$!.bounds-exceeded");
+      expect(answer("[7, 8, 9] .3")).toContain("$!.name-missing");
     });
 
     it("leaves a number's key composition alone", () => {

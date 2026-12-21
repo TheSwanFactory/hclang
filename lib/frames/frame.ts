@@ -824,17 +824,17 @@ export class Frame extends MetaFrame {
    * §2): every value hands out keys under `&&`, and each one selects what `&`
    * hands out for it. A binding under the key comes first, as the lexer's
    * characters are bound, and a key past the elements misses as any unbound
-   * key does.
+   * key does, for every value (spec a28/08a).
    */
   protected override lookup_here(key: string, origin: MetaFrame): Frame {
     const bound = super.lookup_here(key, origin);
     if (!bound.is.missing || !Frame.isIndexKey(key)) return bound;
-    const index = Number(key);
-    return index < this.elements().length ? this.at(index) : bound;
+    return this.at(Number(key));
   }
 
   /**
-   * The element at `index`, counting from the end when negative.
+   * The element at `index`, counting from the end when negative, or missing
+   * past the elements, as any unbound key is (spec a28/08a).
    *
    * An index addresses the element plane, the one `&` iterates, so declaring a
    * property never shifts an element's index: `[.k 1; 4, 5] .0` is `4`, and
@@ -843,19 +843,9 @@ export class Frame extends MetaFrame {
   public at(index: number): Frame {
     const elements = this.elements();
     const n = elements.length;
-    if (index >= n || -index > n) {
-      return Frame.outOfBounds("[0.." + n + "]." + index);
-    }
+    if (index >= n || -index > n) return Frame.missing;
     return elements[index >= 0 ? index : n + index];
   }
-
-  /**
-   * The refusal for an index past the elements, installed by `FrameNote` so
-   * this module need not import it.
-   *
-   * @ignore
-   */
-  public static outOfBounds: (source: string) => Frame;
 
   /** Named roots carried by this frame, when it is a scoped projection. */
   public evaluationRoots(): EvaluationRoots | undefined {

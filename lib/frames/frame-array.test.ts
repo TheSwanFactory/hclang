@@ -63,7 +63,7 @@ describe("FrameArray", () => {
 
       expect(aggregate.at(0).toString()).toEqual("4");
       expect(aggregate.at(-1).toString()).toEqual("5");
-      expect(aggregate.at(2).toString()).toContain("[0..2].2");
+      expect(aggregate.at(2).is.missing).toBe(true);
       expect(evaluate("[.k 1; 4, 5] .1").at(0).toString()).toEqual("5");
     });
 
@@ -287,8 +287,10 @@ describe("FrameArray", () => {
       expect(array.get(key)).toBe(value);
     }
 
-    array.set("0", new FrameString("metadata zero"));
-    expect(array.get("0")).toBe(a_frame);
+    // A binding comes first, as it does for every frame (spec a28/08a).
+    const zero = new FrameString("metadata zero");
+    array.set("0", zero);
+    expect(array.get("0")).toBe(zero);
     expect(array.get("1")).toBe(b_frame);
   });
 

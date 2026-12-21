@@ -254,7 +254,9 @@ Deno.test("kinds match by namespace and reason", () => {
   expect(kind("(1 / 0)", "<$!.division-by-zero>")).toBe("[<>]");
   expect(kind("(1 / 0)", "<$!.name-missing>")).toBe("[]");
   expect(kind("[].nope", "<$!.name-missing>")).toBe("[<>]");
-  expect(kind("([1] .5)", "<$!.bounds-exceeded>")).toBe("[<>]");
+  expect(kind("(.0 - 1)", "<$!.bounds-exceeded>")).toBe("[<>]");
+  // A read past the elements misses, as any unbound key does (a28/08a).
+  expect(kind("([1] .5)", "<$!.name-missing>")).toBe("[<>]");
   expect(
     kind("(2 ** (2 ** 40))", "<$!.division-by-zero, $!.numeric-range>"),
   ).toBe("[<>]");

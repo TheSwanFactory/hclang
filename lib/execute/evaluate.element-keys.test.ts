@@ -10,8 +10,8 @@ describe("evaluate: element keys", () => {
     expect(answer("@k .1;", "k + 1")).toBe(".2");
   });
 
-  it("answers the usual bounds error past the end", () => {
-    expect(answer("[10, 20, 30] (.0 + 7)")).toContain("$!.bounds-exceeded");
+  it("misses past the end, as any unbound key does (a28/08a)", () => {
+    expect(answer("[10, 20, 30] (.0 + 7)")).toContain("$!.name-missing");
   });
 
   it("turns a key stream into numeric positions", () => {

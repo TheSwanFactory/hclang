@@ -21,9 +21,13 @@ What a primitive does in one position, it does in every position (spec a28).
   counts its carets from the scope the branch was written in.
 - **An index key selects from any value with elements.** `{a - b} .1` is the
   word `-`, `(7, 8, 9) .1` is `8` and `“abc” .1` is `“b”`: each answers what `&`
-  hands out at that position, with the key `&&` gives. Past the end an array
-  still refuses with `$!.bounds-exceeded`; anything else misses as an unbound
-  name does.
+  hands out at that position, with the key `&&` gives. A binding under the key
+  comes first.
+- **A read past the end misses, for every value.** `[7, 8, 9] .3` is
+  `$!.name-missing`, as an unbound key is, no longer `$!.bounds-exceeded`; a
+  handler that matched `<$!.bounds-exceeded>` for a read should match
+  `<$!.name-missing>`. A key moved below `.0` and a write more than one past the
+  end still refuse with `$!.bounds-exceeded`.
 - **`hc/basics.hc`** bundles `from [xs, n]`, the elements from the key `.n` on
   (`[]` past the end), and `either [c, yes, no]`, a two-way choice whose
   then-branch may answer nil without running the else-branch, as `c ? {x} : {y}`
