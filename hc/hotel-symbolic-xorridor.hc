@@ -14,33 +14,26 @@ Neither expression nor the schema's value is evaluated to choose an
 orientation. The strings in the schema are admissible value labels
 only, not assigned bits. Labels id and con are inert HC words.
 
-The refinements are declared once, in a table: each row holds the
-refinement's walked word, its declared schema and its base closure. A word
-is a refinement only if it is the very word of a row, compared by
-identity. The table spells each name, `a.<^>`, because no spelling reads
-the schema of a name found at run time (#642).
+`readSchema` folds a walked word beside the walked `.<^>` from nil, which is
+no holder, so it reads the schema the word's own scope declares for it,
+whatever the word is named (spec a25/31a).
 ```
 .Orientation <“affirmed”, “opposed”>;
 .a <“affirmed”, “opposed”>;
 .b <“affirmed”, “opposed”>;
-.c <0.<>>;
-.refinements [
-  [(({a} & {_}) .0), a.<^>, {a}],
-  [(({b} & {_}) .0), b.<^>, {b}],
-  [(({c} & {_}) .0), c.<^>, {c}]
-];
-.refinementOf {
-  .word _;
-  refinements &| {.row _; ((row .0) === word) ? {[row]} : {[]}}
-};
 .idCell (({id} & {_}) .0);
 .conCell (({con} & {_}) .0);
+.wordType ((({a} & {_}) .0).<>);
+.schemaMark (({a .<^>} & {_}) .1);
 .bang (({!a} & {_}) .0);
 .doubleBang (({!!a} & {_}) .0);
+.readSchema {[_, schemaMark] | ()};
 .acceptOrientation {
   .p _;
-  .found (refinementOf (p .0));
-  (found.# = 1) ? {(((found .0) .1) = Orientation) ? {p} : {[]}} : {[]}
+  .word (p .0);
+  (word ~ wordType) ? {
+    (((readSchema word) = Orientation) $! {()}) ? {p} : {[]}
+  } : {[]}
 };
 .orientation {
   .w (_ & {_});
@@ -96,6 +89,7 @@ the supplied symbolic base a, not an absolute origin of the Hotel.
 # []
 ; orientation {a + a}
 # []
+.c <0.<>>;
 ; orientation {!c}
 # []
 .shadow ({.a <“affirmed”, “opposed”>; {a}} ());
@@ -167,7 +161,16 @@ argument environment; check the actual value belongs to Orientation, then apply 
 involution to that value if opposed. Compare the resulting values using
 the very same compareOrientations and compareRooms closures used by
 the symbolic path. No truthiness negation of text is assumed.
+
+A walked word folds where its closure was written, so `[word] | env` reads
+the declaration there, not the environment. The base closures are listed
+once, `bases`, and a word finds its own by identity.
 ```
+.bases [{a}, {b}];
+.baseOf {
+  .word _;
+  bases &| {.base _; (((base & {_}) .0) === word) ? {[base]} : {[]}}
+};
 .opposeValue {
   (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
 };
@@ -177,7 +180,7 @@ the symbolic path. No truthiness negation of text is assumed.
   .env (p .1);
   (descriptor.# = 2) ? {
     .word (descriptor .0);
-    .read [(((refinementOf word) .0) .2) env];
+    .read [((baseOf word) .0) env];
     ((read .0) ~ Orientation) ? {
       .value (read .0);
       .actual (((descriptor .1) = conCell) ? {opposeValue value} : {value});

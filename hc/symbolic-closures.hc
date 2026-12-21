@@ -10,26 +10,32 @@ Three questions, from Figure issue F-017:
 
 A closure declares the type of its symbol in its signature,
 `(.a <0.<>>)^{a - a}`. The signature is the closure's declared parent, and
-`f.^.a.<^>` reads the schema it declares for `a` without calling `f`
+`f.a.<^>` reads the schema it declares for `a` without calling `f`
 (spec a25/31). The signature is also enforced: a call whose `a` does not
 match is refused before the body runs.
 
-Walking a closure with `& {_}` yields its words and operators. `minusMark`
-is the walked `-` atom, and `wordType` is the type of a walked word.
+Walking a closure with `& {_}` yields its words and operators. `schemaMark`
+and `minusMark` are the walked `.<^>` and `-` atoms, and `wordType` is the
+type of a walked word. `typeOf` folds a closure's first word beside
+`schemaMark` from the closure itself, so it asks the closure for its own
+schema of that word, whatever the word is named (spec a25/31a).
 https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/latest/issues/017-symbolic-figure-observations/017.06-Sym-Typed-Closure-Testdoc.md
 ```
 .CountSchema <0.<>>;
 .TextSchema <("").<>>;
 .numeric (.a <0.<>>)^{a - a};
-.nonnumeric (.a <("").<>>)^{a - a};
+.nonnumeric (.b <("").<>>)^{b - b};
+.schemaMark (({a .<^>} & {_}) .1);
 .minusMark (({a - a} & {_}) .1);
 .wordType ((({a} & {_}) .0).<>);
-.readSchema {_.^.a.<^>};
-; (readSchema numeric) = CountSchema
+.typeOf {.f _; [((f & {_}) .0), schemaMark] | f};
+; numeric.a.<^>
+# <(0).<>>
+; (typeOf numeric) = CountSchema
 # <>
-; (readSchema nonnumeric) = TextSchema
+; (typeOf nonnumeric) = TextSchema
 # <>
-; (readSchema nonnumeric) = CountSchema
+; (typeOf nonnumeric) = CountSchema
 # ()
 ```
 The type is the closure's own. A name declared outside it does not reach
@@ -37,9 +43,9 @@ its signature, and a closure with no signature declares no type.
 ```
 .a <0.<>>;
 .shadow (.a <("").<>>)^{a - a};
-; (readSchema shadow) = TextSchema
+; (typeOf shadow) = TextSchema
 # <>
-; readSchema {a - a}
+; typeOf {a - a}
 # $!.name-missing .a
 ```
 Rewrite the closure, not the result. Shape-only rule is not type-safe.
@@ -69,18 +75,14 @@ Rewrite the closure, not the result. Shape-only rule is not type-safe.
 Only the exact Count schema authorizes reduction. A missing or different
 schema fails closed and answers the original closure itself. The reduced
 closure keeps the original's signature, so it admits exactly the arguments
-the original admits.
-
-The rule reads the type of the name `a`. A closure that names its symbol
-otherwise is not reduced, even when its type is a Count: no spelling turns a
-walked word into the key of a schema read, so the rule is generic over
-closures but not over the symbol's name (#642).
+the original admits. The rule asks the closure about the word it walked, so
+it is generic in the symbol's name: `x - x` reduces as `a - a` does.
 ```
 .rewriteCount {
   .original _;
   .w (original & {_});
   (selfDifference w) ? {
-    (((readSchema original) = CountSchema) $! {()}) ? {
+    ((([w .0, schemaMark] | original) = CountSchema) $! {()}) ? {
       (original.^)^{0}
     } : {original}
   } : {original}
@@ -108,7 +110,9 @@ closures but not over the symbol's name (#642).
 # <>
 ; (rewriteCount selfSum) === selfSum
 # <>
-; (rewriteCount otherName) === otherName
+; (rewriteCount otherName) & {_}
+# [0]
+; ((rewriteCount otherName).x.<^>) = CountSchema
 # <>
 ```
 A declared Count schema is a runtime guarantee. The reduced closure and the
