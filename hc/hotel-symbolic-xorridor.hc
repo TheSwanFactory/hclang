@@ -486,11 +486,19 @@ steps, with no XOR lookup, signed numbers or comparison across bindings.
 # [[<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()]]
 ; [((crossProduct .0) .0) = ((crossProduct .3) .0), ((crossProduct .0) .0) === ((crossProduct .3) .0)]
 # [<>, ()]
-; assignments & {
+.aForms [forms .0, forms .1];
+.bForms [{b}, {!b}];
+.assignmentReads (assignments & {
   .env _;
-  .as [(evaluateOrientation [{a}, env]), (evaluateOrientation [{!a}, env])];
-  .bs [(evaluateOrientation [{b}, env]), (evaluateOrientation [{!b}, env])];
-  (encounterCells (actionProduct [(cellOptions as), (cellOptions bs), as])) = (encounterCells crossProduct)
+  [aForms & {evaluateOrientation [_, env]}, bForms & {evaluateOrientation [_, env]}]
+});
+; assignmentReads & {.opts _; [(opts .0) & {_.1}, (opts .1) & {_.1}]}
+# [[[“affirmed”, “opposed”], [“affirmed”, “opposed”]], [[“affirmed”, “opposed”], [“opposed”, “affirmed”]], [[“opposed”, “affirmed”], [“affirmed”, “opposed”]], [[“opposed”, “affirmed”], [“opposed”, “affirmed”]]]
+; assignmentReads & {
+  .opts _;
+  .aRead (opts .0);
+  .bRead (opts .1);
+  (encounterCells (actionProduct [(cellOptions aRead), (cellOptions bRead), aRead])) = (encounterCells crossProduct)
 }
 # [<>, <>, <>, <>]
 ```
@@ -512,7 +520,10 @@ balance observation, including provenance of a balanced product.
   [(ks &| {(_ = idCell) ? {[_]} : {[]}}),
     (ks &| {(_ = conCell) ? {[_]} : {[]}})]
 };
-.dropHead {(_ && {(_.0 = 0) ? {[]} : {[_.1]}}) &| {_}};
+.headAddress (([idCell] && {_.0}) .0);
+.dropHead {(_ && {((_.0) = headAddress) ? {[]} : {[_.1]}}) &| {_}};
+; [dropHead [], dropHead [idCell], dropHead [idCell, conCell]]
+# [[], [], [con]]
 .cancelKinds {
   .p _;
   .es (p .0);
@@ -558,3 +569,5 @@ balance observation, including provenance of a balanced product.
 # [id]
 ; [normalizeKinds (balanceById + [conCell]), normalizeKinds (balanceByCon + [idCell])]
 # [[con], [id]]
+; [balanceById, balanceByCon, balanceById + [idCell], balanceByCon + [conCell], [], [idCell], [conCell]] & {.ks _; sameBalance [ks, normalizeKinds ks]}
+# [<>, <>, <>, <>, <>, <>, <>]
