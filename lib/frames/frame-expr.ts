@@ -738,6 +738,12 @@ export class FrameScoped extends Frame {
     return this.referent().nativeSize(path);
   }
 
+  /** A held term runs as the live term does (spec a28/08 §1). */
+  public override runHere(): Frame {
+    const live = this.live();
+    return (live === this.term ? live.readOnly() : live).runHere();
+  }
+
   /**
    * Sizes as its term does, through every size operator, such as `.#`, `.##`,
    * `.###`; anything else is applied.

@@ -312,6 +312,15 @@ export class FrameLazy extends FrameExpr {
     return this === other.referent() ? Frame.all : Frame.nil;
   }
 
+  /**
+   * A closure run where it stands folds its body from nil rather than being
+   * called, so a conditional's branch reads `_` as the code around it does
+   * (spec a28/08 §1).
+   */
+  public override runHere(receiverState?: ReceiverState): Frame {
+    return this.foldFrom(Frame.nil, receiverState);
+  }
+
   /** Evaluates this closure with optional bound receiver capability. */
   public override call(
     argument: Frame,

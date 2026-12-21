@@ -30,7 +30,7 @@ order and identity. `.###` is the native observer.
     .even ((((cs &| {_}).#) = (k * w)) ? {1} : {0});
     .padded ((even = 1) ? {cs} : {cs & {.ch _; (ch.# = w) ? {ch} : {ch pad}}});
     .flat ((((padded &| {_}) / w) .channels) &| {_});
-    (even = 1) ? {flat} : {flat &| {.x _; (x === (_^^^^ .pad)) ? {[]} : {[x]}}}}}};
+    (even = 1) ? {flat} : {flat &| {.x _; (x === (_^ .pad)) ? {[]} : {[x]}}}}}};
 .round-robin (.s, .ways)^{.q (((s - (s %% ways)) / ways).#);
   [.low q; .short 0; .ok 1;
     .apply_ {.c _; .lo (_^ .low); .seen (_^ .short); .fine (_^ .ok);
@@ -45,7 +45,7 @@ order and identity. `.###` is the native observer.
     ./ {.ways _; ((_^^ .history) (_^ .channels)) / ways};
     .toText {“RotorRouter(” (_^ .channels) “)”};
   ]};
-.RotorRouter {((_ ~ ([].<>)) ? {(__ .#) .> 0}) ? {.a __;
+.RotorRouter {((_ ~ ([].<>)) ? {(_ .#) .> 0}) ? {.a _;
   ((a &| {.x _; (x ~ ([].<>)) ? {[]} : {[x]}}).# = 0) ? {.cs (a & {_ | []}); .k (cs.#); .n ((cs &| {_}).#);
     ((k .> 0) ? {(((cs & {_.#}) | (round-robin [n, k])) .ok) = 1}) ? {router-instance cs} : {$!!.invalid-router}
   } : {$!!.invalid-router}} : {$!!.invalid-router}};

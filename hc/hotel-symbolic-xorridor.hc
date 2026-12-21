@@ -163,7 +163,7 @@ once, `bases`, and a word finds its own by identity.
 .bases [{a}, {b}];
 .baseOf {
   .word _;
-  bases &| {(((_ & {_}) .0) === word) ? {[__]}}
+  bases &| {(((_ & {_}) .0) === word) ? {[_]}}
 };
 .opposeValue {
   (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
@@ -256,7 +256,7 @@ reused occurrences. A new final observation is a fresh descriptor array
 .reentryRules [alwaysId, recurrence, recursion, alwaysCon];
 .advanceWindow (.pair, .accept, .options)^{
   .middle (pair .1);
-  .matches (options &| {(accept [pair, [middle, _]]) ? {[__]}});
+  .matches (options &| {(accept [pair, [middle, _]]) ? {[_]}});
   (matches.# = 1) ? {[middle, 1 (matches .0)]} : {$!!.nonunique-continuation}
 };
 .windowProbe {
@@ -486,10 +486,10 @@ balance observation, including provenance of a balanced product.
 ```
 .kindParts {
   .ks _;
-  [(ks &| {(_ = idCell) ? {[__]}}),
-    (ks &| {(_ = conCell) ? {[__]}})]
+  [(ks &| {(_ = idCell) ? {[_]}}),
+    (ks &| {(_ = conCell) ? {[_]}})]
 };
-.from (.xs, .n)^{(xs && {((_ .0) .>= (.0 + n)) ? {[__ .1]} : {[]}}) &| {_}};
+.from (.xs, .n)^{(xs && {((_ .0) .>= (.0 + n)) ? {[_ .1]} : {[]}}) &| {_}};
 .dropHead {from [_, 1]};
 ; kindParts [idCell, conCell, idCell]
 # [[id, id], [con]]

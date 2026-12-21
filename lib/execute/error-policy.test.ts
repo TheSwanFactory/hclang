@@ -203,7 +203,7 @@ Deno.test("imports stop on diagnostic declarations and preserve only completed w
 
 Deno.test("named literals are lazy atoms, independent of same-named bindings", () => {
   for (const semi of ["", ";"]) {
-    const declaration = `.zero 99; .f {(_ = 0) ? {$!!.zero${semi}} : {__}}; `;
+    const declaration = `.zero 99; .f {(_ = 0) ? {$!!.zero${semi}} : {_}}; `;
     expect(answer(declaration + "f 1").toString()).toBe("1");
     expect(answer(declaration + "f 0").toString()).toBe("$!!.zero");
     expect(answer("{ $!!.zero" + semi + " }").isError()).toBe(false);

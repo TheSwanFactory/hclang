@@ -3,35 +3,32 @@ import { Frame } from "../frames/frame.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 
 /**
- * `?` is "and then": a source that is not nil answers its right operand, and
- * nil answers nil. The operand is called with nil, never with the source,
- * because it need not be a closure: nil runs a closure's body and leaves a
- * plain value as it is, so `5 ? {3}` and `5 ? 3` both answer `3`. Any other
- * argument would be applied to a plain operand (spec a21/05).
+ * `?` is "and then": a source that is not nil answers its right operand run
+ * where it stands, and nil answers nil. The operand need not be a closure: a
+ * closure folds its body from nil, so `_` in a branch reads what it reads
+ * around it, and any other value answers itself, so `5 ? {3}` and `5 ? 3`
+ * both answer `3` (spec a21/05, a28/08 §1).
  */
 export const IfThen = (
   source: Frame,
   block: Frame,
   receiverState?: ReceiverState,
 ): Frame => {
-  if (source !== Frame.nil) {
-    return block.call(Frame.nil, Frame.nil, receiverState);
-  }
+  if (source !== Frame.nil) return block.runHere(receiverState);
   return Frame.nil;
 };
 
 /**
- * `:` is "or else": a value that is not nil answers itself, and only nil calls
- * the fallback. Composed after `?`, that makes `c ? t : e` answer `t` or `e`,
- * because the taken branch's value reaches `:` as its source.
+ * `:` is "or else": a value that is not nil answers itself, and only nil runs
+ * the fallback where it stands. Composed after `?`, `c ? t : e` answers `t` or
+ * `e`, except that a `t` answering nil falls through to `e`; the bundled
+ * `either` takes both branches at once (spec a28/05).
  */
 export const IfElse = (
   source: Frame,
   block: Frame,
   receiverState?: ReceiverState,
 ): Frame => {
-  if (source === Frame.nil) {
-    return block.call(Frame.nil, Frame.nil, receiverState);
-  }
+  if (source === Frame.nil) return block.runHere(receiverState);
   return source;
 };

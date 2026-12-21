@@ -1,6 +1,6 @@
 import { type EvaluationRoots, Frame } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
-import { BoundMethod } from "./bound-method.ts";
+import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { guardWrite } from "./write-guard.ts";
 import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
@@ -257,6 +257,15 @@ export class FrameHandle extends Frame {
 
   public override called_by(context: Frame, parameter: Frame): Frame {
     return context.apply(this.target, parameter);
+  }
+
+  /**
+   * A named value runs as its value does: a named closure folds where it was
+   * written. A value that answers itself answers through this name.
+   */
+  public override runHere(receiverState?: ReceiverState): Frame {
+    const run = this.target.runHere(receiverState);
+    return run === this.target ? this : run;
   }
 
   /** Transparency covers application: a named aggregate collects like its literal. */

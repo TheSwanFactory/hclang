@@ -93,14 +93,13 @@ then-branch that answers nil falls through
 # 1
 ```
 
-A branch written as a closure is a closure like any other. Its own underscore is
-the nil it was called with, so the enclosing closure's argument is one
-underscore further out
+A branch written as a closure is folded from nil where it stands, not called, so
+its underscore reads what the code around it reads (spec a28/08)
 
 ```hc
 ; {(_ .> 1) ? {_}} 5
-# ()
-; {(_ .> 1) ? {__ * 2}} 5
+# 5
+; {(_ .> 1) ? {_ * 2}} 5
 # 10
 ```
 
@@ -210,7 +209,7 @@ through a mutable name such as `summer_` it fills the receiver in place. A step
 that answers nil keeps the receiver as it was, so a rule can decline an element
 
 ```hc
-; .Max {[.best _; .apply {(_ .> best) ? {Max __}}]};
+; .Max {[.best _; .apply {(_ .> best) ? {Max _}}]};
 ; ([3, 9, 4] | (Max 0)) .best
 # 9
 ```
@@ -276,7 +275,7 @@ A nil answer contributes nothing, so a conditional filters
 ```hc
 ; [[1], [2, 3]] &| {_}
 # [1, 2, 3]
-; [1, 2, 3, 4] &| {(_ = 2) ? {__}}
+; [1, 2, 3, 4] &| {(_ = 2) ? {_}}
 # [2]
 ```
 

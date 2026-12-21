@@ -250,7 +250,7 @@ A non-mutating `apply` answers whatever its body answers, usually a new
 instance. A step that answers nil leaves the receiver as it was, the same way an
 aggregate ignores a nil argument, so a step can decline an element
 ```
-; .Max {[.best _; .apply {(_ .> best) ? {Max __}}]};
+; .Max {[.best _; .apply {(_ .> best) ? {Max _}}]};
 ; .Count {[.n _; .apply {Count (n + 1)}]};
 ; ([“a”, “b”, “c”] | (Count 0)) .n
 # 3

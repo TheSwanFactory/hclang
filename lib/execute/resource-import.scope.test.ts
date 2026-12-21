@@ -411,7 +411,7 @@ describe("resource import: scope and namespace invariants", () => {
       MODULE_PATH,
       [
         ".u [[]]; .xs [1, 2, 3];",
-        ".count {(_ = u) ? {[u]} : {(__ & {count _})}};",
+        ".count {(_ = u) ? {[u]} : {(_ & {count _})}};",
         ".r [xs & {_ * 2}, xs | [], count [u, u]];",
       ].join("\n"),
     );

@@ -154,6 +154,11 @@ export class BoundMethod extends Frame {
     return this.answer(result, state);
   }
 
+  /** A method run as a branch folds its body from nil (spec a28/08 §1). */
+  public override runHere(): Frame {
+    return this.foldFrom(Frame.nil);
+  }
+
   /**
    * `m | r` folds the method's body from `r` as any closure's body folds
    * (a25/25b §5): a fold is not a call, so it may read its receiver and never

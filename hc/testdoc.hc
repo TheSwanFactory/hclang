@@ -202,7 +202,7 @@ Figures: construct with optional children, observe with Figure answers
 ; same [B, B2]
 # []
 ```## Box a branch that answers nil, so it does not fall through```
-; .rest {((_ && {(((_ .0) = .0) ? {[()]} : {[[__ .1]]}) .0}) | []) & {_ .0}};
+; .rest {((_ && {(((_ .0) = .0) ? {[()]} : {[[_ .1]]}) .0}) | []) & {_ .0}};
 ; rest E
 # [[[]]]
 ```## Observing a Figure through a plain name does not write onto it```

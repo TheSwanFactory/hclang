@@ -446,6 +446,24 @@ Syntactically, numbers are just special identifiers recognized by the runtime.
 # [.name “weights”; 85, 110, 165]
 ```
 
+An index key selects what `&` hands out for that position, from any value that
+has elements: an array's elements, a closure's words, a group's elements and a
+text's characters (spec a28/08). Past the end, an array refuses with
+`$!.bounds-exceeded`, and anything else misses as an unbound name does.
+
+```hc
+; [[7, 8, 9] .1, {a - b} .1, (7, 8, 9) .1, “abc” .1]
+# [8, -, 8, “b”]
+```
+
+`1 x`, read as "one x", answers a fresh occurrence of `x`: equal to it, with its
+members and elements, but not identical.
+
+```hc
+; .x [.k 1; 2, 3]; .y (1 x); [y = x, y === x, y.k]
+# [<>, (), 1]
+```
+
 ### Internal Reference
 
 A name inside an aggregate reads a property declared before it in the same

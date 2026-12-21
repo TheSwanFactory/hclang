@@ -11,7 +11,8 @@ import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { FrameList } from "./frame-list.ts";
-import { FrameNote } from "./frame-note.ts";
+// Loaded for its installer: FrameNote supplies `Frame.outOfBounds`.
+import "./frame-note.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import { NilContext } from "./context.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
@@ -254,11 +255,12 @@ export class FrameArray extends FrameList {
     return true;
   }
 
-  /** An index key reads the element there; any other key, a binding. */
+  /**
+   * An index key reads the element there before any binding, and a key past
+   * the elements refuses as `$!.bounds-exceeded`; any other key, a binding.
+   */
   protected override lookup_here(key: string, origin: MetaFrame): Frame {
-    if (Frame.isIndexKey(key)) {
-      return this.at(Number(key));
-    }
+    if (Frame.isIndexKey(key)) return this.at(Number(key));
     return super.lookup_here(key, origin);
   }
 
@@ -374,22 +376,6 @@ export class FrameArray extends FrameList {
       value.noteBound();
     }
     return this;
-  }
-
-  /**
-   * The element at `index`, counting from the end when negative.
-   *
-   * An index addresses the element plane, the one `&` iterates, so declaring a
-   * property never shifts an element's index: `[.k 1; 4, 5] .0` is `4`.
-   */
-  public override at(index: number): Frame {
-    const elements = this.elements();
-    const n = elements.length;
-    if (index >= n || -index > n) {
-      const source = "[0.." + n + "]." + index;
-      return FrameNote.index(source);
-    }
-    return elements[index >= 0 ? index : n + index];
   }
 
   /**

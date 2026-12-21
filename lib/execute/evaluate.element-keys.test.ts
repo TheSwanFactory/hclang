@@ -28,7 +28,7 @@ describe("evaluate: element keys", () => {
   });
 
   it("filters by position with an ordering", () => {
-    expect(answer("[5, 6, 7] && {((_ .0) .>= .1) ? {__ .1}}"))
+    expect(answer("[5, 6, 7] && {((_ .0) .>= .1) ? {_ .1}}"))
       .toBe("[(), 6, 7]");
   });
 

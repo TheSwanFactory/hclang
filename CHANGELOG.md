@@ -5,6 +5,30 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.73.0 2026-12-21
+
+What a primitive does in one position, it does in every position (spec a28).
+
+- **A conditional's branch reads `_` as the code around it does.** `?` and `:`
+  fold a closure branch from nil rather than calling it with nil, so `_`, `__`
+  and the carets mean in a branch what they mean around it:
+  `.sole {(_.# = 1) ? {_ .0} : {$!!.not-unique}}; sole [4]` is `4`, not `.0`.
+  This breaks code that wrote `__` or an extra caret inside a branch: write `_`
+  and one caret fewer. A named closure folds where it was written, as `f | ()`
+  does; write `c ? {f ()}` to call it. A plain value, an aggregate included,
+  answers itself as before.
+- **A folded closure is not a caret level.** A closure called inside a branch
+  counts its carets from the scope the branch was written in.
+- **An index key selects from any value with elements.** `{a - b} .1` is the
+  word `-`, `(7, 8, 9) .1` is `8` and `“abc” .1` is `“b”`: each answers what `&`
+  hands out at that position, with the key `&&` gives. Past the end an array
+  still refuses with `$!.bounds-exceeded`; anything else misses as an unbound
+  name does.
+- **`hc/basics.hc`** bundles `from [xs, n]`, the elements from the key `.n` on
+  (`[]` past the end), and `either [c, yes, no]`, a two-way choice whose
+  then-branch may answer nil without running the else-branch, as `c ? {x} : {y}`
+  does.
+
 ## v0.72.1 2026-12-21
 
 - **`.<^>` reads a schema through a path.** `o.x.<^>` answers the schema `o`

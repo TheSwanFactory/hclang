@@ -820,15 +820,42 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * at returns the Frame at the given index (for FrameLists)
-   *
-   * @param _index
-   * @returns a Frame or Frame.nil
+   * An index key reads the element there, whatever the frame (spec a28/08
+   * §2): every value hands out keys under `&&`, and each one selects what `&`
+   * hands out for it. A binding under the key comes first, as the lexer's
+   * characters are bound, and a key past the elements misses as any unbound
+   * key does.
    */
-
-  public at(_index: number): Frame {
-    return Frame.nil;
+  protected override lookup_here(key: string, origin: MetaFrame): Frame {
+    const bound = super.lookup_here(key, origin);
+    if (!bound.is.missing || !Frame.isIndexKey(key)) return bound;
+    const index = Number(key);
+    return index < this.elements().length ? this.at(index) : bound;
   }
+
+  /**
+   * The element at `index`, counting from the end when negative.
+   *
+   * An index addresses the element plane, the one `&` iterates, so declaring a
+   * property never shifts an element's index: `[.k 1; 4, 5] .0` is `4`, and
+   * `{a - b} .0` is the word `a` (spec a28/08 §2).
+   */
+  public at(index: number): Frame {
+    const elements = this.elements();
+    const n = elements.length;
+    if (index >= n || -index > n) {
+      return Frame.outOfBounds("[0.." + n + "]." + index);
+    }
+    return elements[index >= 0 ? index : n + index];
+  }
+
+  /**
+   * The refusal for an index past the elements, installed by `FrameNote` so
+   * this module need not import it.
+   *
+   * @ignore
+   */
+  public static outOfBounds: (source: string) => Frame;
 
   /** Named roots carried by this frame, when it is a scoped projection. */
   public evaluationRoots(): EvaluationRoots | undefined {
@@ -899,6 +926,16 @@ export class Frame extends MetaFrame {
       return Frame.isBooleanNegation(argument) ? Frame.all : argument;
     }
     return argument.called_by(this, parameter);
+  }
+
+  /**
+   * Runs this value where it stands, as a conditional's branch (spec a28/08
+   * §1): a closure folds its body from nil, so `_` in it reads what it reads
+   * where the body was written, and any other value answers as nil applied to
+   * it does, which is the value itself.
+   */
+  public runHere(receiverState?: ReceiverState): Frame {
+    return this.call(Frame.nil, Frame.nil, receiverState);
   }
 
   /**

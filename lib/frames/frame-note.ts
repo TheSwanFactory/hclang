@@ -133,3 +133,5 @@ export class FrameNote extends FrameAtom {
     return this;
   }
 }
+
+Frame.outOfBounds = (source: string): Frame => FrameNote.index(source);
