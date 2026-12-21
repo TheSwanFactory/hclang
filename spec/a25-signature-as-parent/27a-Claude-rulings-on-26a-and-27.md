@@ -37,10 +37,12 @@ this, and none of the claims it listed changes.
    cycle, and `setParent` refuses it as on master. `hc/class-support.hc`'s
    claims revert.
 3. **A method bound to a name carries no write authority.** It holds its
-   receiver as a counted value, not as a place:
-   `.x_ [.v 1; .set_ {@v _;};];
-   .m x_.set_; m 9; x_.v` is `1`. The same holds
-   for `_` and a returned argument.
+   receiver as a counted value, not as a place, so this answers `1`. The same
+   holds for `_` and a returned argument.
+
+   ```hc
+   .x_ [.v 1; .set_ {@v _;};]; .m x_.set_; m 9; x_.v
+   ```
 4. **Applying an aggregate answers a new value.** `xs 3` never changes `xs`,
    marked or not. Collecting in place into a frame nothing holds (count 0) is an
    optimization, not a rule.
