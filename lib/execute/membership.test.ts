@@ -185,3 +185,14 @@ Deno.test("a text's character is a member as its one-character text (a28/10c §1
       .toString(),
   ).toEqual("[<>, <>, <>]");
 });
+
+Deno.test("a type read from a text admits a text's character (a28/10e E1)", () => {
+  const source = `.c (“abc” .1);
+    [c ~ <“”.<>>, (c + “”) ~ <“”.<>>, “b” ~ <c.<>>, 5 ~ <“”.<>>, c ~ <0.<>>]`;
+  expect(evaluate(source).at(0).toString()).toEqual("[<>, <>, <>, (), ()]");
+  expect(
+    FrameType.of(new FrameString("b")).matches(
+      new FrameString("abc").elements()[1],
+    ),
+  ).toBe(true);
+});

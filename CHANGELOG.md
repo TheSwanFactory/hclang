@@ -36,7 +36,9 @@ What a primitive does in one position, it does in every position (spec a28).
   `“b” == (“abc” .1)`, `“b” ~~ “abc”` and `(“abc” .1) .< “c”` hold, and
   `(“abc” .1) + “x”` is `“bx”`, no longer `“x”`. Folding a text rebuilds it:
   `“abc” | ()` is `“abc”`, no longer `“c”`, and `“abc” & {_ “!”}` is
-  `[“a!”, “b!”, “c!”]`, as the same one-character texts in an array answer.
+  `[“a!”, “b!”, “c!”]`, as the same one-character texts in an array answer. A
+  type read from a text admits a character too: `(“abc” .1) ~ <“”.<>>` holds,
+  and a closure that declares `<“”.<>>` takes one.
 - **`~` reads a resource**, as `&` does: `“a” ~ './hc/basics.hc'` holds, where
   it was nil without a read. The read goes through the store, with its grant and
   budget, and a refused read answers the refusal rather than nil.
@@ -45,9 +47,9 @@ What a primitive does in one position, it does in every position (spec a28).
 - **`hc/regular-primitives.hc`** claims each reader on each kind of value, and
   states where a number, nil, `<>` and a schema differ.
 - **`hc/basics.hc`** bundles `from [xs, n]`, the elements from the key `.n` on
-  (`[]` past the end), and `either [c, yes, no]`, a two-way choice whose
-  then-branch may answer nil without running the else-branch, as `c ? {x} : {y}`
-  does.
+  (`[]` past the end; members set aside), and `either [c, yes, no]`, a two-way
+  choice whose then-branch may answer nil without running the else-branch, as
+  `c ? {x} : {y}` does.
 
 ## v0.72.1 2026-12-21
 

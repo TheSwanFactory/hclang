@@ -172,7 +172,7 @@ export class FrameArray extends FrameList {
   ): Frame {
     const right = other.referent();
     if (right === this) return Frame.all;
-    if (right.constructor !== this.constructor) return Frame.nil;
+    if (right.valueType() !== this.valueType()) return Frame.nil;
 
     const inProgress = FrameArray.comparing.get(this) ?? new Set<Frame>();
     if (inProgress.has(right)) return Frame.all;

@@ -6,8 +6,8 @@ Two closures that HC programs kept writing by hand, each with its own trap.
 Import them with `Basics <- './hc/basics.hc'` and read `Basics.from` and
 `Basics.either`, or include the file's names with `<- './hc/basics.hc'`.
 
-- **`from [xs, n]`** answers the elements of `xs` from the key `.n` on. It is a
-  filter, so a key at or past the end answers `[]`, as zip stops at the shorter
+- **`from [xs, n]`** answers the elements of `xs` from the key `.n` on, its
+  members aside. It is a filter, so a key at or past the end answers `[]`, as zip stops at the shorter
   array, and the answer holds the same elements, not copies (a28/04a §5).
 - **`either [c, yes, no]`** runs `yes` where it stands when `c` is not nil, and
   `no` otherwise. `c ? yes : no` is "and then" followed by "or else", so `no`
@@ -16,7 +16,7 @@ Import them with `Basics <- './hc/basics.hc'` and read `Basics.from` and
   as a conditional's branch is, so `_` in it reads what it reads there (a28/08
   §1).
 ```
-.from (.xs, .n)^{(xs && {((_ .0) .>= (.0 + n)) ? {[_ .1]}}) &| {_}};
+.from (.xs, .n)^{((xs & {_}) && {((_ .0) .>= (.0 + n)) ? {[_ .1]}}) &| {_}};
 .either (.c, .yes, .no)^{((c ? {[<> ? yes]}) : {[<> ? no]}) .0};
 ```
 ## from
@@ -35,6 +35,12 @@ A nil element is an element, so it survives the filter
 ```
 ; from [[1, (), 3], 1]
 # [(), 3]
+```
+A member is not an element, so `from` reads only the elements `&` hands out,
+and keys them by position (a28/10e E2)
+```
+; from [[.a 1; 7, 8], 1]
+# [8]
 ```
 ## either
 

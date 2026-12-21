@@ -97,3 +97,11 @@ that prints the same, so no reader tells them apart (spec a28/10c §1)
 # [<>, <>, <>, <>]
 ; .c (“abc” .1); [c + “x”, c .< “c”, “b” ~~ “abc”, [“a”, “b”, “c”] | (), “abc” | ()]
 # [“bx”, <>, <>, “abc”, “abc”]
+```
+A schema reads the same type `==` does, so a character is a text to it too, and
+a closure that declares a text takes a text's character (spec a28/10e E1)
+```
+; .c (“abc” .1); [c ~ <“”.<>>, (c + “”) ~ <“”.<>>, (“a” | ()) ~ <“”.<>>, “b” ~ <c.<>>]
+# [<>, <>, <>, <>]
+; .f (.s <“”.<>>)^{s + “!”}; [f “b”, f (“abc” .1)]
+# [“b!”, “b!”]
