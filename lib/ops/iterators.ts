@@ -91,9 +91,9 @@ export const SpliceElements = (
         Frame.nil,
         receiverState,
       );
-      // Every answer splices into the elements `&` would hand out, a text
-      // into its characters (spec a28/10 §3); wrap one to keep it whole.
-      return answer.is.void ? [] : answer.elements();
+      // Each answer joins as it would under `+`: a text by its characters
+      // (spec a28/10 §3), a number whole (a28/11). Wrap one to keep it whole.
+      return answer.is.void ? [] : answer.operands();
     }),
   );
 

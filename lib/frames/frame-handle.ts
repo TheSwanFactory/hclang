@@ -313,6 +313,10 @@ export class FrameHandle extends Frame {
     return this.target.elements();
   }
 
+  public override operands(): Frame[] {
+    return this.target.operands();
+  }
+
   public override visibleKeys(): string[] {
     return this.target.visibleKeys();
   }

@@ -252,8 +252,9 @@ elements answers an empty array
 A string streams its Unicode code points as inert character symbols, just like a
 text resource. Their display is character text; they are not pending names or
 operators. A character compares, orders and joins as the one-character text that
-prints the same, so folding a text rebuilds it (spec a28/10c §1). Other scalar
-values, such as a number, still stream one element.
+prints the same, so folding a text rebuilds it (spec a28/10c §1). A number
+streams the positions it counts, down to zero: `3 & {_}` is `[2, 1, 0]` and `0`
+streams nothing (spec a28/11).
 
 ```hc
 ; “abc” & {_}
@@ -268,8 +269,8 @@ values, such as a number, still stream one element.
 # [[.0, “é”], [.1, “😀”]]
 ; “” & {_}
 # []
-; 1 & {_}
-# [1]
+; 3 & {_}
+# [2, 1, 0]
 ```
 
 ## `&|` splices the answers

@@ -97,7 +97,7 @@ describe("evaluate: regular primitives (spec a28)", () => {
 
     it("finds a member among the elements `&` hands out, for every value", () => {
       expect(answer("[“a” ~ “a”, “abc” ~ “abc”, “abc” ~ [“abc”], 5 ~ 5]"))
-        .toBe("[<>, (), <>, <>]");
+        .toBe("[<>, (), <>, ()]");
       expect(answer("[“b” ~ “abc”, 1 ~ 0b101, 5 ~ <0.<>>]"))
         .toBe("[<>, <>, <>]");
     });

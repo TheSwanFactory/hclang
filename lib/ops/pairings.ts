@@ -7,20 +7,22 @@ import { tryDenumState } from "../frames/fourth-hash.ts";
 export const CART_MAX_PAIRS = 262144;
 
 /** Denums expose their raw load occurrences as the structural element plane. */
-const cartInputs = (source: Frame): Frame[] => {
-  const state = tryDenumState(source);
-  return state
-    ? state.loads.map((n) => new FrameCount(n))
-    : source.referent().elements();
-};
+const cartInputs = (source: Frame): Frame[] =>
+  denumLoads(source) ?? source.referent().elements();
 
-/** FOIST 19a: Flop applies B's immediate children into a fresh A, in order. */
+const denumLoads = (source: Frame): Frame[] | undefined =>
+  tryDenumState(source)?.loads.map((n) => new FrameCount(n));
+
+/**
+ * FOIST 19a: Flop applies B's immediate children into a fresh A, in order. A
+ * number is one operand, applied whole (spec a28/11).
+ */
 export const FlopElements = (left: Frame, right: Frame): Frame => {
   const a = left.referent();
   const b = right.referent();
   if (a.observationError()) return a;
   if (b.observationError()) return b;
-  return Frame.reduceInto(cartInputs(b), a.collectingCopy());
+  return Frame.reduceInto(denumLoads(b) ?? b.operands(), a.collectingCopy());
 };
 
 /**

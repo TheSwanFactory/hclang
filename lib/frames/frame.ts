@@ -1506,12 +1506,24 @@ export class Frame extends MetaFrame {
   /**
    * The values this frame streams when it is iterated.
    *
-   * The default is one element. Strings stream character symbols, aggregates
+   * The default is one element. Numbers count down to zero, strings stream
+   * character symbols, aggregates
    * answer their elements, blobs stream Count bits, and resources answer
    * content they produce on demand.
    */
   public elements(): Array<Frame> {
     return [this];
+  }
+
+  /**
+   * What this value contributes when it is joined to another: as the right
+   * operand of `+`, as an answer `&|` splices, and as the loads of `.###`. That
+   * is its elements, unless the value joins whole, as a number does (a28/11).
+   *
+   * @ignore
+   */
+  public operands(): Array<Frame> {
+    return this.elements();
   }
 
   /**

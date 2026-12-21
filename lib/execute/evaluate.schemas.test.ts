@@ -6,7 +6,7 @@ import * as frame from "../frames.ts";
 describe("evaluate: schemas", () => {
   it("evaluates negative schemas and installs their metadata", () => {
     const schema = evaluate("<-1>");
-    const declaration = evaluate(".t <-1 | 2>");
+    const declaration = evaluate(".t <[-1] | 2>");
 
     expect(schema.at(0)).toBeInstanceOf(frame.FrameSchema);
     expect(schema.at(0).toString()).toEqual("<-1>");

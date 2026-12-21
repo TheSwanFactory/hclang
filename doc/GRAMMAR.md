@@ -229,7 +229,8 @@ All mathematical operators can use optional `.` prefix:
 
 - Addition: `+` or `.+`. Two numbers add. Otherwise `x + y` applies each
   immediate element of `y` to `x` in order (Flop): `[1, 2] + [3, 4]` is
-  `[1, 2, 3, 4]`.
+  `[1, 2, 3, 4]`. A number is one operand: `[1, 2] + 3` is `[1, 2, 3]`, though
+  `3 & {_}` is `[2, 1, 0]`.
 - Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
   Denums and key arithmetic below, is `$!.flop-domain -`.
 - Multiplication: `*` or `.*`. Two numbers multiply. Two ordinary arrays repeat
@@ -275,7 +276,7 @@ not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
   `$!.numeric-domain < FrameCount FrameString`
 - **Member of**: `~` (predicate/membership test). Against a value that is not a
   schema, `x ~ v` asks whether `x` is one of the elements `&` hands out for `v`:
-  `“b” ~ “abc”` and `5 ~ 5` hold (spec a28/10 §2)
+  `“b” ~ “abc”` and `4 ~ 5` hold (spec a28/10 §2, 11)
 
 ### Logical Operators
 

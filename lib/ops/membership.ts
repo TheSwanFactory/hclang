@@ -7,7 +7,7 @@ type Comparison = (candidate: Frame, element: Frame) => Frame;
 /**
  * A member is one of the elements `&` hands out, for every value (spec
  * a28/10 §2): a text's characters, a blob's bits, a resource's characters,
- * read as `&` reads them, and a plain value, which is its one element.
+ * read as `&` reads them, and the positions a number counts (a28/11).
  */
 const member = (candidate: Frame, host: Frame, same: Comparison): Frame => {
   let unread: Frame | undefined;

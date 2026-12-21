@@ -29,9 +29,8 @@ What a primitive does in one position, it does in every position (spec a28).
   `<$!.name-missing>`. A key moved below `.0` and a write more than one past the
   end still refuse with `$!.bounds-exceeded`.
 - **`~`, `~~` and `~~~` find a member among the elements `&` hands out, for
-  every value.** `“b” ~ “abc”` and `1 ~ 0b101` hold, and so do `5 ~ 5` and
-  `“a” ~ “a”`, which were nil: a plain value is its one element. Nil, `<>` and a
-  schema on the right still test a type.
+  every value.** `“b” ~ “abc”` and `1 ~ 0b101` hold, and so does `“a” ~ “a”`,
+  which was nil. Nil, `<>` and a schema on the right still test a type.
 - **A text's character compares, orders and joins as text** (spec a28/10c).
   `“b” == (“abc” .1)`, `“b” ~~ “abc”` and `(“abc” .1) .< “c”` hold, and
   `(“abc” .1) + “x”` is `“bx”`, no longer `“x”`. Folding a text rebuilds it:
@@ -42,6 +41,12 @@ What a primitive does in one position, it does in every position (spec a28).
 - **`~` reads a resource**, as `&` does: `“a” ~ './hc/basics.hc'` holds, where
   it was nil without a read. The read goes through the store, with its grant and
   budget, and a refused read answers the refusal rather than nil.
+- **A number hands out the positions it counts.** `5 & {_}` is
+  `[4, 3, 2, 1, 0]`, not `[5]`, and `0 & {_}` is `[]`, so `.#` is the number of
+  elements for a number too. `&&`, `|`, `|&|`, `&|&` and `~` read the same
+  elements: `4 ~ 5` holds and `5 ~ 5` does not, and `5 | “”` is `“43210”`. Write
+  `[5]` to pass a number as one element. A number still joins whole: `[7] + 2`
+  is `[7, 2]`, and `&|` keeps a number answer.
 - **`&|` splices a text answer into its characters.** `[1, 2] &| {“ab”}` is
   `[“a”, “b”, “a”, “b”]`; answer `[“ab”]` to keep the text whole.
 - **`hc/regular-primitives.hc`** claims each reader on each kind of value, and

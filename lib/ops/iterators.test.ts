@@ -28,9 +28,15 @@ describe("iterators", () => {
     });
 
     it("treats anything which is not an aggregate as one element", () => {
-      const result = frame.FrameInt.for("1").get("&").call(block);
+      const result = frame.Frame.nil.get("&").call(block);
 
-      expect(result.toString()).toEqual("[“Prefix: 1”]");
+      expect(result.asArray()).toHaveLength(1);
+    });
+
+    it("counts a number down to zero (spec a28/11)", () => {
+      const result = frame.FrameInt.for("2").get("&").call(block);
+
+      expect(result.toString()).toEqual("[“Prefix: 1”, “Prefix: 0”]");
     });
 
     it("supplies no address in the parameter slot", () => {

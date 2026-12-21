@@ -124,6 +124,31 @@ export abstract class FrameNumeric extends FrameAtom {
     return magnitude === 0n ? 1n : magnitude;
   }
 
+  /**
+   * A number hands out the positions it counts, from `.#` less one down to
+   * zero, so `.#` is the number of its elements: `5 & {_}` is
+   * `[4, 3, 2, 1, 0]` and `0 & {_}` is `[]` (spec a28/11). The rule reads the
+   * value and not its rung, so `3 - 1` hands out what `2` does. A dimensional
+   * or dotted value has no implicit magnitude and stays its one element.
+   */
+  public override elements(): Frame[] {
+    if (this.rank === null) return [this];
+    const count = this.truncatedMagnitude(new Set());
+    if (typeof count !== "bigint") return [count];
+    if (count > REPETITION_ELEMENT_LIMIT) {
+      return [Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`)];
+    }
+    return Array.from(
+      { length: Number(count) },
+      (_, index) => Frame.count(count - 1n - BigInt(index)),
+    );
+  }
+
+  /** As an operand a number is itself: `[7] + 2` is `[7, 2]` (a28/11). */
+  public override operands(): Frame[] {
+    return [this];
+  }
+
   /** Preserve the existing numerical Count projection independently of Size. */
   private truncatedMagnitude(path: Set<Frame>): bigint | Frame {
     const failure = this.observationError();

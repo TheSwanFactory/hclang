@@ -48,14 +48,27 @@ readers that need none
 ```
 ## A number
 
-A number is its one element, but `.#` answers its Size, not a count of
-elements, and a key applied to a number composes a Real rather than selecting:
-that is how `5.0` is written (spec a28/09 §4, 09a §4)
+A number hands out the positions it counts, from its Count less one down to
+zero, so `.#` is the number of its elements as for every row above (spec
+a28/11). The rule reads the value: `3 - 1` hands out what `2` does. Two cells
+differ. A key applied to a number composes a Real rather than selecting: that
+is how `5.0` is written (spec a28/09 §4). And a number joins whole, so `&|`
+and `+` do not take it apart
 ```
 ; .x 5; [x.#, x & {_}, x && {_}, x ((x && {_.0}) .0), ((x & {_}) .0) ~ x, [1] &| {x}]
-# [5, [5], [[.0, 5]], 5.0, <>, [5]]
+# [5, [4, 3, 2, 1, 0], [[.0, 4], [.1, 3], [.2, 2], [.3, 1], [.4, 0]], 5.0, <>, [5]]
 ; .x 2.5; [x.#, x & {_}, x && {_}, x ((x && {_.0}) .0), ((x & {_}) .0) ~ x, [1] &| {x}]
-# [2, [2.5], [[.0, 2.5]], 2.5.0, <>, [2.5]]
+# [2, [1, 0], [[.0, 1], [.1, 0]], 2.5.0, <>, [2.5]]
+; [0 & {_}, (3 - 1) & {_}, (0 - 2) & {_}, (1 / 2) & {_}]
+# [[], [1, 0], [1, 0], []]
+; [[7] + 2, “ab” + 3, () + 1, [1, 2, 3] &| {(_ = 2) ? {_}}]
+# [[7, 2], “ab3”, 1, [2]]
+; [4 ~ 5, 0 ~ 5, 5 ~ 5, 5 ~ [5]]
+# [<>, <>, (), <>]
+; 0b101 |&| 3
+# [[1, 2], [0, 1], [1, 0]]
+; [2000000 & {_}, [7] + 2000000]
+# [[$!.repetition-size 1000000], [7, 2000000]]
 ```
 ## Nil
 
