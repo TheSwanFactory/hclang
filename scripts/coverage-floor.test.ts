@@ -290,7 +290,6 @@ describe("full coverage suite", () => {
       item.kind === "test" ? [item.step.args.join(" ")] : []
     );
     expect(extras).toEqual([
-      "task test:partition-check",
       "task test:consumer",
       "task test:doc",
       "task test:npm",

@@ -113,3 +113,12 @@ same harness:
 
 `deno fmt --check`, `deno lint` and `deno check` of the library's non-test files
 pass.
+
+## 7. The partition check goes too
+
+CI's type check found one more user of the registry:
+`experiments/006-partition-check`, the executable model of History 006.17 §6's
+partition rule. Its README says nothing in the evaluator calls it, since HC has
+no partitioned execution. It is concurrency work, so it is deleted, with its
+`test:partition-check` task, its place in `check` and `test:all`, and its step
+in the full coverage suite. `scripts/coverage-floor.test.ts` passes, 25 of 25.
