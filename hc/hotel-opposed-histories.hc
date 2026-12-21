@@ -266,3 +266,164 @@ actual source occurrences and destination-local cancellation.
 # [[id], [con]]
 ; Hotel.historyLeaf []
 # $!!.empty-history-floor
+```
+## 1. The correspondence theorem for the shared HC constructors
+
+Fix n ≥ 1 ordered, independently variable binary Refinements, each with
+its own lexical binding. Use the same bindings and order throughout.
+Take finite lists of finite trees built by historyLeaf and historyJoin.
+Addition concatenates lists. Multiplication uses historyCart. Identify
+lists when destinationBalance gives equal kind sequences at every
+direction. Equality here concerns the observed kinds and multiplicities.
+Distinct source occurrences and bracketings remain in the raw records.
+
+**Theorem.** With the ordered selector of faithfulTwist, this quotient
+is the n-fold Cayley–Dickson doubling over ℤ in the convention of §4.
+Its scalar part is initial among associative unital rings with unital
+maps. The theorem concerns the mathematical operations defined by the
+HC closures, assuming sufficient evaluation resources. The finite
+receiver, arbitrary fabricated records and machine verification of the
+interpreter are outside its scope.
+
+## 2. What the closures compute
+
+Write E for id and C for con. Write ⊕ for comparing two action kinds,
+so equal kinds give E and unequal kinds give C. This is addition modulo
+two under E ↦ 0, C ↦ 1. Use it componentwise on directions. The empty
+catalog gives one empty row. Each directionRows step prepends both
+choices to every shorter row, hence lists every direction exactly once.
+sameDirection checks ordered bindings and kinds. Thus destinationKinds
+partitions occurrences without identifying equal-looking bindings.
+
+For a co-bound pair, compareOrientations implements ⊕ on kinds.
+transportCell compares an origin with both witnessOptions. Exactly one
+candidate has the requested action, so transport preserves the kind.
+composeEncounter therefore combines actions by ⊕. For positive Floors,
+historyLeaf gives (x,E) and historyJoin applies composeEncounter twice,
+first to the inherited actions and then to the observed Twist. Induction
+on the ordered tree gives the reading of every join as
+
+    (x,α) joined to (y,β) ↦ (x ⊕ y, α ⊕ β ⊕ wₙ(x,y)).
+
+Here twistColumn gives the destination Cells and wₙ is the terminal
+windowLabel. Each join retains its children. No associativity of the
+join has been used.
+
+## 3. Reading the selector on every Floor
+
+Write L, R, D for the stationary left, right and destination roles.
+An inactive column EE has all three stationary. The active columns
+EC, CE, CC have respectively L, R, D. activeTwistColumns preserves
+their order. A prefix has all three directions nonzero exactly when two
+different roles have appeared. This is equivalent to independence of
+the input pair over the binary field.
+
+twistRead starts with two equal readings. In advanceWindow the retained
+middle and the two possible fresh endpoints produce one window of each
+kind. Recurrence preserves the old kind and Recursion exchanges it,
+each uniquely. Thus the initial choice of witness reading is immaterial.
+
+By induction on the unconsumed active list, birthSteps skips repetitions
+of the first role. If no change occurs it advances once by Recursion
+only for D. An empty list stays E. At the first change successorRole
+uses L → R → D → L for Recursion and the reverse turn for Recurrence.
+tailSteps then exchanges once per remaining active column. In particular
+a zero operand gives E, an equal nonzero pair gives C, and exchange of
+independent operands reverses the birth turn while preserving tail length.
+These facts also explain why a prefix Return must be reconsidered when
+the prefix acquires an independent continuation.
+
+Let x,y be the lower directions and append the newest column. Write
+w = wₙ(x,y), v = wₙ(y,x), and ν(y) = E for zero, C otherwise. Then
+
+- EE gives w.
+- EC gives v.
+- CE gives w ⊕ ν(y).
+- CC gives v ⊕ ν(y) ⊕ C.
+
+To verify the recurrence, EE disappears. For independent x,y, v = w ⊕ C
+and ν(y) = C. Each active append is one tail exchange, giving precisely
+the three displayed values. For dependent prefixes the active answers
+in EC, CE, CC order follow directly from the cycle and Return rule.
+
+- x = y = 0 has no prior role and gives E, E, C.
+- x = 0 ≠ y has first role L and gives E, C, E.
+- y = 0 ≠ x has first role R and gives E, E, C.
+- x = y ≠ 0 has first role D and gives C, E, C.
+
+Substitution of the zero and equal-pair readings into the recurrence
+gives these same four triples. This exhausts the cases, including the
+first doubling from the stipulated empty-strip reading w₀ = E.
+
+## 4. Destination balance and doubling
+
+For a list A let pₓ and mₓ count E and C histories at x. kindParts
+separates the two lists. cancelKinds zips them and drops the paired
+prefix from each, removing min(pₓ,mₓ) of each kind. Thus normalizeKinds
+leaves a unique sequence determined by zₓ = pₓ − mₓ and conversely.
+This difference is a mathematical observation. The constructor only
+needs finite lists. Two tallies (p,m), (q,r) agree exactly when
+p+r = q+m, the sameBalance test.
+
+Choose any nonzero e. Return, the join of two leaves at e, reads (0,C).
+Joining it to a leaf at x gives (x,C), whereas the leaf gives (x,E).
+Consequently all integer coordinate vectors have representatives by
+finite repetition and concatenation, including the empty list for zero.
+
+For a second list B write its counts at y as qᵧ,rᵧ. The Cartesian pairs
+from x,y all arrive at x ⊕ y. Before the local Twist the two counts are
+pₓqᵧ + mₓrᵧ and pₓrᵧ + mₓqᵧ. A C Twist interchanges them. Thus with
+σ(E) = 1 and σ(C) = −1, the observed product at d is
+
+    z_d(AB) = Σ_{x ⊕ y = d} σ(wₙ(x,y)) zₓ(A) zᵧ(B).
+
+Concatenation adds the vectors. The formula proves congruence in both
+arguments, even inside a larger bracketed tree, and bilinearity.
+The coordinate map is injective on the quotient by normalization and
+surjective by Return. A single leaf at zero is the multiplicative unit.
+
+Write uₓ for the basis vector at x. Define conjugation linearly by
+uₓ* = σ(ν(x))uₓ. Split the newest column into E and C halves. For a
+left pair (a,b) and right pair (c,d), the four cases of §3 give ac,
+da, bc* and −d*b respectively, where the star on d means conjugation.
+Indeed EC reverses factor order, CE conjugates the lower right basis
+factor, and CC reverses order and negates that conjugated product.
+By bilinearity the resulting pair is
+
+    (a,b)(c,d) = (ac − (d*)b, da + b(c*)).
+
+Conjugation on the enlarged basis is (a,b)* = (a*,−b), since every
+upper direction is nonzero. These are exactly the Cayley–Dickson
+doubling and involution in this convention. The projected zero-direction
+basis at the start has unit product and trivial conjugation. Induction
+now identifies every finite Floor, including the compatible embedding
+a ↦ (a,0) by EE. No finite sweep supplies the induction step.
+
+## 5. The scalar universal property
+
+Restrict to histories ending at zero on any positive Floor. The two
+generators are Stay and Return. The join formula has wₙ(0,0) = E.
+Hence the scalar quotient has componentwise addition and product
+(p,m)(q,r) = (pq+mr,pr+mq) before cancellation. The same formulas
+hold for arbitrary finite action strips by actionProduct on valid
+Cells with a common left target and explicit transport. Every strip
+can be represented by replacing each kind by Stay or Return. Empty
+is additive zero, one Stay is multiplicative unit, and one Return is
+its additive inverse. The cross-sum criterion identifies the quotient
+bijectively with ℤ via (p,m) ↦ p−m. The two formulas preserve both
+operations, giving the unital ring laws.
+
+For any associative unital ring S send (p,m) to p copies of 1_S plus
+m copies of −1_S. Cross-sum equality makes this well defined. It
+preserves addition by concatenation, multiplication by distribution
+over the four encounter blocks, and the unit by construction. Every
+unital map must send Stay to 1_S and Return to its additive inverse.
+Finite sums exhaust the quotient, so the map is unique. This proves
+initiality, including the empty and balanced cases. Floor zero itself
+has no nonzero e. Its scalar opposition is inherited from a positive
+Floor, as in the rank-one compression above.
+
+The result depends on the independent binary choices and the specified
+ordered continuation. CORE permits other continuations. Changing the
+active tail to Recurrence breaks §3 while preserving the destination.
+```
