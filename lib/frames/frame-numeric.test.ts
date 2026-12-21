@@ -15,6 +15,7 @@ import {
   NUMERIC_RANK,
 } from "../frames.ts";
 import { Add } from "../ops/math.ts";
+import { projectBigIntRatio } from "./frame-numeric.ts";
 
 describe("exact numeric frames", () => {
   it("constructs bigint integers without retaining parsed spellings", () => {
@@ -492,4 +493,23 @@ describe("ranked rungs", () => {
       expect(inherited).toEqual([]);
     });
   }
+});
+
+describe("projectBigIntRatio", () => {
+  const huge = 10n ** 400n;
+
+  it("answers zero for a zero numerator, whatever the denominator", () => {
+    expect(projectBigIntRatio(0n, huge)).toEqual(0);
+  });
+
+  it("keeps a finite ratio of two integers past Number's range", () => {
+    expect(projectBigIntRatio(3n * huge, huge)).toBeCloseTo(3);
+    expect(projectBigIntRatio(-3n * huge, huge)).toBeCloseTo(-3);
+  });
+
+  it("renormalizes a significand that leaves [1, 10)", () => {
+    expect(projectBigIntRatio(9n * huge, 2n * huge)).toBeCloseTo(4.5);
+    expect(projectBigIntRatio(2n * huge, 9n * huge)).toBeCloseTo(2 / 9);
+    expect(projectBigIntRatio(huge, 3n * huge)).toBeCloseTo(1 / 3);
+  });
 });

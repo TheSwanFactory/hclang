@@ -32,6 +32,14 @@ What a primitive does in one position, it does in every position (spec a28).
   every value.** `“b” ~ “abc”` and `1 ~ 0b101` hold, and so do `5 ~ 5` and
   `“a” ~ “a”`, which were nil: a plain value is its one element. Nil, `<>` and a
   schema on the right still test a type.
+- **A text's character compares, orders and joins as text** (spec a28/10c).
+  `“b” == (“abc” .1)`, `“b” ~~ “abc”` and `(“abc” .1) .< “c”` hold, and
+  `(“abc” .1) + “x”` is `“bx”`, no longer `“x”`. Folding a text rebuilds it:
+  `“abc” | ()` is `“abc”`, no longer `“c”`, and `“abc” & {_ “!”}` is
+  `[“a!”, “b!”, “c!”]`, as the same one-character texts in an array answer.
+- **`~` reads a resource**, as `&` does: `“a” ~ './hc/basics.hc'` holds, where
+  it was nil without a read. The read goes through the store, with its grant and
+  budget, and a refused read answers the refusal rather than nil.
 - **`&|` splices a text answer into its characters.** `[1, 2] &| {“ab”}` is
   `[“a”, “b”, “a”, “b”]`; answer `[“ab”]` to keep the text whole.
 - **`hc/regular-primitives.hc`** claims each reader on each kind of value, and

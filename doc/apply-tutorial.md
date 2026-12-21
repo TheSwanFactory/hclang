@@ -251,13 +251,19 @@ elements answers an empty array
 
 A string streams its Unicode code points as inert character symbols, just like a
 text resource. Their display is character text; they are not pending names or
-operators. Other scalar values, such as a number, still stream one element.
+operators. A character compares, orders and joins as the one-character text that
+prints the same, so folding a text rebuilds it (spec a28/10c §1). Other scalar
+values, such as a number, still stream one element.
 
 ```hc
 ; “abc” & {_}
 # [“a”, “b”, “c”]
 ; “abc” | “”
 # “abc”
+; “abc” | ()
+# “abc”
+; [(“abc” .1) == “b”, (“abc” .1) .< “c”]
+# [<>, <>]
 ; “é😀” && {_}
 # [[.0, “é”], [.1, “😀”]]
 ; “” & {_}

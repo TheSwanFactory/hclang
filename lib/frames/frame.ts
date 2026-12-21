@@ -1009,9 +1009,20 @@ export class Frame extends MetaFrame {
   public typeEquals(other: Frame): Frame {
     const left = this.referent();
     const right = other.referent();
-    return left.constructor === right.constructor
+    return left.valueType() === right.valueType()
       ? left.equals(right)
       : Frame.nil;
+  }
+
+  /**
+   * The type a value compares as, which `==` and the orderings ask. It is the
+   * value's own class unless the value stands for another: a text's character
+   * compares as the text that prints the same (spec a28/10c §1).
+   *
+   * @ignore
+   */
+  public valueType(): unknown {
+    return this.constructor;
   }
 
   /**

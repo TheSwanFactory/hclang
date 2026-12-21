@@ -116,7 +116,11 @@ describe("FrameString", () => {
       "😀",
     ]);
     expect(chars[0].in()).toBe(chars[0]);
-    expect(chars[0].apply(Frame.nil)).toBe(Frame.nil);
+    // A character joins as its one-character text does (spec a28/10c §1).
+    expect(chars[0].apply(new FrameString("x")).toString()).toBe("“ax”");
+    expect(chars[0].apply(Frame.nil).toString()).toBe(
+      new FrameString("a").apply(Frame.nil).toString(),
+    );
     expect(chars[5].sourceSymbols()).toEqual(
       "😀".split("").map((unit) => FrameSymbol.for(unit)),
     );

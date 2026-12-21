@@ -166,3 +166,22 @@ Deno.test("distinct Fano points exercise the complete membership ladder in HC", 
     [q ~ line, q ~~ line, q ~~~ line, p ~~~ line]} ()`;
   expect(evaluate(source).at(0).toString()).toEqual("[<>, <>, (), <>]");
 });
+
+Deno.test("an element the host could not hand out answers, never absence (a28/10c §2)", () => {
+  expect(evaluate("“a” ~ [1 / 0]").at(0).toString()).toEqual(
+    "$!.division-by-zero /",
+  );
+  expect(evaluate("“a” ~~ [1 / 0]").at(0).toString()).toEqual(
+    "$!.division-by-zero /",
+  );
+  // A member found anywhere holds, whatever the order of the error.
+  expect(evaluate("[1 ~ [1, 1 / 0], 1 ~ [1 / 0, 1]]").at(0).toString())
+    .toEqual("[<>, <>]");
+});
+
+Deno.test("a text's character is a member as its one-character text (a28/10c §1)", () => {
+  expect(
+    evaluate("[“b” ~~ “abc”, “b” ~~~ “abc”, (“abc” .1) ~~ [“b”]]").at(0)
+      .toString(),
+  ).toEqual("[<>, <>, <>]");
+});

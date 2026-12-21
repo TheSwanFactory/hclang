@@ -1,6 +1,7 @@
 import { declaredChain, Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { hasCharacterContent } from "./frame-text.ts";
+import { concatenateText, FrameString } from "./frame-string.ts";
 import { FrameWord } from "./frame-word.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameHandle } from "./frame-handle.ts";
@@ -915,7 +916,9 @@ export class FrameSymbol extends FrameAtom {
  * as resource reads have always done, rather than as executable source.
  *
  * No new literal syntax: a one-character string remains a FrameString;
- * enumerating it answers a FrameCharacter. Both contribute character content.
+ * enumerating it answers a FrameCharacter. Both contribute character content,
+ * and a program cannot tell them apart: a character compares, orders and joins
+ * as the one-character text that prints the same (spec a28/10c §1).
  */
 export class FrameCharacter extends FrameSymbol {
   public static override readonly TAG: string = "FrameCharacter";
@@ -932,8 +935,14 @@ export class FrameCharacter extends FrameSymbol {
     return context.apply(this, parameter);
   }
 
+  /** A character joins what follows it as its one-character text would. */
   public override apply(argument: Frame): Frame {
-    return argument;
+    return concatenateText(this, argument);
+  }
+
+  /** HC's character type compares as text (spec a28/10c §1). */
+  public override valueType(): unknown {
+    return FrameString;
   }
 
   public override string_prefix(): string {

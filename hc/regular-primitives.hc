@@ -23,7 +23,9 @@ are claimed here.
 
 An array, a group, a closure, a text and bits agree in every reader. The Size
 is the number of elements, a key selects the element `&&` gave it for, the
-element is a member, and `&|` splices the elements
+element is a member, and `&|` splices the elements. `&&` also hands out the
+members, each under its name and before the elements, so its first key can name
+a member (spec a28/10c §3)
 ```
 ; .x [7, 8]; [x.#, x & {_}, x && {_}, x ((x && {_.0}) .0), ((x & {_}) .0) ~ x, [1] &| {x}]
 # [2, [7, 8], [[.0, 7], [.1, 8]], 7, <>, [7, 8]]
@@ -35,6 +37,14 @@ element is a member, and `&|` splices the elements
 # [2, [“a”, “b”], [[.0, “a”], [.1, “b”]], “a”, <>, [“a”, “b”]]
 ; .x 0b10; [x.#, x & {_}, x && {_}, x ((x && {_.0}) .0), ((x & {_}) .0) ~ x, [1] &| {x}]
 # [2, [1, 0], [[.0, 1], [.1, 0]], 1, <>, [1, 0]]
+; .x [.a 1; 7]; [x.#, x & {_}, x && {_}, x ((x && {_.0}) .0), ((x & {_}) .0) ~ x, [1] &| {x}]
+# [1, [7], [[.a, 1], [.0, 7]], 1, <>, [7]]
+```
+An empty array has no first element and no first key, so it claims only the
+readers that need none
+```
+; .x []; [x.#, x & {_}, x && {_}, [1] &| {x}]
+# [0, [], [], []]
 ```
 ## A number
 
@@ -68,11 +78,22 @@ element
 ; .x <0.<>>; [x.#, x & {_}, x && {_}, x ((x && {_.0}) .0), ((x & {_}) .0) ~ x, [1] &| {x}]
 # [1, [(0).<>], [[.0, (0).<>]], (0).<>, (), [(0).<>]]
 ```
+## A resource
+
+A resource's elements are the characters a read hands out, so `~` reads it, as
+`&` does, through the same grant and budget. A refused read answers the
+refusal, not absence (spec a28/10c §2)
+```
+; [“a” ~ './hc/basics.hc', “😀” ~ './hc/basics.hc']
+# [<>, ()]
+```
 ## Typed equality
 
-A text's characters are its elements, and `~` finds one. `~~` and `~~~` compare
-by type as well, and a character is not yet the same type as a one-character
-text, though `.<>` gives both the same schema
+A text's characters are its elements. A character is an immutable symbol, HC's
+character type, and it compares, orders and joins as the one-character text
+that prints the same, so no reader tells them apart (spec a28/10c §1)
 ```
 ; .c ((“abc” & {_}) .1); [c ~ “abc”, c ~~ “abc”, c.<> = “b”.<>, c == “b”]
-# [<>, <>, <>, ()]
+# [<>, <>, <>, <>]
+; .c (“abc” .1); [c + “x”, c .< “c”, “b” ~~ “abc”, [“a”, “b”, “c”] | (), “abc” | ()]
+# [“bx”, <>, <>, “abc”, “abc”]

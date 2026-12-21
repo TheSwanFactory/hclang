@@ -5,6 +5,7 @@ import { FrameArray } from "../frames/frame-array.ts";
 import { FrameCount } from "../frames/frame-count.ts";
 import { FrameGroup } from "../frames/frame-group.ts";
 import { FrameString } from "../frames/frame-string.ts";
+import { hasCharacterContent } from "../frames/frame-text.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
@@ -357,6 +358,16 @@ const compareCodePoints = (left: string, right: string): -1 | 0 | 1 => {
  * does not. Any other pair is a
  * numeric-domain error (#361), since nil here would read as false.
  */
+/**
+ * The characters a value orders by, when it compares as text: a text, or a
+ * text's character, which compares as text does (spec a28/10c §1).
+ */
+const orderedText = (frame: Frame): string | undefined =>
+  // kind test: two texts order by code point.
+  frame.valueType() === FrameString && hasCharacterContent(frame)
+    ? frame.characterContent()
+    : undefined;
+
 const ordering = (
   operator: DomainOperator,
   operation: NumericOperation,
@@ -364,13 +375,12 @@ const ordering = (
 ) =>
 (source: Frame, block: Frame): Frame =>
   arithmetic(source, block, operation, (left, right) => {
-    // kind test: two texts order by code point.
-    if (left instanceof FrameString && right instanceof FrameString) {
-      const comparison = compareCodePoints(
-        left.characterContent(),
-        right.characterContent(),
-      );
-      return holds(comparison) ? Frame.all : Frame.nil;
+    const leftText = orderedText(left);
+    const rightText = orderedText(right);
+    if (leftText !== undefined && rightText !== undefined) {
+      return holds(compareCodePoints(leftText, rightText))
+        ? Frame.all
+        : Frame.nil;
     }
     const leftAt = positionOf(left);
     const rightAt = positionOf(right);

@@ -9,6 +9,7 @@ import { isFrameMatcher } from "../frames/frame-match.ts";
 export const HasType = (source: Frame, type: Frame): Frame => {
   if (type === Frame.all) return Frame.all;
   if (type === Frame.nil) return Frame.nil;
+  // kind test: only a matcher (a type or a schema) can match a value.
   if (isFrameMatcher(type)) {
     return type.match(source).matched ? Frame.all : Frame.nil;
   }

@@ -433,5 +433,21 @@ describe("FrameResource", () => {
 
       expect(store.reads).toEqual([]);
     });
+
+    it("reads for `~` through the store, once, as `&` does (a28/10c §2)", () => {
+      const store = new LinkingStore("/tmp/root");
+      expect(results("[“b” ~ './a.txt', “z” ~ './a.txt']", store)).toEqual([
+        "[<>, ()]",
+      ]);
+      // Every read goes through the store, which holds the grant and budget.
+      expect(store.reads).toEqual(["a.txt", "a.txt"]);
+    });
+
+    it("answers a refused read from `~`, never absence (a28/10c §2)", () => {
+      const refused = "$!.resource-absent './absent.txt'";
+      expect(results("'./absent.txt' & {_}")).toEqual([`[${refused}]`]);
+      expect(results("“a” ~ './absent.txt'")).toEqual([refused]);
+      expect(results("“a” ~~ './absent.txt'")).toEqual([refused]);
+    });
   });
 });

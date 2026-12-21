@@ -7,18 +7,22 @@ import { expect } from "@std/expect";
  * count per file: adding a kind test, or removing one, changes the count here
  * in the same change.
  *
- * `instanceof Frame` alone is not counted: it tells a result from a plain
- * TypeScript array, not one kind of frame from another.
+ * A kind test is spelled `instanceof` a frame class, `.isClosure()`, the guard
+ * `isFrameMatcher(`, or a comparison of `.valueType()` (spec a28/10c §3). A
+ * new spelling joins the pattern when it is found. `instanceof Frame` alone is
+ * not counted: it tells a result from a plain TypeScript array, not one kind
+ * of frame from another.
  */
 const EXPECTED: Record<string, number> = {
   "frame-curry.ts": 1,
   "iterators.ts": 9,
-  "math.ts": 12,
-  "type-operations.ts": 3,
+  "math.ts": 11,
+  "membership.ts": 1,
+  "type-operations.ts": 4,
 };
 
 const KIND_TEST =
-  /instanceof (?:Frame[A-Za-z]+|BoundMethod)\b|\.isClosure\(\)/g;
+  /instanceof (?:Frame[A-Za-z]+|BoundMethod)\b|\.isClosure\(\)|\bisFrameMatcher\(|\.valueType\(\) ===/g;
 const REASON = "// kind test:";
 
 /** Every non-test module of `lib/ops`, by file name. */
