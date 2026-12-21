@@ -583,10 +583,14 @@ All has the property that every object is a member (`~`), in contrast to nil of
 which nothing is a member:
 
 Immediate membership uses the existing comparison ladder. The host is on the
-right: `f ~ P` uses `=`, `f ~~ P` uses `==`, and `f ~~~ P` uses `===`. Arrays,
-groups and closures expose their ordinary immediate elements (closures expose
-walked syntax words). Properties, declared parents and descendants are excluded;
-repeated elements need only one match. Scalar hosts return nil. Atoms have no
+right: `f ~ P` uses `=`, `f ~~ P` uses `==`, and `f ~~~ P` uses `===`. The
+members are the elements `&` hands out, for every host (spec a28/10, a28/11):
+arrays, groups and closures their immediate elements (closures their walked
+syntax words), a text its characters, bits their Counts, a number the positions
+it counts (`4 ~ 5` holds, `5 ~ 5` does not), and a resource its characters, read
+as `&` reads them. Properties, declared parents and descendants are excluded;
+repeated elements need only one match. An element that is an error, such as a
+refused read, answers when nothing matches, rather than nil. Atoms have no
 reference identity, so `2 ~~~ [2]` is true just as `2 === 2` is. Operators
 follow ordinary HC application and spacing: parenthesize a computed candidate,
 e.g. `(1 + 1) ~~ [2]`.
