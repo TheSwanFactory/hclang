@@ -632,9 +632,8 @@ about arbitrary schemas just because the bindings differ.
     .current (pending .0);
     .remaining (dropHead pending);
     (current.role = first.role) ? {birthSteps [first, remaining, win, opts, tailRule]} : {
-      .step ((current.role = (successorRole first.role)) ?
-        {twistStep [win, recursion, opts, [first.source, current.source], “birth”]} :
-        {twistStep [win, recurrence, opts, [first.source, current.source], “birth”]});
+      .rule ((current.role = (successorRole first.role)) ? {recursion} : {recurrence});
+      .step (twistStep [win, rule, opts, [first.source, current.source], “birth”]);
       prependTrace [step, (tailSteps [remaining, step.next, opts, tailRule])]
     }
   }
@@ -642,8 +641,7 @@ about arbitrary schemas just because the bindings differ.
 .twistRead (.cols, .opts, .tailRule)^{
   .startWindow [1 (opts .0), 1 (opts .0)];
   .active (activeTwistColumns cols);
-  .trace ((active.# = 0) ? {emptyTrace startWindow} :
-    {birthSteps [active .0, (dropHead active), startWindow, opts, tailRule]});
+  .trace ((active.# = 0) ? {emptyTrace startWindow} : {birthSteps [active .0, (dropHead active), startWindow, opts, tailRule]});
   [.initial startWindow; .window trace.window; .steps trace.steps; .kind (windowLabel trace.window);]
 };
 .twistEncounter (.leftStrip, .rightStrip, .tailRule, .reverseWitness)^{
@@ -747,3 +745,4 @@ The finite native probes are an implementation check. The selector's
 all-Floor correspondence to the doubling law uses the induction in
 017.11b, not extrapolation from the Floor-2 matrix. The uniform history
 Cart and destination-wise balance are the next step.
+```
