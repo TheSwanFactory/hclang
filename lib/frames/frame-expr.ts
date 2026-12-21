@@ -21,13 +21,15 @@ export class FrameExpr extends FrameList {
   /** Evaluates this expression without exposing its statement wrapper. */
   public evaluate(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input).withLayer(this);
-    // A statement's own forms read its head, and a fold's running answer is
+    // A schema read is the one form a fold keeps: its running answer is the
+    // holder, so `{.a .<^>} | h` reads as `h .a .<^>` does (spec a25/31a).
+    const retrieval = this.schemaRetrieval(scope);
+    if (retrieval) return retrieval;
+    // A statement's other forms read its head, and a fold's running answer is
     // ahead of the head, so they are only the reduction of these terms.
     if (this.start !== undefined) {
       return FrameExpr.evaluateTerms(this.data, scope, this.start);
     }
-    const retrieval = this.schemaRetrieval(scope);
-    if (retrieval) return retrieval;
 
     const definition = this.schemaDefinition(scope);
     if (definition) return definition;
@@ -316,12 +318,39 @@ export class FrameExpr extends FrameList {
     );
   }
 
+  /**
+   * `x.<^>` reads the schema the scope declares for `x`, and `h.x.<^>` the
+   * one the value of `h` declares for `x`, through any path: so a caller
+   * reads a signature's contract, `f.^.a.<^>`, without calling `f` (spec
+   * a25/31).
+   *
+   * The term before `.<^>` is the key, written as a name or a symbol alike:
+   * `.<^>` asks about a name, never a value, so the term is not evaluated. A
+   * fold's running answer is the holder when no term precedes the key, so a
+   * rule that walks a closure asks it about its own words:
+   * `[w, mark] | f` reads `f`'s schema for the word `w`. Nil is no holder,
+   * as an unseeded statement has none, so `() x .<^>` and a fold from nil
+   * read the scope's schema for `x`, as `x.<^>` does (spec a25/31a).
+   */
   private schemaRetrieval(scope: EvaluationScope): Frame | undefined {
-    if (
-      this.data.length !== 2 || !this.data[0].isSymbol() ||
-      !this.data[1].isName() || this.data[1].source !== "<^>"
-    ) return undefined;
-    return this.data[0].bindingSchema(resumedScope(this.data[0], scope));
+    const count = this.data.length;
+    const last = this.data[count - 1];
+    if (count < 2 || !last?.isName() || last.source !== "<^>") {
+      return undefined;
+    }
+    const key = this.data[count - 2];
+    if (!key.isName() && !key.isSymbol()) return undefined;
+    const before = this.data.slice(0, count - 2);
+    const holder = before.length > 0
+      ? FrameExpr.evaluateTerms(before, scope, this.start)
+      : this.start ?? Frame.nil;
+    if (holder.is.error) return holder;
+    if (!holder.is.void) {
+      return holder.declaredSchema(key.isName() ? key.source : key.spelling());
+    }
+    return key.isSymbol()
+      ? key.bindingSchema(resumedScope(key, scope))
+      : undefined;
   }
 
   private schemaDefinition(scope: EvaluationScope): Frame | undefined {

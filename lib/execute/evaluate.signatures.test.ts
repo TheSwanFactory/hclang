@@ -251,6 +251,27 @@ describe("evaluate: closure signatures", () => {
       expect(answer(".v <0, {_ .> 5}> 7;", reflect, "f v")).toBe("<(0).<>>");
     });
 
+    it("is read from outside through the closure's parent (spec a25/31)", () => {
+      const typed = ".f (.a <0.<>>, .b <(“”).<>> “x”)^{a};";
+      expect(answer(typed, "[f.^.a.<^>, f.^.b.<^>]"))
+        .toBe("[<(0).<>>, <(“”).<>>]");
+      expect(answer(typed, ".s (f.^); s.a.<^>")).toBe("<(0).<>>");
+      expect(answer(typed, "f.^.c.<^>")).toBe("$!.name-missing .c");
+      // The signature is a declared parent, so the closure answers too.
+      expect(answer(typed, "f.a.<^>")).toBe("<(0).<>>");
+    });
+
+    it("is read for a word the closure's own walk yields (spec a25/31a)", () => {
+      // A rule that walks a closure folds each word beside `.<^>` from the
+      // closure, so it is generic in the symbol's name (#642).
+      const typed = ".g (.x <0.<>>, .s <(“”).<>>)^{x - s};" +
+        ".mark (({a .<^>} & {_}) .1); .schemaOf {[_, mark] | g};";
+      expect(answer(typed, "(g & {_}) & schemaOf"))
+        .toBe("[<(0).<>>, $!.name-missing .-, <(“”).<>>]");
+      expect(answer(typed, "[{.x .<^>} | g, {s .<^>} | g]"))
+        .toBe("[<(0).<>>, <(“”).<>>]");
+    });
+
     it("checks an empty body before it codifies the argument", () => {
       expect(answer(".e (.a <0.<>>)^{};", "[e 7, e “x”, e ()]")).toBe(
         "[(7), $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;), " +
