@@ -478,11 +478,12 @@ steps, with no XOR lookup, signed numbers or comparison across bindings.
 # [[a, id], [a, con], [a, con], [a, id]]
 ; encounterCells (actionProduct [bCells, aCells, bOptions])
 # [[b, id], [b, con], [b, con], [b, id]]
-; crossProduct && {
+.crossProvenance (crossProduct && {
   .e (_.1);
   .pair (crossPairs (_.0));
   [(e .1) === (pair .0), (e .2) === (pair .1), (e .0) === (pair .0), (e .0) === (pair .1)]
-}
+});
+; crossProvenance
 # [[<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()]]
 ; [((crossProduct .0) .0) = ((crossProduct .3) .0), ((crossProduct .0) .0) === ((crossProduct .3) .0)]
 # [<>, ()]
@@ -494,12 +495,13 @@ steps, with no XOR lookup, signed numbers or comparison across bindings.
 });
 ; assignmentReads & {.opts _; [(opts .0) & {_.1}, (opts .1) & {_.1}]}
 # [[[“affirmed”, “opposed”], [“affirmed”, “opposed”]], [[“affirmed”, “opposed”], [“opposed”, “affirmed”]], [[“opposed”, “affirmed”], [“affirmed”, “opposed”]], [[“opposed”, “affirmed”], [“opposed”, “affirmed”]]]
-; assignmentReads & {
+.concreteAgreement (assignmentReads & {
   .opts _;
   .aRead (opts .0);
   .bRead (opts .1);
   (encounterCells (actionProduct [(cellOptions aRead), (cellOptions bRead), aRead])) = (encounterCells crossProduct)
-}
+});
+; concreteAgreement
 # [<>, <>, <>, <>]
 ```
 Now observe the balance of comparison kinds. Keep the raw typed strip
@@ -562,10 +564,11 @@ balance observation, including provenance of a balanced product.
 # [<>, <>, ()]
 ; [balancedById.#, balancedByCon.#, (normalizeKinds balanceById).#, (normalizeKinds balanceByCon).#]
 # [2, 2, 0, 0]
-; balancedByCon && {
+.balancedProvenance (balancedByCon && {
   .e (_.1);
   [(e .1) === (aCells (_.0)), (e .2) === (bCells .1), (e .0) === (e .1)]
-}
+});
+; balancedProvenance
 # [[<>, <>, ()], [<>, <>, ()]]
 ; cellKinds (encounterCells (actionProduct [[aCells .1], [bCells .1], symbolicOptions]))
 # [id]
