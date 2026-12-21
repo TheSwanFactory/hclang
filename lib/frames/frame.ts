@@ -1216,16 +1216,6 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Get a frame by key from this frame's own properties and its declared
-   * parents only, never its lexical scope.
-   *
-   * This is how a call reads its explicit argument (spec 7, layer 2). The
-   * argument's lexical scope is wherever that value was built, which the
-   * closure did not choose, so following it would let any scope that built an
-   * argument bind the closure's names. A handle reads its target, and still
-   * binds a method it finds to that target.
-   */
-  /**
    * The schema this frame declares for `key`, read from its own slots and its
    * declared parents, never its lexical scope (#400). It answers what
    * `holder.key.<^>` reads: a signature declares a schema for a name it holds
@@ -1247,6 +1237,16 @@ export class Frame extends MetaFrame {
     return Frame.error(`$!.name-missing .${key}`);
   }
 
+  /**
+   * Get a frame by key from this frame's own properties and its declared
+   * parents only, never its lexical scope.
+   *
+   * This is how a call reads its explicit argument (spec 7, layer 2). The
+   * argument's lexical scope is wherever that value was built, which the
+   * closure did not choose, so following it would let any scope that built an
+   * argument bind the closure's names. A handle reads its target, and still
+   * binds a method it finds to that target.
+   */
   public getOwn(key: string, origin: MetaFrame = this): Frame {
     for (const frame of declaredChain(this.referent())) {
       const local = frame.lookup_here(key, origin);
