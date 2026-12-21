@@ -517,11 +517,13 @@ balance observation, including provenance of a balanced product.
 ```
 .kindParts {
   .ks _;
-  [(ks &| {(_ = idCell) ? {[_]} : {[]}}),
-    (ks &| {(_ = conCell) ? {[_]} : {[]}})]
+  [(ks &| {.k _; (k = idCell) ? {[k]} : {[]}}),
+    (ks &| {.k _; (k = conCell) ? {[k]} : {[]}})]
 };
 .headAddress (([idCell] && {_.0}) .0);
-.dropHead {(_ && {((_.0) = headAddress) ? {[]} : {[_.1]}}) &| {_}};
+.dropHead {(_ && {.entry _; ((entry .0) = headAddress) ? {[]} : {[entry .1]}}) &| {_}};
+; kindParts [idCell, conCell, idCell]
+# [[id, id], [con]]
 ; [dropHead [], dropHead [idCell], dropHead [idCell, conCell]]
 # [[], [], [con]]
 .cancelKinds {
@@ -552,8 +554,8 @@ balance observation, including provenance of a balanced product.
 # [[id, con], [con, id]]
 ; [normalizeKinds [], normalizeKinds balanceById, normalizeKinds balanceByCon]
 # [[], [], []]
-; [normalizeKinds [idCell, conCell, idCell], normalizeKinds [conCell, idCell, conCell]]
-# [[id], [con]]
+; [normalizeKinds [idCell], normalizeKinds [conCell], normalizeKinds [idCell, conCell, idCell], normalizeKinds [conCell, idCell, conCell]]
+# [[id], [con], [id], [con]]
 ; normalizeKinds [idCell, 7]
 # $!!.unknown-action
 ; [sameBalance [balanceById, []], sameBalance [balanceByCon, []], sameBalance [[idCell], []]]
