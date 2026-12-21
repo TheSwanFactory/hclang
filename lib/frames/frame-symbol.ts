@@ -336,15 +336,20 @@ export class FrameSymbol extends FrameAtom {
     const copyOnWrite = context instanceof FrameHandle
       ? context.copyOnWriteScope() ?? receiverState?.copyOnWrite
       : receiverState?.copyOnWrite;
-    if (!(resolved instanceof FrameArray)) return resolved;
     // The first name of a path sets its authority (spec a21/18): a member
     // read through a handle has that handle's authority, whatever its own
     // spelling, and only a name read from a scope is graded by its marker.
+    const mutable = context instanceof FrameHandle
+      ? context.isMutable()
+      : touchesIdentity(this.data);
+    // A closure only a marked name can write is handed out through a handle
+    // too, so a second binding knows to copy it (spec a25/24i §3).
+    const handed = resolved instanceof FrameArray ||
+      (mutable && resolved instanceof FrameLazy);
+    if (!handed) return resolved;
     const handle = new FrameHandle(
       resolved,
-      context instanceof FrameHandle
-        ? context.isMutable()
-        : touchesIdentity(this.data),
+      mutable,
       copyOnWrite,
       continuation,
     );
@@ -394,12 +399,29 @@ export class FrameSymbol extends FrameAtom {
    * written, so its own marker decides whether a write through it lands.
    */
   public override followed(): Frame {
-    // An element key is an address, never a member's name: `@k .1` then
-    // `o k` selects element 1, and `k` compares as the key (spec a21/07).
-    return this.heldFrom && namesMember(this.data) &&
-        this.elementPosition() === undefined
-      ? FrameSymbol.for(this.data).in(this.heldFrom)
-      : this;
+    const scope = this.heldScope();
+    return scope ? FrameSymbol.for(this.data).in(scope) : this;
+  }
+
+  /**
+   * What a path through the name holding this one writes: this name's own
+   * path, read where it was held, so its marker decides.
+   */
+  public override heldPath(): Frame | undefined {
+    const scope = this.heldScope();
+    return scope && new FrameSymbol(this.data).pathRead(scope);
+  }
+
+  /**
+   * The scope this held name is read in when a path follows it, or undefined
+   * when it is not followed. An element key is an address, never a member's
+   * name: `@k .1` then `o k` selects element 1, and `k` compares as the key
+   * (spec a21/07).
+   */
+  private heldScope(): EvaluationScope | undefined {
+    return namesMember(this.data) && this.elementPosition() === undefined
+      ? this.heldFrom
+      : undefined;
   }
 
   /**
@@ -624,6 +646,10 @@ export class FrameSymbol extends FrameAtom {
     const name = new FrameSymbol(this.data);
     const read = name.lookupIn(scope);
     if (read === undefined || read.value.is.error) return name.in(scope);
+    // A path through a name that holds a name writes what that name holds,
+    // with that name's marker (spec a25/24i §3).
+    const followed = read.value.heldPath();
+    if (followed) return followed;
     // A resumed walk reads its closure's scope and never writes it (a17).
     if (isResumedLookup(read.context)) {
       return Frame.error(`$!.resumed-write .${this.data}`);
@@ -750,12 +776,13 @@ export class FrameSymbol extends FrameAtom {
     if (this.is.address === true && this.data === "<>") {
       return FrameType.of(context);
     }
-    // The explicit parent is a read in receiver position. Declaration
-    // paths were handled above; an ordinary unparented value answers nil.
+    // The explicit parent is a read in receiver position, whatever kind of
+    // frame it is, so a path through it writes nothing. Declaration paths
+    // were handled above; an ordinary unparented value answers nil.
     if (this.is.address === true && this.data === "^") {
       const receiver = context.referent();
       return receiver.hasDeclaredParent()
-        ? receiver.parent.readOnly()
+        ? new FrameHandle(receiver.parent.referent(), false)
         : Frame.nil;
     }
     // A size operator answers for the receiver itself rather than looking a

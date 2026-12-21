@@ -207,3 +207,39 @@ Claims rewritten to the ruling: an inherited write lands in the child's parent
 copy, so the base keeps its value; `@fig fig` in a mutating method binds a copy;
 sharing a value for a write is spelled with `@` (`@alias .shared_`); a bound
 parent equals what was bound and is not it.
+
+## 6. The golden paths, and what they found
+
+25b §7 needed no change: each collected term answers for itself through
+`writesIn`, as §2 records, and a local declaration, an alias that only selects
+and a call all pass.
+
+25b §8's three paths are a testdoc, `hc/composition.hc`, so they run as programs
+do and read as the design. Writing the third path, for a closure beside an
+ordinary frame, found three places a closure still differed:
+
+- **A closure bound a second time was shared.** A read of a marked name handed
+  an aggregate out through a handle and a closure without one, so the binder
+  never learned the name was marked: after `.g f_`, a write to `f_` showed
+  through `g`. A closure read through a marked name is now handed out through a
+  handle too. A call through that handle runs the closure (`callThrough`, which
+  a value that runs when called overrides), so nothing else sees the handle. A
+  closure read through an unmarked name is handed out as before: it is never
+  written through that name, so there is nothing for a binding to copy.
+- **A closure's signature was bound without a copy.** `p_^{a}` bound `p_`
+  itself, so a later `.p_.a 9` changed the signature. `withSignature` binds a
+  held copy, as `.^` does.
+- **A path through a held name did not follow it.** `@c .o_; .c.v 9` was refused
+  as `$!.not-mutable .c` for an aggregate and a closure alike, while `c.set_ 9`
+  followed. A path that starts at a held name now reads that name where it was
+  held, so its marker decides (`heldPath`).
+
+A fourth difference was in the parent read. `x.^` handed out an array parent
+through a read-only handle and any other parent as itself, so `.f_.^.a 5`
+answered `5` and wrote nowhere. Every parent is now handed out read-only, and a
+path through `.^` is refused for a closure as for an aggregate.
+
+One claim changed: a signature bound from a marked name is a copy, so
+`.s_ [.a 1;]; .f s_^{a}; .s_.a 5; f ()` is `1`, where the test said a parent
+changed since signing is read as it is now. That is 25b §6 applied to a
+signature.

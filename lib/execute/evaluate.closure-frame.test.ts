@@ -108,8 +108,11 @@ describe("spec a25/13: `^` is the parent write", () => {
       // The closure's own member beats its parent's default, and the
       // argument beats both.
       [".f_ (.a 1)^{a}; .f_.a 3;", "[f_ (), f_ (.a 4)]", "[3, 4]"],
-      // A parent changed since the closure was signed is read as it is now.
-      [".s_ [.a 1]; .f s_^{a}; .s_.a 5;", "[f ()]", "[5]"],
+      // A parent bound from a marked name is a copy (a25/25b §6), so a
+      // later write to that name leaves the signature as it was.
+      [".s_ [.a 1;]; .f s_^{a}; .s_.a 5;", "[f ()]", "[1]"],
+      // The parent is a read, so a path through it writes nothing.
+      [".f_ (.a 1)^{a}; .f_.^.a 5;", "[f_ ()]", "[1]"],
     ]);
   });
 

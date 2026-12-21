@@ -93,7 +93,8 @@ export class FrameLazy extends FrameExpr {
    */
   public withSignature(written: Frame): Frame {
     const refined = this.boundCopy();
-    return refined.setParent(written.referent()) ?? refined;
+    // Binding a value as a parent binds a copy of it (spec a25/25b §6).
+    return refined.setParent(written.referent().heldCopy()) ?? refined;
   }
 
   /**
@@ -295,6 +296,16 @@ export class FrameLazy extends FrameExpr {
    */
   public override identical(other: Frame): Frame {
     return this === other.referent() ? Frame.all : Frame.nil;
+  }
+
+  /** A closure reached through a name runs as it does when read directly. */
+  public override callThrough(
+    _handle: Frame,
+    argument: Frame,
+    parameter: Frame,
+    receiverState?: ReceiverState,
+  ): Frame {
+    return this.call(argument, parameter, receiverState);
   }
 
   /** Evaluates this closure with optional bound receiver capability. */

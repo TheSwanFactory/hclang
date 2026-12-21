@@ -1,6 +1,6 @@
 import { type EvaluationRoots, Frame } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
-import { BoundMethod } from "./bound-method.ts";
+import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { Context } from "./context.ts";
@@ -199,6 +199,15 @@ export class FrameHandle extends Frame {
   /** Keeps explicit dotted lookup tied to the caller, not this wrapper. */
   public override get_here(_key: string, _origin: MetaFrame = this): Frame {
     return Frame.missing;
+  }
+
+  /** A call through a name is the call its value takes through a handle. */
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Frame {
+    return this.target.callThrough(this, argument, parameter, receiverState);
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {

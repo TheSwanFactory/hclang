@@ -1567,6 +1567,31 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * What a member write writes when its path starts at a name holding this
+   * value: undefined, so the write lands in this value, unless this is a name
+   * a value holds, when the path follows it (spec a25/24i §3).
+   */
+  public heldPath(): Frame | undefined {
+    return undefined;
+  }
+
+  /**
+   * A call reaching this value through `handle`, the name that holds it: by
+   * default the handle is called as a value is, so the operand decides and
+   * application goes through the handle. A value that runs when called runs.
+   *
+   * @ignore
+   */
+  public callThrough(
+    handle: Frame,
+    argument: Frame,
+    parameter: Frame,
+    _receiverState?: ReceiverState,
+  ): Frame {
+    return argument.called_by(handle, parameter);
+  }
+
+  /**
    * What this value is as an aggregate's element: itself, unless a marked
    * name holds it, when the aggregate holds a copy (spec a25/24i §3).
    */
