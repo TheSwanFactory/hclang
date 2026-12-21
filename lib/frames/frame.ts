@@ -923,6 +923,8 @@ export class Frame extends MetaFrame {
    * §1): a closure folds its body from nil, so `_` in it reads what it reads
    * where the body was written, and any other value answers as nil applied to
    * it does, which is the value itself.
+   *
+   * @ignore
    */
   public runHere(receiverState?: ReceiverState): Frame {
     return this.call(Frame.nil, Frame.nil, receiverState);
