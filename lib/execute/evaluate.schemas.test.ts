@@ -157,6 +157,22 @@ describe("evaluate: schemas", () => {
       expect(result.at(0).toString()).toContain("$!.schema-missing .plain");
     });
 
+    it("retrieves a member's schema through a path (spec a25/31)", () => {
+      const o = ".o [.x <1,2> 1; .y 3; .i [.k <(“”).<>> “q”;];];";
+      expect(evaluate(`${o} [o.x.<^>, o.i.k.<^>]`).at(-1).toString())
+        .toEqual("[<1, 2>, <(“”).<>>]");
+      expect(evaluate(`${o} o.y.<^>`).at(-1).toString())
+        .toEqual("$!.schema-missing .y");
+      // Through a declared parent, but never the holder's lexical scope.
+      expect(
+        evaluate(".P [.n <0.<>> 1;]; .c [.^ P;]; c.n.<^>").at(-1).toString(),
+      ).toEqual("<(0).<>>");
+      expect(evaluate(".a <0.<>> 5; .o [.z 1;]; o.a.<^>").at(-1).toString())
+        .toEqual("$!.name-missing .a");
+      expect(evaluate("(1 / 0).a.<^>").at(-1).toString())
+        .toEqual("$!.division-by-zero /");
+    });
+
     it("selects direct properties in schema order without mutation", () => {
       const result = evaluate("<.x, .z> [.x 1; .y 2; .z 3;]");
       expect(result.toString()).toEqual("[[1, 3]]");

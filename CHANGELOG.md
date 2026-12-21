@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.72.1 2026-12-21
+
+- **`.<^>` reads a schema through a path.** `o.x.<^>` answers the schema `o`
+  declares for `x`, in `o` or its declared parents, never its lexical scope. For
+  a closure, `f.^.a.<^>` reads the schema its signature declares for `a`, so a
+  caller reads the contract without calling it:
+  `.span (.lo <0.<>>, .hi <0.<>>)^{hi - lo}; span.^.lo.<^>` is `<(0).<>>` (spec
+  a25/31).
+
 ## v0.72.0 2026-12-20
 
 Binding shares a value, and a write never shows through another binding (spec

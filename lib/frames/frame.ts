@@ -1225,6 +1225,28 @@ export class Frame extends MetaFrame {
    * argument bind the closure's names. A handle reads its target, and still
    * binds a method it finds to that target.
    */
+  /**
+   * The schema this frame declares for `key`, read from its own slots and its
+   * declared parents, never its lexical scope (#400). It answers what
+   * `holder.key.<^>` reads: a signature declares a schema for a name it holds
+   * no value for, `(.a <0.<>>)`, so the declaration is read even when the
+   * name is not bound. A bound name with no schema answers
+   * `$!.schema-missing`, and a name the frame does not know answers
+   * `$!.name-missing`.
+   */
+  public declaredSchema(key: string): Frame {
+    for (const frame of declaredChain(this.referent())) {
+      const schema = Object.hasOwn(frame.meta, `${key}.<>`)
+        ? frame.meta[`${key}.<>`]
+        : undefined;
+      if (schema) return schema;
+      if (!frame.get_here(key, frame).is.missing) {
+        return Frame.error(`$!.schema-missing .${key}`);
+      }
+    }
+    return Frame.error(`$!.name-missing .${key}`);
+  }
+
   public getOwn(key: string, origin: MetaFrame = this): Frame {
     for (const frame of declaredChain(this.referent())) {
       const local = frame.lookup_here(key, origin);
