@@ -344,18 +344,20 @@ which is a tight expression, an aggregate or a nested closure, is a transparent
 `FrameScoped`, as is an alias. A fold is the one place words turn back into
 code, and it resumes them: `|` over a closure evaluates its body with the
 receiver as the first running answer (`FrameLazy.foldFrom`), and `|` over a
-stream that holds a word or a held term reassembles the body (`closureFromAtoms`
-in `reread.ts`), binds it where the `|` is written, and folds that the same way.
-A fold is not a call
+stream that holds a word or a held term reassembles the body from its atoms
+(`foldAtoms` in `reread.ts`) and folds it the same way where the `|` is written,
+with no closure rebuilt around it. A fold is not a call
 ([a25/25b §5](../../spec/a25-signature-as-parent/25b-Claude-rulings-on-25a.md)):
 nothing binds `_`, the receiver is not a scope, and no signature or return
 contract applies. So `{+ 1} | 5` is `5 + 1`, and `{_ + 1} | 5` reads as
 `5 _ + 1` does. The body evaluates where the closure was bound, with a fresh
-frame for what it declares (`EvaluationScope.foldedIn`), and the receiver is a
-`FoldStart` term ahead of its first statement, which evaluates to itself. A
-collected `;` ends a statement there as in the body, so `({1; 2;} & {_}) | ()`
-answers what `{1; 2;} | ()` does. Each held term is rebuilt as its own class, a
-fresh symbol or a plumbing copy, and registered with its scope (`resumeAt` in
+frame for what it declares (`EvaluationScope.foldedIn`), and the ordinary
+reduction of its first statement begins from the receiver instead of nil
+(`FrameExpr.startingFrom`). A bound method folds the same way: it reads its
+receiver, never writes it, and answers what the body answers. A collected `;`
+ends a statement there as in the body, so `({1; 2;} & {_}) | ()` answers what
+`{1; 2;} | ()` does. Each held term is rebuilt as its own class, a fresh symbol
+or a plumbing copy, and registered with its scope (`resumeAt` in
 `frame-expr.ts`), which `FrameExpr.evaluateTerms` consults. A held term resolves
 in the fold's fresh frame, then its own scope read-only, with that scope as the
 enclosing one for `__` and carets (`EvaluationScope.resumedIn`), never the

@@ -11,7 +11,7 @@ import { FrameString } from "../frames/frame-string.ts";
 import { FrameWord } from "../frames/frame-word.ts";
 import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
-import { closureFromAtoms } from "../frames/reread.ts";
+import { foldAtoms } from "../frames/reread.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import { weightedLeaves } from "../frames/weighted-path.ts";
 
@@ -147,7 +147,7 @@ export const ReduceElements = (
         value instanceof FrameWord || value instanceof FrameScoped
       )
     ) {
-      return closureFromAtoms(values, site).foldFrom(receiver, receiverState);
+      return foldAtoms(values, receiver, site, receiverState);
     }
   }
   // A completion-aware receiver takes the whole stream once (a20 record 20d).

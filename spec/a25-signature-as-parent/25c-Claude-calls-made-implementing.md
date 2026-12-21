@@ -292,3 +292,27 @@ forms. That is §1 applied; `hc/class-support.hc` states it.
 The marked-point line of 27a §2.1 is a claim in `hc/composition.hc`, beside the
 identity of `.xc x_` before and after a write. 27's probes D1 to D5 answer as
 27a rules: `x_ === y` is now `<>` in D5.
+
+## 8. One evaluator, and a stored method (27a phase 2)
+
+- **A stored method carries no authority** (27a §2.3). A name stores what
+  `forBinding` answers: a handle its target, as before, and a bound method a
+  copy of itself without its receiver's authority. An element already stored
+  `forBinding`. So `.m x_.set_; m 9` and `.ms [x_.set_]; (ms .0) 9` answer an
+  updated copy and leave `x_`, while `x_.set_ 9` still writes. A call's argument
+  keeps its caller's authority until
+  [27b](27b-Claude-two-questions-from-building-27a.md) §1 is ruled.
+- **The fold accepts its first answer** (§2.7). `FoldStart` is gone: the fold
+  builds its first statement as an expression whose reduction begins from the
+  receiver (`FrameExpr.startingFrom`), so a comma group or a catcher evaluates
+  it as it evaluates any expression. A statement's own forms, such as `x .<^>`,
+  read a statement's head, and the running answer is ahead of the head, so a
+  folded expression is only its reduction: `(f & {_}) | ()` for `{x .<^>}` still
+  reads as `() x .<^>` does.
+- **A walk folds as a body, with no closure** (§2.7). `foldAtoms` turns a walk's
+  words back into terms, the inverse of `FrameLazy.elements` (a17), and folds
+  them where the `|` is written, in a fresh frame, as `FrameLazy.foldFrom` does.
+- **A bound method folds as any closure does** (§2.7): it reads its receiver,
+  never writes it, and answers what its body answers.
+
+§2.8's declaration record stays until 27b §2 is ruled.

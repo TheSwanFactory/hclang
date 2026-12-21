@@ -115,6 +115,29 @@ export class BoundMethod extends Frame {
   }
 
   /**
+   * A method held by a name, an element or an argument holds its receiver as
+   * a value, not as the place it was read through, so it carries no write
+   * authority (spec a25/27a §2.3): `.m x_.set_; m 9` leaves `x_` as it was.
+   */
+  public override withoutAuthority(): Frame {
+    return this.mutable
+      ? new BoundMethod(
+        this.method,
+        this.receiverTarget,
+        false,
+        this.effect,
+        this.copyOnWrite,
+        this.lexicalContext,
+      )
+      : this;
+  }
+
+  /** What a binding stores is the method without its receiver's authority. */
+  public override forBinding(): Frame {
+    return this.withoutAuthority();
+  }
+
+  /**
    * A bound method is identical to another binding of the same method to the
    * same receiver (spec a25/11, R1-6), so `C.m === C.m` holds although each
    * read binds afresh.
@@ -138,11 +161,22 @@ export class BoundMethod extends Frame {
     return this.answer(result, state);
   }
 
-  /** `m | r` folds the method's body against its receiver (a25/25b §5). */
+  /**
+   * `m | r` folds the method's body from `r` as any closure's body folds
+   * (a25/25b §5): a fold is not a call, so it may read its receiver and never
+   * writes it, and it answers what the body answers (spec a25/27a §2.7).
+   */
   public foldFrom(receiver: Frame): Frame {
-    const state = this.receiverStateForCall();
-    if (state instanceof Frame) return state;
-    return this.answer(this.method.foldFrom(receiver, state), state);
+    return this.method.foldFrom(
+      receiver,
+      receiverState(
+        this.receiverTarget,
+        false,
+        this.copyOnWrite,
+        this.lexicalContext,
+        false,
+      ),
+    );
   }
 
   /** What a call answers once the body has: the receiver, or the value. */

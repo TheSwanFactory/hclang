@@ -21,6 +21,11 @@ export class FrameExpr extends FrameList {
   /** Evaluates this expression without exposing its statement wrapper. */
   public evaluate(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input).withLayer(this);
+    // A statement's own forms read its head, and a fold's running answer is
+    // ahead of the head, so they are only the reduction of these terms.
+    if (this.start !== undefined) {
+      return FrameExpr.evaluateTerms(this.data, scope, this.start);
+    }
     const retrieval = this.schemaRetrieval(scope);
     if (retrieval) return retrieval;
 
@@ -28,6 +33,20 @@ export class FrameExpr extends FrameList {
     if (definition) return definition;
 
     return FrameExpr.evaluateTerms(this.data, scope);
+  }
+
+  /**
+   * The running answer a fold begins this expression's reduction from, when
+   * a fold built it (spec a25/27a §2.7): the ordinary reduction, given its
+   * first answer rather than nil.
+   */
+  private start?: Frame;
+
+  /** The expression of `terms` whose reduction begins from `start`. */
+  public static startingFrom(terms: Frame[], start: Frame): FrameExpr {
+    const expr = new FrameExpr(terms);
+    expr.start = start;
+    return expr;
   }
 
   /**
@@ -180,19 +199,28 @@ export class FrameExpr extends FrameList {
   private static evaluateTerms(
     terms: readonly Frame[],
     scope: EvaluationScope,
+    start?: Frame,
   ): Frame {
     return terms.some(isCatch)
-      ? FrameExpr.catchSpaced(terms, scope)
-      : FrameExpr.reduceTerms(terms, scope);
+      ? FrameExpr.catchSpaced(terms, scope, start)
+      : FrameExpr.reduceTerms(terms, scope, start);
   }
 
+  /**
+   * Reduces `terms` left to right from `start`, or from nil. A start is an
+   * answer already, so every term is applied to it as a later term is
+   * applied to the answer before it.
+   */
   private static reduceTerms(
     terms: readonly Frame[],
     scope: EvaluationScope,
+    start?: Frame,
   ): Frame {
-    let sum = Frame.nil;
-    for (let index = 0; index < terms.length; index++) {
-      const item = terms[index];
+    let sum = start ?? Frame.nil;
+    const offset = start === undefined ? 0 : 1;
+    for (let at = 0; at < terms.length; at++) {
+      const index = at + offset;
+      const item = terms[at];
       if (isCatcher(item)) {
         if (index === 0) return Frame.error("$!.catch-operand-missing");
         // A catcher after a success has nothing to handle and is not run.
@@ -208,15 +236,16 @@ export class FrameExpr extends FrameList {
       if (sum.isError()) continue;
 
       let value = item.in(resumedScope(item, scope));
-      while (value.is.error === true && isCatcher(terms[index + 1])) {
-        value = FrameExpr.handle(value, terms[++index] as FrameExpr, scope);
+      while (value.is.error === true && isCatcher(terms[at + 1])) {
+        value = FrameExpr.handle(value, terms[++at] as FrameExpr, scope);
       }
       if (value.is.error === true) {
         sum = value;
         continue;
       }
+      const position = at + offset;
       if (
-        index === 0 && value.isSymbol() &&
+        position === 0 && value.isSymbol() &&
         value.sizeOperatorKey() !== undefined
       ) {
         sum = value;
@@ -225,13 +254,13 @@ export class FrameExpr extends FrameList {
       // An explicit nil receiver still has a Size. The initial nil accumulator
       // is not a receiver, so a leading .## remains an address (#411).
       if (
-        index > 0 && sum.is.void && value.isSymbol() &&
+        position > 0 && sum.is.void && value.isSymbol() &&
         value.sizeOperatorKey() !== undefined
       ) {
         sum = value.called_by(sum);
         continue;
       }
-      if (index > 0 && value.is.operator === true) {
+      if (position > 0 && value.is.operator === true) {
         sum = value.called_by(sum, Frame.nil).atSite(scope);
         continue;
       }
@@ -244,6 +273,7 @@ export class FrameExpr extends FrameList {
   private static catchSpaced(
     terms: readonly Frame[],
     scope: EvaluationScope,
+    start?: Frame,
   ): Frame {
     const parts: Frame[][] = [[]];
     for (const term of terms) {
@@ -251,11 +281,13 @@ export class FrameExpr extends FrameList {
       else parts.at(-1)!.push(term);
     }
     const [guarded, ...handlers] = parts;
-    if (guarded.length === 0) return Frame.error("$!.catch-operand-missing");
+    if (guarded.length === 0 && start === undefined) {
+      return Frame.error("$!.catch-operand-missing");
+    }
     if (handlers.some((part) => part.length === 0)) {
       return Frame.error("$!.catch-handler-missing");
     }
-    let result = FrameExpr.reduceTerms(guarded, scope);
+    let result = FrameExpr.reduceTerms(guarded, scope, start);
     for (const part of handlers) {
       if (!result.isError()) break;
       result = Frame.catchWith(
@@ -546,24 +578,6 @@ function isCommaExpression(terms: readonly Frame[]): boolean {
     );
 }
 
-/**
- * The running answer a fold starts from. It is already a value, so it
- * evaluates to itself, wherever it is written (spec a25/25b §1).
- */
-class FoldStart extends Frame {
-  constructor(private readonly value: Frame) {
-    super();
-  }
-
-  public override in(): Frame {
-    return this.value;
-  }
-
-  public override toString(): string {
-    return this.value.toString();
-  }
-}
-
 /** A body whose first term is applied to `start`, as a fold applies it. */
 function seeded(body: readonly Frame[], start: Frame): Frame[] {
   const [first, ...rest] = body;
@@ -572,7 +586,7 @@ function seeded(body: readonly Frame[], start: Frame): Frame[] {
     : isPlainExpr(first)
     ? first.asArray()
     : [first];
-  const head = new FrameExpr([new FoldStart(start), ...terms]);
+  const head = FrameExpr.startingFrom(terms, start);
   if (first?.is.statement === true) head.is.statement = true;
   return [head, ...rest];
 }

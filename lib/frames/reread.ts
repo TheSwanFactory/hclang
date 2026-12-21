@@ -4,15 +4,18 @@
 import { Frame } from "./frame.ts";
 import { FrameArg } from "./frame-arg.ts";
 import { FrameExpr, FrameScoped, resumeAt } from "./frame-expr.ts";
-import { FrameLazy } from "./frame-lazy.ts";
 import { FrameName } from "./frame-name.ts";
 import { FrameOperator, FrameSymbol } from "./frame-symbol.ts";
 import { FrameWord } from "./frame-word.ts";
-import type { EvaluationScope } from "./evaluation-scope.ts";
+import { EvaluationScope } from "./evaluation-scope.ts";
+import type { ReceiverState } from "./bound-method.ts";
+import { isStackOverflow } from "./stack-overflow.ts";
 
 /**
- * The closure a walk resumes as (#429, spec a17): the inverse of
- * `FrameLazy.elements`, bound where the fold is written.
+ * `atoms | receiver` for a walk (#429, spec a17): the body the atoms spell,
+ * folded from `receiver` where the fold is written, as any body folds (spec
+ * a25/25b §5). Resuming is the inverse of `FrameLazy.elements`, and no closure
+ * is rebuilt to run it (spec a25/27a §2.7).
  *
  * A walk is evaluation stopped before each term's last step, so this finishes
  * it. A word becomes the atom it spells, a lookup, an operator, a parameter or
@@ -20,14 +23,14 @@ import type { EvaluationScope } from "./evaluation-scope.ts";
  * was walked. Every other atom is kept as it is, a nested closure or aggregate
  * included. A lookup or compound atom the walk held with its closure's scope
  * resolves there, after the resumption's own frame and the receiver; anything
- * else resolves at `site`, as a name written there would. A fold over a
- * stream that holds a word folds this closure's body from the receiver
- * (`FrameLazy.foldFrom`), as `{…} | r` does (spec a25/25b §5).
+ * else resolves at `site`, as a name written there would.
  */
-export function closureFromAtoms(
+export function foldAtoms(
   atoms: readonly Frame[],
+  receiver: Frame,
   site?: EvaluationScope,
-): FrameLazy {
+  receiverState?: ReceiverState,
+): Frame {
   const statements: FrameExpr[] = [];
   let terms: Frame[] = [];
   let sequence = false;
@@ -51,9 +54,17 @@ export function closureFromAtoms(
   close(false);
   // Statements stay statements, as the parser holds them, so a statement's
   // own forms, such as `x .<^>`, resume as they run.
-  const closure = new FrameLazy(statements);
-  if (sequence) closure.is.sequence = true;
-  return site ? closure.bind(site) : closure;
+  const scope = (site ?? EvaluationScope.from([])).foldedIn(
+    new Frame(),
+    new Frame(),
+    receiverState,
+  );
+  try {
+    return FrameExpr.evaluateBody(statements, scope, sequence, receiver);
+  } catch (error) {
+    if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+    throw error;
+  }
 }
 
 function atomOf(atom: Frame, site?: EvaluationScope): Frame {

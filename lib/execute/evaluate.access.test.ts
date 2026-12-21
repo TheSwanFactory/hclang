@@ -291,6 +291,15 @@ describe("evaluate: access and effects", () => {
     expect(derived.meta.count).toBeUndefined();
   });
 
+  it("gives a method held by a name or an element no write authority (a25/27a §2.3)", () => {
+    const cell = ".x_ [.v 1; .set_ {@v _;};];";
+    expect(answer(cell + " .m x_.set_; [(m 9).v, x_.v]")).toEqual("[9, 1]");
+    expect(answer(cell + " .ms [x_.set_]; [((ms .0) 9).v, x_.v]")).toEqual(
+      "[9, 1]",
+    );
+    expect(answer(cell + " x_.set_ 9; x_.v")).toEqual("9");
+  });
+
   describe("copy on write (#401)", () => {
     it("shares what a functional update never writes", () => {
       // `@fig fig` binds `kid` once more, which shares it (a25/27a §1).

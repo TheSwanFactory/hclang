@@ -424,9 +424,10 @@ export class FrameSymbol extends FrameAtom {
     if (this.member && out.is.error === true) return out;
     if (this.receiverPath) return Frame.error("$!.not-declarable .");
     if (this.refusal) return Frame.error(this.refusal);
-    if (argument instanceof FrameHandle) {
-      argument = argument.unwrap();
-    }
+    // A name stores a value, never the place it was read through (spec
+    // a25/27a §2.3): a handle stores its target, a method its receiver as a
+    // value.
+    argument = argument.forBinding();
     // `.0` already addresses the first element, so declaring it would give one
     // address two meanings, and would put two members under one key in a
     // doubled stream. Refusing it is what makes one key slot well-formed,
