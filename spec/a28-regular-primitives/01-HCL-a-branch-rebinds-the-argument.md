@@ -47,8 +47,8 @@ value (`5 ? 3`), since nil runs a closure and leaves anything else as it is
   records iterations spent "capturing iterator values across conditional
   closures".
 - **In the bundled files:** `hc/testdoc.hc`, `hc/apply.hc` and
-  `hc/rotor-router.hc` write `__` or an extra caret inside a branch to get back
-  what `_` or `_^` meant outside it.
+  `hc/rotor-router.hc` write `__` inside a branch to get back what `_` meant
+  outside it.
 
 ## 4. The language already has the other reading
 
@@ -76,8 +76,8 @@ HC already has.
 ## 6. What (a) changes
 
 - **Branches that write `__` or an extra caret lose one level.** A one-line
-  search finds six such lines for `__` and seven for `_^` in `hc/` and `doc/`.
-  Branches that span lines are not counted, so those are lower bounds.
+  search finds six branches that write `__` in `hc/` and `doc/`. Branches that
+  span lines, and carets inside branches, are not counted.
 - **Carets.** Spec a25/26 question 1 rules that carets count the closure
   literals around a name as written. A branch is a closure literal. Under (a) it
   would not count, as a folded literal already does not (§4, second line). The
