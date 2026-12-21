@@ -1,7 +1,7 @@
 import { type EvaluationRoots, Frame } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { BoundMethod } from "./bound-method.ts";
-import { beforeCommit, type EffectPlace } from "./effect-registry.ts";
+import { guardWrite } from "./write-guard.ts";
 import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { Context } from "./context.ts";
@@ -85,7 +85,7 @@ export class FrameHandle extends Frame {
     if (!holder || key === undefined) return this.target;
     const owner = FrameHandle.ownSlot(holder, this.target, key);
     if (!this.target.isShared()) return this.target;
-    beforeCommit(this.target);
+    guardWrite(this.target);
     const copy = this.target.writeCopy();
     const placed = owner
       ? owner.frame.installCopy(this.target, copy, owner.key)
@@ -93,24 +93,6 @@ export class FrameHandle extends Frame {
     if (!placed) return this.target;
     this.target = copy;
     return copy;
-  }
-
-  /**
-   * The slot an arrow registered through this handle observes (spec a25/27e
-   * T3): the one a write through it would put a copy in. A handle no slot was
-   * read for has none.
-   */
-  public override effectPlace(): EffectPlace | undefined {
-    const holder = this.holder instanceof FrameHandle
-      ? this.holder.unwrap()
-      : this.holder;
-    const key = this.key;
-    if (!holder || key === undefined) return undefined;
-    if (holder.holdsAt(key, this.target)) return { holder, key };
-    const binding = holder.resolve(key);
-    return binding === undefined
-      ? undefined
-      : { holder: binding.owner as Frame, key: binding.key };
   }
 
   /**
@@ -141,7 +123,7 @@ export class FrameHandle extends Frame {
         owner = parent;
         continue;
       }
-      beforeCommit(parent);
+      guardWrite(parent);
       const copy = parent.writeCopy();
       owner.installCopy(parent, copy, "^");
       owner = copy;

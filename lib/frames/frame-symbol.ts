@@ -977,12 +977,13 @@ export class FrameOperator extends FrameSymbol {
     SIGIL_STARTS: FrameOperator.SIGIL_STARTS,
     recognize: (symbol: Frame, source = ""): ScanResult => {
       const char = symbol.toString();
-      // `->` is one operator, the effect-boundary arrow (006.17 §3-4). The
-      // hyphen that opens it is an ordinary operator start; the `>` that would
-      // otherwise redispatch to schema syntax is swallowed here so `a -> b`
-      // lexes as subject, arrow, callback rather than `a -` then an
-      // unterminated `<...>`. Only a lone trailing `-` claims the `>`; a longer
-      // operator run ending in `-` keeps the old boundary.
+      // `->` is one operator, reserved for the effect arrow, which is out of
+      // the language until it is redesigned (spec a25/30). The hyphen that
+      // opens it is an ordinary operator start; the `>` that would otherwise
+      // redispatch to schema syntax is swallowed here so `a -> b` lexes as
+      // subject, operator, operand rather than `a -` then an unterminated
+      // `<...>`. Only a lone trailing `-` claims the `>`; a longer operator run
+      // ending in `-` keeps the old boundary.
       if (char === ">" && source === "-") {
         return includeOrEnd(true);
       }

@@ -65,10 +65,9 @@ rather than answering the question again somewhere else.
   read-only (#419). A walk never copies and never writes.
 - **Handles are transparent.** Rendering, equality and application delegate to
   the target ([Handles](../../doc/extra/ARCHITECTURE.md#handles)).
-- **New commit paths open and close a commit.** A new path that commits a
-  binding calls `beforeCommit` before the write lands and `afterCommit` after.
-  Otherwise the write guard misses it and the arrow does not fire
-  ([Effects](../../doc/extra/ARCHITECTURE.md#effects-the-arrow-and-the-write-guard)).
+- **New commit paths are guarded.** A new path that commits a binding calls
+  `guardWrite` before the write lands. Otherwise the write guard misses it
+  ([The Write Guard](../../doc/extra/ARCHITECTURE.md#the-write-guard)).
 - **The printer never asks `toText`,** so a printed value always reads back. A
   document's `.body` is computed, not stored metadata, so fences still
   round-trip.

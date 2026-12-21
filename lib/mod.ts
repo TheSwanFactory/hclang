@@ -16,5 +16,4 @@ export {
 export type { FrameArray } from "./frames/frame-array.ts";
 export type { FrameList } from "./frames/frame-list.ts";
 export type { EvaluationInput } from "./frames/evaluation-scope.ts";
-export type { EffectPlace } from "./frames/effect-registry.ts";
 export type { AtomFold } from "./frames/frame.ts";

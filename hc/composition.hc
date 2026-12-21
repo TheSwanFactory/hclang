@@ -113,19 +113,6 @@ Holding a name shares its value, and that name's marker decides.
 ; fixed.v
 # 1
 ```
-A permitted write fires the arrow, and a refused write does not.
-```
-; .log_ [.n 0; .tick_ {@n (n + 1);};];
-; x_ -> {log_.tick_ ()};
-; f_ -> {log_.tick_ ()};
-; fixed -> {log_.tick_ ()};
-; .x_.v 6;
-; .f_.v 6;
-; .fixed.v 6
-# $!.not-mutable .fixed
-; log_.n
-# 2
-```
 Importing skips the examples and ends on a native true value.
 ```
 [] = []

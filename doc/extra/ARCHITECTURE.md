@@ -749,13 +749,6 @@ included. A write copy holds each of its members a second time, so a later write
 below it copies them in turn. Installing a copy is no commit: the copy equals
 what it replaces, and the write that follows is the commit.
 
-An arrow observes the place it was registered through (spec a25/27e T3). `Arrow`
-records the slot its operand was read from (`Frame.effectPlace`), and installing
-a copy in that slot moves the arrows registered through it to the copy
-(`moveEffects`). A write through another binding does not change what that place
-holds, so it fires nothing. An arrow registered on a value read through no slot,
-as a closure is, observes that value only.
-
 A mutating method reached through an unmarked name is a functional update:
 `p.set_ 2` leaves `p` alone and evaluates to the new value. Bodies are never
 copied — a bound method passes its receiver as an explicit argument rather than
@@ -781,23 +774,22 @@ declares how a name may be used, not a promise that an enclosing copy will share
 its target. Reach the inner identity through a mutable outer handle when sharing
 is the point.
 
-## Effects: the Arrow and the Write Guard
+## The Write Guard
 
-`A -> B` is the only effect syntax
-([a25/24h](../../spec/a25-signature-as-parent/24h-Claude-ruling-on-question-5.md)).
-`effect-registry.ts` registers the callback `B` on the value `A` holds, and
-every commit point opens with `beforeCommit` and closes with `afterCommit`,
-which runs the written value's callbacks: `MetaFrame.set`, `setParent`,
-`match_here` when it rewrites a bound name's source, and `FrameArray.collect`,
-`reset` and `writeElement`. Registering is guarded like a write and fires
-nothing.
+The effect arrow `A -> B` is out of the language until it is redesigned
+([a25/30](../../spec/a25-signature-as-parent/30-HCL-arrows-out-handles-next.md)).
+The lexer still reads `->` as one operator, so `a -> b` cannot be misread as
+`a -` and an unterminated schema, but no operator answers to it.
 
 `write-guard.ts` makes a piece of work read-only towards everything it did not
 make. While a `WriteGuard` is active, every frame constructed notes itself as
-created (`noteCreated`, in the `MetaFrame` constructor and in `copy`), and
-`beforeCommit` refuses a write to any frame the guard's work did not create,
-throwing `RefusedWrite` before the write lands. Whether a frame was created is a
-fact about when it was made, never about what kind of frame it is.
+created (`noteCreated`, in the `MetaFrame` constructor and in `copy`), and every
+commit point calls `guardWrite` before the write lands: `MetaFrame.set`,
+`setParent`, `match_here` when it rewrites a bound name's source,
+`FrameArray.collect`, `reset` and `writeElement`, and a write's copy in
+`FrameHandle.writeTarget`. It refuses a write to any frame the guard's work did
+not create, throwing `RefusedWrite` before the write lands. Whether a frame was
+created is a fact about when it was made, never about what kind of frame it is.
 
 Schema predicates are the guard's one user (`schema-predicate.ts`, spec #536,
 [a25/25b §7](../../spec/a25-signature-as-parent/25b-Claude-rulings-on-25a.md)):

@@ -245,24 +245,6 @@ describe("FrameHandle", () => {
       expect(base.getOwn("v")).toBe(value);
     });
 
-    it("names the slot an arrow registered through it observes (T3)", () => {
-      const value = new FrameArray([]);
-      expect(new FrameHandle(value, true).effectPlace()).toBeUndefined();
-      const holder = new FrameArray([]);
-      holder.set("v", value);
-      expect(new FrameHandle(value, true).heldBy(holder, "v").effectPlace())
-        .toEqual({ holder, key: "v" });
-      const base = new FrameArray([]);
-      base.set("v", value);
-      const child = new FrameArray([]);
-      child.setParent(base);
-      const through = new FrameHandle(child, true).heldBy(holder, "c");
-      expect(new FrameHandle(value, true).heldBy(through, "v").effectPlace())
-        .toEqual({ holder: base, key: "v" });
-      expect(new FrameHandle(value, true).heldBy(child, "w").effectPlace())
-        .toBeUndefined();
-    });
-
     it("leaves a shared parent alone when the slot is not in it", () => {
       const value = shared();
       const base = shared();

@@ -8,7 +8,7 @@
 ## v0.72.0 2026-12-20
 
 Binding shares a value, and a write never shows through another binding (spec
-a25, records 24–28). Several answers change; each is a claim in the suite.
+a25, records 24–30). Several answers change; each is a claim in the suite.
 
 - **A write through one name never changes another.** After
   `.x_ [.v 1;]; .y x_; .x_.v 2`, `y.v` is still `1`: the writer gets a copy, put
@@ -28,8 +28,8 @@ a25, records 24–28). Several answers change; each is a claim in the suite.
 - **Every frame has members.** `.n_ 3; .n_.x 1` writes `x`, and
   `$!.not-an-aggregate` is gone. A path through `@c .owner_` follows the held
   name, with its marker: `c.set_ 9` writes `owner_`.
-- **An arrow observes the slot it was registered through,** so `x_ -> {…}` does
-  not fire when another name that shared the value is written.
+- **The effect arrow `->` is removed** until it is redesigned (spec a25/30).
+  `x_ -> {…}` answers `$!.name-missing`, and `hc/effect-arrow.hc` is gone.
 - **A declaration answers its value.** `(.a 1)` is `(.a 1; 1)` and
   `[.re 1; .im 2]` holds the element `2`. A literal meant to hold only
   properties ends each declaration with `;`: `[.re 1; .im 2;]`.
@@ -45,8 +45,7 @@ a25, records 24–28). Several answers change; each is a claim in the suite.
 - **A schema predicate is checked by its own words.** `.p {bump _}` builds, and
   its match is refused when `bump` writes.
 - **`$$.dispatch` and `hc/art-dispatch-vact.hc` are removed,** with the
-  footprint walker. Arrows are tested in `hc/effect-arrow.hc`, and
-  `hc/composition.hc` holds the design's golden paths.
+  footprint walker. `hc/composition.hc` holds the design's golden paths.
 
 ## v0.71.1 2026-12-20
 

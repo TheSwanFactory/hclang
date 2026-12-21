@@ -155,7 +155,6 @@ export {
   NilContext,
   type StringMap,
 } from "./frames/context.ts";
-import "./frames/effect-registry.ts";
 import "./frames/schema-predicate.ts";
 import "./frames/bound-method.ts";
 import "./frames/frame-handle.ts";

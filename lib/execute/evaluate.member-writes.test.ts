@@ -433,14 +433,6 @@ describe("evaluate: member writes", () => {
   });
 
   describe("the place decides (spec a25/27e)", () => {
-    const log = ".log_ [.n 0; .tick_ {@n (n + 1);};];";
-
-    it("an arrow observes the place it was registered through (T3)", () => {
-      const source = ".x_ [.v 1;]; .y_ x_; " + log + " x_ -> {log_.tick_ ()};";
-      expect(answer(source, ".y_.v 5;", "log_.n")).toBe("0");
-      expect(answer(source, ".y_.v 5; .x_.v 9;", "log_.n")).toBe("1");
-    });
-
     it("a call's argument is read through the caller's place (T1)", () => {
       const base = ".base_ [.key 42;];";
       // Read directly in the call, the argument carries the caller's place.

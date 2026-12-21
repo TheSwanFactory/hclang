@@ -15,12 +15,6 @@ export const CASES: readonly (readonly [string, string])[] = [
     ".Vec [.n 3; .+ {.a (_^ .n); .b (_ .n); [.n (a + b)]}]; (Vec + [.n 4]).n",
   ],
   ["a grouped schema declares a schema", ".v (<.x>); v [.x 1]"],
-  [
-    "an arrow fires on a committed write",
-    ".log_ [.count 0; .tick_ {@count (count + 1);}]; " +
-    ".cell_ [.v 1; .put_ {@v _;}]; cell_ -> {log_.tick_ ()}; " +
-    "cell_.put_ 2; log_.count",
-  ],
   // A non-BMP character is two UTF-16 units and one code point. Minification
   // must not turn that character symbol back into a name or a surrogate pair.
   ["a string iterates Unicode characters", "“é😀” & {_}"],

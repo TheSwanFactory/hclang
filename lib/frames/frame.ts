@@ -1,13 +1,7 @@
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
-import {
-  afterCommit,
-  beforeCommit,
-  type EffectPlace,
-  moveEffects,
-} from "./effect-registry.ts";
-import { noteCreated } from "./write-guard.ts";
+import { guardWrite, noteCreated } from "./write-guard.ts";
 import { copyRuntimeClass } from "./runtime-class.ts";
 import type { FrameName } from "./frame-name.ts";
 import type { FrameSymbol } from "./frame-symbol.ts";
@@ -407,13 +401,9 @@ export class MetaFrame {
   /**
    * set adds a new key-value pair to the current context.
    *
-   * This is the single commit point for a named-property mutation, so it is
-   * where an `A -> B` effect boundary observes a *committed* change (006.17
-   * §3-4): after the write lands, any callback registered on this value is a
-   * new invocation. Firing is a no-op for the common case of a value with no
-   * subscribers (a `WeakMap.has` check), and is skipped for a write that does
-   * not change the stored value, so a re-assignment of the same frame is not a
-   * mutation.
+   * This is the single commit point for a named-property mutation, so the
+   * write guard checks it here before it lands. A write that does not change
+   * the stored value is not a mutation and is not checked.
    */
   public set(key: string, value: Frame): MetaFrame {
     if (this.meta === NilContext) {
@@ -421,12 +411,9 @@ export class MetaFrame {
     }
     const previous = this.meta[key];
     // Refused before the write lands, so a refusal changes nothing.
-    if (previous !== value) beforeCommit(this as unknown as Frame);
+    if (previous !== value) guardWrite(this as unknown as Frame);
     this.meta[key] = value;
-    if (previous !== value) {
-      value.noteBound();
-      afterCommit(this as unknown as Frame);
-    }
+    if (previous !== value) value.noteBound();
     return this;
   }
 
@@ -446,12 +433,9 @@ export class MetaFrame {
     }
     const previous = this.parent;
     // As in `set`, re-setting the parent already held is not a mutation.
-    if (previous !== parent) beforeCommit(this as unknown as Frame);
+    if (previous !== parent) guardWrite(this as unknown as Frame);
     this.parent = parent;
-    if (previous !== parent) {
-      parent.noteBound();
-      afterCommit(this as unknown as Frame);
-    }
+    if (previous !== parent) parent.noteBound();
     return undefined;
   }
 
@@ -536,10 +520,9 @@ export class MetaFrame {
           if (
             "source" in result && (result as ISourced).source !== target
           ) {
-            beforeCommit(this as unknown as Frame);
+            guardWrite(this as unknown as Frame);
             const sourced = result as ISourced;
             sourced.source = target;
-            afterCommit(this as unknown as Frame);
           }
         }
       }
@@ -1668,7 +1651,6 @@ export class Frame extends MetaFrame {
       return false;
     }
     copy.noteBound();
-    moveEffects(member, copy, this, key);
     return true;
   }
 
@@ -1687,14 +1669,6 @@ export class Frame extends MetaFrame {
    */
   public resumes(): boolean {
     return false;
-  }
-
-  /**
-   * The slot an arrow registered on this value observes (spec a25/27e T3). A
-   * value read through no slot has none; a handle knows the slot it read.
-   */
-  public effectPlace(): EffectPlace | undefined {
-    return undefined;
   }
 
   /** Whether this frame's own slot `key` holds `member`. */

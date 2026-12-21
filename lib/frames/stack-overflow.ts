@@ -4,8 +4,7 @@
  * The depth of a call, a nested value, or a comparison is the host stack, not
  * a number the language defines. V8 and JavaScriptCore throw a `RangeError`
  * about the call stack, and SpiderMonkey an `InternalError` of "too much
- * recursion". The effect registry's own `RangeError` (`$!.effect-delivery-limit`)
- * is a counted bound, not a stack overflow, and must not match here.
+ * recursion".
  */
 
 /**

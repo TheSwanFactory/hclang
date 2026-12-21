@@ -4,8 +4,8 @@ import {
   propagatedRecursionLimit,
 } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
+import { guardWrite } from "./write-guard.ts";
 import { methodEffect } from "./effect-marker.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
@@ -248,10 +248,9 @@ export class FrameArray extends FrameList {
       this.collect(value);
       return true;
     }
-    beforeCommit(this);
+    guardWrite(this);
     this.data[index] = value;
     value.noteBound();
-    afterCommit(this);
     return true;
   }
 
@@ -370,10 +369,9 @@ export class FrameArray extends FrameList {
     _context: Frame = Frame.nil,
   ): FrameArray {
     if (!value.is.void) {
-      beforeCommit(this);
+      guardWrite(this);
       this.data.push(value);
       value.noteBound();
-      afterCommit(this);
     }
     return this;
   }
@@ -404,8 +402,7 @@ export class FrameArray extends FrameList {
 
   /** Empties the data plane, as one write to this aggregate. */
   public reset(): void {
-    beforeCommit(this);
+    guardWrite(this);
     this.adoptData([]);
-    afterCommit(this);
   }
 }
