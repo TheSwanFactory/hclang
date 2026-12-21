@@ -441,6 +441,21 @@ describe("evaluate: member writes", () => {
       expect(answer(source, ".y_.v 5; .x_.v 9;", "log_.n")).toBe("1");
     });
 
+    it("a call's argument is read through the caller's place (T1)", () => {
+      const base = ".base_ [.key 42;];";
+      // Read directly in the call, the argument carries the caller's place.
+      expect(answer(base, "{@key 113} base_;", "base_.key")).toBe("113");
+      expect(answer(base, "{{@key 113} ()} base_;", "base_.key")).toBe("113");
+      // Stored, it is a value: `_` bound to a name, and a closure the call
+      // answered, hold no authority.
+      expect(answer(base, "{.a_ _; .a_.key 7} base_;", "base_.key"))
+        .toBe("42");
+      const made = ".k ({{@key 113}} base_);";
+      expect(answer(base, made, "k ()")).toContain("$!.not-mutable @key");
+      expect(answer(base, made, "k ();", "base_.key")).toBe("42");
+      expect(answer(base, ".k ({.h _; {h.key}} base_);", "k ()")).toBe("42");
+    });
+
     it("a write replaces the exact slot it came by (F1)", () => {
       expect(answer(
         ".x [.v 1;]; .s_ [x, x]; .s_.0.v 5;",

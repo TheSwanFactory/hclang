@@ -70,6 +70,21 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
+   * A closure a call answers holds what it captured as a value (spec a25/27e
+   * T1): rebound to its scope without write authority, so it reads the call's
+   * argument and never writes through it. One whose scope grants none answers
+   * itself.
+   */
+  public override withoutAuthority(): Frame {
+    const scope = capturedScopes.get(this);
+    const view = scope?.withoutAuthority();
+    if (!view || view === scope) return this;
+    const copy = this.boundCopy();
+    capturedScopes.set(copy, view);
+    return copy;
+  }
+
+  /**
    * A copy of this closure that keeps the scope and receiver capability it
    * captured. Both are side tables keyed by the closure, so a plain `copy`
    * would leave the copy unbound. `^` and `^^` refine such a copy (#485).

@@ -391,6 +391,32 @@ export class EvaluationScope {
   }
 
   /**
+   * This scope as a value that left the call reads it (spec a25/27e T1): every
+   * layer, the argument included, without write authority, so a closure the
+   * call answered reads its argument and never writes through it. Answers
+   * this scope when it grants none.
+   */
+  public withoutAuthority(): EvaluationScope {
+    const frames = this.#lookupFrames.map((frame) => frame.withoutAuthority());
+    const argument = this.argument.withoutAuthority();
+    const enclosing = this.enclosing?.withoutAuthority();
+    if (
+      argument === this.argument && enclosing === this.enclosing &&
+      frames.every((frame, index) => frame === this.#lookupFrames[index])
+    ) {
+      return this;
+    }
+    const layers = EvaluationScope.layers(frames);
+    return this.derive({
+      argument,
+      enclosing,
+      lookupFrames: layers.frames,
+      lookupMembers: layers.members,
+      argumentLayer: this.#argumentLayer?.withoutAuthority(),
+    });
+  }
+
+  /**
    * A copy of this scope with `changes` applied: every option, the private
    * lookup layers and argument layer included, carries over unless named.
    */
