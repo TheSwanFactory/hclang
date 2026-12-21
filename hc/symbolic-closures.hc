@@ -8,35 +8,39 @@ Three questions, from Figure issue F-017:
 2. Can it rewrite a closure, for example `{a - a}` to `{0}`?
 3. Can it combine the two, reducing only when the symbol is a Count?
 
-Walking a closure with `& {_}` yields its words and operators. `schemaMark`
-and `minusMark` are the walked `.<^>` and `-` atoms, and `wordType` is the
-type of a walked word. `readSchema` puts a walked word next to `schemaMark`
-and resumes that query, so it answers the word's declared schema.
+A closure declares the type of its symbol in its signature,
+`(.a <0.<>>)^{a - a}`. The signature is the closure's declared parent, and
+`f.^.a.<^>` reads the schema it declares for `a` without calling `f`
+(spec a25/31). The signature is also enforced: a call whose `a` does not
+match is refused before the body runs.
 
-The schema-only declarations below hold their schemas as values, not
-numeric instances. So `a` is a declared binding, not an uninstantiated
-formal parameter.
+Walking a closure with `& {_}` yields its words and operators. `minusMark`
+is the walked `-` atom, and `wordType` is the type of a walked word.
 https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/latest/issues/017-symbolic-figure-observations/017.06-Sym-Typed-Closure-Testdoc.md
 ```
 .CountSchema <0.<>>;
 .TextSchema <("").<>>;
-.a <0.<>>;
-.b <("").<>>;
-.numeric {a - a};
-.nonnumeric {b - b};
-.schemaMark (({a .<^>} & {_}) .1);
+.numeric (.a <0.<>>)^{a - a};
+.nonnumeric (.a <("").<>>)^{a - a};
 .minusMark (({a - a} & {_}) .1);
 .wordType ((({a} & {_}) .0).<>);
-.readSchema {[_, schemaMark] | ()};
-; (readSchema ((numeric & {_}) .0)) = CountSchema
+.readSchema {_.^.a.<^>};
+; (readSchema numeric) = CountSchema
 # <>
-; (readSchema ((nonnumeric & {_}) .0)) = TextSchema
+; (readSchema nonnumeric) = TextSchema
 # <>
-; (readSchema ((nonnumeric & {_}) .0)) = CountSchema
+; (readSchema nonnumeric) = CountSchema
 # ()
-.shadow ({.a <("").<>>; {a - a}} ());
-; (readSchema ((shadow & {_}) .0)) = TextSchema
+```
+The type is the closure's own. A name declared outside it does not reach
+its signature, and a closure with no signature declares no type.
+```
+.a <0.<>>;
+.shadow (.a <("").<>>)^{a - a};
+; (readSchema shadow) = TextSchema
 # <>
+; readSchema {a - a}
+# $!.name-missing .a
 ```
 Rewrite the closure, not the result. Shape-only rule is not type-safe.
 ```
@@ -63,23 +67,32 @@ Rewrite the closure, not the result. Shape-only rule is not type-safe.
 # <>
 ```
 Only the exact Count schema authorizes reduction. A missing or different
-schema fails closed and answers the original closure itself.
-Equivalence is restricted to admissible Count inputs.
+schema fails closed and answers the original closure itself. The reduced
+closure keeps the original's signature, so it admits exactly the arguments
+the original admits.
+
+The rule reads the type of the name `a`. A closure that names its symbol
+otherwise is not reduced, even when its type is a Count: no spelling turns a
+walked word into the key of a schema read, so the rule is generic over
+closures but not over the symbol's name (#642).
 ```
 .rewriteCount {
   .original _;
   .w (original & {_});
   (selfDifference w) ? {
-    (((readSchema (w .0)) = CountSchema) $! {()}) ? {{0}} : {original}
+    (((readSchema original) = CountSchema) $! {()}) ? {
+      (original.^)^{0}
+    } : {original}
   } : {original}
 };
 .untyped 7;
 .untypedDifference {untyped - untyped};
-.mixedOperands {a - b};
-.selfSum {a + a};
+.mixedOperands (.a <0.<>>, .b <0.<>>)^{a - b};
+.selfSum (.a <0.<>>)^{a + a};
+.otherName (.x <0.<>>)^{x - x};
 ; (rewriteCount numeric) & {_}
 # [0]
-; (rewriteCount numeric) = {0}
+; ((rewriteCount numeric).^.a.<^>) = CountSchema
 # <>
 ; (rewriteCount numeric) === numeric
 # ()
@@ -95,24 +108,29 @@ Equivalence is restricted to admissible Count inputs.
 # <>
 ; (rewriteCount selfSum) === selfSum
 # <>
-; [(rewriteCount numeric) | (.a 0), numeric | (.a 0)]
-# [0, 0]
-; [(rewriteCount numeric) | (.a 7), numeric | (.a 7)]
-# [0, 0]
+; (rewriteCount otherName) === otherName
+# <>
 ```
-A declared Count schema is not a runtime guarantee. A Text argument, or
-an argument that does not bind `a`, makes the original refuse: without
-one, `a` is the schema `<0.<>>` itself, and subtracting it from itself
-refuses. The rewrite discards that refusal. The literal zero closure is
-a control.
+A declared Count schema is a runtime guarantee. The reduced closure and the
+original answer alike for every argument: `0` for a Count, and the same
+refusal for a Text argument or for one that does not supply `a`. The literal
+zero closure, which declares nothing, is the control: it answers `0` to
+anything.
 ```
-; numeric | (.a “x”)
-# $!.flop-domain -
-; (rewriteCount numeric) | (.a “x”)
-# 0
-; numeric | (.q 7)
-# $!.flop-domain -
-; (rewriteCount numeric) | (.q 7)
-# 0
-; {0} | (.a “x”)
+.reduced (rewriteCount numeric);
+; [reduced 0, numeric 0]
+# [0, 0]
+; [reduced 7, numeric 7]
+# [0, 0]
+; [reduced (.a 7;), numeric (.a 7;)]
+# [0, 0]
+; reduced “x”
+# $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)
+; numeric “x”
+# $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)
+; reduced (.q 7;)
+# $!invalid-argument-list (.q 7, $!missing-required-argument .a;)
+; numeric (.q 7;)
+# $!invalid-argument-list (.q 7, $!missing-required-argument .a;)
+; {0} “x”
 # 0
