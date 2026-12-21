@@ -14,7 +14,7 @@ describe("evaluate: element keys", () => {
     expect(answer("[10, 20, 30] (.0 + 7)")).toContain("$!.name-missing");
   });
 
-  it("reads only the receiver's elements, never a declared parent's (a28/10g)", () => {
+  it("reads only the receiver's elements, never a declared parent's (a28/10h)", () => {
     // `q & {_}` is `[9]`, so `q .1` is past the end, though `p` has a `.1`.
     expect(answer(".p [7, 8]; .q [.^ p; 9];", "q .1")).toContain(
       "$!.name-missing",
@@ -22,6 +22,9 @@ describe("evaluate: element keys", () => {
     expect(answer(".p {.f 3}; .q [.^ p; 9];", "q .1")).toContain(
       "$!.name-missing",
     );
+    // A number composes a key only where the lookup starts, never as a parent.
+    expect(answer(".p [.^ 3; 9];", "p .1")).toContain("$!.name-missing");
+    expect(answer(".n 5;", "[3 .1, n .1]")).toBe("[3.1, 5.1]");
     // The receiver's own elements, and the names it inherits, still read.
     expect(answer(".p [.a 1; 7, 8]; .q [.^ p; 9];", "[q .0, q .a, q & {_}]"))
       .toBe("[9, 1, [9]]");

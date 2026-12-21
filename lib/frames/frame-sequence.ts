@@ -22,11 +22,11 @@ export class FrameSequence extends FrameNumeric {
     );
   }
 
-  protected override lookup_here(key: string, origin: MetaFrame): Frame {
+  protected override lookup_start(key: string, origin: MetaFrame): Frame {
     if (/^\d+$/.test(key)) {
       return new FrameSequence(`${this.spelling}.${key}`);
     }
-    return super.lookup_here(key, origin);
+    return super.lookup_start(key, origin);
   }
 
   public override equals(right: Frame): Frame {

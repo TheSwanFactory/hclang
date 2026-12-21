@@ -156,6 +156,15 @@ export class MetaFrame {
     return frame.lookup_here(key, origin);
   }
 
+  /** Lets a projection answer as another frame answers where a lookup starts. */
+  protected lookup_start_on(
+    frame: MetaFrame,
+    key: string,
+    origin: MetaFrame,
+  ): Frame {
+    return frame.lookup_start(key, origin);
+  }
+
   /**
    * Lets a forwarding link search another frame's non-global lookup graph.
    *
@@ -292,7 +301,7 @@ export class MetaFrame {
   /**
    * What the frame a lookup starts at answers itself. A linked frame answers
    * only `lookup_here`: a declared parent passes on its names, never its
-   * elements, which belong to the frame that holds them (spec a28/10g).
+   * elements, which belong to the frame that holds them (spec a28/10h).
    */
   protected lookup_start(key: string, origin: MetaFrame): Frame {
     return this.lookup_here(key, origin);
@@ -845,7 +854,7 @@ export class Frame extends MetaFrame {
    * key does, for every value (spec a28/08a). Only the frame the lookup
    * starts at reads its elements; a declared parent passes on names, so a key
    * past the receiver's elements misses rather than reading the parent's
-   * (spec a28/10g).
+   * (spec a28/10h).
    */
   protected override lookup_start(key: string, origin: MetaFrame): Frame {
     const bound = this.lookup_here(key, origin);

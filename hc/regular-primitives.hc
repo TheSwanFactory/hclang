@@ -123,7 +123,13 @@ a closure that declares a text takes a text's character (spec a28/10e E1)
 
 A declared parent passes on its names, never its elements: the elements belong
 to the frame that holds them, so a key past the receiver's elements misses even
-when the parent has one there (spec a28/10g)
+when the parent has one there (spec a28/10h)
 ```
 ; .p [.a 1; 7, 8]; .q [.^ p; 9]; [q & {_}, q .0, q .a, (q .1) $!{$# ~ <$!.name-missing>}]
 # [[9], 9, 1, <>]
+```
+A number's own answer to a key, the Real it composes, is not a name either, so a
+number as a parent composes nothing for its child
+```
+; .n 3; .q [.^ n; 9]; [n .1, (q .1) $!{$# ~ <$!.name-missing>}]
+# [3.1, <>]

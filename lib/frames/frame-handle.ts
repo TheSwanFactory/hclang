@@ -221,6 +221,16 @@ export class FrameHandle extends Frame {
       : super.lookup_here(key, origin);
   }
 
+  /**
+   * Where a lookup starts at a projection, its target answers as a start: a
+   * number composes a key and an aggregate reads its elements (spec a28/10h).
+   */
+  protected override lookup_start(key: string, origin: MetaFrame): Frame {
+    return this.readContext
+      ? this.lookup_start_on(this.target, key, origin)
+      : super.lookup_start(key, origin);
+  }
+
   protected override lookup_links(): Frame[] {
     if (!this.readContext) return [this.target];
 

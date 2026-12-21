@@ -541,7 +541,7 @@ It checks the starting frame's `lookup_start` first, then follows the links from
 frame's `lookup_here` and sharing one seen-set. `lookup_start` is `lookup_here`
 plus the frame's own elements under an index key: elements belong to the frame
 that holds them, so a declared parent passes on its names but never its elements
-(spec a28/10g). A revisit is a miss for that branch rather than an error or
+(spec a28/10h). A revisit is a miss for that branch rather than an error or
 recursive overflow, and `Frame.globals` is consulted once as the final tier
 after the non-global graph is exhausted.
 
