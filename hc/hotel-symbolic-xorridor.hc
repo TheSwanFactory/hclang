@@ -245,46 +245,60 @@ the original closure's declaration alone.
 ```
 # 017.08 — Where does order four live?
 
-Each window has two observations of ONE refinement. A rule lists the
-required next comparison for id and con respectively. Keep the middle
-observation and search both continuations with the existing comparator.
-Neither a quarter-turn nor the next endpoint is supplied by the rule.
+Each window has two observations of ONE refinement. Form the Cell of
+each window, then compare those Cells with the same comparator. CORE
+Re-Entry preserves this comparative Orientation (Recurrence), or changes
+it (Recursion). The caller chooses a branch; CORE does not privilege one.
+For comparison, include the two constant-label rules as controls.
+
+Keep the middle occurrence and search both admissible continuations.
+The rule sees the old and proposed windows; it never supplies the next
+endpoint or a table of quarter-turns. The options supply readings, not
+reused occurrences. A new final observation is a fresh descriptor array
+(the HC repetition of one array copies its container).
 ```
-.keepLabel [idCell, conCell];
-.flipLabel [conCell, idCell];
-.labelRules [[idCell, idCell], keepLabel, flipLabel, [conCell, conCell]];
-.windowLabel {(compareOrientations _) .1};
+.windowCell {compareOrientations _};
+.windowLabel {(windowCell _) .1};
+.reentryCell {
+  .p _;
+  compareOrientations [(windowCell (p .0)), (windowCell (p .1))]
+};
+.recurrence {((reentryCell _) .1) = idCell};
+.recursion {((reentryCell _) .1) = conCell};
+.alwaysId {(windowLabel (_ .1)) = idCell};
+.alwaysCon {(windowLabel (_ .1)) = conCell};
+.reentryRules [alwaysId, recurrence, recursion, alwaysCon];
 .advanceWindow {
   .p _;
   .pair (p .0);
-  .rule (p .1);
+  .accept (p .1);
   .options (p .2);
   .middle (pair .1);
-  .target (((windowLabel pair) = idCell) ? {rule .0} : {rule .1});
   .matches (options &| {
     .candidate _;
-    ((windowLabel [middle, candidate]) = target) ? {[candidate]} : {[]}
+    (accept [pair, [middle, candidate]]) ? {[candidate]} : {[]}
   });
-  (matches.# = 1) ? {[middle, matches .0]} : {$!!.nonunique-continuation}
+  (matches.# = 1) ? {[middle, 1 (matches .0)]} : {$!!.nonunique-continuation}
 };
 .windowProbe {
   .options _;
-  .initial (options &|& options);
+  .initial ((options &|& options) & {.pair _; [1 (pair .0), 1 (pair .1)]});
   .advanceAll {
     .p _;
     .rule (p .1);
     (p .0) & {advanceWindow [_, rule, options]}
   };
   .endpoints {_ & {.pair _; [((pair .0) .1), ((pair .1) .1)]}};
-  .images (labelRules & {advanceAll [initial, _]});
-  .twiceS (advanceAll [images .1, keepLabel]);
-  .twiceI (advanceAll [images .2, flipLabel]);
-  .thirdI (advanceAll [twiceI, flipLabel]);
-  .fourthI (advanceAll [thirdI, flipLabel]);
+  .images (reentryRules & {advanceAll [initial, _]});
+  .twiceS (advanceAll [images .1, recurrence]);
+  .twiceI (advanceAll [images .2, recursion]);
+  .thirdI (advanceAll [twiceI, recursion]);
+  .fourthI (advanceAll [thirdI, recursion]);
   [images & {endpoints _}, endpoints twiceS, endpoints twiceI, endpoints fourthI,
     initial & {windowLabel _}, (images .2) & {windowLabel _}, twiceI & {windowLabel _}]
 };
-.symbolicProbe (windowProbe ([{a}, {!a}] & {orientation _}));
+.symbolicOptions ([{a}, {!a}] & {orientation _});
+.symbolicProbe (windowProbe symbolicOptions);
 ```
 In input order aa, a!a, !aa, !a!a, inspect each image. The constant
 rules repeat rows. Preservation and exchange each permute four rows.
@@ -331,3 +345,50 @@ to compare both concrete runs in absolute affirmed-first order.
 # [[“affirmed”, “affirmed”], [“affirmed”, “opposed”], [“opposed”, “affirmed”], [“opposed”, “opposed”]]
 ; upProbe .5
 # [con, id, id, con]
+
+```
+# 017.08c — Re-Entry retains an occurrence
+
+A descriptor array owns identity. Two fresh descriptors may have equal
+readings (=) yet different identities (===). The overlap is the original
+middle descriptor, not just a matching reading. The new endpoint is
+fresh even when Recurrence reads the same orientation again.
+Four recursive advances restore readings, not the original occurrences.
+
+The five groups below observe (1) equal-valued distinct initial
+occurrences; (2) Recurrence retaining the middle and adding a fresh
+equal-valued occurrence; (3) the four successive overlaps under
+Recursion; (4) the first new reading differing in identity from its
+candidate exemplar; and (5) the fourth window equal in readings but
+distinct in both endpoint identities.
+```
+.occurrenceProbe {
+  .options _;
+  .first (1 (options .0));
+  .middle (1 (options .0));
+  .initial [first, middle];
+  .s (advanceWindow [initial, recurrence, options]);
+  .i1 (advanceWindow [initial, recursion, options]);
+  .i2 (advanceWindow [i1, recursion, options]);
+  .i3 (advanceWindow [i2, recursion, options]);
+  .i4 (advanceWindow [i3, recursion, options]);
+  [[first = middle, first === middle],
+    [(s .0) === middle, (s .0) === first, (s .1) = first, (s .1) === first, (s .1) === middle],
+    [(i1 .0) === middle, (i2 .0) === (i1 .1), (i3 .0) === (i2 .1), (i4 .0) === (i3 .1)],
+    [(i1 .1) = (options .1), (i1 .1) === (options .1)],
+    [i4 = initial, (i4 .0) === first, (i4 .1) === middle]]
+};
+; occurrenceProbe symbolicOptions
+# [[<>, ()], [<>, (), <>, (), ()], [<>, <>, <>, <>], [<>, ()], [<>, (), ()]]
+; occurrenceProbe upOptions
+# [[<>, ()], [<>, (), <>, (), ()], [<>, <>, <>, <>], [<>, ()], [<>, (), ()]]
+; occurrenceProbe downOptions
+# [[<>, ()], [<>, (), <>, (), ()], [<>, <>, <>, <>], [<>, ()], [<>, (), ()]]
+```
+The continuation must be unique, not just the first candidate.
+```
+.sampleWindow [1 (symbolicOptions .0), 1 (symbolicOptions .0)];
+; advanceWindow [sampleWindow, recursion, []]
+# $!!.nonunique-continuation
+; advanceWindow [sampleWindow, recursion, [symbolicOptions .1, symbolicOptions .1]]
+# $!!.nonunique-continuation
