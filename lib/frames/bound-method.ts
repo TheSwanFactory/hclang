@@ -138,6 +138,13 @@ export class BoundMethod extends Frame {
     return this.answer(result, state);
   }
 
+  /** `m | r` folds the method's body against its receiver (a25/25b §5). */
+  public foldFrom(receiver: Frame): Frame {
+    const state = this.receiverStateForCall();
+    if (state instanceof Frame) return state;
+    return this.answer(this.method.foldFrom(receiver, state), state);
+  }
+
   /** What a call answers once the body has: the receiver, or the value. */
   private answer(result: Frame, state: ReceiverState): Frame {
     // A mutating method answers its receiver, unless it answered an error. A

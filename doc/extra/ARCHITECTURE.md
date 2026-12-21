@@ -342,26 +342,33 @@ term's last step (`spec/a17`), so a bound closure's walk holds each atom with
 the scope the closure was bound in: a word carries it, and a compound atom,
 which is a tight expression, an aggregate or a nested closure, is a transparent
 `FrameScoped`, as is an alias. A fold is the one place words turn back into
-code, and it resumes them: `|` over a closure calls it with the receiver, and
-`|` over a stream that holds a word or a held term reassembles the body
-(`closureFromAtoms` in `reread.ts`), binds it where the `|` is written, and
-calls that. Each held term is rebuilt as its own class, a fresh symbol or a
-plumbing copy, and registered with its scope (`resumeAt` in `frame-expr.ts`),
-which `FrameExpr.evaluateTerms` consults. A held term resolves in the
-resumption's fresh frame, then the receiver, then its own scope read-only, with
-that scope as the enclosing one for `__` and carets
-(`EvaluationScope.resumedIn`), never the fold's site; any other term resolves at
-the site. A resumed alias that would write the closure's scope is refused,
-`$!.resumed-write`. So `{x + 1} | (.x 5)` is `6`, `{…} | (args)` is a second
-spelling of `{…} (args)`, and atoms from two closures folded together each
-resume where their own closure was bound. The evaluator hands the scope an
-operator was written in to the fresh curry it answers (`Frame.atSite`), which
-only a fold reads. Folding the atoms one at a time cannot be the call, because
-the evaluator keeps the scope apart from the running answer and a fold has only
-the one receiver. `reread.ts` is its own module because it needs `FrameArg`, a
-subclass of `FrameSymbol`, and `frame-symbol.ts` imports `frame-lazy.ts`. Before
-v0.25.0 the walk yielded parsed terms, dropped statements and declarations, and
-`.#` called the closure.
+code, and it resumes them: `|` over a closure evaluates its body with the
+receiver as the first running answer (`FrameLazy.foldFrom`), and `|` over a
+stream that holds a word or a held term reassembles the body (`closureFromAtoms`
+in `reread.ts`), binds it where the `|` is written, and folds that the same way.
+A fold is not a call
+([a25/25b §5](../../spec/a25-signature-as-parent/25b-Claude-rulings-on-25a.md)):
+nothing binds `_`, the receiver is not a scope, and no signature or return
+contract applies. So `{+ 1} | 5` is `5 + 1`, and `{_ + 1} | 5` reads as
+`5 _ + 1` does. The body evaluates where the closure was bound, with a fresh
+frame for what it declares (`EvaluationScope.foldedIn`), and the receiver is a
+`FoldStart` term ahead of its first statement, which evaluates to itself. A
+collected `;` ends a statement there as in the body, so `({1; 2;} & {_}) | ()`
+answers what `{1; 2;} | ()` does. Each held term is rebuilt as its own class, a
+fresh symbol or a plumbing copy, and registered with its scope (`resumeAt` in
+`frame-expr.ts`), which `FrameExpr.evaluateTerms` consults. A held term resolves
+in the fold's fresh frame, then its own scope read-only, with that scope as the
+enclosing one for `__` and carets (`EvaluationScope.resumedIn`), never the
+fold's site; any other term resolves at the site. A resumed alias that would
+write the closure's scope is refused, `$!.resumed-write`. So atoms from two
+closures folded together each resume where their own closure was bound. The
+evaluator hands the scope an operator was written in to the fresh curry it
+answers (`Frame.atSite`), which only a fold reads. Folding the atoms one at a
+time would apply each word without evaluating it, so the fold reassembles the
+body and evaluates it: the evaluator's own fold, from the receiver. `reread.ts`
+is its own module because it needs `FrameArg`, a subclass of `FrameSymbol`, and
+`frame-symbol.ts` imports `frame-lazy.ts`. Before v0.25.0 the walk yielded
+parsed terms, dropped statements and declarations, and `.#` called the closure.
 
 A word is a name (v0.26.0): `=` compares spellings with any other name, the
 address `.x` included, and `===` compares the declaration each walked word

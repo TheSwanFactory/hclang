@@ -125,3 +125,32 @@ ending arrow delivery, and a scoped term sized and applied. The REST refusal
 test terminates its declarations, so each assertion again reaches the refusal it
 names. `FrameList.nativeSizeShape` no longer repeats the observation-error check
 its two callers already make.
+
+## 4. `|` folds from its operand
+
+Applying 25b §5, `|` over a closure no longer calls it. `FrameLazy.foldFrom`
+evaluates the body with the receiver as its first running answer: a `FoldStart`
+term, a value that evaluates to itself, is put ahead of the body's first term,
+so the evaluator's own fold runs from it. `{+ 1} | 5` is `5 + 1`, and
+`{_ + 1} | 5` reads as `5 _ + 1` does wherever it is written.
+
+The body evaluates in the scope the closure was bound in, with a fresh frame for
+what it declares (`EvaluationScope.foldedIn`). The fold binds no argument, so
+`_`, `__` and the carets read what they read where the body was written:
+`{{+ _} | 3} 7` is `10`. The receiver is not a scope, and neither a signature
+nor a return contract applies, since neither belongs to anything but a call. A
+method folded through its receiver, `(o.m) | 2`, reads the receiver's fields as
+its call would, and answers as its call would.
+
+A walk that holds a word is reassembled by `closureFromAtoms`, as before, and
+folded the same way, so a collected `;` ends its statement as the body's own
+does: `({1; 2;} & {_}) | ()` answers what `{1; 2;} | ()` answers. No claim in
+`hc/` or `doc/` used `|` to call a closure. The walk tests that did are
+rewritten as folds from a running answer: `{x + 1} | (.x 5)` becomes
+`.y 1; .f {+ y}; f | 5`, and the receiver that was read as a scope becomes a
+running answer, `.p {.x}; .o [.x 7]; {(p & {_}) | _} o`.
+
+One claim changed for a reason outside this ruling. `x .<^>` reads the schema of
+`x` only as the first two terms of a statement (`schemaRetrieval`), so a fold,
+which puts its receiver ahead of them, reads `() x .<^>` instead, as the same
+terms written there do. The test now says so; the form itself is untouched.

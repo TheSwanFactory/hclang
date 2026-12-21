@@ -256,6 +256,14 @@ describe("FrameLazy", () => {
       expect(answer("(3 {_ + 1}) 5").toString()).toEqual("6");
     });
   });
+
+  it("folds a template no evaluation bound, from its receiver (a25/25b §5)", () => {
+    const bound = answer("{+ 1}") as frame.FrameLazy;
+    // A fresh closure over the same body holds no captured scope.
+    const template = new frame.FrameLazy(bound.asArray());
+    expect(template.capturedScope()).toBeUndefined();
+    expect(template.foldFrom(frame.Frame.count(5n)).toString()).toEqual("6");
+  });
 });
 
 describe("isStackOverflow", () => {

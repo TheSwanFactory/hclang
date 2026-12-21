@@ -21,8 +21,8 @@ import type { EvaluationScope } from "./evaluation-scope.ts";
  * included. A lookup or compound atom the walk held with its closure's scope
  * resolves there, after the resumption's own frame and the receiver; anything
  * else resolves at `site`, as a name written there would. A fold over a
- * stream that holds a word calls this closure with the receiver, which is what
- * `{…} | (args)` means.
+ * stream that holds a word folds this closure's body from the receiver
+ * (`FrameLazy.foldFrom`), as `{…} | r` does (spec a25/25b §5).
  */
 export function closureFromAtoms(
   atoms: readonly Frame[],

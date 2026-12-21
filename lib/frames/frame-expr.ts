@@ -46,13 +46,18 @@ export class FrameExpr extends FrameList {
    * no recorded `;`, stays one juxtaposed expression, which is what the Frame
    * API has always meant by a multi-item body. A body whose last statement
    * was terminated answers nothing (`bodyAnswer`), a one-term body included.
+   *
+   * A fold passes `start`, its receiver, as the running answer the body's
+   * first term is applied to (spec a25/25b §5): `{+ 1} | 5` is `5 + 1`.
    */
   public static evaluateBody(
-    body: readonly Frame[],
+    written: readonly Frame[],
     input: EvaluationInput,
     sequence = false,
+    start?: Frame,
   ): Frame {
     const scope = EvaluationScope.from(input);
+    const body = start === undefined ? written : seeded(written, start);
     if (body.length === 1) {
       return FrameExpr.bodyAnswer(
         body,
@@ -539,6 +544,37 @@ function isCommaExpression(terms: readonly Frame[]): boolean {
     terms.every((term) =>
       term.isPlainExpression() && term.is.statement !== true
     );
+}
+
+/**
+ * The running answer a fold starts from. It is already a value, so it
+ * evaluates to itself, wherever it is written (spec a25/25b §1).
+ */
+class FoldStart extends Frame {
+  constructor(private readonly value: Frame) {
+    super();
+  }
+
+  public override in(): Frame {
+    return this.value;
+  }
+
+  public override toString(): string {
+    return this.value.toString();
+  }
+}
+
+/** A body whose first term is applied to `start`, as a fold applies it. */
+function seeded(body: readonly Frame[], start: Frame): Frame[] {
+  const [first, ...rest] = body;
+  const terms = first === undefined
+    ? []
+    : isPlainExpr(first)
+    ? first.asArray()
+    : [first];
+  const head = new FrameExpr([new FoldStart(start), ...terms]);
+  if (first?.is.statement === true) head.is.statement = true;
+  return [head, ...rest];
 }
 
 /**

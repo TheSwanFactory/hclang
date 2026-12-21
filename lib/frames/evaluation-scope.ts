@@ -165,6 +165,39 @@ export class EvaluationScope {
     });
   }
 
+  /**
+   * The scope `{…} | r` evaluates the closure's body in, this being the scope
+   * the closure was bound in (spec a25/25b §5). A fold is not a call, so it
+   * binds no argument: `_`, `__` and the carets read what they read where the
+   * body was written. What the body declares lands in `local`, and lookup
+   * reads `local`, then the closure's own members and parents, then this
+   * scope, in the order a call reads them.
+   */
+  public foldedIn(
+    closure: Frame,
+    local: Frame,
+    receiverState?: ReceiverState,
+  ): EvaluationScope {
+    const lookupFrames = [
+      local,
+      new FrameHandle(closure, false, undefined, Frame.nil),
+    ];
+    if (receiverState && receiverState !== this.receiverState) {
+      lookupFrames.push(EvaluationScope.receiverLayer(receiverState));
+    }
+    lookupFrames.push(closure, ...this.#lookupFrames);
+    const layers = EvaluationScope.layers(lookupFrames);
+    return this.derive({
+      receiverState: receiverState ?? this.receiverState,
+      writeTarget: local,
+      writeTargetRole: "statement",
+      lookupFrames: layers.frames,
+      lookupMembers: layers.members,
+      closure,
+      lexicalTarget: local,
+    });
+  }
+
   /** Creates target-local lookup while retaining both named roots. */
   public static anchor(
     reference: Frame,

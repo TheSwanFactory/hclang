@@ -317,6 +317,27 @@ export class FrameLazy extends FrameExpr {
     return this.checkReturn(result);
   }
 
+  /**
+   * `{…} | r`: the body evaluated where this closure was bound, with `r` as
+   * its first running answer (spec a25/25b §5). A fold is not a call, so
+   * nothing binds `_`, and neither a signature nor a return contract applies.
+   */
+  public foldFrom(receiver: Frame, receiverState?: ReceiverState): Frame {
+    const bound = this.capturedScope() ?? EvaluationScope.from([]);
+    const scope = bound.foldedIn(this, new Frame(), receiverState);
+    try {
+      return FrameExpr.evaluateBody(
+        this.data,
+        scope,
+        this.is.sequence === true,
+        receiver,
+      );
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+      throw error;
+    }
+  }
+
   /** Everything `call` does before the body: an answer, or the body's scope. */
   private prelude(
     argument: Frame,
