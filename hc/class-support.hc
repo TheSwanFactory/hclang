@@ -63,8 +63,8 @@ element appends. A position further out is refused.`
 ; .shelf_.9 1
 # $!.bounds-exceeded .9
 
-`An unmarked name grants no write, and a name that holds no aggregate has no
-members to write.`
+`An unmarked name grants no write. Every frame has members, so a marked name
+writes one into whatever it holds, a number included.`
 ; .fixed [10, 20];
 ; .fixed.1 5
 # $!.not-mutable .fixed
@@ -72,7 +72,9 @@ members to write.`
 # [10, 20]
 ; .scalar_ 3;
 ; .scalar_.x 1
-# $!.not-an-aggregate .scalar_
+# 1
+; scalar_.x
+# 1
 
 `The authority is the first name's alone. Through a marked name every member
 is written, marked or not, and a method call by the same path writes too.
@@ -242,14 +244,19 @@ its functional copy; the original keeps its declared parent.`
 ; [blocked-child_.reparent(new-parent)]
 # [$!.method-not-mutating .^]
 
-`The language-level writer rejects direct and indirect cycles.`
+`Binding a value as a parent binds a copy of it (spec a25/25b §6), so binding
+cannot form a cycle: a frame given itself as parent gets a copy of itself, and
+a frame given its own child gets a copy of that child, whose parent is a copy
+of the frame as it was.`
 ; .self_ [.reparent_ {.^ _;};];
-; [self_.reparent_ self_]
-# [$!.cyclic-parent .^]
+; self_.reparent_ self_;
+; [self_.^.^]
+# [()]
 ; .left_ [.reparent_ {.^ _;}];
-; .right_ [.^ left_];
-; [left_.reparent_ right_]
-# [$!.cyclic-parent .^]
+; .right_ [.^ left_;];
+; left_.reparent_ right_;
+; [left_.^.^.^]
+# [()]
 
 `Multiple-base behavior is ordinary user-defined composition, not inheritance
 syntax or a built-in policy.`

@@ -40,7 +40,8 @@ const reparent = (parent: Frame, value: Frame): Frame => {
   const inPlace = target.ownsIdentity() &&
     !(value instanceof FrameHandle && !value.isMutable());
   const written = inPlace ? target : target.copy();
-  const refused = written.setParent(parent.referent());
+  // Binding a value as a parent binds a copy of it (spec a25/25b §6).
+  const refused = written.setParent(parent.referent().heldCopy());
   if (refused) return refused;
   return inPlace ? value : written;
 };

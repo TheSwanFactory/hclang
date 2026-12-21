@@ -512,10 +512,15 @@ position determines which object it targets:
   an active method receiver, `.^` returns `$!.parent-not-declarable .^`.
 
 `setParent` remains the only path that attaches a parent, and it rejects any
-direct or indirect cycle before changing the link; a copy (`FrameArray.in`,
-`Frame.copy()`) carries the source's existing link. Method-position re-parenting
-makes that guard reachable from HC source; both its frame-level invariant and a
-language-level indirect cycle are covered.
+direct or indirect cycle before changing the link; a plumbing copy
+(`FrameArray.in`, `Frame.copy()`) carries the source's existing link. Binding a
+value as a parent is a second binding of it, so `.^` binds a held copy
+(`Frame.heldCopy`, spec a25/25b §6): a write a child makes to an inherited slot
+lands in its own parent and never in a parent other values share. For the same
+reason no binding from HC source can form a cycle, since the parent bound is
+always a fresh frame; the frame-level guard stays for native callers. A copy of
+a class the runtime attaches, such as the Denum class, is marked as one, so it
+still does not print (`copyRuntimeClass`).
 
 The complete lookup graph is broader than that declared chain: lexical `up`
 links are rewritten freely, and handles add target links, so either can cycle.
@@ -714,8 +719,16 @@ of them:
   taken only by copy-on-write, where a mutating method is reached through an
   immutable handle. It gives an aggregate fresh identity and shares its members;
   atoms and closure bodies are shared too, because neither owns identity a write
-  can land on. A declared parent is preserved in its own field and the id is
-  always fresh.
+  can land on. A declared parent is copied into its own field, so a write to an
+  inherited slot stays in the copy, and the id is always fresh.
+- **Held copy** — `Frame.heldCopy()`. What binding a value a second time binds
+  (spec a25/24i §3, 25b §6): to another name, into an aggregate, or as a parent.
+  It shares nothing a write could reach: members, elements and the declared
+  parent are copied in turn, cycles stay cycles, and bodies are still shared. A
+  binder takes one only where a write could show it, when the name the value was
+  read through or the name it is bound to is marked (`FrameSymbol.applyHeld`),
+  and always for a parent; a value only unmarked names hold never changes, so
+  they share it and its identity is kept.
 
 Copy-on-write therefore means functional update: `p.set_ 2` leaves `p` alone and
 evaluates to the new value. Bodies are never copied — a bound method passes its

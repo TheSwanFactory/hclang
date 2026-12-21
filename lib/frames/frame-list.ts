@@ -351,6 +351,12 @@ export class FrameList extends Frame {
     ).map((term) => term.walked());
   }
 
+  /** A held copy copies its elements as well as its members. */
+  protected override copyMembers(seen: Map<Frame, Frame>): void {
+    super.copyMembers(seen);
+    this.data = this.data.map((term) => term.heldCopy(seen));
+  }
+
   /** The plumbing copy, holding the same terms. */
   public override copy(): this {
     const clone = super.copy();
@@ -404,7 +410,7 @@ export class FrameList extends Frame {
     const kept = answers.map((_, index) => index).filter((index) =>
       !FrameList.answersNothing(answers[index])
     );
-    this.adoptData(kept.map((index) => answers[index]));
+    this.adoptData(kept.map((index) => answers[index].forBinding()));
     this.declaredNames = kept.map((index) => names[index]);
   }
 

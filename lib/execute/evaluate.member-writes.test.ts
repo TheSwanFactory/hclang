@@ -35,14 +35,17 @@ describe("evaluate: member writes", () => {
       expect(answer(shelf, "[.shelf_.owner 3; 2]")).toBe("[2]");
     });
 
-    it("writes the identity every name of it reads", () => {
-      expect(answer(shelf, ".other shelf_; .shelf_.label 9;", "other.label"))
+    it("writes the value a held name follows, and no copy (a25/24i §3)", () => {
+      expect(answer(shelf, "@other .shelf_; .shelf_.label 9;", "other.label"))
         .toBe("9");
+      // Bound a second time, the value is a copy, which keeps its label.
+      expect(answer(shelf, ".other shelf_; .shelf_.label 9;", "other.label"))
+        .toBe("1");
     });
 
-    it("unwraps a named value, so the member holds the value itself", () => {
+    it("binds a copy of a named value, so its name's writes stay its own (a25/24i §3)", () => {
       expect(answer(shelf, ".y_ [1]; .shelf_.0 y_; .y_.0 5;", "shelf_")).toBe(
-        "[.label 1; [5], 20]",
+        "[.label 1; [1], 20]",
       );
     });
 
@@ -168,8 +171,18 @@ describe("evaluate: member writes", () => {
       expect(answer(".nowhere.n 5")).toContain("$!.name-missing");
     });
 
-    it("refuses a name that holds no aggregate", () => {
-      expect(answer(".n_ 3;", ".n_.x 1")).toBe("$!.not-an-aggregate .n_");
+    it("writes a member into any value a marked name holds (a25/24i §5)", () => {
+      expect(answer(".n_ 3;", ".n_.x 1;", "n_.x")).toBe("1");
+      expect(answer(".o_ [.k 3;];", ".o_.k.x 1;", "o_.k.x")).toBe("1");
+      expect(answer(".n 3;", ".n.x 1")).toBe("$!.not-mutable .n");
+    });
+
+    it("writes a member into a field a mutating method's path holds", () => {
+      expect(answer(".o_ [.n 3; .m_ {.n.x 1;};];", "o_.m_ ();", "o_.n.x"))
+        .toBe("1");
+      expect(answer(".o [.n 3; .m {.n.x 1;};];", "o.m ()")).toBe(
+        "$!.not-mutable .n",
+      );
     });
 
     it("answers the member's setter while no value has arrived", () => {
@@ -379,8 +392,9 @@ describe("evaluate: member writes", () => {
       );
     });
 
-    it("refuses a cycle, as a parent declaration does", () => {
-      expect(answer(".a_ [.x 1];", ".a_.^ a_")).toContain("$!");
+    it("binds a copy of itself, so no cycle forms (a25/25b §6)", () => {
+      expect(answer(".a_ [.x 1]; .a_.^ a_;", "[a_.^.x, a_.^.^]"))
+        .toBe("[1, ()]");
     });
   });
 });

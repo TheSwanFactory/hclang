@@ -17,3 +17,12 @@ export function markRuntimeClass(frame: Frame): void {
 export function isRuntimeClass(frame: Frame): boolean {
   return runtimeClasses.has(frame.referent());
 }
+
+/**
+ * Record that `copy` is a class the runtime attaches when `source` is one: a
+ * Denum binds a copy of its class as its parent (spec a25/25b §6), and that
+ * copy is the same class to the printer.
+ */
+export function copyRuntimeClass(source: Frame, copy: Frame): void {
+  if (isRuntimeClass(source)) runtimeClasses.add(copy.referent());
+}

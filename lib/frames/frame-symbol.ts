@@ -147,6 +147,17 @@ export class FrameSymbol extends FrameAtom {
     return symbol;
   }
 
+  /**
+   * This name as a value another name holds, `@c .o_`: a fresh address with
+   * no authority to bind, that remembers where it was written, so a path
+   * through the name holding it can follow it there (spec a25/24i §3).
+   */
+  public held(): FrameSymbol {
+    const held = FrameSymbol.address(this.spelling());
+    held.heldFrom = this.writtenIn;
+    return held;
+  }
+
   /** The key that addresses the element at `position`, `.3` for 3. */
   public static elementKey(position: bigint): FrameSymbol {
     return FrameSymbol.address(position.toString());
@@ -202,6 +213,9 @@ export class FrameSymbol extends FrameAtom {
    * reads its own name there, to find what the member belongs to.
    */
   private writtenIn?: EvaluationScope;
+
+  /** For a name another name holds, where the held name was written. */
+  private heldFrom?: EvaluationScope;
 
   constructor(protected data: string, meta: Context = NilContext) {
     super(meta);
@@ -374,6 +388,35 @@ export class FrameSymbol extends FrameAtom {
     return FrameNote.key(first.id + "." + this.data, first);
   }
 
+  /**
+   * A held name is followed by a path through the name holding it: after
+   * `@c .o_`, `c.v` reads `o_.v` (spec a25/24i §3). It is read where it was
+   * written, so its own marker decides whether a write through it lands.
+   */
+  public override followed(): Frame {
+    // An element key is an address, never a member's name: `@k .1` then
+    // `o k` selects element 1, and `k` compares as the key (spec a21/07).
+    return this.heldFrom && namesMember(this.data) &&
+        this.elementPosition() === undefined
+      ? FrameSymbol.for(this.data).in(this.heldFrom)
+      : this;
+  }
+
+  /**
+   * A name binds a copy of a value another name holds: binding it a second
+   * time copies it (spec a25/24i §3). The copy is made where a write could
+   * show it, when either name is marked. A value only unmarked names hold
+   * never changes, so they share it, and its identity is kept.
+   */
+  public override applyHeld(
+    value: Frame,
+    parameter: Frame,
+    writable: boolean,
+  ): Frame {
+    const copied = writable || touchesIdentity(String(this.data));
+    return this.apply(copied ? value.heldCopy() : value, parameter);
+  }
+
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const out = this.member
       ? this.memberTarget(this.member)
@@ -406,7 +449,8 @@ export class FrameSymbol extends FrameAtom {
     }
     // `.^` declares the structural parent without visibility grading.
     if (this.data === "^") {
-      const refused = out.setParent(argument);
+      // Binding a value as a parent binds a copy of it (spec a25/25b §6).
+      const refused = out.setParent(argument.referent().heldCopy());
       if (refused) return refused;
       return argument;
     }
@@ -504,12 +548,9 @@ export class FrameSymbol extends FrameAtom {
   private memberSetter(member: string): Frame {
     const scope = this.member?.scope ?? this.writtenIn ??
       EvaluationScope.from([this.get(Frame.kOUT)]);
-    const read = this.pathRead(scope);
-    if (read.is.error === true || read.isFailedResult()) return read;
-    const held = this.closureHolder(read);
-    if (!(held instanceof FrameHandle)) {
-      return Frame.error(`$!.not-an-aggregate .${this.data}`);
-    }
+    const held = this.pathRead(scope);
+    // What is not a handle is the failure the path read answered.
+    if (!(held instanceof FrameHandle) || held.isFailedResult()) return held;
     const setter = FrameSymbol.for(member).setter(held.unwrap());
     setter.member = {
       holder: held,
@@ -522,17 +563,13 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
-   * A closure is a frame like any other (spec a25/11, R1-2), so a path may
-   * write its members and parent. A read answers the closure itself rather
-   * than a handle, so the path's first name gives the handle its authority
-   * here, as `projectRead` does for an aggregate.
+   * The handle a path writes through: `value` as the path holds it, with the
+   * authority of the path's first name. Every frame is mutable (spec a25/09),
+   * so any value a name holds has members to write, and only the marker
+   * decides whether the write lands (spec a25/24i §5).
    */
-  private closureHolder(read: Frame): Frame {
-    if (!read.isClosure() || read instanceof FrameHandle) return read;
-    const mutable = this.member
-      ? this.member.holder.isMutable()
-      : touchesIdentity(this.data);
-    return new FrameHandle(read, mutable);
+  private holderOf(value: Frame, mutable: boolean): FrameHandle {
+    return new FrameHandle(value.referent(), mutable);
   }
 
   /**
@@ -558,7 +595,10 @@ export class FrameSymbol extends FrameAtom {
       Frame.error(`$!.copy-on-write-boundary .${this.data}`);
   }
 
-  /** What this pending declaration's path holds now, read as a name is. */
+  /**
+   * What this pending declaration's path holds now, read as a name is, as the
+   * handle a member write goes through.
+   */
   private pathRead(scope: EvaluationScope): Frame {
     if (this.receiverPath) {
       // The receiver's authority is what the call was given: the receiver
@@ -571,8 +611,15 @@ export class FrameSymbol extends FrameAtom {
       );
     }
     if (this.member) {
-      return FrameSymbol.for(this.data).setter(scope.writeTarget)
+      const read = FrameSymbol.for(this.data).setter(scope.writeTarget)
         .called_by(this.member.holder);
+      if (read.is.error === true || read instanceof FrameHandle) return read;
+      // The read answered a copy, so the write goes to what the member holds.
+      const holder = this.member.holder;
+      return this.holderOf(
+        holder.unwrap().get(this.data, this.member.origin),
+        holder.isMutable(),
+      );
     }
     const name = new FrameSymbol(this.data);
     const read = name.lookupIn(scope);
@@ -581,7 +628,23 @@ export class FrameSymbol extends FrameAtom {
     if (isResumedLookup(read.context)) {
       return Frame.error(`$!.resumed-write .${this.data}`);
     }
-    return name.projectRead(read.value, read.context, read.origin, scope);
+    const projected = name.projectRead(
+      read.value,
+      read.context,
+      read.origin,
+      scope,
+    );
+    if (projected instanceof FrameHandle || projected.is.error === true) {
+      return projected;
+    }
+    // A read projects a copy of a value it hands out no handle for, and a
+    // write must land in what the name holds.
+    return this.holderOf(
+      read.value,
+      read.context instanceof FrameHandle
+        ? read.context.isMutable()
+        : touchesIdentity(this.data),
+    );
   }
 
   /**
@@ -723,7 +786,7 @@ export class FrameSymbol extends FrameAtom {
     ) {
       return context.apply(this, Frame.nil);
     }
-    return this.in([context]);
+    return this.in([context.followed()]);
   }
 
   /**

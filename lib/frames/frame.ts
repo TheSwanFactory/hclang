@@ -3,6 +3,7 @@ import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { afterCommit, beforeCommit } from "./effect-registry.ts";
 import { noteCreated } from "./write-guard.ts";
+import { copyRuntimeClass } from "./runtime-class.ts";
 import type { FrameName } from "./frame-name.ts";
 import type { FrameSymbol } from "./frame-symbol.ts";
 import type { FrameSchema } from "./frame-schema.ts";
@@ -715,6 +716,11 @@ export class Frame extends MetaFrame {
       const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
       if (key) return this.sizeFor(key);
       return Frame.isBooleanNegation(argument) ? Frame.nil : this;
+    }
+
+    /** The total type is one value, so it is its own copy. */
+    override heldCopy(): Frame {
+      return this;
     }
   })();
 
@@ -1517,6 +1523,76 @@ export class Frame extends MetaFrame {
   public isFailedResult(): boolean {
     return this.is.error === true ||
       this.asArray().some((result) => result.is.error === true);
+  }
+
+  /**
+   * A copy that shares nothing a write could reach: what binding a held value
+   * a second time binds, to another name, into an aggregate or as a parent
+   * (spec a25/24i §3, 25b §6). Its members are copied in turn, so a write
+   * through either name never shows through the other. Copying reaches
+   * parents (spec a25/25b §6): a declared parent is copied too, so a write
+   * that lands in an inherited slot stays in this copy. A copy of a class the
+   * runtime attaches is one too, so it still does not print. Nothing has nothing
+   * to copy, so nil and missing are their own copies. `seen` keeps a cycle
+   * one cycle.
+   */
+  public heldCopy(seen: Map<Frame, Frame> = new Map()): Frame {
+    if (this.is.void || this.is.missing) return this;
+    const done = seen.get(this);
+    if (done) return done;
+    const clone = this.unsharedCopy();
+    seen.set(this, clone);
+    copyRuntimeClass(this, clone);
+    clone.copyMembers(seen);
+    if (clone.hasDeclaredParent()) clone.parent = clone.parent.heldCopy(seen);
+    return clone;
+  }
+
+  /**
+   * This value as an answer, once it has left the name that reached it: a
+   * group's term, a call's result. Authority comes only from the marked name
+   * a path starts at, so an answer carries none (spec a25/25b §6).
+   */
+  public withoutAuthority(): Frame {
+    return this;
+  }
+
+  /**
+   * What a path through this value reads its members from: the value itself,
+   * unless it is a name a value holds, when the path follows that name
+   * (spec a25/24i §3).
+   */
+  public followed(): Frame {
+    return this;
+  }
+
+  /**
+   * What this value is as an aggregate's element: itself, unless a marked
+   * name holds it, when the aggregate holds a copy (spec a25/24i §3).
+   */
+  public forBinding(): Frame {
+    return this;
+  }
+
+  /**
+   * Applies this frame to `value`, which a name already holds; `writable`
+   * says whether that name was marked. Binding is the one application that
+   * copies it, so a binder overrides this.
+   */
+  public applyHeld(value: Frame, parameter: Frame, _writable: boolean): Frame {
+    return this.apply(value, parameter);
+  }
+
+  /** The shallow copy a held copy starts from. */
+  protected unsharedCopy(): Frame {
+    return this.copy();
+  }
+
+  /** Replaces each member of a fresh copy with its held copy. */
+  protected copyMembers(seen: Map<Frame, Frame>): void {
+    for (const key of Object.keys(this.meta)) {
+      this.meta[key] = this.meta[key].heldCopy(seen);
+    }
   }
 
   /**

@@ -46,6 +46,20 @@ export class FrameHandle extends Frame {
   }
 
   /**
+   * A marked name holds this value and may change it, so an aggregate holds a
+   * copy. A value only unmarked names hold never changes, so the aggregate
+   * holds it as this read-only handle, and its identity is kept.
+   */
+  public override forBinding(): Frame {
+    return this.mutable ? this.heldCopy() : this;
+  }
+
+  /** A held copy of a handle is a held copy of what it refers to. */
+  public override heldCopy(seen: Map<Frame, Frame> = new Map()): Frame {
+    return this.target.heldCopy(seen);
+  }
+
+  /**
    * Records what this handle was read from, so a write through it during a
    * functional update can copy the path down to its target.
    */
@@ -110,6 +124,11 @@ export class FrameHandle extends Frame {
   /** Whether the name that produced this handle carried the effect marker. */
   public isMutable(): boolean {
     return this.mutable;
+  }
+
+  /** An answer reached through this handle keeps it, read-only. */
+  public override withoutAuthority(): Frame {
+    return this.withoutWriteAuthority();
   }
 
   /** Retains this live reference while withholding its write capability. */
@@ -183,7 +202,7 @@ export class FrameHandle extends Frame {
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {
-    return context.apply(this.target, parameter);
+    return context.applyHeld(this.target, parameter, this.mutable);
   }
 
   /** Transparency covers application: a named aggregate collects like its literal. */

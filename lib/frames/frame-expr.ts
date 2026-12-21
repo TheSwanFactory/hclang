@@ -14,6 +14,13 @@ import { renderNested } from "./stringify.ts";
  * the next (#329).
  */
 export class FrameExpr extends FrameList {
+  /** Its terms are code, which is never copied; only its members are. */
+  protected override copyMembers(seen: Map<Frame, Frame>): void {
+    for (const key of this.meta_keys()) {
+      this.meta[key] = this.meta[key].heldCopy(seen);
+    }
+  }
+
   public override in(input: EvaluationInput = []): Frame {
     return this.asStatement(this.evaluate(input));
   }

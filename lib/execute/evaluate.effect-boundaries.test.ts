@@ -20,8 +20,8 @@ describe("evaluate: effect boundaries and relactional semantics (006.17)", () =>
       expect(withLog(
         ".owner_ [.value 1; .set_ {@value _;}];\n" +
           "owner_ -> {log_.tick_ ()};\n" +
-          ".c_ owner_;\n" +
-          "c_.set_ 9;",
+          "@c .owner_;\n" +
+          "c.set_ 9;",
       )).toContain("1");
     });
 
@@ -29,8 +29,8 @@ describe("evaluate: effect boundaries and relactional semantics (006.17)", () =>
       expect(withLog(
         ".owner_ [.value 1; .set_ {@value _;}];\n" +
           "owner_ -> {log_.tick_ ()};\n" +
-          ".a_ owner_; .b_ owner_;\n" +
-          "owner_.set_ 2; a_.set_ 3; b_.set_ 4;",
+          "@a .owner_; @b .owner_;\n" +
+          "owner_.set_ 2; a.set_ 3; b.set_ 4;",
       )).toContain("3");
     });
 
@@ -107,28 +107,36 @@ describe("evaluate: effect boundaries and relactional semantics (006.17)", () =>
       );
     });
 
-    it("lets a readonly live handle observe an unrelated mutation", () => {
-      // `ro` reads `owner_` without the effect marker: a live, non-writing
-      // view. A later committed mutation is visible on a fresh read.
+    it("lets a held name observe a later mutation; a copy never changes", () => {
+      // `@ro .owner_` holds the name, so a read through `ro` follows it and
+      // sees the committed mutation (a25/24i §3).
+      expect(last(
+        ".owner_ [.value 1; .set_ {@value _;}];\n" +
+          "@ro .owner_;\n" +
+          "owner_.set_ 5;\n" +
+          "ro.value",
+      )).toContain("5");
+      // `.ro owner_` binds the value a second time, which is a copy: a value
+      // an unmarked name holds never changes.
       expect(last(
         ".owner_ [.value 1; .set_ {@value _;}];\n" +
           ".ro owner_;\n" +
           "owner_.set_ 5;\n" +
           "ro.value",
-      )).toContain("5");
+      )).toContain("1");
     });
 
-    it("denies a readonly handle write authority over the live value", () => {
-      // `ro` is a live view (same identity as `owner_`) but an immutable
-      // name, so reaching a mutating method through it is a functional
-      // update on a copy: the shared live value is never written through the
-      // readonly handle. Observation without write authority (§2.2, §5).
+    it("denies an unmarked name write authority over the owner's value", () => {
+      // `ro` holds a copy of the owner's value under an unmarked name, so
+      // reaching a mutating method through it is a functional update: the
+      // owner's value is never written through it (§2.2, §5; a25/24i §3).
       const r = evaluate(
         ".owner_ [.value 1; .set_ {@value _;}];\n" +
           ".ro owner_;\n" +
           "ro.set_ 5",
       );
-      expect(r.meta.ro).toBe(r.meta.owner_); // the handle is live, not a snapshot
+      // A second binding is a copy (a25/24i §3), not the owner's value.
+      expect(r.meta.ro).not.toBe(r.meta.owner_);
       expect(r.meta.owner_.get_here("value").toString()).toEqual("1");
       // The write produced an updated copy, leaving the live value untouched.
       expect(r.asArray().at(-1)?.toString()).toContain(".value 5");
@@ -140,14 +148,14 @@ describe("evaluate: effect boundaries and relactional semantics (006.17)", () =>
       // is refused and the element keeps its last valid, in-schema value.
       expect(last(
         ".box_ [.item <1, 2, 3> 1; .put_ {@item _;}];\n" +
-          ".alias_ box_;\n" +
-          "alias_.put_ 2;\n" +
+          "@alias .box_;\n" +
+          "alias.put_ 2;\n" +
           "box_.item",
       )).toContain("2");
       expect(last(
         ".box_ [.item <1, 2, 3> 1; .put_ {@item _;}];\n" +
-          ".alias_ box_;\n" +
-          "alias_.put_ 9;\n" +
+          "@alias .box_;\n" +
+          "alias.put_ 9;\n" +
           "box_.item",
       )).toContain("1");
     });

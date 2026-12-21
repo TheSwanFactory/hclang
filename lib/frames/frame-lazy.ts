@@ -64,6 +64,11 @@ export class FrameLazy extends FrameExpr {
    */
   public static quote?: (resource: Frame, site?: EvaluationScope) => Frame;
 
+  /** A held copy keeps the scope this closure was bound in. */
+  protected override unsharedCopy(): Frame {
+    return this.boundCopy();
+  }
+
   /**
    * A copy of this closure that keeps the scope and receiver capability it
    * captured. Both are side tables keyed by the closure, so a plain `copy`
@@ -137,7 +142,9 @@ export class FrameLazy extends FrameExpr {
    * expose. Otherwise a non-conforming result is refused as a `$!.type-error`,
    * naming the declared schema and the offending value.
    */
-  private checkReturn(result: Frame): Frame {
+  private checkReturn(answer: Frame): Frame {
+    // What a call answers has left the names that reached it (a25/25b §6).
+    const result = answer.withoutAuthority();
     const contract = this.returnContract;
     if (!contract) return result;
     if (result.is.error) return result;

@@ -154,3 +154,56 @@ One claim changed for a reason outside this ruling. `x .<^>` reads the schema of
 `x` only as the first two terms of a statement (`schemaRetrieval`), so a fold,
 which puts its receiver ahead of them, reads `() x .<^>` instead, as the same
 terms written there do. The test now says so; the form itself is untouched.
+
+## 5. A second binding copies, and authority needs a name
+
+Applying 24i §3 and §5 and 25b §6. The handle stays for now; its removal comes
+with 24g's contexts array, which is what carries the marker instead.
+
+**The copy is made where a write could show it.** Binding a value a name already
+holds binds `heldCopy()`, which shares nothing a write could reach: members,
+elements and the declared parent are copied in turn, a cycle stays one cycle,
+and bodies are shared. `FrameSymbol.applyHeld` takes the copy when the name the
+value was read through is marked or the name it binds is. A value only unmarked
+names hold can never change, so they share it, and its identity is kept:
+`[c, c]` holds one frame twice, and FOIST incidence and Denum loads still
+compare by identity. An aggregate's element follows the same rule
+(`forBinding`): `.s [x_]` holds a copy, `.s [x]` holds `x`.
+
+**A parent is always copied.** `.^` and `reparent_` bind `heldCopy()` even from
+an unmarked name. Otherwise a marked child writing an inherited slot writes the
+parent its siblings share. On master,
+`.P [.n 1; .set_ {@n _;};]; .a_ [.^ P;]; .b [.^ P;]; a_.set_ 9; b.n` is `9`;
+here it is `1`. For the same reason copying reaches parents: `heldCopy` and
+`instanceCopy` copy the declared parent, so a functional update's write to an
+inherited slot stays in its own copy. Two consequences follow:
+
+- No binding from source can form a parent cycle, because the parent bound is
+  always a fresh frame. `self_.reparent_ self_` gives `self_` a parent that is
+  its former self, and `hc/class-support.hc` now claims the chain ends.
+- A copy of a class the runtime attaches is marked as one (`copyRuntimeClass`),
+  so a Denum still prints as its loads.
+
+**A held name follows.** After `@c .owner_`, the path `c.set_ 9` reaches what
+`owner_` holds, with `owner_`'s authority: `FrameSymbol.held()` records the
+scope it was held in, and `followed()` reads the name there. An element key is
+not followed, so `@k .1; k .< .2` still compares the keys.
+
+**An answer carries no authority.** A group of one, a closure's return
+(`checkReturn`) and a mutating method's answer (`BoundMethod.answer`) each
+answer `withoutAuthority()`. 25b §6 says `(x_).set_ 5` is refused. It is
+realized as what a mutating method through an unmarked name already answers, a
+functional update: the call answers the updated copy and `x_` is unchanged. A
+direct write through an unmarked name still refuses: `.x.v 5` is
+`$!.not-mutable .x`. A second rule for the same case would be a special case.
+
+**`$!.not-an-aggregate` is removed** (24i §5). A path writes through a handle on
+what its name holds, whatever kind of frame that is, so only the marker decides:
+`.n_ 3; .n_.x 1` writes `x` into `n_`'s value, and `.n 3; .n.x 1` is
+`$!.not-mutable .n`. The closure-only fallback that tested `isClosure()` goes
+with it.
+
+Claims rewritten to the ruling: an inherited write lands in the child's parent
+copy, so the base keeps its value; `@fig fig` in a mutating method binds a copy;
+sharing a value for a write is spelled with `@` (`@alias .shared_`); a bound
+parent equals what was bound and is not it.

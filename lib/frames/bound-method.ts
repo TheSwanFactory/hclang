@@ -151,7 +151,7 @@ export class BoundMethod extends Frame {
     // diagnostic failure such as `$!.name-missing` carries the same flag.
     // Preserve referent checks for programmatic reference wrappers (011.20).
     if (result.isFailedResult() || result.referent().isError()) return result;
-    return this.isMutating() ? state.receiver : result;
+    return this.isMutating() ? state.receiver.withoutAuthority() : result;
   }
 
   /** Selects one typed receiver capability or refuses a shared-state write. */

@@ -187,3 +187,37 @@ describe("Frame", () => {
     });
   });
 });
+
+describe("heldCopy (spec a25/24i §3, 25b §6)", () => {
+  it("copies members, so a write to one never shows through the other", () => {
+    const inner = new FrameArray([new FrameInt(1n)]);
+    const outer = new FrameArray([inner]);
+    const copy = outer.heldCopy();
+    expect(copy).not.toBe(outer);
+    expect(copy.at(0)).not.toBe(inner);
+    expect(copy.toString()).toEqual(outer.toString());
+  });
+
+  it("keeps a cycle one cycle", () => {
+    const loop = new FrameArray([]);
+    loop.set("self", loop);
+    const copy = loop.heldCopy();
+    expect(copy).not.toBe(loop);
+    expect(copy.getOwn("self")).toBe(copy);
+  });
+
+  it("copies a declared parent", () => {
+    const base = new FrameArray([new FrameInt(1n)]);
+    const child = new FrameArray([]);
+    child.setParent(base);
+    const copy = child.heldCopy();
+    expect(copy.parent).not.toBe(base);
+    expect(copy.parent.toString()).toEqual(base.toString());
+  });
+
+  it("answers nil, missing and all as themselves", () => {
+    expect(Frame.nil.heldCopy()).toBe(Frame.nil);
+    expect(Frame.missing.heldCopy()).toBe(Frame.missing);
+    expect(Frame.all.heldCopy()).toBe(Frame.all);
+  });
+});

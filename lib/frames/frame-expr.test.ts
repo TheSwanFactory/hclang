@@ -235,3 +235,17 @@ describe("FrameExpr refusals (#524)", () => {
     expect(expr.sizeFor("##").toString()).toEqual("$!.cyclic-aggregate .##");
   });
 });
+
+describe("FrameExpr heldCopy (spec a25/24i §3)", () => {
+  it("copies its members and shares its terms, which are code", () => {
+    const term = new FrameName("x");
+    const expr = new FrameExpr([term]);
+    const member = new FrameArray([new FrameCount(1n)]);
+    expr.set("m", member);
+    const copy = expr.heldCopy();
+    expect(copy).not.toBe(expr);
+    expect(copy.getOwn("m")).not.toBe(member);
+    expect(copy.getOwn("m").toString()).toEqual(member.toString());
+    expect(copy.asArray()[0]).toBe(term);
+  });
+});

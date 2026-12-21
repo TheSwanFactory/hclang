@@ -532,10 +532,11 @@ method reached by the same path: it must carry the trailing underscore, and no
 later name grants or withholds any. So `.fixed.1 5` is `$!.not-mutable .fixed`
 and `.outer.inner_.n 5` is `$!.not-mutable .outer`, while `.outer_.inner.n 5`
 and `.rows_.0.n 5` write. A handle stored as an element is a value, and keeps
-the authority it was stored with. A name that holds no aggregate is
-`$!.not-an-aggregate`. The member's own rules still apply: its schema, its
-visibility, and its constancy. A constant name such as `Shelf_` still writes its
-members, because the write rebinds nothing.
+the authority it was stored with. Every frame has members, so a marked name
+holding a number writes one too: `.n_ 3; .n_.x 1` writes `x` into `n_`'s value.
+The member's own rules still apply: its schema, its visibility, and its
+constancy. A constant name such as `Shelf_` still writes its members, because
+the write rebinds nothing.
 
 Inside a mutating method reached through an immutable handle the write lands on
 the copy the call answers, as the method's other writes do.

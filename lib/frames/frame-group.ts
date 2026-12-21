@@ -48,7 +48,9 @@ export class FrameGroup extends FrameList {
     if (result.is.recursionLimit === true) return result;
     // A statement answers nothing, so a group of one is nil: `(1;)` is `()`.
     if (target.meta_length() === 0) {
-      return FrameExpr.answersNothing(result) ? Frame.nil : result;
+      return FrameExpr.answersNothing(result)
+        ? Frame.nil
+        : result.withoutAuthority();
     }
     target.adoptAnswered(answers, names);
     return target;

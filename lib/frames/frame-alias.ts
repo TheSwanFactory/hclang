@@ -46,7 +46,7 @@ export class AliasName extends FrameSymbol {
   ): Frame {
     const found = this.findSetter();
     if (argument instanceof FrameSymbol && argument.is.address === true) {
-      const held = FrameSymbol.address(argument.spelling());
+      const held = argument.held();
       const setter = undefinedNames.has(found)
         ? FrameSymbol.for(this.data).setter(this.local)
         : found;

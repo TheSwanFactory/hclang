@@ -130,7 +130,10 @@ describe("spec a25/13: `^` is the parent write", () => {
       // An atom has no identity to share, so its copy takes the parent.
       [".B [.t 1];", "[B ^ 5, (B ^ 5).t]", "[5, 1]"],
     ]);
-    expect(answer(".x_ [.b 3];", "x_ ^ x_")).toContain("$!.cyclic-parent");
+    // A held parent is bound as a copy (a25/25b §6), so a frame given
+    // itself as parent gets a copy of itself, and no cycle forms.
+    expect(answer(".x_ [.b 3]; x_ ^ x_;", "[x_.^.b, x_.^.^]"))
+      .toEqual("[3, ()]");
   });
 
   it("R1-5b: a signed closure prints as `(P ^ { body })`, which reads back", () => {

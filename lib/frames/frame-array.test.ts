@@ -443,14 +443,17 @@ describe("FrameArray", () => {
       expect(clone.get("right").at(0)).toBe(left);
     });
 
-    it("preserves a declared parent and takes a fresh id", () => {
+    it("copies a declared parent and takes a fresh id (a25/25b §6)", () => {
       const base = new FrameArray([]);
+      base.set("count", new FrameArray([]));
       const derived = new FrameArray([]);
       derived.setParent(base);
 
       const clone = derived.instanceCopy();
 
-      expect(clone.parent).toBe(base);
+      // The copy's own parent, so a write to an inherited slot stays in it.
+      expect(clone.parent).not.toBe(base);
+      expect(clone.parent.toString()).toEqual(base.toString());
       expect(clone.hasDeclaredParent()).toBe(true);
       expect(clone.id).not.toEqual(derived.id);
     });

@@ -216,7 +216,12 @@ export class FrameArray extends FrameList {
    * along in its own field, and the id is always fresh.
    */
   public override instanceCopy(): Frame {
-    return this.copy();
+    const copy = this.copy();
+    // Copying reaches parents (spec a25/25b §6): the copy's inherited slots
+    // are its own, so a write the update makes there never reaches the
+    // original's parent.
+    if (copy.hasDeclaredParent()) copy.parent = copy.parent.instanceCopy();
+    return copy;
   }
 
   /** Elements are members too, so a held element can be replaced in place. */
