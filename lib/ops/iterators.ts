@@ -8,7 +8,6 @@ import { FrameLazy } from "../frames/frame-lazy.ts";
 import { FrameList } from "../frames/frame-list.ts";
 import { FrameResource } from "../frames/frame-resource.ts";
 import { FrameString } from "../frames/frame-string.ts";
-import { FrameWord } from "../frames/frame-word.ts";
 import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 import { foldAtoms } from "../frames/reread.ts";
@@ -142,11 +141,7 @@ export const ReduceElements = (
     const values = (source instanceof FrameScoped ? source : code).elements();
     // A walk is code when it holds a word or a term held with its closure's
     // scope, so `{(…)} & {_}` resumes as `{x}` does.
-    if (
-      values.some((value) =>
-        value instanceof FrameWord || value instanceof FrameScoped
-      )
-    ) {
+    if (values.some((value) => value.resumes())) {
       return foldAtoms(values, receiver, site, receiverState);
     }
   }

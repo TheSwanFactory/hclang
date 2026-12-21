@@ -1,4 +1,4 @@
-import { Frame } from "./frame.ts";
+import { type AtomFold, Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { NilContext } from "./context.ts";
 import { touchesIdentity } from "./effect-marker.ts";
@@ -53,6 +53,27 @@ export class FrameWord extends FrameAtom {
   /** The word for a declaration or address, `.a`. */
   public static address(spelling: string, site?: Frame): FrameWord {
     return new FrameWord(spelling, true, site);
+  }
+
+  /**
+   * How a word resumes in a fold, as the atom it spells: installed by
+   * `reread.ts`, which can import the symbol classes this module cannot.
+   */
+  public static resume?: (word: FrameWord, site?: EvaluationScope) => Frame;
+
+  /**
+   * A `;` word ends a statement and a `,` word a term; any other word
+   * resumes as the atom it spells (spec a25/27e F3).
+   */
+  public override foldInto(fold: AtomFold): void {
+    if (this.data === ";") return fold.endStatement();
+    if (this.data === ",") return fold.endElement();
+    fold.push(FrameWord.resume?.(this, fold.site) ?? this);
+  }
+
+  /** A word is walked code. */
+  public override resumes(): boolean {
+    return true;
   }
 
   /** The spelling without its dot. */

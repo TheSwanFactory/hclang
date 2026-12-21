@@ -658,6 +658,21 @@ export type Any =
   | IArrayConstructor;
 
 /**
+ * What a fold of walked atoms does with each atom it meets (spec a25/27e F3):
+ * each atom calls the step it stands for.
+ */
+export interface AtomFold {
+  /** Where a word that was walked resumes, when no scope of its own holds it. */
+  readonly site?: EvaluationScope;
+  /** Ends the statement being read, as `;` does. */
+  endStatement(): void;
+  /** Ends the term being read without ending a statement, as `,` does. */
+  endElement(): void;
+  /** Adds a term to the statement being read. */
+  push(term: Frame): void;
+}
+
+/**
  * The `Frame` class represents a instantiable frame in the system.
  * It extends the `MetaFrame` class and provides methods for
  * manipulating and interacting with frames.
@@ -1655,6 +1670,23 @@ export class Frame extends MetaFrame {
     copy.noteBound();
     moveEffects(member, copy, this, key);
     return true;
+  }
+
+  /**
+   * Puts this atom into a fold of walked atoms (spec a25/27e F3). An atom
+   * kept as it was walked is a term of the statement being read; a separator
+   * or a word supplies its own behavior.
+   */
+  public foldInto(fold: AtomFold): void {
+    fold.push(this);
+  }
+
+  /**
+   * Whether this atom is walked code a fold resumes, as a word or a term held
+   * with its closure's scope is, rather than a value kept as it was.
+   */
+  public resumes(): boolean {
+    return false;
   }
 
   /**

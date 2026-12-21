@@ -1,4 +1,4 @@
-import { Frame } from "./frame.ts";
+import { type AtomFold, Frame } from "./frame.ts";
 import { FrameList } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
 import { FrameWord } from "./frame-word.ts";
@@ -650,6 +650,16 @@ export class FrameScoped extends Frame {
     public readonly scope: EvaluationScope,
   ) {
     super();
+  }
+
+  /** A held term resumes in its closure's scope (spec a25/27e F3). */
+  public override foldInto(fold: AtomFold): void {
+    fold.push(resumeAt(this.term.copy(), this.scope, fold.site));
+  }
+
+  /** A term held with its closure's scope is walked code. */
+  public override resumes(): boolean {
+    return true;
   }
 
   /** The term, a closure bound where it would have been. */
