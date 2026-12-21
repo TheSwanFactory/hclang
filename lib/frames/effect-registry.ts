@@ -19,9 +19,10 @@ import { guardWrite, RefusedWrite } from "./write-guard.ts";
  * (`MetaFrame.set`, `setParent` and `match_here`, and
  * `FrameArray.collect` and `reset`). A callback registered on a value fires
  * for every actor that writes it and for none that merely fails or rolls back
- * (a refused write throws in `beforeCommit` before it lands, and a functional
- * update writes a *copy* that carries no subscribers; a marked write's copy
- * carries them, `carryEffects`).
+ * (a refused write throws in `beforeCommit` before it lands). A write that
+ * copies a shared value puts the copy in the writer's slot, and the arrows
+ * registered through that slot follow it there (`moveEffects`, spec a25/27e
+ * T3): an arrow observes the place it was registered through.
  *
  * Registering a subscriber is the one commit that does not notify. It writes
  * only the subscriber list, not the value, so it closes with `afterRegister`,
@@ -74,6 +75,16 @@ export type EffectInvoker = (callback: Frame, managed: Frame) => Frame;
 /** Subscribers registered on one managed value, in registration order. */
 const subscribers = new WeakMap<Frame, Frame[]>();
 
+/**
+ * Where an arrow was registered through: the frame holding the slot and its
+ * key (spec a25/27e T3). An arrow registered on a value no slot was read for
+ * has none.
+ */
+export type EffectPlace = { readonly holder: Frame; readonly key: string };
+
+/** The place each subscriber of a managed value was registered through. */
+const places = new WeakMap<Frame, Map<Frame, EffectPlace | undefined>>();
+
 /** Managed values whose callbacks are currently running, to bound reentrancy. */
 const firing = new WeakSet<Frame>();
 
@@ -102,27 +113,59 @@ export function installEffectInvoker(invoker: EffectInvoker): void {
  * not multiply invocations. Returns the managed value so the arrow operator can
  * answer it unchanged.
  */
-export function registerEffect(managed: Frame, callback: Frame): Frame {
+export function registerEffect(
+  managed: Frame,
+  callback: Frame,
+  place?: EffectPlace,
+): Frame {
   // Refused before the subscriber list changes, so a refusal registers nothing.
   beforeCommit(managed);
   const existing = subscribers.get(managed);
-  if (!existing) {
-    subscribers.set(managed, [callback]);
-    return managed;
-  }
-  if (existing.includes(callback)) return managed;
-  existing.push(callback);
+  if (existing?.includes(callback)) return managed;
+  subscribe(managed, callback, place);
   return managed;
 }
 
+/** Adds `callback` to `managed`'s subscribers, registered through `place`. */
+function subscribe(
+  managed: Frame,
+  callback: Frame,
+  place: EffectPlace | undefined,
+): void {
+  const existing = subscribers.get(managed);
+  if (existing) existing.push(callback);
+  else subscribers.set(managed, [callback]);
+  const registered = places.get(managed) ?? new Map();
+  registered.set(callback, place);
+  places.set(managed, registered);
+}
+
 /**
- * Moves the arrows registered on `from` to `copy`, the copy a write made of
- * it for the name that wrote it (spec a25/27a §1). That name now holds the
- * copy, so the arrows it registered keep firing when it is written.
+ * Moves to `copy` the arrows on `from` that were registered through the slot
+ * `key` of `holder`, where a write has just put `copy` in place of `from`
+ * (spec a25/27e T3). An arrow observes the place it was registered through,
+ * so it follows that place to the copy, and an arrow registered through
+ * another binding stays with the value that binding still holds. An arrow
+ * registered on a value read through no slot observes that value only.
  */
-export function carryEffects(from: Frame, copy: Frame): void {
+export function moveEffects(
+  from: Frame,
+  copy: Frame,
+  holder: Frame,
+  key: string,
+): void {
   const existing = subscribers.get(from);
-  if (existing) subscribers.set(copy, [...existing]);
+  if (!existing) return;
+  const registered = places.get(from);
+  const kept: Frame[] = [];
+  for (const callback of existing) {
+    const place = registered?.get(callback);
+    const here = place?.holder === holder && place.key === key;
+    if (here) subscribe(copy, callback, place);
+    else kept.push(callback);
+  }
+  if (kept.length === 0) subscribers.delete(from);
+  else subscribers.set(from, kept);
 }
 
 /**

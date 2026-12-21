@@ -1,7 +1,7 @@
 import { type EvaluationRoots, Frame } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { BoundMethod } from "./bound-method.ts";
-import { carryEffects } from "./effect-registry.ts";
+import { beforeCommit, type EffectPlace } from "./effect-registry.ts";
 import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { Context } from "./context.ts";
@@ -30,7 +30,6 @@ export class FrameHandle extends Frame {
   constructor(
     private target: Frame,
     private readonly mutable: boolean,
-    private readonly copyOnWrite?: WeakSet<Frame>,
     private readonly readContext?: Frame,
   ) {
     super();
@@ -69,58 +68,96 @@ export class FrameHandle extends Frame {
    * The target a write through this handle lands on (spec a25/27a §1).
    *
    * A target only one binding holds is written in place. A shared one is
-   * copied first, and the copy put where this handle read it, so the write
-   * never shows through another binding: the writer gets the copy. Its holder
-   * is resolved the same way first, so a path copies top-down. A copy made
-   * for a marked writer keeps the arrows registered on what it replaces.
-   *
-   * During a functional update (#401) only the call's own copies may be
-   * written, so a target held outside them answers nothing and the write
-   * meets `$!.copy-on-write-boundary`.
+   * copied first, and the copy put in the exact slot this handle read it from,
+   * so the write never shows through another binding: the writer gets the
+   * copy. Its holder is resolved the same way first, so a path copies
+   * top-down. The place decides every write, inside a functional update too
+   * (spec a25/27e T4), and the write guard is asked of the target before any
+   * copy is made (spec a25/27e F2).
    */
-  public copyOnWriteTarget(): Frame | undefined {
-    const graph = this.copyOnWrite;
-    if (graph ? graph.has(this.target) : !this.target.isShared()) {
-      return this.target;
-    }
+  public writeTarget(): Frame {
+    // The holder first: a holder copied for this write holds the target a
+    // second time, so the target is then shared and copied too.
     const holder = this.holder instanceof FrameHandle
-      ? this.holder.copyOnWriteTarget()
+      ? this.holder.writeTarget()
       : this.holder;
-    if (!holder || (graph && !graph.has(holder))) {
-      return graph ? undefined : this.target;
-    }
+    const key = this.key;
+    if (!holder || key === undefined) return this.target;
+    const owner = FrameHandle.ownSlot(holder, this.target, key);
+    if (!this.target.isShared()) return this.target;
+    beforeCommit(this.target);
     const copy = this.target.writeCopy();
-    if (
-      !FrameHandle.place(holder, this.target, copy, this.key) &&
-      !FrameHandle.placeAtOwner(holder, this.target, copy, this.key)
-    ) {
-      return graph ? undefined : this.target;
-    }
-    graph?.add(copy);
-    if (!graph && this.mutable) carryEffects(this.target, copy);
+    const placed = owner
+      ? owner.frame.installCopy(this.target, copy, owner.key)
+      : FrameHandle.placeAtOwner(holder, this.target, copy, key);
+    if (!placed) return this.target;
     this.target = copy;
     return copy;
   }
 
   /**
-   * Puts `copy` where `holder` holds `member`, under `key` or in its declared
-   * parents, and answers whether it found the slot. A shared parent on the way
-   * is copied into the link that reaches it first, so an inherited slot the
-   * write changes is the writer's own.
+   * The slot an arrow registered through this handle observes (spec a25/27e
+   * T3): the one a write through it would put a copy in. A handle no slot was
+   * read for has none.
    */
-  private static place(
+  public override effectPlace(): EffectPlace | undefined {
+    const holder = this.holder instanceof FrameHandle
+      ? this.holder.unwrap()
+      : this.holder;
+    const key = this.key;
+    if (!holder || key === undefined) return undefined;
+    if (holder.holdsAt(key, this.target)) return { holder, key };
+    const binding = holder.resolve(key);
+    return binding === undefined
+      ? undefined
+      : { holder: binding.owner as Frame, key: binding.key };
+  }
+
+  /**
+   * The frame whose own slot holds `member` under `key`, `holder` or one of
+   * its declared parents, with the slot's key, or undefined when the name was
+   * found in no slot of theirs. Each shared parent on the way is first copied
+   * into the link that reaches it, top-down, so the slot the write changes is
+   * the writer's own (spec a25/27a §1).
+   */
+  private static ownSlot(
     holder: Frame,
     member: Frame,
-    copy: Frame,
-    key?: string,
-  ): boolean {
-    if (holder.installCopy(member, copy, key)) return true;
-    if (!holder.hasDeclaredParent()) return false;
-    const parent = holder.parent;
-    if (!parent.isShared()) return FrameHandle.place(parent, member, copy, key);
-    const parentCopy = parent.writeCopy();
-    if (!FrameHandle.place(parentCopy, member, copy, key)) return false;
-    return holder.installCopy(parent, parentCopy);
+    key: string,
+  ): { frame: Frame; key: string } | undefined {
+    const chain: Frame[] = [];
+    let slot: string | undefined;
+    for (let frame = holder;; frame = frame.parent) {
+      chain.push(frame);
+      slot = FrameHandle.slotKey(frame, member, key);
+      if (slot !== undefined) break;
+      if (!frame.hasDeclaredParent() || chain.includes(frame.parent)) {
+        return undefined;
+      }
+    }
+    let owner = chain[0];
+    for (const parent of chain.slice(1)) {
+      if (!parent.isShared()) {
+        owner = parent;
+        continue;
+      }
+      beforeCommit(parent);
+      const copy = parent.writeCopy();
+      owner.installCopy(parent, copy, "^");
+      owner = copy;
+    }
+    return { frame: owner, key: slot };
+  }
+
+  /** The key `frame` holds `member` under for the name `key`, by visibility. */
+  private static slotKey(
+    frame: Frame,
+    member: Frame,
+    key: string,
+  ): string | undefined {
+    return [key, `_${key}`, `__${key}`].find((slot) =>
+      frame.holdsAt(slot, member)
+    );
   }
 
   /**
@@ -132,9 +169,9 @@ export class FrameHandle extends Frame {
     holder: Frame,
     member: Frame,
     copy: Frame,
-    key?: string,
+    key: string,
   ): boolean {
-    const binding = key === undefined ? undefined : holder.resolve(key);
+    const binding = holder.resolve(key);
     return binding !== undefined &&
       (binding.owner as Frame).installCopy(member, copy, binding.key);
   }
@@ -181,7 +218,6 @@ export class FrameHandle extends Frame {
       ? new FrameHandle(
         this.target,
         false,
-        this.copyOnWrite,
         this.readContext,
       )
       : this;
@@ -194,11 +230,6 @@ export class FrameHandle extends Frame {
 
   public override evaluationRoots(): EvaluationRoots | undefined {
     return this.readContext?.evaluationRoots();
-  }
-
-  /** Copy provenance carried across dotted aggregate traversal. */
-  public copyOnWriteScope(): WeakSet<Frame> | undefined {
-    return this.copyOnWrite;
   }
 
   /** Resolve target-local array and metadata values without following target.up. */
@@ -225,15 +256,12 @@ export class FrameHandle extends Frame {
   protected override lookup_result(value: Frame, key: string): Frame {
     if (value.isClosure() && !Frame.isIndexKey(key)) {
       const effect = methodEffect(key);
-      if (effect.mutating && this.mutable) {
-        this.copyOnWriteTarget();
-      }
+      if (effect.mutating && this.mutable) this.writeTarget();
       return new BoundMethod(
         value,
         this.target,
         this.mutable,
         effect,
-        this.copyOnWrite,
         this.readContext,
       );
     }
@@ -272,13 +300,12 @@ export class FrameHandle extends Frame {
     // answer leaves the accumulator as it was (`applyDeclared`, in
     // `declared-protocol.ts`).
     const effect = methodEffect(declared.key);
-    if (effect.mutating && this.mutable) this.copyOnWriteTarget();
+    if (effect.mutating && this.mutable) this.writeTarget();
     const result = new BoundMethod(
       declared.method as FrameLazy,
       this.target,
       this.mutable,
       effect,
-      this.copyOnWrite,
       this.readContext,
     ).call(argument, parameter);
     return result.is.void ? this : result;

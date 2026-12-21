@@ -145,8 +145,8 @@ describe("FrameHandle", () => {
       const rightContext = new Frame({
         lexical: new FrameString("right"),
       });
-      const left = new FrameHandle(value, false, undefined, leftContext);
-      const right = new FrameHandle(value, false, undefined, rightContext);
+      const left = new FrameHandle(value, false, leftContext);
+      const right = new FrameHandle(value, false, rightContext);
 
       // `read` was written in no scope that binds `lexical`, so reaching it
       // through either context answers missing rather than acquiring (#400).
@@ -179,15 +179,16 @@ describe("FrameHandle", () => {
       expect(result).toBe(value);
     });
 
-    it("forks a copy-on-write member for a mutating method", () => {
+    it("copies a shared member into its place for a mutating method", () => {
       const bump = method();
       const member = (): FrameArray => new FrameArray([], { bump_: bump });
       const setup = () => {
         const inner = member();
+        inner.noteBound();
+        inner.noteBound();
         const holder = new FrameArray([], { inner_: inner });
-        const graph = new WeakSet<Frame>([holder]);
-        const handle = new FrameHandle(inner, true, graph, new Frame())
-          .heldBy(holder);
+        const handle = new FrameHandle(inner, true, new Frame())
+          .heldBy(holder, "inner_");
         return { inner, holder, handle };
       };
       const plain = setup();
@@ -218,15 +219,15 @@ describe("FrameHandle", () => {
 
     it("writes a target only it holds in place", () => {
       const value = new FrameArray([]);
-      expect(new FrameHandle(value, true).copyOnWriteTarget()).toBe(value);
+      expect(new FrameHandle(value, true).writeTarget()).toBe(value);
     });
 
     it("writes a shared target in place when it records no place", () => {
       const value = shared();
-      expect(new FrameHandle(value, true).copyOnWriteTarget()).toBe(value);
+      expect(new FrameHandle(value, true).writeTarget()).toBe(value);
       const stranger = new FrameArray([]);
       expect(
-        new FrameHandle(value, true).heldBy(stranger).copyOnWriteTarget(),
+        new FrameHandle(value, true).heldBy(stranger).writeTarget(),
       ).toBe(value);
     });
 
@@ -237,7 +238,7 @@ describe("FrameHandle", () => {
       const holder = new FrameArray([]);
       holder.setParent(base);
       const handle = new FrameHandle(value, true).heldBy(holder, "v");
-      const copy = handle.copyOnWriteTarget();
+      const copy = handle.writeTarget();
       expect(copy).not.toBe(value);
       expect(holder.parent).not.toBe(base);
       expect(holder.parent.getOwn("v")).toBe(copy);
@@ -250,7 +251,7 @@ describe("FrameHandle", () => {
       const holder = new FrameArray([]);
       holder.setParent(base);
       const handle = new FrameHandle(value, true).heldBy(holder, "v");
-      expect(handle.copyOnWriteTarget()).toBe(value);
+      expect(handle.writeTarget()).toBe(value);
       expect(holder.parent).toBe(base);
     });
   });

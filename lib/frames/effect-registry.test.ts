@@ -6,10 +6,11 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameName } from "./frame-name.ts";
 import {
   afterCommit,
-  carryEffects,
   EFFECT_DELIVERY_LIMIT,
   hasEffectSubscribers,
   installEffectInvoker,
+  isEffectObserver,
+  moveEffects,
   notifyEffect,
   registerEffect,
 } from "./effect-registry.ts";
@@ -267,13 +268,26 @@ describe("every commit site notifies (#529)", () => {
     expect(firesOn(managed, () => managed.installCopy(member, node(), "k")))
       .toBe(0);
   });
-  it("carryEffects gives a write's copy the arrows of what it replaces", () => {
+  it("moveEffects moves only the arrows registered through the slot", () => {
     const managed = node();
+    const holder = node();
+    const mine = node();
+    const theirs = node();
+    const anywhere = node();
+    registerEffect(managed, mine, { holder, key: "x" });
+    registerEffect(managed, theirs, { holder, key: "y" });
+    registerEffect(managed, anywhere);
     const copy = node();
-    registerEffect(managed, node());
-    carryEffects(managed, copy);
-    expect(hasEffectSubscribers(copy)).toBe(true);
-    carryEffects(node(), node());
+    moveEffects(managed, copy, holder, "x");
+    expect(isEffectObserver(copy, mine)).toBe(true);
+    expect(isEffectObserver(managed, mine)).toBe(false);
+    expect(isEffectObserver(copy, theirs)).toBe(false);
+    expect(isEffectObserver(managed, theirs)).toBe(true);
+    expect(isEffectObserver(managed, anywhere)).toBe(true);
+    const last = node();
+    moveEffects(copy, last, holder, "x");
+    expect(hasEffectSubscribers(copy)).toBe(false);
+    moveEffects(node(), node(), holder, "x");
   });
   it("FrameArray.collect (unreachable from HC on a subscribed value)", () => {
     const managed = new FrameArray([]);

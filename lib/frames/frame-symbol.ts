@@ -314,7 +314,6 @@ export class FrameSymbol extends FrameAtom {
         receiver,
         receiverState.mutable,
         methodEffect(this.data),
-        receiverState.copyOnWrite,
         receiverState.lexicalContext,
       );
     }
@@ -333,9 +332,6 @@ export class FrameSymbol extends FrameAtom {
         methodEffect(this.data),
       );
     }
-    const copyOnWrite = context instanceof FrameHandle
-      ? context.copyOnWriteScope() ?? receiverState?.copyOnWrite
-      : receiverState?.copyOnWrite;
     // The first name of a path sets its authority (spec a21/18): a member
     // read through a handle has that handle's authority, whatever its own
     // spelling, and only a name read from a scope is graded by its marker.
@@ -345,7 +341,7 @@ export class FrameSymbol extends FrameAtom {
     if (!(resolved instanceof FrameArray)) return resolved;
     // The handle is the place a write goes through: it records where the
     // value is held, so a write can copy it there first (spec a25/27a §1).
-    return new FrameHandle(resolved, mutable, copyOnWrite, continuation)
+    return new FrameHandle(resolved, mutable, continuation)
       .heldBy(context, this.data);
   }
 
@@ -418,10 +414,14 @@ export class FrameSymbol extends FrameAtom {
   }
 
   public override apply(argument: Frame, _parameter: Frame): Frame {
-    const out = this.member
-      ? this.memberTarget(this.member)
-      : this.get(Frame.kOUT);
-    if (this.member && out.is.error === true) return out;
+    const member = this.member;
+    const refused = member && this.memberRefusal(member);
+    if (refused) return refused;
+    // Every check reads the slot where it is now, and only a write that
+    // passes them copies a shared target (spec a25/27e F2), so a refused
+    // write leaves every binding sharing what it shared.
+    const out = member ? member.holder.unwrap() : this.get(Frame.kOUT);
+    const target = (): Frame => member ? member.holder.writeTarget() : out;
     if (this.receiverPath) return Frame.error("$!.not-declarable .");
     if (this.refusal) return Frame.error(this.refusal);
     // A name stores a value, never the place it was read through (spec
@@ -443,7 +443,7 @@ export class FrameSymbol extends FrameAtom {
     // the aggregate, so the key addresses that aggregate's element and the
     // write replaces it (spec a21/14).
     if (Frame.isInteger(this.data)) {
-      if (this.member) return this.writeElement(out, argument);
+      if (member) return this.writeElement(target(), argument);
       const refusal = Frame.error(`$!.numeric-key .${this.data}`);
       refusal.is.addressTaken = true;
       return refusal;
@@ -451,16 +451,14 @@ export class FrameSymbol extends FrameAtom {
     // `.^` declares the structural parent without visibility grading.
     if (this.data === "^") {
       // Binding a value as a parent shares it (spec a25/27a §1).
-      const refused = out.setParent(argument);
-      if (refused) return refused;
-      return argument;
+      return target().setParent(argument) ?? argument;
     }
     const slot = this.declarationSlot(out);
     if (slot instanceof Frame) return slot;
     const schemaKey = `${slot.key}.<>`;
 
     if (argument.isSchema()) {
-      out.set(schemaKey, argument);
+      target().set(schemaKey, argument);
       return this;
     }
 
@@ -475,7 +473,7 @@ export class FrameSymbol extends FrameAtom {
     if (prior instanceof Frame) return prior;
 
     // A declaration answers the value it binds (spec a25/24f).
-    out.set(slot.key, argument);
+    target().set(slot.key, argument);
     return argument;
   }
 
@@ -578,14 +576,12 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
-   * The aggregate a member setter may write, or the refusal.
+   * The refusal of a member setter's write, if its path grants none.
    *
    * The first name of the path sets the authority (spec a21/18): it must
    * carry the effect marker, and no later name grants or withholds any.
-   * A functional update forks what the write lands on, as it does for a
-   * method (`FrameHandle.copyOnWriteTarget`).
    */
-  private memberTarget(path: MemberPath): Frame {
+  private memberRefusal(path: MemberPath): Frame | undefined {
     if (!path.holder.isMutable()) {
       // A marked name read without authority was read through a scope that
       // withholds it, as a named import's view of its caller does (#441).
@@ -596,8 +592,7 @@ export class FrameSymbol extends FrameAtom {
           : `$!.not-mutable .${path.head}`,
       );
     }
-    return path.holder.copyOnWriteTarget() ??
-      Frame.error(`$!.copy-on-write-boundary .${this.data}`);
+    return undefined;
   }
 
   /**
@@ -612,7 +607,6 @@ export class FrameSymbol extends FrameAtom {
       return new FrameHandle(
         state.receiver.referent(),
         authorizedReceiverWriteTarget(state) !== undefined,
-        state.copyOnWrite,
       );
     }
     if (this.member) {
@@ -701,6 +695,23 @@ export class FrameSymbol extends FrameAtom {
     // An evaluated `.name` is in value position, so it prints as the address it
     // is rather than as the lookup its spelling alone would re-read as.
     setter.is.address = true;
+    return setter;
+  }
+
+  /**
+   * The setter of this name in what `holder` holds, written through it as a
+   * member setter is: every check reads the slot as it is, and only a write
+   * that passes them copies a shared target into its place (spec a25/27e F2).
+   */
+  public setterThrough(holder: FrameHandle, origin: Frame): FrameSymbol {
+    const setter = this.setter(holder.unwrap());
+    setter.member = {
+      holder,
+      via: this.data,
+      head: this.data,
+      origin,
+      scope: EvaluationScope.from([holder.unwrap()]),
+    };
     return setter;
   }
 

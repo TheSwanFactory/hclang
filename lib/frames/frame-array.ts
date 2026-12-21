@@ -207,15 +207,32 @@ export class FrameArray extends FrameList {
     }
   }
 
-  /** Elements are members too, so a write's copy can be put where one was. */
-  protected override installAnywhere(member: Frame, copy: Frame): boolean {
-    let found = super.installAnywhere(member, copy);
-    this.data.forEach((item, index) => {
-      if (item !== member) return;
-      this.data[index] = copy;
-      found = true;
-    });
-    return found;
+  /** An index key names an element, so a write's copy can be put there. */
+  protected override installElement(
+    key: string,
+    member: Frame,
+    copy: Frame,
+  ): boolean {
+    if (!Frame.isIndexKey(key)) return false;
+    const index = this.dataIndex(Number(key));
+    if (index < 0 || this.data[index] !== member) return false;
+    this.data[index] = copy;
+    return true;
+  }
+
+  /** An element is a slot too, under its index. */
+  public override holdsAt(key: string, member: Frame): boolean {
+    return super.holdsAt(key, member) ||
+      (Frame.isIndexKey(key) &&
+        this.data[this.dataIndex(Number(key))] === member);
+  }
+
+  /** Where the element at `position` is in the terms, or -1. */
+  private dataIndex(position: number): number {
+    let seen = -1;
+    return this.data.findIndex((item) =>
+      this.isElement(item) && ++seen === position
+    );
   }
 
   /**
@@ -224,12 +241,10 @@ export class FrameArray extends FrameList {
    * answers false and writes nothing (spec a21/14).
    */
   public writeElement(position: number, value: Frame): boolean {
-    let seen = -1;
-    const index = this.data.findIndex((item) =>
-      this.isElement(item) && ++seen === position
-    );
+    const index = this.dataIndex(position);
     if (index < 0) {
-      if (position !== seen + 1) return false;
+      const count = this.data.filter((item) => this.isElement(item)).length;
+      if (position !== count) return false;
       this.collect(value);
       return true;
     }

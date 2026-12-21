@@ -96,7 +96,6 @@ class LiveLookupContext extends Frame {
       const projected = new FrameHandle(
         value,
         false,
-        undefined,
         this.continuation,
       );
       this.#identityHandles.set(value, projected);
@@ -180,7 +179,7 @@ export class EvaluationScope {
   ): EvaluationScope {
     const lookupFrames = [
       local,
-      new FrameHandle(closure, false, undefined, Frame.nil),
+      new FrameHandle(closure, false, Frame.nil),
     ];
     if (receiverState && receiverState !== this.receiverState) {
       lookupFrames.push(EvaluationScope.receiverLayer(receiverState));
@@ -291,7 +290,7 @@ export class EvaluationScope {
     // (spec a25/13, R4). Read through a handle with a read context, they
     // reach no further: the closure's lexical scope is read below, in place.
     if (closure) {
-      lookupFrames.push(new FrameHandle(closure, false, undefined, Frame.nil));
+      lookupFrames.push(new FrameHandle(closure, false, Frame.nil));
     }
     // A block nested in a method runs with the receiver state its method
     // forwarded, and the enclosing method scope already holds the receiver
@@ -572,7 +571,6 @@ export class EvaluationScope {
       ? new FrameHandle(
         state.receiver,
         state.mutable,
-        state.copyOnWrite,
         state.lexicalContext,
       )
       : state.receiver;

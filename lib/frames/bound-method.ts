@@ -9,8 +9,7 @@ const RECEIVER_WRITE_AUTHORIZED = Symbol("receiverWriteAuthorized");
  * Per-invocation receiver capability selected by a bound method.
  *
  * `receiver` is the exact read target, `mutable` controls how a bare sibling
- * method is rebound, `copyOnWrite` records the aggregate graph isolated for an
- * outer functional update, and `lexicalContext` is the scope of the read that
+ * method is rebound, and `lexicalContext` is the scope of the read that
  * produced the method, which supplies the call's evaluation roots but never its
  * names (#400). The private symbol is present only when this invocation may
  * write its receiver.
@@ -18,7 +17,6 @@ const RECEIVER_WRITE_AUTHORIZED = Symbol("receiverWriteAuthorized");
 export type ReceiverState = {
   readonly receiver: Frame;
   readonly mutable: boolean;
-  readonly copyOnWrite?: WeakSet<Frame>;
   readonly lexicalContext?: Frame;
   readonly [RECEIVER_WRITE_AUTHORIZED]?: true;
 };
@@ -26,7 +24,6 @@ export type ReceiverState = {
 const receiverState = (
   receiver: Frame,
   mutable: boolean,
-  copyOnWrite: WeakSet<Frame> | undefined,
   lexicalContext: Frame | undefined,
   writeAuthorized: boolean,
 ): ReceiverState => {
@@ -34,11 +31,10 @@ const receiverState = (
     ? {
       receiver,
       mutable,
-      copyOnWrite,
       lexicalContext,
       [RECEIVER_WRITE_AUTHORIZED]: true,
     }
-    : { receiver, mutable, copyOnWrite, lexicalContext };
+    : { receiver, mutable, lexicalContext };
   return Object.freeze(state);
 };
 
@@ -79,7 +75,6 @@ export class BoundMethod extends Frame {
     private readonly receiverTarget: Frame,
     private readonly mutable: boolean,
     private readonly effect: MethodEffect,
-    private readonly copyOnWrite?: WeakSet<Frame>,
     private readonly lexicalContext?: Frame,
   ) {
     super();
@@ -126,7 +121,6 @@ export class BoundMethod extends Frame {
         this.receiverTarget,
         false,
         this.effect,
-        this.copyOnWrite,
         this.lexicalContext,
       )
       : this;
@@ -152,7 +146,6 @@ export class BoundMethod extends Frame {
 
   public override call(argument: Frame, _parameter = Frame.nil): Frame {
     const state = this.receiverStateForCall();
-    if (state instanceof Frame) return state;
     // The parameter slot stays the nil placeholder of an ordinary closure call.
     // Passing the method here would put the shared body ahead of the receiver in
     // the lookup order, and a shared body's captured scope is whichever instance
@@ -172,7 +165,6 @@ export class BoundMethod extends Frame {
       receiverState(
         this.receiverTarget,
         false,
-        this.copyOnWrite,
         this.lexicalContext,
         false,
       ),
@@ -188,31 +180,22 @@ export class BoundMethod extends Frame {
     return this.isMutating() ? state.receiver.withoutAuthority() : result;
   }
 
-  /** Selects one typed receiver capability or refuses a shared-state write. */
-  private receiverStateForCall(): ReceiverState | Frame {
+  /** Selects the one typed receiver capability this call runs with. */
+  private receiverStateForCall(): ReceiverState {
     if (!this.isMutating()) {
       // A non-mutating method may read the receiver, but a bare sibling mutator
       // must remain functional even when this method was reached mutably.
       return receiverState(
         this.receiverTarget,
         false,
-        this.copyOnWrite,
         this.lexicalContext,
         false,
       );
     }
     if (this.mutable) {
-      if (
-        this.copyOnWrite && !this.copyOnWrite.has(this.receiverTarget)
-      ) {
-        return Frame.error(
-          `$!.copy-on-write-boundary .${this.effect.name}`,
-        );
-      }
       return receiverState(
         this.receiverTarget,
         true,
-        this.copyOnWrite,
         this.lexicalContext,
         true,
       );
@@ -220,16 +203,9 @@ export class BoundMethod extends Frame {
 
     // Only the receiver is copied now, holding its members a second time. A
     // member is copied when a write is about to land on it, so whatever the
-    // call never writes keeps its identity (#401, spec a25/27a §1).
+    // call never writes keeps its identity (#401, spec a25/27a §1). Any other
+    // write the body makes is decided by its own place (spec a25/27e T4).
     const target = this.receiverTarget.writeCopy();
-    const copyOnWrite = this.copyOnWrite ?? new WeakSet<Frame>();
-    copyOnWrite.add(target);
-    return receiverState(
-      target,
-      true,
-      copyOnWrite,
-      this.lexicalContext,
-      true,
-    );
+    return receiverState(target, true, this.lexicalContext, true);
   }
 }

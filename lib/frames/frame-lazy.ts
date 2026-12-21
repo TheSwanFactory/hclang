@@ -359,7 +359,7 @@ export class FrameLazy extends FrameExpr {
     // written in (#400).
     if (argument.isSymbol() && argument.is.address === true) {
       return argument.called_by(
-        new FrameHandle(this, false, undefined, Frame.nil),
+        new FrameHandle(this, false, Frame.nil),
       );
     }
 

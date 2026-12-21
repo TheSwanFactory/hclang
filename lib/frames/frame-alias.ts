@@ -12,7 +12,6 @@ import {
   isResumedLookup,
 } from "./evaluation-scope.ts";
 import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
-import { carryEffects } from "./effect-registry.ts";
 import { authorizedReceiverWriteTarget } from "./bound-method.ts";
 import type { AtomSyntax, ScanResult, SigilStart } from "../scan.ts";
 import type { ReceiverState } from "./bound-method.ts";
@@ -136,7 +135,7 @@ export class FrameAlias extends FrameAtom {
       if (!authorizedReceiverWriteTarget(receiverState)) {
         return Frame.error(`$!.method-not-mutating @${key}`);
       }
-      return this.setterFor(receiverFound, key, receiverState?.copyOnWrite);
+      return this.setterFor(receiverFound, key);
     }
 
     if (receiver) {
@@ -149,7 +148,7 @@ export class FrameAlias extends FrameAtom {
         const lexicalFound = this.find(context, key, origin, seen);
         if (lexicalFound instanceof Frame) return lexicalFound;
         if (lexicalFound) {
-          return this.setterFor(lexicalFound, key, receiverState?.copyOnWrite);
+          return this.setterFor(lexicalFound, key);
         }
       }
       return this.undefinedName(key);
@@ -167,7 +166,7 @@ export class FrameAlias extends FrameAtom {
         if (context instanceof FrameHandle && !context.isMutable()) {
           return Frame.error(`$!.not-mutable @${key}`);
         }
-        return this.setterFor(found, key, receiverState?.copyOnWrite);
+        return this.setterFor(found, key);
       }
     }
     return this.undefinedName(key);
@@ -260,11 +259,7 @@ export class FrameAlias extends FrameAtom {
       : { ...lexical, via: undefined, lexical: true };
   }
 
-  private setterFor(
-    found: AliasSlot,
-    key: string,
-    copyOnWrite?: WeakSet<Frame>,
-  ): Frame {
+  private setterFor(found: AliasSlot, key: string): Frame {
     // A resumed walk reads its closure's scope and never writes it: a walk
     // can be recombined, so a resumed write would be one the closure itself
     // never makes (spec a17).
@@ -277,13 +272,10 @@ export class FrameAlias extends FrameAtom {
     if (isReadOnlyLookup(found.out)) {
       return Frame.error(`$!.read-only-scope @${key}`);
     }
-    const out = found.via && (!copyOnWrite || copyOnWrite.has(found.via[0]))
-      ? ownParents(found.via, copyOnWrite)
-      : found.out;
-    if (copyOnWrite && !copyOnWrite.has(out)) {
-      return Frame.error(`$!.copy-on-write-boundary .${key}`);
-    }
-    return FrameSymbol.for(found.key).setter(out);
+    const name = FrameSymbol.for(found.key);
+    return found.via
+      ? name.setterThrough(inheritedPlace(found.via), found.out)
+      : name.setter(found.out);
   }
 }
 
@@ -300,25 +292,15 @@ type AliasSlot = {
 };
 
 /**
- * The parent at the end of `via`, as the writer's own (spec a25/27a §1): each
- * shared parent on the way is copied into the link that reaches it, top-down,
- * so a write to an inherited slot never shows through another binding of the
- * parent. A copy made for a marked writer keeps the parent's arrows; one made
- * during a functional update is that update's own.
+ * The place of the parent at the end of `via`, read through each declared
+ * parent on the way (spec a25/27a §1). A write through it copies each shared
+ * parent into the link that reaches it, top-down, so a write to an inherited
+ * slot never shows through another binding of the parent.
  */
-const ownParents = (via: Frame[], copyOnWrite?: WeakSet<Frame>): Frame => {
-  let holder = via[0];
-  for (let step = 0; step < via.length; step += 1) {
-    const parent = holder.parent;
-    if (!parent.isShared()) {
-      holder = parent;
-      continue;
-    }
-    const copy = parent.writeCopy();
-    holder.installCopy(parent, copy);
-    if (copyOnWrite) copyOnWrite.add(copy);
-    else carryEffects(parent, copy);
-    holder = copy;
+const inheritedPlace = (via: Frame[]): FrameHandle => {
+  let place = new FrameHandle(via[0], true);
+  for (const frame of via) {
+    place = new FrameHandle(frame.parent, true).heldBy(place, "^");
   }
-  return holder;
+  return place;
 };

@@ -141,34 +141,14 @@ describe("BoundMethod", () => {
     expect(receiver.get_here("value")).toBe(original);
   });
 
-  it("refuses to mint authority outside an inherited copy boundary", () => {
+  it("writes a mutable receiver in place: its place decides (a25/27e T4)", () => {
     const receiver = new FrameArray([], { value: original });
-    const method = new CapturingLazy();
-    const copiedGraph = new WeakSet<Frame>();
-
-    const result = new BoundMethod(
-      method,
-      receiver,
-      true,
-      methodEffect("write_"),
-      copiedGraph,
-    ).call(Frame.nil);
-
-    expect(result.toString()).toEqual("$!.copy-on-write-boundary .write");
-    expect(method.seen).toBeUndefined();
-    expect(receiver.get_here("value")).toBe(original);
-  });
-
-  it("allows a mutable target owned by the copied graph", () => {
-    const receiver = new FrameArray([], { value: original });
-    const copiedGraph = new WeakSet<Frame>([receiver]);
 
     const result = new BoundMethod(
       writer(),
       receiver,
       true,
       methodEffect("write_"),
-      copiedGraph,
     ).call(Frame.nil);
 
     expect(result).toBe(receiver);

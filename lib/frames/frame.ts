@@ -1,7 +1,12 @@
 import { type Context, type IKeyValuePair, NilContext } from "./context.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
+import {
+  afterCommit,
+  beforeCommit,
+  type EffectPlace,
+  moveEffects,
+} from "./effect-registry.ts";
 import { noteCreated } from "./write-guard.ts";
 import { copyRuntimeClass } from "./runtime-class.ts";
 import type { FrameName } from "./frame-name.ts";
@@ -1630,34 +1635,48 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Puts `copy` where this frame holds `member`, under `key` when it is held
-   * there, as a write's copy of a shared member (spec a25/27a §1). The copy
-   * equals what it replaces, so this is no commit: the write that follows is.
-   * Answers whether `member` was found.
+   * Puts `copy` in the one slot `key` of this frame, where `member` is held, as
+   * a write's copy of a shared member (spec a25/27a §1). A write replaces the
+   * exact slot it came by and no other that holds the same value (spec
+   * a25/27e F1): `^` names the declared parent, an index key an element, and
+   * any other key a binding. Arrows registered through that slot follow it to
+   * the copy (spec a25/27e T3). The copy equals what it replaces, so this is
+   * no commit: the write that follows is. Answers whether `member` was there.
    */
-  public installCopy(member: Frame, copy: Frame, key?: string): boolean {
-    if (key !== undefined && this.meta[key] === member) {
+  public installCopy(member: Frame, copy: Frame, key: string): boolean {
+    if (key === "^") {
+      if (this.parent !== member) return false;
+      this.parent = copy;
+    } else if (this.meta[key] === member) {
       this.meta[key] = copy;
-    } else if (!this.installAnywhere(member, copy)) {
+    } else if (!this.installElement(key, member, copy)) {
       return false;
     }
     copy.noteBound();
+    moveEffects(member, copy, this, key);
     return true;
   }
 
-  /** Puts `copy` in each slot of this frame that holds `member`. */
-  protected installAnywhere(member: Frame, copy: Frame): boolean {
-    let found = false;
-    for (const [key, value] of this.meta_pairs()) {
-      if (value !== member) continue;
-      this.meta[key] = copy;
-      found = true;
-    }
-    if (this.parent === member) {
-      this.parent = copy;
-      found = true;
-    }
-    return found;
+  /**
+   * The slot an arrow registered on this value observes (spec a25/27e T3). A
+   * value read through no slot has none; a handle knows the slot it read.
+   */
+  public effectPlace(): EffectPlace | undefined {
+    return undefined;
+  }
+
+  /** Whether this frame's own slot `key` holds `member`. */
+  public holdsAt(key: string, member: Frame): boolean {
+    return key === "^" ? this.parent === member : this.meta[key] === member;
+  }
+
+  /** Puts `copy` in the element `key` names, where `member` is; a frame has none. */
+  protected installElement(
+    _key: string,
+    _member: Frame,
+    _copy: Frame,
+  ): boolean {
+    return false;
   }
 
   /**

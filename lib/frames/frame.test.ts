@@ -213,7 +213,7 @@ describe("binding counts (spec a25/27a §1)", () => {
     expect(base.isShared()).toBe(true);
   });
 
-  it("installs a copy under its key, anywhere it is held, or not at all", () => {
+  it("installs a copy in the exact slot it came by, or not at all", () => {
     const member = new FrameArray([]);
     const base = new FrameArray([]);
     const holder = new FrameArray([member]);
@@ -223,14 +223,17 @@ describe("binding counts (spec a25/27a §1)", () => {
     expect(holder.installCopy(member, byKey, "m")).toBe(true);
     expect(holder.getOwn("m")).toBe(byKey);
     expect(holder.at(0)).toBe(member);
-    const anywhere = new FrameArray([]);
-    expect(holder.installCopy(member, anywhere)).toBe(true);
-    expect(holder.at(0)).toBe(anywhere);
+    const element = new FrameArray([]);
+    expect(holder.installCopy(member, element, "1")).toBe(false);
+    expect(holder.installCopy(member, element, "0")).toBe(true);
+    expect(holder.at(0)).toBe(element);
+    expect(holder.holdsAt("0", element)).toBe(true);
+    expect(holder.holdsAt("^", base)).toBe(true);
+    expect(holder.installCopy(member, new FrameArray([]), "m")).toBe(false);
     const parentCopy = new FrameArray([]);
     expect(holder.installCopy(base, parentCopy, "^")).toBe(true);
     expect(holder.parent).toBe(parentCopy);
-    expect(holder.installCopy(new FrameArray([]), new FrameArray([]))).toBe(
-      false,
-    );
+    expect(holder.installCopy(holder.parent, base, "^")).toBe(true);
+    expect(new Frame().installCopy(member, element, "0")).toBe(false);
   });
 });

@@ -94,6 +94,6 @@ export const BindReturn = (source: Frame, returnType: Frame): Frame =>
  */
 export const Arrow = (source: Frame, callback: Frame): Frame => {
   const managed = source.referent();
-  registerEffect(managed, callback);
+  registerEffect(managed, callback, source.effectPlace());
   return source;
 };

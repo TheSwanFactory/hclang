@@ -209,15 +209,16 @@ describe("evaluate: member writes", () => {
       expect(answer(bag, "bag_.first_ 9;", "bag_.items_")).toBe("[9, 2]");
     });
 
-    it("refuses a functional update's write outside its receiver", () => {
+    it("writes through its own place inside a functional update (a25/27e T4)", () => {
       expect(answer(
         ".count 0; .o [.v 1; .bump_ {@count 5;};];",
         "[o.bump_ (), count]",
-      )).toBe("[$!.copy-on-write-boundary .count, 0]");
+      )).toBe("[[.v 1; .bump_ { @count 5; };], 5]");
       expect(answer(
-        ".g_ [.n 1;]; .o [.v 1; .bump_ {.g_.n 5;};];",
-        "[o.bump_ (), g_.n]",
-      )).toBe("[$!.copy-on-write-boundary .n, 1]");
+        ".c_ [.n 0;]; .o [.k 0; .bump_ {.c_.n 1; @k 1;};];",
+        ".r (o.bump_ ());",
+        "[c_.n, r.k, o.k]",
+      )).toBe("[1, 1, 0]");
     });
 
     it("keeps an aggregate whose declared application answers nothing", () => {
@@ -428,6 +429,37 @@ describe("evaluate: member writes", () => {
 
     it("refuses a cycle, as a parent declaration does (a25/27a §2.2)", () => {
       expect(answer(".a_ [.x 1];", ".a_.^ a_")).toContain("$!.cyclic-parent");
+    });
+  });
+
+  describe("the place decides (spec a25/27e)", () => {
+    const log = ".log_ [.n 0; .tick_ {@n (n + 1);};];";
+
+    it("an arrow observes the place it was registered through (T3)", () => {
+      const source = ".x_ [.v 1;]; .y_ x_; " + log + " x_ -> {log_.tick_ ()};";
+      expect(answer(source, ".y_.v 5;", "log_.n")).toBe("0");
+      expect(answer(source, ".y_.v 5; .x_.v 9;", "log_.n")).toBe("1");
+    });
+
+    it("a write replaces the exact slot it came by (F1)", () => {
+      expect(answer(
+        ".x [.v 1;]; .s_ [x, x]; .s_.0.v 5;",
+        "[x.v, (s_ .0).v, (s_ .1).v]",
+      )).toBe("[1, 5, 1]");
+    });
+
+    it("checks a write before it copies anything (F2)", () => {
+      expect(answer(
+        ".x_ [.v <0.<>> 1;]; .y x_; .x_.v “s”;",
+        "[x_ === y, x_.v]",
+      )).toBe("[<>, 1]");
+    });
+
+    it("copies a path top-down, so a shared holder never shows the write", () => {
+      expect(answer(
+        ".x_ [.b [.v 1;];]; .y x_; .x_.b.v 5;",
+        "[y.b.v, x_.b.v]",
+      )).toBe("[1, 5]");
     });
   });
 });
