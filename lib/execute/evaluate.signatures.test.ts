@@ -251,6 +251,14 @@ describe("evaluate: closure signatures", () => {
       expect(answer(".v <0, {_ .> 5}> 7;", reflect, "f v")).toBe("<(0).<>>");
     });
 
+    it("is read from outside through the closure's parent (spec a25/31)", () => {
+      const typed = ".f (.a <0.<>>, .b <(“”).<>> “x”)^{a};";
+      expect(answer(typed, "[f.^.a.<^>, f.^.b.<^>]"))
+        .toBe("[<(0).<>>, <(“”).<>>]");
+      expect(answer(typed, ".s (f.^); s.a.<^>")).toBe("<(0).<>>");
+      expect(answer(typed, "f.^.c.<^>")).toBe("$!.name-missing .c");
+    });
+
     it("checks an empty body before it codifies the argument", () => {
       expect(answer(".e (.a <0.<>>)^{};", "[e 7, e “x”, e ()]")).toBe(
         "[(7), $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;), " +

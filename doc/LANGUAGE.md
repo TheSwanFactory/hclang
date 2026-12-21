@@ -604,10 +604,12 @@ running its body. Nested type terms use `<1.<>>`, replacing `<~~1>`.
 
 **Breaking migration (v0.36.0):** binding schema retrieval moves from `name.<>`
 to `name.<^>`; `.x <1,2> 1; x.<^>` retrieves `<1,2>`, while `x.<>` retrieves the
-runtime count type. The internal stored schema key `x.<>` and schema validation
-on assignment are unchanged. Existing `value ~ schema` expressions retain rich
-matching; ordinary arrays now support immediate membership, so `[] ~ [[]]` is
-true.
+runtime count type. Through a path, `o.x.<^>` reads the schema `o` declares for
+`x`, in `o` or its declared parents, never its lexical scope; for a closure,
+`f.^.a.<^>` reads its signature's schema for `a` (spec a25/31). The internal
+stored schema key `x.<>` and schema validation on assignment are unchanged.
+Existing `value ~ schema` expressions retain rich matching; ordinary arrays now
+support immediate membership, so `[] ~ [[]]` is true.
 
 ```hc
 ; 1 ~ <>
@@ -627,6 +629,8 @@ true.
 ; “Q” ~ “”.<>
 # <>
 ; .sx <1,2> 1; sx.<^>
+# <1, 2>
+; .ox [.x <1,2> 1;]; ox.x.<^>
 # <1, 2>
 ; [] ~ [[]]
 # <>

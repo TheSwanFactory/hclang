@@ -316,12 +316,31 @@ export class FrameExpr extends FrameList {
     );
   }
 
+  /**
+   * `x.<^>` reads the schema the scope declares for `x`, and `h.x.<^>` the
+   * one the value of `h` declares for `x`, through any path: so a caller
+   * reads a signature's contract, `f.^.a.<^>`, without calling `f` (spec
+   * a25/31).
+   */
   private schemaRetrieval(scope: EvaluationScope): Frame | undefined {
-    if (
-      this.data.length !== 2 || !this.data[0].isSymbol() ||
-      !this.data[1].isName() || this.data[1].source !== "<^>"
-    ) return undefined;
-    return this.data[0].bindingSchema(resumedScope(this.data[0], scope));
+    const count = this.data.length;
+    const last = this.data[count - 1];
+    if (count < 2 || !last?.isName() || last.source !== "<^>") {
+      return undefined;
+    }
+    if (count === 2) {
+      const name = this.data[0];
+      return name.isSymbol()
+        ? name.bindingSchema(resumedScope(name, scope))
+        : undefined;
+    }
+    const member = this.data[count - 2];
+    if (!member.isName()) return undefined;
+    const holder = FrameExpr.evaluateTerms(
+      this.data.slice(0, count - 2),
+      scope,
+    );
+    return holder.is.error ? holder : holder.declaredSchema(member.source);
   }
 
   private schemaDefinition(scope: EvaluationScope): Frame | undefined {
