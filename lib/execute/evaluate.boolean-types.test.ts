@@ -30,7 +30,7 @@ describe("evaluate: boolean and type operations", () => {
     const declaration = ".join-name (.first “Jane”, .last)^{last “, ” first}; ";
 
     expect(
-      evaluate(declaration + "join-name (.middle “Q”)").at(0).toString(),
+      evaluate(declaration + "join-name (.middle “Q”;)").at(0).toString(),
     ).toContain(
       "$!invalid-argument-list (.middle “Q”, " +
         "$!missing-required-argument .last;)",
@@ -110,7 +110,7 @@ describe("evaluate: boolean and type operations", () => {
       it("leaves f and g alone when h narrows f with ^", () => {
         const program = ".f {x}; .g f; .h (.x, .y)^f; ";
         expect(answer(program + "[f (.x 1), g (.x 1)]")).toEqual("[1, 1]");
-        expect(answer(program + "h (.x 1)")).toEqual(
+        expect(answer(program + "h (.x 1;)")).toEqual(
           "$!invalid-argument-list (.x 1, $!missing-required-argument .y;)",
         );
       });
@@ -125,7 +125,7 @@ describe("evaluate: boolean and type operations", () => {
     it("keeps declaration-time ^ and ^^ chains working", () => {
       expect(answer(".f .x^{x}^^<1, 2>; [f (.x 2), f (.x 3)]"))
         .toEqual("[2, $!.type-error <1, 2> 3]");
-      expect(answer(".f (.x, .y)^{x}^^<1, 2>; f (.x 1)")).toEqual(
+      expect(answer(".f (.x, .y)^{x}^^<1, 2>; f (.x 1;)")).toEqual(
         "$!invalid-argument-list (.x 1, $!missing-required-argument .y;)",
       );
     });

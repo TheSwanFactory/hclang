@@ -34,7 +34,12 @@ describe("spec a27/03: a group of one", () => {
   it("gives a call its names only by name (a27/04)", () => {
     check([
       [".f (.m 1)^{m};", "[f (.m 5), f ()]", "[5, 1]"],
-      [".f (.n 1)^{n};", "[f (.m 5), f (.n 4), f 7, f []]", "[1, 4, 7, []]"],
+      [
+        ".f (.n 1)^{n};",
+        "[f (.m 5), f (.n 4), f 7, f []]",
+        // A name with a default is given by name (a25/27e T2).
+        "[1, 4, $!invalid-argument-list ($!unexpected-argument 7;), 1]",
+      ],
       // An array is a value, so an object is bound whole.
       [".name-of .o^{o.name};", "name-of [.name “x”]", "“x”"],
     ]);
@@ -42,11 +47,11 @@ describe("spec a27/03: a group of one", () => {
 
   it("is a signature as any group of names is, nested or not", () => {
     check([
-      [".f (.n 1)^{n};", "[f, f ()]", "[((.n 1) ^ { n }), 1]"],
+      [".f (.n 1)^{n};", "[f, f ()]", "[((.n 1; 1) ^ { n }), 1]"],
       [
         ".f [(.a 1), .b]^{a + b};",
         "[f (.b 2), f]",
-        "[3, ([.a 1, .b] ^ { a + b })]",
+        "[3, ([(.a 1; 1), .b] ^ { a + b })]",
       ],
       [".f [(.a 1), (.b 2)]^{[a, b]};", "f ()", "[1, 2]"],
       [

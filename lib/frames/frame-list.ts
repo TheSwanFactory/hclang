@@ -327,36 +327,10 @@ export class FrameList extends Frame {
     return this.data.length;
   }
 
-  /**
-   * The name each term declared as it was evaluated, aligned with the data
-   * plane, when this list was evaluated from source (spec a25/25c §3). A
-   * declaration answers its value, so `(.a, .b 2)` holds `.a` and `2`; this is
-   * how a signature still knows that `2` is `b`'s, in the position it was
-   * written. Undefined once the terms are replaced by anything else.
-   */
-  protected declaredNames?: readonly (string | undefined)[];
-
-  /** The name the term at `index` declared, if it declared one. */
-  public declaredNameAt(index: number): string | undefined {
-    return this.declaredNames?.[index];
-  }
-
-  /**
-   * The elements a call fills a signature's names from, in order: every
-   * element but one that declared a name, which gives that name by name, so
-   * `(1, .b 2)` gives `1` by position and `b` by name (spec a25/25c §3).
-   */
-  public positionalElements(): Frame[] {
-    return this.data.filter((term, index) =>
-      this.isElement(term) && this.declaredNameAt(index) === undefined
-    ).map((term) => term.walked());
-  }
-
   /** The plumbing copy, holding the same terms. */
   public override copy(): this {
     const clone = super.copy();
     clone.adoptData([...this.data]);
-    clone.declaredNames = this.declaredNames;
     return clone;
   }
 
@@ -367,59 +341,30 @@ export class FrameList extends Frame {
   protected adoptData(data: Array<Frame>): void {
     for (const term of data) term.noteBound();
     this.data = data;
-    this.declaredNames = undefined;
   }
 
   /**
-   * Evaluates `terms` in `scope`, declaring into `target`, and notes the name
-   * each one declared there: a key it added, or one whose value it replaced.
-   * A schema declaration, `.n <s>`, declares `n`.
+   * Holds what evaluating its terms answered, without the statements that
+   * answered nothing. A member is a member and an element an element: what a
+   * declaration answered is an element like any other (spec a25/27e T2).
    */
-  protected static evaluateDeclaring(
-    terms: readonly Frame[],
-    scope: EvaluationScope,
-    target: FrameList,
-  ): { answers: Frame[]; names: (string | undefined)[] } {
-    const names: (string | undefined)[] = [];
-    const answers = terms.map((term) => {
-      const before = new Map<string, Frame>(
-        target.meta_pairs().map(([key, value]) => [key, value]),
-      );
-      const answer = term.in(scope);
-      const written = target.meta_pairs().find(([key, value]) =>
-        before.get(key) !== value
-      )?.[0];
-      names.push(written?.endsWith(".<>") ? written.slice(0, -3) : written);
-      return answer;
-    });
-    return { answers, names };
-  }
-
-  /**
-   * Holds what `evaluateDeclaring` answered, without the statements that answered
-   * nothing, and the names the kept terms declared.
-   */
-  protected adoptAnswered(
-    answers: readonly Frame[],
-    names: readonly (string | undefined)[],
-  ): void {
-    const kept = answers.map((_, index) => index).filter((index) =>
-      !FrameList.answersNothing(answers[index])
+  protected adoptAnswered(answers: readonly Frame[]): void {
+    this.adoptData(
+      answers.filter((answer) => !FrameList.answersNothing(answer))
+        .map((answer) => answer.forBinding()),
     );
-    this.adoptData(kept.map((index) => answers[index].forBinding()));
-    this.declaredNames = kept.map((index) => names[index]);
   }
 
   /** Evaluate source items with an explicit innermost declaration target. */
   protected array_eval(
     input: EvaluationInput,
     out: FrameList = this,
-  ): { answers: Frame[]; names: (string | undefined)[] } {
+  ): Frame[] {
     const scope = EvaluationScope.from(input).withWriteTarget(
       out,
       "construction",
     );
-    return FrameList.evaluateDeclaring(this.data, scope, out);
+    return this.data.map((term) => term.in(scope));
   }
 
   /**

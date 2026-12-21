@@ -39,11 +39,8 @@ export class FrameGroup extends FrameList {
   public eval_one(input: EvaluationInput = []): Frame {
     const target = this.copy();
     target.is.source = false;
-    const { answers, names } = FrameList.evaluateDeclaring(
-      this.data,
-      this.scoped(input, target),
-      target,
-    );
+    const scope = this.scoped(input, target);
+    const answers = this.data.map((term) => term.in(scope));
     const result = answers[0];
     if (result.is.recursionLimit === true) return result;
     // A statement answers nothing, so a group of one is nil: `(1;)` is `()`.
@@ -52,7 +49,7 @@ export class FrameGroup extends FrameList {
         ? Frame.nil
         : result.withoutAuthority();
     }
-    target.adoptAnswered(answers, names);
+    target.adoptAnswered(answers);
     return target;
   }
 
@@ -75,14 +72,10 @@ export class FrameGroup extends FrameList {
       const result = this.copy();
       result.is.source = false;
       const scope = this.scoped(input, result);
-      const { answers: evaluated, names } = FrameList.evaluateDeclaring(
-        this.data,
-        scope,
-        result,
-      );
+      const evaluated = this.data.map((term) => term.in(scope));
       const limit = propagatedRecursionLimit(evaluated);
       if (limit) return limit;
-      result.adoptAnswered(evaluated, names);
+      result.adoptAnswered(evaluated);
       const answered = result.asArray();
       // The statements ran for their effect and answered nothing (#635), so
       // what is left is the group: `(1; 2)` is `(2)`, which is `2`, and a

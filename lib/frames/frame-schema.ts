@@ -63,7 +63,7 @@ export class FrameSchema extends FrameList implements FrameMatcher {
         result.compilationScope = scope;
         return result;
       }
-      const { answers } = this.array_eval(input);
+      const answers = this.array_eval(input);
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
       const array = answers.filter((term) => !FrameList.answersNothing(term));

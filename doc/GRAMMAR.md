@@ -736,11 +736,11 @@ aggregate. This is the idiom for object factories and classes:
 ### Closure Signatures
 
 `^` gives a closure a signature: the names of its arguments. A bare name is
-required, and a name written with a value has that value as its default. The
-signature binds to the closure, and the result is a value, so a name can then be
-bound to it. Written tight, the two group before the declaration:
-`.double .n^{n + n}` is `.double (.n ^ {n + n})`. The signature is one name, a
-group or an array.
+required and is a position, in written order. A name written with a value is a
+member with that value as its default, and is given by name. The signature binds
+to the closure, and the result is a value, so a name can then be bound to it.
+Written tight, the two group before the declaration: `.double .n^{n + n}` is
+`.double (.n ^ {n + n})`. The signature is one name, a group or an array.
 
 ```hc
 .join-name (.first “Jane”, .last)^{last “, ” first}
@@ -748,18 +748,21 @@ group or an array.
 # “Doe, John”
 ; join-name (.last “Doe”)
 # “Doe, Jane”
-; join-name (.middle “Q”)
+; join-name (.middle “Q”;)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```
 
 A closure takes one argument, and the signature says how that argument supplies
 the names. A name the argument carries as a property is always taken from it,
-and extra properties are allowed.
+and extra properties are allowed. A declaration answers its value, so
+`(.middle “Q”)` also holds the element `“Q”`; an argument meant to give names
+only terminates its declarations, `(.middle “Q”;)`.
 
 **One name names the argument.** Whatever was passed is bound whole, so an array
 is not unwrapped and an object or a mutable handle reaches the body under that
-name. Nil is no argument, and a lone declaration such as `(.m 5)` is an argument
-given by name; with either, the name takes its default or is reported missing.
+name. Nil is no argument, and a group that only declares, such as `(.m 5;)`,
+gives its names by name; with either, the name takes its default or is reported
+missing.
 
 ```hc
 .double .n^{n + n}
@@ -771,15 +774,19 @@ given by name; with either, the name takes its default or is reported missing.
 ```
 
 **Several names name the elements.** The elements of a group or an array fill,
-in written order, the names the argument did not give by name. A name with a
-default takes a position like any other, so write defaults last. An element left
-over is refused, and a value that is not a list supplies no positions.
+in written order, the positions the argument did not give by name. A name with a
+default is no position, so `(.b, .c 0)` has one, `b`: `f [1, 7]` refuses the
+`7`, and `f (.b 1, .c 7)` gives both by name. A name that wants a default and a
+position states both, `(.c 0; .b, .c)`. An element left over is refused, and a
+value that is not a list supplies no positions. With no position left open, an
+argument that gives names is read by name, and its elements are what its
+declarations answered, one for each.
 
 ```hc
 .spread (.s, .ways)^{[s, ways]}
 ; spread [10, 3]
 # [10, 3]
-; spread (.ways 3, 10)
+; spread (.ways 3; 10)
 # [10, 3]
 ; spread [10]
 # $!invalid-argument-list ($!missing-required-argument .ways;)
@@ -788,8 +795,8 @@ over is refused, and a value that is not a list supplies no positions.
 ```
 
 So an array meant as one argument among several is wrapped or named:
-`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience; there
-is no way to skip one, and a name past a default is reached by naming it.
+`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience, and
+there is no way to skip one.
 
 The names a signature supplies are declared in the call's own frame, as if the
 body began `.n _;`. The body's `_` is the argument exactly as it was passed, so

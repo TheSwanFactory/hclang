@@ -84,7 +84,7 @@ describe("ClosureSignature", () => {
       expect(one.supply(frame.Frame.nil).toString()).toBe(
         "$!invalid-argument-list ($!missing-required-argument .n;)",
       );
-      expect(one.supply(value("(.m 5)")).toString()).toBe(
+      expect(one.supply(value("(.m 5;)")).toString()).toBe(
         "$!invalid-argument-list (.m 5, $!missing-required-argument .n;)",
       );
     });
@@ -104,15 +104,18 @@ describe("ClosureSignature", () => {
     });
 
     it("fills only the names the argument did not give", () => {
-      const local = two.supply(value("(.ways 3, 10)"));
+      const local = two.supply(value("(.ways 3; 10)"));
       expect(read(local, "s", "ways")).toBe("10 -");
     });
 
-    it("fills a default in its written place, or leaves it standing", () => {
-      expect(read(defaulted.supply(value("[1, 9, 3]")), "a", "b", "c"))
-        .toBe("1 9 3");
-      expect(read(defaulted.supply(value("(.c 3, 1)")), "a", "b", "c"))
+    it("fills positions only, leaving a default standing (a25/27e T2)", () => {
+      expect(read(defaulted.supply(value("[1, 3]")), "a", "b", "c"))
+        .toBe("1 2 3");
+      expect(read(defaulted.supply(value("(.c 3; 1)")), "a", "b", "c"))
         .toBe("1 2 -");
+      expect(defaulted.supply(value("[1, 9, 3]")).toString()).toBe(
+        "$!invalid-argument-list ($!unexpected-argument 3;)",
+      );
     });
 
     it("reports the names no position reached", () => {
@@ -168,9 +171,12 @@ describe("ClosureSignature", () => {
     });
 
     it("checks the one name of a one-name signature", () => {
-      expect(defaulted.supply(count(5n)).getOwn("n").toString()).toBe("5");
-      expect(defaulted.supply(value("“x”")).toString()).toBe(
-        "$!invalid-argument-list ($!.type-error .n <(0).<>> “x”;)",
+      expect(defaulted.supply(value("(.n 5)")).is.error).not.toBe(true);
+      expect(defaulted.supply(count(5n)).toString()).toBe(
+        "$!invalid-argument-list ($!unexpected-argument 5;)",
+      );
+      expect(defaulted.supply(value("(.n “x”)")).toString()).toBe(
+        "$!invalid-argument-list (.n “x”, $!.type-error .n <(0).<>> “x”;)",
       );
     });
 
@@ -206,7 +212,7 @@ describe("ClosureSignature", () => {
         "$!invalid-argument-list (.b “x”, $!.type-error .b <(0).<>> “x”;)",
       );
       expect(ClosureSignature.render(value("[(.a 1), .c]"))).toBe(
-        "[.a 1, .c]",
+        "[(.a 1; 1), .c]",
       );
     });
   });
@@ -215,30 +221,27 @@ describe("ClosureSignature", () => {
     const render = (source: string): string | undefined =>
       ClosureSignature.render(value(source));
 
-    it("prints names in written order, with schemas and defaults", () => {
-      expect(render("(.b, .c 0)")).toBe("(.b, .c 0)");
-      expect(render("[.a <0.<>> 2, .b]")).toBe("[.a <(0).<>> 2, .b]");
-      expect(render("(.n 1)")).toBe("(.n 1)");
+    it("prints members with their schemas, then elements as written", () => {
+      expect(render("(.b, .c 0)")).toBe("(.c 0; .b, 0)");
+      expect(render("[.a <0.<>> 2, .b]")).toBe("[.a <(0).<>> 2; 2, .b]");
+      expect(render("(.n 1)")).toBe("(.n 1; 1)");
       expect(render("(.a <0.<>>)")).toBe("(.a <(0).<>>)");
+      expect(render("(.c 0; .b, .c)")).toBe("(.c 0; .b, .c)");
     });
 
-    it("leaves anything but a pure signature to the ordinary printer", () => {
+    it("leaves anything but a list of its own to the ordinary printer", () => {
       // A single name prints as itself.
       expect(ClosureSignature.render(name("a"))).toBeUndefined();
-      // An element that declares no name.
-      expect(render("[.t 1; 5]")).toBeUndefined();
-      // A member no term declares.
-      const extra = value("[.a 1]");
-      extra.set("k", count(3n));
-      expect(ClosureSignature.render(extra)).toBeUndefined();
+      // An element that declares no name prints as it is.
+      expect(render("[.t 1; 5]")).toBe("[.t 1; 5]");
       // A parent of its own.
       const parented = value("[.a 1]");
       parented.setParent(value("[.t 1]"));
       expect(ClosureSignature.render(parented)).toBeUndefined();
-      // A name written twice.
-      expect(
-        ClosureSignature.render(new frame.FrameGroup([name("a"), name("a")])),
-      ).toBeUndefined();
+      // A schema with no member and no name to print it at.
+      const stray = value("[.a 1]");
+      stray.set("k.<>", value("<0.<>>"));
+      expect(ClosureSignature.render(stray)).toBeUndefined();
     });
   });
 });

@@ -120,7 +120,7 @@ Test types
 # “Doe, John”
 ; join-name (.middle “Q”, .last “Doe”)
 # “Doe, Jane”
-; join-name (.middle “Q”)
+; join-name (.middle “Q”;)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```## A signature with one name names the whole argument```
 ; .double .n^{n + n};
@@ -131,19 +131,21 @@ Test types
 ; .size .xs^{xs.#};
 ; [size [1, 2, 3], size [7]]
 # [3, 1]
-; double (.m 5)
+; double (.m 5;)
 # $!invalid-argument-list (.m 5, $!missing-required-argument .n;)
 ```## A signature with several names names the argument's elements```
 ; .spread (.s, .ways)^{[s, ways]};
 ; spread [10, 3]
 # [10, 3]
-; spread (.ways 3, 10)
+; spread (.ways 3; 10)
 # [10, 3]
 ; .args [10, 3];
 ; spread args
 # [10, 3]
+; join-name [“Doe”]
+# “Doe, Jane”
 ; join-name [“John”, “Doe”]
-# “Doe, John”
+# $!invalid-argument-list ($!unexpected-argument “Doe”;)
 ; spread [10]
 # $!invalid-argument-list ($!missing-required-argument .ways;)
 ; spread [10, 3, 99]

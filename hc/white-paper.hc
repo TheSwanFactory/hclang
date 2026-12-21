@@ -670,7 +670,7 @@ but it is an error to omit properties that do not have a default:
 ```
 ; join-name (.middle “Q”, .last “Doe”)
 # “Doe, Jane”
-; join-name (.middle “Q”)
+; join-name (.middle “Q”;)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```
 The return type is usually inferred, but can be specified explicitly using a

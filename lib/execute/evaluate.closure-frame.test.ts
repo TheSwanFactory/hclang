@@ -96,10 +96,15 @@ describe("spec a25/13: `^` is the parent write", () => {
       [
         ".f (.a 1, .b)^{a + b};",
         "[f (.b 2), f [5, 6], f.^, f (.a 3, .b 4)]",
-        "[3, 11, (.a 1; 1, .b), 7]",
+        // A name with a default is given by name (a25/27e T2).
+        "[3, $!invalid-argument-list ($!unexpected-argument 6;), (.a 1; 1, .b), 7]",
       ],
       [".double .n^{n * 2};", "[double.^, double 4]", "[.n, 8]"],
-      [".f_ {a + b}; .f_.^ (.a 1, .b);", "[f_ (.b 6), f_ [1, 7]]", "[7, 8]"],
+      [
+        ".f_ {a + b}; .f_.^ (.a 1, .b);",
+        "[f_ (.b 6), f_ [1, 7]]",
+        "[7, $!invalid-argument-list ($!unexpected-argument 7;)]",
+      ],
     ]);
   });
 
@@ -117,7 +122,7 @@ describe("spec a25/13: `^` is the parent write", () => {
   });
 
   it("R4 (C3): a call refuses a required name before the body runs", () => {
-    expect(answer(".f (.a 1, .b)^{a + b};", "f (.a 2)")).toContain(
+    expect(answer(".f (.a 1, .b)^{a + b};", "f (.a 2;)")).toContain(
       "$!",
     );
   });
@@ -140,7 +145,7 @@ describe("spec a25/13: `^` is the parent write", () => {
 
   it("R1-5b: a signed closure prints as `(P ^ { body })`, which reads back", () => {
     check([
-      [".f (.a 1, .b)^{a + b};", "[f]", "[((.a 1, .b) ^ { a + b })]"],
+      [".f (.a 1, .b)^{a + b};", "[f]", "[((.a 1; 1, .b) ^ { a + b })]"],
       [
         ".f ((.a 1; .b) ^ { a + b });",
         "[f (.b 2), f.^]",
@@ -150,24 +155,24 @@ describe("spec a25/13: `^` is the parent write", () => {
       [
         ".f_ (.b, .c 0)^{b}; .f_.k 3;",
         "[f_, f_.k]",
-        "[((.b, .c 0) ^ { b }), 3]",
+        "[((.c 0; .b, 0) ^ { b }), 3]",
       ],
-      // Names print in written order, with their schemas, so positions read
-      // back as they were written.
+      // Members print first, with their schemas, and elements as written,
+      // so positions read back as they were written (a25/27e T2).
       [
-        ".f ((.b, .c 0) ^ { b + c });",
-        "[f [1, 7], f (.b 2)]",
-        "[8, 2]",
+        ".f ((.c 0; .b, 0) ^ { b + c }); .g ((.c 0; .b, .c) ^ { b + c });",
+        "[f [1], f (.b 1, .c 7), g [1, 7]]",
+        "[1, 8, 8]",
       ],
       [
         ".z (.a <0.<>> 2)^{a}; .y (.n 1)^{n}; .x (.a <0.<>>)^{a};",
         "[z, y, x]",
-        "[((.a <(0).<>> 2) ^ { a }), ((.n 1) ^ { n }), ((.a <(0).<>>) ^ { a })]",
+        "[((.a <(0).<>> 2; 2) ^ { a }), ((.n 1; 1) ^ { n }), ((.a <(0).<>>) ^ { a })]",
       ],
       [
-        ".z ((.a <(0).<>> 2) ^ { a });",
-        "[z (), z 5, z (0 - 1)]",
-        "[2, 5, $!invalid-argument-list ($!.type-error .a <(0).<>> -1;)]",
+        ".z ((.a <(0).<>> 2; 2) ^ { a });",
+        "[z (), z (.a 5), z (.a (0 - 1))]",
+        "[2, 5, $!invalid-argument-list (.a -1, $!.type-error .a <(0).<>> -1;)]",
       ],
       [".f {_ + 1};", "[f]", "[{ _ + 1 }]"],
     ]);
@@ -187,7 +192,7 @@ describe("spec a25/13: `^` is the parent write", () => {
 describe("spec a25/16: Shannon's review of 14", () => {
   it("reads a default or schema written in a nested group", () => {
     check([
-      [".f [(.a 1)]^{a};", "[f (), f]", "[1, ([.a 1] ^ { a })]"],
+      [".f [(.a 1)]^{a};", "[f (), f]", "[1, ([(.a 1; 1)] ^ { a })]"],
       [".f [(.a 1), .b]^{a + b};", "f (.b 2)", "3"],
       [".f [(.a 1), (.b 2)]^{[a, b]};", "f ()", "[1, 2]"],
       [
