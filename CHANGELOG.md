@@ -12,7 +12,14 @@
   a closure, `f.^.a.<^>` reads the schema its signature declares for `a`, so a
   caller reads the contract without calling it:
   `.span (.lo <0.<>>, .hi <0.<>>)^{hi - lo}; span.^.lo.<^>` is `<(0).<>>` (spec
-  a25/31).
+  a25/31). The signature is the closure's parent, so `span.lo.<^>` reads it too.
+- **The key of a schema read may be found at run time.** The term before `.<^>`
+  is the key, written `.x` or `x`, and a fold's running answer is the holder:
+  `{.x .<^>} | o` reads as `o .x .<^>`. So a rule that walks a closure asks the
+  closure about its own words: with `.mark (({a .<^>} & {_}) .1)`,
+  `(f & {_}) & {[_, mark] | f}` reads `f`'s schema for each word of its body.
+  Nil is no holder: `() x .<^>`, and a fold from `()`, read the scope's schema
+  for `x`, as `x.<^>` does (spec a25/31a, #642).
 
 ## v0.72.0 2026-12-20
 
