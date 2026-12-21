@@ -201,9 +201,9 @@ Figures: construct with optional children, observe with Figure answers
 # [[]]
 ; same [B, B2]
 # []
-```## Box a branch that answers nil, so it does not fall through```
-; .rest {((_ && {(((_ .0) = .0) ? {[()]} : {[[_ .1]]}) .0}) | []) & {_ .0}};
-; rest E
+```## The elements after the first come from the bundled from```
+; Basics <- './hc/basics.hc';
+; Basics.from [E, 1]
 # [[[]]]
 ```## Observing a Figure through a plain name does not write onto it```
 ; E & {.o _; o};

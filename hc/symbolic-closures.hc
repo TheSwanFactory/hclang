@@ -14,9 +14,10 @@ A closure declares the type of its symbol in its signature,
 (spec a25/31). The signature is also enforced: a call whose `a` does not
 match is refused before the body runs.
 
-Walking a closure with `& {_}` yields its words and operators. `schemaMark`
-and `minusMark` are the walked `.<^>` and `-` atoms, and `wordType` is the
-type of a walked word. `typeOf` folds a closure's first word beside
+Walking a closure with `& {_}` yields its words and operators, and a position
+key selects one of them (spec a28/08). `schemaMark` and `minusMark` are the
+`.<^>` and `-` atoms selected that way, and `wordType` is the type of a
+selected word. `typeOf` folds a closure's first word beside
 `schemaMark` from the closure itself, so it asks the closure for its own
 schema of that word, whatever the word is named (spec a25/31a).
 https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/latest/issues/017-symbolic-figure-observations/017.06-Sym-Typed-Closure-Testdoc.md
@@ -25,10 +26,10 @@ https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/latest
 .TextSchema <("").<>>;
 .numeric (.a <0.<>>)^{a - a};
 .nonnumeric (.b <("").<>>)^{b - b};
-.schemaMark (({a .<^>} & {_}) .1);
-.minusMark (({a - a} & {_}) .1);
-.wordType ((({a} & {_}) .0).<>);
-.typeOf {.f _; [((f & {_}) .0), schemaMark] | f};
+.schemaMark ({a .<^>} .1);
+.minusMark ({a - a} .1);
+.wordType (({a} .0).<>);
+.typeOf {.f _; [(f .0), schemaMark] | f};
 ; numeric.a.<^>
 # <(0).<>>
 ; (typeOf numeric) = CountSchema

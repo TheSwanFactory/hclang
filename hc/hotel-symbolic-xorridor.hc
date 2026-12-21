@@ -21,12 +21,12 @@ whatever the word is named (spec a25/31a).
 .Orientation <“affirmed”, “opposed”>;
 .a <“affirmed”, “opposed”>;
 .b <“affirmed”, “opposed”>;
-.idCell (({id} & {_}) .0);
-.conCell (({con} & {_}) .0);
-.wordType ((({a} & {_}) .0).<>);
-.schemaMark (({a .<^>} & {_}) .1);
-.bang (({!a} & {_}) .0);
-.doubleBang (({!!a} & {_}) .0);
+.idCell ({id} .0);
+.conCell ({con} .0);
+.wordType (({a} .0).<>);
+.schemaMark ({a .<^>} .1);
+.bang ({!a} .0);
+.doubleBang ({!!a} .0);
 .readSchema {[_, schemaMark] | ()};
 .acceptOrientation {
   .p _;
@@ -163,7 +163,7 @@ once, `bases`, and a word finds its own by identity.
 .bases [{a}, {b}];
 .baseOf {
   .word _;
-  bases &| {(((_ & {_}) .0) === word) ? {[_]}}
+  bases &| {((_ .0) === word) ? {[_]}}
 };
 .opposeValue {
   (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
@@ -489,7 +489,8 @@ balance observation, including provenance of a balanced product.
   [(ks &| {(_ = idCell) ? {[_]}}),
     (ks &| {(_ = conCell) ? {[_]}})]
 };
-.from (.xs, .n)^{(xs && {((_ .0) .>= (.0 + n)) ? {[_ .1]} : {[]}}) &| {_}};
+Basics <- './hc/basics.hc';
+.from (Basics.from);
 .dropHead {from [_, 1]};
 ; kindParts [idCell, conCell, idCell]
 # [[id, id], [con]]
