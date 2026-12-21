@@ -115,11 +115,7 @@ export class ClosureSignature {
       names.set(
         name.key,
         known
-          ? {
-            ...known,
-            position: known.position || name.position,
-            fallback: known.fallback ?? name.fallback,
-          }
+          ? { ...known, ...name, position: known.position || name.position }
           : name,
       );
     }

@@ -119,12 +119,16 @@ another term beside it collected it (a13/10 §4.2).
 
 A declaration answers the value it binds (spec a25/24f), so an unterminated
 declaration is an element as well as a property: `(2, .a 1)` is `(.a 1; 2, 1)`,
-and a terminated one, `[.a 1;]`, is a property only. Each list evaluated from
-source records the name each kept term declared (`FrameList.evaluateDeclaring`).
-That record is how a signature knows that `2` in `(.a, .b 2)` is `b`'s default,
-in the position it was written, and how a call or a request record gives a
-declared term by name rather than by position: `f (1, .b 2)` gives `1` to the
-first open name and `b` by name (`positionalElements`, spec a25/25c §3).
+and a terminated one, `[.a 1;]`, is a property only. A member is a member and an
+element is an element: no list remembers which element a declaration answered
+(spec a25/27e T2). A signature's positions are its bare names, in written order,
+and a name with a default is a member, given by name, so `(.b, .c 0)` has one
+position and `(.c 0; .b, .c)` gives `c` both (`ClosureSignature`). A call's
+argument gives names as members and fills the open positions from its elements.
+With no position open, an argument that gives names is read by name: its
+elements are what its declarations answered, one for each member, and any beyond
+them is refused (`answeredBeyond`). So `f (.b 1, .c 7)` gives both and
+`f (.a 1, .b 2, 7)` refuses the `7`; a REST request record is read the same way.
 
 ## Operations
 
@@ -401,23 +405,27 @@ written, and parentheses only group.
 `FrameSymbol.memberSetter` owns the path. A name records the scope it was
 written in (`FrameName.in` passes it), and reads its own first name there as
 `k.x` is read, holding the handle that read answered. It asks for authority only
-when a value arrives (`memberTarget`), so a longer path merely reads through the
-steps before its last. The first name of a path sets that authority
+when a value arrives (`memberRefusal`), so a longer path merely reads through
+the steps before its last. The first name of a path sets that authority
 ([`a21/18`](../../spec/a21-hc-ergonomics/18-Claude-first-name-and-computed-names.md)):
 `FrameSymbol.projectRead` grades a name read from a scope by its marker, and
 gives a member read through a handle the handle's own authority, whatever the
-member is called. A handle stored as an element is a value and keeps what it was
-stored with. Key arithmetic on a written name answers a name
+member is called. Storing turns a place into a value (spec a25/27e T1): a name
+or an element stores what a handle refers to (`Frame.forBinding`), a method
+bound to a name holds its receiver without authority, and a closure a call
+answers is rebound to its captured scope without write authority
+(`FrameLazy.withoutAuthority`). A call's argument read directly in the call
+keeps the caller's place, so `{@key 113} base_` writes `base_`; an `@` alias is
+the one way to keep a place. Key arithmetic on a written name answers a name
 (`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. In a
 method `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name whose
 path goes through the receiver with the authority the call was given
 ([`a21/19`](../../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
-A write lands on the handle's `copyOnWriteTarget`
-([Copy Contract](#copy-contract)). An element key binds through
-`FrameArray.writeElement`, a tracked commit that replaces the element or appends
-at the position one past the end. Any other name commits through the declaration
-path it always used, with visibility graded from the scope the path was written
-in.
+A write lands on the handle's `writeTarget` ([Copy Contract](#copy-contract)).
+An element key binds through `FrameArray.writeElement`, a tracked commit that
+replaces the element or appends at the position one past the end. Any other name
+commits through the declaration path it always used, with visibility graded from
+the scope the path was written in.
 
 An alias `@name` is a name that refers to the `name` defined earlier.
 `FrameAlias.in` answers an `AliasName`, which looks that definition up only when
@@ -728,15 +736,25 @@ element, a member, a parent. A frame counts its bindings up to two
 (`Frame.noteBound`, `isShared`), and the count never goes down, so over-counting
 can only copy more than needed, never let a write show through. A write goes
 through a place, the handle it was read by, which records the frame holding its
-target and the key (`FrameHandle.heldBy`). Before the write lands,
-`FrameHandle.copyOnWriteTarget` resolves that holder the same way, top-down, and
-when the target is shared puts a `writeCopy` of it where the holder held it
-(`Frame.installCopy`). The writer's place holds the copy and every other binding
-keeps what it had. A write copy holds each of its members a second time, so a
-later write below it copies them in turn. Installing a copy is no commit: the
-copy equals what it replaces, and the write that follows is the commit. A copy
-made for a marked writer carries the arrows registered on what it replaced
-(`carryEffects`), so the name that registered them still fires them.
+target and the key (`FrameHandle.heldBy`). Every check a write makes, its
+permission, the slot's schema and the write guard, reads the slot as it is, and
+only a write that passes them copies anything (spec a25/27e F2). Then
+`FrameHandle.writeTarget` resolves that holder the same way, top-down, owning
+each shared declared parent on the way to an inherited slot, and when the target
+is shared puts a `writeCopy` of it in the exact slot it was read from
+(`Frame.installCopy`, which names the slot by its key: a member, an element
+index, or `^` for the parent; spec a25/27e F1). The writer's place holds the
+copy and every other binding keeps what it had, another slot of the same holder
+included. A write copy holds each of its members a second time, so a later write
+below it copies them in turn. Installing a copy is no commit: the copy equals
+what it replaces, and the write that follows is the commit.
+
+An arrow observes the place it was registered through (spec a25/27e T3). `Arrow`
+records the slot its operand was read from (`Frame.effectPlace`), and installing
+a copy in that slot moves the arrows registered through it to the copy
+(`moveEffects`). A write through another binding does not change what that place
+holds, so it fires nothing. An arrow registered on a value read through no slot,
+as a closure is, observes that value only.
 
 A mutating method reached through an unmarked name is a functional update:
 `p.set_ 2` leaves `p` alone and evaluates to the new value. Bodies are never
@@ -748,16 +766,11 @@ original is untouched at any depth, because everything under the copy is shared
 and so copied before it is written. An inherited slot is reached through the
 copy's parent link, so it is copied into that link too.
 
-During a functional update `BoundMethod` records the frames the call has copied
-as call-scoped provenance. A write may land only in them, so a write that
-reaches a lexical scope instead of the receiver returns
-`$!.copy-on-write-boundary .name`, and a mutable method reached on something the
-call has not copied returns `$!.copy-on-write-boundary .method`.
-
-The boundary belongs to the invocation, not to the returned aggregate. A
-functional result can later be bound through a mutable name and then exercise
-normal mutable inherited-write authority; it is not permanently marked as an
-immutable copy.
+The place decides every write, inside a functional update too (spec a25/27e T4).
+The receiver is the call's own copy, and any other write the body makes lands
+where its own name's place says: `.c_.n 1` writes `c_`, and `@count 5` writes
+the `count` it finds. A functional result is an ordinary value, so bound through
+a mutable name it is written like any other.
 
 Isolation wins where the two effect rules meet. A nested `inner_` declares a
 mutable identity, yet reaching it through an **immutable** outer receiver still

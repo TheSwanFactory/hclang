@@ -2,7 +2,7 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import * as frame from "../frames.ts";
-import { ClosureSignature } from "./closure-signature.ts";
+import { answeredBeyond, ClosureSignature } from "./closure-signature.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { lastResult as value } from "../test-helpers.test.ts";
 
@@ -214,6 +214,15 @@ describe("ClosureSignature", () => {
       expect(ClosureSignature.render(value("[(.a 1), .c]"))).toBe(
         "[(.a 1; 1), .c]",
       );
+    });
+  });
+
+  describe("answeredBeyond", () => {
+    it("answers the elements beyond one for each member", () => {
+      expect(answeredBeyond(value("(.a 1, .b 2)"))).toEqual([]);
+      expect(answeredBeyond(value("(.a 1, .b 2, 7)")).map(String))
+        .toEqual(["7"]);
+      expect(answeredBeyond(count(7n))).toEqual([]);
     });
   });
 
