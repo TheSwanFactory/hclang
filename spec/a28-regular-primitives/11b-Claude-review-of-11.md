@@ -29,7 +29,7 @@ that a number is one element.
 | B1 | A number as a declared parent composed a key for a child | fixed in 10h  |
 | B2 | `~~` on a number's positions follows the rung            | stands; noted |
 | B3 | Membership on a number reads every position              | stands; noted |
-| B4 | The CHANGELOG lacked three confirmed answers             | edited        |
+| B4 | The CHANGELOG lacked four answers                        | edited        |
 
 ### B1. A parent number composed for its child
 
