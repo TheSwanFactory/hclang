@@ -541,3 +541,209 @@ Basics <- './hc/basics.hc';
 # [[con], [id]]
 ; [balanceById, balanceByCon, balanceById + [idCell], balanceByCon + [conCell], [], [idCell], [conCell]] & {.ks _; sameBalance [ks, normalizeKinds ks]}
 # [<>, <>, <>, <>, <>, <>, <>]
+
+```
+# 017.11b–c — The ordered Re-Entry Twist
+
+Compose two ordered Xorridor strips on the same independent binary
+Refinements. Their co-bound Cell comparisons give the destination.
+In an active column precisely one of left, right and destination has
+Identity; all three have Identity in an inactive column.
+
+This is the additional selector proposed by 017.11b, not a consequence
+of CORE alone. The first different stationary role marks the birth of
+independence. Its cyclic order (left → right → destination → left)
+chooses Recursion for a successor and Recurrence for a predecessor.
+After birth each active column chooses Recursion. Without birth only
+a nonempty Return (destination stationary throughout) advances once.
+The tail rule is an explicit parameter for the sterile control.
+
+Select an existing Refinement as a witness (the oldest); start with
+two fresh occurrences of either admissible reading. Every step uses
+advanceWindow, carrying its actual shared middle occurrence. No Twist
+table, numeric Room addresses, signed product or extra axis enters the
+constructor. At Floor zero the Identity reading is a convention.
+
+Distinct lexical bindings are checked here. Independence of their
+admissible choices is a contract of the symbolic Hotel, not a theorem
+about arbitrary schemas just because the bindings differ.
+```
+.validTwistCell {
+  .candidate _;
+  (candidate.# = 2) ? {
+    ((acceptOrientation candidate).# = 2) ? {
+      ((candidate .1) = idCell) ? {<>} : {(candidate .1) = conCell}
+    } : {()}
+  } : {()}
+};
+.validDirection {
+  .xs _;
+  .valid ((xs &| {(validTwistCell _) ? {[1]}}).#);
+  (valid = xs.#) ? {
+    .unique ((xs &| {
+      .binding (_.0);
+      ((xs &| {((_.0) === binding) ? {[1]}}).# = 1) ? {[1]}
+    }).#);
+    unique = xs.#
+  } : {()}
+};
+.twistColumn (.leftCell, .rightCell)^{
+  .result (compareOrientations [leftCell, rightCell]);
+  [.cell result; .left leftCell; .right rightCell;]
+};
+.stationaryRoles {
+  .col _;
+  [[“left”, col.left], [“right”, col.right], [“destination”, col.cell]] &| {
+    (((_ .1) .1) = idCell) ? {[_ .0]}
+  }
+};
+.activeTwistColumns {
+  _ &| {
+    .col _;
+    .roles (stationaryRoles col);
+    (roles.# = 1) ? {[[.role (roles .0); .source col;]]}
+  }
+};
+.successorRole {
+  (_ = “left”) ? {“right”} : {(_ = “right”) ? {“destination”} : {“left”}}
+};
+.twistStep (.previousWindow, .rule, .opts, .sourceCols, .why)^{
+  .nextWindow (advanceWindow [previousWindow, rule, opts]);
+  [.previous previousWindow; .next nextWindow; .sources sourceCols; .reason why;]
+};
+.emptyTrace {.win _; [.window win; .steps [];]};
+.prependTrace (.step, .rest)^{
+  [.window rest.window; .steps ([step] + rest.steps);]
+};
+.tailSteps (.pending, .win, .opts, .tailRule)^{
+  (pending.# = 0) ? {emptyTrace win} : {
+    .current (pending .0);
+    .step (twistStep [win, tailRule, opts, [current.source], “tail”]);
+    prependTrace [step, (tailSteps [(dropHead pending), step.next, opts, tailRule])]
+  }
+};
+.birthSteps (.first, .pending, .win, .opts, .tailRule)^{
+  (pending.# = 0) ? {
+    (first.role = “destination”) ? {
+      .step (twistStep [win, recursion, opts, [first.source], “return”]);
+      prependTrace [step, (emptyTrace step.next)]
+    } : {emptyTrace win}
+  } : {
+    .current (pending .0);
+    .remaining (dropHead pending);
+    (current.role = first.role) ? {birthSteps [first, remaining, win, opts, tailRule]} : {
+      .step ((current.role = (successorRole first.role)) ?
+        {twistStep [win, recursion, opts, [first.source, current.source], “birth”]} :
+        {twistStep [win, recurrence, opts, [first.source, current.source], “birth”]});
+      prependTrace [step, (tailSteps [remaining, step.next, opts, tailRule])]
+    }
+  }
+};
+.twistRead (.cols, .opts, .tailRule)^{
+  .startWindow [1 (opts .0), 1 (opts .0)];
+  .active (activeTwistColumns cols);
+  .trace ((active.# = 0) ? {emptyTrace startWindow} :
+    {birthSteps [active .0, (dropHead active), startWindow, opts, tailRule]});
+  [.initial startWindow; .window trace.window; .steps trace.steps; .kind (windowLabel trace.window);]
+};
+.twistEncounter (.leftStrip, .rightStrip, .tailRule, .reverseWitness)^{
+  (leftStrip.# = rightStrip.#) ? {
+    (validDirection leftStrip) ? {
+      (validDirection rightStrip) ? {
+        .cols ((leftStrip |&| rightStrip) & {twistColumn _});
+        .valid ((cols &| {((_.cell).# = 2) ? {[1]}}).#);
+        (valid = leftStrip.#) ? {
+          .reading ((cols.# = 0) ? {[.initial []; .window []; .steps []; .kind idCell;]} : {
+            .binding ((leftStrip .0) .0);
+            .witness [(acceptOrientation [binding, idCell]), (acceptOrientation [binding, conCell])];
+            .opts (reverseWitness ? {[witness .1, witness .0]} : {witness});
+            twistRead [cols, opts, tailRule]
+          });
+          [.left leftStrip; .right rightStrip; .columns cols; .destination (encounterCells cols);
+            .initial reading.initial; .window reading.window; .steps reading.steps; .kind reading.kind;]
+        } : {$!!.incompatible-refinements}
+      } : {$!!.invalid-direction}
+    } : {$!!.invalid-direction}
+  } : {$!!.unequal-floors}
+};
+.faithfulTwist (.leftStrip, .rightStrip)^{twistEncounter [leftStrip, rightStrip, recursion, ()]};
+.twistKind {(faithfulTwist _).kind};
+; twistKind [[], []]
+# id
+; [twistKind [[aCells .0], [aCells .0]], twistKind [[aCells .0], [aCells .1]], twistKind [[aCells .1], [aCells .0]], twistKind [[aCells .1], [aCells .1]]]
+# [id, id, id, con]
+.directions2 (rooms & {xorridor [rooms .0, _]});
+; directions2 & {.l _; directions2 & {twistKind [l, _]}}
+# [[id, id, id, id], [id, con, con, id], [id, id, con, con], [id, con, id, con]]
+; faithfulTwist [[aCells .0], []]
+# $!!.unequal-floors
+; faithfulTwist [[aCells .0], [bCells .0]]
+# $!!.incompatible-refinements
+; faithfulTwist [[aCells .0, aCells .1], [aCells .1, aCells .0]]
+# $!!.invalid-direction
+; faithfulTwist [[aCells .0], [[({a} .0), 7]]]
+# $!!.invalid-direction
+```
+The third Refinement is an independent symbolic declaration, not an
+address. The control replaces only the post-birth continuation, not
+the destination, first turn, or operand histories.
+```
+.r <“affirmed”, “opposed”>;
+.zero3 [{a}, {b}, {r}];
+.p3 (xorridor [zero3, [{!a}, {b}, {r}]]);
+.q3 (xorridor [zero3, [{a}, {!b}, {r}]]);
+.pr3 (xorridor [zero3, [{!a}, {b}, {!r}]]);
+.zeroDir3 (xorridor [zero3, zero3]);
+.birthOnly (faithfulTwist [p3, q3]);
+.twisted (faithfulTwist [pr3, q3]);
+.sterile (twistEncounter [pr3, q3, recurrence, ()]);
+.reversedWitness (twistEncounter [pr3, q3, recursion, <>]);
+.ret (faithfulTwist [pr3, pr3]);
+.stay (faithfulTwist [zeroDir3, zeroDir3]);
+; [birthOnly.kind, twisted.kind, sterile.kind, twisted.destination = sterile.destination, reversedWitness.kind]
+# [id, con, id, <>, con]
+; [twisted.kind, twistKind [q3, pr3], cellKinds twisted.destination]
+# [con, id, [con, con, con]]
+; [ret.kind, stay.kind, ret.destination = stay.destination, ret.steps.#, stay.steps.#]
+# [con, id, <>, 1, 0]
+; [birthOnly.steps.#, twisted.steps.#, twisted.steps & {_.reason}, ret.steps & {_.reason}]
+# [1, 2, [“birth”, “tail”], [“return”]]
+; [birthOnly.kind = (twistKind [(directions2 .2), (directions2 .1)]), cellKinds birthOnly.destination]
+# [<>, [con, con, id]]
+```
+Provenance: the input Cells and computed columns are retained; birth
+holds both source columns, and each Re-Entry retains the middle
+endpoint by identity but freshens the destination.
+```
+.birthRecord (twisted.steps .0);
+.tailRecord (twisted.steps .1);
+.twistProvenance ((twisted.columns |&| (pr3 |&| q3)) & {
+  .col (_.0);
+  .pair (_.1);
+  [(col.left) === (pair .0), (col.right) === (pair .1), (col.cell) === (pair .0), (col.cell) === (pair .1)]
+});
+; twistProvenance
+# [[<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()]]
+; [(twisted.left) === pr3, (twisted.right) === q3, (birthRecord.sources .0) === (twisted.columns .0), (birthRecord.sources .1) === (twisted.columns .1), (tailRecord.sources .0) === (twisted.columns .2)]
+# [<>, <>, <>, <>, <>]
+; [(birthRecord.previous) === (twisted.initial), (birthRecord.next .0) === (birthRecord.previous .1), (birthRecord.next .1) === (birthRecord.previous .0), (tailRecord.previous) === (birthRecord.next), (tailRecord.next .0) === (tailRecord.previous .1), (tailRecord.next .1) === (tailRecord.previous .0), (twisted.window) === (tailRecord.next)]
+# [<>, <>, (), <>, <>, (), <>]
+```
+Execute the same Floor-2 experiment with concrete orientation assignments.
+The directions are made by the concrete evaluation path already used
+above, rather than filling pre-written Cell kinds.
+```
+.twistMatrix {.ds _; ds & {.l _; ds & {twistKind [l, _]}}};
+.symbolicTwists (twistMatrix directions2);
+.concreteTwists (assignments & {
+  .env _;
+  .ds (rooms & {evaluatedXorridor [[rooms .0, _], env]});
+  (twistMatrix ds) = symbolicTwists
+});
+; concreteTwists
+# [<>, <>, <>, <>]
+```
+The finite native probes are an implementation check. The selector's
+all-Floor correspondence to the doubling law uses the induction in
+017.11b, not extrapolation from the Floor-2 matrix. The uniform history
+Cart and destination-wise balance are the next step.
