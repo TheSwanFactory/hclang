@@ -68,7 +68,7 @@ reads w(x, y).
 KD <- './hc/denum.hc';
 .rank-of {.n _; (n .<= 2) ? {1} : {1 + (rank-of ((n / 2).#))}};
 .product {.a _; .d (a .0); .r (rank-of (2 * d));
-  (KD.Denum ((e [(2 * d), (a .1)]) | [.~ r])) * (KD.Denum ((e [(2 * d), (a .2)]) | [.~ r]))};
+  (KD.Denum ((e [(2 * d), (a .1)]) | [.~ r;])) * (KD.Denum ((e [(2 * d), (a .2)]) | [.~ r;]))};
 .sgn {.a _; .d (a .0); ((product a) & {_}) (.0 + ((xor [(a .1), (a .2)]) + d))};
 .w ((range N) & {.x _; (range N) & {.y _; sgn [N, x, y]}});
 .at {.a _; ((a .0) (.0 + (a .1))) (.0 + (a .2))};
@@ -161,7 +161,7 @@ it was.
 .Solver {[.t _; .apply {.q _; .cs (q .0);
   .unknown (cs &| {.c _; ((at [t, (c .0), (c .1)]) = 2) ? {[c]} : {[]}});
   .set ((cs &| {.c _; ((at [t, (c .0), (c .1)]) = 1) ? {[1]} : {[]}}).#);
-  ((unknown.#) = 1) ? {Solver (put [t, (unknown .0), (((q .1) + set) %% 2)])}}]};
+  ((unknown.#) = 1) ? {Solver (put [t, (unknown .0), (((q .1) + set) %% 2)])}};]};
 .deduced ((eqs | (Solver anchored)) .t);
 .count {.a _; .v (a .0); .s (a .1); ((v &| {_}) &| {.c _; (c = s) ? {[c]} : {[]}}).#};
 .differ ((range N) &| {.x _; (range N) &| {.y _; ((at [deduced, x, y]) = (at [w, x, y])) ? {[]} : {[[x, y]]}}});

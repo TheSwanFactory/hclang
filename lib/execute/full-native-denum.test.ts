@@ -41,7 +41,7 @@ const ranked = (loads: readonly bigint[], phase = 0n): Frame => {
     ...Array.from({ length: Number(phase) }, () => 0n),
   ];
   return FrameExpr.answeredValue(
-    evaluateRanked("$$.D ($$.l | [.~ $$.r])", {
+    evaluateRanked("$$.D ($$.l | [.~ $$.r;])", {
       r: new FrameCount(rank),
       l: new FrameArray(children.map((w) => new FrameCount(w))),
     }).at(-1),
@@ -99,11 +99,12 @@ Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
 Deno.test("spec 16c: conjugation is an ordinary method; unary minus is not", () => {
   expect(lastTermOfLast(".K [.m {(_^ .0) + 1}]; [.^ K; 7].m ()").toString())
     .toEqual("8");
-  expect(lastTermOfLast("- [1, 2]").toString()).toContain(".- ");
+  // A leading operator word declares it, and answers the value it binds.
+  expect(lastTermOfLast("- [1, 2]").toString()).toEqual("[1, 2]");
   const d = denumOf([3n, 1n]);
   const answer = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d }).at(-1)).toString();
-  expect(answer("- ($$.d)")).toContain(".- ");
+  expect(answer("- ($$.d)")).toEqual("[3, 1]");
   expect(answer("($$.d).negate")).toContain("$!.name-missing");
   expect(tryDenumState(d)).toEqual({ count: 2n, loads: [3n, 1n] });
 });

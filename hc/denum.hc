@@ -18,7 +18,7 @@ The third hash answers a raw Denum (Shtuka 002.11).
 first. `-` and `/` answer an Integer and a load is a Count, so `.##` turns the
 whole quotient back into a Count. Use .# (not Size) for numerical zero.
 ```
-.spread (.s, .ways) ^ {.r (s %% ways); .q (((s - r) / ways).#);
+.spread (.s, .ways)^{.r (s %% ways); .q (((s - r) / ways).#);
   ((ways - r) [q]) | (r [(q + 1)])};
 
 ```
@@ -62,7 +62,7 @@ over 2 ** r slots.
   .cursor [.index 0; .size h; .out [];
     .apply_ {.m _; .i (_^ .index); .z (_^ .size); .o (_^ .out);
       @out ((m = 0) ? {o} : {o + [[(i %% z), ((i .>= z) ? {1} : {0}), m]]});
-      @index (i + 1);}];
+      @index (i + 1);};];
   (loads | cursor) .out};
 .gather {.a _; .cs (a .0); .lo (a .1); .n (a .2);
   (cs.# = 0) ? {n [0]} : {(n = 1) ? {[(cs & {_ .1}).##]} : {
@@ -93,7 +93,7 @@ leave addresses empty and more wrap onto addresses already used.
     .cursor [.index 0; .size n; .out [];
       .apply_ {.m _; .i (_^ .index); .z (_^ .size); .o (_^ .out);
         @out ((m = 0) ? {o} : {o + [[(i %% z), m]]});
-        @index (i + 1);}];
+        @index (i + 1);};];
     gather [((w | cursor) .out), 0, n]}}};
 ```
 A closure that binds its argument writes its own locals onto that argument,
@@ -110,14 +110,14 @@ A result is built fresh, so naming its parent writes only what it created.
 Denum of rank r whose children are the loads `w`, one per address.
 ```
 .natural {.w _; .d_ (w | []); .d_.^ denum-class; d_};
-.ranked {.a _; .t (a .0); .w (a .1); .d_ (w | [.~ t]); .d_.^ denum-class; d_};
+.ranked {.a _; .t (a .0); .w (a .1); .d_ (w | [.~ t;]); .d_.^ denum-class; d_};
 .occurrence_add {.a _; .l (a .0); .r (a .1);
   natural ((l & {_}) + (r & {_}))};
 .occurrence_multiply {.a _; .l (a .0); .r (a .1);
   .x (l & {_}); .y (r & {_});
   (((x.#) * (y.#)) .> 1000000) ? {$!!.occurrence-product-budget} : {
     natural (x &| {.a _; y & {a * _}})}};
-.load_sum {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)}]; (w | acc) .total};
+.load_sum {.w _; .acc [.total 0; .apply_ {@total ((_^ .total) + _)};]; (w | acc) .total};
 .ranked_add {.a _; .l (a .0); .r (a .1);
   ranked [(l .~), (((loads-of l) |&| (loads-of r)) & {(_ .0) + (_ .1)})]};
 .ranked_star {.a _; .l (a .0); .r (a .1);
@@ -166,7 +166,7 @@ loads floored at one, not the structural Size of the stored zeros.
     # The text is the constructor applied to the Denum as written, its
     # children and, when ranked, its rank, as a plain array.
     .toText {.d _^; .t (d .~);
-      “Denum ” ((t = 0) ? {d & {_}} : {(d & {_}) | [.~ t]})}
+      “Denum ” ((t = 0) ? {d & {_}} : {(d & {_}) | [.~ t;]})};
   ];
 
 ```
@@ -178,7 +178,7 @@ of the children and the rank, so the caller's array is not written.
 .Denum {.a _; (is-denum a) ? {a} : {(is-array a) ? {
   .w (a & {_}); .t (a .~);
   (all-counts w) ? {
-    .d_ ((is-count t) ? {w | [.~ t]} : {w | []}); .d_.^ denum-class; d_
+    .d_ ((is-count t) ? {w | [.~ t;]} : {w | []}); .d_.^ denum-class; d_
   } : {$!!.invalid-denum}
   } : {$!!.invalid-denum}}};
 ```
@@ -364,18 +364,18 @@ A record that only stores `count` and `loads` fields is not a Denum, even
 when its loads are not Counts: its third hash is the derived Denum of a Frame
 with no children.
 ```
-; “” [.count 0; .loads [-1]].###
+; “” [.count 0; .loads [-1];].###
 # “Denum []”
 ```
 A declared Count that is not a Count refuses raw `.###`. Cart does not
 observe Count. A declared Count above zero over no children has no loads
 to observe.
 ```
-; [.# {()}].###
+; [.# {()};].###
 # $!.declared-observation .#
-; [.# {()}] &|& [3]
+; [.# {()};] &|& [3]
 # []
-; [3] &|& [.# {()}]
+; [3] &|& [.# {()};]
 # []
-; [.# {5}].###
+; [.# {5};].###
 # $!.denum-observations

@@ -712,7 +712,7 @@ exhibit the existing observations. All 225 ordered pairs through
 Floor 3 are included.
 ```
 KD <- './hc/denum.hc';
-.receiver {.a _; KD.Denum ((tally a) | [.~ 1])};
+.receiver {.a _; KD.Denum ((tally a) | [.~ 1;])};
 .snapshot {.x _; [(x .~), (KD.loads-of x), (x.##), (x.####)]};
 .bridge {.p _; .a (p .0); .b (p .1);
   .x (receiver a); .y (receiver b);

@@ -16,6 +16,6 @@ Deno.test("without the class file, a list division answers the load's failure", 
 });
 
 Deno.test("without the class file, a record storing channels takes the derived path", () => {
-  expect(answerOfLast("“” [.channels [[5]]].###").toString())
+  expect(answerOfLast("“” [.channels [[5]];].###").toString())
     .toEqual("“Denum []”");
 });

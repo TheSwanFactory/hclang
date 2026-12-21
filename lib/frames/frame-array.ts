@@ -4,8 +4,8 @@ import {
   propagatedRecursionLimit,
 } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
+import { guardWrite } from "./write-guard.ts";
 import { methodEffect } from "./effect-marker.ts";
-import { afterCommit, beforeCommit } from "./effect-registry.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
@@ -14,13 +14,6 @@ import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import { NilContext } from "./context.ts";
-import {
-  guardAccess,
-  noteElements,
-  noteHolding,
-  noteRead,
-  PARENT_KEY,
-} from "./reference-tracking.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
 import type { SigilStart } from "../scan.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
@@ -59,20 +52,12 @@ export class FrameArray extends FrameList {
   /** An aggregate holding `data` as its terms and `meta` as its properties. */
   constructor(data: Array<Frame>, meta = NilContext) {
     super(data, meta);
-    // An aggregate holds its elements from birth (reference-tracking.ts).
-    noteElements(this, data);
   }
 
   /**
    * Assigning the element plane whole releases the elements held before and
    * holds the new ones, element i under the key `i`.
    */
-  protected override adoptData(data: Array<Frame>): void {
-    const previous = this.data;
-    super.adoptData(data);
-    if (previous !== data) noteElements(this, data, previous);
-  }
-
   /** An aggregate begins with `[`. */
   public override string_open(): string {
     return FrameArray.BEGIN_ARRAY;
@@ -95,7 +80,6 @@ export class FrameArray extends FrameList {
       // of that field rather than a flag dance over the lexical pointer.
       if (this.hasDeclaredParent()) {
         result.parent = this.parent;
-        noteHolding(result, PARENT_KEY, this.parent);
       }
       // An aggregate accepts declarations while it is under construction, and
       // says so rather than leaving a name to infer it from the context stack.
@@ -104,12 +88,12 @@ export class FrameArray extends FrameList {
       // does not make it absorb declarations.
       result.declares = true;
       try {
-        const evaluated = this.array_eval(input, result);
+        const answers = this.array_eval(input, result);
         // A nest deeper than the host stack did not finish. Answer that error
         // rather than an array with a hole where the rest of the nest was.
-        const limit = propagatedRecursionLimit(evaluated);
+        const limit = propagatedRecursionLimit(answers);
         if (limit) return limit;
-        result.adoptData(evaluated);
+        result.adoptAnswered(answers);
       } finally {
         result.declares = false;
       }
@@ -223,38 +207,32 @@ export class FrameArray extends FrameList {
     }
   }
 
-  /**
-   * An instance copy is a fresh aggregate whose members are shared, so a
-   * member keeps its identity until a write is about to land on it. Copy on
-   * write copies that member then, into the copy that holds it
-   * (`FrameHandle.copyOnWriteTarget`, #401), so writing through the copy is
-   * still invisible through the original at any depth. A declared parent rides
-   * along in its own field, and the id is always fresh.
-   */
-  public override instanceCopy(): Frame {
-    return this.copy();
+  /** An index key names an element, so a write's copy can be put there. */
+  protected override installElement(
+    key: string,
+    member: Frame,
+    copy: Frame,
+  ): boolean {
+    if (!Frame.isIndexKey(key)) return false;
+    const index = this.dataIndex(Number(key));
+    if (index < 0 || this.data[index] !== member) return false;
+    this.data[index] = copy;
+    return true;
   }
 
-  /** Reading the element plane is a read of this aggregate's state. */
-  public override elements(): Frame[] {
-    guardAccess(this, "read");
-    noteRead(this);
-    return super.elements();
+  /** An element is a slot too, under its index. */
+  public override holdsAt(key: string, member: Frame): boolean {
+    return super.holdsAt(key, member) ||
+      (Frame.isIndexKey(key) &&
+        this.data[this.dataIndex(Number(key))] === member);
   }
 
-  /** Elements are members too, so a held element can be replaced in place. */
-  public override replaceMember(member: Frame, replacement: Frame): boolean {
-    const replaced = super.replaceMember(member, replacement);
-    let elementReplaced = false;
-    this.data.forEach((item, index) => {
-      if (item !== member) return;
-      if (!replaced && !elementReplaced) beforeCommit(this);
-      this.data[index] = replacement;
-      noteHolding(this, String(index), replacement, member);
-      elementReplaced = true;
-    });
-    if (elementReplaced && !replaced) afterCommit(this);
-    return replaced || elementReplaced;
+  /** Where the element at `position` is in the terms, or -1. */
+  private dataIndex(position: number): number {
+    let seen = -1;
+    return this.data.findIndex((item) =>
+      this.isElement(item) && ++seen === position
+    );
   }
 
   /**
@@ -263,20 +241,16 @@ export class FrameArray extends FrameList {
    * answers false and writes nothing (spec a21/14).
    */
   public writeElement(position: number, value: Frame): boolean {
-    let seen = -1;
-    const index = this.data.findIndex((item) =>
-      this.isElement(item) && ++seen === position
-    );
+    const index = this.dataIndex(position);
     if (index < 0) {
-      if (position !== seen + 1) return false;
+      const count = this.data.filter((item) => this.isElement(item)).length;
+      if (position !== count) return false;
       this.collect(value);
       return true;
     }
-    const previous = this.data[index];
-    beforeCommit(this);
+    guardWrite(this);
     this.data[index] = value;
-    noteHolding(this, String(index), value, previous);
-    afterCommit(this);
+    value.noteBound();
     return true;
   }
 
@@ -395,10 +369,9 @@ export class FrameArray extends FrameList {
     _context: Frame = Frame.nil,
   ): FrameArray {
     if (!value.is.void) {
-      beforeCommit(this);
+      guardWrite(this);
       this.data.push(value);
-      noteHolding(this, String(this.data.length - 1), value);
-      afterCommit(this);
+      value.noteBound();
     }
     return this;
   }
@@ -429,8 +402,7 @@ export class FrameArray extends FrameList {
 
   /** Empties the data plane, as one write to this aggregate. */
   public reset(): void {
-    beforeCommit(this);
+    guardWrite(this);
     this.adoptData([]);
-    afterCommit(this);
   }
 }

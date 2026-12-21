@@ -62,8 +62,8 @@ describe("evaluate: contexts", () => {
       );
     }
 
-    expect(evaluate(".__secret 42; $.secret").at(0).toString()).toMatch(
-      /; 42\)$/,
+    expect(evaluate(".__secret 42; $.secret").at(0).toString()).toEqual(
+      "42",
     );
   });
 
@@ -246,7 +246,7 @@ describe("evaluate: contexts", () => {
           `.fileValue 1; ${testCase.access}.file()`,
           testCase.context,
         ).at(0).toString(),
-      ).toEqual("((.fileValue 1); 1)");
+      ).toEqual("1");
       expect(
         evaluate(
           `${testCase.access}.explicit()`,

@@ -39,10 +39,17 @@ export class FrameGroup extends FrameList {
   public eval_one(input: EvaluationInput = []): Frame {
     const target = this.copy();
     target.is.source = false;
-    const result = this.data[0].in(this.scoped(input, target));
+    const scope = this.scoped(input, target);
+    const answers = this.data.map((term) => term.in(scope));
+    const result = answers[0];
     if (result.is.recursionLimit === true) return result;
-    if (target.meta_length() === 0) return result;
-    target.data = [result];
+    // A statement answers nothing, so a group of one is nil: `(1;)` is `()`.
+    if (target.meta_length() === 0) {
+      return FrameExpr.answersNothing(result)
+        ? Frame.nil
+        : result.withoutAuthority();
+    }
+    target.adoptAnswered(answers);
     return target;
   }
 
@@ -65,11 +72,21 @@ export class FrameGroup extends FrameList {
       const result = this.copy();
       result.is.source = false;
       const scope = this.scoped(input, result);
-      const evaluated = this.data.map((frame: Frame) => frame.in(scope));
+      const evaluated = this.data.map((term) => term.in(scope));
       const limit = propagatedRecursionLimit(evaluated);
       if (limit) return limit;
-      result.data = evaluated;
-      return result;
+      result.adoptAnswered(evaluated);
+      const answered = result.asArray();
+      // The statements ran for their effect and answered nothing (#635), so
+      // what is left is the group: `(1; 2)` is `(2)`, which is `2`, and a
+      // group left with no term and no property is `()`. What is left
+      // decides, not how many statements were written: `(1; 1 / 0;)` holds
+      // what `(1 / 0;)` holds, so it answers that failure.
+      if (answered.length === evaluated.length || result.meta_length() > 0) {
+        return result;
+      }
+      if (answered.length === 0) return Frame.nil;
+      return answered.length === 1 ? answered[0] : result;
     } catch (error) {
       if (isStackOverflow(error)) return Frame.recursionLimit();
       throw error;
@@ -82,7 +99,7 @@ export class FrameGroup extends FrameList {
    * them, as every aggregate does, so `0 (.k 1; 4, 5)` holds `.k` alone.
    */
   protected override finishRepetition(): Frame {
-    return this.size() === 0 ? Frame.nil : this;
+    return this.size() === 0 && this.meta_length() === 0 ? Frame.nil : this;
   }
 }
 

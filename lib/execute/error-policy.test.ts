@@ -17,16 +17,9 @@ import { HCTest } from "./hc-test.ts";
 import { HCLang } from "./hc-lang.ts";
 import { Counter } from "../test-helpers.test.ts";
 
-/** Look through the top-level group/statement, without evaluating again. */
-const answer = (source: string): Frame => {
-  let value: Frame = evaluate(source).asArray().at(-1)!;
-  while (
-    value.constructor === FrameExpr || value.constructor.name === "FrameGroup"
-  ) {
-    value = value.asArray().at(-1)!;
-  }
-  return value.referent();
-};
+/** The program's answer, looking through a failed statement's wrapper. */
+const answer = (source: string): Frame =>
+  FrameExpr.answeredValue(evaluate(source).at(-1)).referent();
 
 Deno.test("diagnostic classification agrees at shallow control boundaries", () => {
   for (const label of ["!", ">", "-", "+", "~", "=", "unknown"]) {
@@ -216,7 +209,7 @@ Deno.test("named literals are lazy atoms, independent of same-named bindings", (
     expect(answer("{ $!!.zero" + semi + " }").isError()).toBe(false);
   }
   expect(answer("$!!.zero").isError()).toBe(true);
-  expect(answer("$!!.zero;").toString()).toBe("$!!.zero");
+  expect(evaluate("$!!.zero;").toString()).toBe("[($!!.zero);]");
   expect(answer("[$!!.zero, 2]").asArray().map(String)).toEqual([
     "$!!.zero",
     "2",

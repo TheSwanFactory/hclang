@@ -351,7 +351,7 @@ describe("resource import: scope and namespace invariants", () => {
       rootContext(store),
     );
 
-    expect(output.at(-1).asArray().at(-1)!.toString()).toEqual(
+    expect(output.at(-1).toString()).toEqual(
       "[<>, <>, (), ()]",
     );
   });

@@ -32,17 +32,20 @@ describe("evaluate: member writes", () => {
     it("answers the value it wrote", () => {
       expect(answer(shelf, ".shelf_.1 5")).toBe("5");
       expect(answer(shelf, ".shelf_.owner 3")).toBe("3");
-      expect(answer(shelf, "[.shelf_.owner 3; 2]")).toBe("[(3); 2]");
+      expect(answer(shelf, "[.shelf_.owner 3; 2]")).toBe("[2]");
     });
 
-    it("writes the identity every name of it reads", () => {
-      expect(answer(shelf, ".other shelf_; .shelf_.label 9;", "other.label"))
+    it("writes the value a held name follows, and no copy (a25/24i §3)", () => {
+      expect(answer(shelf, "@other .shelf_; .shelf_.label 9;", "other.label"))
         .toBe("9");
+      // Bound by value, it is shared, and the writer gets the copy (a25/27a).
+      expect(answer(shelf, ".other shelf_; .shelf_.label 9;", "other.label"))
+        .toBe("1");
     });
 
-    it("unwraps a named value, so the member holds the value itself", () => {
+    it("binds a copy of a named value, so its name's writes stay its own (a25/24i §3)", () => {
       expect(answer(shelf, ".y_ [1]; .shelf_.0 y_; .y_.0 5;", "shelf_")).toBe(
-        "[.label 1; [5], 20]",
+        "[.label 1; [1], 20]",
       );
     });
 
@@ -54,10 +57,10 @@ describe("evaluate: member writes", () => {
 
     it("declares a parent", () => {
       expect(answer(
-        ".a [.k 1]; .b [.k 2]; .x_ [.^ a; 5];",
+        ".a [.k 1;]; .b [.k 2;]; .x_ [.^ a; 5];",
         "[.x_.^ b, x_.k]",
       )).toBe("[[.k 2;], 2]");
-      expect(answer(".b [.k 2]; .x_ [5];", "[.x_.^ b, x_.k]")).toBe(
+      expect(answer(".b [.k 2;]; .x_ [5];", "[.x_.^ b, x_.k]")).toBe(
         "[[.k 2;], 2]",
       );
     });
@@ -109,7 +112,7 @@ describe("evaluate: member writes", () => {
     });
 
     it("writes through an element of a mutable name", () => {
-      expect(answer(".rows_ [[.n 1]];", "[.rows_.0.n 5, rows_]")).toBe(
+      expect(answer(".rows_ [[.n 1;]];", "[.rows_.0.n 5, rows_]")).toBe(
         "[5, [[.n 5;]]]",
       );
     });
@@ -168,8 +171,18 @@ describe("evaluate: member writes", () => {
       expect(answer(".nowhere.n 5")).toContain("$!.name-missing");
     });
 
-    it("refuses a name that holds no aggregate", () => {
-      expect(answer(".n_ 3;", ".n_.x 1")).toBe("$!.not-an-aggregate .n_");
+    it("writes a member into any value a marked name holds (a25/24i §5)", () => {
+      expect(answer(".n_ 3;", ".n_.x 1;", "n_.x")).toBe("1");
+      expect(answer(".o_ [.k 3;];", ".o_.k.x 1;", "o_.k.x")).toBe("1");
+      expect(answer(".n 3;", ".n.x 1")).toBe("$!.not-mutable .n");
+    });
+
+    it("writes a member into a field a mutating method's path holds", () => {
+      expect(answer(".o_ [.n 3; .m_ {.n.x 1;};];", "o_.m_ ();", "o_.n.x"))
+        .toBe("1");
+      expect(answer(".o [.n 3; .m {.n.x 1;};];", "o.m ()")).toBe(
+        "$!.not-mutable .n",
+      );
     });
 
     it("answers the member's setter while no value has arrived", () => {
@@ -196,13 +209,48 @@ describe("evaluate: member writes", () => {
       expect(answer(bag, "bag_.first_ 9;", "bag_.items_")).toBe("[9, 2]");
     });
 
-    it("meets the copy-on-write boundary at a shared parent's member", () => {
-      const source = ".base_ [.items_ [1]]; " +
-        ".derived [.^ base_; .put_ {.items_.0 _;}];";
-      expect(answer(source, "[derived.put_ 9]")).toBe(
-        "[($!.copy-on-write-boundary .0);]",
+    it("writes through its own place inside a functional update (a25/27e T4)", () => {
+      expect(answer(
+        ".count 0; .o [.v 1; .bump_ {@count 5;};];",
+        "[o.bump_ (), count]",
+      )).toBe("[[.v 1; .bump_ { @count 5; };], 5]");
+      expect(answer(
+        ".c_ [.n 0;]; .o [.k 0; .bump_ {.c_.n 1; @k 1;};];",
+        ".r (o.bump_ ());",
+        "[c_.n, r.k, o.k]",
+      )).toBe("[1, 1, 0]");
+    });
+
+    it("keeps an aggregate whose declared application answers nothing", () => {
+      expect(answer(".d_ [.apply_ {()}; 3];", "[d_ 5]")).toBe(
+        "[[.apply_ { () }; 3]]",
       );
-      expect(answer(source, "derived.put_ 9;", "base_.items_")).toBe("[1]");
+    });
+
+    it("refuses an element key declared at the head of a statement", () => {
+      expect(answer("[.1 5]")).toBe("$!.numeric-key .1");
+    });
+
+    it("copies a shared value a closure writes through its enclosing name", () => {
+      expect(answer(
+        ".Cell [.n 0; .set_ {@n 5}]; .cell_ Cell; " +
+          ".bump {cell_.set_ (); cell_.n};",
+        "[bump (), cell_.n, Cell.n]",
+      )).toBe("[5, 5, 0]");
+    });
+
+    it("copies a shared member it reaches through a held parent", () => {
+      expect(answer(
+        ".o_ [.^ [.m [.n 1;];];]; .keep o_.m; .o_.m.n 5;",
+        "[o_.m.n, keep.n]",
+      )).toBe("[5, 1]");
+    });
+
+    it("copies a shared parent's member before writing it (a25/27a §1)", () => {
+      const source = ".base_ [.items_ [1];]; " +
+        ".derived [.^ base_; .put_ {.items_.0 _;};];";
+      expect(answer(source, ".r (derived.put_ 9);", "[r.items_, base_.items_]"))
+        .toBe("[[9], [1]]");
     });
 
     it("refuses a resumed walk's write into its closure's scope", () => {
@@ -350,7 +398,7 @@ describe("evaluate: member writes", () => {
   });
 
   describe("a path that ends in the parent, `.name.^ base` (spec a21/21)", () => {
-    const base = ".Base [.apply {7}; .kind “base”];";
+    const base = ".Base [.apply {7}; .kind “base”;];";
 
     it("declares the parent of what the name holds", () => {
       expect(answer(base, ".d_ [3, 1];", ".d_.^ Base;", "[d_.kind, d_ 5]"))
@@ -360,7 +408,7 @@ describe("evaluate: member writes", () => {
     it("collects elements before the parent's Apply can take them", () => {
       expect(answer(
         base,
-        ".make {.d_ (_ | [.# 9]); .d_.^ Base; d_};",
+        ".make {.d_ (_ | [.# 9;]); .d_.^ Base; d_};",
         ".x (make [3, 1]);",
         "[x.#, x & {_}, x 5]",
       )).toBe("[9, [3, 1], 7]");
@@ -379,8 +427,46 @@ describe("evaluate: member writes", () => {
       );
     });
 
-    it("refuses a cycle, as a parent declaration does", () => {
-      expect(answer(".a_ [.x 1];", ".a_.^ a_")).toContain("$!");
+    it("refuses a cycle, as a parent declaration does (a25/27a §2.2)", () => {
+      expect(answer(".a_ [.x 1];", ".a_.^ a_")).toContain("$!.cyclic-parent");
+    });
+  });
+
+  describe("the place decides (spec a25/27e)", () => {
+    it("a call's argument is read through the caller's place (T1)", () => {
+      const base = ".base_ [.key 42;];";
+      // Read directly in the call, the argument carries the caller's place.
+      expect(answer(base, "{@key 113} base_;", "base_.key")).toBe("113");
+      expect(answer(base, "{{@key 113} ()} base_;", "base_.key")).toBe("113");
+      // Stored, it is a value: `_` bound to a name, and a closure the call
+      // answered, hold no authority.
+      expect(answer(base, "{.a_ _; .a_.key 7} base_;", "base_.key"))
+        .toBe("42");
+      const made = ".k ({{@key 113}} base_);";
+      expect(answer(base, made, "k ()")).toContain("$!.not-mutable @key");
+      expect(answer(base, made, "k ();", "base_.key")).toBe("42");
+      expect(answer(base, ".k ({.h _; {h.key}} base_);", "k ()")).toBe("42");
+    });
+
+    it("a write replaces the exact slot it came by (F1)", () => {
+      expect(answer(
+        ".x [.v 1;]; .s_ [x, x]; .s_.0.v 5;",
+        "[x.v, (s_ .0).v, (s_ .1).v]",
+      )).toBe("[1, 5, 1]");
+    });
+
+    it("checks a write before it copies anything (F2)", () => {
+      expect(answer(
+        ".x_ [.v <0.<>> 1;]; .y x_; .x_.v “s”;",
+        "[x_ === y, x_.v]",
+      )).toBe("[<>, 1]");
+    });
+
+    it("copies a path top-down, so a shared holder never shows the write", () => {
+      expect(answer(
+        ".x_ [.b [.v 1;];]; .y x_; .x_.b.v 5;",
+        "[y.b.v, x_.b.v]",
+      )).toBe("[1, 5]");
     });
   });
 });

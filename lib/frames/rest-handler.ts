@@ -23,6 +23,7 @@
  *
  * @module
  */
+import { answeredBeyond } from "./closure-signature.ts";
 import "./frame-lazy.ts";
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
@@ -85,10 +86,14 @@ const stringValue = (frame: Frame): string | undefined => {
   const value = frame.referent();
   return value instanceof FrameString ? value.characterContent() : undefined;
 };
-/** A record: an aggregate with properties and no elements. */
+/**
+ * A record: an aggregate read by name, as a call's argument with no position
+ * open is, so it holds no element beyond what its declarations answered:
+ * `[.path “x”]` is one and `[.path “x”, 1]` is not (spec a25/27e T2).
+ */
 const recordOf = (frame: Frame): FrameArray | undefined => {
   const value = frame.referent();
-  return value instanceof FrameArray && value.elements().length === 0
+  return value instanceof FrameArray && answeredBeyond(value).length === 0
     ? value
     : undefined;
 };

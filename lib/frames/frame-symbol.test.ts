@@ -2,7 +2,7 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import * as frame from "../frames.ts";
-import { FrameLiteral, FrameOperator, FrameSymbol } from "../frames.ts";
+import { FrameOperator, FrameSymbol } from "../frames.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { evaluate } from "../execute/evaluate.ts";
 
@@ -157,14 +157,15 @@ describe("FrameSymbol", () => {
     expect(
       evaluate(
         ".Mk {.lower _; {[“level”, lower _]}}; .L0 {“base”}; (Mk (Mk L0)) 7",
-      ).at(0).toString(),
-    ).toContain("[“level”, [“level”, “base”]])");
+      ).at(-1).toString(),
+    ).toEqual("[“level”, [“level”, “base”]]");
   });
 
-  it("renders a declaration's echo only when it is printed (#435)", () => {
+  it("renders nothing when it declares (#435)", () => {
     // Rendering at declaration spelled out the declared value every time, so a
     // closure that declared a large aggregate spent most of its time printing
-    // text nobody read. The echo still spells the value when it is printed.
+    // text nobody read. A declaration answers its value, spelled only when
+    // printed.
     let rendered = 0;
     class Counted extends frame.FrameAtom {
       protected override toData(): string {
@@ -173,14 +174,12 @@ describe("FrameSymbol", () => {
       }
     }
     const scope = new frame.Frame();
-    const echo = FrameSymbol.for("x").setter(scope).apply(
+    const answered = FrameSymbol.for("x").setter(scope).apply(
       new Counted(),
       frame.Frame.nil,
     );
     expect(rendered).toEqual(0);
-    expect(echo.toString()).toEqual(".x counted");
-    expect(rendered).toEqual(1);
-    expect(echo.toString()).toEqual(".x counted");
+    expect(answered.toString()).toEqual("counted");
     expect(rendered).toEqual(1);
   });
 
@@ -228,7 +227,7 @@ describe("FrameSymbol", () => {
       expect(evaluate("(1, 2, .s “abc”; s.#, s.##)").at(0).toString())
         .toEqual("(.s “abc”; 1, 2, 3, 3)");
       expect(evaluate(".s “abc”; s.#").toString())
-        .toEqual("[.s “abc”; ((.s “abc”); 3)]");
+        .toEqual("[.s “abc”; 3]");
     });
 
     it("stays an address with no receiver before it", () => {
@@ -237,7 +236,7 @@ describe("FrameSymbol", () => {
       const table = [
         [".#", "[.#]"],
         ["(.#)", "[.#]"],
-        ["1; .##", "[((1); .##)]"],
+        ["1; .##", "[.##]"],
         ["(1, .#)", "[(1, .#)]"],
         ["[1, (2, .##)]", "[[1, (2, .##)]]"],
         ["{.#} (1, 2)", "[.#]"],
@@ -259,12 +258,7 @@ describe("FrameSymbol", () => {
 
   describe("rare paths (#524)", () => {
     const answer = (source: string): string =>
-      evaluate(source).at(0).toString();
-    it("keeps an echo that records no binding when it is re-owned", () => {
-      // `.^ p` answers such an echo; it names no property for a copy to hold.
-      const echo = new FrameLiteral(".^ p");
-      expect(echo.reownedBy(new frame.FrameArray([]))).toBe(echo);
-    });
+      evaluate(source).at(-1).toString();
     it("hands the method's receiver to a control-flow curry read by name", () => {
       // `g` is `(1 ?)`, read by name in the method body, so the callback it
       // runs has the method's authority, as `1 ? {...}` written there would.
@@ -272,17 +266,17 @@ describe("FrameSymbol", () => {
         ".old [.marker 1]; .next [.marker 2]; " +
           ".child_ [.^ old; .reparent_ {.g _; g {.^ next}}]; " +
           "child_.reparent_ (1 ?); child_.marker",
-      )).toMatch(/; 2\)$/);
+      )).toEqual("2");
       expect(answer(
         ".owner_ [.value 1; .write {.g _; g {@value 9}}]; " +
           "owner_.write (1 ?); owner_.value",
-      )).toContain("($!.method-not-mutating @value); 1)");
+      )).toEqual("(($!.method-not-mutating @value); 1)");
     });
     it("answers the refusal a binding's schema read meets", () => {
       // A descendant reads its parent's protected schema, not its private one.
-      expect(answer(".P [._p <1>;]; [.^ P; p.<^>]")).toContain("; <1>])");
+      expect(answer(".P [._p <1>;]; [.^ P; p.<^>]")).toMatch(/; <1>\]$/);
       expect(answer(".P [.__p <1>;]; [.^ P; p.<^>]"))
-        .toContain("; $!.is-private .p])");
+        .toMatch(/; \$!\.is-private \.p\]$/);
     });
     it("answers a missing name for the schema of a name nothing binds", () => {
       expect(answer("unbound.<^>")).toContain("$!.name-missing");
@@ -291,12 +285,12 @@ describe("FrameSymbol", () => {
     it("declares the aggregate a handle holds, not the handle", () => {
       const out = new frame.FrameArray([]);
       const held = new frame.FrameArray([new frame.FrameNumber("1")]);
-      const echo = FrameSymbol.for("k").setter(out).apply(
+      const answered = FrameSymbol.for("k").setter(out).apply(
         new FrameHandle(held, false),
         frame.Frame.nil,
       );
       expect(out.get_here("k")).toBe(held);
-      expect(echo.toString()).toEqual(".k [1]");
+      expect(answered.toString()).toEqual("[1]");
     });
     it("answers the error a declared name's binding holds, and writes nothing", () => {
       // No HC declaration stores an error, so a host binds one.
@@ -311,7 +305,9 @@ describe("FrameSymbol", () => {
       expect(out.get_here("k.<>").is.missing).toBe(true);
     });
     it("refuses to redefine a constant's schema", () => {
-      expect(answer(".X <1>; .X <2>;"))
+      // The terminated statement answers nothing, so the refusal is printed
+      // in the program's statements.
+      expect(evaluate(".X <1>; .X <2>;").toString())
         .toContain("($error{$is-constant .X});");
     });
     it("compares an address with a walked word by spelling", () => {
@@ -345,8 +341,8 @@ describe("FrameSymbol", () => {
       expect(setter.get(frame.Frame.kOUT)).toEqual(out);
     });
 
-    it("returns a literal summary", () => {
-      expect(result.toString()).toEqual(`.${symbol} “${value}”`);
+    it("answers the value it binds", () => {
+      expect(result.toString()).toEqual(`“${value}”`);
     });
 
     it("sets value in out", () => {
@@ -380,7 +376,7 @@ describe("FrameSymbol", () => {
     it("binds the name to nil instead of staying pending", () => {
       const out = new frame.FrameArray([]);
       const result = frame_symbol.setter(out).call(frame.Frame.nil);
-      expect(result.toString()).toEqual(`.${symbol} ()`);
+      expect(result).toBe(frame.Frame.nil);
       expect(out.get_here(symbol)).toBe(frame.Frame.nil);
     });
 
@@ -404,9 +400,9 @@ describe("FrameSymbol", () => {
     });
 
     it("prints and streams a nil field, and adds no element", () => {
-      expect(evaluate("[.x (); .y 2]").toString()).toEqual("[[.x (); .y 2;]]");
-      expect(evaluate("[.x (); .y 2].#").toString()).toEqual("[0]");
-      expect(evaluate("[.x (); .y 2] && {_}").toString())
+      expect(evaluate("[.x (); .y 2;]").toString()).toEqual("[[.x (); .y 2;]]");
+      expect(evaluate("[.x (); .y 2;].#").toString()).toEqual("[0]");
+      expect(evaluate("[.x (); .y 2;] && {_}").toString())
         .toEqual("[[[.x, ()], [.y, 2]]]");
     });
   });

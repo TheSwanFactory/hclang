@@ -5,6 +5,71 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.72.0 2026-12-20
+
+Binding shares a value, and a write never shows through another binding (spec
+a25, records 24–30). Several answers change; each is a claim in the suite.
+
+- **A write through one name never changes another.** After
+  `.x_ [.v 1;]; .y x_; .x_.v 2`, `y.v` is still `1`: the writer gets a copy, put
+  in the exact slot it wrote through. Until then both names hold one value, so
+  `x_ === y` is `<>` before the write. The same holds for an element, `.s [x_]`,
+  and for a value held twice in one aggregate:
+  `.x [.v 1;]; .s_ [x, x]; .s_.0.v 5` changes the first element only.
+- **An inherited write lands in the writer's own parent.** With
+  `.a_ [.^ P;]; .b [.^ P;]`, `a_.set_ 9` no longer changes `b.n` or `P.n`.
+- **A functional update writes only its receiver.** A method called through an
+  unmarked name answers an updated copy, and a write it makes through another
+  marked name lands there: `$!.copy-on-write-boundary` is gone.
+- **An answer carries no authority.** `(x_).set_ 5` and a stored method,
+  `.m x_.set_; m 9`, answer an updated copy and leave `x_` as it was.
+  `x_.set_ 5` still writes, and so does a closure given `base_`:
+  `{@key 113} base_` sets `base_.key`.
+- **Every frame has members.** `.n_ 3; .n_.x 1` writes `x`, and
+  `$!.not-an-aggregate` is gone. A path through `@c .owner_` follows the held
+  name, with its marker: `c.set_ 9` writes `owner_`.
+- **The effect arrow `->` is removed** until it is redesigned (spec a25/30).
+  `x_ -> {…}` answers `$!.name-missing`, and `hc/effect-arrow.hc` is gone.
+- **A declaration answers its value.** `(.a 1)` is `(.a 1; 1)` and
+  `[.re 1; .im 2]` holds the element `2`. A literal meant to hold only
+  properties ends each declaration with `;`: `[.re 1; .im 2;]`.
+- **Only the tight signature names a closure.** Write `.f (.a, .b)^{a + b}`;
+  loose, `.f (.a, .b) ^ {…}` binds `f` to the group.
+- **A signature's positions are its bare names.** A name given a default is a
+  member, given by name, so `(.b, .c 0)` has one position: `f [1, 7]` refuses
+  the `7`, and `f (.b 1, .c 7;)` is `8`. To give a default and a position, write
+  both: `(.c 0; .b, .c)`. An argument meant to give names only terminates its
+  declarations, `(.middle “Q”;)`.
+- **`|` folds a closure from its operand and never calls it.** `{+ 1} | 5` is
+  `6`, and `_` in the body reads what it reads where the body was written.
+- **A schema predicate is checked by its own words.** `.p {bump _}` builds, and
+  its match is refused when `bump` writes.
+- **`$$.dispatch` and `hc/art-dispatch-vact.hc` are removed,** with the
+  footprint walker. `hc/composition.hc` holds the design's golden paths.
+
+## v0.71.1 2026-12-20
+
+Nothing user-facing changed: this release speeds up the project's own tests.
+
+- **The testdocs run in parallel.** Each runs in a worker of its own, up to one
+  per CPU, and the log still prints each one whole, in sorted order. The step
+  took 3m39s in CI and now takes about 1m20s.
+- **A change to `spec/` or a `CLAUDE.md` alone skips the full suite,** on
+  pre-push and in CI, since nothing executes those files. Formatting is still
+  checked.
+
+## v0.71.0 2026-12-20
+
+- **`;` answers nothing.** A statement runs for its effect, and its value is no
+  longer a closure's result, an element, or an operand. `{1; 2;} ()` was `2` and
+  is now nothing; `{1; 2} ()` is still `2`. `(1; 2)` is `2` rather than
+  `((1); 2)`, and `[1; 2]` is `[2]`. A failed statement still answers its
+  failure, and a terminated declaration still declares: `(.a 1;) .a` is `1`.
+- **A group left with one term answers it.** `(1; 1 / 0;) $!{0}` catches the
+  failure, as `(1 / 0;) $!{0}` does, and `{2, 3;} ()` is `2`, as `(2, 3;)` is.
+- **A testdoc's `;` is found past a trailing comment,** so
+  `; {@k 113} b_; # sets` is a statement and needs no expectation.
+
 ## v0.70.0 2026-12-19
 
 - **A group of one declaration is a group.** `(.a 1)` printed as

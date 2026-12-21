@@ -661,7 +661,7 @@ _all_, while nothing is a member of _nil_:
 We use `^` to specify the type signature of a closure, which may include
 optional defaults:
 ```
-; .join-name (.first “Jane”, .last) ^ {last “, ” first};
+; .join-name (.first “Jane”, .last)^{last “, ” first};
 ; join-name (.first “John”, .last “Doe”)
 # “Doe, John”
 ```
@@ -670,14 +670,14 @@ but it is an error to omit properties that do not have a default:
 ```
 ; join-name (.middle “Q”, .last “Doe”)
 # “Doe, Jane”
-; join-name (.middle “Q”)
+; join-name (.middle “Q”;)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```
 The return type is usually inferred, but can be specified explicitly using a
 trailing `^^`. The result a successful call exposes must conform to that schema,
 and a result that does not is refused rather than returned:
 ```
-; .small .x^{x} ^^ <1, 2, 3>;
+; .small .x^{x}^^<1, 2, 3>;
 ; small (.x 2)
 # 2
 ; small (.x 9)
@@ -693,36 +693,12 @@ being declared, so no other name that holds the closure sees the change. Here
 `earlier`, bound before, keep the closures they were given:
 ```
 ; .loose .x^{x};
-; .tight loose ^^ <1, 2, 3>;
+; .tight loose^^<1, 2, 3>;
 ; .earlier tight;
-; .tight tight ^^ <1>;
+; .tight tight^^<1>;
 ; [loose (.x 9), earlier (.x 2), tight (.x 2)]
 # [9, 2, $!.type-error <1> 2]
 ```
-
-
-#### Effect Boundaries
-
-Where `^` and `^^` describe one call, the arrow `->` describes a continuing
-relationship. In `A -> B` the callback `B` is registered on the value `A`
-manages, and a later committed mutation of that value, by any actor through any
-alias, is a new invocation of `B`. The arrow is an effect boundary, not a write
-permission: it answers `A` unchanged and never grants the right to write it.
-Here each committed write of the cell bumps a shared counter the callback holds,
-while the cell itself keeps the value that was written to it:
-```
-; .log_ [.count 0; .tick_ {@count (count + 1);}];
-; .cell_ [.v 1; .put_ {@v _;}];
-; cell_ -> {log_.tick_ ()};
-; cell_.put_ 7;
-; cell_.v
-# 7
-; log_.count
-# 1
-```
-A refused or uncommitted write triggers nothing, and a functional update on an
-immutable handle writes a copy the arrow never observed, so only a real
-committed mutation of the managed value is a new consequence.
 
 
 #### Type Values
@@ -1085,7 +1061,7 @@ HC can also emulate the popular JSON[@Cite] format, or more precisely its
 CoffeeScript cousin CSON[@Cite].
 ```
 ; .first-name “John”, .last-name “Doe”, .phone-number +1.408.555.1212
-# (.first-name “John”, .last-name “Doe”, .phone-number +1.408.555.1212)
+# (“John”, “Doe”, +1.408.555.1212)
 ; .first-name “Jane”, .last-name “Smith”, .phone-number +1.650.555.1212
 # (“Jane”, “Smith”, +1.650.555.1212)
 ```
@@ -1134,9 +1110,9 @@ its parent scope:
 There is no built-in support for multiple inheritance.  However, because
 inheritance is just another expression, you are welcome to define your own:
 ```
-; .my-inheritance { [.a _.0.a; .b _.1.b] };
-; .my-base [.a 1];
-; .another-base [.b 2];
+; .my-inheritance { [.a _.0.a; .b _.1.b;] };
+; .my-base [.a 1;];
+; .another-base [.b 2;];
 ; .multiclass (my-inheritance [my-base, another-base]);
 ; multiclass.a
 # 1

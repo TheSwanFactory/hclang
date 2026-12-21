@@ -28,7 +28,7 @@ describe("evaluate: closures with arguments", () => {
 
     it("declares in its own frame whatever the argument's mark (a25/11)", () => {
       expect(last(".X_ [1];\n.f {.o 2; o};\nf X_;\nX_\n")).toEqual("[1]");
-      expect(last(".x_ [.a 1];\n.f {.p _; 0};\nf x_;\nx_\n")).toEqual(
+      expect(last(".x_ [.a 1;];\n.f {.p _; 0};\nf x_;\nx_\n")).toEqual(
         "[.a 1;]",
       );
     });
@@ -72,14 +72,21 @@ describe("evaluate: closures with arguments", () => {
       expect(result.toString()).toEqual("[“BabyBabyBaby”]");
     });
 
-    it("returns the last statement while preserving one-statement results", () => {
+    it("returns the last unterminated statement; a terminated one answers nothing (#635)", () => {
       const two = evaluate(".two {1; 2}").meta.two as frame.FrameLazy;
       const setup = evaluate(".h {.k {7}; k()}").meta.h as frame.FrameLazy;
       const one = evaluate(".one {1;}").meta.one as frame.FrameLazy;
 
       expect(two.call(frame.Frame.nil).toString()).toEqual("2");
       expect(setup.call(frame.Frame.nil).toString()).toEqual("7");
-      expect(one.call(frame.Frame.nil).toString()).toEqual("(1)");
+      expect(one.call(frame.Frame.nil)).toBe(frame.Frame.nil);
+      const both = evaluate(".both {1; 2;}").meta.both as frame.FrameLazy;
+      expect(both.call(frame.Frame.nil)).toBe(frame.Frame.nil);
+      const declares = evaluate(".d {.a 1; .b 2;}").meta.d as frame.FrameLazy;
+      expect(declares.call(frame.Frame.nil)).toBe(frame.Frame.nil);
+      // Only success answers nothing: a failed statement is the answer.
+      const fails = evaluate(".e {1 / 0;}").meta.e as frame.FrameLazy;
+      expect(fails.call(frame.Frame.nil).isFailedResult()).toBe(true);
     });
 
     it("sequences only a body the source separated with `;`", () => {
@@ -96,15 +103,17 @@ describe("evaluate: closures with arguments", () => {
       second.is.statement = true;
       const assembled = new frame.FrameLazy([first, second]);
 
+      // Juxtaposed, the two statements are applied to each other rather than
+      // run in turn, and each answers nothing (#635).
       expect(assembled.is.sequence).toBeUndefined();
-      expect(assembled.call(frame.Frame.nil).toString()).toEqual("(1)");
+      expect(assembled.call(frame.Frame.nil).toString()).toEqual("()");
     });
 
     it("stops a sequenced body at its first failing statement", () => {
       // Later statements were written to run after the earlier ones
       // succeeded, so a sequence short-circuits where juxtaposition does not.
       const halted = evaluate(".f {.Fixed 1; .Fixed 2; 42}; f()");
-      expect(halted.at(0).asArray().at(-1)?.toString())
+      expect(halted.at(-1).toString())
         .toContain("$is-constant .Fixed");
     });
 
@@ -112,28 +121,30 @@ describe("evaluate: closures with arguments", () => {
       // A closure's write target is its own call frame, so naming the
       // argument binds it here rather than setting a key on the argument to
       // the argument itself. That was the source of the #337 self-cycle.
+      // The declaration answers the value it binds.
       const cases: Array<[string, string]> = [
-        [".helper {.target _}; helper(1)", ".target 1"],
-        ["{.target _}(1)", ".target 1"],
-        [".helper {.target _}; helper([1])", ".target [1]"],
-        ["{.target _}([1])", ".target [1]"],
+        [".helper {.target _}; helper(1)", "1"],
+        ["{.target _}(1)", "1"],
+        [".helper {.target _}; helper([1])", "[1]"],
+        ["{.target _}([1])", "[1]"],
         [".helper {.target _; target}; helper(1)", "1"],
-        [".helper {.target [_]}; helper([1])", ".target [[1]]"],
+        [".helper {.target [_]}; helper([1])", "[[1]]"],
+        [".a [1]; .helper {.target _}; helper(a); a", "[1]"],
       ];
 
       for (const [source, expected] of cases) {
-        expect(evaluate(source).at(0).asArray().at(-1)?.toString())
+        expect(evaluate(source).at(-1).toString())
           .toEqual(expected);
       }
     });
 
     it("names a nil argument instead of reading an outer name (a21/03)", () => {
       // A false or empty argument once left `a` undeclared, so the body read
-      // the caller's `a`.
-      expect(answer(".a 5; .f {.a _; a}; f (1 = 2)"))
-        .toBe("()");
-      expect(answer(".a 5; .f {.a _; a}; f ()"))
-        .toBe("()");
+      // the caller's `a`. The array shows the nil a top-level answer omits.
+      expect(answer(".a 5; .f {.a _; a}; [f (1 = 2)]"))
+        .toBe("[()]");
+      expect(answer(".a 5; .f {.a _; a}; [f ()]"))
+        .toBe("[()]");
       expect(answer(".a 5; .f {.a _; a}; f 7"))
         .toBe("7");
     });
@@ -153,15 +164,15 @@ describe("evaluate: closures with arguments", () => {
     });
 
     it("writes nil through @, and a schema still judges it (a21/03)", () => {
-      expect(answer(".o_ [.x 1; .clear_ {@x ();}]; o_.clear_ (); o_.x"))
-        .toBe("()");
+      expect(answer(".o_ [.x 1; .clear_ {@x ();};]; o_.clear_ (); [o_.x]"))
+        .toBe("[()]");
       expect(evaluate(".x <1, 2> 1; @x ()").toString())
         .toContain("$!.type-error .x <1, 2> ()");
     });
 
     it("binds a captured argument per call without cross-talk", () => {
       const source = ".mk {.v _; {v}}; [mk(1)(), mk(2)(), mk(1)()]";
-      expect(evaluate(source).at(0).asArray().at(-1)?.toString())
+      expect(evaluate(source).at(-1).toString())
         .toEqual("[1, 2, 1]");
     });
 
@@ -170,7 +181,7 @@ describe("evaluate: closures with arguments", () => {
         ".owner [.x 1; .read {_^.x}]; owner.read()",
       );
 
-      expect(result.at(0).asArray().at(-1)?.toString()).toEqual("1");
+      expect(result.at(-1).toString()).toEqual("1");
     });
 
     describe("an argument is read-only (#419)", () => {
@@ -347,7 +358,7 @@ describe("evaluate: closures with arguments", () => {
     it("reaches the enclosing scope through _^ inside an iterator block", () => {
       const result = evaluate(".k 7; [10] & { _^.k }");
 
-      expect(result.at(0).asArray().at(-1)?.toString()).toEqual("[7]");
+      expect(result.at(-1).toString()).toEqual("[7]");
     });
 
     it("reaches the address a map withholds by projecting a tuple", () => {
@@ -425,7 +436,7 @@ describe("evaluate: closures with arguments", () => {
           ".x 3; .y 4; mag []",
       );
 
-      expect(result.at(0).asArray().at(-1)?.toString()).toEqual("25");
+      expect(result.at(-1).toString()).toEqual("25");
     });
 
     it("keeps explicit argument shadowing ahead of the live parent", () => {
@@ -433,7 +444,7 @@ describe("evaluate: closures with arguments", () => {
         ".x 3; .read-x {x}; read-x(.x 9;)",
       );
 
-      expect(result.at(0).asArray().at(-1)?.toString()).toEqual("9");
+      expect(result.at(-1).toString()).toEqual("9");
       expect(result.meta.x.toString()).toEqual("3");
     });
 
@@ -442,7 +453,7 @@ describe("evaluate: closures with arguments", () => {
         ".x 3; .read-x {x}; read-x(.x 9;); read-x []",
       );
 
-      expect(result.at(0).asArray().at(-1)?.toString()).toEqual("3");
+      expect(result.at(-1).toString()).toEqual("3");
     });
   });
 
@@ -461,7 +472,7 @@ describe("evaluate: closures with arguments", () => {
         ".f 5; .a [.v 1]; .outer {.f 9; .g {f}; g a}; outer()",
       );
 
-      expect(result.at(0).asArray().at(-1)?.toString()).toEqual("9");
+      expect(result.at(-1).toString()).toEqual("9");
     });
 
     it("keeps a method's locals ahead of a caller's bindings in its blocks", () => {
@@ -469,7 +480,7 @@ describe("evaluate: closures with arguments", () => {
         ".P {[.m {.y _; [0] & {y}}]}; .p (P []); .y 99; p.m 7",
       );
 
-      expect(result.at(0).asArray().at(-1)?.toString()).toEqual("[7]");
+      expect(result.at(-1).toString()).toEqual("[7]");
     });
   });
 });

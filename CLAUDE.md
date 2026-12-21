@@ -32,10 +32,14 @@ and does not format, so run `deno task fix` when it refuses a commit. It judges
 the files on disk, not the staged copies: an unformatted file you have not
 staged still refuses the commit, and a file fixed after `git add` but not
 re-staged passes while its staged copy stays unformatted. Stage what you fix;
-CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`.
-The top-level `exclude` in `deno.json` lists `.agents/` and `.worktrees/`, so
-untracked agent notes and linked worktrees inside the checkout never fail fmt,
-lint or check.
+CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`,
+unless every file the push changes is under `spec/`, is a `CLAUDE.md`, or is
+`CHANGELOG.md`, which nothing executes; CI's `build` job skips the same way
+(`scripts/text-only.ts`). Formatting is still checked for them. Rerun
+`deno task setup` after changing `deno-hooks.yml`, since the installed hook is
+generated from it. The top-level `exclude` in `deno.json` lists `.agents/` and
+`.worktrees/`, so untracked agent notes and linked worktrees inside the checkout
+never fail fmt, lint or check.
 
 ### Formatting pull requests
 
@@ -72,6 +76,18 @@ A delimiter earns its keep only when it changes what the delimited text denotes:
 | `'…'`     | a resource outside the program       |
 | `` ` ``   | foreign content, verbatim GFM prose  |
 | `#…#`     | a comment, which is also a string    |
+
+### No Special Cases
+
+Every frame is mutable. A write lands when its path starts at a marked name, and
+is refused otherwise; on a value no name holds it answers a functional update
+instead. Binding shares a value; a write never shows through another binding,
+because the writer gets the copy. Nothing else decides: never ask what kind of
+frame a value is (closure, aggregate, atom, code) to decide a read, a write, a
+copy or a walk. When a design seems to need such a test, the abstraction is
+wrong; fix it instead
+([a25/09](spec/a25-signature-as-parent/09-HCL-no-more-special-cases.md),
+[a25/17](spec/a25-signature-as-parent/17-Claude-no-special-cases-applied.md)).
 
 ### Iteration
 

@@ -378,9 +378,9 @@ Spacing sets what is guarded:
 ; 1 + (1 / 0) $! {0}
 # 0
 ; .x (1 / 0) $!{0}; x
-# ((.x 0); 0)
+# 0
 ; .y (1 / 0) $! {0}; y
-# ((0); $!.name-missing ...
+# $!.name-missing ...
 ```
 
 The first sum guards only `(1 / 0)` and the second guards the whole sum. The
@@ -438,9 +438,22 @@ the else branch, because `:` tests the then-branch's answer:
 An aggregate that collected a failure is not one, so `[(1 / 0), 7] $! {0}` is
 the array. The guarded expression runs once, and recovery does not resume it:
 statements after the failure do not run. A group of two or more statements
-collects like an aggregate instead (a13/10 §4.2, a13/11 §3): `(1 / 0; 2) $!{0}`
-is `(($!.division-by-zero /); 2)`, and `2` runs. A one-term group answers its
-term, so `(1 / 0;) $!{0}` is `0` while `(1; 1 / 0;) $!{0}` is the group.
+collects like an aggregate instead (a13/10 §4.2, a13/11 §3): `2` runs, and the
+group holds the failure. A one-term group answers its term, so its failure is
+caught:
+
+```hc
+; (1 / 0; 2) $!{0}
+# (($!.division-by-zero /); 2)
+; (1 / 0;) $!{0}
+# 0
+; (1; 1 / 0;) $!{0}
+# 0
+```
+
+What is left decides, not how many statements were written. A statement that
+succeeds answers nothing, as [Statements](#statements) describes, so the `1;`
+left no term behind and `(1; 1 / 0;)` holds what `(1 / 0;)` holds.
 
 A recursion that never ends is an error too. When a call runs out of the host's
 stack it answers `$!.recursion-limit`, which propagates and can be caught like
@@ -456,11 +469,11 @@ error.
 
 ```hc
 ; .loop {loop _}; (loop 1) $! {$#.#}
-# ((.loop { loop _ }); “recursion-limit”)
+# “recursion-limit”
 ; .recur-left {recur-right _}; .recur-right {recur-left _}; (recur-left 1) $! {$#.#}
-# ((.recur-left { recur-right _ }); (.recur-right { recur-left _ }); “recursion-limit”)
-; .recur-kind [.+ {_^ + _}]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
-# ((.recur-kind [.+ { _^ + _ };]); (.recur-box_ [.^ [.+ { _^ + _ };]; 1, 2]); ([.+ { _^ + _ };]); “recursion-limit”)
+# “recursion-limit”
+; .recur-kind [.+ {_^ + _};]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
+# “recursion-limit”
 ```
 
 ## Special Values
@@ -519,10 +532,11 @@ method reached by the same path: it must carry the trailing underscore, and no
 later name grants or withholds any. So `.fixed.1 5` is `$!.not-mutable .fixed`
 and `.outer.inner_.n 5` is `$!.not-mutable .outer`, while `.outer_.inner.n 5`
 and `.rows_.0.n 5` write. A handle stored as an element is a value, and keeps
-the authority it was stored with. A name that holds no aggregate is
-`$!.not-an-aggregate`. The member's own rules still apply: its schema, its
-visibility, and its constancy. A constant name such as `Shelf_` still writes its
-members, because the write rebinds nothing.
+the authority it was stored with. Every frame has members, so a marked name
+holding a number writes one too: `.n_ 3; .n_.x 1` writes `x` into `n_`'s value.
+The member's own rules still apply: its schema, its visibility, and its
+constancy. A constant name such as `Shelf_` still writes its members, because
+the write rebinds nothing.
 
 Inside a mutating method reached through an immutable handle the write lands on
 the copy the call answers, as the method's other writes do.
@@ -607,11 +621,80 @@ mag (.x 1; .y 2;)
 ```
 
 A closure body evaluates semicolon-separated statements in source order and
-returns the value of its last statement. For example, `{1; 2}` returns `2`.
-Declarations made by an earlier statement remain available to later statements
-in the same call, so `{.k {7}; k()}` returns `7`. A body containing only one
-statement retains its existing value and representation. A statement that fails
-ends the sequence, so the statements after it do not run.
+answers the value of its last expression, the one no `;` ends. For example,
+`{1; 2}` answers `2`. Declarations made by an earlier statement remain available
+to later statements in the same call, so `{.k {7}; k()}` answers `7`. A
+statement that fails ends the sequence, so the statements after it do not run,
+and the failure is what the call answers.
+
+### Statements
+
+`;` is what answers nothing. A statement, an expression that `;` ends, runs for
+its effect, and its value is never an answer: it is not an element, not a
+closure's result and not an operand.
+
+```hc
+; [1; 2]
+# [2]
+; (1; 2)
+# 2
+; (1; 2) + 1
+# 3
+; (1;)
+# ()
+; {1; 2;} ()
+# ()
+; {1; 2} ()
+# 2
+; {.a 1; .b 2;} ()
+# ()
+; {_;} 3
+# ()
+; (1;) | ()
+# ()
+; {2, 3;} ()
+# 2
+```
+
+In the last, `2,` is an expression and only `3;` answers nothing, as in
+`(2, 3;)`.
+
+A body that ends in `;` therefore answers nothing, whatever it declared on the
+way. Leave the last expression unterminated to return its value. A name bound to
+a group of statements is bound to nothing:
+
+```hc
+.only-statements (1;);
+.terminated {1;};
+; only-statements
+# ()
+; terminated () + 1
+# 1
+```
+
+A terminated declaration still declares. Setting a property sets it in the frame
+under construction, so the property is there although the statement answered
+nothing:
+
+```hc
+; (.a 1;) .a
+# 1
+; [.a 1; 2;]
+# [.a 1;]
+```
+
+Only success answers nothing. A statement that fails answers its failure, so a
+handler can still catch it:
+
+```hc
+; {1 / 0;} () $!{0}
+# 0
+; {1 / 0; 2;} () $!{$#.#}
+# “division-by-zero”
+```
+
+Walking a closure's source is a walk of syntax, not of values, so it keeps `;`
+as a word: `{3;} & {_}` is `[3, ;]`.
 
 ### Declaration Scope in a Call
 
@@ -627,17 +710,18 @@ was given. The argument is read-only for the duration of the call:
 `x` names the argument here, and the argument itself is unchanged.
 
 Those declarations live only for that call. They are visible to later statements
-in the same body, and they are gone once the call returns, because the body's
-value is its last statement rather than the frame it declared into:
+in the same body, and they are gone once the call returns, because the body
+answers its last expression rather than the frame it declared into:
 
 ```hc
 .broken {.a 1; .b 2;}
 .made broken();
-; made.a
-# $!.name-missing ...
+; made
+# ()
 ```
 
-`made` is the last statement, `(.b 2)`, so `made.a` is missing.
+Every statement of `broken` ends in `;`, so the call answers nothing and `made`
+is `()`.
 
 To return something with reachable properties, construct and return an
 aggregate. This is the idiom for object factories and classes:
@@ -652,30 +736,33 @@ aggregate. This is the idiom for object factories and classes:
 ### Closure Signatures
 
 `^` gives a closure a signature: the names of its arguments. A bare name is
-required, and a name written with a value has that value as its default. The
-signature binds to the closure, and the result is a value, so a name can then be
-bound to it. Written tight, the two group before the declaration:
-`.double .n^{n + n}` is `.double (.n ^ {n + n})`. The signature is one name, a
-group or an array.
+required and is a position, in written order. A name written with a value is a
+member with that value as its default, and is given by name. The signature binds
+to the closure, and the result is a value, so a name can then be bound to it.
+Written tight, the two group before the declaration: `.double .n^{n + n}` is
+`.double (.n ^ {n + n})`. The signature is one name, a group or an array.
 
 ```hc
-.join-name (.first “Jane”, .last) ^ {last “, ” first}
+.join-name (.first “Jane”, .last)^{last “, ” first}
 ; join-name (.first “John”, .last “Doe”)
 # “Doe, John”
 ; join-name (.last “Doe”)
 # “Doe, Jane”
-; join-name (.middle “Q”)
+; join-name (.middle “Q”;)
 # $!invalid-argument-list (.middle “Q”, $!missing-required-argument .last;)
 ```
 
 A closure takes one argument, and the signature says how that argument supplies
 the names. A name the argument carries as a property is always taken from it,
-and extra properties are allowed.
+and extra properties are allowed. A declaration answers its value, so
+`(.middle “Q”)` also holds the element `“Q”`; an argument meant to give names
+only terminates its declarations, `(.middle “Q”;)`.
 
 **One name names the argument.** Whatever was passed is bound whole, so an array
 is not unwrapped and an object or a mutable handle reaches the body under that
-name. Nil is no argument, and a lone declaration such as `(.m 5)` is an argument
-given by name; with either, the name takes its default or is reported missing.
+name. Nil is no argument, and a group that only declares, such as `(.m 5;)`,
+gives its names by name; with either, the name takes its default or is reported
+missing.
 
 ```hc
 .double .n^{n + n}
@@ -687,15 +774,19 @@ given by name; with either, the name takes its default or is reported missing.
 ```
 
 **Several names name the elements.** The elements of a group or an array fill,
-in written order, the names the argument did not give by name. A name with a
-default takes a position like any other, so write defaults last. An element left
-over is refused, and a value that is not a list supplies no positions.
+in written order, the positions the argument did not give by name. A name with a
+default is no position, so `(.b, .c 0)` has one, `b`: `f [1, 7]` refuses the
+`7`, and `f (.b 1, .c 7)` gives both by name. A name that wants a default and a
+position states both, `(.c 0; .b, .c)`. An element left over is refused, and a
+value that is not a list supplies no positions. With no position left open, an
+argument that gives names is read by name, and its elements are what its
+declarations answered, one for each.
 
 ```hc
-.spread (.s, .ways) ^ {[s, ways]}
+.spread (.s, .ways)^{[s, ways]}
 ; spread [10, 3]
 # [10, 3]
-; spread (.ways 3, 10)
+; spread (.ways 3; 10)
 # [10, 3]
 ; spread [10]
 # $!invalid-argument-list ($!missing-required-argument .ways;)
@@ -704,8 +795,8 @@ over is refused, and a value that is not a list supplies no positions.
 ```
 
 So an array meant as one argument among several is wrapped or named:
-`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience; there
-is no way to skip one, and a name past a default is reached by naming it.
+`len [[1, 2, 3]]` or `len (.xs [1, 2, 3])`. Positions are a convenience, and
+there is no way to skip one.
 
 The names a signature supplies are declared in the call's own frame, as if the
 body began `.n _;`. The body's `_` is the argument exactly as it was passed, so
@@ -721,7 +812,7 @@ contract without reading the body. Inside the call it is the name's schema,
 codifying the argument.
 
 ```hc
-.span (.lo <0.<>>, .hi <0.<>>) ^ {hi - lo}
+.span (.lo <0.<>>, .hi <0.<>>)^{hi - lo}
 ; span [2, 7]
 # 5
 ; span [2, “x”]
@@ -873,7 +964,7 @@ parent_.helper_ 10
 # 6
 
 # Class definition: a closure returning a fresh aggregate
-.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
+.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;};]};
 
 # Inheritance, declaring a parent instance
 .my-subclass {[.^ (my-class _); .describe {getProperty()}]};

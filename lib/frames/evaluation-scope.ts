@@ -96,7 +96,6 @@ class LiveLookupContext extends Frame {
       const projected = new FrameHandle(
         value,
         false,
-        undefined,
         this.continuation,
       );
       this.#identityHandles.set(value, projected);
@@ -162,6 +161,39 @@ export class EvaluationScope {
       lexicalTarget: fileScope,
       fileScope,
       hostNamespace,
+    });
+  }
+
+  /**
+   * The scope `{…} | r` evaluates the closure's body in, this being the scope
+   * the closure was bound in (spec a25/25b §5). A fold is not a call, so it
+   * binds no argument: `_`, `__` and the carets read what they read where the
+   * body was written. What the body declares lands in `local`, and lookup
+   * reads `local`, then the closure's own members and parents, then this
+   * scope, in the order a call reads them.
+   */
+  public foldedIn(
+    closure: Frame,
+    local: Frame,
+    receiverState?: ReceiverState,
+  ): EvaluationScope {
+    const lookupFrames = [
+      local,
+      new FrameHandle(closure, false, Frame.nil),
+    ];
+    if (receiverState && receiverState !== this.receiverState) {
+      lookupFrames.push(EvaluationScope.receiverLayer(receiverState));
+    }
+    lookupFrames.push(closure, ...this.#lookupFrames);
+    const layers = EvaluationScope.layers(lookupFrames);
+    return this.derive({
+      receiverState: receiverState ?? this.receiverState,
+      writeTarget: local,
+      writeTargetRole: "statement",
+      lookupFrames: layers.frames,
+      lookupMembers: layers.members,
+      closure,
+      lexicalTarget: local,
     });
   }
 
@@ -258,7 +290,7 @@ export class EvaluationScope {
     // (spec a25/13, R4). Read through a handle with a read context, they
     // reach no further: the closure's lexical scope is read below, in place.
     if (closure) {
-      lookupFrames.push(new FrameHandle(closure, false, undefined, Frame.nil));
+      lookupFrames.push(new FrameHandle(closure, false, Frame.nil));
     }
     // A block nested in a method runs with the receiver state its method
     // forwarded, and the enclosing method scope already holds the receiver
@@ -356,6 +388,32 @@ export class EvaluationScope {
     if (this.#lookupFrames[0] === frame) return this;
 
     return this.withLayers(this.prepended(frame));
+  }
+
+  /**
+   * This scope as a value that left the call reads it (spec a25/27e T1): every
+   * layer, the argument included, without write authority, so a closure the
+   * call answered reads its argument and never writes through it. Answers
+   * this scope when it grants none.
+   */
+  public withoutAuthority(): EvaluationScope {
+    const frames = this.#lookupFrames.map((frame) => frame.withoutAuthority());
+    const argument = this.argument.withoutAuthority();
+    const enclosing = this.enclosing?.withoutAuthority();
+    if (
+      argument === this.argument && enclosing === this.enclosing &&
+      frames.every((frame, index) => frame === this.#lookupFrames[index])
+    ) {
+      return this;
+    }
+    const layers = EvaluationScope.layers(frames);
+    return this.derive({
+      argument,
+      enclosing,
+      lookupFrames: layers.frames,
+      lookupMembers: layers.members,
+      argumentLayer: this.#argumentLayer?.withoutAuthority(),
+    });
   }
 
   /**
@@ -539,7 +597,6 @@ export class EvaluationScope {
       ? new FrameHandle(
         state.receiver,
         state.mutable,
-        state.copyOnWrite,
         state.lexicalContext,
       )
       : state.receiver;

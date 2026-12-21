@@ -4,7 +4,7 @@ import { describe, it } from "@std/testing/bdd";
 import { FrameWord } from "../frames.ts";
 import { evaluate } from "../execute/evaluate.ts";
 
-const answer = (source: string): string => evaluate(source).at(0).toString();
+const answer = (source: string): string => evaluate(source).at(-1).toString();
 
 describe("walking a closure (#429)", () => {
   it("yields the atoms of the body, in order, without evaluating", () => {
@@ -36,7 +36,7 @@ describe("walking a closure (#429)", () => {
       .toContain("[6, 6]");
     // A fold re-reads both: the comma as a term boundary, the tight
     // expression as itself.
-    expect(answer("({x + y.v} & {_}) | (.x 1, .y [.v 5])")).toEqual("6");
+    expect(answer(".y [.v 5]; ({+ y.v} & {_}) | 1")).toEqual("6");
     // A comma expression is a group, in a closure as at top level (#443).
     expect(answer("({1, 2} & {_}) | ()")).toEqual("(1, 2)");
   });
@@ -101,66 +101,101 @@ describe("walking a closure (#429)", () => {
     )).toContain("[<>, [1, 1]]");
   });
 
-  it("runs the atoms when they are folded, with the receiver as the scope", () => {
+  it("folds the atoms from the receiver, its first running answer (a25/25b §5)", () => {
     // `|` applies each element to the running answer, which is what the
-    // evaluator does with terms, so a fold over a walk is a call.
+    // evaluator does with terms, so `{+ 1} | 5` is `5 + 1`. It is not a
+    // call: nothing binds `_`, and the receiver is not a scope.
     expect(answer("{4 + 5} | ()")).toEqual("9");
-    expect(answer("{x + 1} | (.x 5)")).toEqual("6");
-    expect(answer("{x * y} | (.x 6, .y 7)")).toEqual("42");
-    expect(answer("{_ + 1} | 3")).toEqual("4");
+    expect(answer("{+ 1} | 5")).toEqual("6");
+    expect(answer(".y 7; {* y} | 6")).toEqual("42");
+    expect(answer("{{+ _} | 3} 7")).toEqual("10");
     expect(answer("{.a 1; a + 2} | ()")).toEqual("3");
     expect(answer("{1; 2} | ()")).toEqual("2");
-    expect(answer("{4 + 5} | []")).toEqual("9");
-    expect(answer(".y 1; .f {x + y}; f | (.x 5)")).toContain("; 6)");
-    expect(answer(".f {x * y}; (f & {_}) | (.x 6, .y 7)")).toContain("; 42)");
-    expect(answer(".f {x + 1}; .g (f & {_}); [g | (.x 5), g | (.x 10)]"))
+    // An aggregate receiver collects, as `[] 4 + 5` does.
+    expect(answer("{4 + 5} | []")).toEqual(answer("[] 4 + 5"));
+    expect(answer(".y 1; .f {+ y}; f | 5")).toEqual("6");
+    expect(answer(".y 7; .f {* y}; (f & {_}) | 6")).toEqual("42");
+    expect(answer(".f {+ 1}; .g (f & {_}); [g | 5, g | 10]"))
       .toContain("[6, 11]");
-    expect(answer("{x} | (.y 5)")).toContain("$!.name-missing");
+    expect(answer("{x} | 5")).toContain("$!.name-missing");
+  });
+
+  it("folds every body shape from the receiver (a25/25b §5)", () => {
+    // Nothing to fold answers the receiver, as an empty stream does.
+    expect(answer("{} | 5")).toEqual("5");
+    // A body that opens with an aggregate or a closure applies it to the
+    // receiver, as the same terms written after it do.
+    expect(answer("{[1]} | 5")).toEqual(answer("5 [1]"));
+    expect(answer("{{2}} | 5")).toEqual(answer("5 {2}"));
+    // A terminated statement answers nothing.
+    expect(answer("{1;} | 5")).toEqual(answer("{1;} ()"));
+    // A fold that never ends is an HC failure, not a host exception.
+    expect(answer(".f {f | ()}; f | ()")).toEqual("$!.recursion-limit");
+  });
+
+  it("calls a closure only when it is applied (a25/25b §5)", () => {
+    expect(answer("{_ + 1} 5")).toEqual("6");
+    // Folded, the body reads as if written after the receiver.
+    expect(answer("{_ + 1} | 5")).toEqual(answer("5 _ + 1"));
+    expect(answer("{_ + 1} | 5")).not.toEqual("6");
+  });
+
+  it("ends a statement at a collected `;`, as the body does (a25/25b §5)", () => {
+    expect(answer("({1; 2;} & {_}) | ()")).toEqual(answer("{1; 2;} | ()"));
+    expect(answer("({1; 2} & {_}) | ()")).toEqual(answer("{1; 2} | ()"));
+    expect(answer("({1; 2} & {_}) | ()")).toEqual("2");
   });
 
   describe("resuming where the closure was bound (a17)", () => {
     it("finishes a walk's evaluation in its closure's scope", () => {
       expect(answer(".o [.x 5]; .f {_ + 1}; ({f o.x} & {_}) | ()"))
-        .toContain("; 6)");
-      expect(answer(".a 1; .f {{a}}; ((f & {_}) .0) | ()")).toContain("; 1)");
+        .toEqual("6");
+      expect(answer(".a 1; .f {{a}}; ((f & {_}) .0) | ()")).toEqual("1");
     });
 
-    it("resolves the receiver ahead of the closure's scope", () => {
-      expect(answer(".a 1; .p {a}; (p & {_}) | (.a 7)")).toContain("; 7)");
+    it("reads names where the closure was bound, never in the receiver", () => {
+      expect(answer(".a 1; .p {+ a}; (p & {_}) | 7")).toEqual("8");
+      expect(answer(".a 1; .p {a}; (p & {_}) | (.a 7)")).toEqual("1");
     });
 
     it("resumes each atom in its own scope, never the fold's", () => {
       expect(answer(
         ".a 1; .p {a}; .q ({.a 2; {a}} ()); ([p, {+}, q] &| {_ & {_}}) | ()",
-      )).toContain("; 3)");
+      )).toEqual("3");
       expect(answer(".a 1; .p {a}; {.a 5; (p & {_}) | ()} ()"))
-        .toContain("; 1)");
-      expect(answer(".b 10; .p {x + b}; {.b 20; (p & {_}) | (.x 1)} ()"))
-        .toContain("; 11)");
+        .toEqual("1");
+      expect(answer(".b 10; .p {+ b}; {.b 20; (p & {_}) | 1} ()"))
+        .toEqual("11");
     });
 
-    it("keeps the receiver when it is also one of the site's layers", () => {
-      expect(answer(".p {x}; .o [.x 7]; {(p & {_}) | _} o")).toContain("; 7)");
+    it("applies a name to the receiver, even one of the site's layers", () => {
+      expect(answer(".p {.x}; .o [.x 7]; {(p & {_}) | _} o")).toEqual("7");
     });
 
     it("folds a held aggregate in its closure's scope, either way", () => {
       expect(answer(".a 1; .f {[a]}; {.a 5; ((f & {_}) .0) | ()} ()"))
-        .toContain("; 1)");
+        .toEqual("1");
       expect(answer(".a 1; .f {[a]}; {.a 5; (((f & {_}) .0) & {_}) | ()} ()"))
-        .toContain("; 1)");
+        .toEqual("1");
       expect(answer("[({[1, 2]} & {_}) | (), ({(1 + 2)} & {_}) | ()]"))
         .toEqual("[[1, 2], 3]");
     });
 
     it("reads deeper argument levels in the closure's chain", () => {
       expect(answer(
-        ".mk {{__}}; .p (mk 7); [p 9, (p & {_}) | 9, {(p & {_}) | 9} 4]",
+        ".mk {{__}}; .p (mk 7); [p 9, (p & {_}) | (), {(p & {_}) | ()} 4]",
       )).toContain("[7, 7, 7]");
     });
 
     it("keeps each resumed term its own class", () => {
-      expect(answer(".x 5; .f {x .<^>}; [f (), (f & {_}) | ()]"))
-        .toContain("[$!.schema-missing .x, $!.schema-missing .x]");
+      expect(answer(".x 5; .f {x .<^>}; f ()")).toContain(
+        "$!.schema-missing .x",
+      );
+      // The fold puts its receiver ahead of the statement, so it reads as
+      // `() x .<^>` does, written where the closure was.
+      const id = /\.\d+\./;
+      expect(answer(".x 5; .f {x .<^>}; (f & {_}) | ()").replace(id, "."))
+        .toEqual(answer(".x 5; () x .<^>").replace(id, "."));
     });
 
     it("refuses a resumed write outside its own frame", () => {
@@ -200,8 +235,8 @@ describe("walking a closure (#429)", () => {
         ]
       ) {
         const [called, resumed] = evaluate(
-          `.x 5; .f ${body}; [f (.x 5), (f & {_}) | (.x 5)]`,
-        ).at(0).asArray().at(-1)!.asArray();
+          `.x 5; .f ${body}; [f (), (f & {_}) | ()]`,
+        ).at(-1).asArray();
         expect(resumed.toString()).toEqual(called.toString());
       }
       expect(answer(".f {.a 1; {a}}; [(f ()) (), ((f & {_}) | ()) ()]"))
@@ -273,13 +308,13 @@ describe("walking a closure (#429)", () => {
       expect(
         answer(".f {.a _; {a}}; .g (f 1); ((g & {_}) .0) === ((f & {_}) .0)"),
       )
-        .toContain("; <>)");
+        .toEqual("<>");
       expect(
         answer(
           ".c {.a 1; {a}}; .i (((c & {_}) .3) & {_}); (i .0) === ((c & {_}) .0)",
         ),
       )
-        .toContain("; <>)");
+        .toEqual("<>");
     });
 
     it("identifies free names by spelling, because each call resolves them", () => {
@@ -294,7 +329,7 @@ describe("walking a closure (#429)", () => {
 
   describe("a name kept in a variable", () => {
     it("reads the member later, applied by an aggregate", () => {
-      expect(answer(".o [.x 5]; @k .x; o k")).toContain("; 5)");
+      expect(answer(".o [.x 5]; @k .x; o k")).toEqual("5");
       expect(answer(".o [.x 5, .y 6]; .ks [.x, .y]; ks & o")).toContain(
         "[5, 6]",
       );
@@ -315,7 +350,7 @@ describe("walking a closure (#429)", () => {
     });
 
     it("holds the name only, whatever that name is bound to", () => {
-      expect(answer(".x 1; @k .x; k")).toContain("; .x)");
+      expect(answer(".x 1; @k .x; k")).toEqual(".x");
     });
   });
 
@@ -325,11 +360,11 @@ describe("walking a closure (#429)", () => {
     it("walks as its closure, without being called", () => {
       expect(answer(`${method}; (o.m) & {“” _}`))
         .toContain("[“_^”, “.n”, “+”, “_”]");
-      expect(answer(`${method}; (o.m).#`)).toContain("; 4)");
+      expect(answer(`${method}; (o.m).#`)).toEqual("4");
     });
 
-    it("is called against its receiver when folded", () => {
-      expect(answer(`${method}; (o.m) | 2`)).toContain("; 3)");
+    it("folds against its receiver, reading the receiver's fields", () => {
+      expect(answer(".o [.m {+ n}; .n 1]; (o.m) | 2")).toEqual("3");
     });
   });
 

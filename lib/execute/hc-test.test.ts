@@ -96,6 +96,25 @@ describe("HCTest", () => {
     });
   });
 
+  it("reads a statement's terminator past a trailing comment (#635)", () => {
+    hc_eval.call("; .b_ [.k 42;];");
+    hc_eval.call("; {@k 113} b_; # sets");
+    hc_eval.call("; b_ .k");
+    hc_eval.call("# 113");
+    hc_eval.call("; “a # in text;” # not a statement");
+    hc_eval.call("# “a # in text;”");
+    hc_eval.call("; 1; #closed# ");
+    hc_eval.call("; 2 #closed; inside#");
+    hc_eval.call("# 2");
+    // A `#` inside an operator starts no comment.
+    hc_eval.call("; .count .#; .size .##;");
+    hc_eval.call("; [1, 2] .#");
+    hc_eval.call("# 2");
+    test.finish();
+
+    expect(test.n).toEqual({ total: 4, pass: 4, fail: 0, unimplemented: 0 });
+  });
+
   it("fails an error outside a claim only when failOnErrors is set", () => {
     hc_eval.call("missing-name");
     hc_eval.call(".x missing-name;");

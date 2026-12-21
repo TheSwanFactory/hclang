@@ -20,15 +20,13 @@ rather than answering the question again somewhere else.
   `parent` chain, never the lexical `up` pointer
   ([Visibility](../../doc/extra/ARCHITECTURE.md#visibility)).
 - **Declared parents:** `setParent` is the only path that attaches a parent, and
-  it rejects cycles; a copy (`FrameArray.in`, `Frame.copy()`) carries the
-  source's existing link
+  it rejects cycles; a plumbing copy (`FrameArray.in`, `Frame.copy()`) carries
+  the source's existing link, and `.^` shares its value like any binding
   ([Declared Parents](../../doc/extra/ARCHITECTURE.md#declared-parents)).
 - **Lookup traversal:** the private `MetaFrame.traverse`, with `walk`, owns the
   traversal and its cycle guard; `get` and `resolve` go through it. A
   specialization customizes `lookup_here`, `lookup_links` or `lookup_result`. It
-  never recurses through the public `get`. The footprint walk reads a bare name
-  through `FrameSymbol.lookupIn` under `withLookupProbe`; never copy the
-  traversal, and keep lookup free of commits under a probe.
+  never recurses through the public `get`; never copy the traversal.
 - **Closure signatures:** `ClosureSignature` in `closure-signature.ts` decides
   which names a `^` signature declares and how a call's argument supplies them.
   A closure's signature is its declared parent: `FrameLazy` reads one from it at
@@ -36,9 +34,7 @@ rather than answering the question again somewhere else.
 - **Names and values:** `foo` is a value and `.foo` is a name, and
   `FrameSymbol.called_by` decides by dispatch what one applied to the other
   does: bind, select, path or call. Never decide it in `FrameExpr`'s term fold
-  or from how a term was written, and add no further kind of name. The footprint
-  walk must read the same forms (`memberWriteEnd`), or a certified event's write
-  is refused
+  or from how a term was written, and add no further kind of name
   ([Walking a Closure](../../doc/extra/ARCHITECTURE.md#walking-a-closure)).
 - **Resource refusals:** `resource-reference.ts` decides every reference
   refusal, and it stays free of `Frame`; the stores decide their own refusals
@@ -60,17 +56,18 @@ rather than answering the question again somewhere else.
 
 ## Copying, writing and tracking
 
-- **Every copy call site picks one kind.** Each one is either a plumbing
-  `copy()` or an object-semantic `instanceCopy()`, never a mix. Bodies are never
-  copied ([Copy Contract](../../doc/extra/ARCHITECTURE.md#copy-contract)).
+- **Every copy call site picks one kind.** Each one is a plumbing `copy()` or
+  the object-semantic `instanceCopy()` a write takes, never a mix. Binding never
+  copies; it counts (`noteBound`). A new path that stores a value counts it, or
+  a write elsewhere shows through it. Bodies are never copied
+  ([Copy Contract](../../doc/extra/ARCHITECTURE.md#copy-contract)).
 - **Write only what the operation created.** What an operation is handed is
   read-only (#419). A walk never copies and never writes.
 - **Handles are transparent.** Rendering, equality and application delegate to
   the target ([Handles](../../doc/extra/ARCHITECTURE.md#handles)).
-- **New commit paths must be tracked.** A new path that commits a binding has to
-  update the ART holder index and the version, and call `guardAccess`. Otherwise
-  dispatch certificates silently go unsound
-  ([Reference Tracking](../../doc/extra/ARCHITECTURE.md#reference-tracking-art)).
+- **New commit paths are guarded.** A new path that commits a binding calls
+  `guardWrite` before the write lands. Otherwise the write guard misses it
+  ([The Write Guard](../../doc/extra/ARCHITECTURE.md#the-write-guard)).
 - **The printer never asks `toText`,** so a printed value always reads back. A
   document's `.body` is computed, not stored metadata, so fences still
   round-trip.

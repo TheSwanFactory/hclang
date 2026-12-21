@@ -61,8 +61,42 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: bash scripts/ci-format.sh
 
+  # Whether the change touches only files nothing executes: spec/ records and
+  # CLAUDE.md files (scripts/text-only.ts). The format job has already checked
+  # them, so the build job is skipped. A manual dispatch, a first push and
+  # anything git cannot compare run in full.
+  scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      text-only: ${{ steps.compare.outputs.text-only }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Use Deno 2.9.8
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      - name: Compare the change
+        id: compare
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] && [ -n "$BASE_SHA" ] &&
+            deno run --allow-run --allow-read scripts/text-only.ts "$BASE_SHA" "$HEAD_SHA"; then
+            echo "text-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "text-only=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
-    needs: format
+    needs: [format, scope]
+    if: needs.scope.outputs.text-only != 'true'
     permissions:
       contents: read
       # Record this run on the format commit. The token push does not start one.

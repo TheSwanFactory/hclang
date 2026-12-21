@@ -9,12 +9,15 @@ describe("evaluate: closure signatures", () => {
       "$!invalid-argument-list (.a 1, $!missing-required-argument .b;)";
 
     it("records a group and an array alike", () => {
-      expect(answer(".f (.a, .b) ^ {a + b};", "f (.a 1)")).toBe(refusal);
-      expect(answer(".f [.a, .b] ^ {a + b};", "f (.a 1)")).toBe(refusal);
+      expect(answer(".f (.a, .b)^{a + b};", "f (.a 1;)")).toBe(refusal);
+      expect(answer(".f [.a, .b]^{a + b};", "f (.a 1;)")).toBe(refusal);
+      // `(.a 1)` is `(.a 1; 1)`: its element fills the name left open
+      // (a25/27a §2.8).
+      expect(answer(".f (.a, .b)^{a + b};", "f (.a 1)")).toBe("2");
     });
 
     it("records a single name, written in parentheses", () => {
-      expect(answer(".f .n^{n + n};", "f (.m 5)")).toBe(
+      expect(answer(".f .n^{n + n};", "f (.m 5;)")).toBe(
         "$!invalid-argument-list (.m 5, $!missing-required-argument .n;)",
       );
       expect(answer(".f .n^{n + n};", "f 5")).toBe("10");
@@ -36,13 +39,17 @@ describe("evaluate: closure signatures", () => {
         .toBe("[1, 2]");
     });
 
-    it("records a single name with a default", () => {
-      expect(answer(".f (.n 1) ^ {n + n};", "[f (), f 4]")).toBe("[2, 8]");
+    it("records a single name with a default, given by name (a25/27e T2)", () => {
+      expect(answer(".f (.n 1)^{n + n};", "[f (), f (.n 4), f 4]")).toBe(
+        "[2, 8, $!invalid-argument-list ($!unexpected-argument 4;)]",
+      );
+      expect(answer("((.n 1)^{n + n}) (.n 4)")).toBe("8");
     });
 
-    it("records a lone declaration written tight as one name with a default", () => {
-      expect(answer(".f (.n 1)^{n + n};", "[f (), f 4]")).toBe("[2, 8]");
-      expect(answer("((.n 1)^{n + n}) 4")).toBe("8");
+    it("gives a name both a default and a position when it states both", () => {
+      expect(answer(".f (.n 1; .n)^{n + n};", "[f (), f 4]")).toBe("[2, 8]");
+      expect(answer(".f (.c 0; .b, .c)^{b + c};", "[f [1], f [1, 7]]"))
+        .toBe("[1, 8]");
     });
   });
 
@@ -82,12 +89,12 @@ describe("evaluate: closure signatures", () => {
   describe("the argument reaches the body as it was passed", () => {
     it("shows `_` without the names the signature supplied", () => {
       expect(answer(".show .n^{_};", "show 5")).toBe("5");
-      expect(answer(".show (.a, .b 2) ^ {_};", "show [1]")).toBe("[1]");
+      expect(answer(".show (.a, .b 2)^{_};", "show [1]")).toBe("[1]");
     });
 
     it("lands a write through `_` on a mutable argument", () => {
       const cell = ".Y_ [.a 1; .b 2; .n 0; .set_ {@n _;}];";
-      expect(answer(cell, ".poke (.a, .b) ^ {_.set_ 9;};", "poke Y_;", "Y_.n"))
+      expect(answer(cell, ".poke (.a, .b)^{_.set_ 9;};", "poke Y_;", "Y_.n"))
         .toBe("9");
       expect(answer(cell, ".poke .t^{_.set_ 9;};", "poke Y_;", "Y_.n"))
         .toBe("9");
@@ -96,7 +103,7 @@ describe("evaluate: closure signatures", () => {
     it("keeps the supplied names out of a mutable argument", () => {
       expect(answer(
         ".Y_ [10, 3];",
-        ".spread (.s, .ways) ^ {[s, ways]};",
+        ".spread (.s, .ways)^{[s, ways]};",
         "spread Y_;",
         "Y_",
       )).toBe("[10, 3]");
@@ -104,12 +111,12 @@ describe("evaluate: closure signatures", () => {
   });
 
   describe("several names name the elements", () => {
-    const spread = ".spread (.s, .ways) ^ {[s, ways]};";
+    const spread = ".spread (.s, .ways)^{[s, ways]};";
 
     it("fills the names in written order", () => {
       expect(answer(spread, "spread [10, 3]")).toBe("[10, 3]");
       expect(answer(spread, "spread (10, 3)")).toBe("[10, 3]");
-      expect(answer(spread, "spread (.ways 3, 10)")).toBe("[10, 3]");
+      expect(answer(spread, "spread (.ways 3; 10)")).toBe("[10, 3]");
     });
 
     it("reads an argument held under a name", () => {
@@ -128,7 +135,7 @@ describe("evaluate: closure signatures", () => {
     });
 
     it("maps over a list of argument lists", () => {
-      expect(answer(".add (.a, .b) ^ {a + b};", "[[1, 2], [3, 4]] & add"))
+      expect(answer(".add (.a, .b)^{a + b};", "[[1, 2], [3, 4]] & add"))
         .toBe("[3, 7]");
     });
 
@@ -145,7 +152,7 @@ describe("evaluate: closure signatures", () => {
     });
 
     it("refuses an element passed beside every name (changelog v0.63.0)", () => {
-      expect(answer(".f (.a, .b) ^ {a + b};", "[f (.a 1, .b 2, 7)]")).toBe(
+      expect(answer(".f (.a, .b)^{a + b};", "[f (.a 1, .b 2, 7)]")).toBe(
         "[$!invalid-argument-list (.a 1, .b 2, $!unexpected-argument 7;)]",
       );
     });
@@ -157,7 +164,7 @@ describe("evaluate: closure signatures", () => {
       expect(answer("[(.a, .b, .a)^{a}]")).toBe(
         "[$!.duplicate-argument-name .a]",
       );
-      expect(answer("[.f (.a, .a) ^ {a}]")).toContain(
+      expect(answer("[.f (.a, .a)^{a}]")).toContain(
         "$!.duplicate-argument-name .a",
       );
       expect(answer("[[.a, .a]^{a}]")).toBe(
@@ -165,27 +172,38 @@ describe("evaluate: closure signatures", () => {
       );
     });
 
+    it("skips a signature term that declares no name", () => {
+      expect(answer(".f (.a, 3)^{a};", "f 5")).toBe("5");
+    });
+
+    it("reads a bare name beside a declaration in a nested group", () => {
+      expect(answer(".f [(.a 1, .b), .c]^{a + b + c};", "f [2, 3]"))
+        .toBe("6");
+    });
+
     it("needs an array argument wrapped or named", () => {
-      const len = ".len (.xs, .scale 1) ^ {(xs.#) * scale};";
+      const len = ".len (.xs, .scale 1)^{(xs.#) * scale};";
       expect(answer(len, "len [1, 2, 3]")).toBe(
-        "$!invalid-argument-list ($!unexpected-argument 3;)",
+        "$!invalid-argument-list ($!unexpected-argument 2;, $!unexpected-argument 3;)",
       );
       expect(answer(len, "[len [[1, 2, 3]], len (.xs [1, 2, 3])]"))
         .toBe("[3, 3]");
     });
 
-    it("gives a default written first the first position", () => {
-      const join = ".join-name (.first “Jane”, .last) ^ {last “, ” first};";
-      expect(answer(join, "join-name [“John”, “Doe”]")).toBe("“Doe, John”");
-      expect(answer(join, "join-name [“Doe”]")).toBe(
-        "$!invalid-argument-list ($!missing-required-argument .last;)",
+    it("gives a default by name, never by position (a25/27e T2)", () => {
+      const join = ".join-name (.first “Jane”, .last)^{last “, ” first};";
+      expect(answer(join, "join-name [“Doe”]")).toBe("“Doe, Jane”");
+      expect(answer(join, "join-name (.first “John”, .last “Doe”)"))
+        .toBe("“Doe, John”");
+      expect(answer(join, "join-name [“John”, “Doe”]")).toBe(
+        "$!invalid-argument-list ($!unexpected-argument “Doe”;)",
       );
       expect(answer(join, "join-name (.last “Doe”)")).toBe("“Doe, Jane”");
     });
   });
 
   describe("a name declared with a schema", () => {
-    const span = ".span (.lo <0.<>>, .hi <0.<>>) ^ {hi - lo};";
+    const span = ".span (.lo <0.<>>, .hi <0.<>>)^{hi - lo};";
 
     it("admits a value that matches", () => {
       expect(answer(span, "span [2, 7]")).toBe("5");
@@ -207,8 +225,8 @@ describe("evaluate: closure signatures", () => {
         "[0, $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)]",
       );
       const echo = ".echo (.a <0.<>> 2)^{a};";
-      expect(answer(echo, "[echo (), echo “x”]")).toBe(
-        "[2, $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)]",
+      expect(answer(echo, "[echo (), echo (.a “x”)]")).toBe(
+        "[2, $!invalid-argument-list (.a “x”, $!.type-error .a <(0).<>> “x”;)]",
       );
     });
 

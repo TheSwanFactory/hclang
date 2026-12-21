@@ -17,3 +17,12 @@ export function markRuntimeClass(frame: Frame): void {
 export function isRuntimeClass(frame: Frame): boolean {
   return runtimeClasses.has(frame.referent());
 }
+
+/**
+ * Record that `copy` is a class the runtime attaches when `source` is one: a
+ * write to an inherited slot copies a shared class into the writer's parent
+ * link (spec a25/27a §1), and that copy is the same class to the printer.
+ */
+export function copyRuntimeClass(source: Frame, copy: Frame): void {
+  if (isRuntimeClass(source)) runtimeClasses.add(copy.referent());
+}

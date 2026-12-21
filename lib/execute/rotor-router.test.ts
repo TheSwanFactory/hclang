@@ -33,11 +33,7 @@ const run = (source: string, hosted: Record<string, Frame>): Frame => {
       source,
     { [RESOURCE_ROOT_KEY]: root, ...hosted },
   );
-  let answer = FrameExpr.answeredValue(out.at(-1)).referent();
-  while (!(answer instanceof FrameArray) && answer.asArray().length > 1) {
-    answer = FrameExpr.answeredValue(answer.asArray().at(-1)!).referent();
-  }
-  return answer;
+  return FrameExpr.answeredValue(out.at(-1)).referent();
 };
 
 /** A router's channels, read from its one stored field, `channels`. */

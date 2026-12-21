@@ -173,7 +173,7 @@ describe("FrameAlias", () => {
     const readContext = new Frame({
       atom: new FrameString("read context"),
     });
-    const handle = new FrameHandle(target, true, undefined, readContext);
+    const handle = new FrameHandle(target, true, readContext);
 
     expect(handle.get(key).toString()).toEqual("“neutron”");
     const setter = frame_alias.in([handle]);

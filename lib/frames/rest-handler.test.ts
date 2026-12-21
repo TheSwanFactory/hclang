@@ -92,7 +92,7 @@ const harness = (overrides: Partial<RestGrantSpec> = {}) => {
     const answer = evaluate(`.api '${BASE}'; ${source}`, {
       [RESOURCE_ROOT_KEY]: root,
     }).asArray().at(-1);
-    const last = answer?.asArray().at(-1);
+    const last = answer;
     return (last ?? Frame.nil).toString();
   };
   return { clock, evidence, simulator, grant, handler, run, store };
@@ -659,7 +659,7 @@ describe("REST resource", () => {
         const answer = evaluate(`.notes '${BASE}notes'; ${source}`, {
           [RESOURCE_ROOT_KEY]: root,
         }).asArray().at(-1);
-        return (answer?.asArray().at(-1) ?? Frame.nil).toString();
+        return (answer ?? Frame.nil).toString();
       };
       return { evidence, simulator, run };
     };
@@ -737,7 +737,7 @@ describe("REST resource", () => {
     });
     it("sends a double pipe's named members as one form", () => {
       const { run, simulator } = writer();
-      expect(run(`[.a “1”, .b “x y”, .n 3] || notes`)).toEqual("13");
+      expect(run(`[.a “1”; .b “x y”; .n 3;] || notes`)).toEqual("13");
       expect(simulator.calls).toEqual([{
         method: "POST",
         url: `${BASE}notes`,
@@ -751,7 +751,7 @@ describe("REST resource", () => {
         formType: "application/x-www-form-urlencoded; charset=utf-8",
       });
       run(`“{}” | notes`);
-      run(`[.a “1”] || notes`);
+      run(`[.a “1”;] || notes`);
       expect(simulator.calls.map((call) => call.headers)).toEqual([
         { "content-type": "application/json" },
         {
@@ -762,10 +762,10 @@ describe("REST resource", () => {
     it("refuses what is not content, or not allowed, and sends nothing", () => {
       const { run, simulator, evidence } = writer({ requestBytes: 4 });
       const refused = (reason: string) => refusal(reason, `${BASE}notes`);
-      expect(run(`[.a “1”, “x”] || notes`)).toEqual(
+      expect(run(`[.a “1”; “x”] || notes`)).toEqual(
         refused("resource-request-shape"),
       );
-      expect(run(`[.a [1, 2]] || notes`)).toEqual(
+      expect(run(`[.a [1, 2];] || notes`)).toEqual(
         refused("resource-request-shape"),
       );
       expect(run(`“hello” | notes`)).toEqual(
@@ -791,9 +791,9 @@ describe("REST resource", () => {
       const { run, simulator, evidence } = writer({ requestBytes: 4 });
       const refused = refusal("resource-budget request-size", `${BASE}notes`);
       expect(run(`[“ab”, “cd”, “e”] | notes`)).toEqual(refused);
-      expect(run(`[.a “1”, .b “2”] || notes`)).toEqual(refused);
+      expect(run(`[.a “1”; .b “2”;] || notes`)).toEqual(refused);
       expect(run(`“abcd” | notes`)).toEqual("4");
-      expect(run(`[.a “12”] || notes`)).toEqual("4");
+      expect(run(`[.a “12”;] || notes`)).toEqual("4");
       expect(simulator.calls.map((call) => call.body)).toEqual([
         "abcd",
         "a=12",
@@ -1054,7 +1054,7 @@ describe("REST resource", () => {
             ]),
           }),
         ),
-      }).asArray().at(-1)!.asArray().at(-1)!;
+      }).asArray().at(-1)!;
       const reachable = (frame: Frame, seen = new Set<Frame>()): Frame[] => {
         if (seen.has(frame)) return [];
         seen.add(frame);

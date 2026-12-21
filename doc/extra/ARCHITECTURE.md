@@ -96,6 +96,40 @@ receiver is as ordinary as a closure, and no operator carries a second calling
 convention. The stream itself comes from `Frame.elements`, and the widened one
 from `Frame.visibleKeys` followed by those elements by index.
 
+## Statements
+
+`;` is what answers nothing (#635). A statement runs for its effect, and its
+value is never an element, a closure's result or an operand. Three places
+enforce it, and each reads the terminator the parser recorded rather than
+testing for nil, because a written `()` is data: `[(), 1]` keeps it.
+
+- `FrameExpr.in` still answers a wrapper for a statement, since the wrapper is
+  how a list learns the term was terminated. `FrameList.answersNothing` reads
+  it: a statement that did not fail.
+- `FrameList.adoptAnswered`, for an array and a group, collects nothing for such
+  a term. A group left with one value answers that value, as a group written
+  with one term does, so `(1; 2)` is `2`; left with no term and no property it
+  is `()`.
+- `FrameExpr.evaluateBody` answers nil when the last statement of a body was
+  terminated, so `{1; 2}` is how a body returns a value.
+
+One thing is deliberately not nothing. A failed statement answers its failure,
+so a handler can catch it and a sequence stops at it; a group that still holds
+another term beside it collected it (a13/10 §4.2).
+
+A declaration answers the value it binds (spec a25/24f), so an unterminated
+declaration is an element as well as a property: `(2, .a 1)` is `(.a 1; 2, 1)`,
+and a terminated one, `[.a 1;]`, is a property only. A member is a member and an
+element is an element: no list remembers which element a declaration answered
+(spec a25/27e T2). A signature's positions are its bare names, in written order,
+and a name with a default is a member, given by name, so `(.b, .c 0)` has one
+position and `(.c 0; .b, .c)` gives `c` both (`ClosureSignature`). A call's
+argument gives names as members and fills the open positions from its elements.
+With no position open, an argument that gives names is read by name: its
+elements are what its declarations answered, one for each member, and any beyond
+them is refused (`answeredBeyond`). So `f (.b 1, .c 7)` gives both and
+`f (.a 1, .b 2, 7)` refuses the `7`; a REST request record is read the same way.
+
 ## Operations
 
 Every operation is a frame. A fresh `FrameCurry` is created for every operation
@@ -312,26 +346,35 @@ term's last step (`spec/a17`), so a bound closure's walk holds each atom with
 the scope the closure was bound in: a word carries it, and a compound atom,
 which is a tight expression, an aggregate or a nested closure, is a transparent
 `FrameScoped`, as is an alias. A fold is the one place words turn back into
-code, and it resumes them: `|` over a closure calls it with the receiver, and
-`|` over a stream that holds a word or a held term reassembles the body
-(`closureFromAtoms` in `reread.ts`), binds it where the `|` is written, and
-calls that. Each held term is rebuilt as its own class, a fresh symbol or a
-plumbing copy, and registered with its scope (`resumeAt` in `frame-expr.ts`),
-which `FrameExpr.evaluateTerms` consults. A held term resolves in the
-resumption's fresh frame, then the receiver, then its own scope read-only, with
-that scope as the enclosing one for `__` and carets
-(`EvaluationScope.resumedIn`), never the fold's site; any other term resolves at
-the site. A resumed alias that would write the closure's scope is refused,
-`$!.resumed-write`. So `{x + 1} | (.x 5)` is `6`, `{…} | (args)` is a second
-spelling of `{…} (args)`, and atoms from two closures folded together each
-resume where their own closure was bound. The evaluator hands the scope an
-operator was written in to the fresh curry it answers (`Frame.atSite`), which
-only a fold reads. Folding the atoms one at a time cannot be the call, because
-the evaluator keeps the scope apart from the running answer and a fold has only
-the one receiver. `reread.ts` is its own module because it needs `FrameArg`, a
-subclass of `FrameSymbol`, and `frame-symbol.ts` imports `frame-lazy.ts`. Before
-v0.25.0 the walk yielded parsed terms, dropped statements and declarations, and
-`.#` called the closure.
+code, and it resumes them: `|` over a closure evaluates its body with the
+receiver as the first running answer (`FrameLazy.foldFrom`), and `|` over a
+stream that holds a word or a held term reassembles the body from its atoms
+(`foldAtoms` in `reread.ts`) and folds it the same way where the `|` is written,
+with no closure rebuilt around it. A fold is not a call
+([a25/25b §5](../../spec/a25-signature-as-parent/25b-Claude-rulings-on-25a.md)):
+nothing binds `_`, the receiver is not a scope, and no signature or return
+contract applies. So `{+ 1} | 5` is `5 + 1`, and `{_ + 1} | 5` reads as
+`5 _ + 1` does. The body evaluates where the closure was bound, with a fresh
+frame for what it declares (`EvaluationScope.foldedIn`), and the ordinary
+reduction of its first statement begins from the receiver instead of nil
+(`FrameExpr.startingFrom`). A bound method folds the same way: it reads its
+receiver, never writes it, and answers what the body answers. A collected `;`
+ends a statement there as in the body, so `({1; 2;} & {_}) | ()` answers what
+`{1; 2;} | ()` does. Each held term is rebuilt as its own class, a fresh symbol
+or a plumbing copy, and registered with its scope (`resumeAt` in
+`frame-expr.ts`), which `FrameExpr.evaluateTerms` consults. A held term resolves
+in the fold's fresh frame, then its own scope read-only, with that scope as the
+enclosing one for `__` and carets (`EvaluationScope.resumedIn`), never the
+fold's site; any other term resolves at the site. A resumed alias that would
+write the closure's scope is refused, `$!.resumed-write`. So atoms from two
+closures folded together each resume where their own closure was bound. The
+evaluator hands the scope an operator was written in to the fresh curry it
+answers (`Frame.atSite`), which only a fold reads. Folding the atoms one at a
+time would apply each word without evaluating it, so the fold reassembles the
+body and evaluates it: the evaluator's own fold, from the receiver. `reread.ts`
+is its own module because it needs `FrameArg`, a subclass of `FrameSymbol`, and
+`frame-symbol.ts` imports `frame-lazy.ts`. Before v0.25.0 the walk yielded
+parsed terms, dropped statements and declarations, and `.#` called the closure.
 
 A word is a name (v0.26.0): `=` compares spellings with any other name, the
 address `.x` included, and `===` compares the declaration each walked word
@@ -362,19 +405,24 @@ written, and parentheses only group.
 `FrameSymbol.memberSetter` owns the path. A name records the scope it was
 written in (`FrameName.in` passes it), and reads its own first name there as
 `k.x` is read, holding the handle that read answered. It asks for authority only
-when a value arrives (`memberTarget`), so a longer path merely reads through the
-steps before its last. The first name of a path sets that authority
+when a value arrives (`memberRefusal`), so a longer path merely reads through
+the steps before its last. The first name of a path sets that authority
 ([`a21/18`](../../spec/a21-hc-ergonomics/18-Claude-first-name-and-computed-names.md)):
 `FrameSymbol.projectRead` grades a name read from a scope by its marker, and
 gives a member read through a handle the handle's own authority, whatever the
-member is called. A handle stored as an element is a value and keeps what it was
-stored with. Key arithmetic on a written name answers a name
+member is called. Storing turns a place into a value (spec a25/27e T1): a name
+or an element stores what a handle refers to (`Frame.forBinding`), a method
+bound to a name holds its receiver without authority, and a closure a call
+answers is rebound to its captured scope without write authority
+(`FrameLazy.withoutAuthority`). A call's argument read directly in the call
+keeps the caller's place, so `{@key 113} base_` writes `base_`; an `@` alias is
+the one way to keep a place. Key arithmetic on a written name answers a name
 (`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. In a
 method `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name whose
 path goes through the receiver with the authority the call was given
 ([`a21/19`](../../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
-A functional update forks the target through `FrameHandle.copyOnWriteTarget`. An
-element key binds through `FrameArray.writeElement`, a tracked commit that
+A write lands on the handle's `writeTarget` ([Copy Contract](#copy-contract)).
+An element key binds through `FrameArray.writeElement`, a tracked commit that
 replaces the element or appends at the position one past the end. Any other name
 commits through the declaration path it always used, with visibility graded from
 the scope the path was written in.
@@ -386,11 +434,6 @@ and never makes one. Applied to a name it holds that name, which is the one
 thing a dot name cannot do; since nothing else can, it defines itself in the
 scope it was written in when no earlier definition exists. `@plus .+` is how a
 name comes to hold an operator's name (#566).
-
-The footprint walk reads the same forms. `memberWriteEnd` in
-`access-footprint.ts` finds a name followed by names, through a group of one
-term, and counts what holds the member as written. An alias applied to a name
-that nothing defined earlier declares a local.
 
 A pending declaration also takes nil as its value (v0.63.0,
 [`a21/03`](../../spec/a21-hc-ergonomics/03-Claude-names-bind-nil.md)): `.x ()`
@@ -480,10 +523,15 @@ position determines which object it targets:
   an active method receiver, `.^` returns `$!.parent-not-declarable .^`.
 
 `setParent` remains the only path that attaches a parent, and it rejects any
-direct or indirect cycle before changing the link; a copy (`FrameArray.in`,
-`Frame.copy()`) carries the source's existing link. Method-position re-parenting
-makes that guard reachable from HC source; both its frame-level invariant and a
-language-level indirect cycle are covered.
+direct or indirect cycle before changing the link; a plumbing copy
+(`FrameArray.in`, `Frame.copy()`) carries the source's existing link. A parent
+is one more binding of its value, so `.^` shares it (spec a25/27a §1), and a
+frame given itself as parent is refused as a cycle. A write a child makes to an
+inherited slot copies each shared parent on the way into the link that reaches
+it (`FrameAlias`'s `ownParents`, `FrameHandle.place`), so it lands in the
+child's own parent and never in one other values share. A copy of a class the
+runtime attaches, such as the Denum class, is marked as one, so it still does
+not print (`copyRuntimeClass`).
 
 The complete lookup graph is broader than that declared chain: lexical `up`
 links are rewritten freely, and handles add target links, so either can cycle.
@@ -678,47 +726,44 @@ of them:
   metadata map, flags, and a fresh id, for interpreter internals that need those
   and nothing more. It promises no object semantics; nested aggregates are
   shared.
-- **Instance copy** — `Frame.instanceCopy()`. The object-semantic operation,
-  taken only by copy-on-write, where a mutating method is reached through an
-  immutable handle. It gives an aggregate fresh identity and shares its members;
-  atoms and closure bodies are shared too, because neither owns identity a write
-  can land on. A declared parent is preserved in its own field and the id is
-  always fresh.
+- **Instance copy** — `Frame.instanceCopy()`. The object-semantic operation a
+  write takes, through `Frame.writeCopy()`, when the frame it writes is shared.
+  It gives the frame fresh identity and shares its members and declared parent;
+  a closure's copy keeps the scope it was bound in (`FrameLazy.boundCopy`).
 
-Copy-on-write therefore means functional update: `p.set_ 2` leaves `p` alone and
-evaluates to the new value. Bodies are never copied — a bound method passes its
-receiver as an explicit argument rather than rewriting a copied closure.
+Binding never copies (spec a25/27a §1). Every binding counts: a name, an
+element, a member, a parent. A frame counts its bindings up to two
+(`Frame.noteBound`, `isShared`), and the count never goes down, so over-counting
+can only copy more than needed, never let a write show through. A write goes
+through a place, the handle it was read by, which records the frame holding its
+target and the key (`FrameHandle.heldBy`). Every check a write makes, its
+permission, the slot's schema and the write guard, reads the slot as it is, and
+only a write that passes them copies anything (spec a25/27e F2). Then
+`FrameHandle.writeTarget` resolves that holder the same way, top-down, owning
+each shared declared parent on the way to an inherited slot, and when the target
+is shared puts a `writeCopy` of it in the exact slot it was read from
+(`Frame.installCopy`, which names the slot by its key: a member, an element
+index, or `^` for the parent; spec a25/27e F1). The writer's place holds the
+copy and every other binding keeps what it had, another slot of the same holder
+included. A write copy holds each of its members a second time, so a later write
+below it copies them in turn. Installing a copy is no commit: the copy equals
+what it replaces, and the write that follows is the commit.
 
-The copy is lazy (#401). `BoundMethod` copies only the receiver. A handle read
-during the call records what it was read from (`FrameHandle.heldBy`), and when a
-mutating method is about to run through a mutable one whose target the call has
-not copied, `FrameHandle.copyOnWriteTarget` copies that target, installs the
-copy in its holder with `replaceMember`, copying the holder first if it is still
-shared, and follows the copy. So a call copies exactly the path down to what it
-writes, and whatever it never writes keeps its identity: a Figure the receiver
-holds is still the same Figure in the result. The original is still untouched at
-any depth, because nothing is written before it is copied. The result shares its
-unwritten members with the original, as a persistent data structure does, so a
-later in-place write through a mutable name reaches that shared member like any
-other alias of it.
+A mutating method reached through an unmarked name is a functional update:
+`p.set_ 2` leaves `p` alone and evaluates to the new value. Bodies are never
+copied — a bound method passes its receiver as an explicit argument rather than
+rewriting a copied closure. The copy is lazy (#401). `BoundMethod` takes a write
+copy of the receiver only, so whatever the call never writes keeps its identity:
+a Figure the receiver holds is still the same Figure in the result, and the
+original is untouched at any depth, because everything under the copy is shared
+and so copied before it is written. An inherited slot is reached through the
+copy's parent link, so it is copied into that link too.
 
-A declared parent remains shared rather than joining the instance copy. During a
-copy-on-write call, `BoundMethod` therefore records the aggregates the call has
-copied as call-scoped ownership provenance. Before a nested mutable method
-receives any write brand, its receiver must belong to that copied graph, which a
-path copy arranges for anything held by a copy; a receiver reached through a
-shared declared parent has no copied holder, so the call returns
-`$!.copy-on-write-boundary .method`. Alias resolution also checks that its
-physical declaration owner belongs to the graph, so reaching a shared declared
-parent returns `$!.copy-on-write-boundary .name` instead of mutating shared
-state. The provenance follows repeated dotted handle traversal, and the
-authority-minting check protects structural writes such as `.^` as well as
-aliases. An ordinary mutable receiver still updates an inherited owner directly.
-
-The boundary belongs to the invocation, not to the returned aggregate. A
-functional result can later be bound through a mutable name and then exercise
-normal mutable inherited-write authority; it is not permanently marked as an
-immutable copy.
+The place decides every write, inside a functional update too (spec a25/27e T4).
+The receiver is the call's own copy, and any other write the body makes lands
+where its own name's place says: `.c_.n 1` writes `c_`, and `@count 5` writes
+the `count` it finds. A functional result is an ordinary value, so bound through
+a mutable name it is written like any other.
 
 Isolation wins where the two effect rules meet. A nested `inner_` declares a
 mutable identity, yet reaching it through an **immutable** outer receiver still
@@ -729,117 +774,41 @@ declares how a name may be used, not a promise that an enclosing copy will share
 its target. Reach the inner identity through a mutable outer handle when sharing
 is the point.
 
-## Reference Tracking (ART)
+## The Write Guard
 
-The effect marker grants authority; it does not record use.
-`reference-tracking.ts` keeps three runtime facts apart that the marker alone
-cannot answer (`spec/a12-reference-tracking-and-event-dispatch.md`):
+The effect arrow `A -> B` is out of the language until it is redesigned
+([a25/30](../../spec/a25-signature-as-parent/30-HCL-arrows-out-handles-next.md)).
+The lexer still reads `->` as one operator, so `a -> b` cannot be misread as
+`a -` and an unterminated schema, but no operator answers to it.
 
-- **Possession.** `holdersOf(x)` lists every live binding that holds the
-  aggregate `x`: holder frame, key, the plane the key addresses (`kind`), and
-  whether the key claims mutation authority. A **member** holding is a named
-  binding, graded by its marker; an **element** holding is an index into a
-  `FrameArray`'s data plane, always mutable because an index hands out the
-  identity itself; a **parent** holding is the declared-parent edge, keyed `^`,
-  never mutable because the edge conveys lookup and no authority of its own. The
-  grade describes the key alone: what a path may write is set by its first name,
-  so a member under an unmarked key is still written through a marked holder.
-  The index is maintained at every commit of a binding: `MetaFrame.set`,
-  `replaceMember` (both planes), `setParent`, `FrameArray.collect`, `reset`,
-  every whole assignment of the data plane (`adoptData`), and the copy paths
-  that duplicate bindings without `set`. A value stored as a handle is indexed
-  by the identity behind it. Only identity-owning values are indexed; a holding
-  says a name _could_ write, not that anything is writing.
-- **Version.** `versionOf(x)` counts the mutations committed on `x`. It advances
-  at every commit point, `set` (when the stored frame changes), `replaceMember`,
-  `setParent`, `collect` and `reset`, so a read can be dated against the
-  versions xᵢ an identity passed through.
-- **Actual access.** `withAccessRecord(record, work)` makes `record` receive
-  every committed write and every keyed or element read that happens while
-  `work` runs, each dated by version, with the frames constructed meanwhile kept
-  apart so a functional-update copy is not mistaken for shared state. Writes are
-  observed completely, because every commit lands at the seams above. Reads are
-  observed at `get_here` and `FrameArray.elements`, where evaluation reads
-  state; a host that reaches into `meta` directly is not seen.
-- **Guard.** A record may carry a `guard`, a predicate over (frame, access).
-  `guardAccess` runs at the same seams, before the mutation lands or the value
-  is handed out, and throws `UncertifiedAccess` when an active record's guard
-  refuses a frame it did not create. This is how an admitted footprint becomes
-  an enforced certificate rather than an after-the-fact comparison.
+`write-guard.ts` makes a piece of work read-only towards everything it did not
+make. While a `WriteGuard` is active, every frame constructed notes itself as
+created (`noteCreated`, in the `MetaFrame` constructor and in `copy`), and every
+commit point calls `guardWrite` before the write lands: `MetaFrame.set`,
+`setParent`, `match_here` when it rewrites a bound name's source,
+`FrameArray.collect`, `reset` and `writeElement`, and a write's copy in
+`FrameHandle.writeTarget`. It refuses a write to any frame the guard's work did
+not create, throwing `RefusedWrite` before the write lands. Whether a frame was
+created is a fact about when it was made, never about what kind of frame it is.
 
-Outside an active record a read costs one length check and a write one `WeakMap`
-update. Holders are held strongly: a `WeakRef` would be kept alive for the whole
-job (#426), and a strong edge from a value to its holder only closes a cycle the
-collector frees once neither is reachable.
+Schema predicates are the guard's one user (`schema-predicate.ts`, spec #536,
+[a25/25b §7](../../spec/a25-signature-as-parent/25b-Claude-rulings-on-25a.md)):
 
-## Potential Footprints and Event Dispatch
-
-An **event** is one call of a `BoundMethod` or a bound closure with an argument.
-`potentialFootprint(target, argument)` walks the body as data, grades each name
-by `touchesIdentity`, and resolves it against the scope the call would run in
-(`scopeForCall`) to the identity it denotes now. A bare name is resolved by
-lookup's own traversal (`FrameSymbol.lookupIn`) under a lookup probe, which
-records every frame it consults and writes nothing. A write can land only
-through a path whose first name is marked, so a marked name handed on whole, a
-marked method reached with authority, a marked local declaration, the owner of
-an `@name`, the receiver of a path that begins with `.`, the holder of a
-`.name.member value` write, and every member and element of a writable identity
-are the potential writes; every resolved referent and everything reachable from
-it is a potential read. The walk carries the authority the path holds: an
-unmarked first name hands out an immutable handle, through which a mutating
-method is a functional update, and a marked one hands out the identity itself,
-as does every member read through it (so `h_.inner.set_ 9` writes the inner
-identity and `h.inner_.set_ 9` does not, as the runtime does). An element that
-is itself a mutable handle carries its own authority. A path that ends in a
-computed name counts its holder written whole. Inside a functional update every
-write forks or meets `$!.copy-on-write-boundary`, so nothing reached there
-counts as written. A closure handed in as the argument is walked where it was
-written, since the body may call it, and so is every callback an arrow
-registered on an identity the event may write (`effectSubscribersOf`), since a
-committed write invokes it. A name the walk cannot resolve, an import, a
-resource, or a `BoundMethod` reached as a value makes the footprint _opaque_.
-The walk over-approximates and refuses rather than guesses; it is not an alias
-analysis, and a closure it reaches only through a value, an element of an
-aggregate it reads or of a data argument, is not walked.
-
-`dispatch(events, policy)` steps events statement by statement
-(`FrameExpr.stepBody`): the statement is the finest effect boundary a body
-defines, so it is the unit two events may interleave at, and nothing inside one
-is a boundary. Under `footprint`, events start in program order, and an event
-starts only when no unfinished earlier event and no running event has a
-conflicting footprint (a write meeting a read or write, or either side opaque),
-so conflicting events run in program order; a later event never starts ahead of
-an earlier one that has not started, since the earlier footprint is read only at
-its start and could by then name what the later one wrote. Readers are
-serialized against writers rather than given snapshots. `interleave` coordinates
-nothing and is the executable counterexample: two read-then-write events on one
-`x` lose an update, which is what shows that separate statements, and separate
-calls, are not a transaction.
-
-Admission rests only on the footprint the walk infers, read when the event is
-about to start, so a name an earlier event rebound is resolved to what it
-denotes then. A caller's `declared` footprint can widen the inferred one and is
-checked against what the event did (`undeclared`); it can never narrow it, so no
-unverified claim admits a conflict. Each event runs under an `AccessRecord`;
-under `footprint` and `certified-sequential` the record's guard is the footprint
-admission rested on, so every keyed or indexed lookup (a miss included), every
-commit of shared state, every arrow registration (a write of the managed value)
-and every pattern match that rewrites a bound value's source is checked against
-it before it happens, where state is what the walk counts as state: an aggregate
-or a plain scope `Frame` whose binding a `@name` can rebind. An access outside
-the certificate is refused there, with nothing read or written, and the event
-ends with `$!.uncertified-read` or `$!.uncertified-write` (`refused`); a refusal
-inside an arrow callback stops delivery at once, and a dispatcher handles only
-refusals by its own events' guards (`UncertifiedAccess.record`). The baseline
-`footprint` is held to is `certified-sequential`: the same events alone in
-program order, each stopping at its first refused access with its certified
-prefix kept (spec a12 §Soundness, conditional on seam-complete natives). Under
-`sequential` and `interleave` no guard is installed and shared state touched
-outside the potential footprint is reported afterwards as an **escape**
-(`escapes`, `readEscapes`), the diagnostic the guard turns into a refusal. An
-event the walk cannot read is opaque and serialized against everything. None of
-this is threads, a transaction, or rollback: a refused event keeps the certified
-writes it committed before the refusal.
+- **When a schema is built,** a predicate is refused with
+  `$!.schema-predicate-effect` if the atoms `&` collects from it establish a
+  write by themselves. `Frame.writesAmong` reads the atoms one statement at a
+  time, and each term answers `writesIn` for itself: a dotted word that begins
+  its statement declares its name, an alias given a value writes the name it
+  stands for unless the predicate declared it, a marked member given a value
+  writes its receiver unless the statement begins with a declared name, a list
+  written in the body writes what its terms write, and a closure written in the
+  body writes nothing, since it runs only when called. What a call will do is
+  not predicted.
+- **While it matches,** each call and each evaluated schema term runs under a
+  `WriteGuard`, so a write the build could not see, through the matched value or
+  a closure held in an aggregate, is refused before it lands and the match fails
+  with the same reason. The frames the call creates, its own bindings included,
+  stay writable.
 
 ## Numeric Ladder
 
@@ -972,13 +941,12 @@ body, captures or contracts, whether or not its key carries the effect marker;
 on a closure-valued key the marker only lets the method write its receiver. The
 `^` signature and `^^` return contract are therefore bound onto a copy
 (`FrameLazy.withSignature` and `withReturn`, through `boundCopy`, which keeps
-the captured scope), and `BindType` and `BindReturn` rebind only the declared
-name to it. Every other name holding the original keeps its signature and
-contract, whether the closure was declared on that line or long before (#485). A
-redeclaration such as `.f f` answers the closure rather than an echo, so it
-answers a copy that records the declaration (`declaredBinding`), and
-`.f f ^^ <…>` rebinds `f`. A bare read such as `g ^^ <…>` declares nothing and
-binds nothing.
+the captured scope), and `BindType` and `BindReturn` answer that copy. A name
+holds it when the name is bound to the answer: `.f (.a, .b)^{…}` and `.f f^^<…>`
+bind `f`. Every other name holding the original keeps its signature and
+contract, whether the closure was declared on that line or long before (#485).
+Neither operator knows about names: a bare read such as `g ^^ <…>` answers a
+refined copy that nothing holds (spec a25/25b §3).
 
 `ClosureSignature` (`lib/frames/closure-signature.ts`) owns a `^` signature: the
 names it declares, and how a call's argument supplies them (spec a21/08). `^`
@@ -986,18 +954,18 @@ hands it whatever value the declaration bound, and it reads the names from a
 group, an array or a single name. The signature binds to the closure: `BindType`
 answers the closure with those names when its left operand is a signature, so
 `.double .n^{n + n}`, which groups as `.double (.n ^ {…})`, binds `double` to a
-value. The older spaced form `.f (.a, .b) ^ {…}` binds `f` to the group first,
-and `^` then rebinds it, which is kept. A value that declares no name is no
-signature. A closure takes one argument, so a signature with one name binds that
-argument whole, and a signature with several names fills them, in written order,
-from the elements of a group or an array, refusing an element left over. It asks
-whether a name was given through `getOwn`, as the call itself reads its
-argument, so an argument held under a name, which arrives as a handle, supplies
-its target's properties and elements. The names it supplies are declared in a
-fresh frame that `EvaluationScope.call` takes as the call's own, found ahead of
-the argument. The argument is never copied or written, so the body's `_` is what
-the caller passed and a write through it reaches a mutable argument (spec
-a21/09).
+value. Spaced, `.f (.a, .b) ^ {…}` binds `f` to the group and answers the signed
+closure, which nothing holds, so the tight spelling is the canonical one (spec
+a25/25b §3). A value that declares no name is no signature. A closure takes one
+argument, so a signature with one name binds that argument whole, and a
+signature with several names fills them, in written order, from the elements of
+a group or an array, refusing an element left over. It asks whether a name was
+given through `getOwn`, as the call itself reads its argument, so an argument
+held under a name, which arrives as a handle, supplies its target's properties
+and elements. The names it supplies are declared in a fresh frame that
+`EvaluationScope.call` takes as the call's own, found ahead of the argument. The
+argument is never copied or written, so the body's `_` is what the caller passed
+and a write through it reaches a mutable argument (spec a21/09).
 
 A call reads its explicit argument through `Frame.getOwn`: the argument's own
 properties and its declared parents, never its lexical scope, so the scope that

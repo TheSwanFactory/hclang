@@ -6,7 +6,7 @@ runtime primitive.`
 `A mutable singleton shares identity through its trailing-underscore handle.
 The same trailing underscore declares the method allowed to write it, so one
 marker spells the whole effect axis: an underscore touches identity.`
-; .counter_ [._value 1; .get {value}; .set_ {@value _;}];
+; .counter_ [._value 1; .get {value}; .set_ {@value _;};];
 ; counter_.get()
 # 1
 ; counter_.set_ 2;
@@ -16,7 +16,7 @@ marker spells the whole effect axis: an underscore touches identity.`
 `Both halves of that axis coexist on one aggregate without interference: here a
 trailing underscore names a mutable field, declares the method that replaces it,
 and marks the receiver each is reached through.`
-; .box_ [.slot_ [.n 1]; .fill_ {@slot_ _;}; .read {slot_.n}];
+; .box_ [.slot_ [.n 1;]; .fill_ {@slot_ _;}; .read {slot_.n};];
 ; box_.read()
 # 1
 ; box_.fill_ [.n 7];
@@ -25,7 +25,7 @@ and marks the receiver each is reached through.`
 
 `A class is a reusable closure that returns a fresh aggregate. Uppercase fields
 prove that constructor state does not leak between repeated instances.`
-; .Point {[.X _; .getX {X}]};
+; .Point {[.X _; .getX {X};]};
 ; .first (Point 3);
 ; .second (Point 5);
 ; first.getX()
@@ -34,9 +34,9 @@ prove that constructor state does not leak between repeated instances.`
 # 5
 
 `Mutating methods return their receiver, but assignment failures remain errors.`
-; .constant_ [.Value 1; .change_ {@Value _;}];
+; .constant_ [.Value 1; .change_ {@Value _;};];
 ; [constant_.change_ 2]
-# [($error{$is-constant .Value});]
+# [$error{$is-constant .Value}]
 ; constant_.Value
 # 1
 
@@ -63,8 +63,8 @@ element appends. A position further out is refused.`
 ; .shelf_.9 1
 # $!.bounds-exceeded .9
 
-`An unmarked name grants no write, and a name that holds no aggregate has no
-members to write.`
+`An unmarked name grants no write. Every frame has members, so a marked name
+writes one into whatever it holds, a number included.`
 ; .fixed [10, 20];
 ; .fixed.1 5
 # $!.not-mutable .fixed
@@ -72,18 +72,20 @@ members to write.`
 # [10, 20]
 ; .scalar_ 3;
 ; .scalar_.x 1
-# $!.not-an-aggregate .scalar_
+# 1
+; scalar_.x
+# 1
 
 `The authority is the first name's alone. Through a marked name every member
 is written, marked or not, and a method call by the same path writes too.
 Through an unmarked name none is, and a marked member grants nothing.`
-; .outer_ [.plain [.n 1; .set_ {@n _;}]];
+; .outer_ [.plain [.n 1; .set_ {@n _;};];];
 ; .outer_.plain.n 5
 # 5
 ; outer_.plain.set_ 6;
 ; outer_.plain.n
 # 6
-; .held [.inner_ [.n 1; .set_ {@n _;}]];
+; .held [.inner_ [.n 1; .set_ {@n _;};];];
 ; .held.inner_.n 5
 # $!.not-mutable .held
 ; held.inner_.set_ 6;
@@ -107,7 +109,7 @@ constant mutable name still writes its members. A constant member refuses.`
 # $error{$is-constant .Kind}
 
 `Inside a functional update the write lands on the copy, as a method's would.`
-; .Bag [.items_ [1, 2]; .first_ {.items_.0 _;}];
+; .Bag [.items_ [1, 2]; .first_ {.items_.0 _;};];
 ; .bag Bag;
 ; (bag.first_ 9).items_
 # [9, 2]
@@ -154,10 +156,10 @@ the call evaluates to the new value, and the original is untouched at any depth.
 
 `The functional copy holds its own declarations, so it prints, iterates, and
 compares exactly as the same value written out would.`
-; .point [.v 1; .set_ {@v _;}];
+; .point [.v 1; .set_ {@v _;};];
 ; point.set_ 2
 # [.v 2; .set_ { @v _; };]
-; [(point.set_ 2) & {_}, (point.set_ 2) = [.v 2; .set_ {@v _;}]]
+; [(point.set_ 2) & {_}, (point.set_ 2) = [.v 2; .set_ {@v _;};]]
 # [[], <>]
 
 `A bare sibling mutator remains functional inside a non-mutating method.`
@@ -175,7 +177,7 @@ compares exactly as the same value written out would.`
 # 9
 
 `A mutable receiver takes no copy, so the nested identity it declares is shared.`
-; .live_ [.inner_ [.n 1; .set-n_ {@n _;}]; .bump_ {inner_.set-n_ _}];
+; .live_ [.inner_ [.n 1; .set-n_ {@n _;};]; .bump_ {inner_.set-n_ _};];
 ; live_.bump_ 9;
 ; live_.inner_.n
 # 9
@@ -194,7 +196,7 @@ public and protected values, while private values remain inaccessible.`
 
 `Visibility grades the declared parent chain, not lexical nesting. A method
 reaches every property of its own receiver, including private ones.`
-; .owner [.open 42; ._shared 21; .__secret 7; .own-method {[open, shared, secret]}];
+; .owner [.open 42; ._shared 21; .__secret 7; .own-method {[open, shared, secret]};];
 ; owner.own-method()
 # [42, 21, 7]
 
@@ -221,9 +223,9 @@ protected access.`
 # $!.is-protected .inner-secret
 
 `A mutating method re-parents a mutable receiver in place.`
-; .old-parent [.marker 1];
-; .new-parent [.marker 2];
-; .mutable-child_ [.^ old-parent; .reparent_ {.^ _;}];
+; .old-parent [.marker 1;];
+; .new-parent [.marker 2;];
+; .mutable-child_ [.^ old-parent; .reparent_ {.^ _;};];
 ; mutable-child_.reparent_ new-parent;
 ; mutable-child_.marker
 # 2
@@ -240,21 +242,26 @@ its functional copy; the original keeps its declared parent.`
 `A non-mutating method has no authority to re-parent even a mutable receiver.`
 ; .blocked-child_ [.^ old-parent; .reparent {.^ _;}];
 ; [blocked-child_.reparent(new-parent)]
-# [($!.method-not-mutating .^);]
+# [$!.method-not-mutating .^]
 
-`The language-level writer rejects direct and indirect cycles.`
-; .self_ [.reparent_ {.^ _;}];
+`Binding shares a value, so a frame given itself as parent would be a cycle,
+and the writer refuses it (spec a25/27a §2.2). A frame its child holds as
+parent is shared, so re-parenting it lands in the writer's copy: the child
+keeps the frame it had, and no cycle forms (spec a25/27a §1).`
+; .self_ [.reparent_ {.^ _;};];
 ; [self_.reparent_ self_]
-# [($!.cyclic-parent .^);]
+# [$!.cyclic-parent .^]
 ; .left_ [.reparent_ {.^ _;}];
-; .right_ [.^ left_];
-; [left_.reparent_ right_]
-# [($!.cyclic-parent .^);]
+; .right_ [.^ left_;];
+; .before left_;
+; left_.reparent_ right_;
+; [left_.^ === right_, right_.^ === before]
+# [<>, <>]
 
 `Multiple-base behavior is ordinary user-defined composition, not inheritance
 syntax or a built-in policy.`
-; .compose { [.left _.0.left; .right _.1.right] };
-; .combined (compose [[.left 1], [.right 2]]);
+; .compose { [.left _.0.left; .right _.1.right;] };
+; .combined (compose [[.left 1;], [.right 2;]]);
 ; combined.left
 # 1
 ; combined.right
@@ -263,7 +270,7 @@ syntax or a built-in policy.`
 `A class declares how text spells its instances with a toText method. Text that
 receives an instance contributes that method's answer; an aggregate without one
 contributes its spelling, and the printer always shows the spelling.`
-; .Pair {[.X (_ .0); .Y (_ .1); .toText {“(” X “, ” Y “)”}]};
+; .Pair {[.X (_ .0); .Y (_ .1); .toText {“(” X “, ” Y “)”};]};
 ; “at ” (Pair [3, 5])
 # “at (3, 5)”
 ; “” [.x 1; 2]
@@ -271,7 +278,7 @@ contributes its spelling, and the printer always shows the spelling.`
 
 `A functional update copies only what it writes. A member the call never writes
 is shared with the original, so it keeps its identity.`
-; .shelf [.item [.n 1]; .count 0; .tick_ {@count (count + 1);}];
+; .shelf [.item [.n 1;]; .count 0; .tick_ {@count (count + 1);};];
 ; [(shelf.tick_ ()).count, shelf.count, (shelf.tick_ ()).item === shelf.item]
 # [1, 0, <>]
 
@@ -283,8 +290,8 @@ read the argument first, are not needed to reach it.`
 ; .Kid [.^ Base; .x “kid”];
 ; [Base.get(), Kid.get()]
 # [“base”, “kid”]
-; .Pt [.n 1; .peek {[n, _^.n]}];
-; Pt.peek [.n 7]
+; .Pt [.n 1; .peek {[n, _^.n]};];
+; Pt.peek [.n 7;]
 # [7, 1]
 
 `Only a field is a method. An element is data the aggregate holds, so a closure
@@ -297,7 +304,7 @@ place, and calling it gives it no receiver.`
 
 `A functional copy is its own receiver, so its methods read the fields the copy
 holds rather than those of the value it was copied from.`
-; .Tally [.n 1; .read {_^.n}; .bump_ {@n (_^.n + 1);}];
+; .Tally [.n 1; .read {_^.n}; .bump_ {@n (_^.n + 1);};];
 ; .tally2 (Tally.bump_ ());
 ; [tally2.read(), (tally2.bump_ ()).n, Tally.n]
 # [2, 3, 1]
@@ -311,8 +318,8 @@ reached through an immutable handle writes only its own copy.`
 
 `A block nested in a method counts its carets lexically, so the method's
 receiver is one caret further out.`
-; .Outer [.k 1; .ks {[1, 2] & {_^^.k}}];
-; .Inner [.^ Outer; .k 5];
+; .Outer [.k 1; .ks {[1, 2] & {_^^.k}};];
+; .Inner [.^ Outer; .k 5;];
 ; [Outer.ks(), Inner.ks()]
 # [[1, 1], [5, 5]]
 
@@ -321,7 +328,7 @@ method under the operator's own name, + - * or /, the way it declares apply or
 toText (015.02). The operator resolves against its left operand's declared
 method and the global built-in, and never the lexical scope the operand was
 read from. A declared method takes the right operand and answers the result.`
-; .Vec [.n 3; .+ {.a (_^ .n); .b (_ .n); [.n (a + b)]}];
+; .Vec [.n 3; .+ {.a (_^ .n); .b (_ .n); [.n (a + b);]}];
 ; (Vec + [.n 4]).n
 # 7
 
@@ -332,7 +339,7 @@ the left operand. Ordinary numeric arithmetic keeps the global operation.`
 
 `A declared operator resolves through the declared-parent chain, the same chain
 an aggregate's other methods come from, so a child inherits it.`
-; .AddBase [.n 0; .+ {.a (_^ .n); .b (_ .n); [.n (a + b)]}];
+; .AddBase [.n 0; .+ {.a (_^ .n); .b (_ .n); [.n (a + b);]}];
 ; .AddKid [.^ AddBase; .n 10];
 ; (AddKid + [.n 5]).n
 # 15
