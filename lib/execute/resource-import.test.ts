@@ -38,7 +38,7 @@ describe("quoting a source as a closure (#443)", () => {
     // expression, and calling its quote answers that expression's group. Each
     // declaration answers its value; the names bind in the call's frame.
     expect(quote({ "f.hc": file }, "('./f.hc' | {}) ()")).toEqual(
-      "(1, 2, (.a 5; 5), { .a 9; a }, 7, [1, 2, (.a 5; 5), 9])",
+      "(1, 2, (.a 5; 5), { .a 9; a }, './out.txt', [1, 2, (.a 5; 5), 9])",
     );
   });
 

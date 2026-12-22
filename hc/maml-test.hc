@@ -42,7 +42,7 @@ the radius is computed in HC.`
 ; MAML.render picture
 # “<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160" role="img" aria-label="Teal circle"><circle cx="50" cy="50" r="25" fill="teal"></circle></svg>”
 ; .page (MAML.doc [“MAML & SVG”, [[.tag “h1”; “MAML & SVG”], picture]]);
-; './maml/index.html' page
-# 319
+; './maml/index.html' .< page
+# './maml/index.html'
 ; './maml/index.html' | “”
 # “<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>MAML &amp; SVG</title></head><body><h1>MAML &amp; SVG</h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160" role="img" aria-label="Teal circle"><circle cx="50" cy="50" r="25" fill="teal"></circle></svg></body></html>”

@@ -23,6 +23,7 @@
  *
  * @module
  */
+import type { StoreContent } from "./resource-store.ts";
 import { FrameDateTime, type FrameDuration } from "./frame-time.ts";
 import type {
   HandlerRead,
@@ -160,8 +161,18 @@ export class ClockHandler implements SchemeHandler {
       : { ok: false, reason: reading.reason };
   }
 
-  public write(_reference: ReferenceParts, _content: string): HandlerWrite {
+  public write(
+    _reference: ReferenceParts,
+    _content: StoreContent,
+  ): HandlerWrite {
     return { ok: false, reason: "clock-read-only" };
+  }
+
+  public append(
+    reference: ReferenceParts,
+    content: StoreContent,
+  ): HandlerWrite {
+    return this.write(reference, content);
   }
 
   /** `'clock:now'` is the whole vocabulary; anything else names nothing. */

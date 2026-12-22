@@ -202,8 +202,8 @@ the running value travels in the dot parameter.
 An earlier draft had that convention, and it was a special form wearing an
 operator's clothes. Threading means the answer of one step is the receiver of
 the next, so a receiver only carries a rule across elements if it answers
-something that still holds the rule. An array answers itself. Text answers new
-text. A closure answers whatever its body answers, so it is spent after one
+something that still holds the rule. An array answers itself, and so
+does a file. Text answers new text. A closure answers whatever its body answers, so it is spent after one
 element and the rest of the source applies to that answer. Both outcomes are
 ordinary application: either the answer accumulates, or the receiver has to
 answer itself.
@@ -452,8 +452,9 @@ The tutorial, `doc/apply-tutorial.md`, runs the examples.
 
 ## Resources are character reduces
 
-Writing is application and answers the characters written. Reading supplies
-characters, so what the read starts from is what shapes them.
+Writing is application. It appends and answers the resource, so a file carries
+a fold as an array does (#651); `.<` replaces. Reading supplies characters, so
+what the read starts from is what shapes them.
 The tutorial, `doc/apply-tutorial.md`, runs the examples.
 
 A resource publishes its RFC 3986 components as readable properties, but they
@@ -492,7 +493,7 @@ its elements; wrap the text to keep it whole (spec a28/10 §3).
 ; [1, 2] &| {[“ab”]}
 # [“ab”, “ab”]
 ; './out.txt' “é😀”
-# 2
+# './out.txt'
 ; ('./out.txt' | []) == (“é😀” | [])
 # <>
 ```

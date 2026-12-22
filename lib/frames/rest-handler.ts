@@ -23,6 +23,7 @@
  *
  * @module
  */
+import type { StoreContent } from "./resource-store.ts";
 import { answeredBeyond } from "./closure-signature.ts";
 import "./frame-lazy.ts";
 import { Frame } from "./frame.ts";
@@ -489,10 +490,20 @@ export class RestHandler implements SchemeHandler {
     return grant.authority.requestBytes();
   }
   /** Store-style writing is not a REST verb; request-record application sends. */
-  public write(reference: ReferenceParts, _content: string): HandlerWrite {
+  public write(
+    reference: ReferenceParts,
+    _content: StoreContent,
+  ): HandlerWrite {
     const grant = this.grantFor(reference);
     if (!grant.ok) return grant;
     return grant.grant.exchange(shape) as RestRefusal;
+  }
+  /** Unreachable from HC, where application is an exchange; it refuses alike. */
+  public append(
+    reference: ReferenceParts,
+    content: StoreContent,
+  ): HandlerWrite {
+    return this.write(reference, content);
   }
   /**
    * The installed grant with the longest base containing a canonical URL.
