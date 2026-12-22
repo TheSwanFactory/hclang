@@ -67,13 +67,34 @@ file changes, so a source that fails leaves the old content
 Take care with `.<` between resources: it is the replacing write, not a
 comparison, so a sort that orders by `.<` would overwrite files.
 
-A value with no characters is stored as it is written, so bytes are stored as
-their spelling and not as raw bytes
+Bits are stored as the raw bytes they are, and text as UTF-8, so the two can
+share a file. A file does not record which was written: one that holds UTF-8
+reads as characters
 ```
-; './bytes.txt' \2\hi
+; \2\hi | './bytes.txt'
+# './bytes.txt'
+; './bytes.txt' 0x21
 # './bytes.txt'
 ; './bytes.txt' | “”
-# “\2\hi”
+# “hi!”
+```
+Any other file reads as one value of bytes, so a copy is exact
+```
+; './raw.bin' 0x00ff
+# './raw.bin'
+; './raw.bin' | './copy.bin'
+# './copy.bin'
+; ('./copy.bin' | \0\) = 0x00ff
+# <>
+```
+Bits that end inside a byte are refused rather than padded. A fold hands bits
+over in pieces, and a hexadecimal piece is half a byte, so apply the file to
+hexadecimal instead of folding into it
+```
+; './raw.bin' 0xabc
+# $!.resource-partial-byte './raw.bin'
+; 0x5f | './raw.bin'
+# $!.resource-partial-byte './raw.bin'
 ```
 Path extension is attenuation: a longer reference names a location inside the
 root by construction, and intermediate directories are created on the way

@@ -172,6 +172,18 @@ describe("StoreHandler", () => {
     });
   });
 
+  it("counts and reads back bytes that are not UTF-8", () => {
+    const handler = new StoreHandler(new MemoryStore());
+    const reference = parts("fixture:raw");
+    expect(handler.append(reference, Uint8Array.of(0, 255)))
+      .toEqual({ ok: true, count: 2 });
+    const read = handler.read(reference);
+    expect(
+      read.ok && read.elements.map((bits) => bits.sizeFor("##").toString()),
+    )
+      .toEqual(["16"]);
+  });
+
   it("reads characters, so a text-backed scheme composes like a path", () => {
     const store = new MemoryStore();
     const handler = new StoreHandler(store);

@@ -15,12 +15,52 @@
  */
 import { normalizeReferencePath } from "./resource-reference.ts";
 
+/**
+ * What a location holds, or is given: text, or bytes. A store encodes text as
+ * UTF-8, so the two can be appended to one location in any order.
+ */
+export type StoreContent = string | Uint8Array;
+
+/**
+ * Stored bytes as a read answers them: text when they are UTF-8, and the bytes
+ * themselves when they are not, so that no read alters what it reads. A byte
+ * order mark is kept as the character it is.
+ */
+export function storedContent(bytes: Uint8Array): StoreContent {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+      .decode(bytes);
+  } catch {
+    return bytes;
+  }
+}
+
+/** Bytes as given, and text in UTF-8. */
+const encoded = (content: StoreContent): Uint8Array =>
+  typeof content === "string"
+    ? new TextEncoder().encode(content)
+    : content.slice();
+
+/** The chunks as one run of bytes. */
+const joined = (chunks: readonly Uint8Array[]): Uint8Array => {
+  if (chunks.length === 1) return chunks[0];
+  const bytes = new Uint8Array(
+    chunks.reduce((size, chunk) => size + chunk.length, 0),
+  );
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+};
+
 /** One access outcome, where a refusal names its reason without the sigil. */
 export type StoreResult =
-  | { readonly ok: true; readonly content: string }
+  | { readonly ok: true; readonly content: StoreContent }
   | { readonly ok: false; readonly reason: string };
 
-/** Moves characters for one contained path, or refuses. */
+/** Moves content for one contained path, or refuses. */
 export interface ResourceStore {
   /**
    * The root's identity, for diagnostics only.
@@ -34,13 +74,13 @@ export interface ResourceStore {
   read(path: string): StoreResult;
 
   /** Replaces the whole location, yielding the content it wrote. */
-  write(path: string, content: string): StoreResult;
+  write(path: string, content: StoreContent): StoreResult;
 
   /**
    * Adds to the end of the location, creating it when there is none, and yields
    * the content it added.
    */
-  append(path: string, content: string): StoreResult;
+  append(path: string, content: StoreContent): StoreResult;
 }
 
 /**
@@ -52,7 +92,8 @@ export interface ResourceStore {
  * and needs no cleanup.
  */
 export class MemoryStore implements ResourceStore {
-  private readonly contents = new Map<string, string>();
+  /** What was written, in chunks, joined when it is read. */
+  private readonly contents = new Map<string, Uint8Array[]>();
 
   public constructor(private readonly label = "memory") {}
 
@@ -61,19 +102,27 @@ export class MemoryStore implements ResourceStore {
   }
 
   public read(path: string): StoreResult {
-    const content = this.contents.get(path);
-    return content === undefined
-      ? { ok: false, reason: "resource-absent" }
-      : { ok: true, content };
+    const chunks = this.contents.get(path);
+    if (chunks === undefined) return { ok: false, reason: "resource-absent" };
+    const bytes = joined(chunks);
+    this.contents.set(path, [bytes]);
+    const content = storedContent(bytes);
+    // Bytes are copied, so a reader cannot change what is stored.
+    return {
+      ok: true,
+      content: typeof content === "string" ? content : content.slice(),
+    };
   }
 
-  public write(path: string, content: string): StoreResult {
-    this.contents.set(path, content);
+  public write(path: string, content: StoreContent): StoreResult {
+    this.contents.set(path, [encoded(content)]);
     return { ok: true, content };
   }
 
-  public append(path: string, content: string): StoreResult {
-    this.contents.set(path, (this.contents.get(path) ?? "") + content);
+  public append(path: string, content: StoreContent): StoreResult {
+    const chunks = this.contents.get(path);
+    if (chunks === undefined) return this.write(path, content);
+    chunks.push(encoded(content));
     return { ok: true, content };
   }
 }
@@ -153,13 +202,13 @@ export class ResourceMapStore implements ResourceStore {
       : { ok: true, content };
   }
 
-  public write(path: string, content: string): StoreResult {
+  public write(path: string, content: StoreContent): StoreResult {
     return this.#entries.has(path)
       ? { ok: false, reason: "resource-read-only" }
       : this.underlying.write(path, content);
   }
 
-  public append(path: string, content: string): StoreResult {
+  public append(path: string, content: StoreContent): StoreResult {
     return this.#entries.has(path)
       ? { ok: false, reason: "resource-read-only" }
       : this.underlying.append(path, content);

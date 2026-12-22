@@ -70,6 +70,21 @@ describe("ResourceMapStore", () => {
     });
   });
 
+  it("keeps its own copy of bytes, and decodes them once they are UTF-8", () => {
+    const store = new MemoryStore();
+    const given = Uint8Array.of(0xc3);
+    store.write("a", given);
+    given[0] = 0;
+
+    const read = store.read("a");
+    expect(read).toEqual({ ok: true, content: Uint8Array.of(0xc3) });
+    if (read.ok) (read.content as Uint8Array)[0] = 0;
+    store.append("a", Uint8Array.of(0xa9));
+    expect(store.read("a")).toEqual({ ok: true, content: "é" });
+    store.write("b", "\ufeffhi");
+    expect(store.read("b")).toEqual({ ok: true, content: "\ufeffhi" });
+  });
+
   it("describes the underlying store", () => {
     expect(overlaid().store.describe()).toEqual("fresh");
   });

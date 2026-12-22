@@ -27,7 +27,21 @@ import {
   normalizeReferencePath,
   type ReferenceParts,
 } from "./resource-reference.ts";
-import type { ResourceStore, StoreResult } from "./resource-store.ts";
+import type {
+  ResourceStore,
+  StoreContent,
+  StoreResult,
+} from "./resource-store.ts";
+import { FrameBits } from "./frame-bits.ts";
+
+/**
+ * What a read of stored content pushes: a text's characters, or bytes as the
+ * one value they are, as a REST resource's binary body reads (a20/19d).
+ */
+export const contentElements = (content: StoreContent): Frame[] =>
+  typeof content === "string"
+    ? characterElements(content)
+    : [FrameBits.fromBytes(content)];
 
 /** A refusal, naming its reason in the `$!.…` vocabulary without the sigil. */
 type Refusal = { readonly ok: false; readonly reason: string };
@@ -79,15 +93,15 @@ export interface SchemeHandler {
 
   /**
    * Replaces what the reference holds, answering how many characters it
-   * accepted. `.<` reaches it.
+   * accepted, or how many bytes when it was given bytes. `.<` reaches it.
    */
-  write(reference: ReferenceParts, content: string): HandlerWrite;
+  write(reference: ReferenceParts, content: StoreContent): HandlerWrite;
   /**
    * Adds to the end of what the reference holds, answering how many characters
    * it accepted. Application reaches it, once per element of a fold, unless
    * the handler has an `exchange`.
    */
-  append(reference: ReferenceParts, content: string): HandlerWrite;
+  append(reference: ReferenceParts, content: StoreContent): HandlerWrite;
   /**
    * Applies the reference to a request, answering a response value.
    *
@@ -189,18 +203,21 @@ export class StoreHandler implements SchemeHandler {
 
     const read = this.store.read(path);
     return read.ok
-      ? { ok: true, elements: characterElements(read.content) }
+      ? { ok: true, elements: contentElements(read.content) }
       : read;
   }
 
-  public write(reference: ReferenceParts, content: string): HandlerWrite {
+  public write(reference: ReferenceParts, content: StoreContent): HandlerWrite {
     const path = this.locate(reference);
     return typeof path === "string"
       ? StoreHandler.counted(this.store.write(path, content))
       : path;
   }
 
-  public append(reference: ReferenceParts, content: string): HandlerWrite {
+  public append(
+    reference: ReferenceParts,
+    content: StoreContent,
+  ): HandlerWrite {
     const path = this.locate(reference);
     return typeof path === "string"
       ? StoreHandler.counted(this.store.append(path, content))
@@ -209,7 +226,12 @@ export class StoreHandler implements SchemeHandler {
 
   private static counted(written: StoreResult): HandlerWrite {
     return written.ok
-      ? { ok: true, count: characterCount(written.content) }
+      ? {
+        ok: true,
+        count: typeof written.content === "string"
+          ? characterCount(written.content)
+          : written.content.length,
+      }
       : written;
   }
 

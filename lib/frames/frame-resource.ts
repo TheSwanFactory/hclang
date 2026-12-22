@@ -25,18 +25,18 @@ import { Frame } from "./frame.ts";
 import { FrameBits } from "./frame-bits.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameList } from "./frame-list.ts";
-import { characterElements } from "./frame-symbol.ts";
 import { FrameURI } from "./frame-uri.ts";
 import { hasCharacterContent } from "./frame-text.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import { FrameCurry } from "../ops/frame-curry.ts";
 import type { ResourceBinding } from "./resource-binding.ts";
 import {
+  contentElements,
   type FoldBody,
   ResourceHandlers,
   type SchemeHandler,
 } from "./resource-handlers.ts";
-import type { ResourceStore } from "./resource-store.ts";
+import type { ResourceStore, StoreContent } from "./resource-store.ts";
 import {
   decomposeReference,
   joinNormalized,
@@ -286,15 +286,29 @@ export class FrameResource extends FrameURI implements ResourceBinding {
     return content.is.error ? content : this.put("write", content);
   }
 
-  /** Stores a value's characters, or its spelling when it has none. */
+  /**
+   * Stores bits as the bytes they are, a text as its characters, and any other
+   * value as its spelling. Bits that end inside a byte are refused: a fold
+   * hands them over piece by piece, so padding each one would change them.
+   */
   private put(verb: "append" | "write", argument: Frame): Frame {
     const placement = this.placement;
     if (placement.kind === "refused") {
       return this.storeRefusal(placement.reason);
     }
-    const content = hasCharacterContent(argument)
-      ? argument.characterContent()
-      : argument.toString();
+    const value = argument.referent();
+    let content: StoreContent;
+    // kind test: bits are stored as bytes (#651).
+    if (value instanceof FrameBits) {
+      if (value.bitLength() % 8 !== 0) {
+        return this.storeRefusal("resource-partial-byte");
+      }
+      content = value.bytes();
+    } else {
+      content = hasCharacterContent(argument)
+        ? argument.characterContent()
+        : argument.toString();
+    }
     const written = placement.kind === "scheme"
       ? placement.handler[verb](placement.parts, content)
       : this.store[verb](placement.path, content);
@@ -302,7 +316,8 @@ export class FrameResource extends FrameURI implements ResourceBinding {
   }
 
   /**
-   * Reading pushes elements, and for a store the element is the character.
+   * Reading pushes elements, and for a store the element is the character, or
+   * the whole content as one byte value when it is not UTF-8.
    *
    * No part of the reading is a property of the source: a receiver accepts the
    * characters and decides whether they are whole content, a list, chunks, or HC
@@ -326,7 +341,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
 
     const read = this.store.read(placement.path);
     if (!read.ok) return [this.storeRefusal(read.reason)];
-    return characterElements(read.content);
+    return contentElements(read.content);
   }
 
   /**

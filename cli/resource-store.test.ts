@@ -61,6 +61,19 @@ describe("DenoFileStore", () => {
     Deno.removeSync(root, { recursive: true });
   });
 
+  it("writes and appends raw bytes, and reads them back unchanged", () => {
+    const { store, root } = opened();
+
+    store.write("raw", Uint8Array.of(0, 255));
+    store.append("raw", Uint8Array.of(128));
+    store.append("raw", "é");
+    const raw = Uint8Array.of(0, 255, 128, 0xc3, 0xa9);
+    expect(Deno.readFileSync(`${root}/raw`)).toEqual(raw);
+    expect(store.read("raw")).toEqual({ ok: true, content: raw });
+
+    Deno.removeSync(root, { recursive: true });
+  });
+
   it("creates intermediate directories for a nested path", () => {
     const { store, root } = opened();
 

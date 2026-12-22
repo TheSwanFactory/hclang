@@ -324,6 +324,15 @@ the resource, ahead of the global ordering operator, which therefore has no case
 for resources. A REST resource keeps its whole-source fold (a20/20d), because
 two POSTs are not one longer POST.
 
+A store holds bytes. Text is encoded as UTF-8 and `FrameBits` are stored as the
+bytes they are, as in a REST body (a20/20d decisions 9 and 12). A file has no
+content type, so `storedContent` decides a read by the bytes alone: UTF-8 is
+text, and anything else is one `FrameBits` of grain eight, as a REST binary body
+is. Nothing is replaced, so a read never alters content. REST pads bits to a
+whole byte (decision 13), but it sees the whole source; a file takes one element
+at a time, and padding each nibble of `0x5f` would store `50 f0`. So a file
+refuses bits that end inside a byte.
+
 Three protocol points are load-bearing. Reads go through `elements()`, which
 supplies characters for a text store and scheme-specific elements for other
 resources (for example, an instant or a bytestring). The receiver shapes the

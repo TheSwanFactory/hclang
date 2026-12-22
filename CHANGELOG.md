@@ -21,10 +21,16 @@ Applying a file appends to it and answers the file, so a fold can write one
   where it left `a` and answered `“bc”`. `&` appends each element too, where the
   last one won. An empty source writes nothing. To replace a file with a whole
   source, join it first: `'./f' .< (xs | “”)`.
-- **Bytes are still stored as their spelling.** `\3\abc | './f'` now appends
-  every byte, as `\1\a\1\b\1\c`.
+- **Bits are stored as raw bytes.** `'./f' \3\abc` stores the three bytes `abc`,
+  where it stored the spelling `\3\abc`; `'./f' 0x5f` stores one byte. Bits that
+  end inside a byte, such as `0xabc`, answer `$!.resource-partial-byte`. So does
+  `0x5f | './f'`, which hands over half a byte at a time.
+- **A file that is not UTF-8 reads as one value of bytes,** so
+  `'./a.png' | './b.png'` copies it exactly. Its bytes used to be replaced with
+  U+FFFD.
 - **TypeScript:** `ResourceStore` and `SchemeHandler` each require an `append`
-  beside `write`.
+  beside `write`. Both take a `StoreContent`, a string or a `Uint8Array`, and a
+  store's read may answer either.
 
 A refused write still answers its refusal, and REST resources are unchanged.
 

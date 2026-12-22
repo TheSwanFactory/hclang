@@ -217,6 +217,52 @@ describe("FrameResource", () => {
       expect(store.read("f")).toEqual({ ok: true, content: "old" });
     });
 
+    describe("bytes (#651)", () => {
+      const bytes = (...values: number[]) => ({
+        ok: true,
+        content: Uint8Array.from(values),
+      });
+
+      it("stores bits raw, by application, fold and replacement", () => {
+        const store = new MemoryStore();
+
+        results("'./f' \\3\\abc\n\\2\\de | './f'\n'./f' 0x66", store);
+        expect(store.read("f")).toEqual({ ok: true, content: "abcdef" });
+        results("'./f' .< 0x00ff", store);
+        expect(store.read("f")).toEqual(bytes(0x00, 0xff));
+        results(".t \\1\\q; './g' t", store);
+        expect(store.read("g")).toEqual({ ok: true, content: "q" });
+      });
+
+      it("joins text and bytes in one file", () => {
+        const store = new MemoryStore();
+
+        results("'./f' “é”\n'./f' 0xff", store);
+        expect(store.read("f")).toEqual(bytes(0xc3, 0xa9, 0xff));
+      });
+
+      it("reads what is not UTF-8 as one value, so a copy is exact", () => {
+        const store = new MemoryStore();
+        store.write("raw", Uint8Array.of(0, 255));
+
+        expect(results("('./raw' | \\0\\) = 0x00ff", store)).toEqual(["<>"]);
+        expect(results("('./raw' | []).#", store)).toEqual(["1"]);
+        results("'./raw' | './copy'", store);
+        expect(store.read("copy")).toEqual(bytes(0, 255));
+      });
+
+      it("refuses bits that end inside a byte, and writes nothing", () => {
+        const store = new MemoryStore();
+
+        expect(results("'./f' 0xabc\n0x5f | './f'\n'./f' .< 0b1", store))
+          .toEqual(Array(3).fill("$!.resource-partial-byte './f'"));
+        expect(store.read("f")).toEqual({
+          ok: false,
+          reason: "resource-absent",
+        });
+      });
+    });
+
     it("refuses a replacement wherever it refuses an append", () => {
       expect(results("'../x' “a”\n'../x' .< “a”")).toEqual([
         "$!.resource-parent-escape '../x'",
