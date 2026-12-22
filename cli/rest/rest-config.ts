@@ -5,7 +5,8 @@
  * evaluator isolate. Policy and mutable state are authoritative in the worker.
  * @module
  */
-import { dirname, isAbsolute, join, resolve } from "@std/path";
+// Built in, so the npm package does not carry a copy of `@std/path`.
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import {
   containsResolved,
   type RestEvidence,
