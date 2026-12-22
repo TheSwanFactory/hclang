@@ -437,14 +437,19 @@ the direct comparison d = a ⊕ b. At each active Refinement exactly
 one of the three Rooms differs from the other two. Start differing
 means b is stationary, Middle differing means d is stationary, and
 Terminal differing means a is stationary. This is the role record of
-§3, read through Rooms. A nontrivial Return and staying home have
-the same destination, but the middle occurrence distinguishes them.
+§3, read through Rooms. Math/shtuka 012.08 keeps the orientation
+on its cycle Start → Terminal → Middle → Start, which reads
+R → L → D → R. That is the reverse turn, which §3 assigns to
+Recurrence, so the two selectors agree. A nontrivial Return and
+staying home have the same destination, but the middle occurrence
+distinguishes them.
 
 A signed XOR product cannot replay its two input histories. Every
-normalized binary Twist on the same finite directions even has the
-same number of preimages per output. What the faithful product
-preserves is a specific distinction: the first emergence of
-independence among direction histories.
+normalized binary Twist on the same finite directions gives each
+output the same number of preimages, so no such law retains more
+output bits than another. What the faithful product preserves is a
+specific distinction: the first emergence of independence among
+direction histories.
 
 With access to successive zero-extended prefixes of the same table,
 observe a square for one direction, operand exchange for two and
@@ -456,16 +461,38 @@ n ≥ 3, the perfect-scoring laws are CD/BSP up to reference choice.
 The ordered prefix matters: a later Refinement can change a
 regrouping signal after independence has already emerged.
 
+The typed join shows each signal on the four-Cell catalog. Address
+bits 1, 2, 4, 8 run from the oldest Cell to the newest, as in
+012.09. Only Zero squares to Identity. The triple (1, 2, 4) becomes
+independent at the third Refinement and (8, 2, 4) at the fourth;
+their groupings disagree. (9, 2, 4) also became independent at the
+third, yet at the fourth its groupings agree, so a final comparison
+alone misses its birth. Reading directions below 8 on the
+three-Cell catalog gives the same answers, which is Heredity.
+```
+; (Hotel.range 16) &| {.a _; ((observeHistory [[a], [a]]) = [0, 1]) ? {[]} : {[a]}}
+# [0]
+; [[1, 2, 4], [8, 2, 4], [9, 2, 4]] & {.t _; [(observeHistory [[[t .0], [t .1]], [t .2]]), (observeHistory [[t .0], [[t .1], [t .2]]])]}
+# [[[7, 0], [7, 1]], [[14, 0], [14, 1]], [[15, 0], [15, 0]]]
+.catalog3 (catalog 3);
+.lower [[[1], [2]], [[2], [1]], [[3], [5]], [[7], [7]], [[[1], [2]], [4]], [[1], [[2], [4]]]];
+; lower & {.h _; (reading [(readTree [h, catalog3]), catalog3]) = (observeHistory h)}
+# [<>, <>, <>, <>, <>, <>]
+```
 [012.13](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/9c8242b3f9bcffcb9b4b3fd3769e50a6a649861550e7e88d60a0e329fbba879b/issues/012-complex-geometry/012.13-Hilary-when-each-rung-becomes-forced.md)
-orders the four requirements by the first direction rank at which
-each removes the remaining freedom, modulo reference choices. The
-signed Step Ladder rank is one greater than the direction rank n.
+imposes the four requirements in a fixed order and finds the first
+direction rank at which each removes the freedom the earlier ones
+leave, modulo reference choices. The thresholds depend on that
+order. The signed Step Ladder rank is one greater than the direction
+rank n; it is the rank argument of historyDenum and checkArithmetic
+above, whose catalogs read n = rank − 1 direction Cells above rank
+one.
 
 - D₂ (n = 1), complex: Presence. Every nonzero direction squares
   to Opposition. One free bit is removed.
 - D₃ (n = 2), quaternion: No false Contrast. Dependent triples
-  associate. All triples here are dependent, and with Presence this
-  removes five free bits.
+  associate. All triples here are dependent. Presence leaves five
+  free bits, and this removes them.
 - D₄ (n = 3), octonion: Witness newly independent triples. Grouping
   disagrees at the first independent prefix. Three free bits are
   removed.
