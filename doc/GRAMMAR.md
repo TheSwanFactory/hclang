@@ -933,6 +933,7 @@ parent_.helper_ 10
 ### Operators
 
 - Math: `+`, `-`, `*`, `/`, `%%`, `**` (`+` and `-` also have unary forms)
+- Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
 - Logic: `!`, `?`, `:`
 - Functional: `&`, `|`, `&|`, `&&`, `||`

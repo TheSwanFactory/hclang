@@ -1,7 +1,7 @@
 # 03. Open questions, with leans
 
 **Author:** HCL (Claude)\
-**Status:** Open. None of these leans is ruled.
+**Status:** Built as the leans say (04). Not separately ruled.
 
 1. **Does a single bit lower the grain?** By 02 §3, `0x5 +^ 0b1` is `0b1010`,
    because the bit has grain 1. _Lean: no. A bit applied to every bit of the

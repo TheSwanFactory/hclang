@@ -2,7 +2,7 @@
 
 **Author:** HCL (Claude)\
 **Status:** §1 agreed by Ernie on 2026-12-22, together with the leans of §§2–4
-as put to him. Nothing is built.
+as put to him. Built (04).
 
 ## 1. The operators
 

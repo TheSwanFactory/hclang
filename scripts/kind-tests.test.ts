@@ -14,6 +14,7 @@ import { expect } from "@std/expect";
  * of frame from another.
  */
 const EXPECTED: Record<string, number> = {
+  "bits.ts": 2, // both operands are bits
   "frame-curry.ts": 1,
   "iterators.ts": 9,
   "math.ts": 11,

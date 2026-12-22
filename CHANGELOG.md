@@ -5,6 +5,14 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.76.0 2026-12-22
+
+- **`+&`, `+|` and `+^` are "and", "or" and "exclusive or" on bits** (spec a30).
+  `0b0011 +^ 0b0101` is `0b0110`. The widths must match, or the answer is
+  `$!.bit-width` with both. A single bit applies to every bit of the other side,
+  so `0x5 +^ 0b1` is `0xa`. Anything but bits is `$!.bit-domain`. These
+  spellings used to be operators with no meaning.
+
 ## v0.75.0 2026-12-22
 
 Applying a file appends to it and answers the file, so a fold can write one
