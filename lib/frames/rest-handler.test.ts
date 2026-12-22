@@ -311,7 +311,8 @@ describe("REST resource", () => {
     it("hands an HC reader one bytestring holding every byte", () => {
       const { run } = harness();
       expect(run(`('${BASE}logo' | []).#`)).toEqual("1");
-      expect(run(`('${BASE}logo' | []).0.##`)).toEqual("4");
+      expect(run(`('${BASE}logo' | []).0.#`)).toEqual("4");
+      expect(run(`('${BASE}logo' | []).0.##`)).toEqual("32");
       expect(run(`('${BASE}logo' | []).0 = \\4\\\u0089PNG`)).toEqual("<>");
     });
     it("selects the installed grant with the longest base", () => {

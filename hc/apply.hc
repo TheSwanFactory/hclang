@@ -320,10 +320,10 @@ Reading a property or an index is application, and is spelled as application.
 The tutorial, `doc/apply-tutorial.md`, runs the examples.
 
 `.#` counts immediate elements or represented words; properties do not count.
-A missing Count rule falls back to native Size, including numbers, text, blobs,
-bytes and opaque atoms. Explicit list, schema and all Count rules take precedence; `()` has no Count. `.##` measures represented
+A missing Count rule falls back to native Size, including numbers, text
+and opaque atoms. Explicit list, schema and all Count rules take precedence; `()` has no Count. `.##` measures represented
 quantity: lists sum complete child Sizes, with Size 1 for an empty list. Numeric
-magnitude, Unicode text length, blob bits and payload bytes have their own native
+magnitude, Unicode text length and the bits of binary data have their own native
 Sizes; schemas retain their description/alternative quantities. Other opaque
 values have Size 1. `.###` answers the raw Denum, an instance of the class in
 `hc/denum.hc`, of the source's Count and each child's Size, and `<>` observes as

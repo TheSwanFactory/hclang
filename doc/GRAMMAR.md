@@ -111,6 +111,8 @@ Reading the current instant is a grant rather than a literal. It is spelled
 - **Binary, octal and hex**: `0b101`, `0o755`, `0xDEADBEEF`. `0t` and `0s` are
   reserved for base-32 and base-64 blobs, which are not implemented, so either
   is a lexical error, as is a sigil with no digit after it (`0x`)
+- **Grain**: the pieces `&` hands out are bytes, bits, three bits and nibbles
+  respectively, each written as the whole is
 
 ### Resources
 
@@ -185,8 +187,8 @@ complete at a colon with or without intervening space.
   returns nil for `()`, which has no Count. A missing kind-specific Count falls
   back to `.##`; an explicit Count wins. `.##` measures represented quantity:
   exact truncated numeric magnitude (Count zero is a unit terminal), Unicode
-  code points, blob bits, payload bytes, enumeration alternatives or one opaque
-  occurrence. Lists sum complete child Sizes; empty lists retain Size 1.
+  code points, the width of binary data in bits, enumeration alternatives or one
+  opaque occurrence. Lists sum complete child Sizes; empty lists retain Size 1.
   Metadata and declared parents are excluded; sharing counts per occurrence.
   `.###` answers the raw Denum, an instance of the HC class `Denum` in
   `hc/denum.hc`: an array of Counts, its loads, whose Count is the number of

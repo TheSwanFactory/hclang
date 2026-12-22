@@ -4,7 +4,6 @@ import { describe, it } from "@std/testing/bdd";
 import {
   FrameArray,
   FrameBytePayload,
-  FrameBytes,
   FrameDecimal,
   FrameInt,
   FrameNumber,
@@ -13,38 +12,31 @@ import {
   ScanDisposition,
 } from "../frames.ts";
 
-describe("FrameBytes", () => {
-  const js_string = "Hello World!";
-  const hello_world = [
-    0x48,
-    0x65,
-    0x6C,
-    0x6C,
-    0x6F,
-    0x20,
-    0x57,
-    0x6F,
-    0x72,
-    0x6C,
-    0x64,
-    0x21,
-  ];
-  const bytes = new FrameBytes(hello_world);
-
-  it("is created from a number array", () => {
-    expect(bytes).toBeInstanceOf(FrameBytes);
+describe("FrameBytePayload", () => {
+  it("completes a payload of the length it was given", () => {
+    const payload = new FrameBytePayload(2);
+    expect(payload.scan(FrameSymbol.for("H")).disposition).toEqual(
+      ScanDisposition.Consume,
+    );
+    const done = payload.scan(FrameSymbol.for("i"), "H");
+    expect(done.disposition).toEqual(ScanDisposition.CompleteConsume);
+    expect(done.frame?.toString()).toEqual("\\2\\Hi");
   });
 
-  it("stringifies as a bytestring", () => {
-    const n = js_string.length;
-    expect(bytes.toString()).toEqual(`\\${n}\\${js_string}`);
+  it("refuses a character above one byte rather than truncating it", () => {
+    expect(new FrameBytePayload(1).scan(FrameSymbol.for("€"))).toEqual({
+      disposition: ScanDisposition.Error,
+      message: "byte payload character does not fit in a byte: €",
+    });
+    const last = new FrameBytePayload(1).scan(FrameSymbol.for("\u00ff"));
+    expect(last.frame?.toString()).toEqual("\\1\\\u00ff");
   });
 
   it("resolves a symbolic exact integer length from the supplied context", () => {
     const context = new FrameArray([]);
     context.set("size", new FrameInt(3n));
 
-    const result = FrameBytes.SYNTAX.recognize(
+    const result = FrameBytePayload.SYNTAX.recognize(
       FrameSymbol.for("\\"),
       "size",
       context,
@@ -59,7 +51,7 @@ describe("FrameBytes", () => {
     const context = new FrameArray([]);
     context.set("size", new FrameInt(0n));
 
-    const result = FrameBytes.SYNTAX.recognize(
+    const result = FrameBytePayload.SYNTAX.recognize(
       FrameSymbol.for("\\"),
       "size",
       context,
@@ -70,7 +62,7 @@ describe("FrameBytes", () => {
   });
 
   it("rejects a missing symbolic length", () => {
-    const result = FrameBytes.SYNTAX.recognize(
+    const result = FrameBytePayload.SYNTAX.recognize(
       FrameSymbol.for("\\"),
       "missing",
       new FrameArray([]),
@@ -86,7 +78,7 @@ describe("FrameBytes", () => {
     const context = new FrameArray([]);
     context.set("size", new FrameString("three"));
 
-    const result = FrameBytes.SYNTAX.recognize(
+    const result = FrameBytePayload.SYNTAX.recognize(
       FrameSymbol.for("\\"),
       "size",
       context,
@@ -109,7 +101,7 @@ describe("FrameBytes", () => {
       const context = new FrameArray([]);
       context.set("size", invalid);
 
-      const result = FrameBytes.SYNTAX.recognize(
+      const result = FrameBytePayload.SYNTAX.recognize(
         FrameSymbol.for("\\"),
         "size",
         context,
@@ -124,7 +116,7 @@ describe("FrameBytes", () => {
 
   it("rejects an unsafe literal length before number conversion", () => {
     const source = "9007199254740992";
-    const result = FrameBytes.SYNTAX.recognize(
+    const result = FrameBytePayload.SYNTAX.recognize(
       FrameSymbol.for("\\"),
       source,
       new FrameArray([]),
@@ -139,7 +131,7 @@ describe("FrameBytes", () => {
   it("rejects a length character that is neither a digit, a name nor the end (#524)", () => {
     for (const [char, source] of [["x", "1"], ["\\", ""], ["!", ""]]) {
       expect(
-        FrameBytes.SYNTAX.recognize(
+        FrameBytePayload.SYNTAX.recognize(
           FrameSymbol.for(char),
           source,
           new FrameArray([]),
@@ -151,7 +143,7 @@ describe("FrameBytes", () => {
     }
   });
   it("reports an unterminated symbolic length", () => {
-    expect(FrameBytes.SYNTAX.finish("size")).toEqual({
+    expect(FrameBytePayload.SYNTAX.finish("size")).toEqual({
       disposition: ScanDisposition.Error,
       message: "unterminated byte length: \\size",
     });

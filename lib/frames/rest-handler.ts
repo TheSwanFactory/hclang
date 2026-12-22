@@ -27,7 +27,7 @@ import { answeredBeyond } from "./closure-signature.ts";
 import "./frame-lazy.ts";
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
-import { FrameBytes } from "./frame-bytes.ts";
+import { FrameBits } from "./frame-bits.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameString } from "./frame-string.ts";
 import { characterCount } from "./frame-text.ts";
@@ -345,7 +345,7 @@ function bodyElements(response: RestResponse): HandlerRead {
   if (bytes.length === 0) return { ok: true, elements: [] };
   const charset = textCharset(response.headers["content-type"]);
   if (charset === undefined) {
-    return { ok: true, elements: [new FrameBytes([...bytes])] };
+    return { ok: true, elements: [FrameBits.fromBytes(bytes)] };
   }
   if (ASCII_LABELS.has(charset) && bytes.some((byte) => byte > 0x7f)) {
     return { ok: false, reason: "resource-text-invalid" };

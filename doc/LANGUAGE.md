@@ -371,6 +371,33 @@ such as `0x`.
 # 16
 ```
 
+They are one type, bits indexed by _grain_: the width of one piece. `0b` has
+grain 1, `0o` 3, `0x` 4 and `\n\…` 8. The value acts as an array of its pieces,
+each of the same grain, so `.#` counts pieces and `.##` counts bits.
+
+```hc
+; [0b101 & {_}, 0x5f & {_}, \2\Hi & {_}]
+# [[0b1, 0b0, 0b1], [0x5, 0xf], [\1\H, \1\i]]
+; [0x5f .0, \2\Hi.#, \2\Hi.##]
+# [0x5, 2, 16]
+```
+
+`=` compares the bits and their width. The grain is part of the type, so `==`
+compares it too. Joining takes the greatest common divisor of the two grains,
+and text `+` bits joins the pieces as they print.
+
+```hc
+; [0x5 = 0b0101, 0x5 == 0b0101, 0b01 = 0b1]
+# [<>, (), ()]
+; [0x5 0b1, \1\H 0x5, \1\H \1\i]
+# [0b01011, 0x485, \2\Hi]
+; [“x” 0b10, “x” + 0b10]
+# [“x0b10”, “x0b10b0”]
+```
+
+A byte payload holds one byte per character. A character that does not fit in a
+byte, such as `€`, is a lexical error.
+
 ## Identifiers
 
 Apart from aggregates and primitives, everything else is just an identifier,
@@ -874,8 +901,7 @@ FrameCount. Empty content is still a unit terminal; Count and Size are distinct:
 | FrameInt, FrameDecimal, FrameRational                   | `max(1, trunc(∣x∣))`, using exact bigint ratios                                                                                                        |
 | FrameNumber                                             | Truncated absolute stored host value, at least 1; nonfinite values refuse with `$!.nonquantifiable-size .##`                                           |
 | FrameString, FrameDoc                                   | Represented Unicode code-point count (at least 1) via native string iteration, excluding delimiters; `“é😀”.##` is 2; combining marks count separately |
-| FrameBlob                                               | Stored bit width, including leading zero bits; `0x00ff.##` is 16                                                                                       |
-| FrameBytes                                              | Stored byte length, at least 1; an empty payload has Count 0                                                                                           |
+| FrameBits                                               | Width in bits, including leading zero bits, at least 1; `0x00ff.##` and `\2\Hi.##` are 16. Count is the number of pieces, so `\0\` has Count 0         |
 | FrameType, non-enumerated FrameSchema                   | One represented type description                                                                                                                       |
 | Enumeration FrameSchema                                 | Number of declared alternatives, including duplicates and each nested candidate once; `<2, 2, [3, 5]>.##` is 3                                         |
 | Empty schema `<>` / Frame.all                           | One total type description, not a zero-alternative domain                                                                                              |
@@ -888,8 +914,8 @@ stores exact nanoseconds, but neither epoch offsets nor duration nanoseconds
 become an implicit Size unit. No unit conversion or numeric projection occurs
 for these null-ranked numeric families. Only strings and documents advertise
 character content: the common FrameText storage does not make a URI or comment
-text data. There is no valid zero-width FrameBlob literal/constructor;
-zero-length binary content is represented by FrameBytes.
+text data. Only the byte spelling can write zero-length binary content, as
+`\0\`.
 
 Enumeration classification uses the runtime's EnumerationSchemaMatcher; compiled
 structural, bit-layout and unsupported matchers count as one description. Empty

@@ -264,13 +264,15 @@ describe("evaluate: schemas", () => {
       }
     });
 
-    it("iterates bits as Counts in significance order and decodes with HC", () => {
+    it("hands out pieces in significance order and decodes with HC", () => {
       expect(evaluate("[0b00101 | [], 0b00101 & {_}, 0x0a | []]").toString())
         .toEqual(
-          "[[[0, 0, 1, 0, 1], [0, 0, 1, 0, 1], [0, 0, 0, 0, 1, 0, 1, 0]]]",
+          "[[[0b0, 0b0, 0b1, 0b0, 0b1], [0b0, 0b0, 0b1, 0b0, 0b1], [0x0, 0xa]]]",
         );
       expect(
-        evaluate("(0b101 | [.n 0; .apply_ {@n (n * 2 + _); }]).n").toString(),
+        evaluate(
+          "(0b101 | [.n 0; .apply_ {@n (n * 2 + ((_ = 0b1) ? {1} : {0})); }]).n",
+        ).toString(),
       ).toEqual("[5]");
       expect(evaluate("0b101 = 5").toString()).toEqual("[]");
     });
@@ -399,7 +401,7 @@ describe("evaluate: schemas", () => {
       ).toEqual("0b11111111");
     });
 
-    it("streams bits consistently to structural operators and size observers", () => {
+    it("streams pieces consistently to structural operators and size observers", () => {
       for (
         const [source, expected] of [
           ["0b1 + 0b1", "[0b11]"],
@@ -408,20 +410,27 @@ describe("evaluate: schemas", () => {
           ["0b001 | 0b0", "[0b0001]"],
           [
             "0b101 &|& 0b11",
-            "[[[1, 1], [1, 1], [0, 1], [0, 1], [1, 1], [1, 1]]]",
+            "[[[0b1, 0b1], [0b1, 0b1], [0b0, 0b1], [0b0, 0b1], [0b1, 0b1], [0b1, 0b1]]]",
           ],
-          ["0b101 |&| 0b011", "[[[1, 0], [0, 1], [1, 1]]]"],
-          ["0b101 |&| [7, 8, 9]", "[[[1, 7], [0, 8], [1, 9]]]"],
-          ["[] + 0b101", "[[1, 0, 1]]"],
-          ["[1, 2] &|& 0b11", "[[[1, 1], [1, 1], [2, 1], [2, 1]]]"],
+          ["0b101 |&| 0b011", "[[[0b1, 0b0], [0b0, 0b1], [0b1, 0b1]]]"],
+          ["0b101 |&| [7, 8, 9]", "[[[0b1, 7], [0b0, 8], [0b1, 9]]]"],
+          ["[] + 0b101", "[[0b1, 0b0, 0b1]]"],
+          ["[1, 2] &|& 0b11", "[[[1, 0b1], [1, 0b1], [2, 0b1], [2, 0b1]]]"],
           // Bit strings are not a native Star domain (Shtuka 002.11).
           ["0b101 * 0b11", "[$!.occurrence-product-domain]"],
-          ["1 + 0b101", "[0]"],
-          ["“a” + 0b101", "[“a101”]"],
+          ["1 + 0b101", "[0b101]"],
+          ["“a” + 0b101", "[“a0b10b00b1”]"],
+          ["“a” 0b101", "[“a0b101”]"],
+          ["[1, 0, 1] | 0b1", "[0b1101]"],
+          ["\\2\\Hi | []", "[[\\1\\H, \\1\\i]]"],
+          ["\\1\\H \\1\\i", "[\\2\\Hi]"],
+          ["\\1\\H + 0x5", "[0x485]"],
 
           // A zero bit is a unit-Size terminal (Shtuka 002.06c).
           ["0b101.### & {_}", "[[1, 1, 1]]"],
-          ["0b101 | 0", "[0]"],
+          ["0x5f.### & {_}", "[[4, 4]]"],
+          // `0 0b1` is nil, as `0 x` is, so the fold continues from nothing.
+          ["0b101 | 0", "[0b01]"],
         ]
       ) expect(evaluate(source).toString()).toEqual(expected);
       const held = evaluate(".bits 0b101; bits + 0b011; bits");
@@ -484,10 +493,11 @@ describe("evaluate: schemas", () => {
       expect(answer("X")).toEqual("<[.op <0xa>; .w <4@Bit>;]>");
     });
 
-    it("keeps a schema of blobs an enumeration outside a bit layout", () => {
+    it("keeps a schema of blobs an enumeration, which compares with `=`", () => {
       expect(evaluate("[0xa ~ <0xa>, 0b1010 ~ <0xa>]").toString()).toEqual(
-        "[[<>, ()]]",
+        "[[<>, <>]]",
       );
+      expect(evaluate("0b01010 ~ <0xa>").toString()).toEqual("[]");
     });
 
     it("repeats a layout to the end of the input", () => {
@@ -663,8 +673,9 @@ describe("evaluate: schemas", () => {
         "<<[.op <0xa>; .w <4@Bit>;]>, <[.op <0xb>; .h <4@Bit>;]>>",
       );
       // Schemas of blobs, values and mixtures stay enumerations.
-      expect(answer("<<0xa>, <0xb>> 0b1010")).toEqual(
-        "$!.type-error <<0xa>, <0xb>> 0b1010",
+      expect(answer("<<0xa>, <0xb>> 0b1010")).toEqual("0b1010");
+      expect(answer("<<0xa>, <0xb>> 0xc")).toEqual(
+        "$!.type-error <<0xa>, <0xb>> 0xc",
       );
       expect(answer("<X, 5> 5")).toEqual("5");
     });

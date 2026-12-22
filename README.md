@@ -204,11 +204,11 @@ deno task test:bs
 
 This runs the BitScheme interpreter on its own documentation, executing embedded
 code examples and verifying outputs. Bit captures construct blobs from
-nonnegative integers, blobs iterate as bits, and deterministic layouts support
-ordered constructors and capture lengths that depend on earlier captures.
-Literal fields, ordered choices and repetitions parse command streams such as
-the tutorial's framebuffer example, and a schema of layouts decodes and encodes
-instruction formats such as its RISC-V example.
+nonnegative integers, blobs iterate as pieces of their own base, and
+deterministic layouts support ordered constructors and capture lengths that
+depend on earlier captures. Literal fields, ordered choices and repetitions
+parse command streams such as the tutorial's framebuffer example, and a schema
+of layouts decodes and encodes instruction formats such as its RISC-V example.
 
 ### Debug Mode
 

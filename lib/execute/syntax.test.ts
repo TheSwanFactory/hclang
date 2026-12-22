@@ -3,7 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 
 import {
   FrameArg,
-  FrameBytes,
+  FrameBytePayload,
   FrameCount,
   FrameDoc,
   FrameString,
@@ -23,7 +23,7 @@ describe("getSyntax", () => {
   it("names each lexer from its descriptor", () => {
     const syntax = getSyntax();
 
-    expect(syntax["\\"].toString()).toContain("FrameBytes");
+    expect(syntax["\\"].toString()).toContain("FrameBytePayload");
     expect(syntax["“"].toString()).toContain("FrameString");
     expect(syntax["`"].toString()).toContain("FrameDoc");
   });
@@ -45,7 +45,7 @@ describe("getSyntax", () => {
 
   it("permits result-completed families to omit a source factory", () => {
     expect(FrameArg.SYNTAX.fromSource).toBeUndefined();
-    expect(FrameBytes.SYNTAX.fromSource).toBeUndefined();
+    expect(FrameBytePayload.SYNTAX.fromSource).toBeUndefined();
     expect(FrameStringEnd.SYNTAX.fromSource).toBeUndefined();
   });
 
@@ -71,10 +71,10 @@ describe("getSyntax", () => {
     const clash: SyntaxFacet = {
       ...FrameCount.SYNTAX,
       NAME: "Clash",
-      SIGIL_STARTS: FrameBytes.SIGIL_STARTS,
+      SIGIL_STARTS: FrameBytePayload.SIGIL_STARTS,
     };
 
-    expect(() => getSyntax([FrameBytes.SYNTAX, clash])).toThrow(
+    expect(() => getSyntax([FrameBytePayload.SYNTAX, clash])).toThrow(
       "Conflicting Sigil registration: \\",
     );
   });

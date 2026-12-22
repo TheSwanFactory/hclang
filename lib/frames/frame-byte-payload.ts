@@ -1,5 +1,5 @@
 import { FrameAtom } from "./frame-atom.ts";
-import { type Context, NilContext } from "./context.ts";
+import { FrameBits } from "./frame-bits.ts";
 import { Frame } from "./frame.ts";
 import { FrameNumeric } from "./frame-numeric.ts";
 import {
@@ -53,7 +53,7 @@ const resolveLength = (source: string, context: Frame): number | string => {
  * Recognizes `\<length>\` and hands the payload to a counting receiver.
  *
  * The recognized length is not the byte value, which is why this rule lives
- * beside `FrameBytes` rather than inside it.
+ * here rather than in `FrameBits`.
  */
 const recognizeLength = (
   symbol: Frame,
@@ -64,7 +64,7 @@ const recognizeLength = (
   if (canIncludeLengthCharacter(source, char)) {
     return { disposition: ScanDisposition.Consume };
   }
-  if (char !== FrameBytes.BYTES_END || source === "") {
+  if (char !== FrameBits.BYTES_DELIMITER || source === "") {
     return {
       disposition: ScanDisposition.Error,
       message: `invalid byte length: \\${source}${char}`,
@@ -81,7 +81,7 @@ const recognizeLength = (
   return count === 0
     ? {
       disposition: ScanDisposition.CompleteConsume,
-      frame: new FrameBytes([]),
+      frame: FrameBits.fromBytes([]),
     }
     : {
       disposition: ScanDisposition.Transition,
@@ -89,17 +89,16 @@ const recognizeLength = (
     };
 };
 
-export class FrameBytes extends FrameAtom {
-  public static readonly BYTES_BEGIN = "\\";
-  public static readonly BYTES_END = "\\";
+/** Fixed-count payload state selected after `\\<length>\\`. */
+export class FrameBytePayload extends FrameAtom {
   public static readonly SIGIL_STARTS = [
-    { key: FrameBytes.BYTES_BEGIN, mode: "atom" },
+    { key: FrameBits.BYTES_DELIMITER, mode: "atom" },
   ] as const satisfies readonly SigilStart[];
 
   /** Byte values complete through an explicit payload, never from source. */
   public static readonly SYNTAX: AtomSyntax = {
-    NAME: "FrameBytes",
-    SIGIL_STARTS: FrameBytes.SIGIL_STARTS,
+    NAME: "FrameBytePayload",
+    SIGIL_STARTS: FrameBytePayload.SIGIL_STARTS,
     recognize: recognizeLength,
     finish: (source = ""): ScanResult => ({
       disposition: ScanDisposition.Error,
@@ -107,62 +106,24 @@ export class FrameBytes extends FrameAtom {
     }),
   };
 
-  protected data: Uint8Array;
-  protected length: number;
-
-  constructor(values: number[], meta: Context = NilContext) {
-    super(meta);
-    this.data = new Uint8Array(values);
-    this.length = values.length;
-  }
-
-  public override sizeFor(key: string): Frame {
-    if (key === Frame.kCOUNT) {
-      return this.observationError() ?? Frame.count(BigInt(this.data.length));
-    }
-    return super.sizeFor(key);
-  }
-
-  public override nativeSize(): bigint {
-    return BigInt(Math.max(1, this.data.length));
-  }
-
-  /** A copy of the bytes this bytestring holds. */
-  public bytes(): Uint8Array {
-    return new Uint8Array(this.data);
-  }
-
-  public override string_prefix(): string {
-    return FrameBytes.BYTES_BEGIN;
-  }
-
-  public override string_suffix(): string {
-    return FrameBytes.BYTES_END;
-  }
-
-  public override toStringData(): string {
-    return this.string_prefix() + this.length + this.string_suffix() +
-      this.toData();
-  }
-
-  protected override toData(): string {
-    let s = "";
-    this.data.forEach((value) => {
-      s = s + String.fromCharCode(value);
-    });
-    return s;
-  }
-}
-
-/** Fixed-count payload state selected after `\\<length>\\`. */
-export class FrameBytePayload extends FrameAtom {
   constructor(public readonly count: number) {
     super();
     this.is.lexical = true;
   }
 
+  /**
+   * Takes one character as one byte. A character above one byte is refused
+   * rather than truncated; UTF-8 payloads are a separate change (a29/03 q8).
+   */
   public override scan(symbol: Frame, source = ""): ScanResult {
-    const payload = source + symbol.toString();
+    const char = symbol.toString();
+    if (char.charCodeAt(0) > 0xff) {
+      return {
+        disposition: ScanDisposition.Error,
+        message: `byte payload character does not fit in a byte: ${char}`,
+      };
+    }
+    const payload = source + char;
     if (payload.length < this.count) {
       return { disposition: ScanDisposition.Consume };
     }
@@ -170,7 +131,7 @@ export class FrameBytePayload extends FrameAtom {
     const bytes = Array.from(payload, (char) => char.charCodeAt(0));
     return {
       disposition: ScanDisposition.CompleteConsume,
-      frame: new FrameBytes(bytes),
+      frame: FrameBits.fromBytes(bytes),
     };
   }
 

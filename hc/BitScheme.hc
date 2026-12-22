@@ -276,21 +276,49 @@ blobs without converting integers:
 # ()
 ```
 
-A blob enumerates its bits as Counts, most significant first, including leading
-zeros. Decoding uses ordinary HC application and reduction:
+Binary data acts as an array of pieces, and the base it is written in is the
+_grain_, the width of one piece (spec a29). `0b` hands out bits, `0o` three bits,
+`0x` nibbles and `\n\…` bytes, first piece first, including leading zeros. `.#`
+counts pieces and `.##` counts bits:
 ```
 ; 0b00101 | []
-# [0, 0, 1, 0, 1]
-; .Decode {[.n _; .apply_ {@n (n * 2 + _);}]};
+# [0b0, 0b0, 0b1, 0b0, 0b1]
+; [0x5f & {_}, \2\Hi & {_}, 0x5f .1]
+# [[0x5, 0xf], [\1\H, \1\i], 0xf]
+; [0x5f.#, 0x5f.##, \2\Hi.#, \2\Hi.##]
+# [2, 8, 2, 16]
+```
+
+`=` compares the bits and their width, whatever the grain. `==` also requires the
+same grain:
+```
+; [0x5 = 0b0101, 0x5 == 0b0101, 0b01 = 0b1]
+# [<>, (), ()]
+```
+
+Joining takes the largest grain that divides both, so the print is always exact:
+```
+; [0x5 0b1, \1\H 0x5, 0o7 0xf]
+# [0b01011, 0x485, 0b1111111]
+```
+
+A piece is bits, not a number, so decoding says what each bit is worth and then
+uses ordinary HC application and reduction. `Decode` reads grain one:
+```
+; .Decode {[.n _; .apply_ {@n (n * 2 + ((_ = 0b1) ? {1} : {0}));}]};
 ; (0b101 | (Decode 0)).n
 # 5
 ```
 
-The same bit stream feeds all element consumers. Blob `&|&` makes Cartesian bit
-pairs and `|&|` zips bits; `[] + blob` collects bits, and text `+ blob` joins
-decimal bit spellings. Applying an integer `0` or `1` to a blob appends that bit,
-so blob `+` still concatenates and folding bits into a blob rebuilds them.
-The elements of `.###` are the bit values. A blob is a weighted Size terminal.
+The same pieces feed all element consumers. `&|&` makes Cartesian pairs of pieces
+and `|&|` zips them; `[] + bits` collects pieces, and text `+ bits` joins the
+pieces as they print. Applying an integer `0` or `1` to bits appends that bit. The
+loads of `.###` are the widths of the pieces. The whole is a weighted Size
+terminal.
+```
+; [“x” + 0b10, “x” 0b10, 0b1 1, 0x5f.###]
+# [“x0b10b0”, “x0b10”, 0b11, [4, 4]]
+```
 
 Reducing a bit layout into an object selects and validates its captures in
 schema order, ignoring extra fields. The constructor deliberately returns a
@@ -333,9 +361,9 @@ example uses `0xf4a3b0ff3c`:
 ```
 
 Inside a bit layout, a capture whose schema holds blobs is a literal field. It
-consumes the width of the blob it matches and compares bits rather than
-spellings, so `0b1010` matches `0xa`, then answers the blob as declared. Outside
-a bit layout, `<0xa>` is still an ordinary enumeration. The _x_ and _y_ commands
+consumes the width of the blob it matches, compares bits rather than grain, so
+`0b1010` matches `0xa`, and then answers the blob as declared. Outside a bit
+layout, `<0xa>` is an ordinary enumeration, which compares with `=`. The _x_ and _y_ commands
 carry the display width and height:
 ```
 ; .parse-x <[.op <op.x>; .width <2@Byte>;]>;
@@ -400,7 +428,7 @@ same bits, and otherwise answers the value unchanged, so the raw payload stays
 as it is. `&&` streams each command's captures as `[key, value]` tuples:
 ```
 ; .symbols [.fb-start fb-start; .x op.x; .y op.y; .data op.data; .mvga-x mvga-x; .mvga-y mvga-y;];
-; .symbol {.v _; .hits ((symbols && {.t _; ((t.1 | []) = (v | [])) ? {[t.0]} : {[]}}) &| {_}); ((hits.#) = 0) ? {v} : {hits.0}};
+; .symbol {.v _; .hits ((symbols && {.t _; ((t.1) = v) ? {[t.0]} : {[]}}) &| {_}); ((hits.#) = 0) ? {v} : {hits.0}};
 ; .fb-sym {.p (fb-parse _); [symbol p.start, p.commands & {_ && {.t _; [t.0, symbol t.1]}}]};
 ; fb-sym fb-bits
 # [.fb-start, [[[.op, .x], [.width, .mvga-x]], [[.op, .y], [.height, .mvga-y]], [[.op, .data], [.fb-data, 0b00000000000000000000000000000001000000000001000000000001000000001111111111111111111111111111000011111111000000001111000000000000]]]]

@@ -5,6 +5,42 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.74.0 2026-12-22
+
+Binary data is one type, `FrameBits`: bits indexed by grain (spec a29). It
+replaces `FrameBlob` and `FrameBytes`, in HC and in the TypeScript exports.
+These answers change:
+
+- **Bits hand out bits, not Counts.** The base a value is written in is its
+  grain, the width of one piece, and each piece has the grain of the whole.
+  `0b101 & {_}` is `[0b1, 0b0, 0b1]` where it was `[1, 0, 1]`, `0x5f & {_}` is
+  `[0x5, 0xf]` where it was eight Counts, and `\2\Hi & {_}` is `[\1\H, \1\i]`
+  where it was the whole. Indexing, `|`, `&|`, `&|&`, `|&|`, `[] + bits` and `~`
+  follow, so `1 ~ 0b101` is now nil and `0b1 ~ 0b101` holds. A fold that needs
+  numbers says what a bit is worth: `(_ = 0b1) ? {1} : {0}`.
+- **`.#` counts pieces and `.##` counts bits.** `0x5f.#` is 2, not 8, and
+  `\5\Hello.##` is 40, not 5. The loads of `.###` are the widths of the pieces:
+  `0x5f.###` holds `[4, 4]`.
+- **`=` compares bits and width, not the print.** `0x5 = 0b0101` holds and
+  `(0x5 0b1) = 0x0b` does not; both were the other way around. `==`, `~~` and a
+  type such as `(0x5).<>` also require the same grain. The enumeration `<0xa>`
+  admits `0b1010`.
+- **A join takes the greatest common divisor of the grains.** `0x5 0b1` is
+  `0b01011`, not `0x0b`, and `0o7 0xf` is `0b1111111`, not `0o177`.
+- **Byte strings concatenate.** `\1\H \1\i` is `\2\Hi`, where the right one
+  replaced the left, and a bit schema such as `<8@Bit>` accepts one.
+- **Text `+` bits joins the pieces as they print.** `“x” + 0b10` is `“x0b10b0”`,
+  not `“x10”`. `“x” 0b10` is still `“x0b10”`.
+- **Bits folded into a Count are joined, not multiplied.** `1 + 0b101` is
+  `0b101`, not 0.
+- **`\3\abc | './file'` writes only the first byte, with no error.** A fold into
+  a local file writes only its first element, as text already did; bytes used to
+  be one element. To write them all, apply the file: `'./file' \3\abc`. As
+  before, that writes the HC spelling `\3\abc`, not three raw bytes. REST
+  resources still take the whole value. Issue #651 tracks a fix.
+- **A byte payload refuses a character above one byte.** `\1\€` is a lexical
+  error; it used to keep the low eight bits.
+
 ## v0.73.2 2026-12-22
 
 - **`hc/hotel-scalar-quotient.hc`: typed Stay/Return histories checked against

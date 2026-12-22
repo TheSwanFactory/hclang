@@ -5,7 +5,7 @@ import {
   Frame,
   FrameArg,
   FrameArray,
-  FrameBlob,
+  FrameBits,
   FrameCount,
   FrameDateTime,
   FrameDuration,
@@ -616,7 +616,7 @@ describe("Lex", () => {
       const atoms = lexAtoms(`${source} `);
 
       expect(atoms).toHaveLength(1);
-      expect(atoms[0]).toBeInstanceOf(FrameBlob);
+      expect(atoms[0]).toBeInstanceOf(FrameBits);
       expect(atoms[0].toString()).toEqual(source);
     }
   });

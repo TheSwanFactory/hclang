@@ -256,10 +256,10 @@ declared parent, answers that method's result instead (#398), found the way
 the same rule: characters if it has character content, its spelling otherwise.
 The printer never asks, so a printed value still reads back.
 
-Two families stay out. `FrameBytes` is byte-backed, with a printable form
-derived from a `Uint8Array`. `FrameNote` holds a string, but that string is a
-label key resolved through `LABELS`, and a note renders through `toString()`
-rather than the shared `toStringData()` path.
+Two families stay out. `FrameBits` holds bits, and only its byte grain has a
+printable form. `FrameNote` holds a string, but that string is a label key
+resolved through `LABELS`, and a note renders through `toString()` rather than
+the shared `toStringData()` path.
 
 A document publishes its characters as a computed `body` property rather than
 stored metadata, because stored metadata would switch the shared atom renderer
@@ -838,7 +838,7 @@ answer counts through `FrameInt.sameRung`. The operations that can leave the
 domain answer the rung that holds the result whatever its sign: unary minus and
 `-` answer a FrameInt (`5 - 3` included), and `/` answers a ratio, which
 collapses to a FrameInt, never a count, when it is whole. The decimal-digit
-`SYNTAX` descriptor belongs to `FrameCount`, and `FrameBlob` routes zero-led
+`SYNTAX` descriptor belongs to `FrameCount`, and `FrameBits` routes zero-led
 digits to it. A count is also what the language answers when it counts: a
 resource write answers the characters written, and `make_context` turns a host's
 digit string into a count.
@@ -868,13 +868,15 @@ nonnegative integer pads it to an exact-width binary blob, while `<[@Bit]>` uses
 the minimum width (one bit for zero). Integers remain outside bit-schema
 membership, including binding validation. Fixed widths must be positive safe
 integers; allocating a constructed blob is bounded by the same text budget as
-repetition. A blob streams its bits as Counts 0 and 1, most significant first,
+repetition. `FrameBits` hands out pieces of its own grain, first piece first,
 retaining leading zeros, while structural `asArray()` continues to treat it as
-one atom. All element consumers use those bits: map, reduce, structural
-Flop/Cart/Zip, and raw Denumeration. Applying an integer 0 or 1 to a blob
-appends that bit to a new binary blob, so Flop between blobs still concatenates.
-Other Flop receivers consume the Count bits according to their own application
-rules.
+one atom. All element consumers use those pieces: map, reduce, structural
+Flop/Cart/Zip, and raw Denumeration, whose loads are the widths of the pieces.
+Joining two values takes the greatest common divisor of their grains, so the
+result depends on the types alone and its print is exact. An integer 0 or 1 is
+appended as one bit. `=` compares bits and width; the grain is part of
+`valueType()`, so `==` compares it too
+([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
 
 Reducing a deterministic bit layout into an object validates and selects its
 named captures in layout order and ignores extra object fields. It deliberately

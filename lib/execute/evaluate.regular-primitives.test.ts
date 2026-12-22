@@ -75,7 +75,9 @@ describe("evaluate: regular primitives (spec a28)", () => {
     it("selects a group's elements and a text's characters", () => {
       expect(answer(".g (7, 8, 9);", "[g .0, g .1]")).toBe("[7, 8]");
       expect(answer(".t “héllo”;", "[t .1, t .4]")).toBe("[“é”, “o”]");
-      expect(answer("0b101 .1")).toBe("0");
+      expect(answer("[0b101 .1, 0x5f .1, \\2\\Hi .0]")).toBe(
+        "[0b0, 0xf, \\1\\H]",
+      );
     });
 
     it("misses past the end, an array included (a28/08a)", () => {
@@ -98,7 +100,7 @@ describe("evaluate: regular primitives (spec a28)", () => {
     it("finds a member among the elements `&` hands out, for every value", () => {
       expect(answer("[“a” ~ “a”, “abc” ~ “abc”, “abc” ~ [“abc”], 5 ~ 5]"))
         .toBe("[<>, (), <>, ()]");
-      expect(answer("[“b” ~ “abc”, 1 ~ 0b101, 5 ~ <0.<>>]"))
+      expect(answer("[“b” ~ “abc”, 0b1 ~ 0b101, 5 ~ <0.<>>]"))
         .toBe("[<>, <>, <>]");
     });
 

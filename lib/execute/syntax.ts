@@ -23,8 +23,8 @@ import type { AtomSyntax, RunSyntax, SyntaxFacet } from "../scan.ts";
 export const syntaxFacets: Array<SyntaxFacet> = [
   frame.FrameAlias.SYNTAX,
   frame.FrameArg.SYNTAX,
-  frame.FrameBlob.SYNTAX,
-  frame.FrameBytes.SYNTAX,
+  frame.FrameBits.SYNTAX,
+  frame.FrameBytePayload.SYNTAX,
   frame.FrameComment.SYNTAX,
   frame.FrameDoc.SYNTAX,
   frame.FrameName.SYNTAX,

@@ -233,7 +233,7 @@ describe("live REST transport over loopback", () => {
   it("reads binary as one bytestring and refuses invalid text (19d)", async () => {
     await reset();
     expect(run(`('${base}bytes' | []).#`)).toEqual("1");
-    expect(run(`('${base}bytes' | []).0.##`)).toEqual("3");
+    expect(run(`('${base}bytes' | []).0.#`)).toEqual("3");
     expect(run(`('${base}bytes' | []).0 = \\3\\a\u00ffb`)).toEqual("<>");
     expect(run(`'${base}bad-text' | “”`)).toEqual(
       `$!.resource-text-invalid '${base}bad-text'`,
