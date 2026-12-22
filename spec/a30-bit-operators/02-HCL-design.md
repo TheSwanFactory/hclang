@@ -25,8 +25,8 @@ that names both widths. Nothing is padded or cut.
 ## 3. Grain
 
 The result's grain is the greatest common divisor of the two, as for a join
-(a29/04). A single bit used on every bit of the other side leaves that side's
-grain alone, so `0x5 +^ 0b1` is `0xa`.
+(a29/04). Whether a single bit used on every bit should follow this is question
+1 of 03.
 
 ## 4. Not in this spec
 
