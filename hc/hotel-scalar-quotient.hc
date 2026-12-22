@@ -4,6 +4,10 @@
 
 [Stress 010.05](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/189f6550831ef39b2236152b32037197709a1ce3048b192ba947a7fa620f9763/issues/010-stress-testing-final-results/010.05-Stress-Figure-017-verdict.md)
 
+This is a complementary bounded check using an independent integer
+oracle against the shared constructors. The independent clean rerun
+of the existing testdocs requested in Stress 010.05 is a separate task.
+
 Construct Stay and Return on one binary refinement. Label the fixtures
 by hand before reading any action. Native signed arithmetic on these
 labels supplies the oracle. The implementation under test supplies
@@ -17,6 +21,8 @@ Hotel <- './hc/hotel-constructors.hc';
 .away (Hotel.historyLeaf (dirs .1));
 .ret (Hotel.historyJoin [away, away]);
 .balance {Hotel.destinationBalance [home, _]};
+; [balance [away], balance [away, stay]]
+# [[], [id]]
 ; [balance [], balance [stay], balance [ret], balance [stay, ret]]
 # [[], [id], [con], []]
 ; balance (Hotel.historyCart [[ret], [ret]])
@@ -54,13 +60,18 @@ home so that losing a balanced pair cannot silently pass.
 ```
 ## Negative controls
 
-Give Return the wrong label +1. Its square still looks right, but
-adding Stay exposes the mistake. Then replace a balanced product by
-the empty list. Its signed value survives while the raw count fails.
+Give Return the wrong label +1. Both the self-pair and its pairing
+with Stay must fail the combined oracle check. Inspect the product
+and sum separately: the square reads +1 under either sign hypothesis,
+whereas the sum with Stay reads zero and the wrong label predicts +2.
+Then replace a balanced product by the empty list. Its signed value
+survives while the raw count fails.
 ```
 .wrong [[ret], 1];
-; checkPair [wrong, [[stay], 1]]
-# ()
+; [(checkPair [wrong, wrong]), (checkPair [wrong, [[stay], 1]])]
+# [(), ()]
+; [inspectScalar (Hotel.historyCart [[ret], [ret]]), inspectScalar ([ret] + [stay])]
+# [[1, 1, <>, <>], [2, 0, <>, <>]]
 .zeroCart (Hotel.historyCart [[stay, ret], [ret]]);
 ; [inspectScalar zeroCart, inspectScalar []]
 # [[2, 0, <>, <>], [0, 0, <>, <>]]
