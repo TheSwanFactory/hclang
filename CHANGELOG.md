@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.76.0 2026-12-22
+## v0.77.0 2026-12-22
 
 - **`hc/hotel.hc` replaces the seven `hc/hotel-*.hc` files.** One testdoc builds
   the Rooms, the Fano plane, Re-Entry, the integers and the Cayley–Dickson
@@ -16,9 +16,19 @@
 - **Removed:** `hotel-constructors.hc`, `hotel-fano.hc`,
   `hotel-opposed-histories.hc`, `hotel-pull.hc`, `hotel-scalar-quotient.hc`,
   `hotel-symbolic-xorridor.hc` and `hotel-xorridor-arithmetic.hc`. A session
-  that imports one, such as `'./hc/hotel-constructors.hc'`, must move to
-  `'./hc/hotel.hc'` or pin v0.75.0. Typed bindings, their refusals, and the
-  record of which histories met are not carried over.
+  that imports one, such as `'./hc/hotel-constructors.hc'`, must pin v0.76.0 or
+  be rewritten for `'./hc/hotel.hc'`, which is not a drop-in replacement. Most
+  names are gone, and the few that remain may take different arguments. Typed
+  bindings, their refusals, and the record of which histories met are not
+  carried over.
+
+## v0.76.0 2026-12-22
+
+- **`+&`, `+|` and `+^` are "and", "or" and "exclusive or" on bits** (spec a30).
+  `0b0011 +^ 0b0101` is `0b0110`. The widths must match, or the answer is
+  `$!.bit-width` with both. A single bit applies to every bit of the other side,
+  so `0x5 +^ 0b1` is `0xa`. Anything but bits is `$!.bit-domain`. These
+  spellings used to be operators with no meaning.
 
 ## v0.75.0 2026-12-22
 

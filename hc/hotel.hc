@@ -26,18 +26,25 @@ Floor is asked the same next question, so `&|&` makes the next Floor.
 ; [floor0, floor1, floor2, floor3, floor4] & {_.#}
 # [1, 2, 4, 8, 16]
 ```
-## Words for bits
+## Working with bits
 
-`0b0` stands for "same". Which bit does is a naming choice: exchanging
-the two gives the same structure. `pack` makes a list of bits one value.
+`+^` compares two Rooms bit by bit: `0b0` where they are the same, `0b1`
+where they differ. Which bit says "same" is a naming choice, and
+exchanging the two gives the same structure. A single bit applies to all
+of the other side, so `+^ 0b1` turns every bit over. `pack` makes a list
+of bits one value.
 ```
-.differ (.x, .y)^{(x = y) ? {0b0} : {0b1}};
-.other {(_ = 0b0) ? {0b1} : {0b0}};
-.either (.x, .y)^{(x = 0b1) ? {0b1} : {y}};
 .pack {_ | \0\};
-.compare (.x, .y)^{pack ((x |&| y) & differ)};
-; compare [0b0011, 0b0101]
-# 0b0110
+; [0b0011 +^ 0b0101, 0b0011 +^ 0b1, pack [0b0, 0b1, 0b1]]
+# [0b0110, 0b1100, 0b011]
+```
+Most checks here count what fails, and so should answer 0. A broken check
+answers an error, and `&|` keeps an error as an element. It is therefore
+counted as a failure, and cannot pass.
+```
+.fails (.xs, .test)^{(xs &| {(test _) ? {[]} : {[1]}}).#};
+; [fails [floor2, {_ = _}], fails [floor2, {_ = 0b00}], fails [floor2, {nosuch _}]]
+# [0, 3, 4]
 ```
 ## The Fano plane
 
@@ -45,27 +52,25 @@ Comparing two Rooms gives the direction between them. The seven that
 leave home are points. Two distinct points compare to a third, and any
 two of the three compare to the other.
 ```
-.tally (.xs, .x)^{(xs &| {(_ = x) ? {[1]}}).#};
-.points (floor3 &| {(_ = 0b000) ? {[]} : {[_]}});
-.pairs ((points &|& points) &| {.p _; ((p .0) = (p .1)) ? {[]} : {[p]}});
+.points (floor3 &| {(0b1 ~ _) ? {[_]}});
+.pairs ((points &|& points) &| {((_ .0) = (_ .1)) ? {[]} : {[_]}});
 ; [points.#, pairs.#]
 # [7, 42]
-; (pairs &| {.p _; .third (compare p); ((tally [points, third]) = 1) ? {((compare [p .0, third]) = (p .1)) ? {[1]}}}).#
-# 42
+; fails [pairs, {.third ((_ .0) +^ (_ .1)); (third ~ points) ? {(((_ .0) +^ third) = (_ .1)) ? {<>}}}]
+# 0
 ```
 A line is its three points, in Floor order. There are seven, with three
 through every point, and any two distinct lines share exactly one.
 ```
-.line (.x, .y)^{.z (compare [x, y]);
-  points &| {(_ = x) ? {[_]} : {(_ = y) ? {[_]} : {(_ = z) ? {[_]}}}}};
+.line (.x, .y)^{points &| {(_ ~ [x, y, x +^ y]) ? {[_]}}};
 .lines (pairs &| {.p _; .l (line p); ((l .0) = (p .0)) ? {((l .1) = (p .1)) ? {[l]}}});
-.shared (.l, .m)^{(l &| {((tally [m, _]) = 1) ? {[1]}}).#};
+.shared (.l, .m)^{(l &| {(_ ~ m) ? {[_]}}).#};
 ; [lines.#, lines .0]
 # [7, [0b001, 0b010, 0b011]]
-; points & {.x _; (lines &| {((tally [_, x]) = 1) ? {[1]}}).#}
+; points & {.x _; (lines &| {(x ~ _) ? {[_]}}).#}
 # [3, 3, 3, 3, 3, 3, 3]
-; ((lines &|& lines) &| {((_ .0) = (_ .1)) ? {[]} : {((shared _) = 1) ? {[1]}}}).#
-# 42
+; fails [(lines &|& lines), {((_ .0) = (_ .1)) ? {(shared _) = 3} : {(shared _) = 1}}]
+# 0
 ```
 ## Re-Entry
 
@@ -73,8 +78,8 @@ A window is the last two choices, and they are the same or different.
 Return and choose again. Recurrence keeps that comparison, and Recursion
 reverses it. Recursion takes four steps to come back; Recurrence, two.
 ```
-.recur (.x, .y)^{[y, differ [y, differ [x, y]]]};
-.reverse (.x, .y)^{[y, other (differ [y, differ [x, y]])]};
+.recur (.x, .y)^{[y, y +^ (x +^ y)]};
+.reverse (.x, .y)^{[y, (y +^ (x +^ y)) +^ 0b1]};
 .four (.f, .w)^{[w, f w, f (f w), f (f (f w)), f (f (f (f w)))]};
 ; four [reverse, [0b0, 0b0]]
 # [[0b0, 0b0], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0], [0b0, 0b0]]
@@ -88,41 +93,58 @@ is a list of histories. Strips join with `+`, and meet by pairing every
 history of one with every history of the other.
 
 When two histories meet, their Rooms are compared and so are their bits,
-with one more bit, the turn. The turn is a fold over the two Rooms. It
-carries the answer so far, the answer with the Rooms exchanged, and
-whether each Room has left home.
+with one more bit, the turn. The turn is a fold over the two Rooms, oldest
+bits first. It carries the answer so far, the answer with the Rooms
+exchanged, and one remembered bit for each Room.
 
-`doubling` says how each new pair of bits continues the older answer. Its
-four cases read ac, da, bc* and -d*b, the terms of
-(a, b)(c, d) = (ac - d*b, da + bc*).
+A new pair of bits, `i` on the left and `j` on the right, continues the
+older answer in one step:
+
+    older +^ (i +& (right +^ (j +& mark)))
+
+Here `right` is what is remembered of the right Room. Three settings make
+a law. `swap` says when the older answer is the one with the Rooms
+exchanged. `gather` says what is remembered. `mark` says whether two new
+bits that are both `0b1` turn once more.
 ```
-.doubling (.here, .there, .left, .right, .i, .j)^{
-  (i = 0b0) ? {(j = 0b0) ? {here} : {there}} : {
-    (j = 0b0) ? {differ [here, right]} : {other (differ [there, right])}
-  }
+.step (.swapped, .here, .there, .right, .i, .j, .mark)^{
+  ((swapped = 0b1) ? {there} : {here}) +^ (i +& (right +^ (j +& mark)))
 };
-.Walk {[.rule _; .state [0b0, 0b0, 0b0, 0b0]; .apply_ {
+.Walk {[.swap (_ .0); .gather (_ .1); .mark (_ .2); .state [0b0, 0b0, 0b0, 0b0]; .apply_ {
   .i (_ .0); .j (_ .1); .h (state .0); .t (state .1); .l (state .2); .r (state .3);
-  @state [(rule [h, t, l, r, i, j]), (rule [t, h, r, l, j, i]), (either [l, i]), (either [r, j])];
+  @state [
+    (step [swap [i, j], h, t, r, i, j, mark]), (step [swap [j, i], t, h, l, j, i, mark]),
+    (gather [l, i]), (gather [r, j])
+  ];
 }]};
-.turn (.rule, .x, .y)^{((x |&| y) | (Walk rule)).state .0};
+.turn (.swap, .gather, .mark, .x, .y)^{((x |&| y) | (Walk [swap, gather, mark])).state .0};
 ```
-A law answers the turn for two Rooms. `cayley` is the law of `doubling`.
+A law answers the turn for two Rooms. `cayley` swaps when the right bit is
+`0b1`, and remembers whether a Room has left home: whether any of its bits
+was `0b1`.
 ```
-.cayley (.x, .y)^{turn [doubling, x, y]};
-.meet (.law, .h, .k)^{
-  [compare [h .0, k .0], (differ [(law [h .0, k .0]), (differ [h .1, k .1])])]
-};
+.at-right (.i, .j)^{j};
+.any (.x, .y)^{x +| y};
+.cayley (.x, .y)^{turn [at-right, any, 0b1, x, y]};
+.meet (.law, .h, .k)^{[(h .0) +^ (k .0), (law [h .0, k .0]) +^ ((h .1) +^ (k .1))]};
 .times (.law, .xs, .ys)^{(xs &|& ys) & {meet [law, _ .0, _ .1]}};
 ; floor2 & {.x _; pack (floor2 & {cayley [x, _]})}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
+For `cayley` the step has four cases. They read ac, da, bc* and -d*b, the
+terms of (a, b)(c, d) = (ac - d*b, da + bc*):
+
+- i = 0, j = 0: `here`
+- i = 0, j = 1: `there`
+- i = 1, j = 0: `here +^ right`
+- i = 1, j = 1: `there +^ right +^ 0b1`
+
 The fold reads the zipped Rooms, and the zip loses nothing. Its newest
 bits alone are not enough: these two pairs differ only in the third.
 ```
 .unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
-; ((floor4 &|& floor4) &| {((unzip (_ .0 |&| (_ .1))) = _) ? {[1]}}).#
-# 256
+; fails [(floor4 &|& floor4), {(unzip (_ .0 |&| (_ .1))) = _}]
+# 0
 ; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101]]
 # [0b1, 0b0]
 ```
@@ -132,10 +154,11 @@ On Floor 0 there is one Room, so a history is just its bit. `level` reads
 two strips as the same when, at every Room, the histories one way round
 cancel those the other way round. Nothing is deleted.
 ```
-.about {_ & {[_ .0, other (_ .1)]}};
+.tally (.xs, .x)^{(xs &| {(_ = x) ? {[1]}}).#};
+.about {_ & {[_ .0, (_ .1) +^ 0b1]}};
 .level (.xs, .ys)^{
   .all (xs + (about ys));
-  (all &| {.h _; ((tally [all, h]) = (tally [all, [h .0, other (h .1)]])) ? {[]} : {[1]}}).# = 0
+  (fails [all, {(tally [all, _]) = (tally [all, [_ .0, (_ .1) +^ 0b1]])}]) = 0
 };
 .one [\0\, 0b0];
 .minus [\0\, 0b1];
@@ -154,11 +177,11 @@ and meeting multiplies the counts of the two sides as signed numbers do.
 .cases (strips &|& strips);
 ; [strips.#, cases.#]
 # [15, 225]
-; (cases &| {((level _) = ((excess (_ .0)) = (excess (_ .1)))) ? {[1]}}).#
-# 225
+; fails [cases, {(level _) = ((excess (_ .0)) = (excess (_ .1)))}]
+# 0
 .product (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
-; (cases &| {((sides (times [cayley, _ .0, _ .1])) = (product [sides (_ .0), sides (_ .1)])) ? {[1]}}).#
-# 225
+; fails [cases, {(sides (times [cayley, _ .0, _ .1])) = (product [sides (_ .0), sides (_ .1)])}]
+# 0
 ```
 ## Shadows
 
@@ -171,7 +194,7 @@ changes the shadow by two.
 .census {.s (_ & {shadow _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] &| {.c (tally [s, _]); (c = 0) ? {[]} : {[c]}}};
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
-.edges ((floor3 &|& floor3) &| {((tally [(compare _), 0b1]) = 1) ? {[_]}});
+.edges ((floor3 &|& floor3) &| {((tally [(_ .0) +^ (_ .1), 0b1]) = 1) ? {[_]}});
 .steps-by {.k _; (edges &| {.d ((shadow (_ .0)) - (shadow (_ .1))); ((d * d) = (k * k)) ? {[1]}}).#};
 ; [edges.#, steps-by 2, steps-by 1]
 # [24, 24, 0]
@@ -179,7 +202,7 @@ changes the shadow by two.
 The shadow forgets the geometry. Two Rooms can cast the same one, and
 cast different ones once each is compared with the same third Room.
 ```
-; [shadow 0b010, shadow 0b100, shadow (compare [0b010, 0b100]), shadow (compare [0b100, 0b100])]
+; [shadow 0b010, shadow 0b100, shadow (0b010 +^ 0b100), shadow (0b100 +^ 0b100)]
 # [1, 1, -1, 3]
 ```
 ## Undo
@@ -190,7 +213,7 @@ the history for each member of the strip? It is asked from both sides,
 for strips whose Rooms are all distinct.
 ```
 .stay {[_, 0b0]};
-.back (.law, .xs)^{xs & {[_ .0, (differ [_ .1, (law [_ .0, _ .0])])]}};
+.back (.law, .xs)^{xs & {[_ .0, (_ .1) +^ (law [_ .0, _ .0])]}};
 .undone (.law, .xs, .y)^{
   .copies (xs & {y});
   .bs (back [law, xs]);
@@ -202,13 +225,13 @@ for strips whose Rooms are all distinct.
 .at (.xs, .i)^{xs (.0 + i)};
 .forks {.fl _; (fl.# &|& (fl.#)) &| {.p _;
   ((p .0) .< (p .1)) ? {[[stay (at [fl, p .0]), stay (at [fl, p .1])]]}}};
-.failures (.law, .strips, .fl)^{((strips &|& fl) &| {(undone [law, _ .0, stay (_ .1)]) ? {[]} : {[1]}}).#};
-; [failures [cayley, forks floor1, floor1], failures [cayley, forks floor2, floor2], failures [cayley, forks floor3, floor3]]
+.failures (.law, .strips, .fl)^{fails [(strips &|& fl), {undone [law, _ .0, stay (_ .1)]}]};
+; [floor1, floor2, floor3] & {failures [cayley, forks _, _]}
 # [0, 0, 0]
-; [failures [cayley, steps floor1, floor1], failures [cayley, steps floor2, floor2], failures [cayley, steps floor3, floor3]]
+; [floor1, floor2, floor3] & {failures [cayley, steps _, _]}
 # [0, 0, 0]
 ```
-Of the 4,096 rules that treat every Floor alike, only `doubling` and its
+Of the 4,096 rules that treat every Floor alike, only this one and its
 mirror image keep undo through Floor 3. No sign law of any kind keeps it
 on Floor 4. Both results are in Shtuka 010.12: the first is a search in
 HC, and the second was solved in Python, not HC.
@@ -221,10 +244,19 @@ Floor 1: a step away, taken twice, comes home turned around.
 ; times [cayley, [stay 0b1], [stay 0b1]]
 # [[0b0, 0b1]]
 ```
+That step is Re-Entry. Read a window as a history, with whether its two
+choices differ as the Room and the older choice as the side. Recursion is
+then meeting with one step away, and its four steps are the same four.
+```
+; (four [reverse, [0b0, 0b0]]) & {[(_ .0) +^ (_ .1), _ .0]}
+# [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
+; four [{meet [cayley, _, stay 0b1]}, stay 0b0]
+# [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
+```
 Floor 2: order. These count the ordered pairs that show it.
 ```
-.orders {.fl _; ((fl &|& fl) &| {((cayley _) = (cayley [_ .1, _ .0])) ? {[]} : {[1]}}).#};
-; [orders floor1, orders floor2, orders floor3]
+.orders {fails [(_ &|& _), {(cayley _) = (cayley [_ .1, _ .0])}]};
+; [floor1, floor2, floor3] & {orders _}
 # [0, 6, 42]
 ```
 Floor 3: grouping. These count the ordered triples that show it.
@@ -232,8 +264,8 @@ Floor 3: grouping. These count the ordered triples that show it.
 .regroup (.law, .x, .y, .z)^{
   (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
 };
-.groups (.law, .fl)^{(((fl &|& fl) &|& fl) &| {(regroup [law, _ .0 .0, _ .0 .1, _ .1]) ? {[]} : {[1]}}).#};
-; [groups [cayley, floor1], groups [cayley, floor2], groups [cayley, floor3]]
+.groups (.law, .fl)^{fails [((fl &|& fl) &|& fl), {regroup [law, _ .0 .0, _ .0 .1, _ .1]}]};
+; [floor1, floor2, floor3] & {groups [cayley, _]}
 # [0, 0, 168]
 ```
 Grouping shows when three Rooms first become independent, and a later
@@ -265,58 +297,75 @@ comes back the same way round. These list the Rooms that do.
 # [[0b0], [0b00], [0b000], [0b0000]]
 ```
 Heredity: a new Floor leaves the older ones alone. When neither Room uses
-the newest bit, the turn is the one they had before it. The first case of
-`doubling` says so. These count the ordered pairs that keep their turn.
+the newest bit, the turn is the one they had before it: with `i` and `j`
+both `0b0`, the step answers `older`. These count the ordered pairs whose
+turn changes.
 ```
-.kept (.law, .fl)^{((fl &|& fl) &| {
-  ([(law [(_ .0) 0b0, (_ .1) 0b0]) = (law _)] = [<>]) ? {[1]}
-}).#};
-; [kept [cayley, floor1], kept [cayley, floor2], kept [cayley, floor3]]
-# [4, 16, 64]
+.disturbed (.law, .fl)^{fails [(fl &|& fl), {(law [(_ .0) 0b0, (_ .1) 0b0]) = (law _)}]};
+; [floor1, floor2, floor3] & {disturbed [cayley, _]}
+# [0, 0, 0]
 ```
-Figure 017.13a says why these observations, with the timing of grouping
-above, are reasons to choose this law.
+Figure 017.13a says why these observations are reasons to choose this
+law, with two about grouping: it shows when independence first appears,
+and never without it. On Floor 3 the 168 triples that show it are the
+7 * 6 * 4 independent ones, and grouping holds exactly for the others.
 https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb49bec62d4e04712c9136e6e43e870ec48d0873f0b4eb4c4de4c/issues/017-symbolic-figure-observations/017.13a-Hilary-why-the-ordered-Twist-is-faithful.md
+```
+.dependent (.x, .y, .z)^{0b000 ~ [x, y, z, x +^ y, x +^ z, y +^ z, (x +^ y) +^ z]};
+.timely (.x, .y, .z)^{(regroup [cayley, x, y, z]) = (dependent [x, y, z])};
+; fails [((floor3 &|& floor3) &|& floor3), {timely [_ .0 .0, _ .0 .1, _ .1]}]
+# 0
+```
 
 ## Another law on the same Rooms: Clifford
 
-The zipped Rooms can be read in other ways. `clifford` turns once each
-time a newer bit of the left Room passes an older bit of the right one,
-and once more where both have a bit that `signs` marks. It carries two
-bits: the answer, and whether it has passed an odd number so far.
+The same step, with other settings, is another law. `marked` never swaps,
+and remembers whether an odd number of bits were `0b1`, where `cayley`
+remembers whether any was. `unmarked` leaves the mark out as well.
 ```
-.both (.x, .y)^{(x = 0b1) ? {y} : {0b0}};
-.Pass {[.state [0b0, 0b0]; .apply_ {
-  .i (_ .0 .0); .j (_ .0 .1); .s (_ .1);
-  @state [(differ [state .0, (differ [(both [i, state .1]), (both [i, (both [j, s])])])]), (differ [state .1, j])];
-}]};
-.clifford (.signs, .x, .y)^{(((x |&| y) |&| signs) | (Pass ())).state .0};
-.marked (.x, .y)^{clifford [pack (x & {0b1}), x, y]};
-.unmarked (.x, .y)^{clifford [pack (x & {0b0}), x, y]};
+.never (.i, .j)^{0b0};
+.odd (.x, .y)^{x +^ y};
+.marked (.x, .y)^{turn [never, odd, 0b1, x, y]};
+.unmarked (.x, .y)^{turn [never, odd, 0b0, x, y]};
 ```
-Count the passes directly instead. Zipped with its own length, a Room
+This is Clifford's law: turn once each time a newer bit of the left Room
+passes an older bit of the right one and, if marked, once more where both
+have one. Count those directly instead. Zipped with its own length, a Room
 gives each bit its distance from the newest.
 ```
 .placed {(_ |&| (_.#)) &| {((_ .0) = 0b1) ? {[_ .1]}}};
-.odd {((_ %% 2) = 1) ? {0b1} : {0b0}};
+.parity {((_ %% 2) = 1) ? {0b1} : {0b0}};
 .passes {((placed (_ .0)) &|& (placed (_ .1))) &| {((_ .0) .< (_ .1)) ? {[1]}}};
 .meets {((placed (_ .0)) &|& (placed (_ .1))) &| {((_ .0) = (_ .1)) ? {[1]}}};
-; ((floor4 &|& floor4) &| {((unmarked _) = (odd ((passes _).#))) ? {[1]}}).#
-# 256
-; ((floor4 &|& floor4) &| {((marked _) = (odd (((passes _) + (meets _)).#))) ? {[1]}}).#
-# 256
+; fails [(floor4 &|& floor4), {(unmarked _) = (parity ((passes _).#))}]
+# 0
+; fails [(floor4 &|& floor4), {(marked _) = (parity (((passes _) + (meets _)).#))}]
+# 0
 ```
 With every bit marked, Clifford and Cayley-Dickson are one law through
-Floor 2 and part on Floor 3. Clifford never shows grouping, and loses
-undo one Floor sooner.
+Floor 2 and part on Floor 3. Neither reading of Clifford shows grouping
+on these Floors, and both lose undo sooner: `marked` on Floor 3 and
+`unmarked` on Floor 1. Presence says where. Each fails first on the Floor
+where a Room other than home comes back the same way round.
 ```
-.alike {((_ &|& _) &| {((marked _) = (cayley _)) ? {[1]}}).#};
-; [alike floor1, alike floor2, alike floor3]
-# [4, 16, 48]
-; [groups [marked, floor1], groups [marked, floor2], groups [marked, floor3]]
-# [0, 0, 0]
-; [failures [marked, forks floor1, floor1], failures [marked, forks floor2, floor2], failures [marked, forks floor3, floor3]]
+; [floor1, floor2, floor3] & {fails [(_ &|& _), {(marked _) = (cayley _)}]}
+# [0, 0, 16]
+; [floor1, floor2, floor3] & {[groups [marked, _], groups [unmarked, _]]}
+# [[0, 0], [0, 0], [0, 0]]
+; [floor1, floor2, floor3] & {failures [marked, forks _, _]}
 # [0, 0, 32]
+; [unmoved [marked, floor2], unmoved [marked, floor3]]
+# [[0b00], [0b000, 0b111]]
+; [failures [unmarked, forks floor1, floor1], unmoved [unmarked, floor1]]
+# [2, [0b0, 0b1]]
+```
+The two changes go together. Make only one, and even a single history can
+no longer be undone on Floor 3.
+```
+.only-swap (.x, .y)^{turn [at-right, odd, 0b1, x, y]};
+.only-any (.x, .y)^{turn [never, any, 0b1, x, y]};
+; [cayley, marked, only-swap, only-any] & {failures [_, steps floor3, floor3]}
+# [0, 0, 12, 12]
 ```
 ## Merge
 
@@ -324,8 +373,7 @@ Merge keeps only the newest bits: as few as still tell the two Rooms
 apart as far as the whole Rooms do. `span` counts what two Rooms reach.
 ```
 .keep (.k, .x)^{pack ((x |&| (x.#)) & {((_ .1) .< k) ? {_ .0} : {0b0}})};
-.span (.x, .y)^{(x = (compare [x, x])) ? {(y = x) ? {1} : {2}} : {
-  (y = (compare [y, y])) ? {2} : {(x = y) ? {2} : {4}}}};
+.span (.x, .y)^{(0b1 ~ x) ? {(0b1 ~ y) ? {(x = y) ? {2} : {4}} : {2}} : {(0b1 ~ y) ? {2} : {1}}};
 .merge (.x, .y)^{
   .all (span [x, y]);
   ((x.# + 1) & {x.# - _}) &| {.k _; ((span [keep [k, x], keep [k, y]]) = all) ? {[[k, keep [k, x], keep [k, y]]]}} .0
@@ -341,7 +389,7 @@ law can be read from what Merge keeps.
 ```
 ## Why it holds on every Floor
 
-The claims here stop at Floor 4. This argument does not. Fix a Floor n,
+Exhaustive claims stop at Floor 4. This argument does not. Fix a Floor n,
 and read a strip as one integer for each Room: how many histories arrive
 there one way round, less how many arrive the other.
 
@@ -352,19 +400,19 @@ strips adds the integers, and every list of integers has a strip.
 
 **What meeting does.** Write w(x, y) for the turn of two Rooms, 0 or 1.
 Pairing sends each pair of histories, at x and at y, to the Room
-compare(x, y), with their sides and w(x, y) combined. So the integer at
-Room d is the sum, over all x and y that compare to d, of
+x +^ y, with their sides and w(x, y) combined. So the integer at
+Room d is the sum, over all x and y with x +^ y = d, of
 (-1)^w(x, y) times the integer at x times the integer at y. This depends
 only on the integers, so `level` survives meeting on either side.
 
-**The state of the fold.** After any number of bits it holds w(x, y),
+**The state of the fold.** For `cayley`, after any number of bits it holds w(x, y),
 w(y, x), and whether x and y have left home. This is true at the start,
 where all four are 0. Each step computes the second entry as it does the
 first, with the Rooms exchanged, and a Room has left home once any of
 its bits is `0b1`. So it stays true.
 
 **One more bit.** Write v(y) for 1 when y has left home, and 0 when not.
-Add a newest bit i to x and j to y. `doubling` says the new turn is
+Add a newest bit i to x and j to y. The step says the new turn is
 
 - i = 0, j = 0: w(x, y)
 - i = 0, j = 1: w(y, x)
@@ -411,36 +459,40 @@ pair of zeros.
 ; [place 0b01, mul [2, (place 0b10), (place 0b11)], mul [2, (place 0b11), (place 0b10)]]
 # [[0, [1, 0]], [0, [-1, 0]], [0, [1, 0]]]
 .agree (.law, .n, .x, .y)^{
-  .e (place (compare [x, y]));
+  .e (place (x +^ y));
   .signed (((law [x, y]) = 0b0) ? {e} : {neg [n, e]});
   (mul [n, (place x), (place y)]) = signed
 };
-.agreements (.law, .n, .fl)^{((fl &|& fl) &| {([agree [law, n, _ .0, _ .1]] = [<>]) ? {[1]}}).#};
-; [agreements [cayley, 1, floor1], agreements [cayley, 2, floor2], agreements [cayley, 3, floor3], agreements [cayley, 4, floor4]]
-# [4, 16, 64, 256]
+.exceptions (.law, .n, .fl)^{fails [(fl &|& fl), {agree [law, n, _ .0, _ .1]}]};
+; [exceptions [cayley, 1, floor1], exceptions [cayley, 2, floor2], exceptions [cayley, 3, floor3], exceptions [cayley, 4, floor4]]
+# [0, 0, 0, 0]
 ```
 ## Controls
 
-A check that cannot fail shows nothing. `careless` is `doubling` without
-the exchange in da. The checks must catch it.
+A check that cannot fail shows nothing. `astray` swaps only when both bits
+are `0b1`, so it lacks the exchange in da. The checks must catch it.
 ```
-.careless (.here, .there, .left, .right, .i, .j)^{
-  (i = 0b0) ? {here} : {
-    (j = 0b0) ? {differ [here, right]} : {other (differ [there, right])}
-  }
-};
-.astray (.x, .y)^{turn [careless, x, y]};
-; [agreements [astray, 1, floor1], agreements [astray, 2, floor2], agreements [astray, 3, floor3], agreements [astray, 4, floor4]]
-# [4, 16, 58, 202]
+.at-both (.i, .j)^{i +& j};
+.astray (.x, .y)^{turn [at-both, any, 0b1, x, y]};
+; [exceptions [astray, 1, floor1], exceptions [astray, 2, floor2], exceptions [astray, 3, floor3], exceptions [astray, 4, floor4]]
+# [0, 0, 6, 54]
 ; [failures [astray, steps floor3, floor3], failures [astray, forks floor3, floor3]]
 # [12, 108]
 ```
-An error counts as true in HC, so a broken law could pass where a wrong
-one fails. `broken` only errors, and must score nothing.
+`drifting` also swaps when both bits are `0b0`, and not when only the right
+one is `0b1`. A new Floor then disturbs the older turns, and Heredity must
+catch it.
+```
+.at-same (.i, .j)^{(i +^ j) +^ 0b1};
+.drifting (.x, .y)^{turn [at-same, any, 0b1, x, y]};
+; [floor1, floor2, floor3] & {disturbed [drifting, _]}
+# [0, 6, 30]
+```
+`broken` only errors, and must fail everywhere.
 ```
 .broken (.x, .y)^{undefined-name x};
-; [agreements [broken, 2, floor2], kept [broken, floor2], failures [broken, steps floor2, floor2]]
-# [0, 0, 16]
+; [exceptions [broken, 2, floor2], disturbed [broken, floor2], failures [broken, steps floor2, floor2]]
+# [16, 16, 16]
 ```
 ## The Denum
 
@@ -459,10 +511,10 @@ KD <- './hc/denum.hc';
 .receives (.law, .rank, .slots, .xs, .ys)^{
   (KD.loads-of ((denum [rank, slots, xs]) * (denum [rank, slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };
-.received (.law, .rank, .slots)^{((slots &|& slots) &| {(receives [law, rank, slots, [stay (_ .0)], [stay (_ .1)]]) ? {[1]}}).#};
-; [received [cayley, 2, slots1], received [cayley, 3, slots2], received [cayley, 4, slots3], received [cayley, 5, slots4]]
-# [4, 16, 64, 256]
-; [received [astray, 2, slots1], received [astray, 3, slots2], received [astray, 4, slots3], received [astray, 5, slots4]]
-# [4, 16, 58, 202]
+.refused (.law, .rank, .slots)^{fails [(slots &|& slots), {receives [law, rank, slots, [stay (_ .0)], [stay (_ .1)]]}]};
+; [refused [cayley, 2, slots1], refused [cayley, 3, slots2], refused [cayley, 4, slots3], refused [cayley, 5, slots4]]
+# [0, 0, 0, 0]
+; [refused [astray, 2, slots1], refused [astray, 3, slots2], refused [astray, 4, slots3], refused [astray, 5, slots4]]
+# [0, 0, 6, 54]
 ; [loads [floor0, times [cayley, (strip [3, 1]), (strip [1, 2])]], receives [cayley, 1, floor0, (strip [3, 1]), (strip [1, 2])]]
 # [[5, 7], <>]

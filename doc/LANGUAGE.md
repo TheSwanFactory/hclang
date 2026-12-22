@@ -395,6 +395,20 @@ and text `+` bits joins the pieces as they print.
 # [“x0b10”, “x0b10b0”]
 ```
 
+`+&`, `+|` and `+^` are "and", "or" and "exclusive or" (spec a30). The two
+widths must match, and the grain is the common one, as in a join. A single bit
+applies to every bit of the other side and leaves its grain alone, so "not" is
+`x +^ 0b1`.
+
+```hc
+; [0b0011 +& 0b0101, 0b0011 +| 0b0101, 0b0011 +^ 0b0101]
+# [0b0001, 0b0111, 0b0110]
+; [0x5f +^ 0b1, 0x5 +^ 0b0011]
+# [0xa0, 0b0110]
+; [0b01 +& 0b001, 0x5 +& 1]
+# [$!.bit-width 2 3, $!.bit-domain +& FrameBits FrameCount]
+```
+
 A byte payload holds one byte per character. A character that does not fit in a
 byte, such as `€`, is a lexical error.
 
