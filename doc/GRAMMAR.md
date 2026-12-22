@@ -67,7 +67,8 @@ expressed through:
   validated and no spelling is canonicalized: `9.8.frobnicate` is well formed,
   and `9.8.m.s-1`, `9.8.s-1.m`, and `9.8.m2` are three distinct quantities.
 
-Unary `+` and `-` apply to numbers. Binary arithmetic promotes through count,
+Unary `+` and `-` apply to numbers; any other operator in front of a value
+answers `$!.operator-operand-missing`. Binary arithmetic promotes through count,
 integer, decimal, rational, and inexact ranks; division is exact unless its
 divisor is a decimal or inexact number. Counts stay counts under `+`, `*`, `%%`,
 and a nonnegative integral `**`, while unary `-` and binary `-` answer an

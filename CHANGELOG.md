@@ -12,6 +12,14 @@
   `$!.bit-width` with both. A single bit applies to every bit of the other side,
   so `0x5 +^ 0b1` is `0xa`. Anything but bits is `$!.bit-domain`. These
   spellings used to be operators with no meaning.
+- **An operator with nothing on its left is an error, not dropped** (a30/05).
+  `--5` and `!x` answered `5` and `x`; they are now
+  `$!.operator-operand-missing` with the operator. So is an operator that
+  touches only the value after it: `0b1 +^0b1` answered `0b11`, and `7 =7`
+  answered 49. Put a space on both sides, or neither. `+` and `-` still work in
+  front of a number and are refused in front of anything else. A closure that
+  starts with an operator, `{* 2}`, still folds, `{* 2} | 5`, but calling it is
+  an error.
 
 ## v0.75.0 2026-12-22
 

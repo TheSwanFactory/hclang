@@ -1038,6 +1038,15 @@ export class FrameOperator extends FrameSymbol {
     return bound;
   }
 
+  /**
+   * An operator applied to a value has no left operand, so it is refused rather
+   * than dropped (a30/05). Only `+` and `-` have a prefix meaning, and a number
+   * answers those before this is asked.
+   */
+  public override apply(_argument: Frame, _parameter: Frame): Frame {
+    return Frame.error(`$!.operator-operand-missing ${this.operator}`);
+  }
+
   public override called_by(context: Frame): Frame {
     // An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may
