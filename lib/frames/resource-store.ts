@@ -35,6 +35,12 @@ export interface ResourceStore {
 
   /** Replaces the whole location, yielding the content it wrote. */
   write(path: string, content: string): StoreResult;
+
+  /**
+   * Adds to the end of the location, creating it when there is none, and yields
+   * the content it added.
+   */
+  append(path: string, content: string): StoreResult;
 }
 
 /**
@@ -63,6 +69,11 @@ export class MemoryStore implements ResourceStore {
 
   public write(path: string, content: string): StoreResult {
     this.contents.set(path, content);
+    return { ok: true, content };
+  }
+
+  public append(path: string, content: string): StoreResult {
+    this.contents.set(path, (this.contents.get(path) ?? "") + content);
     return { ok: true, content };
   }
 }
@@ -146,5 +157,11 @@ export class ResourceMapStore implements ResourceStore {
     return this.#entries.has(path)
       ? { ok: false, reason: "resource-read-only" }
       : this.underlying.write(path, content);
+  }
+
+  public append(path: string, content: string): StoreResult {
+    return this.#entries.has(path)
+      ? { ok: false, reason: "resource-read-only" }
+      : this.underlying.append(path, content);
   }
 }

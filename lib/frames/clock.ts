@@ -164,6 +164,10 @@ export class ClockHandler implements SchemeHandler {
     return { ok: false, reason: "clock-read-only" };
   }
 
+  public append(reference: ReferenceParts, content: string): HandlerWrite {
+    return this.write(reference, content);
+  }
+
   /** `'clock:now'` is the whole vocabulary; anything else names nothing. */
   private static readsNow(reference: ReferenceParts): boolean {
     if (reference.authority !== undefined) return false;

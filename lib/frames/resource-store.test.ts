@@ -41,6 +41,10 @@ describe("ResourceMapStore", () => {
       ok: false,
       reason: "resource-read-only",
     });
+    expect(store.append(KEY, "more")).toEqual({
+      ok: false,
+      reason: "resource-read-only",
+    });
     expect(underlying.read(KEY)).toEqual({
       ok: false,
       reason: "resource-absent",
@@ -56,6 +60,14 @@ describe("ResourceMapStore", () => {
       content: "new",
     });
     expect(underlying.read("notes.txt")).toEqual({ ok: true, content: "new" });
+    expect(store.append("notes.txt", "er")).toEqual({
+      ok: true,
+      content: "er",
+    });
+    expect(underlying.read("notes.txt")).toEqual({
+      ok: true,
+      content: "newer",
+    });
   });
 
   it("describes the underlying store", () => {

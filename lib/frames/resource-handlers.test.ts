@@ -30,6 +30,10 @@ class RecordingHandler implements SchemeHandler {
   public write(): HandlerWrite {
     return { ok: false, reason: "handler-read-only" };
   }
+
+  public append(): HandlerWrite {
+    return this.write();
+  }
 }
 
 describe("ResourceHandlers", () => {
@@ -152,6 +156,20 @@ describe("StoreHandler", () => {
     expect(handler.write(reference, "é😀")).toEqual({ ok: true, count: 2 });
     const read = handler.read(reference);
     expect(read.ok && read.elements.map(String)).toEqual(["“é”", "“😀”"]);
+  });
+
+  it("appends to what a scheme's store holds, and counts what it added", () => {
+    const store = new MemoryStore();
+    const handler = new StoreHandler(store);
+    const reference = parts("fixture:a.txt");
+
+    expect(handler.append(reference, "ab")).toEqual({ ok: true, count: 2 });
+    expect(handler.append(reference, "c")).toEqual({ ok: true, count: 1 });
+    expect(store.read("a.txt")).toEqual({ ok: true, content: "abc" });
+    expect(handler.append(parts("fixture:../escape"), "no")).toEqual({
+      ok: false,
+      reason: "resource-parent-escape",
+    });
   });
 
   it("reads characters, so a text-backed scheme composes like a path", () => {

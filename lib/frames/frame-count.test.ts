@@ -349,13 +349,13 @@ describe("FrameCount", () => {
   });
 
   describe("counts the language answers", () => {
-    it("answers a count for the characters a resource write wrote", () => {
-      const written = evaluate("'./out.txt' “hello”", {
+    it("answers a count for the characters a resource holds", () => {
+      const held = evaluate("('./out.txt' “hello” | “”).#", {
         [RESOURCE_ROOT_KEY]: FrameResource.root(new MemoryStore()),
       }).at(0);
 
-      expectClass(written, "FrameCount");
-      expect(written.toString()).toEqual("5");
+      expectClass(held, "FrameCount");
+      expect(held.toString()).toEqual("5");
     });
 
     it("answers a count for a host's decimal-digit value", () => {

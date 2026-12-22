@@ -121,13 +121,15 @@ and `fragment` properties, readable like any others. Lexing and evaluating one
 performs no access.
 
 When the invocation context carries a root binding, `'…'` _is_ the resource and
-two ordinary operations reach it. There is no I/O primitive:
+ordinary operations reach it. There is no I/O primitive:
 
-| Source                | Means                   | Yields                  |
-| --------------------- | ----------------------- | ----------------------- |
-| `'./out.txt' “hello”` | application, so a write | `5`, characters written |
-| `'./out.txt' \| {…}`  | enumeration, so a read  | block results           |
-| `'./out.txt' & {…}`   | reduction, so a read    | the fold                |
+| Source                   | Means                                     | Yields        |
+| ------------------------ | ----------------------------------------- | ------------- |
+| `'./out.txt' “hello”`    | application, so an append                 | the resource  |
+| `'./out.txt' .< “hello”` | the resource's `.<`, so a replacing write | the resource  |
+| `“hello” \| './out.txt'` | a fold of applications, so appends        | the resource  |
+| `'./out.txt' \| “”`      | reduction, so a read                      | the fold      |
+| `'./out.txt' & {…}`      | map, so a read                            | block results |
 
 `./`, `/`, and a bare path all name the same location, because there is no
 ambient working directory. Every location is under the root: a `..` segment, an

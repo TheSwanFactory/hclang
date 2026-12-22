@@ -270,11 +270,12 @@ its fences.
 ## Resources
 
 A resource identifier is inert until a root binding is reachable in the
-invocation context. Applying a text-store resource writes; a scheme handler with
-an exchange instead interprets a request. Enumeration reads the elements the
-implementation supplies. A completion-aware scheme can also write once when a
-fold finishes. Relative path extension attenuates within the path plane; the
-installed scheme table is a separate authority surface. See
+invocation context. Applying a text-store resource appends, and answers the
+resource; `.<` on it replaces. A scheme handler with an exchange instead
+interprets a request. Enumeration reads the elements the implementation
+supplies. A completion-aware scheme can also write once when a fold finishes.
+Relative path extension attenuates within the path plane; the installed scheme
+table is a separate authority surface. See
 [a10](../../spec/a10-resource-primitive.md) for the resource primitive and
 [a11](../../spec/a11-resource-iteration.md) for resource iteration.
 
@@ -313,6 +314,15 @@ and applies its configured credential. Binding a Frame makes an interpretation
 available, not a preapproval of every future operation. See
 [REST Grants](rest-resource.md) and the
 [authorization audit](../../spec/a24-transparent-authorization/01-hclang-auth-audit.md).
+
+A resource answers itself from a write so that it can carry a fold (#651): `|`
+applies each element to the last answer, and a count, which a10 had it answer,
+ended the fold after one element. This reverses a10's two reasons for the count.
+A refused write is itself the answer, so the receiver hides no failure; and a
+write now appends, so there is something to chain. `.<` is found as a method on
+the resource, ahead of the global ordering operator, which therefore has no case
+for resources. A REST resource keeps its whole-source fold (a20/20d), because
+two POSTs are not one longer POST.
 
 Three protocol points are load-bearing. Reads go through `elements()`, which
 supplies characters for a text store and scheme-specific elements for other
@@ -839,9 +849,9 @@ domain answer the rung that holds the result whatever its sign: unary minus and
 `-` answer a FrameInt (`5 - 3` included), and `/` answers a ratio, which
 collapses to a FrameInt, never a count, when it is whole. The decimal-digit
 `SYNTAX` descriptor belongs to `FrameCount`, and `FrameBits` routes zero-led
-digits to it. A count is also what the language answers when it counts: a
-resource write answers the characters written, and `make_context` turns a host's
-digit string into a count.
+digits to it. A count is also what the language answers when it counts: a scheme
+handler's completed fold answers what it wrote, and `make_context` turns a
+host's digit string into a count.
 
 A count and a FrameInt are distinct types, as a FrameInt and a FrameDecimal are.
 `=` and ordering compare values across rungs, so `2 = (5 - 3)` holds, while `==`

@@ -105,14 +105,24 @@ its underscore reads what the code around it reads (spec a28/08)
 
 ### Resources
 
-Applying a text-store resource writes its contents and answers the number of
-characters written. Other resource implementations can define different
-behavior: applying a REST resource to a request record performs an exchange and
-returns a response.
+Applying a text-store resource appends to its contents and answers the resource,
+so a fold into one appends every element. `.<` replaces the contents. Other
+resource implementations can define different behavior: applying a REST resource
+to a request record performs an exchange and returns a response.
 
 ```hc
 ; './out.txt' “hello”
-# 5
+# './out.txt'
+; [“ab”, “cd”] | './log.txt'
+# './log.txt'
+; './log.txt' “ef”
+# './log.txt'
+; './log.txt' | “”
+# “abcdef”
+; './log.txt' .< “new”
+# './log.txt'
+; './log.txt' | “”
+# “new”
 ```
 
 ### Properties and elements

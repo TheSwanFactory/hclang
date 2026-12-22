@@ -27,7 +27,7 @@ import {
   normalizeReferencePath,
   type ReferenceParts,
 } from "./resource-reference.ts";
-import type { ResourceStore } from "./resource-store.ts";
+import type { ResourceStore, StoreResult } from "./resource-store.ts";
 
 /** A refusal, naming its reason in the `$!.…` vocabulary without the sigil. */
 type Refusal = { readonly ok: false; readonly reason: string };
@@ -77,13 +77,22 @@ export interface SchemeHandler {
   /** Reads the reference, which is already decomposed and never re-parsed. */
   read(reference: ReferenceParts): HandlerRead;
 
-  /** Writes the reference, answering how many characters it accepted. */
+  /**
+   * Replaces what the reference holds, answering how many characters it
+   * accepted. `.<` reaches it.
+   */
   write(reference: ReferenceParts, content: string): HandlerWrite;
+  /**
+   * Adds to the end of what the reference holds, answering how many characters
+   * it accepted. Application reaches it, once per element of a fold, unless
+   * the handler has an `exchange`.
+   */
+  append(reference: ReferenceParts, content: string): HandlerWrite;
   /**
    * Applies the reference to a request, answering a response value.
    *
    * Optional. A handler that has it is not a store: application performs one
-   * exchange (`RestHandler`'s `GET`) instead of a write, and `write` is never
+   * exchange (`RestHandler`'s `GET`) instead of an append, and `append` is never
    * reached through application.
    */
   exchange?(reference: ReferenceParts, request: Frame): HandlerExchange;
@@ -186,9 +195,19 @@ export class StoreHandler implements SchemeHandler {
 
   public write(reference: ReferenceParts, content: string): HandlerWrite {
     const path = this.locate(reference);
-    if (typeof path !== "string") return path;
+    return typeof path === "string"
+      ? StoreHandler.counted(this.store.write(path, content))
+      : path;
+  }
 
-    const written = this.store.write(path, content);
+  public append(reference: ReferenceParts, content: string): HandlerWrite {
+    const path = this.locate(reference);
+    return typeof path === "string"
+      ? StoreHandler.counted(this.store.append(path, content))
+      : path;
+  }
+
+  private static counted(written: StoreResult): HandlerWrite {
     return written.ok
       ? { ok: true, count: characterCount(written.content) }
       : written;

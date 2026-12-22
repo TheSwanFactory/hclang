@@ -494,6 +494,10 @@ export class RestHandler implements SchemeHandler {
     if (!grant.ok) return grant;
     return grant.grant.exchange(shape) as RestRefusal;
   }
+  /** Unreachable from HC, where application is an exchange; it refuses alike. */
+  public append(reference: ReferenceParts, content: string): HandlerWrite {
+    return this.write(reference, content);
+  }
   /**
    * The installed grant with the longest base containing a canonical URL.
    * Installed bases are distinct, so the longest is unique.

@@ -5,6 +5,29 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.75.0 2026-12-22
+
+Applying a file appends to it and answers the file, so a fold can write one
+(#651). These answers change:
+
+- **`'./f' “abc”` appends, and answers `'./f'`.** It replaced the contents and
+  answered 3. A program that rewrites a file by applying to it now needs `.<`,
+  and one that used the count can ask for `“abc”.#`.
+- **`'./f' .< “abc”` replaces,** and answers `'./f'`. It was
+  `$!.numeric-domain`. If the right side is an error, that error is the answer
+  and the old content stays. Because this writes, ordering resources with `.<`,
+  as a generic sort would, overwrites them.
+- **A fold into a file writes every element.** `“abc” | './f'` leaves `abc`,
+  where it left `a` and answered `“bc”`. `&` appends each element too, where the
+  last one won. An empty source writes nothing. To replace a file with a whole
+  source, join it first: `'./f' .< (xs | “”)`.
+- **Bytes are still stored as their spelling.** `\3\abc | './f'` now appends
+  every byte, as `\1\a\1\b\1\c`.
+- **TypeScript:** `ResourceStore` and `SchemeHandler` each require an `append`
+  beside `write`.
+
+A refused write still answers its refusal, and REST resources are unchanged.
+
 ## v0.74.0 2026-12-22
 
 Binary data is one type, `FrameBits`: bits indexed by grain (spec a29). It

@@ -57,6 +57,16 @@ export class DenoFileStore implements ResourceStore {
     }
   }
 
+  /** Replaces the whole file. */
+  public write(path: string, content: string): StoreResult {
+    return this.put(path, content, false);
+  }
+
+  /** Adds to the end, under the same containment check as `write`. */
+  public append(path: string, content: string): StoreResult {
+    return this.put(path, content, true);
+  }
+
   /**
    * Writes, after re-verifying containment on the deepest location that exists.
    *
@@ -67,7 +77,7 @@ export class DenoFileStore implements ResourceStore {
    * Nothing below the deepest existing ancestor can be a symlink, because
    * nothing below it exists.
    */
-  public write(path: string, content: string): StoreResult {
+  private put(path: string, content: string, append: boolean): StoreResult {
     if (path === "") return { ok: false, reason: "resource-not-a-file" };
 
     const root = this.ensureRoot();
@@ -81,7 +91,7 @@ export class DenoFileStore implements ResourceStore {
       if (parent !== "") {
         Deno.mkdirSync(`${root}/${parent}`, { recursive: true });
       }
-      Deno.writeTextFileSync(target, content);
+      Deno.writeTextFileSync(target, content, { append });
       return { ok: true, content };
     } catch {
       return { ok: false, reason: "resource-unwritable" };

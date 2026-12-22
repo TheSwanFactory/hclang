@@ -4,17 +4,18 @@ Resource references (#348)
 
 These examples are the executable acceptance corpus for the `'…'` resource
 primitive. A resource identifier is the resource: when a root binding is
-reachable in the invocation context, applying the identifier writes and
+reachable in the invocation context, applying the identifier appends and
 enumerating it reads. There is no I/O primitive to name.
 
 The Deno CLI installs a root binding at a fresh temp directory, so these
 examples write and read real files without naming a real path anywhere.
 
-Writing is application, and it answers with the characters written rather than
-with the receiver, so a refusal cannot hide inside a successful-looking result
+Writing is application. It appends, and answers the resource, so the next write
+can follow it. A refused write answers the refusal instead, so a failure cannot
+hide behind the receiver
 ```
 ; './out.txt' “hello”
-# 5
+# './out.txt'
 ```
 Reading is a reduce over characters, so what the read starts from is what shapes
 them. Text joins them back into whole content; an aggregate keeps them apart. No
@@ -27,18 +28,58 @@ part of the reading is a property of the resource
 ; './out.txt' & {_}
 # [“h”, “e”, “l”, “l”, “o”]
 ```
-A write replaces, since there is no receiver to chain from
+A second write adds to the first, and `.<` replaces the whole content
 ```
-; './out.txt' “goodbye”
-# 7
+; './out.txt' “, world”
+# './out.txt'
+; './out.txt' | “”
+# “hello, world”
+; './out.txt' .< “goodbye”
+# './out.txt'
 ; './out.txt' | “”
 # “goodbye”
+```
+Because the answer is still the resource, a fold into it needs no rule of its
+own: each element is appended in turn (#651). An empty source appends nothing,
+so it creates no file
+```
+; “abc” | './fold.txt'
+# './fold.txt'
+; [“de”, “f”] | './fold.txt'
+# './fold.txt'
+; './fold.txt' | “”
+# “abcdef”
+; [] | './none.txt'
+# './none.txt'
+; './none.txt' | “”
+# $!.resource-absent './none.txt'
+```
+To replace with a whole source, join it first. The source is read before the
+file changes, so a source that fails leaves the old content
+```
+; './fold.txt' .< ([“x”, “y”] | “”)
+# './fold.txt'
+; './fold.txt' .< ('./none.txt' | “”)
+# $!.resource-absent './none.txt'
+; './fold.txt' | “”
+# “xy”
+```
+Take care with `.<` between resources: it is the replacing write, not a
+comparison, so a sort that orders by `.<` would overwrite files.
+
+A value with no characters is stored as it is written, so bytes are stored as
+their spelling and not as raw bytes
+```
+; './bytes.txt' \2\hi
+# './bytes.txt'
+; './bytes.txt' | “”
+# “\2\hi”
 ```
 Path extension is attenuation: a longer reference names a location inside the
 root by construction, and intermediate directories are created on the way
 ```
 ; './notes/day/1.txt' “deep”
-# 4
+# './notes/day/1.txt'
 ; './notes/day/1.txt' | “”
 # “deep”
 ```
@@ -110,7 +151,7 @@ consulted: the same character inside a path is an ordinary path character
 ; 'clock:now' .scheme
 # “clock”
 ; './a:b.txt' “colon”
-# 5
+# './a:b.txt'
 ; './a:b.txt' | “”
 # “colon”
 ```
@@ -120,7 +161,7 @@ belong in the trusted base. RFC 3986 §4.2 already supplies the remedy: `./`
 ; 'C:/tmp/x' “no”
 # $!.resource-scheme-unbound 'C:/tmp/x'
 ; './C:/tmp/x' “ok”
-# 2
+# './C:/tmp/x'
 ```
 An absent location is a refusal the iteration collects like any other value, and
 it stays distinguishable from an empty one: absent and empty are different facts,
@@ -129,7 +170,7 @@ and only one of them is a failure
 ; './missing.txt' | []
 # [$!.resource-absent './missing.txt']
 ; './empty.txt' “”
-# 0
+# './empty.txt'
 ; './empty.txt' | []
 # []
 ; './empty.txt' | “”
