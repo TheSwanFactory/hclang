@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.73.2 2026-12-22
+
+- **`hc/hotel-scalar-quotient.hc`: typed Stay/Return histories checked against
+  native integers.** A new testdoc labels nine scalar histories by hand. For all
+  81 ordered pairs it checks that concatenation adds, Cart multiplies and
+  balance equality matches `=` on those labels. It also checks that balance
+  ignores histories away from home, and includes controls for a mislabeled
+  Return and a dropped balanced pair. Stress 010.05 motivated it. Links to
+  Protology now use app.quilt.bio. No user-facing behavior changes.
+
 ## v0.73.1 2026-12-21
 
 - **Shared symbolic Hotel constructors.** Import

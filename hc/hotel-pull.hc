@@ -7,7 +7,7 @@ Shannon's Hotel. Pull is a lossless, descending decomposition of a pair of
 Xorridors. Merge is a support-preserving quotient of its trace; Cliff and CD
 are two separately specified one-bit readings of the *same* trace.
 
-https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/latest/issues/024-denum-elevator/024.31-KD-Pull-and-Three-Alternative-Readings.md
+https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/024-denum-elevator/024.31-KD-Pull-and-Three-Alternative-Readings.md
 
 This testdoc constructs Pull directly in HC using finite comparison labels,
 XOR, newest occupied Refinement, and retained remainders. It does **not** use

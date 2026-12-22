@@ -3,7 +3,7 @@
 Constructed physical state — updated VACT test witness for FOIST 19a
 
 The source study is occurrence/explore 022.05a (Hilary correction):
-https://nightly.quilttest.com/b/protology/packages/occurrence/explore/tree/9d966bd95a783849c0363d82ee295586e0ffc6db581815b443140d746843eec8/issues/022-constructed-physical-state/022.05a-Hilary-VACT-correction-constructive-physical-state.md
+https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/9d966bd95a783849c0363d82ee295586e0ffc6db581815b443140d746843eec8/issues/022-constructed-physical-state/022.05a-Hilary-VACT-correction-constructive-physical-state.md
 
 Construction -> specified observation -> vacted fact -> interpretation remains
 the research methodology. This testdoc is a reproducible software witness,
