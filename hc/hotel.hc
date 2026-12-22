@@ -186,7 +186,8 @@ cast different ones once each is compared with the same third Room.
 
 The return of a history is whatever brings it home. Undo asks: meet a
 history with a strip, then with the strip's return. Is that one copy of
-the history for each member of the strip? It is asked from both sides.
+the history for each member of the strip? It is asked from both sides,
+for strips whose Rooms are all distinct.
 ```
 .stay {[_, 0b0]};
 .back (.law, .xs)^{xs & {[_ .0, (differ [_ .1, (law [_ .0, _ .0])])]}};
@@ -208,8 +209,9 @@ the history for each member of the strip? It is asked from both sides.
 # [0, 0, 0]
 ```
 Of the 4,096 rules that treat every Floor alike, only `doubling` and its
-mirror image keep undo through Floor 3, and no sign law keeps it on
-Floor 4. That search is in Shtuka 010.12.
+mirror image keep undo through Floor 3. No sign law of any kind keeps it
+on Floor 4. Both results are in Shtuka 010.12: the first is a search in
+HC, and the second was solved in Python, not HC.
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/05487351d0ae8405801d1d95f2820413a09d1d256f6205f855cb0087979e93ec/issues/010-stress-testing-final-results/010.12-HCL-the-Hotel-in-native-HC.md
 
 ## What each Floor loses
@@ -253,6 +255,29 @@ neither one empty, can meet and leave nothing.
 ; failures [cayley, steps floor4, floor4]
 # 0
 ```
+## What each Floor keeps
+
+Presence: every step away leaves a mark. Only home, met with itself,
+comes back the same way round. These list the Rooms that do.
+```
+.unmoved (.law, .fl)^{fl &| {((law [_, _]) = 0b0) ? {[_]}}};
+; [floor1, floor2, floor3, floor4] & {unmoved [cayley, _]}
+# [[0b0], [0b00], [0b000], [0b0000]]
+```
+Heredity: a new Floor leaves the older ones alone. When neither Room uses
+the newest bit, the turn is the one they had before it. The first case of
+`doubling` says so. These count the ordered pairs that keep their turn.
+```
+.kept (.law, .fl)^{((fl &|& fl) &| {
+  ([(law [(_ .0) 0b0, (_ .1) 0b0]) = (law _)] = [<>]) ? {[1]}
+}).#};
+; [kept [cayley, floor1], kept [cayley, floor2], kept [cayley, floor3]]
+# [4, 16, 64]
+```
+Figure 017.13a says why these observations, with the timing of grouping
+above, are reasons to choose this law.
+https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb49bec62d4e04712c9136e6e43e870ec48d0873f0b4eb4c4de4c/issues/017-symbolic-figure-observations/017.13a-Hilary-why-the-ordered-Twist-is-faithful.md
+
 ## Another law on the same Rooms: Clifford
 
 The zipped Rooms can be read in other ways. `clifford` turns once each
@@ -390,14 +415,14 @@ pair of zeros.
   .signed (((law [x, y]) = 0b0) ? {e} : {neg [n, e]});
   (mul [n, (place x), (place y)]) = signed
 };
-.agreements (.law, .n, .fl)^{((fl &|& fl) &| {(agree [law, n, _ .0, _ .1]) ? {[1]}}).#};
+.agreements (.law, .n, .fl)^{((fl &|& fl) &| {([agree [law, n, _ .0, _ .1]] = [<>]) ? {[1]}}).#};
 ; [agreements [cayley, 1, floor1], agreements [cayley, 2, floor2], agreements [cayley, 3, floor3], agreements [cayley, 4, floor4]]
 # [4, 16, 64, 256]
 ```
 ## Controls
 
-An error counts as true in HC, so a broken check could pass. `careless`
-is `doubling` without the exchange in da. The checks must catch it.
+A check that cannot fail shows nothing. `careless` is `doubling` without
+the exchange in da. The checks must catch it.
 ```
 .careless (.here, .there, .left, .right, .i, .j)^{
   (i = 0b0) ? {here} : {
@@ -407,8 +432,15 @@ is `doubling` without the exchange in da. The checks must catch it.
 .astray (.x, .y)^{turn [careless, x, y]};
 ; [agreements [astray, 1, floor1], agreements [astray, 2, floor2], agreements [astray, 3, floor3], agreements [astray, 4, floor4]]
 # [4, 16, 58, 202]
-; failures [astray, steps floor3, floor3]
-# 12
+; [failures [astray, steps floor3, floor3], failures [astray, forks floor3, floor3]]
+# [12, 108]
+```
+An error counts as true in HC, so a broken law could pass where a wrong
+one fails. `broken` only errors, and must score nothing.
+```
+.broken (.x, .y)^{undefined-name x};
+; [agreements [broken, 2, floor2], kept [broken, floor2], failures [broken, steps floor2, floor2]]
+# [0, 0, 16]
 ```
 ## The Denum
 

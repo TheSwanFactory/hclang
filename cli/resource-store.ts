@@ -15,6 +15,8 @@
 import {
   containsResolved,
   type ResourceStore,
+  type StoreContent,
+  storedContent,
   type StoreResult,
 } from "../lib/frames.ts";
 
@@ -51,10 +53,20 @@ export class DenoFileStore implements ResourceStore {
     }
 
     try {
-      return { ok: true, content: Deno.readTextFileSync(resolved) };
+      return { ok: true, content: storedContent(Deno.readFileSync(resolved)) };
     } catch {
       return { ok: false, reason: "resource-unreadable" };
     }
+  }
+
+  /** Replaces the whole file. */
+  public write(path: string, content: StoreContent): StoreResult {
+    return this.put(path, content, false);
+  }
+
+  /** Adds to the end, under the same containment check as `write`. */
+  public append(path: string, content: StoreContent): StoreResult {
+    return this.put(path, content, true);
   }
 
   /**
@@ -67,7 +79,11 @@ export class DenoFileStore implements ResourceStore {
    * Nothing below the deepest existing ancestor can be a symlink, because
    * nothing below it exists.
    */
-  public write(path: string, content: string): StoreResult {
+  private put(
+    path: string,
+    content: StoreContent,
+    append: boolean,
+  ): StoreResult {
     if (path === "") return { ok: false, reason: "resource-not-a-file" };
 
     const root = this.ensureRoot();
@@ -81,7 +97,11 @@ export class DenoFileStore implements ResourceStore {
       if (parent !== "") {
         Deno.mkdirSync(`${root}/${parent}`, { recursive: true });
       }
-      Deno.writeTextFileSync(target, content);
+      if (typeof content === "string") {
+        Deno.writeTextFileSync(target, content, { append });
+      } else {
+        Deno.writeFileSync(target, content, { append });
+      }
       return { ok: true, content };
     } catch {
       return { ok: false, reason: "resource-unwritable" };

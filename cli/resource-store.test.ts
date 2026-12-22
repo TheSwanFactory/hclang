@@ -39,6 +39,41 @@ describe("DenoFileStore", () => {
     Deno.removeSync(root, { recursive: true });
   });
 
+  it("appends to a file, creating it and its directories when absent", () => {
+    const { store, root } = opened();
+
+    expect(store.append("a/b.txt", "one")).toEqual({
+      ok: true,
+      content: "one",
+    });
+    expect(store.append("a/b.txt", "two")).toEqual({
+      ok: true,
+      content: "two",
+    });
+    expect(Deno.readTextFileSync(`${root}/a/b.txt`)).toEqual("onetwo");
+    store.write("a/b.txt", "new");
+    expect(Deno.readTextFileSync(`${root}/a/b.txt`)).toEqual("new");
+    expect(store.append("", "x")).toEqual({
+      ok: false,
+      reason: "resource-not-a-file",
+    });
+
+    Deno.removeSync(root, { recursive: true });
+  });
+
+  it("writes and appends raw bytes, and reads them back unchanged", () => {
+    const { store, root } = opened();
+
+    store.write("raw", Uint8Array.of(0, 255));
+    store.append("raw", Uint8Array.of(128));
+    store.append("raw", "é");
+    const raw = Uint8Array.of(0, 255, 128, 0xc3, 0xa9);
+    expect(Deno.readFileSync(`${root}/raw`)).toEqual(raw);
+    expect(store.read("raw")).toEqual({ ok: true, content: raw });
+
+    Deno.removeSync(root, { recursive: true });
+  });
+
   it("creates intermediate directories for a nested path", () => {
     const { store, root } = opened();
 
@@ -131,6 +166,10 @@ describe("DenoFileStore", () => {
         reason: "resource-escaped-root",
       });
       expect(store.write("link.txt", "overwritten")).toEqual({
+        ok: false,
+        reason: "resource-escaped-root",
+      });
+      expect(store.append("link.txt", "added")).toEqual({
         ok: false,
         reason: "resource-escaped-root",
       });

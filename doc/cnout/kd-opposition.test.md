@@ -53,8 +53,8 @@ when stopping or constructing the mixture.
 # <>
 ; data.##
 # 458
-; './kd-opposition.hcsv' data
-# 458
+; './kd-opposition.hcsv' .< data
+# './kd-opposition.hcsv'
 ; ('./kd-opposition.hcsv' | “”) = data
 # <>
 ```
@@ -99,10 +99,10 @@ eight-place ratios.
 ; .natural-svg (MAML.render (Plot.natural rows));
 ; [pi-svg ~ (“”.<>), natural-svg ~ (“”.<>)]
 # [<>, <>]
-; ('./kd-pi.svg' pi-svg) .> 0
-# <>
-; ('./kd-natural.svg' natural-svg) .> 0
-# <>
+; './kd-pi.svg' .< pi-svg
+# './kd-pi.svg'
+; './kd-natural.svg' .< natural-svg
+# './kd-natural.svg'
 ; [('./kd-pi.svg' | “”) = pi-svg, ('./kd-natural.svg' | “”) = natural-svg]
 # [<>, <>]
 ```
