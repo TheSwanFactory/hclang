@@ -4,7 +4,7 @@ import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { Frame } from "./frame.ts";
 import { FrameAlias } from "./frame-alias.ts";
 import { FrameArray } from "./frame-array.ts";
-import { FrameBlob } from "./frame-blob.ts";
+import { FrameBits } from "./frame-bits.ts";
 import { FrameList } from "./frame-list.ts";
 import { FrameName } from "./frame-name.ts";
 import { FrameNumeric, REPETITION_TEXT_LIMIT } from "./frame-numeric.ts";
@@ -41,7 +41,7 @@ interface BitLayout {
   readonly terminal: boolean;
   format(): string;
   matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     scope: CaptureScope,
     label: string,
@@ -70,7 +70,7 @@ function matchWhole(
   value: Frame,
   label: string,
 ): MatchResult {
-  if (!(value instanceof FrameBlob)) return bitInputInvalid(value);
+  if (!(value instanceof FrameBits)) return bitInputInvalid(value);
   const step = layout.matchAt(value, 0, new Map(), label);
   if (step instanceof Frame) return matchFailure(step);
   if (step.end < value.bitLength()) {
@@ -105,7 +105,7 @@ export function compileBitSchemaMatcher(
         ? terms[0]
         : evaluateSchemaTerm(terms[0], input);
       if (width.is.error) return width;
-      const exact = width instanceof FrameBlob
+      const exact = width instanceof FrameBits
         ? width.unsignedValue()
         : width instanceof FrameNumeric
         ? width.exactInt(BigInt(Number.MAX_SAFE_INTEGER))
@@ -155,7 +155,7 @@ class ExactBitSchemaMatcher implements SchemaMatcher, BitLayout {
     value: Frame,
     _origin: Frame,
   ): MatchResult {
-    if (!(value instanceof FrameBlob)) return bitInputInvalid(value);
+    if (!(value instanceof FrameBits)) return bitInputInvalid(value);
     if (value.bitLength() < this.bits) {
       return matchFailure(
         Frame.error(`$!.insufficient-bits <${this.bits}@Bit> 0`),
@@ -170,7 +170,7 @@ class ExactBitSchemaMatcher implements SchemaMatcher, BitLayout {
   }
 
   public matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     _scope: CaptureScope,
     label: string,
@@ -189,7 +189,7 @@ class ExactBitSchemaMatcher implements SchemaMatcher, BitLayout {
       return digits.length > this.bits ||
           BigInt(this.bits) > REPETITION_TEXT_LIMIT
         ? Frame.error(`$!.bit-width ${this.bits}`)
-        : new FrameBlob(`0b${digits.padStart(this.bits, "0")}`);
+        : new FrameBits(value.data, this.bits, 1);
     }
     const result = this.match(schema, value, origin);
     return result.matched ? result.evidence : result.error;
@@ -206,7 +206,7 @@ class RemainderBitSchemaMatcher implements SchemaMatcher, BitLayout {
 
   public apply(schema: FrameList, value: Frame, origin: Frame): Frame {
     if (value instanceof FrameInt && value.data >= 0n) {
-      return new FrameBlob(`0b${value.data.toString(2)}`);
+      return new FrameBits(value.data, value.data.toString(2).length, 1);
     }
     const result = this.match(schema, value, origin);
     return result.matched ? result.evidence : result.error;
@@ -217,13 +217,13 @@ class RemainderBitSchemaMatcher implements SchemaMatcher, BitLayout {
     value: Frame,
     _origin: Frame,
   ): MatchResult {
-    return value instanceof FrameBlob
+    return value instanceof FrameBits
       ? matchSuccess(value)
       : bitInputInvalid(value);
   }
 
   public matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     _scope: CaptureScope,
     label: string,
@@ -249,11 +249,11 @@ class RemainderBitSchemaMatcher implements SchemaMatcher, BitLayout {
 class LiteralBitLayout implements BitLayout {
   public readonly terminal = false;
 
-  public constructor(private readonly literals: FrameBlob[]) {
+  public constructor(private readonly literals: FrameBits[]) {
   }
 
   public matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     _scope: CaptureScope,
     label: string,
@@ -268,7 +268,7 @@ class LiteralBitLayout implements BitLayout {
     return mismatch;
   }
 
-  public matches(part: FrameBlob): boolean {
+  public matches(part: FrameBits): boolean {
     return this.literals.some((literal) =>
       literal.bitLength() === part.bitLength() && sameBits(part, 0, literal)
     );
@@ -289,9 +289,9 @@ class LiteralBitLayout implements BitLayout {
 const openingMismatches = new WeakMap<Frame, number>();
 
 function sameBits(
-  value: FrameBlob,
+  value: FrameBits,
   offset: number,
-  literal: FrameBlob,
+  literal: FrameBits,
 ): boolean {
   const width = literal.bitLength();
   return offset + width <= value.bitLength() &&
@@ -311,7 +311,7 @@ class AlternativeBitLayout implements BitLayout {
   }
 
   public matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     scope: CaptureScope,
     label: string,
@@ -363,7 +363,7 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
   }
 
   public match(_schema: FrameList, value: Frame, _origin: Frame): MatchResult {
-    if (!(value instanceof FrameBlob)) return bitInputInvalid(value);
+    if (!(value instanceof FrameBits)) return bitInputInvalid(value);
     let reason: Frame | undefined;
     for (const option of this.choice.layouts()) {
       // A choice option, such as `C` in `<C>`, is applied alone too, so its
@@ -381,7 +381,7 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
   }
 
   public matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     scope: CaptureScope,
     label: string,
@@ -511,7 +511,7 @@ class RepetitionBitLayout implements SchemaMatcher, BitLayout {
   }
 
   public matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     scope: CaptureScope,
     label: string,
@@ -562,7 +562,7 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
   }
 
   public matchAt(
-    value: FrameBlob,
+    value: FrameBits,
     offset: number,
     scope: CaptureScope,
     _label: string,
@@ -624,7 +624,7 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
     return this.captures.some((capture) => {
       if (!(capture.layout instanceof LiteralBitLayout)) return false;
       const part = value.resolve_here(capture.name, Frame.nil)?.value;
-      return part instanceof FrameBlob && !capture.layout.matches(part);
+      return part instanceof FrameBits && !capture.layout.matches(part);
     });
   }
 
@@ -639,7 +639,7 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
       if (capture.layout && !(capture.layout instanceof LiteralBitLayout)) {
         return Frame.error(`$!.unsupported-bit-construct .${capture.name}`);
       }
-      if (!(part instanceof FrameBlob)) {
+      if (!(part instanceof FrameBits)) {
         return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
       }
       if (capture.layout instanceof LiteralBitLayout) {
@@ -730,13 +730,13 @@ function layoutOfSchema(
   if (!(matcher instanceof EnumerationSchemaMatcher)) return undefined;
   const candidates = schema.asArray().map((candidate) => candidate.referent());
   if (candidates.length === 0) return undefined;
-  if (candidates.every((candidate) => candidate instanceof FrameBlob)) {
-    return new LiteralBitLayout(candidates as FrameBlob[]);
+  if (candidates.every((candidate) => candidate instanceof FrameBits)) {
+    return new LiteralBitLayout(candidates as FrameBits[]);
   }
   const options: BitLayout[] = [];
   const inner = new Set(path).add(schema);
   for (const candidate of candidates) {
-    const option = candidate instanceof FrameBlob
+    const option = candidate instanceof FrameBits
       ? new LiteralBitLayout([candidate])
       : layoutOfSchema(candidate, inner);
     if (!option) return undefined;

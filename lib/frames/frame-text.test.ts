@@ -2,7 +2,7 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import {
-  FrameBytes,
+  FrameBits,
   FrameComment,
   FrameDoc,
   FrameNumber,
@@ -28,7 +28,7 @@ describe("FrameText", () => {
   });
 
   it("excludes byte strings, whose body is derived from bytes", () => {
-    expect(new FrameBytes([0x61]) instanceof FrameText).toEqual(false);
+    expect(FrameBits.fromBytes([0x61]) instanceof FrameText).toEqual(false);
   });
 
   describe("character content", () => {
@@ -40,7 +40,7 @@ describe("FrameText", () => {
     it("is withheld by values that merely contain text", () => {
       expect(hasCharacterContent(new FrameComment("a"))).toEqual(false);
       expect(hasCharacterContent(new FrameURI("hc/doc"))).toEqual(false);
-      expect(hasCharacterContent(new FrameBytes([0x61]))).toEqual(false);
+      expect(hasCharacterContent(FrameBits.fromBytes([0x61]))).toEqual(false);
     });
   });
 

@@ -1,7 +1,7 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
 import { FrameArray } from "../frames/frame-array.ts";
-import { FrameBlob } from "../frames/frame-blob.ts";
+import { FrameBits } from "../frames/frame-bits.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { BoundMethod } from "../frames/bound-method.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
@@ -152,12 +152,12 @@ export const ReduceElements = (
   const writer = receiver.referent();
   // kind test: a completion-aware resource takes the whole stream once (a20/20d).
   if (writer instanceof FrameResource && writer.writesOnCompletion()) {
-    // A blob enumerates its bits as counts, so a blob writer is written as
-    // the one blob it is, whose bits become bytes (20d decision 13).
+    // Bits hand out their pieces, and a piece need not be a whole byte, so
+    // they are written as the one value they are (20d decision 13).
     const whole = source.referent();
     return writer.foldText(
-      // kind test: a blob is written as the one blob it is (a20/20d decision 13).
-      whole instanceof FrameBlob ? [whole] : source.elements(),
+      // kind test: bits are written as the one value they are (a20/20d decision 13).
+      whole instanceof FrameBits ? [whole] : source.elements(),
     );
   }
   return source.reduce(receiver, receiverState);

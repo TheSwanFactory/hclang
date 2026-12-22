@@ -1542,7 +1542,7 @@ export class Frame extends MetaFrame {
    *
    * The default is one element. Numbers count down to zero, strings stream
    * character symbols, aggregates
-   * answer their elements, blobs stream Count bits, and resources answer
+   * answer their elements, bits hand out their pieces, and resources answer
    * content they produce on demand.
    */
   public elements(): Array<Frame> {

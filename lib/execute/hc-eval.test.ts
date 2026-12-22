@@ -275,7 +275,7 @@ describe("HCEval", () => {
 
     expect(hc_eval.finish()).toEqual(true);
     expect(out.length()).toEqual(1);
-    expect(out.at(0)).toBeInstanceOf(frame.FrameBytes);
+    expect(out.at(0)).toBeInstanceOf(frame.FrameBits);
     expect(out.at(0).toString()).toEqual("\\3\\abc");
   });
 

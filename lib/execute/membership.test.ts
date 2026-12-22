@@ -63,7 +63,7 @@ Deno.test("native membership parses tight and spaced operators with HC applicati
     "4 ~ 5",
     "“a” ~ “a”",
     "“b” ~ “abc”",
-    "1 ~ 0b101",
+    "0b1 ~ 0b101",
   ];
   const no = [
     "[] ~ []",

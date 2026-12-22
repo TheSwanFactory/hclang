@@ -5,8 +5,7 @@ import {
   Frame,
   FrameAlias,
   FrameArray,
-  FrameBlob,
-  FrameBytes,
+  FrameBits,
   FrameCount,
   FrameNumber,
   FrameScoped,
@@ -51,7 +50,7 @@ Deno.test("Size evaluates exact truncated magnitudes without Number projection",
   }
 });
 
-Deno.test("text uses native Unicode code points; blobs use bits and payloads bytes", () => {
+Deno.test("text uses native Unicode code points; binary data uses bits", () => {
   for (
     const [source, size] of [
       ['""', "1"],
@@ -62,17 +61,17 @@ Deno.test("text uses native Unicode code points; blobs use bits and payloads byt
       ["0b0001", "4"],
       ["0x00ff", "16"],
       ["\\0\\", "1"],
-      ["\\3\\abc", "3"],
+      ["\\3\\abc", "24"],
     ]
   ) {
     expect(last(`${source}.##`).toString(), source).toEqual(size);
   }
-  expect(new FrameBytes([]).sizeFor("##").toString()).toEqual("1");
-  expect(new FrameBytes([0, 255]).sizeFor("##").toString()).toEqual("2");
-  const blob = new FrameBlob("0b0001");
+  expect(FrameBits.fromBytes([]).sizeFor("##").toString()).toEqual("1");
+  expect(FrameBits.fromBytes([0, 255]).sizeFor("##").toString()).toEqual("16");
+  const blob = FrameBits.fromLiteral("0b0001");
   expect(blob.sizeFor("##").toString()).toEqual("4");
   expect(blob.toString()).toEqual("0b0001");
-  // There is no valid zero-width blob constructor/literal; empty bytes cover zero.
+  // Only the byte spelling can write an empty value.
 });
 
 Deno.test("reference chains refuse cycles before entering the aggregate Size walk", () => {
@@ -164,7 +163,7 @@ Deno.test("FOIST 19a distinguishes nil from zero-arity and zero-load Denums", ()
 Deno.test("zero Count does not mean zero Size on present values", () => {
   const values = [
     new FrameString(""),
-    new FrameBytes([]),
+    FrameBits.fromBytes([]),
     new FrameNumber(0.9),
     new FrameNumber(-0),
     new FrameCount(0n),

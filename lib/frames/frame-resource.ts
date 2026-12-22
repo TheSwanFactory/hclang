@@ -22,8 +22,7 @@
  * @module
  */
 import { Frame } from "./frame.ts";
-import { FrameBlob } from "./frame-blob.ts";
-import { FrameBytes } from "./frame-bytes.ts";
+import { FrameBits } from "./frame-bits.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameList } from "./frame-list.ts";
 import { characterElements } from "./frame-symbol.ts";
@@ -46,22 +45,6 @@ import {
 /** The reference a root binding prints and normalizes as itself. */
 const ROOT_REFERENCE = ".";
 const encoder = new TextEncoder();
-/**
- * A blob's bits as bytes, most significant first, padded with zero bits at
- * the end to a whole byte (20d decision 13): `0x00ff` is `00 ff`, `0xabc` is
- * `ab c0`, `0b1` is `80`.
- */
-const blobBytes = (blob: FrameBlob): Uint8Array => {
-  const width = blob.bitLength();
-  const pad = (8 - width % 8) % 8;
-  let value = blob.unsignedValue() << BigInt(pad);
-  const bytes = new Uint8Array((width + pad) / 8);
-  for (let index = bytes.length - 1; index >= 0; index--) {
-    bytes[index] = Number(value & 0xffn);
-    value >>= 8n;
-  }
-  return bytes;
-};
 /** A `|` fold whose source held something that is not body content. */
 const textRefusal: FoldBody = { ok: false, reason: "resource-request-shape" };
 /** A `||` fold whose source held something that is not a form field. */
@@ -156,7 +139,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
    * session, scoped to completion-aware resources (a handler with `fold`):
    * the operator hands over the whole source when it is exhausted, and no
    * end note travels through the stream or reaches any other receiver. A
-   * source with bytestrings or blobs is binary instead: text is encoded as
+   * source with bits is binary instead: text is encoded as
    * UTF-8 and joined with the bytes in source order (20d decisions 9, 12 and
    * 13). An error element cannot be body content, so it ends the fold with
    * its refusal and nothing is sent.
@@ -175,16 +158,14 @@ export class FrameResource extends FrameURI implements ResourceBinding {
       if (value.is.error) return this.completeFold(textRefusal);
       // A name, alias or argument holding a value is that value.
       const item = value.referent();
-      if (item instanceof FrameBlob || item instanceof FrameBytes) {
-        // Counted before it is copied, a blob's padding included, so a large
+      if (item instanceof FrameBits) {
+        // Counted before it is copied, padding included, so a large
         // source is refused before it is accumulated (20d decision 6).
-        size += item instanceof FrameBytes
-          ? Number(item.nativeSize())
-          : Math.ceil(item.bitLength() / 8);
+        size += item.byteLength();
         if (size > limit) return this.completeFold(budgetRefusal);
         flushText();
         binary = true;
-        parts.push(item instanceof FrameBytes ? item.bytes() : blobBytes(item));
+        parts.push(item.bytes());
         continue;
       }
       const part = hasCharacterContent(item)
