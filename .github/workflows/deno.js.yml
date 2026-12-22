@@ -359,12 +359,14 @@ jobs:
             deno task publish:npm "$archive"
           fi
 
-          # The registry can take minutes to serve a new version: v0.17.1 was
-          # still invisible after a minute, failing a publish that succeeded.
-          for attempt in {1..30}; do
+          # The registry can take minutes to serve a new version, and giving up
+          # early fails a publish that succeeded. Over 130 releases the median
+          # was under 2 minutes and the slowest, v0.72.0, took 7m09s; 15
+          # minutes is about twice that. The loop ends once npm serves it.
+          for attempt in {1..90}; do
             published=$(npm_version)
             [ "$published" = "$VERSION" ] && break
-            echo "Waiting for hclang@$VERSION to propagate ($attempt/30)"
+            echo "Waiting for hclang@$VERSION to propagate ($attempt/90)"
             sleep 10
           done
           test "$published" = "$VERSION"
