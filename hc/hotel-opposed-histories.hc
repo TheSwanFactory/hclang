@@ -426,4 +426,65 @@ Floor, as in the rank-one compression above.
 The result depends on the independent binary choices and the specified
 ordered continuation. CORE permits other continuations. Changing the
 active tail to Recurrence breaks §3 while preserving the destination.
+
+## 6. Why select the ordered Twist?
+
+[Figure 017.13a](https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb49bec62d4e04712c9136e6e43e870ec48d0873f0b4eb4c4de4c/issues/017-symbolic-figure-observations/017.13a-Hilary-why-the-ordered-Twist-is-faithful.md)
+connects this construction with the selection results in math/shtuka.
+
+A walk from Start to Middle to Terminal gives the operands a, b and
+the direct comparison d = a ⊕ b. At each active Refinement exactly
+one of the three Rooms differs from the other two. Start differing
+means b is stationary, Middle differing means d is stationary, and
+Terminal differing means a is stationary. This is the role record of
+§3, read through Rooms. A nontrivial Return and staying home have
+the same destination, but the middle occurrence distinguishes them.
+
+A signed XOR product cannot replay its two input histories. Every
+normalized binary Twist on the same finite directions even has the
+same number of preimages per output. What the faithful product
+preserves is a specific distinction: the first emergence of
+independence among direction histories.
+
+With access to successive zero-extended prefixes of the same table,
+observe a square for one direction, operand exchange for two and
+regrouping for three. Score the first disagreement against the first
+XOR-independent prefix, including the case where none exists.
+[Math/shtuka 012.09](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/9c8242b3f9bcffcb9b4b3fd3769e50a6a649861550e7e88d60a0e329fbba879b/issues/012-complex-geometry/012.09-Hilary-what-does-multiplication-retain.md)
+proves that, among normalized signed XOR Twists of direction rank
+n ≥ 3, the perfect-scoring laws are CD/BSP up to reference choice.
+The ordered prefix matters: a later Refinement can change a
+regrouping signal after independence has already emerged.
+
+[012.13](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/9c8242b3f9bcffcb9b4b3fd3769e50a6a649861550e7e88d60a0e329fbba879b/issues/012-complex-geometry/012.13-Hilary-when-each-rung-becomes-forced.md)
+orders the four requirements by the first direction rank at which
+each removes the remaining freedom, modulo reference choices. The
+signed Step Ladder rank is one greater than the direction rank n.
+
+- D₂ (n = 1), complex: Presence. Every nonzero direction squares
+  to Opposition. One free bit is removed.
+- D₃ (n = 2), quaternion: No false Contrast. Dependent triples
+  associate. All triples here are dependent, and with Presence this
+  removes five free bits.
+- D₄ (n = 3), octonion: Witness newly independent triples. Grouping
+  disagrees at the first independent prefix. Three free bits are
+  removed.
+- D₅ (n = 4), sedenion: Heredity. Preserve the already selected
+  table on older directions. Three free bits are removed.
+
+The same four requirements determine every subsequent doubling.
+Heredity is meaningful earlier and becomes independently decisive
+at D₅ after the other three requirements. The first-signal score
+alone leaves freedom at quaternion rank because it has no eligible
+three-direction prefix there. Requiring associativity at that rank
+together with Presence is sufficient to select the quaternion table.
+
+These results explain which observation the chosen Re-Entry
+continuation realizes. The construction in §§1–5 and the prior
+selection theorem address complementary questions: how to realize
+the law with typed histories and why to choose that law if first
+independence is the information we want to preserve. The choice of
+objective, independent binary Refinements and normalized signed XOR
+Routing remain explicit premises. CORE enables alternative
+continuations, as the active-tail control demonstrates.
 ```
