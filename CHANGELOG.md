@@ -33,10 +33,11 @@ These answers change:
   not `“x10”`. `“x” 0b10` is still `“x0b10”`.
 - **Bits folded into a Count are joined, not multiplied.** `1 + 0b101` is
   `0b101`, not 0.
-- **`\3\abc | './file'` writes one piece, as text does.** A fold into a local
-  file hands it one element at a time, so only the first piece is written. Apply
-  the file to write the whole: `'./file' \3\abc`. A REST resource still takes
-  the whole value either way.
+- **`\3\abc | './file'` writes only the first byte, with no error.** A fold into
+  a local file writes only its first element, as text already did; bytes used to
+  be one element. To write them all, apply the file: `'./file' \3\abc`. As
+  before, that writes the HC spelling `\3\abc`, not three raw bytes. REST
+  resources still take the whole value. Issue #651 tracks a fix.
 - **A byte payload refuses a character above one byte.** `\1\€` is a lexical
   error; it used to keep the low eight bits.
 
