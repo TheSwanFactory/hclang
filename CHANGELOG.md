@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.73.2 2026-12-21
+
+- **Hotel scalar quotient verification (Stress 010.05).** Add an independent
+  integer-oracle testdoc covering 81 ordered pairs of typed scalar histories,
+  destination-local balance, and sign and provenance controls. No
+  user-facing behavior changes.
+
 ## v0.73.1 2026-12-21
 
 - **Shared symbolic Hotel constructors.** Import
