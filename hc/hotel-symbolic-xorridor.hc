@@ -18,33 +18,12 @@ only, not assigned bits. Labels id and con are inert HC words.
 no holder, so it reads the schema the word's own scope declares for it,
 whatever the word is named (spec a25/31a).
 ```
-.Orientation <“affirmed”, “opposed”>;
+Hotel <- './hc/hotel-constructors.hc';
 .a <“affirmed”, “opposed”>;
 .b <“affirmed”, “opposed”>;
-.idCell ({id} .0);
-.conCell ({con} .0);
-.wordType (({a} .0).<>);
-.schemaMark ({a .<^>} .1);
-.bang ({!a} .0);
-.doubleBang ({!!a} .0);
-.readSchema {[_, schemaMark] | ()};
-.acceptOrientation {
-  .p _;
-  .word (p .0);
-  (word ~ wordType) ? {
-    (((readSchema word) = Orientation) $! {()}) ? {p} : {[]}
-  } : {[]}
-};
-.orientation {
-  .w (_ & {_});
-  (w.# = 1) ? {acceptOrientation [w .0, idCell]} : {
-    (w.# = 2) ? {
-      ((w .0) = bang) ? {acceptOrientation [w .1, conCell]} : {
-        ((w .0) = doubleBang) ? {acceptOrientation [w .1, idCell]} : {[]}
-      }
-    } : {[]}
-  }
-};
+.idCell (Hotel.idCell);
+.conCell (Hotel.conCell);
+.orientation (Hotel.orientation);
 ; {a} & {_}
 # [a]
 ; {!a} & {_}
@@ -64,16 +43,8 @@ the refinement and the comparison. Invalid inputs yield no Cell.
 The id/con tags inside the orientation representation are relative to
 the supplied symbolic base a, not an absolute origin of the Hotel.
 ```
-.compareOrientations (.left, .right)^{
-  (left.# = 2) ? {
-    (right.# = 2) ? {
-      ((left .0) === (right .0)) ? {
-        ((left .1) = (right .1)) ? {[left .0, idCell]} : {[left .0, conCell]}
-      } : {[]}
-    } : {[]}
-  } : {[]}
-};
-.cell (.left, .right)^{compareOrientations [(orientation left), (orientation right)]};
+.compareOrientations (Hotel.compareOrientations);
+.cell (Hotel.cell);
 ; cell [{a}, {!a}]
 # [a, con]
 ; cell [{!a}, {!!a}]
@@ -103,17 +74,9 @@ The strip checks only that each Cell compares one refinement, so a Room
 that repeats a refinement is admitted, not refused; the last claim
 below shows one.
 ```
-.compareRooms (.tube, .compare)^{
-  .left (tube .0);
-  .right (tube .1);
-  (left.# = right.#) ? {
-    .cells ((left |&| right) & {compare _});
-    .validCount ((cells &| {(_.# = 2) ? {[1]}}).#);
-    (validCount = left.#) ? {cells} : {$!!.incompatible-refinements}
-  } : {$!!.unequal-floors}
-};
-.xorridor {compareRooms [_, cell]};
-.strip {(xorridor _) & {_.1}};
+.compareRooms (Hotel.compareRooms);
+.xorridor (Hotel.xorridor);
+.strip (Hotel.strip);
 ; xorridor [[], []]
 # []
 ; xorridor [[{a}], [{!a}]]
@@ -161,25 +124,7 @@ the declaration there, not the environment. The base closures are listed
 once, `bases`, and a word finds its own by identity.
 ```
 .bases [{a}, {b}];
-.baseOf {
-  .word _;
-  bases &| {((_ .0) === word) ? {[_]}}
-};
-.opposeValue {
-  (_ = “affirmed”) ? {“opposed”} : {“affirmed”}
-};
-.evaluateOrientation (.form, .env)^{
-  .descriptor (orientation form);
-  (descriptor.# = 2) ? {
-    .word (descriptor .0);
-    .read [((baseOf word) .0) env];
-    ((read .0) ~ Orientation) ? {
-      .value (read .0);
-      .actual (((descriptor .1) = conCell) ? {opposeValue value} : {value});
-      [word, actual]
-    } : {[]}
-  } : {[]}
-};
+.evaluateOrientation (.form, .env)^{Hotel.evaluateOrientation [form, env, bases]};
 .defaultValues (.a “affirmed”, .b “opposed”);
 ; evaluateOrientation [{a}, defaultValues]
 # [a, “affirmed”]
@@ -244,21 +189,13 @@ endpoint or a table of quarter-turns. The options supply readings, not
 reused occurrences. A new final observation is a fresh descriptor array
 (the HC repetition of one array copies its container).
 ```
-.windowCell {compareOrientations _};
-.windowLabel {(windowCell _) .1};
-.reentryCell (.previous, .proposed)^{
-  compareOrientations [(windowCell previous), (windowCell proposed)]
-};
-.recurrence {((reentryCell _) .1) = idCell};
-.recursion {((reentryCell _) .1) = conCell};
+.windowLabel (Hotel.windowLabel);
+.recurrence (Hotel.recurrence);
+.recursion (Hotel.recursion);
 .alwaysId {(windowLabel (_ .1)) = idCell};
 .alwaysCon {(windowLabel (_ .1)) = conCell};
 .reentryRules [alwaysId, recurrence, recursion, alwaysCon];
-.advanceWindow (.pair, .accept, .options)^{
-  .middle (pair .1);
-  .matches (options &| {(accept [pair, [middle, _]]) ? {[_]}});
-  (matches.# = 1) ? {[middle, 1 (matches .0)]} : {$!!.nonunique-continuation}
-};
+.advanceWindow (Hotel.advanceWindow);
 .windowProbe {
   .options _;
   .initial ((options &|& options) & {.pair _; [1 (pair .0), 1 (pair .1)]});
@@ -399,32 +336,14 @@ hc/hotel-xorridor-arithmetic.hc. It reuses the typed comparator at both
 steps, with no XOR lookup, signed numbers or comparison across bindings.
 ```
 .bOptions ([{b}, {!b}] & {orientation _});
-.cellOptions {
-  .options _;
-  options & {compareOrientations [options .0, _]}
-};
+.cellOptions (Hotel.cellOptions);
 .aCells (cellOptions symbolicOptions);
 .bCells (cellOptions bOptions);
-.transportCell (.source, .options)^{
-  .origin (options .0);
-  .matches (options &| {
-    .seen (compareOrientations [origin, _]);
-    ((seen .1) = (source .1)) ? {[seen]}
-  });
-  (matches.# = 1) ? {matches .0} : {$!!.nonunique-transport}
-};
-.composeEncounter (.pair, .options)^{
-  .leftCell (pair .0);
-  .rightCell (pair .1);
-  .transported (transportCell [rightCell, options]);
-  .result (compareOrientations [leftCell, transported]);
-  (result.# = 2) ? {[.cell result; .left leftCell; .right rightCell;]} : {$!!.incompatible-action-target}
-};
-.actionProduct (.leftCells, .rightCells, .options)^{
-  (leftCells &|& rightCells) & {composeEncounter [_, options]}
-};
-.encounterCells {_ & {_.cell}};
-.cellKinds {_ & {_.1}};
+.transportCell (Hotel.transportCell);
+.composeEncounter (Hotel.composeEncounter);
+.actionProduct (Hotel.actionProduct);
+.encounterCells (Hotel.encounterCells);
+.cellKinds (Hotel.cellKinds);
 ; aCells
 # [[a, id], [a, con]]
 ; bCells
@@ -484,35 +403,18 @@ These finite probes do not certify an integer ring or a universal
 property. They exercise the typed action bridge and a structural
 balance observation, including provenance of a balanced product.
 ```
-.kindParts {
-  .ks _;
-  [(ks &| {(_ = idCell) ? {[_]}}),
-    (ks &| {(_ = conCell) ? {[_]}})]
-};
-Basics <- './hc/basics.hc';
-.from (Basics.from);
-.dropHead {from [_, 1]};
+.kindParts (Hotel.kindParts);
+.from (Hotel.from);
+.dropHead (Hotel.dropHead);
 ; kindParts [idCell, conCell, idCell]
 # [[id, id], [con]]
 ; [dropHead [], dropHead [idCell], dropHead [idCell, conCell]]
 # [[], [], [con]]
 ; [from [[idCell, conCell], 0], from [[idCell, conCell], 2], from [[idCell, conCell], 3]]
 # [[id, con], [], []]
-.cancelKinds (.es, .cs)^{
-  .paired ((es |&| cs).#);
-  (from [es, paired]) + (from [cs, paired])
-};
-.normalizeKinds {
-  .ks _;
-  .parts (kindParts ks);
-  (((parts .0).# + (parts .1).#) = ks.#) ? {cancelKinds parts} : {$!!.unknown-action}
-};
-.kindCounts {(kindParts _) & {_.#}};
-.sameBalance (.leftKinds, .rightKinds)^{
-  .l (kindCounts leftKinds);
-  .r (kindCounts rightKinds);
-  (((l .0) + (r .1)) = ((r .0) + (l .1)))
-};
+.normalizeKinds (Hotel.normalizeKinds);
+.kindCounts (Hotel.kindCounts);
+.sameBalance (Hotel.sameBalance);
 .balancedById (actionProduct [aCells, [bCells .0], symbolicOptions]);
 .balancedByCon (actionProduct [aCells, [bCells .1], symbolicOptions]);
 .balanceById (cellKinds (encounterCells balancedById));
@@ -541,3 +443,135 @@ Basics <- './hc/basics.hc';
 # [[con], [id]]
 ; [balanceById, balanceByCon, balanceById + [idCell], balanceByCon + [conCell], [], [idCell], [conCell]] & {.ks _; sameBalance [ks, normalizeKinds ks]}
 # [<>, <>, <>, <>, <>, <>, <>]
+
+```
+# 017.11b–c — The ordered Re-Entry Twist
+
+Compose two ordered Xorridor strips on the same independent binary
+Refinements. Their co-bound Cell comparisons give the destination.
+In an active column precisely one of left, right and destination has
+Identity; all three have Identity in an inactive column.
+
+This is the additional selector proposed by 017.11b, not a consequence
+of CORE alone. The first different stationary role marks the birth of
+independence. Its cyclic order (left → right → destination → left)
+chooses Recursion for a successor and Recurrence for a predecessor.
+After birth each active column chooses Recursion. Without birth only
+a nonempty Return (destination stationary throughout) advances once.
+The tail rule is an explicit parameter for the sterile control.
+
+Select an existing Refinement as a witness (the oldest); start with
+two fresh occurrences of either admissible reading. Every step uses
+advanceWindow, carrying its actual shared middle occurrence. No Twist
+table, numeric Room addresses, signed product or extra axis enters the
+constructor. At Floor zero the Identity reading is a convention.
+
+Distinct lexical bindings are checked here. Independence of their
+admissible choices is a contract of the symbolic Hotel, not a theorem
+about arbitrary schemas just because the bindings differ.
+```
+.twistEncounter (Hotel.twistEncounter);
+.faithfulTwist (Hotel.faithfulTwist);
+.twistKind (Hotel.twistKind);
+; twistKind [[], []]
+# id
+; [twistKind [[aCells .0], [aCells .0]], twistKind [[aCells .0], [aCells .1]], twistKind [[aCells .1], [aCells .0]], twistKind [[aCells .1], [aCells .1]]]
+# [id, id, id, con]
+.directions2 (rooms & {xorridor [rooms .0, _]});
+; directions2 & {.l _; directions2 & {twistKind [l, _]}}
+# [[id, id, id, id], [id, con, con, id], [id, id, con, con], [id, con, id, con]]
+; faithfulTwist [[aCells .0], []]
+# $!!.unequal-floors
+; faithfulTwist [[aCells .0], [bCells .0]]
+# $!!.incompatible-refinements
+; faithfulTwist [[aCells .0, aCells .1], [aCells .1, aCells .0]]
+# $!!.invalid-direction
+; faithfulTwist [[aCells .0], [[({a} .0), 7]]]
+# $!!.invalid-direction
+```
+The third Refinement is an independent symbolic declaration, not an
+address. The control replaces only the post-birth continuation, not
+the destination, first turn, or operand histories.
+```
+.r <“affirmed”, “opposed”>;
+.zero3 [{a}, {b}, {r}];
+.p3 (xorridor [zero3, [{!a}, {b}, {r}]]);
+.q3 (xorridor [zero3, [{a}, {!b}, {r}]]);
+.pr3 (xorridor [zero3, [{!a}, {b}, {!r}]]);
+.zeroDir3 (xorridor [zero3, zero3]);
+.birthOnly (faithfulTwist [p3, q3]);
+.twisted (faithfulTwist [pr3, q3]);
+.sterile (twistEncounter [pr3, q3, recurrence, ()]);
+.reversedWitness (twistEncounter [pr3, q3, recursion, <>]);
+.ret (faithfulTwist [pr3, pr3]);
+.stay (faithfulTwist [zeroDir3, zeroDir3]);
+; [birthOnly.kind, twisted.kind, sterile.kind, twisted.destination = sterile.destination, reversedWitness.kind]
+# [id, con, id, <>, con]
+; [twisted.kind, twistKind [q3, pr3], cellKinds twisted.destination]
+# [con, id, [con, con, con]]
+; [ret.kind, stay.kind, ret.destination = stay.destination, ret.steps.#, stay.steps.#]
+# [con, id, <>, 1, 0]
+; [birthOnly.steps.#, twisted.steps.#, twisted.steps & {_.reason}, ret.steps & {_.reason}]
+# [1, 2, [“birth”, “tail”], [“return”]]
+; [birthOnly.kind = (twistKind [(directions2 .2), (directions2 .1)]), cellKinds birthOnly.destination]
+# [<>, [con, con, id]]
+```
+Provenance: the input Cells and computed columns are retained; birth
+holds both source columns, and each Re-Entry retains the middle
+endpoint by identity but freshens the destination.
+```
+.birthRecord (twisted.steps .0);
+.tailRecord (twisted.steps .1);
+.twistProvenance ((twisted.columns |&| (pr3 |&| q3)) & {
+  .col (_.0);
+  .pair (_.1);
+  [(col.left) === (pair .0), (col.right) === (pair .1), (col.cell) === (pair .0), (col.cell) === (pair .1)]
+});
+; twistProvenance
+# [[<>, <>, (), ()], [<>, <>, (), ()], [<>, <>, (), ()]]
+; [(twisted.left) === pr3, (twisted.right) === q3, (birthRecord.sources .0) === (twisted.columns .0), (birthRecord.sources .1) === (twisted.columns .1), (tailRecord.sources .0) === (twisted.columns .2)]
+# [<>, <>, <>, <>, <>]
+; [(birthRecord.previous) === (twisted.initial), (birthRecord.next .0) === (birthRecord.previous .1), (birthRecord.next .1) === (birthRecord.previous .0), (tailRecord.previous) === (birthRecord.next), (tailRecord.next .0) === (tailRecord.previous .1), (tailRecord.next .1) === (tailRecord.previous .0), (twisted.window) === (tailRecord.next)]
+# [<>, <>, (), <>, <>, (), <>]
+```
+Execute the same Floor-2 experiment with concrete orientation assignments.
+The directions are made by the concrete evaluation path already used
+above, rather than filling pre-written Cell kinds.
+```
+.twistMatrix {.ds _; ds & {.l _; ds & {twistKind [l, _]}}};
+.symbolicTwists (twistMatrix directions2);
+.concreteTwists (assignments & {
+  .env _;
+  .ds (rooms & {evaluatedXorridor [[rooms .0, _], env]});
+  (twistMatrix ds) = symbolicTwists
+});
+; concreteTwists
+# [<>, <>, <>, <>]
+```
+The finite native probes are an implementation check. The selector's
+all-Floor correspondence to the doubling law uses the induction in
+017.11b, not extrapolation from the Floor-2 matrix. The shared constructor
+also supplies the migrated uniform history Cart and destination-wise
+balance in hotel-opposed-histories.hc.
+```
+```
+The library boundary must preserve caller-bound schemas and reject malformed
+or mixed descriptors. The concrete caller supplies its own base catalog.
+```
+.thirdValues (.r “opposed”);
+; Hotel.evaluateOrientation [{!r}, thirdValues, [{r}]]
+# [r, “affirmed”]
+; Hotel.evaluateOrientation [{!r}, thirdValues, [{a}]]
+# []
+; Hotel.evaluateOrientation [{!r}, thirdValues, [{r}, {r}]]
+# []
+; compareOrientations [[({a} .0), 7], [({a} .0), 7]]
+# []
+; compareOrientations [[({a} .0), idCell], [({a} .0), “affirmed”]]
+# []
+; Hotel.kindCounts [idCell, 7]
+# $!!.unknown-action
+; sameBalance [[7], []]
+# $!!.unknown-action
+; transportCell [[({a} .0), 7], symbolicOptions]
+# $!!.invalid-action

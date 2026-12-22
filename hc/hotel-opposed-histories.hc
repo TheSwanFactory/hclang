@@ -6,33 +6,60 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/22a062fbf4301
 
 This test bridges Hotel Pull and the locked Shtuka 002.11 fixed-rank
 Denum contract. Construct ordered, bracketed Xorridor histories first.
-Read their destination and accumulated Twist with the existing Hotel
-Pull/CD reader, independently of ranked multiplication. Then count
-the actual occurrences at the corresponding antipodal addresses.
+Read their destination and accumulated Twist with the shared typed Hotel
+constructor, independently of ranked multiplication and the preserved
+encoded Pull/CD oracle. Count occurrences at antipodal addresses only
+at the receiver boundary.
 
-A leaf is [direction]; a binary join is [leftHistory, rightHistory].
-The leaf convention is the fixed BSP reference. The numbers encode
-Xorridor comparisons, not Rooms or signed coefficients.
+Legacy fixtures spell a leaf [direction index] and a join [left, right].
+Decode them at the boundary into actual ordered typed Cells; the join
+itself sees neither indices nor signs. The fixed BSP reference is the
+explicit ordered selector. The numbers encode directions, not Rooms.
 ```
-Hotel <- './hc/hotel-pull.hc';
+Hotel <- './hc/hotel-constructors.hc';
+Oracle <- './hc/hotel-pull.hc';
 KD <- './hc/denum.hc';
-.observeHistory {.h _;
+.observeEncoded {.h _;
   (h.# = 1) ? {[(h .0), 0]} : {
-    .l (observeHistory (h .0)); .r (observeHistory (h .1));
+    .l (observeEncoded (h .0)); .r (observeEncoded (h .1));
     .a (l .0); .b (r .0);
-    [Hotel.bitxor [a, b], (((l .1) + (r .1) + (Hotel.cd (Hotel.pull [a, b]))) %% 2)]
+    [Oracle.bitxor [a, b], (((l .1) + (r .1) + (Oracle.cd (Oracle.pull [a, b]))) %% 2)]
   }};
+.a <“affirmed”, “opposed”>;
+.b <“affirmed”, “opposed”>;
+.c <“affirmed”, “opposed”>;
+.d <“affirmed”, “opposed”>;
+.bases [{a}, {b}, {c}, {d}];
+.reverse {.xs _; (Hotel.range xs.#) & {.i _; Hotel.at [xs, (((xs.# - 1) - i).#)]}};
+.catalog {.floor _; (Hotel.directionRows (reverse (Hotel.prefix [bases, floor]))) & {reverse _}};
+.catalog4 (catalog 4);
+.readTree (.h, .dirs)^{
+  (h.# = 1) ? {Hotel.historyLeaf (Hotel.at [dirs, h .0])} : {
+    Hotel.historyJoin [(readTree [h .0, dirs]), (readTree [h .1, dirs])]
+  }
+};
+.readAll (.hs, .dirs)^{hs & {readTree [_, dirs]}};
+.reading (.h, .dirs)^{[(Hotel.addressFor [dirs, h.destination]), (Hotel.bitForKind (h.action .1))]};
+.observeHistory {.h _; reading [(readTree [h, catalog4]), catalog4]};
 .stay [0];
 .ret [[1], [1]];
 .opposed {.h _; [ret, h]};
-.address {.p _; .h (p .0); .d (p .1); .r (observeHistory h);
-  (r .0) + (d * (r .1))};
-.historyDenum {.p _; .rank (p .0); .hs (p .1);
+.floorCatalog {.rank _; catalog ((rank = 1) ? {1} : {((rank - 1).#)})};
+.address (.h, .dirs, .d)^{
+  .r (reading [h, dirs]);
+  (r .0) + (d * (r .1))
+};
+.typedHistoryDenum (.rank, .dirs, .hs)^{
   .n (2 ** rank); .d ((n / 2).#);
-  .addresses (hs & {.h _; address [h, d]});
+  .addresses (hs & {address [_, dirs, d]});
   .loads ((Hotel.range n) & {.i _;
     (addresses &| {.j _; (i = j) ? {[1]} : {[]}}).#});
-  KD.Denum (loads | [.~ rank;])};
+  KD.Denum (loads | [.~ rank;])
+};
+.historyDenum (.rank, .hs)^{
+  .dirs (floorCatalog rank);
+  typedHistoryDenum [rank, dirs, (readAll [hs, dirs])]
+};
 .snapshot {.x _; [(x .~), (KD.loads-of x), (x.##), (x.####)]};
 ```
 The two histories of Zero are distinct constructions. Return reverses
@@ -63,12 +90,15 @@ constructs every ordered pair as a new history via immediate Cart.
 Compare rank, all raw loads, represented Size and signed observation, not
 merely the final gap.
 ```
-.checkArithmetic {.p _; .rank (p .0); .a (p .1); .b (p .2);
-  .x (historyDenum [rank, a]); .y (historyDenum [rank, b]);
-  .s (historyDenum [rank, (a + b)]);
-  .t (historyDenum [rank, (a &|& b)]);
+.checkArithmetic (.rank, .a, .b)^{
+  .dirs (floorCatalog rank);
+  .left (readAll [a, dirs]); .right (readAll [b, dirs]);
+  .x (typedHistoryDenum [rank, dirs, left]); .y (typedHistoryDenum [rank, dirs, right]);
+  .s (typedHistoryDenum [rank, dirs, (left + right)]);
+  .t (typedHistoryDenum [rank, dirs, (Hotel.historyCart [left, right])]);
   [(((snapshot (x + y)) = (snapshot s)) ? {1} : {0}),
-    (((snapshot (x * y)) = (snapshot t)) ? {1} : {0})]};
+    (((snapshot (x * y)) = (snapshot t)) ? {1} : {0})]
+};
 .A [stay, stay, stay, ret];
 .B [stay, ret, ret];
 ; snapshot (historyDenum [1, A])
@@ -209,4 +239,191 @@ to the existing abstraction, not a new runtime history primitive,
 rank conversion, generic native Star semantics, or a ranked conjugation
 contract. The ordinary Frame Size of a comparison label or a tree is
 not the numerical tally of history occurrences.
+
+The encoded reader is now an oracle. Compare it with the typed join, not
+with another implementation of the same address recursion. Compare
+actual source occurrences and destination-local cancellation.
+```
+.oracleSamples [stay, ret, (opposed [3]), (opposed (opposed [3])), [[[1], [2]], [4]], [[1], [[2], [4]]], [[10], (opposed [15])]];
+; oracleSamples & {.h _; (observeHistory h) = (observeEncoded h)}
+# [<>, <>, <>, <>, <>, <>, <>]
+.dirs1 (catalog 1);
+.leftTyped (readAll [A5, dirs1]);
+.rightTyped (readAll [B4, dirs1]);
+.joined (Hotel.historyCart [leftTyped, rightTyped]);
+.first (joined .0);
+; [joined.#, (first.left === (leftTyped .0)), (first.right === (rightTyped .0))]
+# [20, <>, <>]
+; snapshot (typedHistoryDenum [1, dirs1, joined])
+# [1, [9, 11], 20, [-2]]
+; Hotel.destinationBalance [(dirs1 .0), joined]
+# [con, con]
+.zeroProduct (Hotel.historyCart [(readAll [za, catalog4]), (readAll [zb, catalog4])]);
+; [zeroProduct.#, (Hotel.destinationKinds [(catalog4 .5), zeroProduct]).#, (Hotel.destinationKinds [(catalog4 .14), zeroProduct]).#, Hotel.destinationBalance [(catalog4 .5), zeroProduct], Hotel.destinationBalance [(catalog4 .14), zeroProduct]]
+# [4, 2, 2, [], []]
+.noncancel (readAll [[stay, (opposed [1])], dirs1]);
+; [Hotel.destinationBalance [(dirs1 .0), noncancel], Hotel.destinationBalance [(dirs1 .1), noncancel]]
+# [[id], [con]]
+; Hotel.historyLeaf []
+# $!!.empty-history-floor
+```
+## 1. The correspondence theorem for the shared HC constructors
+
+Fix n ≥ 1 ordered, independently variable binary Refinements, each with
+its own lexical binding. Use the same bindings and order throughout.
+Take finite lists of finite trees built by historyLeaf and historyJoin.
+Addition concatenates lists. Multiplication uses historyCart. Identify
+lists when destinationBalance gives equal kind sequences at every
+direction. Equality here concerns the observed kinds and multiplicities.
+Distinct source occurrences and bracketings remain in the raw records.
+
+**Theorem.** With the ordered selector of faithfulTwist, this quotient
+is the n-fold Cayley–Dickson doubling over ℤ in the convention of §4.
+Its scalar part is initial among associative unital rings with unital
+maps. The theorem concerns the mathematical operations defined by the
+HC closures, assuming sufficient evaluation resources. The finite
+receiver, arbitrary fabricated records and machine verification of the
+interpreter are outside its scope.
+
+## 2. What the closures compute
+
+Write E for id and C for con. Write ⊕ for comparing two action kinds,
+so equal kinds give E and unequal kinds give C. This is addition modulo
+two under E ↦ 0, C ↦ 1. Use it componentwise on directions. The empty
+catalog gives one empty row. Each directionRows step prepends both
+choices to every shorter row, hence lists every direction exactly once.
+sameDirection checks ordered bindings and kinds. Thus destinationKinds
+partitions occurrences without identifying equal-looking bindings.
+
+For a co-bound pair, compareOrientations implements ⊕ on kinds.
+transportCell compares an origin with both witnessOptions. Exactly one
+candidate has the requested action, so transport preserves the kind.
+composeEncounter therefore combines actions by ⊕. For positive Floors,
+historyLeaf gives (x,E) and historyJoin applies composeEncounter twice,
+first to the inherited actions and then to the observed Twist. Induction
+on the ordered tree gives the reading of every join as
+
+    (x,α) joined to (y,β) ↦ (x ⊕ y, α ⊕ β ⊕ wₙ(x,y)).
+
+Here twistColumn gives the destination Cells and wₙ is the terminal
+windowLabel. Each join retains its children. No associativity of the
+join has been used.
+
+## 3. Reading the selector on every Floor
+
+Write L, R, D for the stationary left, right and destination roles.
+An inactive column EE has all three stationary. The active columns
+EC, CE, CC have respectively L, R, D. activeTwistColumns preserves
+their order. A prefix has all three directions nonzero exactly when two
+different roles have appeared. This is equivalent to independence of
+the input pair over the binary field.
+
+twistRead starts with two equal readings. In advanceWindow the retained
+middle and the two possible fresh endpoints produce one window of each
+kind. Recurrence preserves the old kind and Recursion exchanges it,
+each uniquely. Thus the initial choice of witness reading is immaterial.
+
+By induction on the unconsumed active list, birthSteps skips repetitions
+of the first role. If no change occurs it advances once by Recursion
+only for D. An empty list stays E. At the first change successorRole
+uses L → R → D → L for Recursion and the reverse turn for Recurrence.
+tailSteps then exchanges once per remaining active column. In particular
+a zero operand gives E, an equal nonzero pair gives C, and exchange of
+independent operands reverses the birth turn while preserving tail length.
+These facts also explain why a prefix Return must be reconsidered when
+the prefix acquires an independent continuation.
+
+Let x,y be the lower directions and append the newest column. Write
+w = wₙ(x,y), v = wₙ(y,x), and ν(y) = E for zero, C otherwise. Then
+
+- EE gives w.
+- EC gives v.
+- CE gives w ⊕ ν(y).
+- CC gives v ⊕ ν(y) ⊕ C.
+
+To verify the recurrence, EE disappears. For independent x,y, v = w ⊕ C
+and ν(y) = C. Each active append is one tail exchange, giving precisely
+the three displayed values. For dependent prefixes the active answers
+in EC, CE, CC order follow directly from the cycle and Return rule.
+
+- x = y = 0 has no prior role and gives E, E, C.
+- x = 0 ≠ y has first role L and gives E, C, E.
+- y = 0 ≠ x has first role R and gives E, E, C.
+- x = y ≠ 0 has first role D and gives C, E, C.
+
+Substitution of the zero and equal-pair readings into the recurrence
+gives these same four triples. This exhausts the cases, including the
+first doubling from the stipulated empty-strip reading w₀ = E.
+
+## 4. Destination balance and doubling
+
+For a list A let pₓ and mₓ count E and C histories at x. kindParts
+separates the two lists. cancelKinds zips them and drops the paired
+prefix from each, removing min(pₓ,mₓ) of each kind. Thus normalizeKinds
+leaves a unique sequence determined by zₓ = pₓ − mₓ and conversely.
+This difference is a mathematical observation. The constructor only
+needs finite lists. Two tallies (p,m), (q,r) agree exactly when
+p+r = q+m, the sameBalance test.
+
+Choose any nonzero e. Return, the join of two leaves at e, reads (0,C).
+Joining it to a leaf at x gives (x,C), whereas the leaf gives (x,E).
+Consequently all integer coordinate vectors have representatives by
+finite repetition and concatenation, including the empty list for zero.
+
+For a second list B write its counts at y as qᵧ,rᵧ. The Cartesian pairs
+from x,y all arrive at x ⊕ y. Before the local Twist the two counts are
+pₓqᵧ + mₓrᵧ and pₓrᵧ + mₓqᵧ. A C Twist interchanges them. Thus with
+σ(E) = 1 and σ(C) = −1, the observed product at d is
+
+    z_d(AB) = Σ_{x ⊕ y = d} σ(wₙ(x,y)) zₓ(A) zᵧ(B).
+
+Concatenation adds the vectors. The formula proves congruence in both
+arguments, even inside a larger bracketed tree, and bilinearity.
+The coordinate map is injective on the quotient by normalization and
+surjective by Return. A single leaf at zero is the multiplicative unit.
+
+Write uₓ for the basis vector at x. Define conjugation linearly by
+uₓ* = σ(ν(x))uₓ. Split the newest column into E and C halves. For a
+left pair (a,b) and right pair (c,d), the four cases of §3 give ac,
+da, bc* and −d*b respectively, where the star on d means conjugation.
+Indeed EC reverses factor order, CE conjugates the lower right basis
+factor, and CC reverses order and negates that conjugated product.
+By bilinearity the resulting pair is
+
+    (a,b)(c,d) = (ac − (d*)b, da + b(c*)).
+
+Conjugation on the enlarged basis is (a,b)* = (a*,−b), since every
+upper direction is nonzero. These are exactly the Cayley–Dickson
+doubling and involution in this convention. The projected zero-direction
+basis at the start has unit product and trivial conjugation. Induction
+now identifies every finite Floor, including the compatible embedding
+a ↦ (a,0) by EE. No finite sweep supplies the induction step.
+
+## 5. The scalar universal property
+
+Restrict to histories ending at zero on any positive Floor. The two
+generators are Stay and Return. The join formula has wₙ(0,0) = E.
+Hence the scalar quotient has componentwise addition and product
+(p,m)(q,r) = (pq+mr,pr+mq) before cancellation. The same formulas
+hold for arbitrary finite action strips by actionProduct on valid
+Cells with a common left target and explicit transport. Every strip
+can be represented by replacing each kind by Stay or Return. Empty
+is additive zero, one Stay is multiplicative unit, and one Return is
+its additive inverse. The cross-sum criterion identifies the quotient
+bijectively with ℤ via (p,m) ↦ p−m. The two formulas preserve both
+operations, giving the unital ring laws.
+
+For any associative unital ring S send (p,m) to p copies of 1_S plus
+m copies of −1_S. Cross-sum equality makes this well defined. It
+preserves addition by concatenation, multiplication by distribution
+over the four encounter blocks, and the unit by construction. Every
+unital map must send Stay to 1_S and Return to its additive inverse.
+Finite sums exhaust the quotient, so the map is unique. This proves
+initiality, including the empty and balanced cases. Floor zero itself
+has no nonzero e. Its scalar opposition is inherited from a positive
+Floor, as in the rank-one compression above.
+
+The result depends on the independent binary choices and the specified
+ordered continuation. CORE permits other continuations. Changing the
+active tail to Recurrence breaks §3 while preserving the destination.
 ```

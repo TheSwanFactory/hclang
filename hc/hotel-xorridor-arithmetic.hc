@@ -87,8 +87,8 @@ Natural Count used throughout the paper. On a numeric result it
 converts to Count. `+` concatenates arrays, `&` maps, `&|` flat-maps,
 `&&` maps address/value pairs, and `&|&` forms ordered Cartesian
 pairs. `.<` compares order; `%%` is remainder. The import
-`Hotel <- './hc/hotel-pull.hc'` names a bundled module; `Hotel.bitxor`
-accesses its XOR function.
+`Hotel <- './hc/hotel-constructors.hc'` imports the shared typed constructor.
+The earlier Pull XOR remains an independent oracle.
 
 The generator produces Room histories at every depth, including
 Root at zero. Later the same enumeration represents comparison strips.
@@ -96,11 +96,16 @@ The arrays encode local histories and comparisons; distinct Hotel
 instances are supplied by the construction's interpretation, not by
 separate HC types or by object-identity tests on these arrays.
 ```
-Hotel <- './hc/hotel-pull.hc';
-
-.strips {.n _; (n = 0) ? {[[]]} : {
-  (strips ((n - 1).#)) &| {.s _; [s + [0], s + [1]]}
-}};
+Hotel <- './hc/hotel-constructors.hc';
+Oracle <- './hc/hotel-pull.hc';
+.a <“affirmed”, “opposed”>;
+.b <“affirmed”, “opposed”>;
+.c <“affirmed”, “opposed”>;
+.d <“affirmed”, “opposed”>;
+.e <“affirmed”, “opposed”>;
+.bases [{a}, {b}, {c}, {d}, {e}];
+.directions {.n _; Hotel.directionRows (Hotel.prefix [bases, n])};
+.strips {.n _; (directions n) & {Hotel.displayBits (Hotel.cellKinds _)} };
 ; strips 0
 # [[]]
 ; strips 1
@@ -128,8 +133,8 @@ a nonempty all-Identity strip. A starting Room and a same-Floor
 Xorridor determine a unique destination; applying that direction
 twice returns to the start.
 
-We implement equal-width comparison by Zip and the existing Hotel
-XOR kernel. It works equally for Room orientations and comparison
+We implement equal-width comparison by Zip through the shared
+comparison of Cell kinds, displaying them as bits. It works equally for Room orientations and comparison
 strips: the interpretation of the inputs is different. Equal width
 is a precondition, not an implicit truncation or padding policy.
 Within that domain no comparison position is dropped, including
@@ -137,8 +142,7 @@ leading zeroes. This is the familiar
 finite affine torsor of binary directions, presented by comparison
 rather than by assigning an absolute Room origin.
 ```
-.pointwise {.p _; .a (p .0); .b (p .1);
-  a && {Hotel.bitxor [_.1, b (_.0)]}};
+.pointwise (Hotel.pointwiseBits);
 ; pointwise [[], []]
 # []
 ```
@@ -190,9 +194,7 @@ binary addresses, not counts of comparisons. The following enumerates
 each Triad once: keep a < b < c with c = a XOR b;
 no incidence table is stored in the construction.
 ```
-.triads ((Hotel.range 8) &| {.a _; (Hotel.range 8) &| {.b _;
-  .c (Hotel.bitxor [a, b]);
-  (a .< b) ? {((b .< c) ? {[[a, b, c]]} : {[]})} : {[]}}});
+.triads (Hotel.directionTriads (directions 3));
 ; pointwise [[1, 1, 0], [1, 0, 1]]
 # [0, 1, 1]
 ; triads
@@ -242,15 +244,14 @@ These are three separately inspectable stages; Natural Count
 needs only the fact that every encounter yields one occurrence.
 There is no second, type-blind product constructor.
 
-The following definitions use the existing Hotel XOR for composition.
+The following definitions use the shared Hotel comparison for composition.
 The chosen row-major traversal is a convention, not a claim that
 ordered multiplication is literally commutative.
 ```
-.pairRows {.p _; .a (p .0); .b (p .1);
-  a & {.x _; b & {[x, _]}}};
-.composeRows {.rows _; rows & {.row _; row & {Hotel.bitxor _}}};
-.flatten {.rows _; rows &| {_}};
-.product {flatten (composeRows (pairRows _))};
+.pairRows (Hotel.pairRows);
+.composeRows (Hotel.composeRows);
+.flatten (Hotel.flatten);
+.product (Hotel.productBits);
 .natural {_.#};
 .A [0, 0, 0, 1];
 .B [0, 1, 1];
@@ -291,7 +292,7 @@ native Cart.
 # [0, 0, 0, 1, 0, 1, 1]
 ; (flatten [A, B]) = (A + B)
 # <>
-; [(flatten (pairRows [A, B])) = (A &|& B), (product [A, B]) = ((A &|& B) & {Hotel.bitxor _})]
+; [(flatten (pairRows [A, B])) = (A &|& B), (product [A, B]) = ((A &|& B) & {Oracle.bitxor _})]
 # [<>, <>]
 
 ```
@@ -333,7 +334,7 @@ The two observations read the same pair.
 ```
 .countEqual {.p _; .xs (p .0); .y (p .1);
   (xs &| {.x _; (x = y) ? {[1]} : {[]}}).#};
-.tally {.a _; [countEqual [a, 0], countEqual [a, 1]]};
+.tally (Hotel.tallyBits);
 .diaphoric {.t (tally _); (t .0) - (t .1)};
 ```
 
@@ -494,8 +495,7 @@ while all represent +2.
 ; [[tally [0, 0], natural [0, 0], diaphoric [0, 0]], [tally [0, 0, 0, 1], natural [0, 0, 0, 1], diaphoric [0, 0, 0, 1]], [tally [0, 0, 0, 0, 1, 1], natural [0, 0, 0, 0, 1, 1], diaphoric [0, 0, 0, 0, 1, 1]]]
 # [[[2, 0], 2, 2], [[3, 1], 4, 2], [[4, 2], 6, 2]]
 .sameNatural {.p _; (natural (p .0)) = (natural (p .1))};
-.sameInteger {.p _; .u (tally (p .0)); .w (tally (p .1));
-  ((u .0) + (w .1)) = ((w .0) + (u .1))};
+.sameInteger (Hotel.sameBits);
 .signedEqual {.p _; (diaphoric (p .0)) = (diaphoric (p .1))};
 .small ((Hotel.range 4) &| {strips _});
 ; ((small &|& small) &| {((sameInteger _) = (signedEqual _)) ? {[]} : {[_]}}).#

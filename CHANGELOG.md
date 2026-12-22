@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.73.1 2026-12-21
+
+- **Shared symbolic Hotel constructors.** Import
+  `Hotel <- './hc/hotel-constructors.hc'` for typed Xorridor comparisons,
+  ordered Re-Entry Twist, action transport, history Cart and destination-wise
+  balance. The arithmetic, Fano and opposed-history testdocs share this
+  construction. Independent binary Refinements and the specified faithful
+  continuation give the integer-coordinate Cayley–Dickson ladder at every finite
+  Floor (Sym 017.11–13). No interpreter syntax or primitive changes.
+
 ## v0.73.0 2026-12-21
 
 What a primitive does in one position, it does in every position (spec a28).

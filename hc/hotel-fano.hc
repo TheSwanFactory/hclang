@@ -7,20 +7,21 @@ Xorridor directions of Floor 3 as the points of the Fano plane, with the
 unordered Triads {a, b, a XOR b} as its lines. This testdoc constructs
 that plane directly from three independent binary Contrasts.
 
-It reuses the comparison-label construction of `hc/hotel-pull.hc`: an
-n-Floor comparison is n Identity/Contrast bits, and `bitxor` composes
-two comparisons. Nothing here uses Cayley-Dickson multiplication, a
+It imports the same typed directions and Triads as the arithmetic paper.
+Addresses are positions in the generated direction list. Nothing here uses Cayley-Dickson multiplication, a
 Denum product, or a hard-coded incidence table. Independence of the
 three Contrasts is a premise of the construction, not derived from bare
 CORE, and no runtime primitive is added.
 ```
-Hotel <- './hc/hotel-pull.hc';
-.xor {.p _; Hotel.bitxor p};
-.contrasts ((Hotel.range 3) & {.i _; Hotel.pow2 i});
-.span {.k _; (k = 0) ? {[0]} : {
-  .s (span ((k - 1).#)); .c (contrasts (.0 + ((k - 1).#)));
-  s + (s & {.x _; xor [x, c]})}};
-.points ((span 3) &| {.x _; (x = 0) ? {[]} : {[x]}});
+Hotel <- './hc/hotel-constructors.hc';
+.a <“affirmed”, “opposed”>;
+.b <“affirmed”, “opposed”>;
+.c <“affirmed”, “opposed”>;
+.dirs (Hotel.directionRows [{a}, {b}, {c}]);
+.xor {.p _; Hotel.addressFor [dirs, (Hotel.compareDirections [(Hotel.at [dirs, p .0]), (Hotel.at [dirs, p .1])])]};
+.contrasts ((Hotel.range dirs.#) &| {.i _; .d (Hotel.at [dirs, i]); .counts (Hotel.kindCounts (Hotel.cellKinds d)); ((counts .1) = 1) ? {[i]}});
+.span {.n _; Hotel.range ((Hotel.directionRows (Hotel.prefix [[{a}, {b}, {c}], n])).#)};
+.points (Hotel.dropHead (Hotel.range dirs.#));
 ```
 # 1. Seven directions
 
@@ -41,8 +42,8 @@ Xorridor directions.
 Every unordered pair of distinct directions a, b determines the Triad
 {a, b, a XOR b}. Its third member is again a nonzero direction distinct
 from both. A Triad is written as its sorted triple, so the 21 pairs give
-21 triples, which deduplicate to seven lines. Each line closes under
-XOR.
+21 triples. The shared direction constructor emits each line once;
+the pair and line incidence claims below independently check its result.
 ```
 .at {.p _; (p .0) (.0 + (p .1))};
 .sort3 {.t _; .a (t .0); .b (t .1); .c (t .2);
@@ -50,9 +51,7 @@ XOR.
 .pointPairs ((Hotel.range 7) &| {.i _; (Hotel.range 7) &| {.j _;
   (i .< j) ? {[[(at [points, i]), (at [points, j])]]} : {[]}}});
 .triads (pointPairs & {.p _; sort3 [(p .0), (p .1), (xor p)]});
-.dedup {.ts _; (Hotel.range (ts.#)) &| {.i _; .t (at [ts, i]);
-  ((((Hotel.range i) &| {.j _; ((at [ts, j]) = t) ? {[1]} : {[]}}).#) = 0) ? {[t]} : {[]}}};
-.lines (dedup triads);
+.lines (Hotel.directionTriads dirs);
 .count {.p _; .xs (p .0); .y (p .1); (xs &| {.x _; (x = y) ? {[1]} : {[]}}).#};
 .linesThrough {.ps _; (lines &| {.l _;
   ((ps &| {.p _; ((count [l, p]) = 0) ? {[1]} : {[]}}).# = 0) ? {[l]} : {[]}})};
