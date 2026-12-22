@@ -5,14 +5,20 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.74.1 2026-12-22
+## v0.75.0 2026-12-22
 
-- **`hc/hotel.hc`: the Hotel in native HC.** One testdoc builds the Rooms, the
-  Fano plane, Re-Entry, the integers and the Cayley–Dickson ladder up to the
-  sedenions. A Room is one value of `FrameBits`. The sign rule is four cases,
-  checked for every pair of Rooms through Floor 4 against a doubling on ordinary
-  integers and against the ranked Denum product. The older `hc/hotel-*.hc` files
-  are unchanged. No user-facing behavior changes.
+- **`hc/hotel.hc` replaces the seven `hc/hotel-*.hc` files.** One testdoc builds
+  the Rooms, the Fano plane, Re-Entry, the integers and the Cayley–Dickson
+  ladder from native operators, with a Room as one value of `FrameBits`. It
+  checks the ladder against a doubling on ordinary integers and against the
+  ranked Denum through Floor 4, compares it with the Clifford reading of the
+  same Rooms, and carries the argument for every Floor.
+- **Removed:** `hotel-constructors.hc`, `hotel-fano.hc`,
+  `hotel-opposed-histories.hc`, `hotel-pull.hc`, `hotel-scalar-quotient.hc`,
+  `hotel-symbolic-xorridor.hc` and `hotel-xorridor-arithmetic.hc`. A session
+  that imports one, such as `'./hc/hotel-constructors.hc'`, must move to
+  `'./hc/hotel.hc'` or pin v0.74.0. Typed bindings, their refusals, and the
+  record of which histories met are not carried over.
 
 ## v0.74.0 2026-12-22
 

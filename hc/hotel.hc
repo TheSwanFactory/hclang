@@ -106,11 +106,15 @@ four cases read ac, da, bc* and -d*b, the terms of
   @state [(rule [h, t, l, r, i, j]), (rule [t, h, r, l, j, i]), (either [l, i]), (either [r, j])];
 }]};
 .turn (.rule, .x, .y)^{((x |&| y) | (Walk rule)).state .0};
-.meet (.rule, .h, .k)^{
-  [compare [h .0, k .0], (differ [(turn [rule, h .0, k .0]), (differ [h .1, k .1])])]
+```
+A law answers the turn for two Rooms. `cayley` is the law of `doubling`.
+```
+.cayley (.x, .y)^{turn [doubling, x, y]};
+.meet (.law, .h, .k)^{
+  [compare [h .0, k .0], (differ [(law [h .0, k .0]), (differ [h .1, k .1])])]
 };
-.times (.rule, .xs, .ys)^{(xs &|& ys) & {meet [rule, _ .0, _ .1]}};
-; floor2 & {.x _; pack (floor2 & {turn [doubling, x, _]})}
+.times (.law, .xs, .ys)^{(xs &|& ys) & {meet [law, _ .0, _ .1]}};
+; floor2 & {.x _; pack (floor2 & {cayley [x, _]})}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
 The fold reads the zipped Rooms, and the zip loses nothing. Its newest
@@ -119,7 +123,7 @@ bits alone are not enough: these two pairs differ only in the third.
 .unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
 ; ((floor4 &|& floor4) &| {((unzip (_ .0 |&| (_ .1))) = _) ? {[1]}}).#
 # 256
-; [turn [doubling, 0b01010, 0b10001], turn [doubling, 0b01010, 0b10101]]
+; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101]]
 # [0b1, 0b0]
 ```
 ## The integers
@@ -135,10 +139,10 @@ cancel those the other way round. Nothing is deleted.
 };
 .one [\0\, 0b0];
 .minus [\0\, 0b1];
-; [level [[one, minus], []], level [[one], []], times [doubling, [minus], [minus]] = [one]]
+; [level [[one, minus], []], level [[one], []], times [cayley, [minus], [minus]] = [one]]
 # [<>, (), <>]
 .strip (.p, .m)^{(p & {one}) + (m & {minus})};
-; [(strip [2, 1]).#, level [(strip [2, 1]), [one]], level [(times [doubling, (strip [2, 0]), (strip [0, 3])]), (strip [0, 6])]]
+; [(strip [2, 1]).#, level [(strip [2, 1]), [one]], level [(times [cayley, (strip [2, 0]), (strip [0, 3])]), (strip [0, 6])]]
 # [3, <>, <>]
 ```
 Over all strips up to length three, `level` agrees with signed excess,
@@ -153,7 +157,7 @@ and meeting multiplies the counts of the two sides as signed numbers do.
 ; (cases &| {((level _) = ((excess (_ .0)) = (excess (_ .1)))) ? {[1]}}).#
 # 225
 .product (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
-; (cases &| {((sides (times [doubling, _ .0, _ .1])) = (product [sides (_ .0), sides (_ .1)])) ? {[1]}}).#
+; (cases &| {((sides (times [cayley, _ .0, _ .1])) = (product [sides (_ .0), sides (_ .1)])) ? {[1]}}).#
 # 225
 ```
 ## Shadows
@@ -185,22 +189,22 @@ history with a strip, then with the strip's return. Is that one copy of
 the history for each member of the strip? It is asked from both sides.
 ```
 .stay {[_, 0b0]};
-.back (.rule, .xs)^{xs & {[_ .0, (differ [_ .1, (turn [rule, _ .0, _ .0])])]}};
-.undone (.rule, .xs, .y)^{
+.back (.law, .xs)^{xs & {[_ .0, (differ [_ .1, (law [_ .0, _ .0])])]}};
+.undone (.law, .xs, .y)^{
   .copies (xs & {y});
-  .bs (back [rule, xs]);
-  (level [(times [rule, bs, (times [rule, xs, [y]])]), copies]) ? {
-    level [(times [rule, (times [rule, [y], xs]), bs]), copies]
+  .bs (back [law, xs]);
+  (level [(times [law, bs, (times [law, xs, [y]])]), copies]) ? {
+    level [(times [law, (times [law, [y], xs]), bs]), copies]
   }
 };
 .steps {_ & {[stay _]}};
 .at (.xs, .i)^{xs (.0 + i)};
 .forks {.fl _; (fl.# &|& (fl.#)) &| {.p _;
   ((p .0) .< (p .1)) ? {[[stay (at [fl, p .0]), stay (at [fl, p .1])]]}}};
-.failures (.rule, .strips, .fl)^{((strips &|& fl) &| {(undone [rule, _ .0, stay (_ .1)]) ? {[]} : {[1]}}).#};
-; [failures [doubling, forks floor1, floor1], failures [doubling, forks floor2, floor2], failures [doubling, forks floor3, floor3]]
+.failures (.law, .strips, .fl)^{((strips &|& fl) &| {(undone [law, _ .0, stay (_ .1)]) ? {[]} : {[1]}}).#};
+; [failures [cayley, forks floor1, floor1], failures [cayley, forks floor2, floor2], failures [cayley, forks floor3, floor3]]
 # [0, 0, 0]
-; [failures [doubling, steps floor1, floor1], failures [doubling, steps floor2, floor2], failures [doubling, steps floor3, floor3]]
+; [failures [cayley, steps floor1, floor1], failures [cayley, steps floor2, floor2], failures [cayley, steps floor3, floor3]]
 # [0, 0, 0]
 ```
 Of the 4,096 rules that treat every Floor alike, only `doubling` and its
@@ -212,34 +216,156 @@ https://app.quilt.bio/b/protology/packages/math/shtuka/tree/05487351d0ae8405801d
 
 Floor 1: a step away, taken twice, comes home turned around.
 ```
-; times [doubling, [stay 0b1], [stay 0b1]]
+; times [cayley, [stay 0b1], [stay 0b1]]
 # [[0b0, 0b1]]
 ```
 Floor 2: order. These count the ordered pairs that show it.
 ```
-.orders {.fl _; ((fl &|& fl) &| {((turn [doubling, _ .0, _ .1]) = (turn [doubling, _ .1, _ .0])) ? {[]} : {[1]}}).#};
+.orders {.fl _; ((fl &|& fl) &| {((cayley _) = (cayley [_ .1, _ .0])) ? {[]} : {[1]}}).#};
 ; [orders floor1, orders floor2, orders floor3]
 # [0, 6, 42]
 ```
 Floor 3: grouping. These count the ordered triples that show it.
 ```
-.groups {.fl _; (((fl &|& fl) &|& fl) &| {.t _;
-  .x (stay (t .0 .0)); .y (stay (t .0 .1)); .z (stay (t .1));
-  ((meet [doubling, (meet [doubling, x, y]), z]) = (meet [doubling, x, (meet [doubling, y, z])])) ? {[]} : {[1]}
-}).#};
-; [groups floor1, groups floor2, groups floor3]
+.regroup (.law, .x, .y, .z)^{
+  (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
+};
+.groups (.law, .fl)^{(((fl &|& fl) &|& fl) &| {(regroup [law, _ .0 .0, _ .0 .1, _ .1]) ? {[]} : {[1]}}).#};
+; [groups [cayley, floor1], groups [cayley, floor2], groups [cayley, floor3]]
 # [0, 0, 168]
+```
+Grouping shows when three Rooms first become independent, and a later
+bit can hide it again. All three triples here are independent. The last
+one already was before the newest bit, where its grouping showed.
+```
+; [regroup [cayley, 0b1000, 0b0100, 0b0010], regroup [cayley, 0b0001, 0b0100, 0b0010], regroup [cayley, 0b1001, 0b0100, 0b0010]]
+# [(), (), <>]
+; regroup [cayley, 0b100, 0b010, 0b001]
+# ()
 ```
 Floor 4: undo. A single history can still be undone, but two strips,
 neither one empty, can meet and leave nothing.
 ```
 .first [stay 0b1000, stay 0b0101];
 .second [stay 0b1010, stay 0b0111];
-; [level [(times [doubling, first, second]), []], undone [doubling, first, second .0]]
+; [level [(times [cayley, first, second]), []], undone [cayley, first, second .0]]
 # [<>, ()]
-; failures [doubling, steps floor4, floor4]
+; failures [cayley, steps floor4, floor4]
 # 0
 ```
+## Another law on the same Rooms: Clifford
+
+The zipped Rooms can be read in other ways. `clifford` turns once each
+time a newer bit of the left Room passes an older bit of the right one,
+and once more where both have a bit that `signs` marks. It carries two
+bits: the answer, and whether it has passed an odd number so far.
+```
+.both (.x, .y)^{(x = 0b1) ? {y} : {0b0}};
+.Pass {[.state [0b0, 0b0]; .apply_ {
+  .i (_ .0 .0); .j (_ .0 .1); .s (_ .1);
+  @state [(differ [state .0, (differ [(both [i, state .1]), (both [i, (both [j, s])])])]), (differ [state .1, j])];
+}]};
+.clifford (.signs, .x, .y)^{(((x |&| y) |&| signs) | (Pass ())).state .0};
+.marked (.x, .y)^{clifford [pack (x & {0b1}), x, y]};
+.unmarked (.x, .y)^{clifford [pack (x & {0b0}), x, y]};
+```
+Count the passes directly instead. Zipped with its own length, a Room
+gives each bit its distance from the newest.
+```
+.placed {(_ |&| (_.#)) &| {((_ .0) = 0b1) ? {[_ .1]}}};
+.odd {((_ %% 2) = 1) ? {0b1} : {0b0}};
+.passes {((placed (_ .0)) &|& (placed (_ .1))) &| {((_ .0) .< (_ .1)) ? {[1]}}};
+.meets {((placed (_ .0)) &|& (placed (_ .1))) &| {((_ .0) = (_ .1)) ? {[1]}}};
+; ((floor4 &|& floor4) &| {((unmarked _) = (odd ((passes _).#))) ? {[1]}}).#
+# 256
+; ((floor4 &|& floor4) &| {((marked _) = (odd (((passes _) + (meets _)).#))) ? {[1]}}).#
+# 256
+```
+With every bit marked, Clifford and Cayley-Dickson are one law through
+Floor 2 and part on Floor 3. Clifford never shows grouping, and loses
+undo one Floor sooner.
+```
+.alike {((_ &|& _) &| {((marked _) = (cayley _)) ? {[1]}}).#};
+; [alike floor1, alike floor2, alike floor3]
+# [4, 16, 48]
+; [groups [marked, floor1], groups [marked, floor2], groups [marked, floor3]]
+# [0, 0, 0]
+; [failures [marked, forks floor1, floor1], failures [marked, forks floor2, floor2], failures [marked, forks floor3, floor3]]
+# [0, 0, 32]
+```
+## Merge
+
+Merge keeps only the newest bits: as few as still tell the two Rooms
+apart as far as the whole Rooms do. `span` counts what two Rooms reach.
+```
+.keep (.k, .x)^{pack ((x |&| (x.#)) & {((_ .1) .< k) ? {_ .0} : {0b0}})};
+.span (.x, .y)^{(x = (compare [x, x])) ? {(y = x) ? {1} : {2}} : {
+  (y = (compare [y, y])) ? {2} : {(x = y) ? {2} : {4}}}};
+.merge (.x, .y)^{
+  .all (span [x, y]);
+  ((x.# + 1) & {x.# - _}) &| {.k _; ((span [keep [k, x], keep [k, y]]) = all) ? {[[k, keep [k, x], keep [k, y]]]}} .0
+};
+```
+Two pairs can merge alike while both laws tell them apart, so neither
+law can be read from what Merge keeps.
+```
+; [merge [0b01010, 0b10001], merge [0b01010, 0b10101]]
+# [[2, 0b00010, 0b00001], [2, 0b00010, 0b00001]]
+; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101], marked [0b01010, 0b10001], marked [0b01010, 0b10101], unmarked [0b01010, 0b10001], unmarked [0b01010, 0b10101]]
+# [0b1, 0b0, 0b0, 0b1, 0b0, 0b1]
+```
+## Why it holds on every Floor
+
+The claims here stop at Floor 4. This argument does not. Fix a Floor n,
+and read a strip as one integer for each Room: how many histories arrive
+there one way round, less how many arrive the other.
+
+**The two readings agree.** `level` says two strips are the same when
+those integers are the same at every Room. It adds one strip to the
+other turned about, and asks whether the two sides balance. Joining
+strips adds the integers, and every list of integers has a strip.
+
+**What meeting does.** Write w(x, y) for the turn of two Rooms, 0 or 1.
+Pairing sends each pair of histories, at x and at y, to the Room
+compare(x, y), with their sides and w(x, y) combined. So the integer at
+Room d is the sum, over all x and y that compare to d, of
+(-1)^w(x, y) times the integer at x times the integer at y. This depends
+only on the integers, so `level` survives meeting on either side.
+
+**The state of the fold.** After any number of bits it holds w(x, y),
+w(y, x), and whether x and y have left home. This is true at the start,
+where all four are 0. Each step computes the second entry as it does the
+first, with the Rooms exchanged, and a Room has left home once any of
+its bits is `0b1`. So it stays true.
+
+**One more bit.** Write v(y) for 1 when y has left home, and 0 when not.
+Add a newest bit i to x and j to y. `doubling` says the new turn is
+
+- i = 0, j = 0: w(x, y)
+- i = 0, j = 1: w(y, x)
+- i = 1, j = 0: w(x, y) + v(y)
+- i = 1, j = 1: w(y, x) + v(y) + 1
+
+all modulo 2. Split a strip on Floor n + 1 into a, its Rooms ending in
+0, and b, its Rooms ending in 1. Split a second one into c and d. Let *
+change the sign at every Room that has left home. Since v(y) is that
+change, the four cases contribute ac, da, bc* and -d*b. The first and
+last have newest bit 0, and the middle two have 1, so
+
+    (a, b)(c, d) = (ac - d*b, da + bc*).
+
+A Room ending in 1 has left home, so (a, b)* = (a*, -b). These are the
+Cayley-Dickson product and conjugation.
+
+**All Floors.** Floor 0 has one Room, no turn, and * changes nothing, so
+its strips are the integers. Each Floor doubles the one below. Hence
+strips on Floor n, read by `level`, are the n-fold Cayley-Dickson
+doubling of the integers, for every n.
+
+The argument uses finite counting and the distributive law. It shows
+what the chosen rule gives, and not that the rule must be chosen.
+Figure 017.13 proved the same result for the earlier typed Hotel.
+
 ## An independent check
 
 The doubling again, written on nested pairs of ordinary integers. It
@@ -259,13 +385,13 @@ pair of zeros.
 .place {(_ | (Place ())).v};
 ; [place 0b01, mul [2, (place 0b10), (place 0b11)], mul [2, (place 0b11), (place 0b10)]]
 # [[0, [1, 0]], [0, [-1, 0]], [0, [1, 0]]]
-.agree (.rule, .n, .x, .y)^{
+.agree (.law, .n, .x, .y)^{
   .e (place (compare [x, y]));
-  .signed (((turn [rule, x, y]) = 0b0) ? {e} : {neg [n, e]});
+  .signed (((law [x, y]) = 0b0) ? {e} : {neg [n, e]});
   (mul [n, (place x), (place y)]) = signed
 };
-.agreements (.rule, .n, .fl)^{((fl &|& fl) &| {(agree [rule, n, _ .0, _ .1]) ? {[1]}}).#};
-; [agreements [doubling, 1, floor1], agreements [doubling, 2, floor2], agreements [doubling, 3, floor3], agreements [doubling, 4, floor4]]
+.agreements (.law, .n, .fl)^{((fl &|& fl) &| {(agree [law, n, _ .0, _ .1]) ? {[1]}}).#};
+; [agreements [cayley, 1, floor1], agreements [cayley, 2, floor2], agreements [cayley, 3, floor3], agreements [cayley, 4, floor4]]
 # [4, 16, 64, 256]
 ```
 ## Controls
@@ -278,9 +404,10 @@ is `doubling` without the exchange in da. The checks must catch it.
     (j = 0b0) ? {differ [here, right]} : {other (differ [there, right])}
   }
 };
-; [agreements [careless, 1, floor1], agreements [careless, 2, floor2], agreements [careless, 3, floor3], agreements [careless, 4, floor4]]
+.astray (.x, .y)^{turn [careless, x, y]};
+; [agreements [astray, 1, floor1], agreements [astray, 2, floor2], agreements [astray, 3, floor3], agreements [astray, 4, floor4]]
 # [4, 16, 58, 202]
-; failures [careless, steps floor3, floor3]
+; failures [astray, steps floor3, floor3]
 # 12
 ```
 ## The Denum
@@ -297,13 +424,13 @@ KD <- './hc/denum.hc';
 .slots4 (newest slots3);
 .loads (.slots, .xs)^{(slots & {tally [xs, [_, 0b0]]}) + (slots & {tally [xs, [_, 0b1]]})};
 .denum (.rank, .slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.~ rank;])};
-.receives (.rule, .rank, .slots, .xs, .ys)^{
-  (KD.loads-of ((denum [rank, slots, xs]) * (denum [rank, slots, ys]))) = (loads [slots, (times [rule, xs, ys])])
+.receives (.law, .rank, .slots, .xs, .ys)^{
+  (KD.loads-of ((denum [rank, slots, xs]) * (denum [rank, slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };
-.received (.rule, .rank, .slots)^{((slots &|& slots) &| {(receives [rule, rank, slots, [stay (_ .0)], [stay (_ .1)]]) ? {[1]}}).#};
-; [received [doubling, 2, slots1], received [doubling, 3, slots2], received [doubling, 4, slots3], received [doubling, 5, slots4]]
+.received (.law, .rank, .slots)^{((slots &|& slots) &| {(receives [law, rank, slots, [stay (_ .0)], [stay (_ .1)]]) ? {[1]}}).#};
+; [received [cayley, 2, slots1], received [cayley, 3, slots2], received [cayley, 4, slots3], received [cayley, 5, slots4]]
 # [4, 16, 64, 256]
-; [received [careless, 2, slots1], received [careless, 3, slots2], received [careless, 4, slots3], received [careless, 5, slots4]]
+; [received [astray, 2, slots1], received [astray, 3, slots2], received [astray, 4, slots3], received [astray, 5, slots4]]
 # [4, 16, 58, 202]
-; [loads [floor0, times [doubling, (strip [3, 1]), (strip [1, 2])]], receives [doubling, 1, floor0, (strip [3, 1]), (strip [1, 2])]]
+; [loads [floor0, times [cayley, (strip [3, 1]), (strip [1, 2])]], receives [cayley, 1, floor0, (strip [3, 1]), (strip [1, 2])]]
 # [[5, 7], <>]
