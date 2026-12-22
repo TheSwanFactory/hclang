@@ -20,7 +20,7 @@ key selects one of them (spec a28/08). `schemaMark` and `minusMark` are the
 selected word. `typeOf` folds a closure's first word beside
 `schemaMark` from the closure itself, so it asks the closure for its own
 schema of that word, whatever the word is named (spec a25/31a).
-https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/latest/issues/017-symbolic-figure-observations/017.06-Sym-Typed-Closure-Testdoc.md
+https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/latest/issues/017-symbolic-figure-observations/017.06-Sym-Typed-Closure-Testdoc.md
 ```
 .CountSchema <0.<>>;
 .TextSchema <("").<>>;

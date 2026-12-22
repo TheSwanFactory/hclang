@@ -1,7 +1,7 @@
 # KD opposition stop: executable HCSV witness
 
 The construction is specified in
-[Figure 017.06d — Multiplying Our Way to π](https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/39ad83050008023178a7d8fb38c83b4ebafe9d091b44eea50e689fad6143af74/issues/017-stepsponential-conjecture/017.06d-Cnout-Multiplying-Our-Way-to-Pi.md).
+[Figure 017.06d — Multiplying Our Way to π](https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/39ad83050008023178a7d8fb38c83b4ebafe9d091b44eea50e689fad6143af74/issues/017-stepsponential-conjecture/017.06d-Cnout-Multiplying-Our-Way-to-Pi.md).
 This opted-in nested marktest runs in the standard HC testdoc harness
 (`deno task test:doc`). It tests exact finite load identities, not geometric
 convergence or physical adequacy.

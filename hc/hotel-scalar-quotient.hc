@@ -2,7 +2,7 @@
 ```
 # Hotel scalar quotient under changes of representative
 
-[Stress 010.05](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/189f6550831ef39b2236152b32037197709a1ce3048b192ba947a7fa620f9763/issues/010-stress-testing-final-results/010.05-Stress-Figure-017-verdict.md)
+[Stress 010.05](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/189f6550831ef39b2236152b32037197709a1ce3048b192ba947a7fa620f9763/issues/010-stress-testing-final-results/010.05-Stress-Figure-017-verdict.md)
 
 This is a complementary bounded check using an independent integer
 oracle against the shared constructors. The independent clean rerun

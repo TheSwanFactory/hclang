@@ -1,7 +1,7 @@
 # Frames and Denums — fixed-rank arithmetic
 
 The HC class in [denum.hc](../../hc/denum.hc) implements the
-[002.11 contract](https://nightly.quilttest.com/b/protology/packages/math/shtuka/tree/d6ca099d1df8ddf6288366d0954800d5b6c5a94ec2a58b1b70e72e853dec9bfb/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.11-Grok-Locked-Contract.md).
+[002.11 contract](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/d6ca099d1df8ddf6288366d0954800d5b6c5a94ec2a58b1b70e72e853dec9bfb/issues/002-arithmetic-laws-as-observables-of-frame-composition/002.11-Grok-Locked-Contract.md).
 
 ## Observations
 

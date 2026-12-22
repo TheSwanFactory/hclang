@@ -2,13 +2,13 @@
 
 A research workspace for a prospective paper on the counted construction behind
 Euler's identity. The scientific record remains in
-[Figure Issue 017](https://nightly.quilttest.com/b/protology/packages/occurrence/figure/latest/issues/017-stepsponential-conjecture/README.md).
+[Figure Issue 017](https://app.quilt.bio/b/protology/packages/occurrence/figure/latest/issues/017-stepsponential-conjecture/README.md).
 This directory collects reproducible computational evidence and working paper
 materials, without asserting that the White Whale has been resolved.
 
 ## First experiment: 017.06d
 
-[Multiplying Our Way to π](https://nightly.quilttest.com/b/protology/packages/occurrence/figure/tree/39ad83050008023178a7d8fb38c83b4ebafe9d091b44eea50e689fad6143af74/issues/017-stepsponential-conjecture/017.06d-Cnout-Multiplying-Our-Way-to-Pi.md)
+[Multiplying Our Way to π](https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/39ad83050008023178a7d8fb38c83b4ebafe9d091b44eea50e689fad6143af74/issues/017-stepsponential-conjecture/017.06d-Cnout-Multiplying-Our-Way-to-Pi.md)
 specifies a first-opposition-crossing algorithm on nonnegative D₂ loads.
 
 - [Executable testdoc](kd-opposition.test.md): finite load witnesses, comparison
