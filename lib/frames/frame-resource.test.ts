@@ -5,7 +5,6 @@ import {
   containsResolved,
   Frame,
   FrameArray,
-  FrameCount,
   FrameResource,
   FrameString,
   FrameURI,
@@ -40,6 +39,10 @@ class LinkingStore implements ResourceStore {
   public write(path: string, content: string): StoreResult {
     const escaped = this.resolve(path);
     return escaped ?? { ok: true, content };
+  }
+
+  public append(path: string, content: string): StoreResult {
+    return this.write(path, content);
   }
 
   /** Re-verifies containment against the resolved location, not the text. */
@@ -133,40 +136,147 @@ describe("FrameResource", () => {
   });
 
   describe("writing", () => {
-    it("returns the characters written, not the receiver", () => {
+    it("answers the resource, so a write can carry a fold", () => {
       const write = withRoot("'./out.txt' “hello”").at(0);
 
-      expect(write).toBeInstanceOf(FrameCount);
-      expect(write.toString()).toEqual("5");
-      expect(write.toString()).not.toEqual("'./out.txt'");
-    });
-
-    it("counts Unicode code points, the same units a read enumerates", () => {
-      const store = new MemoryStore();
-      expect(results("'./unicode.txt' “é😀”\n'./unicode.txt' | []", store))
-        .toEqual(["2", "[“é”, “😀”]"]);
+      expect(write.className()).toEqual("FrameResource");
+      expect(write.toString()).toEqual("'./out.txt'");
     });
 
     it("contributes character content, and spelling from anything else", () => {
-      const store = new MemoryStore();
-
-      expect(results("'./a.txt' “x”\n'./a.txt' | “”", store)).toEqual([
-        "1",
+      expect(results("'./a.txt' “x”\n'./a.txt' | “”")).toEqual([
+        "'./a.txt'",
         "“x”",
       ]);
-      expect(results("'./b.txt' 'c/d'\n'./b.txt' | “”", store)).toEqual([
-        "5",
+      expect(results("'./b.txt' 'c/d'\n'./b.txt' | “”")).toEqual([
+        "'./b.txt'",
         "“'c/d'”",
       ]);
     });
 
-    it("replaces rather than appends", () => {
-      const store = new MemoryStore();
-      results("'./a.txt' “first”", store);
+    it("appends rather than replaces", () => {
+      expect(results("'./a.txt' “1st”\n'./a.txt' “2nd”\n'./a.txt' | “”").at(-1))
+        .toEqual("“1st2nd”");
+      expect(results("('./a.txt' “x” “y”) | “”")).toEqual(["“xy”"]);
+    });
 
-      expect(results("'./a.txt' “2nd”\n'./a.txt' | “”", store)).toEqual([
-        "3",
-        "“2nd”",
+    it("folds a whole source into a file, through the ordinary fold (#651)", () => {
+      const holds = (source: string, store = new MemoryStore()): string =>
+        results(`${source}\n'./f' | “”`, store).at(-1)!;
+
+      expect(holds("“abc” | './f'")).toEqual("“abc”");
+      expect(holds("[“ab”, “cd”] | './f'")).toEqual("“abcd”");
+      expect(holds("“abc” & './f'")).toEqual("“abc”");
+      expect(holds("[“b”] | ([“a”] | './f')")).toEqual("“ab”");
+      expect(holds("'./src' “xyz”\n'./src' | './f'")).toEqual("“xyz”");
+      // A read is whole before the first element is applied, so this ends.
+      expect(holds("'./f' “ab”\n'./f' | './f'")).toEqual("“abab”");
+    });
+
+    it("creates nothing for an empty source", () => {
+      const store = new MemoryStore();
+
+      expect(results("[] | './f'", store)).toEqual(["'./f'"]);
+      expect(store.read("f")).toEqual({ ok: false, reason: "resource-absent" });
+    });
+
+    it("keeps what it appended before an error ended the fold", () => {
+      const store = new MemoryStore();
+
+      expect(results("[“a”, $!.boom, “b”] | './f'", store))
+        .toEqual(["$!!.boom"]);
+      expect(store.read("f")).toEqual({ ok: true, content: "a" });
+    });
+
+    it("replaces with `.<`, and answers the resource", () => {
+      const store = new MemoryStore();
+
+      expect(results("'./f' “old”\n'./f' .< “new”", store))
+        .toEqual(["'./f'", "'./f'"]);
+      expect(store.read("f")).toEqual({ ok: true, content: "new" });
+      results(".xs [“a”, “b”]; './f' .< (xs | “”)", store);
+      expect(store.read("f")).toEqual({ ok: true, content: "ab" });
+      results("'./f' .< “”", store);
+      expect(store.read("f")).toEqual({ ok: true, content: "" });
+    });
+
+    it("replaces through a name", () => {
+      const store = new MemoryStore();
+      results(".n './f'; .t “new”; n “old”; n .< t", store);
+
+      expect(store.read("f")).toEqual({ ok: true, content: "new" });
+    });
+
+    it("keeps the old content when the replacement is an error", () => {
+      const store = new MemoryStore();
+      results("'./f' “old”", store);
+
+      expect(results("'./f' .< ('./missing' | “”)", store)).toEqual([
+        "$!.resource-absent './missing'",
+      ]);
+      expect(store.read("f")).toEqual({ ok: true, content: "old" });
+    });
+
+    describe("bytes (#651)", () => {
+      const bytes = (...values: number[]) => ({
+        ok: true,
+        content: Uint8Array.from(values),
+      });
+
+      it("stores bits raw, by application, fold and replacement", () => {
+        const store = new MemoryStore();
+
+        results("'./f' \\3\\abc\n\\2\\de | './f'\n'./f' 0x66", store);
+        expect(store.read("f")).toEqual({ ok: true, content: "abcdef" });
+        results("'./f' .< 0x00ff", store);
+        expect(store.read("f")).toEqual(bytes(0x00, 0xff));
+        results(".t \\1\\q; './g' t", store);
+        expect(store.read("g")).toEqual({ ok: true, content: "q" });
+      });
+
+      it("joins text and bytes in one file", () => {
+        const store = new MemoryStore();
+
+        results("'./f' “é”\n'./f' 0xff", store);
+        expect(store.read("f")).toEqual(bytes(0xc3, 0xa9, 0xff));
+      });
+
+      it("reads what is not UTF-8 as one value, so a copy is exact", () => {
+        const store = new MemoryStore();
+        store.write("raw", Uint8Array.of(0, 255));
+
+        expect(results("('./raw' | \\0\\) = 0x00ff", store)).toEqual(["<>"]);
+        expect(results("('./raw' | []).#", store)).toEqual(["1"]);
+        results("'./raw' | './copy'", store);
+        expect(store.read("copy")).toEqual(bytes(0, 255));
+      });
+
+      it("refuses bits that end inside a byte, and writes nothing", () => {
+        const store = new MemoryStore();
+
+        expect(results("'./f' 0xabc\n0x5f | './f'\n'./f' .< 0b1", store))
+          .toEqual(Array(3).fill("$!.resource-partial-byte './f'"));
+        expect(store.read("f")).toEqual({
+          ok: false,
+          reason: "resource-absent",
+        });
+      });
+    });
+
+    it("refuses a replacement wherever it refuses an append", () => {
+      expect(results("'../x' “a”\n'../x' .< “a”")).toEqual([
+        "$!.resource-parent-escape '../x'",
+        "$!.resource-parent-escape '../x'",
+      ]);
+      expect(results("'https://example.com/x' .< “no”")).toEqual([
+        "$!.resource-scheme-unbound 'https://example.com/x'",
+      ]);
+    });
+
+    it("leaves every other ordering of a resource an error", () => {
+      expect(results("1 .< './f'\n'./f' .> 1")).toEqual([
+        "$!.numeric-domain < FrameCount FrameResource",
+        "$!.numeric-domain > FrameResource FrameCount",
       ]);
     });
 
@@ -187,7 +297,7 @@ describe("FrameResource", () => {
       // Nothing about the reading is a property of the source: text joins the
       // characters back into whole content, an aggregate collects them apart.
       expect(results("'./a.txt' “hi”\n'./a.txt' | “”", store)).toEqual([
-        "2",
+        "'./a.txt'",
         "“hi”",
       ]);
       expect(results("'./a.txt' | []", store)).toEqual(["[“h”, “i”]"]);
@@ -198,7 +308,7 @@ describe("FrameResource", () => {
       const store = new MemoryStore();
 
       expect(results("'./a.txt' “hi”\n'./a.txt' && {_}", store)).toEqual([
-        "2",
+        "'./a.txt'",
         "[[.0, “h”], [.1, “i”]]",
       ]);
     });
@@ -277,6 +387,16 @@ describe("FrameResource", () => {
       fixtures,
     });
 
+    it("appends to and replaces in a scheme's store as on a path", () => {
+      const { root, fixtures } = fixtured();
+      const file = root.extend("fixture:a.txt");
+
+      expect(new FrameString("ab").reduce(file)).toBe(file);
+      expect(fixtures.read("a.txt")).toEqual({ ok: true, content: "ab" });
+      expect(file.get("<").call(new FrameString("new"))).toBe(file);
+      expect(fixtures.read("a.txt")).toEqual({ ok: true, content: "new" });
+    });
+
     it("dispatches a bound scheme to its entry", () => {
       const { root, fixtures } = fixtured();
       fixtures.write("a.txt", "hi");
@@ -318,7 +438,7 @@ describe("FrameResource", () => {
       expect(
         root.extend("./a:b.txt").apply(new FrameString("x"), Frame.nil)
           .toString(),
-      ).toEqual("1");
+      ).toEqual("'./a:b.txt'");
     });
 
     it("keeps the path plane and a scheme's store apart", () => {

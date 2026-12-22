@@ -138,6 +138,8 @@ export {
   MemoryStore,
   ResourceMapStore,
   type ResourceStore,
+  type StoreContent,
+  storedContent,
   type StoreResult,
 } from "./frames/resource-store.ts";
 export {

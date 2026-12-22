@@ -92,6 +92,10 @@ class CountingHandler implements SchemeHandler {
     this.applications++;
     return this.inner.write(reference, content);
   }
+  public append(reference: ReferenceParts, content: string): HandlerWrite {
+    this.applications++;
+    return this.inner.append(reference, content);
+  }
   public exchange(reference: ReferenceParts, request: Frame): HandlerExchange {
     this.applications++;
     return this.inner.exchange(reference, request);

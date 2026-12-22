@@ -64,6 +64,10 @@ export class RecordingStore implements ResourceStore {
     this.#contents.set(path, content);
     return { ok: true, content };
   }
+
+  public append(path: string, content: string): StoreResult {
+    return this.write(path, (this.#contents.get(path) ?? "") + content);
+  }
 }
 
 /**
@@ -88,6 +92,10 @@ export class RecordingHandler implements SchemeHandler {
   public write(_reference: never, _content: string): HandlerWrite {
     this.writes += 1;
     return { ok: false, reason: "read-only" };
+  }
+
+  public append(reference: never, content: string): HandlerWrite {
+    return this.write(reference, content);
   }
 }
 
