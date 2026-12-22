@@ -3,8 +3,9 @@
 # The Hotel in native HC
 
 Rooms, the Fano plane, the integers, and the Cayley-Dickson ladder up to
-the sedenions. Nothing is imported: every name below is short for native
-operators. Finite claims are observations, not proofs.
+the sedenions. Every name below is short for native operators. Nothing is
+imported until the last check, which compares the result with the Denum.
+Finite claims are observations, not proofs.
 
 ## Rooms
 
@@ -52,6 +53,34 @@ two of the three compare to the other.
 ; (pairs &| {.p _; .third (compare p); ((tally [points, third]) = 1) ? {((compare [p .0, third]) = (p .1)) ? {[1]}}}).#
 # 42
 ```
+A line is its three points, in Floor order. There are seven, with three
+through every point, and any two distinct lines share exactly one.
+```
+.line (.x, .y)^{.z (compare [x, y]);
+  points &| {(_ = x) ? {[_]} : {(_ = y) ? {[_]} : {(_ = z) ? {[_]}}}}};
+.lines (pairs &| {.p _; .l (line p); ((l .0) = (p .0)) ? {((l .1) = (p .1)) ? {[l]}}});
+.shared (.l, .m)^{(l &| {((tally [m, _]) = 1) ? {[1]}}).#};
+; [lines.#, lines .0]
+# [7, [0b001, 0b010, 0b011]]
+; points & {.x _; (lines &| {((tally [_, x]) = 1) ? {[1]}}).#}
+# [3, 3, 3, 3, 3, 3, 3]
+; ((lines &|& lines) &| {((_ .0) = (_ .1)) ? {[]} : {((shared _) = 1) ? {[1]}}}).#
+# 42
+```
+## Re-Entry
+
+A window is the last two choices, and they are the same or different.
+Return and choose again. Recurrence keeps that comparison, and Recursion
+reverses it. Recursion takes four steps to come back; Recurrence, two.
+```
+.recur (.x, .y)^{[y, differ [y, differ [x, y]]]};
+.reverse (.x, .y)^{[y, other (differ [y, differ [x, y]])]};
+.four (.f, .w)^{[w, f w, f (f w), f (f (f w)), f (f (f (f w)))]};
+; four [reverse, [0b0, 0b0]]
+# [[0b0, 0b0], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0], [0b0, 0b0]]
+; four [recur, [0b0, 0b1]]
+# [[0b0, 0b1], [0b1, 0b0], [0b0, 0b1], [0b1, 0b0], [0b0, 0b1]]
+```
 ## Histories and strips
 
 A history is a Room and a bit saying which way round it arrives. A strip
@@ -84,6 +113,15 @@ four cases read ac, da, bc* and -d*b, the terms of
 ; floor2 & {.x _; pack (floor2 & {turn [doubling, x, _]})}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
+The fold reads the zipped Rooms, and the zip loses nothing. Its newest
+bits alone are not enough: these two pairs differ only in the third.
+```
+.unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
+; ((floor4 &|& floor4) &| {((unzip (_ .0 |&| (_ .1))) = _) ? {[1]}}).#
+# 256
+; [turn [doubling, 0b01010, 0b10001], turn [doubling, 0b01010, 0b10101]]
+# [0b1, 0b0]
+```
 ## The integers
 
 On Floor 0 there is one Room, so a history is just its bit. `level` reads
@@ -102,6 +140,43 @@ cancel those the other way round. Nothing is deleted.
 .strip (.p, .m)^{(p & {one}) + (m & {minus})};
 ; [(strip [2, 1]).#, level [(strip [2, 1]), [one]], level [(times [doubling, (strip [2, 0]), (strip [0, 3])]), (strip [0, 6])]]
 # [3, <>, <>]
+```
+Over all strips up to length three, `level` agrees with signed excess,
+and meeting multiplies the counts of the two sides as signed numbers do.
+```
+.sides {[(tally [_, one]), (tally [_, minus])]};
+.excess {.s (sides _); (s .0) - (s .1)};
+.strips ((floor0 + floor1 + floor2 + floor3) & {.r _; r & {[\0\, _]}});
+.cases (strips &|& strips);
+; [strips.#, cases.#]
+# [15, 225]
+; (cases &| {((level _) = ((excess (_ .0)) = (excess (_ .1)))) ? {[1]}}).#
+# 225
+.product (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
+; (cases &| {((sides (times [doubling, _ .0, _ .1])) = (product [sides (_ .0), sides (_ .1)])) ? {[1]}}).#
+# 225
+```
+## Shadows
+
+Read a Room's own bits as a strip, and its shadow is an integer. Each
+Floor casts a row of Pascal's triangle. On Floor 3, Rooms one bit apart
+are the edges of a cube, each counted from both ends, and each edge
+changes the shadow by two.
+```
+.shadow {.r _; (tally [r, 0b0]) - (tally [r, 0b1])};
+.census {.s (_ & {shadow _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] &| {.c (tally [s, _]); (c = 0) ? {[]} : {[c]}}};
+; [floor0, floor1, floor2, floor3, floor4] & {census _}
+# [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+.edges ((floor3 &|& floor3) &| {((tally [(compare _), 0b1]) = 1) ? {[_]}});
+.steps-by {.k _; (edges &| {.d ((shadow (_ .0)) - (shadow (_ .1))); ((d * d) = (k * k)) ? {[1]}}).#};
+; [edges.#, steps-by 2, steps-by 1]
+# [24, 24, 0]
+```
+The shadow forgets the geometry. Two Rooms can cast the same one, and
+cast different ones once each is compared with the same third Room.
+```
+; [shadow 0b010, shadow 0b100, shadow (compare [0b010, 0b100]), shadow (compare [0b100, 0b100])]
+# [1, 1, -1, 3]
 ```
 ## Undo
 
@@ -207,3 +282,28 @@ is `doubling` without the exchange in da. The checks must catch it.
 # [4, 16, 58, 202]
 ; failures [careless, steps floor3, floor3]
 # 12
+```
+## The Denum
+
+HC's ranked Denum multiplies by its own code. Give each history one unit
+at its Room and side, newest bit most significant, and the raw loads of
+the Denum product match the strip product for every pair of Rooms.
+```
+KD <- './hc/denum.hc';
+.newest {(Bit &|& _) & {(_ .1) (_ .0)}};
+.slots1 (newest floor0);
+.slots2 (newest slots1);
+.slots3 (newest slots2);
+.slots4 (newest slots3);
+.loads (.slots, .xs)^{(slots & {tally [xs, [_, 0b0]]}) + (slots & {tally [xs, [_, 0b1]]})};
+.denum (.rank, .slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.~ rank;])};
+.receives (.rule, .rank, .slots, .xs, .ys)^{
+  (KD.loads-of ((denum [rank, slots, xs]) * (denum [rank, slots, ys]))) = (loads [slots, (times [rule, xs, ys])])
+};
+.received (.rule, .rank, .slots)^{((slots &|& slots) &| {(receives [rule, rank, slots, [stay (_ .0)], [stay (_ .1)]]) ? {[1]}}).#};
+; [received [doubling, 2, slots1], received [doubling, 3, slots2], received [doubling, 4, slots3], received [doubling, 5, slots4]]
+# [4, 16, 64, 256]
+; [received [careless, 2, slots1], received [careless, 3, slots2], received [careless, 4, slots3], received [careless, 5, slots4]]
+# [4, 16, 58, 202]
+; [loads [floor0, times [doubling, (strip [3, 1]), (strip [1, 2])]], receives [doubling, 1, floor0, (strip [3, 1]), (strip [1, 2])]]
+# [[5, 7], <>]

@@ -8,11 +8,11 @@
 ## v0.74.1 2026-12-22
 
 - **`hc/hotel.hc`: the Hotel in native HC.** One testdoc builds the Rooms, the
-  Fano plane, the integers and the Cayley–Dickson ladder up to the sedenions,
-  and imports nothing. A Room is one value of `FrameBits`. The sign rule is four
-  cases, checked against a doubling written separately on ordinary integers for
-  every pair of Rooms through Floor 4. The older `hc/hotel-*.hc` files are
-  unchanged. No user-facing behavior changes.
+  Fano plane, Re-Entry, the integers and the Cayley–Dickson ladder up to the
+  sedenions. A Room is one value of `FrameBits`. The sign rule is four cases,
+  checked for every pair of Rooms through Floor 4 against a doubling on ordinary
+  integers and against the ranked Denum product. The older `hc/hotel-*.hc` files
+  are unchanged. No user-facing behavior changes.
 
 ## v0.74.0 2026-12-22
 
