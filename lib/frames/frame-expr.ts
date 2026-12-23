@@ -1,5 +1,5 @@
 import { type AtomFold, Frame } from "./frame.ts";
-import { FrameList } from "./frame-list.ts";
+import { FrameList, startsWithOperator } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
 import { FrameWord } from "./frame-word.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
@@ -236,6 +236,20 @@ export class FrameExpr extends FrameList {
       // can read (`[E, 7] .1` is 7), as it was before #467 flagged notes.
       // Later terms are skipped; only a catcher can still handle it.
       if (sum.isError()) continue;
+
+      // Terms that touch and begin with an operator go on from the value on
+      // their left, as a fold does, so `5 -3+2` reads as `5 - 3 + 2`. While
+      // the left still waits, they are the value it waits for, and `.y -3+2`
+      // binds `-1` (spec a30/07g).
+      if (index > 0 && !sum.awaitsValue() && startsWithOperator(item)) {
+        terms = [
+          ...terms.slice(0, at),
+          ...writtenTerms(item),
+          ...terms.slice(at + 1),
+        ];
+        at--;
+        continue;
+      }
 
       let value = item.in(resumedScope(item, scope));
       while (value.is.error === true && isCatcher(terms[at + 1])) {
@@ -605,6 +619,19 @@ function isCommaExpression(terms: readonly Frame[]): boolean {
     terms.every((term) =>
       term.isPlainExpression() && term.is.statement !== true
     );
+}
+
+/**
+ * The terms of a tight expression, to stand where it stood. When a walk is
+ * resumed, each one resumes in the scope the expression would have.
+ */
+function writtenTerms(tight: Frame): Frame[] {
+  const resumption = resumptions.get(tight);
+  return resumption
+    ? tight.asArray().map((term) =>
+      resumeAt(term.copy(), resumption.scope, resumption.site)
+    )
+    : tight.asArray();
 }
 
 /** A body whose first term is applied to `start`, as a fold applies it. */

@@ -28,14 +28,15 @@
   | `-1 -2`                | `2`            | `-3`               |
   | `.k 3; k -1`           | `-3`           | `2`                |
   | `7 =7`                 | `49`           | `<>`               |
-  | `5 -3+2`               | `-5`           | `0`                |
-  | `5 - -3+2`             | `6`            | `10`               |
-  | `.y -3+2`              | binds `-1`     | binds `-5`         |
+  | `5 -3+2`               | `-5`           | `4`                |
+  | `5 *3+2`               | `25`           | `17`               |
   | `[1, 2] +1`            | `[1, 2, +1]`   | `[1, 2, 1]`        |
   | `[1, 2] -1`, or `f -7` | appends, calls | `$!.flop-domain -` |
 
-  To pass or append a negative number, group it: `f (-7)`, `xs (-1)`. Terms that
-  touch are evaluated first, so `5 -3+2` is `5 - (3+2)`.
+  To pass or append a negative number, group it: `f (-7)`, `xs (-1)`. After a
+  value, terms that touch go on from it, so `5 -3+2` is `5 - 3 + 2`; after a
+  name or an operator they are its value, as before, so `.y -3+2` binds `-1`
+  (a30/07g).
 - **A sign applies to the whole path or call that touches it** (a30/07d).
   `-o.n`, `-a.0` and `-f(3)` are negative, where the sign was dropped. `-5.##`
   is `-5`, where it was the size of `-5`; write `(-5).##` for that.

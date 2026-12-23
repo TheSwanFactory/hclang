@@ -154,22 +154,6 @@ export class ParsePipe extends FrameArray implements IFinish {
       const term = expr instanceof FrameExpr && expr.size() === 1
         ? expr.asArray()[0]
         : expr;
-      // An operator with something on its left takes that, however it is
-      // spaced from what follows, so `1 -7` is `1 - 7` (spec a30/07). What
-      // follows it stays tight: `1 -x.y` is `1 - x.y`.
-      // kind test: only an operator reads the term on its left.
-      if (
-        term instanceof FrameExpr && term.size() > 1 &&
-        term.asArray()[0] instanceof FrameOperator &&
-        out instanceof ParsePipe && out.length() > 0
-      ) {
-        const [operator, ...rest] = term.asArray();
-        out.apply(operator, Frame.nil);
-        const operand = rest.length === 1 ? rest[0] : new FrameExpr(rest);
-        const result = out.apply(operand, Frame.nil);
-        out.call(terminal);
-        return result;
-      }
       // Collected as a token is, by `apply`: `call` would double-dispatch,
       // and a bare symbol or operator answers a call by resolving itself.
       const result = out.apply(term, Frame.nil);

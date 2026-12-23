@@ -246,11 +246,10 @@ describe("Lex", () => {
   });
 
   it("ends an operator at a comparison bracket, which opens a schema", () => {
-    // The operator takes the value on its left (spec a30/07), so the two are
-    // separate terms although they abut.
+    // The two abut, so they lex as one tight expression.
     const atoms = lexAtoms("1 +<2> ");
-    expect(atoms.map(String)).toEqual(["1", "+", "<2>"]);
-    const [, operator, schema] = atoms;
+    expect(atoms.map(String)).toEqual(["1", "(+ <2>)"]);
+    const [operator, schema] = (atoms[1] as FrameExpr).asArray();
     expect(operator).toBeInstanceOf(FrameOperator);
     expect(operator.toString()).toEqual("+");
     expect(schema).toBeInstanceOf(FrameSchema);

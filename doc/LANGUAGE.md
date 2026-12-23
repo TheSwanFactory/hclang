@@ -280,9 +280,11 @@ element key alone is a value, so `.3 -1` is `.2`, but a path that ends in one is
 a name being bound, so `.xs_.3 -1` writes `-1`.
 
 A sign applies to the whole path or call that touches it: `-o.n` is `-(o.n)`.
-Terms that touch are evaluated first, as everywhere, so with something on the
-left `5 -3+2` is `5 - (3+2)`, and `.y -3+2` binds `-5`. Group what you mean:
-`.y (-3+2)`.
+
+Terms that touch and begin with an operator go on from the value on their left,
+so `5 -3+2` is `5 - 3 + 2`. If the left is still waiting for a value, they are
+that value, so `.y -3+2` binds `-1` (spec a30/07g). With a space after the
+operator only what follows it touches: `5 - 3+2` is `5 - (3+2)`.
 
 ```hc
 ; --5
@@ -291,6 +293,10 @@ left `5 -3+2` is `5 - (3+2)`, and `.y -3+2` binds `-5`. Group what you mean:
 # [-6, -6, 0b0]
 ; [5 - -3, 5 - - 3, 2 ** -1]
 # [8, 8, 1/2]
+; [5 -3+2, 5 - -3+2, 5 - 3+2]
+# [4, 6, 0]
+; [.y -3+2;]
+# [.y -1;]
 ; [.x -7;]
 # [.x -7;]
 ; .double {_ * 2};

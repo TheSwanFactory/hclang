@@ -130,11 +130,56 @@ describe("a sign (spec a30/07)", () => {
       [".f {_ + 1}; -f(3)", "-4"],
       ["-3+2", "-1"],
       ["[1, -3+2]", "[1, -1]"],
-      ["5 -3+2", "0"],
-      ["5 - 3+2", "0"],
-      [".y -3+2; y", "-5"],
-      [".y (-3+2); y", "-1"],
     ]);
+  });
+
+  it("goes on from a value on the left, with all that touches (a30/07g)", () => {
+    answers([
+      ["5 -3+2", "4"],
+      ["5 -3-2", "0"],
+      ["5 -3*2", "4"],
+      ["5 *3+2", "17"],
+      ["5 - 3+2", "0"],
+      [".o [.n 3;]; 5 -o.n+1", "3"],
+      ["[4, 5] & {_ -3+2}", "[3, 4]"],
+      [".o [.n 9;]; {.n -3+2} | o", "8"],
+      ["{-3+2} | 5", "4"],
+    ]);
+  });
+
+  it("is the value a waiting left side is given, whole (a30/07g)", () => {
+    answers([
+      [".y -3+2; y", "-1"],
+      [".y -3-2; y", "-5"],
+      [".y -2**2; y", "4"],
+      ["5 - -3+2", "6"],
+      ["2 ** -1+3", "4"],
+      ["<> ? -3+2 : 1", "-1"],
+      [".y_ 1; .f {@y_ -3+2; y_}; f ()", "-1"],
+      [".a_ [1, 2]; .i 1; .a_ (.0 + i) -3+2; a_", "[1, -1]"],
+    ]);
+  });
+
+  it("leaves a tight catcher on the operand it follows (a30/07g)", () => {
+    answers([
+      ["5 - nosuch $!{3}", "2"],
+      ["5 -nosuch $!{3}", "2"],
+    ]);
+  });
+
+  it("keeps the scope of a walk that is resumed (a30/07g)", () => {
+    const made = ".n 100; .mk {.n 7; {5 -n+2}}; .w (mk ()); ";
+    answers([
+      [made + "w ()", "0"],
+      [made + "w | {_}", "0"],
+      [made + "w | ()", "0"],
+    ]);
+  });
+
+  it("prints terms that touch so that they read back (a30/07g)", () => {
+    for (const source of ["{ a -1 }", "{ a -3+2 }", "{ .x -7; x +1 }"]) {
+      expect(answer(source)).toEqual(source);
+    }
   });
 
   it("is refused on anything but a number, wherever it waits", () => {

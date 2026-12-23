@@ -7,19 +7,24 @@ import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { isRuntimeClass } from "./runtime-class.ts";
 
+/** Whether terms that touch begin with an operator, as `-3+2` does. */
+export const startsWithOperator = (term: Frame): boolean =>
+  term.isPlainExpression() && term.asArray()[0]?.is.operator === true;
+
 /**
  * A term of a source statement, as it was written: a tight expression, terms
  * that abut as `o.x` does, in parentheses, since the spacing that bound them
  * cannot be restored and `(o .x)` means the same; anything else as itself.
+ *
+ * One that begins with an operator prints as it touched: `a -3+2` goes on from
+ * `a`, and `a (- 3 + 2)` would apply `a` to `-1` (spec a30/07g).
  */
 export const renderSourceTerm = (term: Frame): string =>
-  renderNested(
-    term,
-    () =>
-      term.isPlainExpression()
-        ? `(${term.asArray().map(renderSourceTerm).join(" ")})`
-        : term.toString(),
-  );
+  renderNested(term, () => {
+    if (!term.isPlainExpression()) return term.toString();
+    const terms = term.asArray().map(renderSourceTerm);
+    return startsWithOperator(term) ? terms.join("") : `(${terms.join(" ")})`;
+  });
 
 /**
  * The `IArrayConstructor` interface defines a constructor for creating
