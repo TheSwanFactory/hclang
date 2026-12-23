@@ -5,14 +5,17 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.78.0 2026-12-22
+## v0.77.1 2026-12-22
 
-- **`hc/core.hc` goes from Core to the Hotel and the integers.** One bit,
-  returned to with every orientation kept, gives the same Rooms as `hc/hotel.hc`
-  through Floor 3. The integers are read by pairing off opposite returns,
-  without counting, and agree with HC's own on 225 pairs of strips. It then
-  checks that Cayley–Dickson is the only turn that notices exactly when Rooms
-  diverge: by trying all 512 turns on Floor 2, and by symbols for every Floor.
+- **`hc/core.hc` goes from Core to the Hotel and the integers.** This new
+  testdoc returns to one bit, keeps every orientation, and gets the same Rooms
+  as `hc/hotel.hc` through Floor 3. It reads the integers by pairing off
+  opposite returns, without counting, and agrees with HC's own on 225 pairs of
+  strips. It then checks that Cayley–Dickson is the only turn that notices
+  exactly when Rooms diverge, up to exchanging the sides of a Room: by trying
+  all 512 turns on Floor 2, and by symbols for every Floor. That the symbols
+  stand for any Rooms, and the induction from Floor to Floor, are read and not
+  run. The interpreter is unchanged.
 
 ## v0.77.0 2026-12-22
 

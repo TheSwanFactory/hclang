@@ -196,9 +196,9 @@ place, on any Floor.
 equal, or one or both are home. There are no other cases. Of the Floor
 below, use only what noticing gives: home never turns, a Room met twice
 does, and exchange shows when two Rooms differ. The turn for `x` and `y`
-themselves is not known, so `cases` tries both answers. Any other question
-about the Floor below is an error, and so a miss. `grown` adds the new
-bits with the Hotel's own `step`.
+themselves is not known, so `symbol-cases` tries both answers. Any other
+question about the Floor below answers an error. `grown` adds the new bits
+with the Hotel's own `step`.
 ```
 .x 0b100;
 .y 0b010;
@@ -217,27 +217,33 @@ bits with the Hotel's own `step`.
 # 0
 ```
 `misses` asks the three questions again. The first two are asked of every
-Room and pair, since the next Floor will use the answers.
+Room and pair, since the next Floor will use the answers. So is whether
+home still never turns. Regrouping compares four meetings, `meetings-of`,
+and one that does not answer a bit is a miss too, so no error passes.
 ```
-.cases ([[0b10, 0b01], [0b10, 0b10], [0b10, 0b00], [0b00, 0b10], [0b00, 0b00]] &|& Bit);
+.meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
+.symbol-cases ([[0b10, 0b01], [0b10, 0b10], [0b10, 0b00], [0b00, 0b10], [0b00, 0b00]] &|& Bit);
 .misses (.mark, .rooms, .v)^{
   .p (rooms .0); .q (rooms .1);
   .law (grown [below [p, q, v], mark]);
   .both ([p 0b0, p 0b1] &|& [q 0b0, q 0b1]);
   .squares (fails [[p 0b0, p 0b1], {((law [_, _]) = 0b1) = (0b1 ~ _)}]);
   .exchanges (fails [both, (.a, .b)^{quiet [(law [a, b]) = (law [b, a]), [a, b, a +^ b]]}]);
-  .regroupings (fails [(both &| (.a, .b)^{places [e, a, b]}), (.a, .b, .c)^{
+  .homes (fails [[p 0b0, p 0b1, q 0b0, q 0b1], {[law [_, 0b000], law [0b000, _]] = [0b0, 0b0]}]);
+  .triples (both &| (.a, .b)^{places [e, a, b]});
+  .regroupings (fails [triples, (.a, .b, .c)^{
     quiet [Hotel.regroup [law, a, b, c], three [a, b, c]]
   }]);
-  squares + exchanges + regroupings
+  .unanswered (fails [(triples &| {meetings-of _}), {(law _) ~ Bit}]);
+  squares + exchanges + homes + regroupings + unanswered
 };
-; cases & (.rooms, .v)^{misses [0b1, rooms, v]}
+; symbol-cases & (.rooms, .v)^{misses [0b1, rooms, v]}
 # [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 ```
 Floor 0 is only home, where nothing diverges. Each Floor passes to the
 next, so none is left out. As a control, take away the mark.
 ```
-; fails [cases, (.rooms, .v)^{(misses [0b0, rooms, v]) = 0}]
+; fails [symbol-cases, (.rooms, .v)^{(misses [0b0, rooms, v]) = 0}]
 # 10
 ```
 **And it is the only one.** Take two turns that notice, and ask where they
@@ -255,7 +261,6 @@ two Rooms.
   .m _; .l left;
   @left ((m ~ l) ? {l &| {(_ = m) ? {[]} : {[_]}}} : {l + [m]});
 }]};
-.meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
 .regrouped {((_ &| {meetings-of _}) | (Cancel ())).left};
 ; regrouped [[e, x, y]]
 # [[0b100, 0b010], [0b001, 0b110], [0b101, 0b010], [0b001, 0b100]]
@@ -316,4 +321,5 @@ exchange allows, and the proof stops.
 What is not checked by HC is the reading: that symbols stand for any
 Rooms, and that what passes from each Floor to the next holds on them all.
 Shtuka 010.14a has the same proof in prose.
+https://app.quilt.bio/b/protology/packages/math/shtuka/tree/42f214fcee02aae3cd7af45588117acd7d1c5e6a8af8f37a19c9ff673320c143/issues/010-stress-testing-final-results/010.14a-HCL-what-selects-Cayley-Dickson.md
 ```
