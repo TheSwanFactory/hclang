@@ -113,6 +113,30 @@ describe("a sign (spec a30/07)", () => {
     expect(answer(".a_ [1, 2]; [.a_.5 -1]")).toEqual("[$!.bounds-exceeded .5]");
   });
 
+  it("signs all that abuts it, up to the next operator (a30/07d)", () => {
+    const o = ".o [.n 3;]; ";
+    answers([
+      [o + "-o.n", "-3"],
+      [o + "[1, -o.n]", "[1, -3]"],
+      [o + "[1,-o.n,-o.n]", "[1, -3, -3]"],
+      [o + "-o.n+1", "-2"],
+      [o + "-o.n + 1", "-2"],
+      [o + "5 -o.n", "2"],
+      [o + "5 - -o.n", "8"],
+      [o + ".y -o.n; y", "-3"],
+      [o + "<> ? {-o.n}", "-3"],
+      [o + "{+o.n} | 5", "8"],
+      [".a [4, 5]; -a.0", "-4"],
+      [".f {_ + 1}; -f(3)", "-4"],
+      ["-3+2", "-1"],
+      ["[1, -3+2]", "[1, -1]"],
+      ["5 -3+2", "0"],
+      ["5 - 3+2", "0"],
+      [".y -3+2; y", "-5"],
+      [".y (-3+2); y", "-1"],
+    ]);
+  });
+
   it("is refused on anything but a number, wherever it waits", () => {
     answers([
       ["5 - -“a”", refused("-")],

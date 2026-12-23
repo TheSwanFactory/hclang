@@ -279,6 +279,11 @@ after a name being bound. To pass a negative number, group it: `f (-7)`. An
 element key alone is a value, so `.3 -1` is `.2`, but a path that ends in one is
 a name being bound, so `.xs_.3 -1` writes `-1`.
 
+A sign applies to the whole path or call that touches it: `-o.n` is `-(o.n)`.
+Terms that touch are evaluated first, as everywhere, so with something on the
+left `5 -3+2` is `5 - (3+2)`, and `.y -3+2` binds `-5`. Group what you mean:
+`.y (-3+2)`.
+
 ```hc
 ; --5
 # $!.operator-operand-missing --

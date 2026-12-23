@@ -28,10 +28,17 @@
   | `-1 -2`                | `2`            | `-3`               |
   | `.k 3; k -1`           | `-3`           | `2`                |
   | `7 =7`                 | `49`           | `<>`               |
+  | `5 -3+2`               | `-5`           | `0`                |
+  | `5 - -3+2`             | `6`            | `10`               |
+  | `.y -3+2`              | binds `-1`     | binds `-5`         |
   | `[1, 2] +1`            | `[1, 2, +1]`   | `[1, 2, 1]`        |
   | `[1, 2] -1`, or `f -7` | appends, calls | `$!.flop-domain -` |
 
-  To pass or append a negative number, group it: `f (-7)`, `xs (-1)`.
+  To pass or append a negative number, group it: `f (-7)`, `xs (-1)`. Terms that
+  touch are evaluated first, so `5 -3+2` is `5 - (3+2)`.
+- **A sign applies to the whole path or call that touches it** (a30/07d).
+  `-o.n`, `-a.0` and `-f(3)` are negative, where the sign was dropped. `-5.##`
+  is `-5`, where it was the size of `-5`; write `(-5).##` for that.
 - **Writing to a computed element needs parentheses** (a30/07c):
   `.xs_ (.0 + i) 5`. Without them, `.xs_ .0 + i 5` wrote 5 to element `i`, and
   now writes `+i` to element 0, with no error. `.xs_.3 -1` still writes `-1`,
