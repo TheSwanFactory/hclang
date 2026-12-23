@@ -1,31 +1,60 @@
 #!/usr/bin/env hc
 ```
-# Shannon's Hotel, by the State script
+# Shannon's Hotel, from one state
 
-Seven steps, from one state to the integral Cayley-Dickson ladder. Each
-section is one step of the script, and builds only on the steps before
-it. Every name is short for native operators. Nothing is imported until
-the last check, which compares the result with the Denum. Finite claims
-are observations, not proofs.
+Eight steps lead from one state to the integral Cayley-Dickson ladder:
 
-## 1. Begin with a state: one side of one Contrast
+1. Begin with a state.
+2. Return, and keep every return.
+3. Compare two Rooms.
+4. Collect states into strips.
+5. Read a strip in two ways.
+6. Give each state its Room.
+7. Let the turn notice when Rooms diverge.
+8. Climb the ladder.
 
-A Contrast is one bit, and a state is one of its two sides. Neither side
-is nil. `+^ 0b1` answers the other side.
+Each section below is one step, and uses only the steps before it. Two
+last sections check the checks. Every name is short for native operators.
+Nothing is imported until the end, where the result is compared with the
+Denum. Finite claims are observations, not proofs.
+
+## How to read the checks
+
+A line that begins with `;` is a claim, and the line after it is its
+answer. Most claims count what fails, and so should answer 0. A broken
+test answers an error, and `&|` keeps an error as an element, so it is
+counted as a failure. An empty list has nothing to fail, so sizes are
+claimed too.
+
+Counting is part of how we check, from the first step. Step 5 is where
+what has been built is itself read as a number.
+```
+.fails (.xs, .test)^{(xs &| {(test _) ? {[]} : {[1]}}).#};
+; [fails [[0b0, 0b1], {_ = _}], fails [[0b0, 0b1], {_ = 0b0}], fails [[0b0, 0b1], {nosuch _}]]
+# [0, 1, 2]
+```
+## 1. Begin with a state
+
+A Contrast is a difference between two sides, and a state is one of
+them. Neither side is nil. One bit holds a state.
+
+The Contrast is also what lets two states be compared. `+^` answers `0b0`
+when they are the same and `0b1` when they differ. So `+^ 0b1` answers
+the other side.
 ```
 .Bit <0b0, 0b1>;
 .begin 0b0;
+; [begin +^ begin, begin +^ 0b1, Bit & {_ +^ 0b1}]
+# [0b0, 0b1, [0b1, 0b0]]
+```
+## 2. Return, and keep every return
+
+A return to the Contrast keeps the side or changes it. Hold only the
+present state, and this is a light switch. It can return forever, and is
+only ever in two states. States come back.
+```
 .same {_};
 .changed {_ +^ 0b1};
-; [begin, same begin, changed begin]
-# [0b0, 0b0, 0b1]
-```
-## 2. Let Core occur: return to that Contrast, and keep every return
-
-A return keeps the side or changes it. Hold only the present state, and
-this is a light switch. It can return forever, and is only ever in two
-states. States come back.
-```
 .returns {[same _, changed _]};
 ; Bit & {returns _}
 # [[0b0, 0b1], [0b1, 0b0]]
@@ -37,8 +66,8 @@ kept only grows. A Room is what has been kept so far, oldest state first,
 held as one value. Before any return it is `\0\`: home, with nothing kept.
 
 Every Room returns both ways, so it has two Rooms above it. That is a
-States Tree. Its levels are the Floors of the Hotel. There is no second
-Contrast: each return is to the same one.
+States Tree, and its levels are the Floors of the Hotel. There is no
+second Contrast: each return is to the same one.
 ```
 .Latest {[.seen begin; .apply_ {@seen _;}]};
 .last {(_ | (Latest ())).seen};
@@ -56,14 +85,6 @@ Contrast: each return is to the same one.
 ; [floor0, floor1, floor2, floor3, floor4] & {_.#}
 # [1, 2, 4, 8, 16]
 ```
-Most checks here count what fails, and so should answer 0. A broken test
-answers an error, and `&|` keeps an error as an element, so it is counted
-as a failure. An empty list has nothing to fail, so sizes are claimed too.
-```
-.fails (.xs, .test)^{(xs &| {(test _) ? {[]} : {[1]}}).#};
-; [fails [floor2, {_ = _}], fails [floor2, {_ = 0b00}], fails [floor2, {nosuch _}]]
-# [0, 3, 4]
-```
 Asking every Room on a Floor one new question gives the same Rooms, in
 another order. Here it is one question, asked again.
 ```
@@ -73,23 +94,10 @@ another order. Here it is one question, asked again.
 ; [asked3.#, fails [asked3, {_ ~ floor3}], fails [floor3, {_ ~ asked3}]]
 # [8, 0, 0]
 ```
-**Re-Entry in a window.** A window is the last two states, and they are
-the same or different. Return and choose again. Recurrence keeps that
-comparison, and Recursion reverses it. Recursion takes four steps to come
-back; Recurrence, two.
-```
-.recur (.x, .y)^{[y, y +^ (x +^ y)]};
-.reverse (.x, .y)^{[y, (y +^ (x +^ y)) +^ 0b1]};
-.four (.f, .w)^{[w, f w, f (f w), f (f (f w)), f (f (f (f w)))]};
-; four [reverse, [0b0, 0b0]]
-# [[0b0, 0b0], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0], [0b0, 0b0]]
-; four [recur, [0b0, 0b1]]
-# [[0b0, 0b1], [0b1, 0b0], [0b0, 0b1], [0b1, 0b0], [0b0, 0b1]]
-```
-## 3. Compare two states
+## 3. Compare two Rooms
 
-`+^` compares two Rooms state by state: `0b0` where they are the same,
-`0b1` where they differ. The answer is the Xorridor between them. A single
+Two Rooms compare state by state, since every state in them is a return
+to the same Contrast. The answer is the Xorridor between them. A single
 bit applies to all of the other side. `pack` makes a list of bits one
 value.
 ```
@@ -129,7 +137,7 @@ through every point, and any two distinct lines share exactly one.
 ; fails [(lines &|& lines), {((_ .0) = (_ .1)) ? {(shared _) = 3} : {(shared _) = 1}}]
 # 0
 ```
-## 4. Collect one-bit states into strips
+## 4. Collect states into strips
 
 A strip is a list of one-bit states. Add two strips by joining them, with
 `+`. Multiply them by comparing every state in one with every state in the
@@ -194,9 +202,9 @@ These are the integers. HC's own numbers appear only to check the reading.
 ; fails [cases, (.xs, .ys)^{(value (multiply [xs, ys])) = ((excess xs) * (excess ys))}]
 # 0
 ```
-Both readings come from one pair: how many states are on each side. The
-natural reading is its total, and the diaphoric one is its difference. A
-product has the pair that these four kinds of meeting give.
+**One pair, two readings.** Both come from how many states are on each
+side. The natural reading is the total, and the diaphoric one is the
+difference. A product has the pair that the four kinds of meeting give.
 ```
 .counted (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
 ; fails [cases, (.xs, .ys)^{(sides (multiply [xs, ys])) = (counted [sides xs, sides ys])}]
@@ -248,21 +256,97 @@ cast different ones once each is compared with the same third Room.
 ; [shadow 0b010, shadow 0b100, shadow (0b010 +^ 0b100), shadow (0b100 +^ 0b100)]
 # [1, 1, -1, 3]
 ```
-## 6. Give each state in a strip its Room
+## 6. Give each state its Room
 
-A history is a Room and a state: where it is, and which way round it
-arrives. A strip is now a list of histories. Strips still join with `+`,
-and still meet by pairing every history of one with every history of the
-other.
+So far a strip holds bare states. Now let each state come with the Room
+it was kept in. A history is a Room and a state: where it is, and which
+way round it arrives. A strip is a list of histories. Strips still join
+with `+`, and still meet by pairing every history of one with every
+history of the other.
 
 When two histories meet, their Rooms compare and so do their sides. The
-meeting may also turn: one more bit, which depends on the two Rooms. The
-turn is a fold over the two Rooms, oldest states first. It carries the
-answer so far, the answer with the Rooms exchanged, and one remembered bit
-for each Room.
+meeting may also turn: one more bit, which depends on the two Rooms. A
+law answers that bit. `still` is the law that never turns.
+```
+.stay {[_, 0b0]};
+.meet (.law, .h, .k)^{[(h .0) +^ (k .0), (law [h .0, k .0]) +^ ((h .1) +^ (k .1))]};
+.times (.law, .xs, .ys)^{(xs &|& ys) & {meet [law, _ .0, _ .1]}};
+.still (.p, .q)^{0b0};
+; [meet [still, [0b01, 0b0], [0b11, 0b1]], times [still, [stay 0b01, stay 0b10], [stay 0b11]]]
+# [[0b10, 0b1], [[0b10, 0b0], [0b01, 0b0]]]
+```
+`level` reads two strips as the same when, at every Room, the histories
+one way round cancel those the other way round. Nothing is deleted.
+```
+.turned (.room, .side)^{[room, side +^ 0b1]};
+.about {_ & {turned _}};
+.level (.xs, .ys)^{
+  .all (xs + (about ys));
+  (fails [all, {(tally [all, _]) = (tally [all, turned _])}]) = 0
+};
+.one [\0\, 0b0];
+.minus [\0\, 0b1];
+; [level [[one, minus], []], level [[one], []], times [still, [minus], [minus]] = [one]]
+# [<>, (), <>]
+.strip (.p, .m)^{(p & {one}) + (m & {minus})};
+; [(strip [2, 1]).#, level [(strip [2, 1]), [one]], level [(times [still, (strip [2, 0]), (strip [0, 3])]), (strip [0, 6])]]
+# [3, <>, <>]
+```
+**With nothing kept, this is step 4.** Put each bare state at home.
+Meeting is then multiplying, and `level` is the diaphoric reading.
+```
+.at-home {_ & {[\0\, _]}};
+; fails [cases, (.xs, .ys)^{(times [still, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))}]
+# 0
+; fails [cases, (.xs, .ys)^{(level [at-home xs, at-home ys]) = ((settle xs) = (settle ys))}]
+# 0
+```
+**Without a turn, the Rooms add nothing new.** Two histories can meet in
+either order, and three in either grouping. `orders` and `groups` count
+the times that makes a difference. With `still` it never does.
+```
+.regroup (.law, .x, .y, .z)^{
+  (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
+};
+.orders (.law, .fl)^{fails [(fl &|& fl), (.p, .q)^{(law [p, q]) = (law [q, p])}]};
+.groups (.law, .fl)^{fails [((fl &|& fl) &|& fl), {regroup [law, _ .0 .0, _ .0 .1, _ .1]}]};
+; floors & {[orders [still, _], groups [still, _]]}
+# [[0, 0], [0, 0], [0, 0]]
+```
+## 7. Let the turn notice when Rooms diverge
 
-A new pair of states, `i` on the left and `j` on the right, continues the
-older answer in one step:
+Rooms diverge when none of them is home, and no comparison among them is.
+Ask it of the newest step `e`, which is `0b1` in the last place alone:
+
+- **By itself:** a turn notices `e` when meeting it twice comes back turned.
+- **With one Room:** it notices when exchanging the two makes a difference.
+- **With two Rooms:** it notices when regrouping the three does, wherever
+  `e` stands among them.
+
+`missed` counts the times a turn stays quiet at a divergence, or speaks
+without one. `still` misses every divergence there is.
+```
+.diverge {(fails [_, {0b1 ~ _}]) = 0};
+.quiet (.same, .rooms)^{same = ((diverge rooms) = ())};
+.alone (.law, .e)^{fails [[e], {(law [_, _]) = 0b1}]};
+.with-one (.law, .e, .fl)^{fails [fl, {.a _;
+  quiet [(law [e, a]) = (law [a, e]), [e, a, e +^ a]]
+}]};
+.three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
+.places (.e, .a, .b)^{[[e, a, b], [a, e, b], [a, b, e]]};
+.with-two (.law, .e, .fl)^{fails [((fl &|& fl) &| (.a, .b)^{places [e, a, b]}), (.a, .b, .c)^{
+  quiet [regroup [law, a, b, c], three [a, b, c]]
+}]};
+.missed (.law, .e, .fl)^{(alone [law, e]) + (with-one [law, e, fl]) + (with-two [law, e, fl])};
+.newest-steps [[0b1, floor1], [0b01, floor2], [0b001, floor3]];
+; newest-steps & (.e, .fl)^{missed [still, e, fl]}
+# [1, 3, 79]
+```
+**A turn that follows the Rooms.** Let the turn be a fold over the two
+Rooms, oldest states first. It carries the answer so far, the answer with
+the Rooms exchanged, and one remembered bit for each Room. A new pair of
+states, `i` on the left and `j` on the right, continues the older answer
+in one step:
 
     older +^ (i +& (right +^ (j +& mark)))
 
@@ -282,117 +366,27 @@ states that are both `0b1` turn once more.
   ];
 }]};
 .turn (.swap, .gather, .mark, .x, .y)^{((x |&| y) | (Walk [swap, gather, mark])).state .0};
-.stay {[_, 0b0]};
-.meet (.law, .h, .k)^{[(h .0) +^ (k .0), (law [h .0, k .0]) +^ ((h .1) +^ (k .1))]};
-.times (.law, .xs, .ys)^{(xs &|& ys) & {meet [law, _ .0, _ .1]}};
 ```
-A law answers the turn for two Rooms. Two are named here, and step 7
-chooses between them and all others. `cayley` swaps when the right state
-is `0b1`, and remembers whether a Room has left home: whether any of its
-states was `0b1`. `marked` never swaps, and remembers whether an odd number
-were. `unmarked` leaves the mark out as well.
+`cayley` swaps when the right state is `0b1`, and remembers whether a
+Room has left home: whether any of its states was `0b1`. It misses
+nothing, on any Floor tried.
 ```
 .at-right (.i, .j)^{j};
 .any (.x, .y)^{x +| y};
 .cayley (.x, .y)^{turn [at-right, any, 0b1, x, y]};
+; floor2 & {.x _; pack (floor2 & {cayley [x, _]})}
+# [0b0000, 0b0101, 0b0110, 0b0011]
+; (newest-steps + [[0b0001, floor4]]) & (.e, .fl)^{missed [cayley, e, fl]}
+# [0, 0, 0, 0]
+```
+As a control, take other settings. `marked` never swaps, and remembers
+whether an odd number of states were `0b1`. It is Clifford's law, and it
+misses on Floor 3. So `missed` can tell the two apart.
+```
 .never (.i, .j)^{0b0};
 .odd (.x, .y)^{x +^ y};
 .marked (.x, .y)^{turn [never, odd, 0b1, x, y]};
-.unmarked (.x, .y)^{turn [never, odd, 0b0, x, y]};
-; floor2 & {.x _; pack (floor2 & {cayley [x, _]})}
-# [0b0000, 0b0101, 0b0110, 0b0011]
-```
-The fold reads the zipped Rooms, and the zip loses nothing. Their newest
-states alone are not enough: these two pairs differ only in the third.
-```
-.unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
-; fails [(floor4 &|& floor4), {(unzip (_ .0 |&| (_ .1))) = _}]
-# 0
-; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101]]
-# [0b1, 0b0]
-```
-**Merge** keeps only the newest states: as few as still tell the two
-Rooms apart as far as the whole Rooms do. `span` counts what two Rooms
-reach. Two pairs can merge alike while every law here tells them apart,
-so no law can be read from what Merge keeps.
-```
-.keep (.k, .x)^{pack ((x |&| (x.#)) & {((_ .1) .< k) ? {_ .0} : {0b0}})};
-.span (.x, .y)^{(0b1 ~ x) ? {(0b1 ~ y) ? {(x = y) ? {2} : {4}} : {2}} : {(0b1 ~ y) ? {2} : {1}}};
-.merge (.x, .y)^{
-  .all (span [x, y]);
-  ((x.# + 1) & {x.# - _}) &| {.k _; ((span [keep [k, x], keep [k, y]]) = all) ? {[[k, keep [k, x], keep [k, y]]]}} .0
-};
-; [merge [0b01010, 0b10001], merge [0b01010, 0b10101]]
-# [[2, 0b00010, 0b00001], [2, 0b00010, 0b00001]]
-; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101], marked [0b01010, 0b10001], marked [0b01010, 0b10101], unmarked [0b01010, 0b10001], unmarked [0b01010, 0b10101]]
-# [0b1, 0b0, 0b0, 0b1, 0b0, 0b1]
-```
-**Reading strips of histories.** `level` reads two strips as the same
-when, at every Room, the histories one way round cancel those the other
-way round. Nothing is deleted.
-```
-.turned (.room, .side)^{[room, side +^ 0b1]};
-.about {_ & {turned _}};
-.level (.xs, .ys)^{
-  .all (xs + (about ys));
-  (fails [all, {(tally [all, _]) = (tally [all, turned _])}]) = 0
-};
-.one [\0\, 0b0];
-.minus [\0\, 0b1];
-; [level [[one, minus], []], level [[one], []], times [cayley, [minus], [minus]] = [one]]
-# [<>, (), <>]
-.strip (.p, .m)^{(p & {one}) + (m & {minus})};
-; [(strip [2, 1]).#, level [(strip [2, 1]), [one]], level [(times [cayley, (strip [2, 0]), (strip [0, 3])]), (strip [0, 6])]]
-# [3, <>, <>]
-```
-**With nothing kept, this is step 4.** On Floor 0 there is one Room, so no
-law can turn. Put each one-bit state at home: meeting is then multiplying,
-and `level` is the diaphoric reading.
-```
-.at-home {_ & {[\0\, _]}};
-; fails [cases, (.xs, .ys)^{(times [cayley, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))}]
-# 0
-; fails [cases, (.xs, .ys)^{(level [at-home xs, at-home ys]) = ((settle xs) = (settle ys))}]
-# 0
-```
-**Regrouping.** Three histories can meet in two groupings. `regroup` says
-whether both give the same answer.
-```
-.regroup (.law, .x, .y, .z)^{
-  (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
-};
-```
-## 7. Let the turn notice exactly when Rooms diverge
-
-Rooms diverge when none of them is home, and no comparison among them is.
-Ask it of the newest step `e`, which is `0b1` in the last place alone:
-
-- **By itself:** a turn notices `e` when meeting it twice comes back turned.
-- **With one Room:** it notices when exchanging the two makes a difference.
-- **With two Rooms:** it notices when regrouping the three does, wherever
-  `e` stands among them.
-
-`missed` counts the times a turn stays quiet at a divergence, or speaks
-without one.
-```
-.diverge {(fails [_, {0b1 ~ _}]) = 0};
-.quiet (.same, .rooms)^{same = ((diverge rooms) = ())};
-.alone (.law, .e)^{fails [[e], {(law [_, _]) = 0b1}]};
-.with-one (.law, .e, .fl)^{fails [fl, {.a _;
-  quiet [(law [e, a]) = (law [a, e]), [e, a, e +^ a]]
-}]};
-.three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
-.places (.e, .a, .b)^{[[e, a, b], [a, e, b], [a, b, e]]};
-.with-two (.law, .e, .fl)^{fails [((fl &|& fl) &| (.a, .b)^{places [e, a, b]}), (.a, .b, .c)^{
-  quiet [regroup [law, a, b, c], three [a, b, c]]
-}]};
-.missed (.law, .e, .fl)^{(alone [law, e]) + (with-one [law, e, fl]) + (with-two [law, e, fl])};
-; [[0b1, floor1], [0b01, floor2], [0b001, floor3], [0b0001, floor4]] & (.e, .fl)^{missed [cayley, e, fl]}
-# [0, 0, 0, 0]
-```
-As a control, Clifford misses on Floor 3, so `missed` can tell the two apart.
-```
-; [[0b1, floor1], [0b01, floor2], [0b001, floor3]] & (.e, .fl)^{missed [marked, e, fl]}
+; newest-steps & (.e, .fl)^{missed [marked, e, fl]}
 # [0, 0, 74]
 ```
 **On every Floor.** The turn is a fold, so however long two Rooms are,
@@ -422,7 +416,8 @@ As a control, Clifford's looks are still growing there.
 ```
 **The only one.** On Floor 2 a turn answers nine pairs of Rooms that are not
 home, so there are 512 turns: one for each choice of pairs that come back
-turned. Try them all. Each Floor has its own newest step.
+turned. Try them all, whether or not they are folds. Each Floor has its
+own newest step.
 ```
 .away (floor2 &| {(0b1 ~ _) ? {[_]}});
 .Choose {[.made [[]]; .apply_ {.pair _; .old made; @made (old + (old & {_ + [pair]}));}]};
@@ -436,7 +431,7 @@ turned. Try them all. Each Floor has its own newest step.
 # [512, 2]
 ```
 The two are one turn. Exchange the two sides of any one Room, and either
-becomes the other. One of them is Cayley-Dickson.
+becomes the other. One of them is `cayley`.
 ```
 .same-turn (.f, .g)^{(fails [(floor2 &|& floor2), {(f _) = (g _)}]) = 0};
 .side (.r, .x)^{(x = r) ? {0b1} : {0b0}};
@@ -538,10 +533,132 @@ and on what passes from each Floor to the next holding on them all.
 Shtuka 010.14a has the second proof in prose.
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/42f214fcee02aae3cd7af45588117acd7d1c5e6a8af8f37a19c9ff673320c143/issues/010-stress-testing-final-results/010.14a-HCL-what-selects-Cayley-Dickson.md
 
-### It gives the integral Cayley-Dickson ladder
+## 8. Climb the ladder
 
-For `cayley` the step has four cases. They read ac, da, bc* and -d*b, the
-terms of (a, b)(c, d) = (ac - d*b, da + bc*):
+With the turn chosen, each Floor is a rung. Each shows one new thing, and
+the fourth takes one away.
+
+**Floor 0: the integers.** There is one Room, and nothing to turn on, so
+meeting is the multiplying of step 4.
+```
+; fails [cases, (.xs, .ys)^{(times [cayley, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))}]
+# 0
+```
+**Floor 1: a step away, taken twice, comes home turned around.**
+```
+; times [cayley, [stay 0b1], [stay 0b1]]
+# [[0b0, 0b1]]
+```
+That step is Re-Entry. A window is the last two states, and they are the
+same or different. Return and choose again. Recurrence keeps that
+comparison, and Recursion reverses it. Recursion takes four steps to come
+back; Recurrence, two.
+```
+.recur (.p, .q)^{[q, q +^ (p +^ q)]};
+.reverse (.p, .q)^{[q, (q +^ (p +^ q)) +^ 0b1]};
+.four (.f, .w)^{[w, f w, f (f w), f (f (f w)), f (f (f (f w)))]};
+; four [reverse, [0b0, 0b0]]
+# [[0b0, 0b0], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0], [0b0, 0b0]]
+; four [recur, [0b0, 0b1]]
+# [[0b0, 0b1], [0b1, 0b0], [0b0, 0b1], [0b1, 0b0], [0b0, 0b1]]
+```
+Read a window as a history, with whether its two states differ as the
+Room and the older state as the side. Recursion is then meeting with one
+step away, and its four steps are the same four.
+```
+; (four [reverse, [0b0, 0b0]]) & {[(_ .0) +^ (_ .1), _ .0]}
+# [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
+; four [{meet [cayley, _, stay 0b1]}, stay 0b0]
+# [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
+```
+**Floor 2: order.** These count the ordered pairs that show it.
+```
+; floors & {orders [cayley, _]}
+# [0, 6, 42]
+```
+**Floor 3: grouping.** These count the ordered triples that show it. They
+are the 7 * 6 * 4 that diverge, and grouping holds exactly for the others.
+```
+; floors & {groups [cayley, _]}
+# [0, 0, 168]
+.timely (.p, .q, .r)^{quiet [regroup [cayley, p, q, r], three [p, q, r]]};
+; fails [((floor3 &|& floor3) &|& floor3), {timely [_ .0 .0, _ .0 .1, _ .1]}]
+# 0
+```
+The turn notices, and does not remember. Grouping shows when three Rooms
+first diverge, and a later state can hide it again. All three triples
+here diverge. The last one already did before the newest state, where its
+grouping showed.
+```
+; [regroup [cayley, 0b1000, 0b0100, 0b0010], regroup [cayley, 0b0001, 0b0100, 0b0010], regroup [cayley, 0b1001, 0b0100, 0b0010]]
+# [(), (), <>]
+; regroup [cayley, 0b100, 0b010, 0b001]
+# ()
+```
+**Floor 4: undo ends.** The return of a history is whatever brings it
+home. Undo asks: meet a history with a strip, then with the strip's
+return. Is that one copy of the history for each member of the strip? It
+is asked from both sides, for strips whose Rooms are all distinct. Through
+Floor 3 the answer is always yes.
+```
+.back (.law, .xs)^{xs & {[_ .0, (_ .1) +^ (law [_ .0, _ .0])]}};
+.undone (.law, .xs, .h)^{
+  .copies (xs & {h});
+  .bs (back [law, xs]);
+  (level [(times [law, bs, (times [law, xs, [h]])]), copies]) ? {
+    level [(times [law, (times [law, [h], xs]), bs]), copies]
+  }
+};
+.steps {_ & {[stay _]}};
+.at (.xs, .i)^{xs (.0 + i)};
+.forks {.fl _; (fl.# &|& (fl.#)) &| {.p _;
+  ((p .0) .< (p .1)) ? {[[stay (at [fl, p .0]), stay (at [fl, p .1])]]}}};
+.failures (.law, .strips, .fl)^{fails [((strips fl) &|& fl), {undone [law, _ .0, stay (_ .1)]}]};
+; floors & {failures [cayley, forks, _]}
+# [0, 0, 0]
+; floors & {failures [cayley, steps, _]}
+# [0, 0, 0]
+```
+On Floor 4 a single history can still be undone. But two strips, neither
+one empty, can meet and leave nothing.
+```
+.first [stay 0b1000, stay 0b0101];
+.second [stay 0b1010, stay 0b0111];
+; [level [(times [cayley, first, second]), []], undone [cayley, first, second .0]]
+# [<>, ()]
+; failures [cayley, steps, floor4]
+# 0
+```
+Undo was the earlier way to choose this law. Of the 4,096 rules that
+treat every Floor alike, only this one and its mirror image keep undo
+through Floor 3. No sign law of any kind keeps it on Floor 4. Both results
+are in Shtuka 010.12: the first is a search in HC, and the second was
+solved in Python, not HC.
+https://app.quilt.bio/b/protology/packages/math/shtuka/tree/05487351d0ae8405801d1d95f2820413a09d1d256f6205f855cb0087979e93ec/issues/010-stress-testing-final-results/010.12-HCL-the-Hotel-in-native-HC.md
+
+**What every Floor keeps.** Presence: every step away leaves a mark. Only
+home, met with itself, comes back the same way round. These list the Rooms
+that do.
+```
+.unmoved (.law, .fl)^{fl &| {((law [_, _]) = 0b0) ? {[_]}}};
+; [floor1, floor2, floor3, floor4] & {unmoved [cayley, _]}
+# [[0b0], [0b00], [0b000], [0b0000]]
+```
+Heredity: a new Floor leaves the older ones alone. When neither Room uses
+the newest state, the turn is the one they had before it. These count the
+ordered pairs whose turn changes.
+```
+.disturbed (.law, .fl)^{fails [(fl &|& fl), (.p, .q)^{(law [p 0b0, q 0b0]) = (law [p, q])}]};
+; floors & {disturbed [cayley, _]}
+# [0, 0, 0]
+```
+Figure 017.13a gives Presence, Heredity and the two facts about grouping
+as reasons to choose this law. Noticing asks less, and gets them.
+https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb49bec62d4e04712c9136e6e43e870ec48d0873f0b4eb4c4de4c/issues/017-symbolic-figure-observations/017.13a-Hilary-why-the-ordered-Twist-is-faithful.md
+
+**The ladder is the Cayley-Dickson doubling.** For `cayley` the step has
+four cases. They read ac, da, bc* and -d*b, the terms of
+(a, b)(c, d) = (ac - d*b, da + bc*):
 
 - i = 0, j = 0: `here`
 - i = 0, j = 1: `there`
@@ -552,25 +669,25 @@ Exhaustive claims stop at Floor 4. This argument does not. Fix a Floor n,
 and read a strip as one integer for each Room: how many histories arrive
 there one way round, less how many arrive the other.
 
-**The two readings agree.** `level` says two strips are the same when
+*The two readings agree.* `level` says two strips are the same when
 those integers are the same at every Room. It adds one strip to the
 other turned about, and asks whether the two sides balance. Joining
 strips adds the integers, and every list of integers has a strip.
 
-**What meeting does.** Write w(x, y) for the turn of two Rooms, 0 or 1.
+*What meeting does.* Write w(x, y) for the turn of two Rooms, 0 or 1.
 Pairing sends each pair of histories, at x and at y, to the Room
 x +^ y, with their sides and w(x, y) combined. So the integer at
 Room d is the sum, over all x and y with x +^ y = d, of
 (-1)^w(x, y) times the integer at x times the integer at y. This depends
 only on the integers, so `level` survives meeting on either side.
 
-**The state of the fold.** For `cayley`, after any number of states it
+*The state of the fold.* For `cayley`, after any number of states it
 holds w(x, y), w(y, x), and whether x and y have left home. This is true
 at the start, where all four are 0. Each step computes the second entry
 as it does the first, with the Rooms exchanged, and a Room has left home
 once any of its states is `0b1`. So it stays true.
 
-**One more state.** Write v(y) for 1 when y has left home, and 0 when
+*One more state.* Write v(y) for 1 when y has left home, and 0 when
 not. Add a newest state i to x and j to y. The step says the new turn is
 
 - i = 0, j = 0: w(x, y)
@@ -589,7 +706,7 @@ last have newest state 0, and the middle two have 1, so
 A Room ending in 1 has left home, so (a, b)* = (a*, -b). These are the
 Cayley-Dickson product and conjugation.
 
-**All Floors.** Floor 0 has one Room, no turn, and * changes nothing, so
+*All Floors.* Floor 0 has one Room, no turn, and * changes nothing, so
 its strips are the integers of step 5. Each Floor doubles the one below.
 Hence strips on Floor n, read by `level`, are the n-fold Cayley-Dickson
 doubling of the integers, for every n.
@@ -597,9 +714,10 @@ doubling of the integers, for every n.
 The argument uses finite counting and the distributive law. Figure 017.13
 proved the same result for the earlier typed Hotel.
 
-**An independent check.** The doubling again, written on nested pairs of
-ordinary integers. It shares nothing with the fold. `n` is the Floor,
-which is how many states a Room has, and 0 stands for any pair of zeros.
+As an independent check, here is the doubling again, written on nested
+pairs of ordinary integers. It shares nothing with the fold. `n` is the
+Floor, which is how many states a Room has, and 0 stands for any pair of
+zeros.
 ```
 .pair (.p, .q)^{(p = 0) ? {(q = 0) ? {0} : {[p, q]}} : {[p, q]}};
 .neg (.n, .p)^{(p = 0) ? {0} : {(n = 0) ? {-p} : {[(neg [n - 1, p .0]), (neg [n - 1, p .1])]}}};
@@ -624,120 +742,17 @@ which is how many states a Room has, and 0 stands for any pair of zeros.
 ; [floor1, floor2, floor3, floor4] & {exceptions [cayley, _]}
 # [0, 0, 0, 0]
 ```
-### What each Floor shows
+## Checking the checks: other turns
 
-Each of the three questions is first answered yes on its own Floor.
+A check that cannot fail shows nothing. These turns must fail somewhere.
 
-Floor 1: a step away, taken twice, comes home turned around.
+**Clifford.** `marked` is Clifford's law: turn once each time a newer
+state of the left Room passes an older state of the right one and, if
+marked, once more where both have one. `unmarked` leaves the mark out.
+Count the passes directly instead. Zipped with its own length, a Room
+gives each state its distance from the newest.
 ```
-; times [cayley, [stay 0b1], [stay 0b1]]
-# [[0b0, 0b1]]
-```
-That step is Re-Entry. Read a window as a history, with whether its two
-states differ as the Room and the older state as the side. Recursion is
-then meeting with one step away, and its four steps are the same four.
-```
-; (four [reverse, [0b0, 0b0]]) & {[(_ .0) +^ (_ .1), _ .0]}
-# [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
-; four [{meet [cayley, _, stay 0b1]}, stay 0b0]
-# [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
-```
-Floor 2: order. These count the ordered pairs that show it.
-```
-.orders {fails [(_ &|& _), (.p, .q)^{(cayley [p, q]) = (cayley [q, p])}]};
-; floors & {orders _}
-# [0, 6, 42]
-```
-Floor 3: grouping. These count the ordered triples that show it. They are
-the 7 * 6 * 4 independent ones, and grouping holds exactly for the others.
-```
-.groups (.law, .fl)^{fails [((fl &|& fl) &|& fl), {regroup [law, _ .0 .0, _ .0 .1, _ .1]}]};
-; floors & {groups [cayley, _]}
-# [0, 0, 168]
-.timely (.p, .q, .r)^{quiet [regroup [cayley, p, q, r], three [p, q, r]]};
-; fails [((floor3 &|& floor3) &|& floor3), {timely [_ .0 .0, _ .0 .1, _ .1]}]
-# 0
-```
-The turn notices and does not remember. Grouping shows when three Rooms
-first diverge, and a later state can hide it again. All three triples
-here diverge. The last one already did before the newest state, where its
-grouping showed.
-```
-; [regroup [cayley, 0b1000, 0b0100, 0b0010], regroup [cayley, 0b0001, 0b0100, 0b0010], regroup [cayley, 0b1001, 0b0100, 0b0010]]
-# [(), (), <>]
-; regroup [cayley, 0b100, 0b010, 0b001]
-# ()
-```
-**Presence.** Every step away leaves a mark. Only home, met with itself,
-comes back the same way round. These list the Rooms that do.
-```
-.unmoved (.law, .fl)^{fl &| {((law [_, _]) = 0b0) ? {[_]}}};
-; [floor1, floor2, floor3, floor4] & {unmoved [cayley, _]}
-# [[0b0], [0b00], [0b000], [0b0000]]
-```
-**Heredity.** A new Floor leaves the older ones alone. When neither Room
-uses the newest state, the turn is the one they had before it: with `i`
-and `j` both `0b0`, the step answers `older`. These count the ordered pairs
-whose turn changes.
-```
-.disturbed (.law, .fl)^{fails [(fl &|& fl), (.p, .q)^{(law [p 0b0, q 0b0]) = (law [p, q])}]};
-; floors & {disturbed [cayley, _]}
-# [0, 0, 0]
-```
-Figure 017.13a says why Presence, Heredity and the two facts about
-grouping are reasons to choose this law. Noticing asks less, and gets
-them.
-https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb49bec62d4e04712c9136e6e43e870ec48d0873f0b4eb4c4de4c/issues/017-symbolic-figure-observations/017.13a-Hilary-why-the-ordered-Twist-is-faithful.md
-
-### Undo, and where it ends
-
-The return of a history is whatever brings it home. Undo asks: meet a
-history with a strip, then with the strip's return. Is that one copy of
-the history for each member of the strip? It is asked from both sides,
-for strips whose Rooms are all distinct.
-```
-.back (.law, .xs)^{xs & {[_ .0, (_ .1) +^ (law [_ .0, _ .0])]}};
-.undone (.law, .xs, .h)^{
-  .copies (xs & {h});
-  .bs (back [law, xs]);
-  (level [(times [law, bs, (times [law, xs, [h]])]), copies]) ? {
-    level [(times [law, (times [law, [h], xs]), bs]), copies]
-  }
-};
-.steps {_ & {[stay _]}};
-.at (.xs, .i)^{xs (.0 + i)};
-.forks {.fl _; (fl.# &|& (fl.#)) &| {.p _;
-  ((p .0) .< (p .1)) ? {[[stay (at [fl, p .0]), stay (at [fl, p .1])]]}}};
-.failures (.law, .strips, .fl)^{fails [((strips fl) &|& fl), {undone [law, _ .0, stay (_ .1)]}]};
-; floors & {failures [cayley, forks, _]}
-# [0, 0, 0]
-; floors & {failures [cayley, steps, _]}
-# [0, 0, 0]
-```
-Undo was the earlier way to choose this law. Of the 4,096 rules that
-treat every Floor alike, only this one and its mirror image keep undo
-through Floor 3. No sign law of any kind keeps it on Floor 4. Both results
-are in Shtuka 010.12: the first is a search in HC, and the second was
-solved in Python, not HC.
-https://app.quilt.bio/b/protology/packages/math/shtuka/tree/05487351d0ae8405801d1d95f2820413a09d1d256f6205f855cb0087979e93ec/issues/010-stress-testing-final-results/010.12-HCL-the-Hotel-in-native-HC.md
-
-Floor 4 is where it ends. A single history can still be undone, but two
-strips, neither one empty, can meet and leave nothing.
-```
-.first [stay 0b1000, stay 0b0101];
-.second [stay 0b1010, stay 0b0111];
-; [level [(times [cayley, first, second]), []], undone [cayley, first, second .0]]
-# [<>, ()]
-; failures [cayley, steps, floor4]
-# 0
-```
-### Other turns on the same Rooms
-
-`marked` is Clifford's law: turn once each time a newer state of the left
-Room passes an older state of the right one and, if marked, once more
-where both have one. Count those directly instead. Zipped with its own
-length, a Room gives each state its distance from the newest.
-```
+.unmarked (.p, .q)^{turn [never, odd, 0b0, p, q]};
 .placed {(_ |&| (_.#)) &| {((_ .0) = 0b1) ? {[_ .1]}}};
 .parity {((_ %% 2) = 1) ? {0b1} : {0b0}};
 .passes (.p, .q)^{((placed p) &|& (placed q)) &| (.a, .b)^{(a .< b) ? {[1]}}};
@@ -764,7 +779,7 @@ where a Room other than home comes back the same way round.
 ; [failures [unmarked, forks, floor1], unmoved [unmarked, floor1]]
 # [2, [0b0, 0b1]]
 ```
-The two settings change together. Change only one, and even a single
+**The two settings change together.** Change only one, and even a single
 history can no longer be undone on Floor 3.
 ```
 .only-swap (.p, .q)^{turn [at-right, odd, 0b1, p, q]};
@@ -772,9 +787,8 @@ history can no longer be undone on Floor 3.
 ; [cayley, marked, only-swap, only-any] & {failures [_, steps, floor3]}
 # [0, 0, 12, 12]
 ```
-**Controls.** A check that cannot fail shows nothing. `astray` swaps only
-when both states are `0b1`, so it lacks the exchange in da. The checks
-must catch it.
+**A missing exchange.** `astray` swaps only when both states are `0b1`,
+so it lacks the exchange in da. The checks must catch it.
 ```
 .at-both (.i, .j)^{i +& j};
 .astray (.p, .q)^{turn [at-both, any, 0b1, p, q]};
@@ -783,22 +797,48 @@ must catch it.
 ; [failures [astray, steps, floor3], failures [astray, forks, floor3]]
 # [12, 108]
 ```
-`drifting` also swaps when both states are `0b0`, and not when only the
-right one is `0b1`. A new Floor then disturbs the older turns, and
-Heredity must catch it.
+**A turn that drifts.** `drifting` also swaps when both states are `0b0`,
+and not when only the right one is `0b1`. A new Floor then disturbs the
+older turns, and Heredity must catch it.
 ```
 .at-same (.i, .j)^{(i +^ j) +^ 0b1};
 .drifting (.p, .q)^{turn [at-same, any, 0b1, p, q]};
 ; floors & {disturbed [drifting, _]}
 # [0, 6, 30]
 ```
-`broken` only errors, and must fail everywhere.
+**A turn that only errors.** `broken` must fail everywhere.
 ```
 .broken (.p, .q)^{undefined-name p};
 ; [exceptions [broken, floor2], disturbed [broken, floor2], failures [broken, steps, floor2]]
 # [16, 16, 16]
 ```
-### The Denum
+**The whole Rooms are needed.** The fold reads the zipped Rooms, and the
+zip loses nothing. Their newest states alone are not enough: these two
+pairs differ only in the third.
+```
+.unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
+; fails [(floor4 &|& floor4), {(unzip (_ .0 |&| (_ .1))) = _}]
+# 0
+; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101]]
+# [0b1, 0b0]
+```
+Merge keeps only the newest states: as few as still tell the two Rooms
+apart as far as the whole Rooms do. `span` counts what two Rooms reach.
+Two pairs can merge alike while every law here tells them apart, so no
+law can be read from what Merge keeps.
+```
+.keep (.k, .p)^{pack ((p |&| (p.#)) & {((_ .1) .< k) ? {_ .0} : {0b0}})};
+.span (.p, .q)^{(0b1 ~ p) ? {(0b1 ~ q) ? {(p = q) ? {2} : {4}} : {2}} : {(0b1 ~ q) ? {2} : {1}}};
+.merge (.p, .q)^{
+  .all (span [p, q]);
+  ((p.# + 1) & {p.# - _}) &| {.k _; ((span [keep [k, p], keep [k, q]]) = all) ? {[[k, keep [k, p], keep [k, q]]]}} .0
+};
+; [merge [0b01010, 0b10001], merge [0b01010, 0b10101]]
+# [[2, 0b00010, 0b00001], [2, 0b00010, 0b00001]]
+; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101], marked [0b01010, 0b10001], marked [0b01010, 0b10101], unmarked [0b01010, 0b10001], unmarked [0b01010, 0b10101]]
+# [0b1, 0b0, 0b0, 0b1, 0b0, 0b1]
+```
+## Checking the checks: the Denum
 
 HC's ranked Denum multiplies by its own code. Give each history one unit
 at its Room and side, newest state most significant, and the raw loads of
