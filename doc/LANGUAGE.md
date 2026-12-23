@@ -267,28 +267,68 @@ separate literal families. Dividing by an integer or rational stays exact, so
 `1 / 3` produces `1/3`; dividing by a decimal is inexact, so `1 / 2.0` produces
 `0.5`. Integral powers stay exact, while fractional powers are inexact.
 
-Unary `+` and `-` apply to numeric values. Binary `+`, `-`, and `*` promote to
-the highest numeric rank along the ladder count, integer, decimal, rational,
-inexact. A count is closed under `+`, `*`, `%%`, and a nonnegative integral
-`**`, but unary `-` and binary `-` answer a signed integer even when the result
-is nonnegative, so `5 - 3` is the integer `2`, and division answers a rational,
-or an integer when it is whole. `%%` accepts any exact rung (count, integer,
-decimal, rational), promoted like `+`; the remainder takes the divisor's sign,
-so `(0 - 7) %% 2` is `1` and `3.14 %% 1` is `0.14`, and an inexact number is
-refused. Integer juxtaposition performs multiplication or bounded repetition.
-Repeated text joins its copies, so `3 “ab”` is `“ababab”`, and a repeated
-aggregate concatenates its elements into a fresh aggregate of the same kind,
-keeping its properties once, so `3 [1, 2]` is `[1, 2, 1, 2, 1, 2]`. A schema
-repeats every term, so it matches what its literal written n times matches. A
-closure, or a class that declares `apply`, is applied repeatedly instead. A
-count prints as the same integer does. Numeric `=` compares values across ranks,
-while `==` and `===` compare exact types, so a count and an integer are
-distinct: `2 = (5 - 3)` holds, but `2 == (5 - 3)` is nil, as `3 == 3.0` is. A
-numeric runtime type from `.<>` admits a value from its own rung or any lower
-one on the ladder count, int, decimal, rational, number, and a schema binds that
-value unchanged: `5 ~ (0 - 1).<>` is `<>`, and `.d <1.5.<>> 3` binds the count
-`3`, so `1 / d` is `1/3`. A type never admits a higher rung, so `2.<>` does not
-match `5 - 3`, whatever its value.
+Unary `+` and `-` apply to numeric values. No other operator has a prefix
+meaning, so one in front of a value answers `$!.operator-operand-missing` with
+its name, and so do `+` and `-` in front of anything but a number. An operator
+alone, such as `(++)`, is itself.
+
+An operator takes the value on its left, and a space before it changes nothing:
+`1 -7` is `1 - 7`. A sign is unary only while the left side is still waiting for
+a value (spec a30/07): at the start of an expression, after another operator, or
+after a name being bound. To pass a negative number, group it: `f (-7)`. An
+element key alone is a value, so `.3 -1` is `.2`, but a path that ends in one is
+a name being bound, so `.xs_.3 -1` writes `-1`.
+
+A sign applies to the whole path or call that touches it: `-o.n` is `-(o.n)`.
+
+Terms that touch and begin with an operator go on from the value on their left,
+so `5 -3+2` is `5 - 3 + 2`. If the left is still waiting for a value, they are
+that value, so `.y -3+2` binds `-1` (spec a30/07g). With a space after the
+operator only what follows it touches: `5 - 3+2` is `5 - (3+2)`.
+
+```hc
+; --5
+# $!.operator-operand-missing --
+; [1 -7, 1 - 7, 0b1 +^0b1]
+# [-6, -6, 0b0]
+; [5 - -3, 5 - - 3, 2 ** -1]
+# [8, 8, 1/2]
+; [5 -3+2, 5 - -3+2, 5 - 3+2]
+# [4, 6, 0]
+; [.y -3+2;]
+# [.y -1;]
+; [.x -7;]
+# [.x -7;]
+; .double {_ * 2};
+; double (-7)
+# -14
+; (3 .< 0) ? {3} : {-3}
+# -3
+; {* 2} | 5
+# 10
+```
+
+Binary `+`, `-`, and `*` promote to the highest numeric rank along the ladder
+count, integer, decimal, rational, inexact. A count is closed under `+`, `*`,
+`%%`, and a nonnegative integral `**`, but unary `-` and binary `-` answer a
+signed integer even when the result is nonnegative, so `5 - 3` is the integer
+`2`, and division answers a rational, or an integer when it is whole. `%%`
+accepts any exact rung (count, integer, decimal, rational), promoted like `+`;
+the remainder takes the divisor's sign, so `(0 - 7) %% 2` is `1` and `3.14 %% 1`
+is `0.14`, and an inexact number is refused. Integer juxtaposition performs
+multiplication or bounded repetition. Repeated text joins its copies, so
+`3 “ab”` is `“ababab”`, and a repeated aggregate concatenates its elements into
+a fresh aggregate of the same kind, keeping its properties once, so `3 [1, 2]`
+is `[1, 2, 1, 2, 1, 2]`. A schema repeats every term, so it matches what its
+literal written n times matches. A closure, or a class that declares `apply`, is
+applied repeatedly instead. A count prints as the same integer does. Numeric `=`
+compares values across ranks, while `==` and `===` compare exact types, so a
+count and an integer are distinct: `2 = (5 - 3)` holds, but `2 == (5 - 3)` is
+nil, as `3 == 3.0` is. A numeric runtime type from `.<>` admits a value from its
+own rung or any lower one on the ladder count, int, decimal, rational, number,
+and a schema binds that value unchanged: `5 ~ (0 - 1).<>` is `<>`, and
+`.d <1.5.<>> 3` binds the count `3`, so `1 / d` is `1/3`. A type never admits a
+higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
 
 ```hc
 ; 1 / 3

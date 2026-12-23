@@ -39,6 +39,11 @@ export class FrameCurry extends Frame {
     return this;
   }
 
+  /** An operation with its left operand waits for its right one. */
+  public override awaitsValue(): boolean {
+    return true;
+  }
+
   /** Captures method state on this fresh operation lookup for its callbacks. */
   public withReceiverState(receiverState: ReceiverState): this {
     this.callbackReceiverState = receiverState;

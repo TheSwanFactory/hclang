@@ -251,7 +251,7 @@ describe("evaluate: schemas", () => {
       ) expect(evaluate(source).toString()).toEqual(expected);
       for (const value of ["-1", "1.5", "1.0", "“101”"]) {
         for (const schema of ["<8@Bit>", "<[@Bit]>"]) {
-          expect(evaluate(`${schema} ${value}`).toString()).toContain(
+          expect(evaluate(`${schema} (${value})`).toString()).toContain(
             "$!.bit-input-invalid",
           );
         }

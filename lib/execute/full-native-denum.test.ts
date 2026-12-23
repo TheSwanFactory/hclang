@@ -99,12 +99,14 @@ Deno.test("spec 16: sedenion zero divisor retains uncancelled loads", () => {
 Deno.test("spec 16c: conjugation is an ordinary method; unary minus is not", () => {
   expect(lastTermOfLast(".K [.m {(_^ .0) + 1}]; [.^ K; 7].m ()").toString())
     .toEqual("8");
-  // A leading operator word declares it, and answers the value it binds.
-  expect(lastTermOfLast("- [1, 2]").toString()).toEqual("[1, 2]");
+  // A prefix `-` negates numbers alone, so it is refused, not dropped (a30/05).
+  const refused = "$!.operator-operand-missing -";
+  expect(FrameExpr.answeredValue(evaluate("- [1, 2]").at(-1)).toString())
+    .toEqual(refused);
   const d = denumOf([3n, 1n]);
   const answer = (source: string): string =>
     FrameExpr.answeredValue(evaluate(source, { d }).at(-1)).toString();
-  expect(answer("- ($$.d)")).toEqual("[3, 1]");
+  expect(answer("- ($$.d)")).toEqual(refused);
   expect(answer("($$.d).negate")).toContain("$!.name-missing");
   expect(tryDenumState(d)).toEqual({ count: 2n, loads: [3n, 1n] });
 });

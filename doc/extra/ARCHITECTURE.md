@@ -62,6 +62,12 @@ never reaches the graph: the pipe emits its one term bare, or several abutting
 terms, as `o.x` in `f o.x`, as one tight `FrameExpr` that evaluates before its
 neighbour applies.
 
+A tight expression that begins with an operator, as `-3+2` in `5 -3+2`, depends
+on what is on its left when it runs (`spec/a30`, 07g). After a value its terms
+stand where it stood, so they go on from that value. After a frame that
+`awaitsValue`, such as a name being bound, it evaluates alone and is that value.
+The parser cannot decide this, since only evaluation knows which one is there.
+
 ### Host bindings
 
 The context passed to `evaluate` supplies the explicit `$$` host namespace. Host

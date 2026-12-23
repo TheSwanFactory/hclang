@@ -63,6 +63,11 @@ export class AliasName extends FrameSymbol {
     return true;
   }
 
+  /** An alias waits for its value as a name does: `@x -7` (spec a30/07). */
+  public override awaitsValue(): boolean {
+    return true;
+  }
+
   public override string_prefix(): string {
     return FrameAlias.ALIAS_BEGIN;
   }

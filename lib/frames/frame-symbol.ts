@@ -177,19 +177,16 @@ export class FrameSymbol extends FrameAtom {
   /**
    * The name `position` places from the start, as key arithmetic answers it
    * (spec a21/18). A name written in a program stays one, `.0 + n`, so a name
-   * applied to it is a path. A path stays a path through the same holder, so
-   * `.xs_ .0 + n` names element n of `xs_` (spec a21/22). A name some value
-   * holds stays a value.
+   * applied to it is a path, and `.xs_ (.0 + n)` names element n of `xs_`. A
+   * name some value holds stays a value.
    */
   public keyAt(position: bigint): FrameSymbol {
     const key = FrameSymbol.elementKey(position);
     if (!this.isPendingDeclaration()) return key;
-    const moved = FrameSymbol.for(key.data).setter(
+    return FrameSymbol.for(key.data).setter(
       this.get_here(Frame.kOUT),
       this.writtenIn,
     );
-    moved.member = this.member;
-    return moved;
   }
 
   protected static symbols: { [key: string]: FrameSymbol } = {};
@@ -532,6 +529,15 @@ export class FrameSymbol extends FrameAtom {
   private isSetter(): boolean {
     return this.isPendingDeclaration() &&
       (this.member !== undefined || this.elementPosition() === undefined);
+  }
+
+  /**
+   * A name being bound waits for its value, so `.x -7` binds `-7`. An element
+   * key alone is a value, so `.3 - 1` is `.2`, but one that ends a path is
+   * being bound, so `.xs_.3 -1` writes `-1` (spec a30/07c).
+   */
+  public override awaitsValue(): boolean {
+    return this.isSetter();
   }
 
   /**
@@ -967,7 +973,37 @@ export class FrameCharacter extends FrameSymbol {
 export const characterElements = (content: string): FrameCharacter[] =>
   Array.from(content, (character) => new FrameCharacter(character));
 
+/**
+ * A sign whose left side was still waiting for a value: `5 - -` or `.x -`
+ * before its number. The value it is given is signed, then handed on, so
+ * another sign may follow it (spec a30/07).
+ */
+class PendingSign extends Frame {
+  constructor(private readonly left: Frame, private readonly sign: Frame) {
+    super();
+  }
+
+  public override awaitsValue(): boolean {
+    return true;
+  }
+
+  public override call(argument: Frame, parameter: Frame = Frame.nil): Frame {
+    // Nil has no sign, and applied to the operator would answer the operator.
+    const signed = argument === Frame.nil
+      ? this.sign.apply(argument, parameter)
+      : this.sign.call(argument, parameter);
+    return signed.is.error === true ? signed : this.left.call(signed);
+  }
+
+  public override toString(): string {
+    return `${this.left} ${this.sign}`;
+  }
+}
+
 export class FrameOperator extends FrameSymbol {
+  /** The operators that have a prefix meaning, on a number. */
+  private static readonly SIGNS: readonly string[] = ["+", "-"];
+
   /**
    * Characters that begin an operator lexeme.
    *
@@ -1038,7 +1074,26 @@ export class FrameOperator extends FrameSymbol {
     return bound;
   }
 
+  /**
+   * An operator applied to a value has no left operand, so it is refused rather
+   * than dropped (a30/05). Only `+` and `-` have a prefix meaning, and a number
+   * answers those before this is asked.
+   */
+  public override apply(_argument: Frame, _parameter: Frame): Frame {
+    return Frame.error(`$!.operator-operand-missing ${this.operator}`);
+  }
+
+  /** An operator that opens an expression waits for the value it applies to. */
+  public override awaitsValue(): boolean {
+    return true;
+  }
+
   public override called_by(context: Frame): Frame {
+    // A sign is unary while its left side waits for a value, whatever the
+    // spacing, and binary once there is one (spec a30/07).
+    if (FrameOperator.SIGNS.includes(this.operator) && context.awaitsValue()) {
+      return new PendingSign(context, this);
+    }
     // An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may
     // answer an operator on its own instances by declaring a method under the
