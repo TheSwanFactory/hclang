@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.78.0 2026-12-22
+
+- **`hc/core.hc` goes from Core to the Hotel and the integers.** One bit,
+  returned to with every orientation kept, gives the same Rooms as `hc/hotel.hc`
+  through Floor 3. The integers are read by pairing off opposite returns,
+  without counting, and agree with HC's own on 225 pairs of strips.
+
 ## v0.77.0 2026-12-22
 
 - **`hc/hotel.hc` replaces the seven `hc/hotel-*.hc` files.** One testdoc builds
