@@ -40,9 +40,9 @@ of bits one value.
 ; [0b0011 +^ 0b0101, 0b0011 +^ 0b1, pack [0b0, 0b1, 0b1]]
 # [0b0110, 0b1100, 0b011]
 ```
-Most checks here count what fails, and so should answer 0. A broken check
-answers an error, and `&|` keeps an error as an element. It is therefore
-counted as a failure, and cannot pass.
+Most checks here count what fails, and so should answer 0. A broken test
+answers an error, and `&|` keeps an error as an element, so it is counted
+as a failure. An empty list has nothing to fail, so sizes are claimed too.
 ```
 .fails (.xs, .test)^{(xs &| {(test _) ? {[]} : {[1]}}).#};
 ; [fails [floor2, {_ = _}], fails [floor2, {_ = 0b00}], fails [floor2, {nosuch _}]]
@@ -55,10 +55,10 @@ leave home are points. Two distinct points compare to a third, and any
 two of the three compare to the other.
 ```
 .points (floor3 &| {(0b1 ~ _) ? {[_]}});
-.pairs ((points &|& points) &| {((_ .0) = (_ .1)) ? {[]} : {[_]}});
+.pairs ((points &|& points) &| (.x, .y)^{(0b1 ~ (x +^ y)) ? {[[x, y]]}});
 ; [points.#, pairs.#]
 # [7, 42]
-; fails [pairs, {.third ((_ .0) +^ (_ .1)); (third ~ points) ? {(((_ .0) +^ third) = (_ .1)) ? {<>}}}]
+; fails [pairs, (.x, .y)^{((x +^ y) ~ points) ? {(x +^ (x +^ y)) = y}}]
 # 0
 ```
 A line is its three points, in Floor order. There are seven, with three
@@ -112,8 +112,8 @@ bits that are both `0b1` turn once more.
 .step (.swapped, .here, .there, .right, .i, .j, .mark)^{
   ((swapped = 0b1) ? {there} : {here}) +^ (i +& (right +^ (j +& mark)))
 };
-.Walk {[.swap (_ .0); .gather (_ .1); .mark (_ .2); .state [0b0, 0b0, 0b0, 0b0]; .apply_ {
-  .i (_ .0); .j (_ .1); .h (state .0); .t (state .1); .l (state .2); .r (state .3);
+.Walk {[.swap (_ .0); .gather (_ .1); .mark (_ .2); .state [0b0, 0b0, 0b0, 0b0]; .apply_ (.i, .j)^{
+  .h (state .0); .t (state .1); .l (state .2); .r (state .3);
   @state [
     (step [swap [i, j], h, t, r, i, j, mark]), (step [swap [j, i], t, h, l, j, i, mark]),
     (gather [l, i]), (gather [r, j])
@@ -157,10 +157,11 @@ two strips as the same when, at every Room, the histories one way round
 cancel those the other way round. Nothing is deleted.
 ```
 .tally (.xs, .x)^{(xs &| {(_ = x) ? {[1]}}).#};
-.about {_ & {[_ .0, (_ .1) +^ 0b1]}};
+.turned (.room, .side)^{[room, side +^ 0b1]};
+.about {_ & {turned _}};
 .level (.xs, .ys)^{
   .all (xs + (about ys));
-  (fails [all, {(tally [all, _]) = (tally [all, [_ .0, (_ .1) +^ 0b1]])}]) = 0
+  (fails [all, {(tally [all, _]) = (tally [all, turned _])}]) = 0
 };
 .one [\0\, 0b0];
 .minus [\0\, 0b1];
@@ -179,10 +180,10 @@ and meeting multiplies the counts of the two sides as signed numbers do.
 .cases (strips &|& strips);
 ; [strips.#, cases.#]
 # [15, 225]
-; fails [cases, {(level _) = ((excess (_ .0)) = (excess (_ .1)))}]
+; fails [cases, (.xs, .ys)^{(level [xs, ys]) = ((excess xs) = (excess ys))}]
 # 0
 .product (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
-; fails [cases, {(sides (times [cayley, _ .0, _ .1])) = (product [sides (_ .0), sides (_ .1)])}]
+; fails [cases, (.xs, .ys)^{(sides (times [cayley, xs, ys])) = (product [sides xs, sides ys])}]
 # 0
 ```
 ## Shadows
@@ -192,12 +193,12 @@ Floor casts a row of Pascal's triangle. On Floor 3, Rooms one bit apart
 are the edges of a cube, each counted from both ends, and each edge
 changes the shadow by two.
 ```
-.shadow {.r _; (tally [r, 0b0]) - (tally [r, 0b1])};
+.shadow {excess (_ & {[\0\, _]})};
 .census {.s (_ & {shadow _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] &| {.c (tally [s, _]); (c = 0) ? {[]} : {[c]}}};
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
-.edges ((floor3 &|& floor3) &| {((tally [(_ .0) +^ (_ .1), 0b1]) = 1) ? {[_]}});
-.steps-by {.k _; (edges &| {.d ((shadow (_ .0)) - (shadow (_ .1))); ((d * d) = (k * k)) ? {[1]}}).#};
+.edges ((floor3 &|& floor3) &| (.x, .y)^{((tally [x +^ y, 0b1]) = 1) ? {[[x, y]]}});
+.steps-by {.k _; (edges &| (.x, .y)^{(((shadow x) - (shadow y)) ~ [k, -k]) ? {[1]}}).#};
 ; [edges.#, steps-by 2, steps-by 1]
 # [24, 24, 0]
 ```
@@ -257,7 +258,7 @@ then meeting with one step away, and its four steps are the same four.
 ```
 Floor 2: order. These count the ordered pairs that show it.
 ```
-.orders {fails [(_ &|& _), {(cayley _) = (cayley [_ .1, _ .0])}]};
+.orders {fails [(_ &|& _), (.x, .y)^{(cayley [x, y]) = (cayley [y, x])}]};
 ; floors & {orders _}
 # [0, 6, 42]
 ```
@@ -303,7 +304,7 @@ the newest bit, the turn is the one they had before it: with `i` and `j`
 both `0b0`, the step answers `older`. These count the ordered pairs whose
 turn changes.
 ```
-.disturbed (.law, .fl)^{fails [(fl &|& fl), {(law [(_ .0) 0b0, (_ .1) 0b0]) = (law _)}]};
+.disturbed (.law, .fl)^{fails [(fl &|& fl), (.x, .y)^{(law [x 0b0, y 0b0]) = (law [x, y])}]};
 ; floors & {disturbed [cayley, _]}
 # [0, 0, 0]
 ```
@@ -337,8 +338,8 @@ gives each bit its distance from the newest.
 ```
 .placed {(_ |&| (_.#)) &| {((_ .0) = 0b1) ? {[_ .1]}}};
 .parity {((_ %% 2) = 1) ? {0b1} : {0b0}};
-.passes {((placed (_ .0)) &|& (placed (_ .1))) &| {((_ .0) .< (_ .1)) ? {[1]}}};
-.meets {((placed (_ .0)) &|& (placed (_ .1))) &| {((_ .0) = (_ .1)) ? {[1]}}};
+.passes (.x, .y)^{((placed x) &|& (placed y)) &| (.a, .b)^{(a .< b) ? {[1]}}};
+.meets (.x, .y)^{((placed x) &|& (placed y)) &| (.a, .b)^{(a = b) ? {[1]}}};
 ; fails [(floor4 &|& floor4), {(unmarked _) = (parity ((passes _).#))}]
 # 0
 ; fails [(floor4 &|& floor4), {(marked _) = (parity (((passes _) + (meets _)).#))}]
@@ -407,9 +408,9 @@ Room d is the sum, over all x and y with x +^ y = d, of
 (-1)^w(x, y) times the integer at x times the integer at y. This depends
 only on the integers, so `level` survives meeting on either side.
 
-**The state of the fold.** For `cayley`, after any number of bits it holds w(x, y),
-w(y, x), and whether x and y have left home. This is true at the start,
-where all four are 0. Each step computes the second entry as it does the
+**The state of the fold.** For `cayley`, after any number of bits it
+holds w(x, y), w(y, x), and whether x and y have left home. This is true
+at the start, where all four are 0. Each step computes the second entry as it does the
 first, with the Rooms exchanged, and a Room has left home once any of
 its bits is `0b1`. So it stays true.
 
