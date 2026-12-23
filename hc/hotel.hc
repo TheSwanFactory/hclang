@@ -12,6 +12,7 @@ Finite claims are observations, not proofs.
 A bit is a choice of two sides, and neither side is nil. A Room is the
 bits chosen so far, oldest first, held as one value. Every Room on a
 Floor is asked the same next question, so `&|&` makes the next Floor.
+`floors` is the three that most claims below are about.
 ```
 .Bit <0b0, 0b1>;
 .join (.x, .y)^{x y};
@@ -21,6 +22,7 @@ Floor is asked the same next question, so `&|&` makes the next Floor.
 .floor2 (next floor1);
 .floor3 (next floor2);
 .floor4 (next floor3);
+.floors [floor1, floor2, floor3];
 ; floor2
 # [0b00, 0b01, 0b10, 0b11]
 ; [floor0, floor1, floor2, floor3, floor4] & {_.#}
@@ -225,10 +227,10 @@ for strips whose Rooms are all distinct.
 .at (.xs, .i)^{xs (.0 + i)};
 .forks {.fl _; (fl.# &|& (fl.#)) &| {.p _;
   ((p .0) .< (p .1)) ? {[[stay (at [fl, p .0]), stay (at [fl, p .1])]]}}};
-.failures (.law, .strips, .fl)^{fails [(strips &|& fl), {undone [law, _ .0, stay (_ .1)]}]};
-; [floor1, floor2, floor3] & {failures [cayley, forks _, _]}
+.failures (.law, .strips, .fl)^{fails [((strips fl) &|& fl), {undone [law, _ .0, stay (_ .1)]}]};
+; floors & {failures [cayley, forks, _]}
 # [0, 0, 0]
-; [floor1, floor2, floor3] & {failures [cayley, steps _, _]}
+; floors & {failures [cayley, steps, _]}
 # [0, 0, 0]
 ```
 Of the 4,096 rules that treat every Floor alike, only this one and its
@@ -256,7 +258,7 @@ then meeting with one step away, and its four steps are the same four.
 Floor 2: order. These count the ordered pairs that show it.
 ```
 .orders {fails [(_ &|& _), {(cayley _) = (cayley [_ .1, _ .0])}]};
-; [floor1, floor2, floor3] & {orders _}
+; floors & {orders _}
 # [0, 6, 42]
 ```
 Floor 3: grouping. These count the ordered triples that show it.
@@ -265,7 +267,7 @@ Floor 3: grouping. These count the ordered triples that show it.
   (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
 };
 .groups (.law, .fl)^{fails [((fl &|& fl) &|& fl), {regroup [law, _ .0 .0, _ .0 .1, _ .1]}]};
-; [floor1, floor2, floor3] & {groups [cayley, _]}
+; floors & {groups [cayley, _]}
 # [0, 0, 168]
 ```
 Grouping shows when three Rooms first become independent, and a later
@@ -284,7 +286,7 @@ neither one empty, can meet and leave nothing.
 .second [stay 0b1010, stay 0b0111];
 ; [level [(times [cayley, first, second]), []], undone [cayley, first, second .0]]
 # [<>, ()]
-; failures [cayley, steps floor4, floor4]
+; failures [cayley, steps, floor4]
 # 0
 ```
 ## What each Floor keeps
@@ -302,7 +304,7 @@ both `0b0`, the step answers `older`. These count the ordered pairs whose
 turn changes.
 ```
 .disturbed (.law, .fl)^{fails [(fl &|& fl), {(law [(_ .0) 0b0, (_ .1) 0b0]) = (law _)}]};
-; [floor1, floor2, floor3] & {disturbed [cayley, _]}
+; floors & {disturbed [cayley, _]}
 # [0, 0, 0]
 ```
 Figure 017.13a says why these observations are reasons to choose this
@@ -348,15 +350,15 @@ on these Floors, and both lose undo sooner: `marked` on Floor 3 and
 `unmarked` on Floor 1. Presence says where. Each fails first on the Floor
 where a Room other than home comes back the same way round.
 ```
-; [floor1, floor2, floor3] & {fails [(_ &|& _), {(marked _) = (cayley _)}]}
+; floors & {fails [(_ &|& _), {(marked _) = (cayley _)}]}
 # [0, 0, 16]
-; [floor1, floor2, floor3] & {[groups [marked, _], groups [unmarked, _]]}
+; floors & {[groups [marked, _], groups [unmarked, _]]}
 # [[0, 0], [0, 0], [0, 0]]
-; [floor1, floor2, floor3] & {failures [marked, forks _, _]}
+; floors & {failures [marked, forks, _]}
 # [0, 0, 32]
 ; [unmoved [marked, floor2], unmoved [marked, floor3]]
 # [[0b00], [0b000, 0b111]]
-; [failures [unmarked, forks floor1, floor1], unmoved [unmarked, floor1]]
+; [failures [unmarked, forks, floor1], unmoved [unmarked, floor1]]
 # [2, [0b0, 0b1]]
 ```
 The two changes go together. Make only one, and even a single history can
@@ -364,7 +366,7 @@ no longer be undone on Floor 3.
 ```
 .only-swap (.x, .y)^{turn [at-right, odd, 0b1, x, y]};
 .only-any (.x, .y)^{turn [never, any, 0b1, x, y]};
-; [cayley, marked, only-swap, only-any] & {failures [_, steps floor3, floor3]}
+; [cayley, marked, only-swap, only-any] & {failures [_, steps, floor3]}
 # [0, 0, 12, 12]
 ```
 ## Merge
@@ -442,11 +444,11 @@ Figure 017.13 proved the same result for the earlier typed Hotel.
 ## An independent check
 
 The doubling again, written on nested pairs of ordinary integers. It
-shares nothing with the fold. `n` is the Floor, and 0 stands for any
-pair of zeros.
+shares nothing with the fold. `n` is the Floor, which is how many bits a
+Room has, and 0 stands for any pair of zeros.
 ```
 .pair (.p, .q)^{(p = 0) ? {(q = 0) ? {0} : {[p, q]}} : {[p, q]}};
-.neg (.n, .p)^{(p = 0) ? {0} : {(n = 0) ? {0 - p} : {[(neg [n - 1, p .0]), (neg [n - 1, p .1])]}}};
+.neg (.n, .p)^{(p = 0) ? {0} : {(n = 0) ? {-p} : {[(neg [n - 1, p .0]), (neg [n - 1, p .1])]}}};
 .star (.n, .p)^{(p = 0) ? {0} : {(n = 0) ? {p} : {pair [(star [n - 1, p .0]), (neg [n - 1, p .1])]}}};
 .plus (.n, .p, .q)^{(p = 0) ? {q} : {(q = 0) ? {p} : {(n = 0) ? {p + q} : {
   pair [(plus [n - 1, p .0, q .0]), (plus [n - 1, p .1, q .1])]}}}};
@@ -458,13 +460,14 @@ pair of zeros.
 .place {(_ | (Place ())).v};
 ; [place 0b01, mul [2, (place 0b10), (place 0b11)], mul [2, (place 0b11), (place 0b10)]]
 # [[0, [1, 0]], [0, [-1, 0]], [0, [1, 0]]]
-.agree (.law, .n, .x, .y)^{
+.agree (.law, .x, .y)^{
+  .n (x.#);
   .e (place (x +^ y));
   .signed (((law [x, y]) = 0b0) ? {e} : {neg [n, e]});
   (mul [n, (place x), (place y)]) = signed
 };
-.exceptions (.law, .n, .fl)^{fails [(fl &|& fl), {agree [law, n, _ .0, _ .1]}]};
-; [exceptions [cayley, 1, floor1], exceptions [cayley, 2, floor2], exceptions [cayley, 3, floor3], exceptions [cayley, 4, floor4]]
+.exceptions (.law, .fl)^{fails [(fl &|& fl), {agree [law, _ .0, _ .1]}]};
+; [floor1, floor2, floor3, floor4] & {exceptions [cayley, _]}
 # [0, 0, 0, 0]
 ```
 ## Controls
@@ -474,9 +477,9 @@ are `0b1`, so it lacks the exchange in da. The checks must catch it.
 ```
 .at-both (.i, .j)^{i +& j};
 .astray (.x, .y)^{turn [at-both, any, 0b1, x, y]};
-; [exceptions [astray, 1, floor1], exceptions [astray, 2, floor2], exceptions [astray, 3, floor3], exceptions [astray, 4, floor4]]
+; [floor1, floor2, floor3, floor4] & {exceptions [astray, _]}
 # [0, 0, 6, 54]
-; [failures [astray, steps floor3, floor3], failures [astray, forks floor3, floor3]]
+; [failures [astray, steps, floor3], failures [astray, forks, floor3]]
 # [12, 108]
 ```
 `drifting` also swaps when both bits are `0b0`, and not when only the right
@@ -485,20 +488,21 @@ catch it.
 ```
 .at-same (.i, .j)^{(i +^ j) +^ 0b1};
 .drifting (.x, .y)^{turn [at-same, any, 0b1, x, y]};
-; [floor1, floor2, floor3] & {disturbed [drifting, _]}
+; floors & {disturbed [drifting, _]}
 # [0, 6, 30]
 ```
 `broken` only errors, and must fail everywhere.
 ```
 .broken (.x, .y)^{undefined-name x};
-; [exceptions [broken, 2, floor2], disturbed [broken, floor2], failures [broken, steps floor2, floor2]]
+; [exceptions [broken, floor2], disturbed [broken, floor2], failures [broken, steps, floor2]]
 # [16, 16, 16]
 ```
 ## The Denum
 
 HC's ranked Denum multiplies by its own code. Give each history one unit
 at its Room and side, newest bit most significant, and the raw loads of
-the Denum product match the strip product for every pair of Rooms.
+the Denum product match the strip product for every pair of Rooms. The
+rank is one more than the Floor, for the side.
 ```
 KD <- './hc/denum.hc';
 .newest {(Bit &|& _) & {(_ .1) (_ .0)}};
@@ -507,14 +511,14 @@ KD <- './hc/denum.hc';
 .slots3 (newest slots2);
 .slots4 (newest slots3);
 .loads (.slots, .xs)^{(slots & {tally [xs, [_, 0b0]]}) + (slots & {tally [xs, [_, 0b1]]})};
-.denum (.rank, .slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.~ rank;])};
-.receives (.law, .rank, .slots, .xs, .ys)^{
-  (KD.loads-of ((denum [rank, slots, xs]) * (denum [rank, slots, ys]))) = (loads [slots, (times [law, xs, ys])])
+.denum (.slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.~ ((slots .0).# + 1);])};
+.receives (.law, .slots, .xs, .ys)^{
+  (KD.loads-of ((denum [slots, xs]) * (denum [slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };
-.refused (.law, .rank, .slots)^{fails [(slots &|& slots), {receives [law, rank, slots, [stay (_ .0)], [stay (_ .1)]]}]};
-; [refused [cayley, 2, slots1], refused [cayley, 3, slots2], refused [cayley, 4, slots3], refused [cayley, 5, slots4]]
+.refused (.law, .slots)^{fails [(slots &|& slots), {receives [law, slots, [stay (_ .0)], [stay (_ .1)]]}]};
+; [slots1, slots2, slots3, slots4] & {refused [cayley, _]}
 # [0, 0, 0, 0]
-; [refused [astray, 2, slots1], refused [astray, 3, slots2], refused [astray, 4, slots3], refused [astray, 5, slots4]]
+; [slots1, slots2, slots3, slots4] & {refused [astray, _]}
 # [0, 0, 6, 54]
-; [loads [floor0, times [cayley, (strip [3, 1]), (strip [1, 2])]], receives [cayley, 1, floor0, (strip [3, 1]), (strip [1, 2])]]
+; [loads [floor0, times [cayley, (strip [3, 1]), (strip [1, 2])]], receives [cayley, floor0, (strip [3, 1]), (strip [1, 2])]]
 # [[5, 7], <>]
