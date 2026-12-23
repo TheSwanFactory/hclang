@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.77.0 2026-12-22
+
+- **`hc/hotel.hc` replaces the seven `hc/hotel-*.hc` files.** One testdoc builds
+  the Rooms, the Fano plane, Re-Entry, the integers and the Cayley–Dickson
+  ladder from native operators, with a Room as one value of `FrameBits`. It
+  checks the ladder against a doubling on ordinary integers and against the
+  ranked Denum through Floor 4, compares it with the Clifford reading of the
+  same Rooms, and carries the argument for every Floor.
+- **Removed:** `hotel-constructors.hc`, `hotel-fano.hc`,
+  `hotel-opposed-histories.hc`, `hotel-pull.hc`, `hotel-scalar-quotient.hc`,
+  `hotel-symbolic-xorridor.hc` and `hotel-xorridor-arithmetic.hc`. A session
+  that imports one, such as `'./hc/hotel-constructors.hc'`, must pin v0.76.0 or
+  be rewritten for `'./hc/hotel.hc'`, which is not a drop-in replacement. Most
+  names are gone, and the few that remain may take different arguments. Typed
+  bindings, their refusals, and the record of which histories met are not
+  carried over.
+
 ## v0.76.0 2026-12-22
 
 - **`+&`, `+|` and `+^` are "and", "or" and "exclusive or" on bits** (spec a30).
