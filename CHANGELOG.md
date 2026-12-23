@@ -12,8 +12,7 @@
   through Floor 3. The integers are read by pairing off opposite returns,
   without counting, and agree with HC's own on 225 pairs of strips. It then
   checks that Cayley–Dickson is the only turn that notices exactly when Rooms
-  diverge: it misses nothing through Floor 4, and of all 512 turns on Floor 2 it
-  is the only one, up to exchanging the two sides of a Room.
+  diverge: by trying all 512 turns on Floor 2, and by symbols for every Floor.
 
 ## v0.77.0 2026-12-22
 

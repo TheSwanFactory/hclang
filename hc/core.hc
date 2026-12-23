@@ -184,6 +184,136 @@ becomes the other. One of them is Cayley-Dickson.
 ; (noticing &| {(agree [_, cayley]) ? {[1]}}).#
 # 1
 ```
-On higher Floors there are too many turns to try. The proof that there is
-still only one is in Shtuka 010.14a.
+## Every Floor, by symbols
+
+Trying every turn stops at Floor 2, but the reason does not. It never asks
+which Rooms it has, only for the new step and some older Rooms. So write
+Rooms in symbols: `0b110` is `x` with `y`, and `0b001` is `e`, the new
+step. What holds for the symbols holds for any older Rooms put in their
+place, on any Floor.
+
+**Cayley-Dickson notices on every Floor.** Two older Rooms differ, are
+equal, or one or both are home. There are no other cases. Of the Floor
+below, use only what noticing gives: home never turns, a Room met twice
+does, and exchange shows when two Rooms differ. The turn for `x` and `y`
+themselves is not known, so `cases` tries both answers. Any other question
+about the Floor below is an error, and so a miss. `grown` adds the new
+bits with the Hotel's own `step`.
+```
+.x 0b100;
+.y 0b010;
+.e 0b001;
+.below (.p, .q, .v)^{(.a, .b)^{
+  (a = 0b00) ? {0b0} : {(b = 0b00) ? {0b0} : {(a = b) ? {0b1} : {
+    ([a, b] = [p, q]) ? {v} : {([a, b] = [q, p]) ? {v +^ 0b1} : {not-known}}
+  }}}
+}};
+.older {(_ .0) (_ .1)};
+.grown (.lower, .mark)^{(.a, .b)^{
+  .p (older a); .q (older b);
+  Hotel.step [b .2, (lower [p, q]), (lower [q, p]), ((0b1 ~ q) ? {0b1} : {0b0}), a .2, b .2, mark]
+}};
+; fails [(floor3 &|& floor3), {((grown [Hotel.cayley, 0b1]) _) = (Hotel.cayley _)}]
+# 0
+```
+`misses` asks the three questions again. The first two are asked of every
+Room and pair, since the next Floor will use the answers.
+```
+.cases ([[0b10, 0b01], [0b10, 0b10], [0b10, 0b00], [0b00, 0b10], [0b00, 0b00]] &|& Bit);
+.misses (.mark, .rooms, .v)^{
+  .p (rooms .0); .q (rooms .1);
+  .law (grown [below [p, q, v], mark]);
+  .both ([p 0b0, p 0b1] &|& [q 0b0, q 0b1]);
+  .squares (fails [[p 0b0, p 0b1], {((law [_, _]) = 0b1) = (0b1 ~ _)}]);
+  .exchanges (fails [both, (.a, .b)^{quiet [(law [a, b]) = (law [b, a]), [a, b, a +^ b]]}]);
+  .regroupings (fails [(both &| (.a, .b)^{places [e, a, b]}), (.a, .b, .c)^{
+    quiet [Hotel.regroup [law, a, b, c], three [a, b, c]]
+  }]);
+  squares + exchanges + regroupings
+};
+; cases & (.rooms, .v)^{misses [0b1, rooms, v]}
+# [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+```
+Floor 0 is only home, where nothing diverges. Each Floor passes to the
+next, so none is left out. As a control, take away the mark.
+```
+; fails [cases, (.rooms, .v)^{(misses [0b0, rooms, v]) = 0}]
+# 10
+```
+**And it is the only one.** Take two turns that notice, and ask where they
+can differ. Noticing fixes how each regrouping with `e` comes out, so over
+its four meetings the differences cancel. If three of them are known not
+to differ, neither does the fourth. A meeting is named by the kinds of its
+two Rooms.
+```
+.kind {.r _; (0b1 ~ (r +& 0b110)) ? {(0b1 ~ (r +& e)) ? {“both”} : {“old”}} : {
+  (0b1 ~ r) ? {“new”} : {“home”}
+}};
+; [0b000, e, x, x +^ e] & {kind _}
+# [“home”, “new”, “old”, “both”]
+.Cancel {[.left []; .apply_ {
+  .m _; .l left;
+  @left ((m ~ l) ? {l &| {(_ = m) ? {[]} : {[_]}}} : {l + [m]});
+}]};
+.meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
+.regrouped {((_ &| {meetings-of _}) | (Cancel ())).left};
+; regrouped [[e, x, y]]
+# [[0b100, 0b010], [0b001, 0b110], [0b101, 0b010], [0b001, 0b100]]
+```
+Exchanging the sides of a Room changes nothing here: every side it touches
+is touched twice. So the two turns may first be made to agree on each
+meeting of `e` with an older Room.
+```
+; (((meetings-of [x, y, e]) &| (.a, .b)^{[a, b, a +^ b]}) | (Cancel ())).left
+# []
+```
+Now the proof. Each move gives some meetings, any that are already settled
+by other means, and the kind it settles. `Prove` takes a move only when
+that kind is all that is left unknown, and otherwise refuses it.
+
+The second move is the recursion. An older Room is a last step `y` on a
+Room `x` with fewer steps. Exchange settles `y` with `e`, because `e` with
+`y` is known, and `x` with `e` was settled one step sooner.
+```
+.unknown (.known, .meets, .given)^{(meets &| {.m _;
+  (“home” ~ (m & {kind _})) ? {[]} : {(m ~ given) ? {[]} : {[m & {kind _}]}}
+}) &| {(_ ~ known) ? {[]} : {[_]}}};
+.Prove {[.known _; .refused []; .apply_ (.meets, .given, .goal)^{
+  .k known; .r refused;
+  ((unknown [k, meets, given]) = [goal]) ? {@known (k + [goal])} : {@refused (r + [goal])};
+}]};
+.start [[“old”, “old”], [“new”, “old”]];
+.first-move (.x, .y)^{[[regrouped [[e, x, y]], [], [“both”, “old”]]]};
+.recursion [[regrouped [[x, e, y], [x, y, e]], [[x, e], [y, e]], [“old”, “new”]]];
+.square [[[[e, e]], [], [“new”, “new”]]];
+.moves (.x, .y)^{[
+  [regrouped [[x, e, y]], [], [“old”, “both”]],
+  [regrouped [[x, e, e]], [], [“both”, “new”]],
+  [regrouped [[e, x, e]], [], [“new”, “both”]],
+  [regrouped [[e, x, e +^ y]], [], [“both”, “both”]]
+]};
+.proof (((first-move [x, y]) + recursion + square + (moves [x, y])) | (Prove start));
+; [proof.known.#, proof.refused]
+# [9, []]
+; unknown [start, [[e, y], [y, e]], []]
+# [[“old”, “new”]]
+```
+Two Rooms away from home meet in nine kinds of ways, and all nine are
+settled. So the two turns are one, on every Floor. The moves also hold
+when `x` and `y` are the same Room, once the recursion is done.
+```
+; (((first-move [x, x]) + square + (moves [x, x])) | (Prove (start + [[“old”, “new”]]))).refused
+# []
+```
+Each condition is needed. Leave out the square, or the recursion that
+exchange allows, and the proof stops.
+```
+; (((first-move [x, y]) + recursion + (moves [x, y])) | (Prove start)).refused
+# [[“both”, “new”], [“new”, “both”], [“both”, “both”]]
+; (((first-move [x, y]) + square + (moves [x, y])) | (Prove start)).refused
+# [[“old”, “both”], [“both”, “new”], [“new”, “both”], [“both”, “both”]]
+```
+What is not checked by HC is the reading: that symbols stand for any
+Rooms, and that what passes from each Floor to the next holds on them all.
+Shtuka 010.14a has the same proof in prose.
 ```
