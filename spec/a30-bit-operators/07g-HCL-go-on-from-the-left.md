@@ -4,7 +4,7 @@
 option than 07e\
 **Status:** Proposed instead of 07e. It withdraws my recommendation in 07f. The
 code is not changed.\
-**Measured on:** this branch at `80e116f3`, against a scratch copy.
+**Measured on:** this branch at `80e116f`, against a scratch copy.
 
 ## 1. The idea
 
@@ -59,8 +59,8 @@ needed: printed as `a (- 3 + 2)`, the closure would not read back the same.
 **Tested in the scratch copy:**
 
 - **Unit tests:** two pinned answers change. 07d's `5 -3+2` becomes `4`, and the
-  lexer test goes back to what it said on v0.75.0. Thirty others either pass
-  both ways or cannot run on my local stand-in, as in 06b.
+  lexer test goes back to what it said on v0.75.0. Twenty-eight others fail with
+  and without it on my local stand-in, so CI has to confirm those.
 - **Testdocs:** nothing new fails in `hc/` and `doc/`, leaving out REST and
   `cd-elevator.hc`.
 - **The Hotel of #652:** 55 of 55.
