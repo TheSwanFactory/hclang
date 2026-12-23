@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.77.2 2026-12-23
+
+- **`hc/core.hc` checks that Cayley–Dickson notices on every Floor without
+  symbols.** The Hotel's turn is a fold that keeps four bits of any two Rooms,
+  and past Floor 2 no pair of Rooms leaves it anything new. So the questions
+  asked on Floor 3 are all there are. This replaces the ten symbolic cases, and
+  the induction they needed. Symbols remain for the proof that it is the only
+  such turn. The interpreter is unchanged.
+
 ## v0.77.1 2026-12-22
 
 - **`hc/core.hc` goes from Core to the Hotel and the integers.** This new
