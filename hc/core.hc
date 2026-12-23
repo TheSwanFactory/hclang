@@ -153,8 +153,36 @@ without one.
 .marked {Hotel.marked _};
 ; [[0b1, floor1], [0b01, floor2], [0b001, floor3], [0b0001, (floor3 &| {next _})]] & (.e, .fl)^{missed [cayley, e, fl]}
 # [0, 0, 0, 0]
+```
+As a control, Clifford misses on Floor 3, so `missed` can tell the two apart.
+```
 ; [[0b1, floor1], [0b01, floor2], [0b001, floor3]] & (.e, .fl)^{missed [marked, e, fl]}
 # [0, 0, 74]
+```
+**On every Floor.** The Hotel's turn is a fold, so however long two Rooms
+are, all it keeps of them is the four bits of its `state`. Every Room in a
+question about `e` is home, `a`, `b` or `a +^ b` with one last bit. So the
+`look` of two older Rooms, what is kept of every pair among those four,
+settles every question one Floor up, and also their next look.
+```
+.kept (.swap, .gather)^{(.x, .y)^{((x |&| y) | (Hotel.Walk [swap, gather, 0b1])).state}};
+.kept-by-cayley (kept [Hotel.at-right, Hotel.any]);
+.kept-by-marked (kept [Hotel.never, Hotel.odd]);
+; fails [(floor3 &|& floor3), {((kept-by-cayley _) .0) = (Hotel.cayley _)}]
+# 0
+.look (.keep, .a, .b)^{.all [a +^ a, a, b, a +^ b]; (all &|& all) & {keep _}};
+.looks (.keep, .fl)^{(fl &|& fl) & (.a, .b)^{look [keep, a, b]}};
+.new-looks (.keep, .fl, .under)^{.old (looks [keep, under]); fails [(looks [keep, fl]), {_ ~ old}]};
+; [[floor2, floor1], [floor3, floor2]] & (.fl, .under)^{new-looks [kept-by-cayley, fl, under]}
+# [6, 0]
+```
+Floor 2 has six pairs with a new look, and Floor 3 has none. A look settles
+the next, so no later Floor has a new one either. Every question above
+Floor 3 was therefore already asked on Floor 3, where nothing was missed.
+As a control, Clifford's looks are still growing there.
+```
+; [[floor2, floor1], [floor3, floor2]] & (.fl, .under)^{new-looks [kept-by-marked, fl, under]}
+# [9, 27]
 ```
 **The only one.** On Floor 2 a turn answers nine pairs of Rooms that are not
 home, so there are 512 turns: one for each choice of pairs that come back
@@ -184,74 +212,23 @@ becomes the other. One of them is Cayley-Dickson.
 ; (noticing &| {(agree [_, cayley]) ? {[1]}}).#
 # 1
 ```
-## Every Floor, by symbols
+## The only one on every Floor, by symbols
 
-Trying every turn stops at Floor 2, but the reason does not. It never asks
-which Rooms it has, only for the new step and some older Rooms. So write
-Rooms in symbols: `0b110` is `x` with `y`, and `0b001` is `e`, the new
-step. What holds for the symbols holds for any older Rooms put in their
-place, on any Floor.
+Trying every turn stops at Floor 2, and a turn that is not known has no
+looks to list. But the reason does not stop. It never asks which Rooms it
+has, only for the new step and some older Rooms. So write Rooms in symbols:
+`0b110` is `x` with `y`, and `0b001` is `e`, the new step. What holds for
+the symbols holds for any older Rooms put in their place, on any Floor.
 
-**Cayley-Dickson notices on every Floor.** Two older Rooms differ, are
-equal, or one or both are home. There are no other cases. Of the Floor
-below, use only what noticing gives: home never turns, a Room met twice
-does, and exchange shows when two Rooms differ. The turn for `x` and `y`
-themselves is not known, so `symbol-cases` tries both answers. Any other
-question about the Floor below answers an error. `grown` adds the new bits
-with the Hotel's own `step`.
+Take two turns that notice, and ask where they can differ. Noticing fixes
+how each regrouping with `e` comes out, so over the four meetings it
+compares, `meetings-of`, the differences cancel. If three of them are known
+not to differ, neither does the fourth. A meeting is named by the kinds of
+its two Rooms.
 ```
 .x 0b100;
 .y 0b010;
 .e 0b001;
-.below (.p, .q, .v)^{(.a, .b)^{
-  (a = 0b00) ? {0b0} : {(b = 0b00) ? {0b0} : {(a = b) ? {0b1} : {
-    ([a, b] = [p, q]) ? {v} : {([a, b] = [q, p]) ? {v +^ 0b1} : {not-known}}
-  }}}
-}};
-.older {(_ .0) (_ .1)};
-.grown (.lower, .mark)^{(.a, .b)^{
-  .p (older a); .q (older b);
-  Hotel.step [b .2, (lower [p, q]), (lower [q, p]), ((0b1 ~ q) ? {0b1} : {0b0}), a .2, b .2, mark]
-}};
-; fails [(floor3 &|& floor3), {((grown [Hotel.cayley, 0b1]) _) = (Hotel.cayley _)}]
-# 0
-```
-`misses` asks the three questions again. The first two are asked of every
-Room and pair, since the next Floor will use the answers. So is whether
-home still never turns. Regrouping compares four meetings, `meetings-of`,
-and one that does not answer a bit is a miss too, so no error passes.
-```
-.meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
-.symbol-cases ([[0b10, 0b01], [0b10, 0b10], [0b10, 0b00], [0b00, 0b10], [0b00, 0b00]] &|& Bit);
-.misses (.mark, .rooms, .v)^{
-  .p (rooms .0); .q (rooms .1);
-  .law (grown [below [p, q, v], mark]);
-  .both ([p 0b0, p 0b1] &|& [q 0b0, q 0b1]);
-  .squares (fails [[p 0b0, p 0b1], {((law [_, _]) = 0b1) = (0b1 ~ _)}]);
-  .exchanges (fails [both, (.a, .b)^{quiet [(law [a, b]) = (law [b, a]), [a, b, a +^ b]]}]);
-  .homes (fails [[p 0b0, p 0b1, q 0b0, q 0b1], {[law [_, 0b000], law [0b000, _]] = [0b0, 0b0]}]);
-  .triples (both &| (.a, .b)^{places [e, a, b]});
-  .regroupings (fails [triples, (.a, .b, .c)^{
-    quiet [Hotel.regroup [law, a, b, c], three [a, b, c]]
-  }]);
-  .unanswered (fails [(triples &| {meetings-of _}), {(law _) ~ Bit}]);
-  squares + exchanges + homes + regroupings + unanswered
-};
-; symbol-cases & (.rooms, .v)^{misses [0b1, rooms, v]}
-# [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-```
-Floor 0 is only home, where nothing diverges. Each Floor passes to the
-next, so none is left out. As a control, take away the mark.
-```
-; fails [symbol-cases, (.rooms, .v)^{(misses [0b0, rooms, v]) = 0}]
-# 10
-```
-**And it is the only one.** Take two turns that notice, and ask where they
-can differ. Noticing fixes how each regrouping with `e` comes out, so over
-its four meetings the differences cancel. If three of them are known not
-to differ, neither does the fourth. A meeting is named by the kinds of its
-two Rooms.
-```
 .kind {.r _; (0b1 ~ (r +& 0b110)) ? {(0b1 ~ (r +& e)) ? {“both”} : {“old”}} : {
   (0b1 ~ r) ? {“new”} : {“home”}
 }};
@@ -261,6 +238,7 @@ two Rooms.
   .m _; .l left;
   @left ((m ~ l) ? {l &| {(_ = m) ? {[]} : {[_]}}} : {l + [m]});
 }]};
+.meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
 .regrouped {((_ &| {meetings-of _}) | (Cancel ())).left};
 ; regrouped [[e, x, y]]
 # [[0b100, 0b010], [0b001, 0b110], [0b101, 0b010], [0b001, 0b100]]
@@ -318,8 +296,10 @@ exchange allows, and the proof stops.
 ; (((first-move [x, y]) + square + (moves [x, y])) | (Prove start)).refused
 # [[“old”, “both”], [“both”, “new”], [“new”, “both”], [“both”, “both”]]
 ```
-What is not checked by HC is the reading: that symbols stand for any
-Rooms, and that what passes from each Floor to the next holds on them all.
-Shtuka 010.14a has the same proof in prose.
+What is not checked by HC is the reading. That the turn notices on every
+Floor rests on `Walk` going on only from its state, which is how it is
+written. That it is the only one rests on symbols standing for any Rooms,
+and on what passes from each Floor to the next holding on them all.
+Shtuka 010.14a has the second proof in prose.
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/42f214fcee02aae3cd7af45588117acd7d1c5e6a8af8f37a19c9ff673320c143/issues/010-stress-testing-final-results/010.14a-HCL-what-selects-Cayley-Dickson.md
 ```
