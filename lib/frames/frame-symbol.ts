@@ -177,19 +177,16 @@ export class FrameSymbol extends FrameAtom {
   /**
    * The name `position` places from the start, as key arithmetic answers it
    * (spec a21/18). A name written in a program stays one, `.0 + n`, so a name
-   * applied to it is a path. A path stays a path through the same holder, so
-   * `.xs_ .0 + n` names element n of `xs_` (spec a21/22). A name some value
-   * holds stays a value.
+   * applied to it is a path, and `.xs_ (.0 + n)` names element n of `xs_`. A
+   * name some value holds stays a value.
    */
   public keyAt(position: bigint): FrameSymbol {
     const key = FrameSymbol.elementKey(position);
     if (!this.isPendingDeclaration()) return key;
-    const moved = FrameSymbol.for(key.data).setter(
+    return FrameSymbol.for(key.data).setter(
       this.get_here(Frame.kOUT),
       this.writtenIn,
     );
-    moved.member = this.member;
-    return moved;
   }
 
   protected static symbols: { [key: string]: FrameSymbol } = {};
@@ -536,11 +533,11 @@ export class FrameSymbol extends FrameAtom {
 
   /**
    * A name being bound waits for its value, so `.x -7` binds `-7`. An element
-   * key is a value itself, at the end of a path too: `.3 - 1` is `.2`, and
-   * `.xs_ .0 + i 5` writes element i (spec a30/07).
+   * key alone is a value, so `.3 - 1` is `.2`, but one that ends a path is
+   * being bound, so `.xs_.3 -1` writes `-1` (spec a30/07c).
    */
   public override awaitsValue(): boolean {
-    return this.isPendingDeclaration() && this.elementPosition() === undefined;
+    return this.isSetter();
   }
 
   /**

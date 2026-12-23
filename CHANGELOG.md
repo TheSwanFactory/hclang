@@ -30,10 +30,12 @@
   | `7 =7`                 | `49`           | `<>`               |
   | `[1, 2] +1`            | `[1, 2, +1]`   | `[1, 2, 1]`        |
   | `[1, 2] -1`, or `f -7` | appends, calls | `$!.flop-domain -` |
-  | `.xs_.3 -1`            | writes `-1`    | names element 2    |
 
-  To pass, append or write a negative number after a value or an element key,
-  group it: `f (-7)`, `.xs_.3 (-1)`.
+  To pass or append a negative number, group it: `f (-7)`, `xs (-1)`.
+- **Writing to a computed element needs parentheses** (a30/07c):
+  `.xs_ (.0 + i) 5`. Without them, `.xs_ .0 + i 5` wrote 5 to element `i`, and
+  now writes `+i` to element 0, with no error. `.xs_.3 -1` still writes `-1`,
+  and so does `.xs_.3 - 1`.
 - **A sign is unary while its left side waits for a value,** at the start of an
   expression, after an operator, and after a name: `5 - -3`, `2 ** -1` and
   `.x -7` answer as before. So now do `5 - - 3`, `2 ** - 1` and `.x - 7`, which

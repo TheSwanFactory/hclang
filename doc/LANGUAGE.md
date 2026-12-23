@@ -276,7 +276,8 @@ An operator takes the value on its left, and a space before it changes nothing:
 `1 -7` is `1 - 7`. A sign is unary only while the left side is still waiting for
 a value (spec a30/07): at the start of an expression, after another operator, or
 after a name being bound. To pass a negative number, group it: `f (-7)`. An
-element key is a value, so `.3 -1` is `.2`.
+element key alone is a value, so `.3 -1` is `.2`, but a path that ends in one is
+a name being bound, so `.xs_.3 -1` writes `-1`.
 
 ```hc
 ; --5

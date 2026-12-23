@@ -95,13 +95,22 @@ describe("a sign (spec a30/07)", () => {
     ]);
   });
 
-  it("is binary after an element key, which is a value", () => {
+  it("is binary after an element key alone, which is a value", () => {
     answers([
       [".3 -1", ".2"],
       [".0 + 1", ".1"],
-      [".a_ [1, 2]; .i 1; .a_ .0 + i 5; a_", "[1, 5]"],
-      [".a_ [1, 2]; .a_.1 (-5); a_", "[1, -5]"],
+      ["[1, 2] (.0 + 1)", "2"],
     ]);
+  });
+
+  it("is unary after a path that ends in an element key (a30/07c)", () => {
+    answers([
+      [".a_ [1, 2]; .a_.1 -5; a_", "[1, -5]"],
+      [".a_ [1, 2]; .a_.1 - 5; a_", "[1, -5]"],
+      [".a_ [1, 2]; .i 1; .a_ (.0 + i) -5; a_", "[1, -5]"],
+    ]);
+    expect(answer(".a [1, 2]; [.a.1 -1]")).toEqual("[$!.not-mutable .a]");
+    expect(answer(".a_ [1, 2]; [.a_.5 -1]")).toEqual("[$!.bounds-exceeded .5]");
   });
 
   it("is refused on anything but a number, wherever it waits", () => {
