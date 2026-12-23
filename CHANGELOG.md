@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.78.0 2026-12-23
+## v0.79.0 2026-12-23
 
 - **`hc/hotel.hc` is rewritten as eight steps, from one state to the integral
   Cayley–Dickson ladder.** Begin with a state, return and keep, compare, collect
@@ -17,11 +17,13 @@
 - **The Floors are built by returning, so their order changed.** `Hotel.floor2`
   is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
   count.
-- **Removed:** `hc/core.hc`. Import `'./hc/hotel.hc'` instead, or pin v0.77.2.
+- **Removed:** `hc/core.hc`. Import `'./hc/hotel.hc'` instead, or pin v0.78.0.
   Some names in `hc/hotel.hc` changed with the rewrite: `next` now returns to a
   Room, `strips` and `cases` hold one-bit states, `orders` takes a law, and
   `product` is `counted`.
-  Room, `strips` and `cases` hold one-bit states, and `product` is `counted`.
+
+## v0.78.0 2026-12-23
+
 - **A bare name in a closure called with a decimal is that name.** It was read
   as a unit of the decimal, with no error, so with `.k 3` these answers change:
 
