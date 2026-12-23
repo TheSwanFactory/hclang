@@ -67,14 +67,17 @@ expressed through:
   validated and no spelling is canonicalized: `9.8.frobnicate` is well formed,
   and `9.8.m.s-1`, `9.8.s-1.m`, and `9.8.m2` are three distinct quantities.
 
-Unary `+` and `-` apply to numbers. Binary arithmetic promotes through count,
-integer, decimal, rational, and inexact ranks; division is exact unless its
-divisor is a decimal or inexact number. Counts stay counts under `+`, `*`, `%%`,
-and a nonnegative integral `**`, while unary `-` and binary `-` answer an
-integer whatever the sign, and division answers a rational, or an integer when
-the quotient is whole. `%%` accepts any exact rung (count, integer, decimal,
-rational), promoted like `+`; the remainder takes the divisor's sign, so
-`(0 - 7) %% 2` is `1` and `3.14 %% 1` is `0.14`, and an inexact number is
+Unary `+` and `-` apply to numbers; any other operator in front of a value
+answers `$!.operator-operand-missing`. A sign is unary at the start of an
+expression, after an operator, and after a name being bound; after a value it is
+binary, however it is spaced, so `1 -7` is `-6`. Binary arithmetic promotes
+through count, integer, decimal, rational, and inexact ranks; division is exact
+unless its divisor is a decimal or inexact number. Counts stay counts under `+`,
+`*`, `%%`, and a nonnegative integral `**`, while unary `-` and binary `-`
+answer an integer whatever the sign, and division answers a rational, or an
+integer when the quotient is whole. `%%` accepts any exact rung (count, integer,
+decimal, rational), promoted like `+`; the remainder takes the divisor's sign,
+so `(0 - 7) %% 2` is `1` and `3.14 %% 1` is `0.14`, and an inexact number is
 refused. Sequences and typed numbers reject arithmetic, ordering, signs, and
 repetition; a typed number refuses even a same-unit operand.
 
@@ -574,7 +577,8 @@ nothing. `@name value` still sets a member defined earlier.
 
 Parentheses only group, so `.name (.member) value` is the same write. A name
 plus a Count is a name, so a path may go through a computed one:
-`.xs_ (.0 + i) value` sets element `i`, and so does `.xs_ .0 + i value`.
+`.xs_ (.0 + i) value` sets element `i`. The group is needed: a path waits for
+its value, so `.xs_ .0 + i` sets element 0 to `+i`.
 
 A path may end in the parent: `.name_.^ base` declares `base` as the parent of
 what `name_` holds. That is how a constructor collects elements as plain data
@@ -933,6 +937,7 @@ parent_.helper_ 10
 ### Operators
 
 - Math: `+`, `-`, `*`, `/`, `%%`, `**` (`+` and `-` also have unary forms)
+- Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
 - Logic: `!`, `?`, `:`
 - Functional: `&`, `|`, `&|`, `&&`, `||`

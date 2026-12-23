@@ -633,9 +633,10 @@ describe("Lex", () => {
     }
   });
 
-  it("preserves phone-shaped property decomposition", () => {
-    expect(lexAtoms("+1.408.555.1212 ").map(String)).toEqual([
-      "+",
+  it("groups a phone-shaped number after its sign (a30/07d)", () => {
+    const atoms = lexAtoms("+1.408.555.1212 ");
+    expect(atoms.map(String)).toEqual(["+", "(1 .408 .555 .1212)"]);
+    expect((atoms[1] as FrameExpr).asArray().map(String)).toEqual([
       "1",
       ".408",
       ".555",

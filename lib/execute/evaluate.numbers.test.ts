@@ -106,12 +106,11 @@ describe("evaluate: numbers", () => {
       expect(evaluate("-(1 - 2)").toString()).toEqual("[1]");
     });
 
-    it("distinguishes invalid signed properties from sequence negation", () => {
-      const propertyError = "[$!.numeric-domain property FrameDecimal]";
+    it("refuses to negate a sequence, grouped or not (a30/07d)", () => {
       const unaryError = "[$!.numeric-domain unary- FrameSequence]";
 
-      expect(evaluate("-1.2.3").toString()).toEqual(propertyError);
-      expect(evaluate("-1.2.3 = 1.2.3").toString()).toEqual(propertyError);
+      expect(evaluate("-1.2.3").toString()).toEqual(unaryError);
+      expect(evaluate("-1.2.3 = 1.2.3").toString()).toEqual(unaryError);
       expect(evaluate("-(1.2.3)").toString()).toEqual(unaryError);
     });
 

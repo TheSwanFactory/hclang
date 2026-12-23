@@ -1,3 +1,4 @@
+import { BitAnd, BitOr, BitXor } from "./ops/bits.ts";
 import { IfElse, IfThen } from "./ops/conditionals.ts";
 import { CartElements, ZipElements } from "./ops/pairings.ts";
 import { FrameOps } from "./ops/frame-ops.ts";
@@ -44,6 +45,9 @@ export const Ops = new FrameOps({
   "||": ReduceMembers,
   "|||": ReduceLeaves,
   "+": Add,
+  "+&": BitAnd,
+  "+|": BitOr,
+  "+^": BitXor,
   "-": Subtract,
   "*": Multiply,
   "/": Divide,

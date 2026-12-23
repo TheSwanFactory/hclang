@@ -180,7 +180,7 @@ Zero and unsupported domains return stable errors
 ; 1.408.555 = 1
 # ()
 ; -1.408.555
-# $!.numeric-domain property FrameDecimal
+# $!.numeric-domain unary- FrameSequence
 ```
 Operators with only a numeric meaning refuse any other operand (#361). `%%`,
 `**` and the ordering operators answer `$!.numeric-domain` naming the operator

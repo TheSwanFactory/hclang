@@ -1102,6 +1102,18 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * Whether this is still waiting for a value, so that a sign applied to it
+   * belongs to that value: `5 - -3`, `.x -7` (spec a30/07). An operator, an
+   * operation with its left operand and a name being bound wait; every other
+   * frame is a value, and a sign after it is binary.
+   *
+   * @ignore
+   */
+  public awaitsValue(): boolean {
+    return false;
+  }
+
+  /**
    * Records the scope an operation was written in, on the fresh value an
    * operator answered for it. Only a fold reads it, to resume a walk there
    * (spec a17); anything else is unchanged.

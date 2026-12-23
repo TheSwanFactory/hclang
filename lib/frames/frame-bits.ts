@@ -18,6 +18,9 @@ import {
  */
 export type Grain = 1 | 3 | 4 | 8;
 
+/** What a bitwise operator does to two unsigned numbers of the same width. */
+export type BitOperation = (left: bigint, right: bigint) => bigint;
+
 /** The grain a base sigil spells, and the digits that spell its pieces. */
 const DIGIT_GRAINS: Readonly<Record<string, { grain: Grain; digit: RegExp }>> =
   {
@@ -187,6 +190,37 @@ export class FrameBits extends FrameAtom {
       this.width + right.width,
       commonGrain(this.grain, right.grain),
     );
+  }
+
+  /**
+   * These bits and `right`'s, combined position by position (spec a30).
+   *
+   * The widths must match, and the answer has the greatest common divisor of
+   * the two grains, as a join has. A value one bit wide applies to every bit of
+   * a value of another width and leaves its grain alone, so `0x5 +^ 0b1` is
+   * the nibble `0xa`.
+   */
+  public combine(right: FrameBits, operation: BitOperation): Frame {
+    if (this.width === right.width) {
+      return new FrameBits(
+        operation(this.value, right.value),
+        this.width,
+        commonGrain(this.grain, right.grain),
+      );
+    }
+    if (right.width === 1) {
+      return this.combine(right.repeatedAs(this), operation);
+    }
+    if (this.width === 1) {
+      return this.repeatedAs(right).combine(right, operation);
+    }
+    return Frame.error(`$!.bit-width ${this.width} ${right.width}`);
+  }
+
+  /** This single bit repeated to `other`'s width, at `other`'s grain. */
+  private repeatedAs(other: FrameBits): FrameBits {
+    const ones = (1n << BigInt(other.width)) - 1n;
+    return new FrameBits(this.value * ones, other.width, other.grain);
   }
 
   /** `=` compares the bits and their width, never the print (a29/02 §3). */

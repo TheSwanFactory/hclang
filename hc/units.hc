@@ -117,4 +117,4 @@ Boundaries that do not move
 ; 9.8.m.s_1
 # $!.name-missing “$:FrameTypedNumber...
 ; -9.8.m
-# $!.numeric-domain property FrameDecimal
+# $!.numeric-domain unary- FrameTypedNumber

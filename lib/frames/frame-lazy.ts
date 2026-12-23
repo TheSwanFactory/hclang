@@ -313,12 +313,13 @@ export class FrameLazy extends FrameExpr {
   }
 
   /**
-   * A closure run where it stands folds its body from nil rather than being
+   * A closure run where it stands evaluates its body there rather than being
    * called, so a conditional's branch reads `_` as the code around it does
-   * (spec a28/08 §1).
+   * (spec a28/08 §1). Nothing is on the body's left, so `{-x}` negates, as it
+   * does in a call (spec a30/07).
    */
   public override runHere(receiverState?: ReceiverState): Frame {
-    return this.foldFrom(Frame.nil, receiverState);
+    return this.runBody(undefined, receiverState);
   }
 
   /** Evaluates this closure with optional bound receiver capability. */
@@ -354,6 +355,14 @@ export class FrameLazy extends FrameExpr {
    * nothing binds `_`, and neither a signature nor a return contract applies.
    */
   public foldFrom(receiver: Frame, receiverState?: ReceiverState): Frame {
+    return this.runBody(receiver, receiverState);
+  }
+
+  /** The body evaluated where it was bound, from `start` when a fold has one. */
+  private runBody(
+    start: Frame | undefined,
+    receiverState?: ReceiverState,
+  ): Frame {
     const bound = this.capturedScope() ?? EvaluationScope.from([]);
     const scope = bound.foldedIn(this, new Frame(), receiverState);
     try {
@@ -361,7 +370,7 @@ export class FrameLazy extends FrameExpr {
         this.data,
         scope,
         this.is.sequence === true,
-        receiver,
+        start,
       );
     } catch (error) {
       if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");

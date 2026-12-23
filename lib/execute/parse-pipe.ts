@@ -28,6 +28,8 @@ export class ParsePipe extends FrameArray implements IFinish {
   protected Factory: IArrayConstructor;
   /** A nested pipe came from source grouping; the root pipe wraps statements. */
   protected readonly nested: boolean;
+  /** Whether the current term's opening operator has its operand. */
+  private operandGrouped = false;
   /** Whether the source separated this group's terms with `;`. */
   protected sequenced = false;
   private readonly options: ParsePipeOptions;
@@ -59,6 +61,7 @@ export class ParsePipe extends FrameArray implements IFinish {
     if (this.length() === 0) {
       return this;
     }
+    this.groupOperand();
     const term = this.asArray();
     const expr = new FrameExpr(term);
     if (statement) {
@@ -66,6 +69,7 @@ export class ParsePipe extends FrameArray implements IFinish {
     }
     this.collector.push(this.importExpression(expr));
     this.reset();
+    this.operandGrouped = false;
 
     if (statement && this.emitsCompletedForms()) {
       this.emitCompletedForm();
@@ -73,7 +77,33 @@ export class ParsePipe extends FrameArray implements IFinish {
     return this;
   }
 
+  /**
+   * Groups what abuts an operator that opens a term, up to the next operator,
+   * so `-o.n` is `-(o.n)` and `-o.n+1` is `-(o.n) + 1`, as `5 -o.n` is
+   * `5 - (o.n)` (spec a30/07d). It runs at the first space or at the end of
+   * the term, so only the first abutting run is grouped, and only once.
+   */
+  private groupOperand(): void {
+    if (this.operandGrouped) return;
+    this.operandGrouped = true;
+    const terms = this.asArray();
+    // kind test: only an operator takes what abuts it as its operand.
+    if (!(terms[0] instanceof FrameOperator)) return;
+    const next = terms.findIndex((term, at) =>
+      at > 0 && term instanceof FrameOperator
+    );
+    const end = next < 0 ? terms.length : next;
+    if (end <= 2) return;
+    const rest = terms.slice(end);
+    this.adoptData([
+      terms[0],
+      new FrameExpr(terms.slice(1, end)),
+      ...rest,
+    ]);
+  }
+
   public bind(_Factory: IArrayConstructor | undefined = undefined): ParsePipe {
+    this.groupOperand();
     return this.push(FrameBind);
   }
 

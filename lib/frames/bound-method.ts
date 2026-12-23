@@ -154,9 +154,9 @@ export class BoundMethod extends Frame {
     return this.answer(result, state);
   }
 
-  /** A method run as a branch folds its body from nil (spec a28/08 §1). */
+  /** A method run as a branch evaluates its body there (spec a28/08 §1). */
   public override runHere(): Frame {
-    return this.foldFrom(Frame.nil);
+    return this.method.runHere(this.receiverStateForFold());
   }
 
   /**
@@ -165,14 +165,16 @@ export class BoundMethod extends Frame {
    * writes it, and it answers what the body answers (spec a25/27a §2.7).
    */
   public foldFrom(receiver: Frame): Frame {
-    return this.method.foldFrom(
-      receiver,
-      receiverState(
-        this.receiverTarget,
-        false,
-        this.lexicalContext,
-        false,
-      ),
+    return this.method.foldFrom(receiver, this.receiverStateForFold());
+  }
+
+  /** The receiver a fold or a branch reads, without authority to write it. */
+  private receiverStateForFold(): ReceiverState {
+    return receiverState(
+      this.receiverTarget,
+      false,
+      this.lexicalContext,
+      false,
     );
   }
 
