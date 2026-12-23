@@ -21,17 +21,19 @@ never changes what it means.
 
 | Checked                                   | Changed                      |
 | ----------------------------------------- | ---------------------------- |
-| `lib` unit tests, about 2,000             | 3                            |
-| `hc/`, `doc/` and README, 48 files        | 8 claims, in 4 of them       |
+| `lib` unit tests, about 2,000             | 4                            |
+| `hc/`, `doc/` and README, 48 files        | 7 claims, in 4 of them       |
 | `hc/cd-elevator.hc`, REST and Hotel files | not run, or not to an answer |
 
-- **Unit tests:** one pins the grouping itself, one pins `7 =7` as an error, and
-  one writes `<2@Bit> -5`.
-- **Claims:** four are the ones 06 §3 predicts: two `+ -1` and two telephone
-  numbers. One is 05's own `0b1 +^0b1`. The other three, `-1.408.555` and
-  `-9.8.m` among them, changed only which error they answer. My prototype
-  regrouped signs that open an expression. A real build should leave those
-  alone, which costs nothing.
+- **Unit tests:** one pins the grouping itself, one pins `7 =7` as an error, one
+  writes `<2@Bit> -5`, and one writes `(7 / -2)`. The last does not run on my
+  local stand-in for the test library, so I tried its expression by hand. Thirty
+  tests fail there with or without the rule, so they were not compared.
+- **Claims:** four are the ones 06 §3 predicts: `+ -1` and `+ -0`, and two
+  telephone numbers. One is 05's own `0b1 +^0b1`. The other two, `-1.408.555`
+  and `-9.8.m`, changed only which error they answer. My prototype regrouped
+  signs that open an expression. A real build should leave those alone, which
+  costs nothing.
 
 ## 3. A hole: a branch does not open an expression
 
