@@ -19,6 +19,18 @@ nothing, and the name's type is there to be read.
 ; “” a.<^>
 # “<{ (_ = -(- _)) ? { (_ = -_) = () } }>”
 ```
+Until a value is given, the name itself answers its type.
+```
+; “” a
+# “<{ (_ = -(- _)) ? { (_ = -_) = () } }>”
+```
+A value given later is checked. Zero does not match, and 7 does.
+```
+; .a 0
+# $!.type-error .a...
+; .a 7; a
+# 7
+```
 The type holds its laws as words, so a program can read them without a value.
 ```
 ; “” (((a.<^> & {_}) .0) & {_})
@@ -27,7 +39,7 @@ The type holds its laws as words, so a program can read them without a value.
 ## What it admits
 
 A number other than zero has an opposite, and is not it. Zero is its own
-opposite, so it is refused.
+opposite, so it does not match.
 ```
 ; [1, -1, 2.5, 1 / 3, 0] & {_ ~ <?:>}
 # [<>, <>, <>, <>, ()]
@@ -36,7 +48,7 @@ opposite, so it is refused.
 ; .c <?:> 0
 # $!.type-error .c...
 ```
-What has no opposite is refused too. Unary minus applies only to numbers.
+What has no opposite does not match either. Unary minus applies only to numbers.
 ```
 ; [0b1, “a”, []] & {_ ~ <?:>}
 # [(), (), ()]

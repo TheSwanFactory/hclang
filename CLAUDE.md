@@ -109,13 +109,10 @@ tasks regenerate that module from `hc/*.hc` automatically before consuming it,
 including in CI. There is no checked-in bundle to maintain. `lib/deno.json`
 explicitly includes the generated module in JSR publication despite
 `.gitignore`. `deno task bundle:check` remains available to diagnose mismatches.
-A bare `evaluate` has no root, so it imports nothing, bundled or otherwise. Two
-bundled classes are exceptions: the Denum class that `.###` answers
-(`hc/denum.hc`, `lib/execute/denum-prologue.ts`) and the RotorRouter class
-(`hc/rotor-router.hc`, `lib/execute/router-prologue.ts`). So is the comparator's
-test (`hc/contrast.hc`, `lib/execute/contrast-prologue.ts`). The evaluator reads
-all three from the embed through `lib/execute/class-prologue.ts`, each in a
-namespace of its own, so no such file's code may import.
+A bare `evaluate` has no root, so it imports nothing, bundled or otherwise. The
+exceptions are the files the evaluator itself reads from the embed, through
+`lib/execute/class-prologue.ts`. Each is read in a namespace of its own, so no
+such file's code may import.
 
 ## Project Guidelines
 

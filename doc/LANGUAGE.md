@@ -729,7 +729,9 @@ The comparator `?:` is a test, and `<?:>` is the type of a Contrast: whatever
 has an opposite that is not itself, and whose opposite's opposite is itself. It
 is written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and needs no import,
 so `.a <?:>;` declares a Contrast before it has gone either way. After a value
-`?:` is not an operation, so `x ?: 7` is an error.
+`?:` is not an operation, so `x ?: 7` is an error. An operator calls a closure
+on its right, and the comparator is a closure, so write `<> ? {?:}` to get the
+test itself back.
 
 ```hc
 ; .Flip <0b0, 0b1>; .side Flip; side.<^>
