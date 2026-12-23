@@ -80,6 +80,17 @@ class LiveLookupContext extends Frame {
     return undefined;
   }
 
+  protected override schema_here(
+    key: string,
+    _origin: MetaFrame,
+  ): Frame | undefined {
+    for (const context of this.#lookupFrames) {
+      const schema = this.schema_graph_on(context, key, context);
+      if (schema) return schema;
+    }
+    return undefined;
+  }
+
   protected override lookup_here(key: string, _origin: MetaFrame): Frame {
     for (const context of this.#lookupFrames) {
       // Non-global graph only: an operator falls through to the outer lookup's

@@ -276,6 +276,53 @@ export class MetaFrame {
   }
 
   /**
+   * What `.<^>` reads for a name looked up from this frame: the schema its
+   * nearest declaration carries, that declaration's failure, or
+   * `$!.schema-missing` for a name bound without one. Undefined when nothing
+   * declares the name. A name with a schema and no value is declared, so it is
+   * found wherever a bound name would be (State 002.10a, A1).
+   *
+   * @ignore
+   */
+  public resolveSchema(
+    key: string,
+    origin: MetaFrame = this,
+  ): Frame | undefined {
+    try {
+      return MetaFrame.traverse(this, MetaFrame.SCHEMA_STEP, key, origin);
+    } catch (error) {
+      if (isStackOverflow(error)) return Frame.recursionLimit();
+      throw error;
+    }
+  }
+
+  /** What `.<^>` reads for a name this frame itself declares. */
+  protected schema_here(key: string, origin: MetaFrame): Frame | undefined {
+    const own = `${key}.<>`;
+    if (Object.hasOwn(this.meta, own)) return this.meta[own];
+    const binding = this.resolve_here(key, origin);
+    if (!binding) return undefined;
+    if (binding.value.is.error) return binding.value;
+    return binding.owner.meta[`${binding.key}.<>`] ??
+      Frame.error(`$!.schema-missing .${key}`);
+  }
+
+  /** The schema counterpart of `resolve_graph_on`, for a forwarding link. */
+  protected schema_graph_on(
+    frame: MetaFrame,
+    key: string,
+    origin: MetaFrame,
+  ): Frame | undefined {
+    return MetaFrame.walk(
+      frame,
+      MetaFrame.SCHEMA_STEP,
+      key,
+      origin,
+      new Set<MetaFrame>(),
+    );
+  }
+
+  /**
    * Get a frame by key through one guarded lookup traversal.
    *
    * Subclasses customize only local lookup, links, and successful-result
@@ -305,6 +352,16 @@ export class MetaFrame {
    */
   protected lookup_start(key: string, origin: MetaFrame): Frame {
     return this.lookup_here(key, origin);
+  }
+
+  /**
+   * What this frame answers for a name asked of it, as a call asks its
+   * argument for a closure's bare names. A key selected with a dot may compose
+   * a value, as a unit does in `9.8.m`; a name never does, so a frame that
+   * composes keys answers only its bindings here (State 002.10a, A3).
+   */
+  protected lookup_own(key: string, origin: MetaFrame): Frame {
+    return this.lookup_start(key, origin);
   }
 
   /** Non-global links in lookup precedence order. */
@@ -368,8 +425,22 @@ export class MetaFrame {
     },
   };
 
+  /** The schema step of the traversal: `schema_here`, passed on unchanged. */
+  private static readonly SCHEMA_STEP: LookupStep<Frame> = {
+    start(frame, key, origin): Frame | undefined {
+      return frame.schema_here(key, origin);
+    },
+    visit(frame, key, origin): Frame | undefined {
+      return frame.schema_here(key, origin);
+    },
+    unwind(_frame, found): Frame {
+      return found;
+    },
+  };
+
   /**
-   * The one guarded lookup traversal, behind `get` and `resolve`.
+   * The one guarded lookup traversal, behind `get`, `resolve` and
+   * `resolveSchema`.
    *
    * It visits `start` and allocates its cycle guard only after that local
    * miss, so a local hit allocates nothing. It then walks `lookup_links()`
@@ -1102,6 +1173,14 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * What this frame is when it opens an expression, with nothing on its left:
+   * itself, except an operator whose spelling has a value (spec a31).
+   */
+  public asOpening(): Frame {
+    return this;
+  }
+
+  /**
    * Whether this is still waiting for a value, so that a sign applied to it
    * belongs to that value: `5 - -3`, `.x -7` (spec a30/07). An operator, an
    * operation with its left operand and a name being bound wait; every other
@@ -1334,7 +1413,7 @@ export class Frame extends MetaFrame {
     for (const frame of declaredChain(own)) {
       // The receiver reads its own elements; its declared parents, names only.
       const local = frame === own
-        ? frame.lookup_start(key, origin)
+        ? frame.lookup_own(key, origin)
         : frame.lookup_here(key, origin);
       if (!local.is.missing) {
         return this.lookup_result(local, key);

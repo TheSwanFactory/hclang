@@ -235,7 +235,10 @@ imports both modules, which install the constructors; the first construction of
 each class evaluates its file once per process through `evaluateSourceText`, the
 import front end with example lines dropped, in an isolated namespace with no
 host bindings and no root, and keeps the result, failure included. So neither
-file's own code may import anything.
+file's own code may import anything. The comparator `?:` is a third such file,
+`hc/contrast.hc`, read the same way by `contrast-prologue.ts` (spec a31). It is
+a test and not a class: `installOperatorValue` gives the spelling its value, and
+`Frame.asOpening` answers it where an expression opens.
 
 `hostNamespace` in `lib/execute/host-namespace.ts`, shared by the CLI and
 `HCLang`, lays the bundled `hc/` files of `lib/bundle/hc-bundle.ts` over the

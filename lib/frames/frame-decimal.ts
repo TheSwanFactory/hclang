@@ -70,6 +70,11 @@ export class FrameDecimal extends FrameNumeric {
     return super.lookup_start(key, origin);
   }
 
+  /** A name asked of a call's argument is never one of its units. */
+  protected override lookup_own(key: string, origin: MetaFrame): Frame {
+    return this.lookup_here(key, origin);
+  }
+
   public override exactInt(max?: bigint): bigint | Frame {
     if (this.scale !== 0) {
       return Frame.error(`$!.exact-integer-required ${this.className()}`);

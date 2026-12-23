@@ -260,7 +260,9 @@ same concession the language already makes by holding `1000.0.m = 1.0.km` false
 Only decimals receive the segment, so a count is written `100.0.kg`, and
 `1.408.055.m` remains a missing name. The trade is that neither a decimal nor a
 quantity can carry a named method: `9.8.abs` and `9.8.m.abs` are quantities
-whose units are `abs` and `m.abs`.
+whose units are `abs` and `m.abs`. A unit is only ever selected with a dot. A
+bare name in a closure called with a decimal is that name, so
+`.k 3; {_ * k} 2.5` is `7.5`.
 
 Reduced rationals and inexact numbers are arithmetic results rather than
 separate literal families. Dividing by an integer or rational stays exact, so
@@ -713,12 +715,27 @@ runtime count type. Through a path, `o.x.<^>` reads the schema `o` declares for
 `.<^>` is the key, written `.x` or `x`, and is never evaluated, so a fold asks
 its running answer: `{.x .<^>} | o` reads as `o .x .<^>`. A rule that walks a
 closure asks it about the closure's own words this way. Nil is no holder, so
-`() x .<^>` reads the scope's schema, as `x.<^>` does (spec a25/31a). The
-internal stored schema key `x.<>` and schema validation on assignment are
-unchanged. Existing `value ~ schema` expressions retain rich matching; ordinary
-arrays now support immediate membership, so `[] ~ [[]]` is true.
+`() x .<^>` reads the scope's schema, as `x.<^>` does (spec a25/31a). What
+follows goes on from the schema, so `[f.^.a.<^> & g]` maps over it. The internal
+stored schema key `x.<>` and schema validation on assignment are unchanged.
+Existing `value ~ schema` expressions retain rich matching; ordinary arrays now
+support immediate membership, so `[] ~ [[]]` is true.
+
+A type written out defines its name as that type, `.Bit <0b0, 0b1>`, and a named
+or computed type declares its name with no value yet, `.a Bit`. Both answer the
+type to `.<^>`, and both check a value given later (spec a31/01).
+
+The comparator `?:` is a test, and `<?:>` is the type of a Contrast: whatever
+has an opposite that is not itself, and whose opposite's opposite is itself. It
+is written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and needs no import,
+so `.a <?:>;` declares a Contrast before it has gone either way. After a value
+`?:` is not an operation, so `x ?: 7` is an error.
 
 ```hc
+; .Flip <0b0, 0b1>; .side Flip; side.<^>
+# <0b0, 0b1>
+; [1, -1, 0] & {_ ~ <?:>}
+# [<>, <>, ()]
 ; 1 ~ <>
 # <>
 ; 2 ~ ()

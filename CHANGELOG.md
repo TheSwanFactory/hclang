@@ -5,6 +5,29 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.78.0 2026-12-23
+
+- **A bare name in a closure called with a decimal is that name.** It was read
+  as a unit of the decimal, with no error, so with `.k 3` these answers change:
+
+  | Expression        | v0.77.2              | Now     |
+  | ----------------- | -------------------- | ------- |
+  | `{k} 2.5`         | `2.5.k`              | `3`     |
+  | `{_ * k} 2.5`     | `$!.numeric-domain`  | `7.5`   |
+  | `[2.5] & {_ * k}` | an error in the list | `[7.5]` |
+
+  A unit is still selected with a dot: `9.8.m`, `{_ .pt} 2.5`.
+- **`?:` is the comparator** (spec a31). `<?:>` is the type of a Contrast:
+  whatever has an opposite that is not itself, and whose opposite's opposite is
+  itself. `.a <?:>;` declares one with no import, and its laws can be read as
+  words. The test is in `hc/contrast.hc`. `<?:>` used to be a list of one
+  symbol.
+- **`.<^>` finds a name declared with no value from a fold,** as it does
+  written: after `.a Bit;`, `{a .<^>} | ()` answers the type. It was
+  `$!.name-missing`.
+- **`.<^>` may be followed by an operator anywhere.** `[f.^.a.<^> & g]` was an
+  error when it came first in the bracket.
+
 ## v0.77.2 2026-12-23
 
 - **`hc/core.hc` checks that Cayley–Dickson notices on every Floor without

@@ -361,21 +361,15 @@ export class FrameSymbol extends FrameAtom {
    * Resolve the schema belonging to this binding, not to its bound value. A
    * lookup frame that declares a schema for the name governs it there, as a
    * call frame does for the names a `^` signature declares, even when the
-   * value itself is read from the argument behind it.
+   * value itself is read from the argument behind it. A name declared with no
+   * value yet is found the same way, through every scope around the read.
    */
   public bindingSchema(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
     const first = scope.argument;
     for (const context of scope.lookupFrames()) {
-      const declared = Object.hasOwn(context.meta, `${this.data}.<>`)
-        ? context.meta[`${this.data}.<>`]
-        : undefined;
-      if (declared) return declared;
-      const binding = context.resolve(this.data, context);
-      if (!binding) continue;
-      if (binding.value.is.error) return binding.value;
-      const schema = binding.owner.meta[`${binding.key}.<>`];
-      return schema ?? Frame.error(`$!.schema-missing .${this.data}`);
+      const schema = context.resolveSchema(this.data, context);
+      if (schema) return schema;
     }
     return FrameNote.key(first.id + "." + this.data, first);
   }
@@ -1000,6 +994,24 @@ class PendingSign extends Frame {
   }
 }
 
+/** The values some operator spellings answer, by spelling. */
+const operatorValues = new Map<string, () => Frame>();
+
+/**
+ * Gives the operator spelling `operator` a value of its own, as `?:` answers a
+ * test (spec a31). The evaluator installs it, because the value is written in
+ * HC, which this package cannot run.
+ *
+ * @param operator The spelling, such as `?:`.
+ * @param value Reads the value, or the failure of loading it.
+ */
+export function installOperatorValue(
+  operator: string,
+  value: () => Frame,
+): void {
+  operatorValues.set(operator, value);
+}
+
 export class FrameOperator extends FrameSymbol {
   /** The operators that have a prefix meaning, on a number. */
   private static readonly SIGNS: readonly string[] = ["+", "-"];
@@ -1088,11 +1100,22 @@ export class FrameOperator extends FrameSymbol {
     return true;
   }
 
+  /** An operator alone is itself, unless its spelling has a value. */
+  public override asOpening(): Frame {
+    return operatorValues.get(this.operator)?.() ?? this;
+  }
+
   public override called_by(context: Frame): Frame {
     // A sign is unary while its left side waits for a value, whatever the
     // spacing, and binary once there is one (spec a30/07).
     if (FrameOperator.SIGNS.includes(this.operator) && context.awaitsValue()) {
       return new PendingSign(context, this);
+    }
+    // A spelling with a value is that value by the same rule, so `<?:>` holds
+    // the test and `x ?: 7` is still an operation that does not exist.
+    const named = operatorValues.get(this.operator);
+    if (named && context.awaitsValue()) {
+      return context.call(named());
     }
     // An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may
