@@ -15,8 +15,8 @@ Eight steps lead from one state to the integral Cayley-Dickson ladder:
 
 Each section below is one step, and uses only the steps before it. Two
 last sections check the checks. Every name is short for native operators.
-Nothing is imported until the end, where the result is compared with the
-Denum. Finite claims are observations, not proofs.
+The judge of step 1 is imported there, and the Denum at the end. Finite
+claims are observations, not proofs.
 
 ## How to read the checks
 
@@ -35,15 +35,39 @@ what has been built is itself read as a number.
 ```
 ## 1. Begin with a state
 
-A Contrast is a difference between two sides, and a state is one of
-them. Neither side is nil. One bit holds a state.
-
-The Contrast is also what lets two states be compared. `+^` answers `0b0`
-when they are the same and `0b1` when they differ. So `+^ 0b1` answers
-the other side.
+A state is a name. Here it is declared a Contrast, and nothing has
+occurred. `?:` is the comparator: whatever has an opposite that is not
+itself, and whose opposite's opposite is itself.
+```
+Judge <- './hc/judge.hc';
+; .a <?:>;
+```
+What that says can be asked of the name before it has any value. The
+judge calls nothing. It reads each question's words, and takes the laws
+from the type that `a` was declared to be.
+```
+; “” [Judge.judge-in [(), {a = a}], Judge.judge-in [(), {a = -a}], Judge.judge-in [(), {a = -(-a)}]]
+# “[“always”, “never”, “always”]”
+```
+The rest of the Hotel is built on one model of a Contrast: a bit, whose
+opposite is `+^ 0b1`. Neither side is nil. A model has members, so it
+earns the same three answers by listing them.
 ```
 .Bit <0b0, 0b1>;
 .begin 0b0;
+; “” [Bit & {_ = _}, Bit & {_ = (_ +^ 0b1)}, Bit & {_ = ((_ +^ 0b1) +^ 0b1)}]
+# “[[<>, <>], [(), ()], [<>, <>]]”
+```
+HC does not yet see the model as a Contrast. A bit has no minus, so the
+comparator does not match one. Until it does, `begin` cannot be an
+occurrence of `a`, and the two halves of this step meet only in words.
+```
+; “” (Bit & {_ ~ <?:>})
+# “[(), ()]”
+```
+`+^` is also what lets two states be compared. It answers `0b0` when
+they are the same and `0b1` when they differ.
+```
 ; [begin +^ begin, begin +^ 0b1, Bit & {_ +^ 0b1}]
 # [0b0, 0b1, [0b1, 0b0]]
 ```
