@@ -123,3 +123,66 @@ Floor 3.
 ```
 ; [floor1, floor2, floor3] & {fails [(_ &|& _), {(Hotel.cayley _) = (Hotel.marked _)}]}
 # [0, 0, 16]
+```
+## Cayley-Dickson is the only turn that notices exactly when Rooms diverge
+
+Rooms diverge when none of them is home, and no comparison among them is.
+Ask it of the newest step `e`, which is `0b1` in the last place alone:
+
+- **By itself:** a turn notices `e` when meeting it twice comes back turned.
+- **With one Room:** it notices when exchanging the two makes a difference.
+- **With two Rooms:** it notices when regrouping the three does, wherever
+  `e` stands among them.
+
+`missed` counts the times a turn stays quiet at a divergence, or speaks
+without one.
+```
+.diverge {(fails [_, {0b1 ~ _}]) = 0};
+.quiet (.same, .rooms)^{same = ((diverge rooms) = ())};
+.alone (.law, .e)^{fails [[e], {(law [_, _]) = 0b1}]};
+.with-one (.law, .e, .fl)^{fails [fl, {.a _;
+  quiet [(law [e, a]) = (law [a, e]), [e, a, e +^ a]]
+}]};
+.three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
+.places (.e, .a, .b)^{[[e, a, b], [a, e, b], [a, b, e]]};
+.with-two (.law, .e, .fl)^{fails [((fl &|& fl) &| (.a, .b)^{places [e, a, b]}), (.a, .b, .c)^{
+  quiet [Hotel.regroup [law, a, b, c], three [a, b, c]]
+}]};
+.missed (.law, .e, .fl)^{(alone [law, e]) + (with-one [law, e, fl]) + (with-two [law, e, fl])};
+.cayley {Hotel.cayley _};
+.marked {Hotel.marked _};
+; [[0b1, floor1], [0b01, floor2], [0b001, floor3], [0b0001, (floor3 &| {next _})]] & (.e, .fl)^{missed [cayley, e, fl]}
+# [0, 0, 0, 0]
+; [[0b1, floor1], [0b01, floor2], [0b001, floor3]] & (.e, .fl)^{missed [marked, e, fl]}
+# [0, 0, 74]
+```
+**The only one.** On Floor 2 a turn answers nine pairs of Rooms that are not
+home, so there are 512 turns: one for each choice of pairs that come back
+turned. Try them all. Each Floor has its own newest step.
+```
+.away (floor2 &| {(0b1 ~ _) ? {[_]}});
+.Choose {[.made [[]]; .apply_ {.pair _; .old made; @made (old + (old & {_ + [pair]}));}]};
+.choices (((away &|& away) | (Choose ())).made);
+.turn-by {.turned _; {(_ ~ turned) ? {0b1} : {0b0}}};
+.notices {.law _;
+  ((missed [law, 0b10, [0b00, 0b10]]) = 0) ? {(missed [law, 0b01, floor2]) = 0}
+};
+.noticing (choices &| {.law (turn-by _); (notices law) ? {[law]}});
+; [choices.#, noticing.#]
+# [512, 2]
+```
+The two are one turn. Exchange the two sides of any one Room, and either
+becomes the other. One of them is Cayley-Dickson.
+```
+.agree (.f, .g)^{(fails [(floor2 &|& floor2), {(f _) = (g _)}]) = 0};
+.side (.r, .x)^{(x = r) ? {0b1} : {0b0}};
+.exchanged (.law, .r)^{(.x, .y)^{
+  (((law [x, y]) +^ (side [r, x])) +^ (side [r, y])) +^ (side [r, x +^ y])
+}};
+; fails [away, {agree [exchanged [noticing .0, _], noticing .1]}]
+# 0
+; (noticing &| {(agree [_, cayley]) ? {[1]}}).#
+# 1
+```
+On higher Floors there are too many turns to try. The proof that there is
+still only one is in Shtuka 010.14a.
