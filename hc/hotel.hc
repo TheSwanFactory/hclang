@@ -5,7 +5,7 @@
 Eight steps lead from one state to the integral Cayley-Dickson ladder:
 
 1. Begin with a state.
-2. Return, and keep every return.
+2. Let Core occur: return, and keep every return.
 3. Compare two Rooms.
 4. Collect states into strips.
 5. Read a strip in two ways.
@@ -47,7 +47,7 @@ the other side.
 ; [begin +^ begin, begin +^ 0b1, Bit & {_ +^ 0b1}]
 # [0b0, 0b1, [0b1, 0b0]]
 ```
-## 2. Return, and keep every return
+## 2. Let Core occur: return, and keep every return
 
 A return to the Contrast keeps the side or changes it. Hold only the
 present state, and this is a light switch. It can return forever, and is
@@ -61,8 +61,9 @@ only ever in two states. States come back.
 ; [changed begin, changed (changed begin)]
 # [0b1, 0b0]
 ```
-Occurrences do not come back. Keep every state, in order, and what is
-kept only grows. A Room is what has been kept so far, oldest state first,
+Occurrences do not come back. So Core alone is not enough: it must occur,
+and each return be kept. Keep every state, in order, and what is kept
+only grows. A Room is what has been kept so far, oldest state first,
 held as one value. Before any return it is `\0\`: home, with nothing kept.
 
 Every Room returns both ways, so it has two Rooms above it. That is a
