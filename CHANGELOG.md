@@ -7,6 +7,19 @@
 
 ## v0.78.0 2026-12-23
 
+- **`hc/hotel.hc` is rewritten as the State script: seven steps from one state
+  to the integral Cayley–Dickson ladder.** Begin with a state, return and keep,
+  compare, collect into strips, read them two ways, give each state its Room,
+  and let the turn notice. It now holds everything `hc/core.hc` checked, and
+  adds four checks: that comparing does not depend on which side is called
+  "same", that sums and products of strips are strips, the whole-number reading,
+  and that only 2 of the 16 ways to combine two states let opposites cancel.
+- **The Floors are built by returning, so their order changed.** `Hotel.floor2`
+  is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
+  count.
+- **Removed:** `hc/core.hc`. Import `'./hc/hotel.hc'` instead, or pin v0.77.2.
+  Some names in `hc/hotel.hc` changed with the rewrite: `next` now returns to a
+  Room, `strips` and `cases` hold one-bit states, and `product` is `counted`.
 - **A bare name in a closure called with a decimal is that name.** It was read
   as a unit of the decimal, with no error, so with `.k 3` these answers change:
 
