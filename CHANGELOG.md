@@ -14,12 +14,32 @@
   spellings used to be operators with no meaning.
 - **An operator with nothing on its left is an error, not dropped** (a30/05).
   `--5` and `!x` answered `5` and `x`; they are now
-  `$!.operator-operand-missing` with the operator. So is an operator that
-  touches only the value after it: `0b1 +^0b1` answered `0b11`, and `7 =7`
-  answered 49. Put a space on both sides, or neither. `+` and `-` still work in
+  `$!.operator-operand-missing` with the operator. `+` and `-` still work in
   front of a number and are refused in front of anything else. A closure that
-  starts with an operator, `{* 2}`, still folds, `{* 2} | 5`, but calling it is
-  an error.
+  starts with an operator still folds, `{* 2} | 5`, but calling it is an error,
+  so `xs & {* 2}` is refused: write `xs & {_ * 2}`.
+- **An operator takes the value on its left, however it is spaced** (a30/07). A
+  space before it and none after used to join it to the next value. Some of
+  these answers change without an error:
+
+  | Expression             | v0.75.0        | Now                |
+  | ---------------------- | -------------- | ------------------ |
+  | `1 -7`                 | `-7`           | `-6`               |
+  | `-1 -2`                | `2`            | `-3`               |
+  | `.k 3; k -1`           | `-3`           | `2`                |
+  | `7 =7`                 | `49`           | `<>`               |
+  | `[1, 2] +1`            | `[1, 2, +1]`   | `[1, 2, 1]`        |
+  | `[1, 2] -1`, or `f -7` | appends, calls | `$!.flop-domain -` |
+  | `.xs_.3 -1`            | writes `-1`    | names element 2    |
+
+  To pass, append or write a negative number after a value or an element key,
+  group it: `f (-7)`, `.xs_.3 (-1)`.
+- **A sign is unary while its left side waits for a value,** at the start of an
+  expression, after an operator, and after a name: `5 - -3`, `2 ** -1` and
+  `.x -7` answer as before. So now do `5 - - 3`, `2 ** - 1` and `.x - 7`, which
+  were errors. `.x + 7` binds `+7`, where it bound `7`.
+- **A branch may start with a sign.** `(x .< 0) ? {-x} : {x}` answers the
+  absolute value, where `{-x}` was `$!.flop-domain -`.
 
 ## v0.75.0 2026-12-22
 

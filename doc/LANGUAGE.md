@@ -270,16 +270,28 @@ separate literal families. Dividing by an integer or rational stays exact, so
 Unary `+` and `-` apply to numeric values. No other operator has a prefix
 meaning, so one in front of a value answers `$!.operator-operand-missing` with
 its name, and so do `+` and `-` in front of anything but a number. An operator
-written against the value after it, with a space before it, is a prefix: `1 ++x`
-reads as `1 (++x)`. An operator alone, such as `(++)`, is itself.
+alone, such as `(++)`, is itself.
+
+An operator takes the value on its left, and a space before it changes nothing:
+`1 -7` is `1 - 7`. A sign is unary only while the left side is still waiting for
+a value (spec a30/07): at the start of an expression, after another operator, or
+after a name being bound. To pass a negative number, group it: `f (-7)`. An
+element key is a value, so `.3 -1` is `.2`.
 
 ```hc
 ; --5
 # $!.operator-operand-missing --
-; 0b1 +^0b1
-# $!.operator-operand-missing +^
-; 0b1 +^ 0b1
-# 0b0
+; [1 -7, 1 - 7, 0b1 +^0b1]
+# [-6, -6, 0b0]
+; [5 - -3, 5 - - 3, 2 ** -1]
+# [8, 8, 1/2]
+; [.x -7;]
+# [.x -7;]
+; .double {_ * 2};
+; double (-7)
+# -14
+; (3 .< 0) ? {3} : {-3}
+# -3
 ; {* 2} | 5
 # 10
 ```

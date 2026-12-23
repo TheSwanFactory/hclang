@@ -535,6 +535,15 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
+   * A name being bound waits for its value, so `.x -7` binds `-7`. An element
+   * key is a value itself, at the end of a path too: `.3 - 1` is `.2`, and
+   * `.xs_ .0 + i 5` writes element i (spec a30/07).
+   */
+  public override awaitsValue(): boolean {
+    return this.isPendingDeclaration() && this.elementPosition() === undefined;
+  }
+
+  /**
    * The setter of `member` on what this setter's path holds, so
    * `.name.member value` writes that member and leaves `name` bound as it was
    * (spec a21/17).
@@ -967,7 +976,37 @@ export class FrameCharacter extends FrameSymbol {
 export const characterElements = (content: string): FrameCharacter[] =>
   Array.from(content, (character) => new FrameCharacter(character));
 
+/**
+ * A sign whose left side was still waiting for a value: `5 - -` or `.x -`
+ * before its number. The value it is given is signed, then handed on, so
+ * another sign may follow it (spec a30/07).
+ */
+class PendingSign extends Frame {
+  constructor(private readonly left: Frame, private readonly sign: Frame) {
+    super();
+  }
+
+  public override awaitsValue(): boolean {
+    return true;
+  }
+
+  public override call(argument: Frame, parameter: Frame = Frame.nil): Frame {
+    // Nil has no sign, and applied to the operator would answer the operator.
+    const signed = argument === Frame.nil
+      ? this.sign.apply(argument, parameter)
+      : this.sign.call(argument, parameter);
+    return signed.is.error === true ? signed : this.left.call(signed);
+  }
+
+  public override toString(): string {
+    return `${this.left} ${this.sign}`;
+  }
+}
+
 export class FrameOperator extends FrameSymbol {
+  /** The operators that have a prefix meaning, on a number. */
+  private static readonly SIGNS: readonly string[] = ["+", "-"];
+
   /**
    * Characters that begin an operator lexeme.
    *
@@ -1047,7 +1086,17 @@ export class FrameOperator extends FrameSymbol {
     return Frame.error(`$!.operator-operand-missing ${this.operator}`);
   }
 
+  /** An operator that opens an expression waits for the value it applies to. */
+  public override awaitsValue(): boolean {
+    return true;
+  }
+
   public override called_by(context: Frame): Frame {
+    // A sign is unary while its left side waits for a value, whatever the
+    // spacing, and binary once there is one (spec a30/07).
+    if (FrameOperator.SIGNS.includes(this.operator) && context.awaitsValue()) {
+      return new PendingSign(context, this);
+    }
     // An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may
     // answer an operator on its own instances by declaring a method under the

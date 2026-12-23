@@ -29,9 +29,9 @@ describe("an operator with no left operand (spec a30/05)", () => {
     expect(answer("+[1]")).toEqual(refused("+"));
   });
 
-  it("refuses an operator that touches only its right operand", () => {
-    expect(answer("0b1 +^0b1")).toEqual(refused("+^"));
-    expect(answer("7 =7")).toEqual(refused("="));
+  it("takes the value on its left, however it is spaced", () => {
+    expect(answer("0b1 +^0b1")).toEqual("0b0");
+    expect(answer("7 =7")).toEqual("<>");
     expect(answer("0b1 +^ 0b1")).toEqual("0b0");
     expect(answer("0b1+^0b1")).toEqual("0b0");
   });
@@ -44,5 +44,103 @@ describe("an operator with no left operand (spec a30/05)", () => {
     expect(answer("(++)")).toEqual("++");
     expect(answer("{* 2} | 5")).toEqual("10");
     expect(answer("{* 2} 5")).toEqual(refused("*"));
+  });
+});
+
+/** Checks each `[source, answer]` pair. */
+const answers = (cases: readonly (readonly [string, string])[]): void => {
+  for (const [source, expected] of cases) {
+    expect([source, answer(source)]).toEqual([source, expected]);
+  }
+};
+
+describe("a sign (spec a30/07)", () => {
+  it("is binary after a value, whatever the spacing", () => {
+    answers([
+      ["1 -7", "-6"],
+      ["1 - 7", "-6"],
+      ["1-7", "-6"],
+      ["-1 -2", "-3"],
+      [".k 3; k -1", "2"],
+      ["[1, 2] & {_ -7}", "[-6, -5]"],
+      [".o [.n 4;]; 5 -o.n", "1"],
+      ["[1, 2] -1", "$!.flop-domain -"],
+      [".f {_ + 1}; f -7", "$!.flop-domain -"],
+      [".f {_ + 1}; f (-7)", "-6"],
+    ]);
+  });
+
+  it("is unary after an operator, whatever the spacing", () => {
+    answers([
+      ["5 - -3", "8"],
+      ["5 - - 3", "8"],
+      ["5 - - - 3", "2"],
+      ["- - 5", "5"],
+      ["2 ** -1", "1/2"],
+      ["2 ** - 1", "1/2"],
+      ["2 * -3 ** 2", "36"],
+      ["[1, 2] | -1", "-2"],
+    ]);
+  });
+
+  it("is unary after a name being bound, whatever the spacing", () => {
+    answers([
+      [".x -7; x", "-7"],
+      [".x - 7; x", "-7"],
+      [".x +7; x", "+7"],
+      [".x + 7; x", "+7"],
+      [".y 3; .x - y; x", "-3"],
+      [".a_ [.x 1;]; .a_.x -5; a_.x", "-5"],
+      ["[.x -7;]", "[.x -7;]"],
+    ]);
+  });
+
+  it("is binary after an element key, which is a value", () => {
+    answers([
+      [".3 -1", ".2"],
+      [".0 + 1", ".1"],
+      [".a_ [1, 2]; .i 1; .a_ .0 + i 5; a_", "[1, 5]"],
+      [".a_ [1, 2]; .a_.1 (-5); a_", "[1, -5]"],
+    ]);
+  });
+
+  it("is refused on anything but a number, wherever it waits", () => {
+    answers([
+      ["5 - -“a”", refused("-")],
+      ["5 - - ()", refused("-")],
+      ["5 - - nosuch $! {“caught”}", "“caught”"],
+    ]);
+    expect(answer("[.x -“a”]")).toContain(refused("-"));
+  });
+
+  it("prints what it is still waiting on", () => {
+    expect(answer("(* -)")).toEqual("* -");
+  });
+});
+
+describe("a branch has nothing on its left (spec a30/07)", () => {
+  it("negates, as a call does", () => {
+    answers([
+      ["<> ? {-1} : {1}", "-1"],
+      ["() ? {1} : {-1}", "-1"],
+      [".x -5; (x .< 0) ? {-x} : {x}", "5"],
+      [".x 5; <> ? {.y 1; -x}", "-5"],
+    ]);
+  });
+
+  it("refuses an operator that opens it", () => {
+    expect(answer("<> ? {* 2} : {1}")).toEqual(refused("*"));
+  });
+
+  it("leaves a written fold its left operand, nil included", () => {
+    answers([
+      ["{-1} | 5", "4"],
+      ["{- 1} | 5", "4"],
+      ["{-1} | ()", "$!.flop-domain -"],
+    ]);
+  });
+
+  it("runs a method as a branch on its receiver", () => {
+    expect(answer(".o [.n 4; .neg {-n}]; <> ? (o.neg)")).toEqual("-4");
   });
 });
