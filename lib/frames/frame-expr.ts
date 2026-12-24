@@ -257,7 +257,6 @@ export class FrameExpr extends FrameList {
       }
 
       let value = item.in(resumedScope(item, scope));
-      if (index === 0) value = value.asOpening();
       while (value.is.error === true && isCatcher(terms[at + 1])) {
         value = FrameExpr.handle(value, terms[++at] as FrameExpr, scope);
       }

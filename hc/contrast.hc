@@ -3,10 +3,10 @@
 # The comparator, ?:
 
 A Contrast is a difference that can go one of two ways. HC writes it `?:`,
-from the two operators of its ternary. `?:` is a test, and `<?:>` is the type
-of whatever passes it: taking the opposite twice comes back, and the opposite
-is never the thing itself. After a value, `x ?:` answers which way it went.
-The evaluator reads `?:` from this file, so it needs no import.
+from the two operators of its ternary, and reads it "as a contrast". `x ?:`
+answers which way `x` went. `<?:>` is the type of whatever is a Contrast:
+taking the opposite twice comes back, and the opposite is never the thing
+itself. The evaluator reads that test from this file, so it needs no import.
 ```
 .Contrast {(_ = -(-_)) ? {(_ = -_) = ()}};
 ```
@@ -77,9 +77,23 @@ What has no opposite does not match.
 ```
 ## Which way it went
 
-`x ?:` is `x ? <> : ()`. Only nil is false, so zero and `0b0` answer `<>`.
+`x ?:` is `x` as a contrast: `()` when nothing is there, and `<>` otherwise.
+Nil, zero and whatever is empty are nothing. `0b0` is one bit, so it is
+something.
 ```
-; [3, 0, 0b0, “a”, <>, ()] & {_ ?:}
-# [<>, <>, <>, <>, <>, ()]
+; [3, 0.5, 0b0, “a”, [0], <>] & {_ ?:}
+# [<>, <>, <>, <>, <>, <>]
+; [0, 0.0, “”, [], \0\, ()] & {_ ?:}
+# [(), (), (), (), (), ()]
 ; [1 = 1 ?:, 1 = 2 ?:]
 # [<>, ()]
+```
+It may come first, so a name can be bound to a value as a contrast. In a
+type it only checks, and the value is kept.
+```
+; [?: 7, ?: 0]
+# [<>, ()]
+; .e ?: 7; e
+# <>
+; .g <?:> 7; g
+# 7

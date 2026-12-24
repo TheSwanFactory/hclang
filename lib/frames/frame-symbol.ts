@@ -1011,35 +1011,31 @@ class PendingSign extends Frame {
   }
 }
 
-/** What an operator spelling with a value of its own answers. */
-export interface OperatorValue {
-  /** With nothing on its left: the value, or the failure of loading it. */
-  readonly alone: () => Frame;
-  /** After a value: what the spelling answers for that value. */
-  readonly after: (left: Frame) => Frame;
-}
-
-/** The operator spellings with a value of their own, by spelling. */
-const operatorValues = new Map<string, OperatorValue>();
+/** The tests some operator spellings name inside `<…>`, by spelling. */
+const typeTests = new Map<string, () => Frame>();
 
 /**
- * Gives the operator spelling `operator` a value of its own, as `?:` answers a
- * test (spec a31). The evaluator installs it, because the value is written in
- * HC, which this package cannot run.
+ * Gives the operator spelling `operator` a test to stand for in a type, as
+ * `<?:>` is the type of a Contrast (spec a31). The evaluator installs it,
+ * because the test is written in HC, which this package cannot run.
  *
  * @param operator The spelling, such as `?:`.
- * @param value What it answers alone and after a value.
+ * @param test Reads the test, or the failure of loading it.
  */
-export function installOperatorValue(
-  operator: string,
-  value: OperatorValue,
-): void {
-  operatorValues.set(operator, value);
+export function installTypeTest(operator: string, test: () => Frame): void {
+  typeTests.set(operator, test);
 }
 
 export class FrameOperator extends FrameSymbol {
-  /** The operators that have a prefix meaning, on a number. */
-  private static readonly SIGNS: readonly string[] = ["+", "-"];
+  /** The comparator, which answers a value as a contrast (spec a31/05). */
+  private static readonly COMPARATOR = "?:";
+
+  /** The operators that have a prefix meaning. */
+  private static readonly PREFIXES: readonly string[] = [
+    "+",
+    "-",
+    FrameOperator.COMPARATOR,
+  ];
 
   /**
    * Characters that begin an operator lexeme.
@@ -1113,10 +1109,13 @@ export class FrameOperator extends FrameSymbol {
 
   /**
    * An operator applied to a value has no left operand, so it is refused rather
-   * than dropped (a30/05). Only `+` and `-` have a prefix meaning, and a number
-   * answers those before this is asked.
+   * than dropped (a30/05). `+` and `-` have a prefix meaning only for a value
+   * that answers them before this is asked, and `?:` has one for every value.
    */
-  public override apply(_argument: Frame, _parameter: Frame): Frame {
+  public override apply(argument: Frame, _parameter: Frame): Frame {
+    if (this.operator === FrameOperator.COMPARATOR) {
+      return argument.asContrast();
+    }
     return Frame.error(`$!.operator-operand-missing ${this.operator}`);
   }
 
@@ -1127,42 +1126,42 @@ export class FrameOperator extends FrameSymbol {
 
   /**
    * Nil is one side of a Contrast, so minus in front of it answers the other
-   * (spec a31/04). Applied to any other operator nil answers the operator.
+   * and `?:` answers nil (spec a31/04, a31/05). Applied to any other operator
+   * nil answers the operator.
    */
   public override call(
     argument: Frame,
     parameter: Frame = Frame.nil,
     receiverState?: ReceiverState,
   ): Frame {
-    return argument === Frame.nil && this.operator === "-"
-      ? Frame.all
-      : super.call(argument, parameter, receiverState);
+    if (argument === Frame.nil) {
+      if (this.operator === "-") return Frame.all;
+      if (this.operator === FrameOperator.COMPARATOR) return Frame.nil;
+    }
+    return super.call(argument, parameter, receiverState);
   }
 
-  /** An operator alone is itself, unless its spelling has a value. */
-  public override asOpening(): Frame {
-    return operatorValues.get(this.operator)?.alone() ?? this;
+  /** In a type, a spelling that names a test is that test. */
+  public override asTypeTerm(): Frame {
+    return typeTests.get(this.operator)?.() ?? this;
   }
 
-  /** Whether this spelling already names a value, as `?:` names its test. */
-  public namesValue(): boolean {
-    return operatorValues.has(this.operator);
+  /** Whether this spelling already names a type's test, as `?:` does. */
+  public namesTest(): boolean {
+    return typeTests.has(this.operator);
   }
 
   public override called_by(context: Frame): Frame {
     // A sign is unary while its left side waits for a value, whatever the
     // spacing, and binary once there is one (spec a30/07).
-    if (FrameOperator.SIGNS.includes(this.operator) && context.awaitsValue()) {
+    if (
+      FrameOperator.PREFIXES.includes(this.operator) && context.awaitsValue()
+    ) {
       return new PendingSign(context, this);
     }
-    // A spelling with a value is that value by the same rule, so `<?:>` holds
-    // the test. After a value it answers for that value, as `x ?:` does.
-    const named = operatorValues.get(this.operator);
-    if (named) {
-      return context.awaitsValue()
-        ? context.call(named.alone())
-        : named.after(context);
-    }
+    // The comparator takes one value, so it answers the same for the value on
+    // its left as for one on its right.
+    if (this.operator === FrameOperator.COMPARATOR) return context.asContrast();
     // An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may
     // answer an operator on its own instances by declaring a method under the

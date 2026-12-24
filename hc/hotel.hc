@@ -36,8 +36,9 @@ what has been built is itself read as a number.
 ## 1. Begin with a state
 
 A state is a name. Here it is declared a Contrast, and nothing has
-occurred. `?:` is the comparator: whatever has an opposite that is not
-itself, and whose opposite's opposite is itself.
+occurred. `?:` is the comparator, and `<?:>` is the type of a Contrast:
+whatever has an opposite that is not itself, and whose opposite's opposite
+is itself.
 ```
 Judge <- './hc/judge.hc';
 ; .a <?:>;

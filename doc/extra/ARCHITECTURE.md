@@ -237,9 +237,10 @@ import front end with example lines dropped, in an isolated namespace with no
 host bindings and no root, and keeps the result, failure included. So neither
 file's own code may import anything. The comparator `?:` is a third such file,
 `hc/contrast.hc`, read the same way by `contrast-prologue.ts` (spec a31). It is
-a test and not a class: `installOperatorValue` gives the spelling its value, and
-`Frame.asOpening` answers it where an expression opens. After a value the same
-spelling answers `Truth`, from `lib/ops/conditionals.ts`.
+a test and not a class: `installTypeTest` installs it, and `Frame.asTypeTerm`
+puts it in place of the spelling when a type is built. Outside a type `?:`
+converts through `Frame.asContrast`, which each value answers for itself: by its
+Count, except that a number compares with zero, since `0.5` counts as 0.
 
 A type that already has a name declares the name before it, and a type written
 out defines it. `FrameSchema.namesType` says which a written `<…>` is: `<?:>`

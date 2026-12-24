@@ -825,6 +825,11 @@ export class Frame extends MetaFrame {
       return Frame.isBooleanNegation(argument) ? Frame.nil : this;
     }
 
+    /** `<>` lists no terms, but it is already the answer for what is there. */
+    override asContrast(): Frame {
+      return this;
+    }
+
     /** `<>` is one side of a Contrast, so `-<>` is the other (spec a31/04). */
     override called_by(context: Frame, parameter: Frame): Frame {
       return "operator" in context && context.operator === "-"
@@ -1180,10 +1185,22 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * What this frame is when it opens an expression, with nothing on its left:
-   * itself, except an operator whose spelling has a value (spec a31).
+   * This frame as a contrast, which is what `?:` answers: nil when nothing is
+   * there, and `<>` otherwise (spec a31/05). A value whose Count is zero holds
+   * nothing. A number answers by its value instead, since `0.5` counts as 0.
    */
-  public asOpening(): Frame {
+  public asContrast(): Frame {
+    const count = this.referent().sizeFor(Frame.kCOUNT);
+    return this.is.void || Frame.count(0n).equals(count) === Frame.all
+      ? Frame.nil
+      : Frame.all;
+  }
+
+  /**
+   * What this frame is as a term of a type: itself, except an operator whose
+   * spelling names a type's test, as `?:` does in `<?:>` (spec a31).
+   */
+  public asTypeTerm(): Frame {
     return this;
   }
 

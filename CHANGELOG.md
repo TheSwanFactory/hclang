@@ -17,13 +17,13 @@
   | `[2.5] & {_ * k}` | an error in the list | `[7.5]` |
 
   A unit is still selected with a dot: `9.8.m`, `{_ .pt} 2.5`.
-- **`?:` is the comparator** (spec a31). `<?:>` is the type of a Contrast:
-  whatever has an opposite that is not itself, and whose opposite's opposite is
-  itself. `.a <?:>;` declares one with no import, and its laws can be read as
-  words. The test is in `hc/contrast.hc`. `<?:>` used to be a list of one
-  symbol.
-- **`x ?:` answers `<>` or `()`,** as `x ? <> : ()` does. Only nil is false, so
-  `0 ?:` is `<>`.
+- **`<?:>` is the type of a Contrast** (spec a31): whatever has an opposite that
+  is not itself, and whose opposite's opposite is itself. `.a <?:>;` declares
+  one with no import, and its laws can be read as words. The test is in
+  `hc/contrast.hc`. `<?:>` used to be a list of one symbol.
+- **`x ?:` is `x` as a contrast:** `()` for nil, zero and an empty value, and
+  `<>` for anything else. `?` and `:` still treat only nil as false. `?:` may
+  come first, so `.x ?: 7` binds `<>`.
 - **Minus answers the opposite of Bits, `<>` and `()`** (spec a31/03). `-0b0110`
   is `0b1001`, with width and grain kept, `-<>` is `()` and `-()` is `<>`. The
   first two were errors, and `-()` answered the operator. So `<?:>` matches

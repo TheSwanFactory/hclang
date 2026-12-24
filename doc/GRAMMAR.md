@@ -940,7 +940,7 @@ parent_.helper_ 10
 - Math: `+`, `-`, `*`, `/`, `%%`, `**` (`+` and `-` also have unary forms)
 - Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
-- Logic: `!`, `?`, `:`, and `x ?:` for `x ? <> : ()`
+- Logic: `!`, `?`, `:`, and `x ?:` for `x` as a contrast, `<>` or `()`
 - Functional: `&`, `|`, `&|`, `&&`, `||`
 
 ### Identifiers by Category

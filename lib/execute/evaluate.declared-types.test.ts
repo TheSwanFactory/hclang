@@ -102,18 +102,29 @@ describe("evaluate: declared types (State 002.10a)", () => {
         .toBe("[(_ = -(- _)), ?, { (_ = -_) = () }]");
     });
 
-    it("is a value only while its left side waits for one", () => {
-      expect(answer("?: 1")).toBe("<>");
-      expect(answer(".c ?:; c = ?:")).toBe("<>");
+    it("answers a value as a contrast, on either side of it (a31/05)", () => {
+      const there = "[7, -3, 0.5, 1 / 3, 0.5.m, 0b0, “a”, [0], [()], {5}, <>]";
+      const nothing = "[0, 0.0, 0 / 5, 0.0.m, \\0\\, “”, [], {}, ()]";
+      const all = `[${Array(11).fill("<>").join(", ")}]`;
+      const nil = `[${Array(9).fill("()").join(", ")}]`;
+      for (const as of ["{_ ?:}", "{?: _}"]) {
+        expect(answer(`${there} & ${as}`)).toBe(all);
+        expect(answer(`${nothing} & ${as}`)).toBe(nil);
+      }
     });
 
-    it("answers <> or () after a value (a31/04)", () => {
-      expect(answer("[3, 0, 0b0, “”, <>, ()] & {_ ?:}"))
-        .toBe("[<>, <>, <>, <>, <>, ()]");
-      expect(answer("() ?:")).toBe("()");
+    it("reads a named value and a failure as any operator does", () => {
+      expect(answer(".x []; [x ?:, ?: x]")).toBe("[(), ()]");
       expect(answer("{?:} | ()")).toBe("()");
       expect(answer("1 = 2 ?:")).toBe("()");
       expect(answer("(1 / 0) ?:")).toMatch(/^\$!\.division-by-zero/);
+      expect(answer("?: nosuch")).toMatch(/^\$!\.name-missing/);
+    });
+
+    it("converts what a name is bound to, and checks it in a type", () => {
+      expect(answer(".x ?: 7; x")).toBe("<>");
+      expect(answer(".x ?: 0; x")).toBe("()");
+      expect(answer(".x <?:> 7; x")).toBe("7");
     });
 
     it("declares its name, as a named type does (a31/04)", () => {

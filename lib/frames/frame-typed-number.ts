@@ -58,6 +58,11 @@ export class FrameTypedNumber extends FrameNumeric {
     return this.lookup_here(key, origin);
   }
 
+  /** A quantity is nothing when its magnitude is zero, whatever its unit. */
+  public override asContrast(): Frame {
+    return this.magnitude.asContrast();
+  }
+
   /** `==` also asks the magnitude's rung: `3.m == 3.0.m` is nil. */
   public override typeEquals(right: Frame): Frame {
     if (

@@ -31,7 +31,7 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     const only = this.data.length === 1
       ? unwrapSchemaSyntax(this.data[0])
       : undefined;
-    return only instanceof FrameOperator && only.namesValue();
+    return only instanceof FrameOperator && only.namesTest();
   }
 
   public static readonly BEGIN_SCHEMA = "<";
@@ -79,7 +79,8 @@ export class FrameSchema extends FrameList implements FrameMatcher {
       const answers = this.array_eval(input);
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
-      const array = answers.filter((term) => !FrameList.answersNothing(term));
+      const array = answers.filter((term) => !FrameList.answersNothing(term))
+        .map((term) => term.asTypeTerm());
       if (
         array.some((term) => {
           const predicate = schemaPredicateOf(term);

@@ -272,9 +272,10 @@ separate literal families. Dividing by an integer or rational stays exact, so
 Unary `+` applies to numeric values. Unary `-` answers the opposite of a value:
 a number's negation, the complement of Bits with their width and grain kept, and
 each of `<>` and `()` for the other (spec a31/03, a31/04). Bits are not numbers,
-so `-0b01` is `0b10`. No other operator has a prefix meaning, so one in front of
-a value answers `$!.operator-operand-missing` with its name, and so do `+` and
-`-` in front of anything else. An operator alone, such as `(++)`, is itself.
+so `-0b01` is `0b10`. Besides `?:`, no other operator has a prefix meaning, so
+one in front of a value answers `$!.operator-operand-missing` with its name, and
+so do `+` and `-` in front of anything else. An operator alone, such as `(++)`,
+is itself.
 
 An operator takes the value on its left, and a space before it changes nothing:
 `1 -7` is `1 - 7`. A sign is unary only while the left side is still waiting for
@@ -731,18 +732,20 @@ type to `.<^>`, and both check a value given later (spec a31/01). A name
 declared and not yet given a value answers `$!.name-unset`, where a name nothing
 declares answers `$!.name-missing` (spec a31/04).
 
-The comparator `?:` is a test, and `<?:>` is the type of a Contrast: whatever
-has an opposite that is not itself, and whose opposite's opposite is itself. It
-is written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and needs no import,
-so `.a <?:>;` declares a Contrast before it has gone either way. `?:` already
-names its type, so the line declares `a` as `.a Bit` would. The type matches
-`<>` and `()`, Bits that hold something, and numbers other than zero.
+`<?:>` is the type of a Contrast: whatever has an opposite that is not itself,
+and whose opposite's opposite is itself. Its test is written in HC, in
+[`hc/contrast.hc`](../hc/contrast.hc), and needs no import, so `.a <?:>;`
+declares a Contrast before it has gone either way. `?:` already names its type,
+so the line declares `a` as `.a Bit` would. The type matches `<>` and `()`, Bits
+that hold something, and numbers other than zero.
 
-After a value, `x ?:` is `x ? <> : ()`: which way it went, as one of the two
-canonical answers. Only nil is false, so `0 ?:` is `<>`. It takes nothing on its
-right, so `x ?: 7` applies `7` to that answer; for a default, write `x : 7`. An
-operator calls a closure on its right, and the comparator is a closure, so write
-`<> ? {?:}` to get the test itself back.
+Outside a type, the comparator `?:` converts: `x ?:` is `x` as a contrast, `()`
+when nothing is there and `<>` otherwise (spec a31/05). Nil, zero and an empty
+value are nothing, where `?` and `:` treat only nil so: `0 : 7` is `0`, and
+`0 ?:` is `()`. Empty means a Count of 0, so an aggregate with members and no
+elements is empty too. `?:` may stand before its value, so `.x ?: 7` binds `<>`,
+while `.x <?:> 7` checks `7` and binds it. It takes one value, so `x ?: 7`
+applies `7` to the answer; for a default, write `x : 7`.
 
 ```hc
 ; .Flip <0b0, 0b1>; .side Flip; side.<^>
@@ -751,8 +754,12 @@ operator calls a closure on its right, and the comparator is a closure, so write
 # $!.name-unset .side
 ; [1, 0, 0b0, \0\, <>, ()] & {_ ~ <?:>}
 # [<>, (), <>, (), <>, <>]
-; [3, 0, <>, ()] & {_ ?:}
-# [<>, <>, <>, ()]
+; [3, 0.5, 0b0, [0], <>] & {_ ?:}
+# [<>, <>, <>, <>, <>]
+; [0, “”, [], [.k 1;], ()] & {_ ?:}
+# [(), (), (), (), ()]
+; .x ?: 7; .y <?:> 7; [x, y]
+# [<>, 7]
 ; 1 ~ <>
 # <>
 ; 2 ~ ()

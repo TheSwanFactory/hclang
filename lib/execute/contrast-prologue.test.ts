@@ -9,8 +9,8 @@ import { answerOfLast } from "../test-helpers.test.ts";
  */
 (HC_SOURCES as Map<string, string>).delete("hc/contrast.hc");
 
-Deno.test("without its file, ?: answers the load's failure", () => {
+Deno.test("without its file, <?:> holds the load's failure", () => {
   const missing = "$!.contrast-prologue-missing hc/contrast.hc";
-  expect(answerOfLast("?:").toString()).toBe(missing);
-  expect(answerOfLast("0 ? {1} : {2}").toString()).not.toBe(missing);
+  expect(answerOfLast("<?:>").toString()).toBe(`<${missing}>`);
+  expect(answerOfLast("7 ?:").toString()).toBe("<>");
 });

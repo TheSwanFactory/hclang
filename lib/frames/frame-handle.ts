@@ -168,6 +168,10 @@ export class FrameHandle extends Frame {
     return this.referenceThrough(this.target, path);
   }
 
+  public override asContrast(): Frame {
+    return this.referent().asContrast();
+  }
+
   public override sizeFor(key: string): Frame {
     return this.referent().sizeFor(key);
   }

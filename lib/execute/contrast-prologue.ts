@@ -1,10 +1,11 @@
 /**
  * The comparator `?:`, loaded from HC (spec a31).
  *
- * With nothing on its left `?:` is a value: the test that makes `<?:>` the type
- * of a Contrast. After a value, `x ?:` answers `<>` or `()`. The test is an HC closure in `hc/contrast.hc`, so a program can
- * read its laws as words. The frames package cannot run HC, so this module
- * installs the reader it calls (`installOperatorValue`).
+ * In a type `?:` is a test: the one that makes `<?:>` the type of a Contrast.
+ * Anywhere else it converts, which needs no HC (`Frame.asContrast`). The test is
+ * an HC closure in `hc/contrast.hc`, so a program can read its laws as words. The
+ * frames package cannot run HC, so this module installs the reader it calls
+ * (`installTypeTest`).
  *
  * As with the Denum class (`denum-prologue.ts`), the file is read from the
  * compiled-in bundle, evaluated once per process on first use, in a namespace
@@ -13,8 +14,7 @@
  *
  * @module
  */
-import { type Frame, installOperatorValue } from "../frames.ts";
-import { Truth } from "../ops/conditionals.ts";
+import { type Frame, installTypeTest } from "../frames.ts";
 import { classOnce, type ClassPrologue } from "./class-prologue.ts";
 
 /** The file, the test's name and the error prefix (`class-prologue.ts`). */
@@ -28,7 +28,7 @@ const CONTRAST_PROLOGUE: ClassPrologue = {
 const contrastOnce = classOnce(CONTRAST_PROLOGUE);
 
 /**
- * The test `?:` answers, evaluated from the bundle on first use.
+ * The test `<?:>` holds, evaluated from the bundle on first use.
  *
  * @returns The closure, or the error that loading it answered.
  */
@@ -37,4 +37,4 @@ function contrast(): Frame {
   return Array.isArray(loaded) ? loaded[0] : loaded;
 }
 
-installOperatorValue("?:", { alone: contrast, after: Truth });
+installTypeTest("?:", contrast);
