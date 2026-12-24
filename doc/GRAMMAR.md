@@ -343,7 +343,8 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 
 ### Type Operators
 
-- **Type specification**: `<` and `>` (used for static typing)
+- **Schema**: `<` and `>` enclose the values a schema admits. A value is checked
+  when it arrives, at a binding or a call
 - **Predicate candidate**: a closure inside a schema, `<{_.< 10}>`
 
 ## Named Error Literals
