@@ -162,6 +162,11 @@ export class FrameBits extends FrameAtom {
     }
   }
 
+  /** No bit set is nothing, as zero is: `0b0 ?:` is `()` (spec a31/07). */
+  public override asContrast(): Frame {
+    return this.value === 0n ? Frame.nil : Frame.all;
+  }
+
   /** Joins bits; an integer 0 or 1 is appended as one bit (a29/03 q4). */
   public override apply(argument: Frame, parameter: Frame): Frame {
     if (

@@ -750,12 +750,12 @@ already names its type, so the line declares `a` as `.a Bit` would. The type
 matches `<>` and `()`, Bits that hold something, and numbers other than zero.
 
 Outside a type, the comparator `?:` converts: `x ?:` is `x` as a contrast, `()`
-when nothing is there and `<>` otherwise (spec a31/05). Nil, zero and an empty
-value are nothing, where `?` and `:` treat only nil so: `0 : 7` is `0`, and
-`0 ?:` is `()`. Empty means a Count of 0, so an aggregate with members and no
-elements is empty too. `?:` may stand before its value, so `.x ?: 7` binds `<>`,
-while `.x <?:> 7` checks `7` and binds it. It takes one value, so `x ?: 7`
-applies `7` to the answer; for a default, write `x : 7`.
+when nothing is there and `<>` otherwise (spec a31/05). Nil, zero, an empty
+value and Bits with none set are nothing, where `?` and `:` treat only nil so:
+`0 : 7` is `0`, and `0 ?:` is `()`. Empty means a Count of 0, so an aggregate
+with members and no elements is empty too. `?:` may stand before its value, so
+`.x ?: 7` binds `<>`, while `.x <?:> 7` checks `7` and binds it. It takes one
+value, so `x ?: 7` applies `7` to the answer; for a default, write `x : 7`.
 
 ```hc
 ; .Flip <0b0, 0b1>; .side Flip; side.<^>
@@ -768,8 +768,10 @@ applies `7` to the answer; for a default, write `x : 7`.
 # [{ _ = -(- _) }, { _ = -_ }]
 ; .Even [.?- {(_ %% 2) = 1};]; .Few <.^ Even; 1, 2, 4>; [1, 2, 4, 6] & {_ ~ Few}
 # [(), <>, <>, ()]
-; [3, 0.5, 0b0, [0], <>] & {_ ?:}
+; [3, 0.5, 0b1, [0], <>] & {_ ?:}
 # [<>, <>, <>, <>, <>]
+; [0b0, 0b1, 0b00, 0b010] & {_ ?:}
+# [(), <>, (), <>]
 ; [0, “”, [], [.k 1;], ()] & {_ ?:}
 # [(), (), (), (), ()]
 ; .x ?: 7; .y <?:> 7; [x, y]

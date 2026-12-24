@@ -414,7 +414,7 @@ exchanged. `gather` says what is remembered. `mark` says whether two new
 states that are both `0b1` turn once more.
 ```
 .step (.swapped, .here, .there, .right, .i, .j, .mark)^{
-  ((swapped = 0b1) ? {there} : {here}) +^ (i +& (right +^ (j +& mark)))
+  ((swapped ?:) ? {there} : {here}) +^ (i +& (right +^ (j +& mark)))
 };
 .Walk {[.swap (_ .0); .gather (_ .1); .mark (_ .2); .state [0b0, 0b0, 0b0, 0b0]; .apply_ (.i, .j)^{
   .h (state .0); .t (state .1); .l (state .2); .r (state .3);
@@ -820,7 +820,7 @@ Count the passes directly instead. Zipped with its own length, a Room
 gives each state its distance from the newest.
 ```
 .unmarked (.p, .q)^{turn [never, odd, 0b0, p, q]};
-.placed {(_ |&| (_.#)) &| {((_ .0) = 0b1) ? {[_ .1]}}};
+.placed {(_ |&| (_.#)) &| {((_ .0) ?:) ? {[_ .1]}}};
 .parity {((_ %% 2) = 1) ? {0b1} : {0b0}};
 .passes (.p, .q)^{((placed p) &|& (placed q)) &| (.a, .b)^{(a .< b) ? {[1]}}};
 .meets (.p, .q)^{((placed p) &|& (placed q)) &| (.a, .b)^{(a = b) ? {[1]}}};

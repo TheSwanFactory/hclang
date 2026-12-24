@@ -107,7 +107,7 @@ describe("evaluate: declared types (State 002.10a)", () => {
     });
 
     it("answers a value as a contrast, on either side of it (a31/05)", () => {
-      const there = "[7, -3, 0.5, 1 / 3, 0.5.m, 0b0, “a”, [0], [()], {5}, <>]";
+      const there = "[7, -3, 0.5, 1 / 3, 0.5.m, 0b1, “a”, [0], [()], {5}, <>]";
       const nothing = "[0, 0.0, 0 / 5, 0.0.m, \\0\\, “”, [], {}, ()]";
       const all = `[${Array(11).fill("<>").join(", ")}]`;
       const nil = `[${Array(9).fill("()").join(", ")}]`;
@@ -119,6 +119,10 @@ describe("evaluate: declared types (State 002.10a)", () => {
 
     it("reads a named value and a failure as any operator does", () => {
       expect(answer(".x []; [x ?:, ?: x]")).toBe("[(), ()]");
+      // No bit set is nothing, as zero is (a31/07).
+      expect(answer("[0b0, 0b1, 0b00, 0b010, 0x00] & {_ ?:}"))
+        .toBe("[(), <>, (), <>, ()]");
+      expect(answer("[0b0, 0b1] & {(-_ ?:) = -(_ ?:)}")).toBe("[<>, <>]");
       expect(answer("{?:} | ()")).toBe("()");
       expect(answer("1 = 2 ?:")).toBe("()");
       expect(answer("(1 / 0) ?:")).toMatch(/^\$!\.division-by-zero/);

@@ -120,13 +120,17 @@ A child has its parent's Invariants.
 ## Which way it went
 
 `x ?:` is `x` as a contrast: `()` when nothing is there, and `<>` otherwise.
-Nil, zero and whatever is empty are nothing. `0b0` is one bit, so it is
-something.
+Nil, zero and whatever is empty are nothing. So are bits with none set, so
+a bit says which way it went.
 ```
-; [3, 0.5, 0b0, “a”, [0], <>] & {_ ?:}
+; [3, 0.5, 0b1, “a”, [0], <>] & {_ ?:}
 # [<>, <>, <>, <>, <>, <>]
 ; [0, 0.0, “”, [], \0\, ()] & {_ ?:}
 # [(), (), (), (), (), ()]
+; [0b0, 0b1, 0b00, 0b010] & {_ ?:}
+# [(), <>, (), <>]
+; [0b0, 0b1] & {(-_ ?:) = -(_ ?:)}
+# [<>, <>]
 ; [1 = 1 ?:, 1 = 2 ?:]
 # [<>, ()]
 ```

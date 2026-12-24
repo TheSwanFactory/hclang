@@ -31,9 +31,10 @@
 - **A type written as a test now tests names too.** `.# ~ <{_ .> 5}>` was `<>`
   whatever the test said, because `.#` read the closure's own Count. `.<>` did
   the same.
-- **`x ?:` is `x` as a contrast:** `()` for nil, zero and an empty value, and
-  `<>` for anything else. `?` and `:` still treat only nil as false. `?:` may
-  come first, so `.x ?: 7` binds `<>`.
+- **`x ?:` is `x` as a contrast:** `()` for nil, zero, an empty value and Bits
+  with none set, and `<>` for anything else. So `0b0 ?:` is `()` and `0b1 ?:` is
+  `<>` (spec a31/07). `?` and `:` still treat only nil as false. `?:` may come
+  first, so `.x ?: 7` binds `<>`.
 - **Minus answers the opposite of Bits, `<>` and `()`** (spec a31/03). `-0b0110`
   is `0b1001`, with width and grain kept, `-<>` is `()` and `-()` is `<>`. The
   first two were errors, and `-()` answered the operator. So `<?:>` matches
