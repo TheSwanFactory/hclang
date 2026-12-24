@@ -449,11 +449,6 @@ describe("main", () => {
   );
 
   passesTestdoc(
-    "keeps the judge testdoc green (State 002.09e)",
-    "judge.hc",
-  );
-
-  passesTestdoc(
     "keeps the constructed-state VACT testdoc green (Explore 022.05a)",
     "constructed-state.hc",
   );

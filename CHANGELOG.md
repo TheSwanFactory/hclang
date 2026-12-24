@@ -53,14 +53,9 @@
   show that comparing does not depend on which side is called "same", that only
   2 of the 16 ways to combine two states let opposites cancel, and that without
   a turn neither order nor grouping ever matters.
-- **`hc/judge.hc` is new.** It answers a question about names that have no
-  value, from the Invariants of the types they were declared to be. After
-  `.a <?:>;`, `Judge.judge {a = -a}` is `()`, never, and
-  `Judge.judge {a = -(-a)}` is `<>`, always. What the Invariants do not settle
-  answers `$!!.unsettled`. It reads the question's words and calls nothing.
-- **The Hotel opens with `; .a <?:>;`** and asks the judge what a Contrast is.
-  From step 2 on it is built on bits, whose type declares the same Invariants,
-  so `begin` can occur as `a`.
+- **The Hotel opens with `; .a <?:>;`** and reads what a Contrast is from `a`,
+  before `a` has a value. From step 2 on it is built on bits, whose type has the
+  same Invariants, so `begin` can occur as `a`.
 - **The Floors are built by returning, so their order changed.** `Hotel.floor2`
   is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
   count.

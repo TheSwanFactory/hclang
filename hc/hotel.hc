@@ -15,8 +15,8 @@ Eight steps lead from one state to the integral Cayley-Dickson ladder:
 
 Each section below is one step, and uses only the steps before it. Two
 last sections check the checks. Every name is short for native operators.
-The judge of step 1 is imported there, and the Denum at the end. Finite
-claims are observations, not proofs.
+The Denum is imported at the end. Finite claims are observations, not
+proofs.
 
 ## How to read the checks
 
@@ -36,35 +36,28 @@ what has been built is itself read as a number.
 ## 1. Begin with a state
 
 A state is a name. Here it is declared a Contrast, and nothing has
-occurred. `?:` is the comparator, and `<?:>` is the type of a Contrast. It
-carries two Invariants. `.?+` is always so: the opposite's opposite is the
-thing itself. `.?-` is never so: the opposite is the thing itself.
+occurred. `?:` is the comparator, and `<?:>` is the type of a Contrast.
 ```
-Judge <- './hc/judge.hc';
 ; .a <?:>;
-; [?:.?+, ?:.?-]
+```
+A type can carry Invariants, which hold whichever value occurs. So they can
+be read from the name before it has one. `.?+` is always so: the opposite's
+opposite is the thing itself. `.?-` is never so: the opposite is the thing
+itself.
+```
+; [a.<^>.?+, a.<^>.?-]
 # [{ _ = -(- _) }, { _ = -_ }]
 ```
-What they say can be asked of the name before it has any value. The judge
-calls nothing. It reads each question's words, and the Invariants of the
-type that `a` was declared to be. It answers `<>` for always and `()` for
-never. Whether two states are the same, they do not settle.
-```
-; [Judge.judge {a = a}, Judge.judge {a = -a}, Judge.judge {a = -(-a)}]
-# [<>, (), <>]
-; .b <?:>; Judge.judge {a = b}
-# $!!.unsettled
-```
 The rest of the Hotel is built on one model of a Contrast: a bit, whose
-opposite is `+^ 0b1`. Neither side is nil. The model lists its two members
-and declares the same Invariants, so the judge answers the same of it.
+opposite is `+^ 0b1`. Neither side is nil. The model lists its two members,
+and takes its Invariants from `?:`.
 ```
 .Bit <.?+ (?:.?+); .?- (?:.?-); 0b0, 0b1>;
 .begin 0b0;
-; [Judge.judge (.s Bit)^{s = s}, Judge.judge (.s Bit)^{s = -s}, Judge.judge (.s Bit)^{s = -(-s)}]
-# [<>, (), <>]
 ```
-A model has members, so it also earns the three answers by listing them.
+A model has members, so what is always or never so can also be seen by
+listing them. A side is itself, is never its opposite, and is its opposite's
+opposite.
 ```
 ; “” [Bit & {_ = _}, Bit & {_ = (_ +^ 0b1)}, Bit & {_ = ((_ +^ 0b1) +^ 0b1)}]
 # “[[<>, <>], [(), ()], [<>, <>]]”

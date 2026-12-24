@@ -45,8 +45,7 @@ each is an ordinary test.
 ; [?:.?- 7, ?:.?- 0]
 # [(), <>]
 ```
-They are words too, so a program can read what they say without a value. The
-judge does, in `hc/judge.hc`.
+They are words too, so a program can read what they say without a value.
 ```
 ; “” (?:.?+ & {_})
 # “[_, =, (- (- _))]”
