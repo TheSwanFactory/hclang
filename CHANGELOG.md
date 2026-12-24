@@ -56,6 +56,10 @@
 - **The Hotel opens with `; .a <?:>;`** and reads what a Contrast is from `a`,
   before `a` has a value. From step 2 on it is built on bits, whose type has the
   same Invariants, so `begin` can occur as `a`.
+- **The Hotel writes the opposite with minus, and noticing as a type.** `-x`
+  replaces `x +^ 0b1`, and `-(test)` replaces `(test) = ()`. `Hotel.Notices` is
+  a type whose one Invariant is that a turn never misses a divergence:
+  `cayley ~ Hotel.Notices` is `<>`, and every other turn in the file is refused.
 - **The Floors are built by returning, so their order changed.** `Hotel.floor2`
   is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
   count.

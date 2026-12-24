@@ -21,15 +21,16 @@ proofs.
 ## How to read the checks
 
 A line that begins with `;` is a claim, and the line after it is its
-answer. Most claims count what fails, and so should answer 0. A broken
-test answers an error, and `&|` keeps an error as an element, so it is
-counted as a failure. An empty list has nothing to fail, so sizes are
-claimed too.
+answer. Most claims count what fails, and so should answer 0. Minus in
+front of an answer is its opposite, so `fails` keeps a 1 for each test
+that does not hold. A broken test answers an error. Minus leaves an error
+as it is, and `&|` keeps it as an element, so it is counted as a failure.
+An empty list has nothing to fail, so sizes are claimed too.
 
 Counting is part of how we check, from the first step. Step 5 is where
 what has been built is itself read as a number.
 ```
-.fails (.xs, .test)^{(xs &| {(test _) ? {[]} : {[1]}}).#};
+.fails (.xs, .test)^{(xs &| {(-(test _)) ? {[1]}}).#};
 ; [fails [[0b0, 0b1], {_ = _}], fails [[0b0, 0b1], {_ = 0b0}], fails [[0b0, 0b1], {nosuch _}]]
 # [0, 1, 2]
 ```
@@ -82,11 +83,12 @@ answer.
 ; .a begin; [a, -a]
 # [0b0, 0b1]
 ```
-`+^` is also what lets two states be compared. It answers `0b0` when
-they are the same and `0b1` when they differ.
+`+^` is what lets two states be compared. It answers `0b0` when they are
+the same and `0b1` when they differ. Every side differs from its
+opposite. From here on, the opposite is written with minus.
 ```
-; [begin +^ begin, begin +^ 0b1, Bit & {_ +^ 0b1}]
-# [0b0, 0b1, [0b1, 0b0]]
+; [begin +^ begin, begin +^ -begin, Bit & {_ +^ -_}]
+# [0b0, 0b1, [0b1, 0b1]]
 ```
 ## 2. Let Core occur: return, and keep every return
 
@@ -95,12 +97,20 @@ present state, and this is a light switch. It can return forever, and is
 only ever in two states. States come back.
 ```
 .same {_};
-.changed {_ +^ 0b1};
+.changed {-_};
 .returns {[same _, changed _]};
 ; Bit & {returns _}
 # [[0b0, 0b1], [0b1, 0b0]]
 ; [changed begin, changed (changed begin)]
 # [0b1, 0b0]
+```
+The name `a` is such a switch. A name keeps only its latest value. Let it
+occur twice more, and it is where it began.
+```
+; .a (-a); a
+# 0b1
+; .a (-a); a
+# 0b0
 ```
 Occurrences do not come back. So Core alone is not enough: it must occur,
 and each return be kept. Keep every state, in order, and what is kept
@@ -153,6 +163,12 @@ between them is unchanged. `m` marks the returns that are renamed.
 ```
 .renamed (.p, .q, .m)^{((p +^ m) +^ (q +^ m)) = (p +^ q)};
 ; fails [((floor3 &|& floor3) &|& floor3), {renamed [_ .0 .0, _ .0 .1, _ .1]}]
+# 0
+```
+Exchange them at every return, and each Room becomes its opposite. So two
+Rooms and their two opposites have the same Xorridor between them.
+```
+; fails [(floor3 &|& floor3), (.p, .q)^{(-p +^ -q) = (p +^ q)}]
 # 0
 ```
 **The Fano plane.** The seven Xorridors that leave home are points. Two
@@ -210,13 +226,13 @@ These are the whole numbers.
 ; fails [cases, (.xs, .ys)^{((xs + ys) = []) = ([xs, ys] = [[], []])}]
 # 0
 ```
-**Diaphorically,** let opposites cancel. Pair off: a state on one side
-cancels one still held on the other side, and any other is held. What is
+**Diaphorically,** let opposites cancel. Pair off: a state cancels its
+opposite, if one is still held, and any other state is held. What is
 left is nested, each state around the rest. No number is used.
 ```
 .Hold {[.held []; .apply_ {
   .b _; .h held;
-  @held ((h = []) ? {[b, h]} : {((h .0) = b) ? {[b, h]} : {h .1}});
+  @held ((h = []) ? {[b, h]} : {((h .0) = -b) ? {h .1} : {[b, h]}});
 }]};
 .settle {(_ | (Hold ())).held};
 ; [settle [0b0, 0b0, 0b1], settle [0b1, 0b1]]
@@ -231,7 +247,7 @@ comes to zero, and it happened.
 These are the integers. HC's own numbers appear only to check the reading.
 ```
 .size {.x _; (x = []) ? {0} : {1 + (size (x .1))}};
-.value {.v (settle _); (v = []) ? {0} : {((v .0) = 0b0) ? {size v} : {0 - (size v)}}};
+.value {.v (settle _); (v = []) ? {0} : {((v .0) = 0b0) ? {size v} : {-(size v)}}};
 .tally (.xs, .x)^{(xs &| {(_ = x) ? {[1]}}).#};
 .sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
 .excess {.s (sides _); (s .0) - (s .1)};
@@ -273,7 +289,7 @@ a control, a rule that ignores the left side fails.
 .unsettled (.rule)^{fails [cases, (.x, .y)^{
   (settle ((x &|& y) & rule)) = (settle (((x + [0b0, 0b1]) &|& y) & rule))
 }]};
-; [unsettled (.x, .y)^{x +^ y}, unsettled (.x, .y)^{(x +^ y) +^ 0b1}]
+; [unsettled (.x, .y)^{x +^ y}, unsettled (.x, .y)^{-(x +^ y)}]
 # [0, 0]
 ; unsettled (.x, .y)^{y}
 # 180
@@ -284,7 +300,7 @@ one state apart are the edges of a cube, each counted from both ends, and
 each edge changes the shadow by two.
 ```
 .shadow {excess (_ & {_})};
-.census {.s (_ & {shadow _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] &| {.c (tally [s, _]); (c = 0) ? {[]} : {[c]}}};
+.census {.s (_ & {shadow _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] &| {.c (tally [s, _]); (c ?:) ? {[c]}}};
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
 .edges ((floor3 &|& floor3) &| (.x, .y)^{((tally [x +^ y, 0b1]) = 1) ? {[[x, y]]}});
@@ -320,7 +336,7 @@ law answers that bit. `still` is the law that never turns.
 `level` reads two strips as the same when, at every Room, the histories
 one way round cancel those the other way round. Nothing is deleted.
 ```
-.turned (.room, .side)^{[room, side +^ 0b1]};
+.turned (.room, .side)^{[room, -side]};
 .about {_ & {turned _}};
 .level (.xs, .ys)^{
   .all (xs + (about ys));
@@ -369,7 +385,7 @@ Ask it of the newest step `e`, which is `0b1` in the last place alone:
 without one. `still` misses every divergence there is.
 ```
 .diverge {(fails [_, {0b1 ~ _}]) = 0};
-.quiet (.same, .rooms)^{same = ((diverge rooms) = ())};
+.quiet (.same, .rooms)^{same = -(diverge rooms)};
 .alone (.law, .e)^{fails [[e], {(law [_, _]) = 0b1}]};
 .with-one (.law, .e, .fl)^{fails [fl, {.a _;
   quiet [(law [e, a]) = (law [a, e]), [e, a, e +^ a]]
@@ -430,6 +446,15 @@ misses on Floor 3. So `missed` can tell the two apart.
 .marked (.x, .y)^{turn [never, odd, 0b1, x, y]};
 ; newest-steps & (.e, .fl)^{missed [marked, e, fl]}
 # [0, 0, 74]
+```
+**Noticing, as a type.** A type can carry what is never so of whatever it
+admits. Here that is a miss, on each of the first three Floors. A turn is
+then a member or it is not, and nothing about the turn is written into
+the type.
+```
+.Notices <.?- (newest-steps & (.e, .fl)^{{(missed [_, e, fl]) ?:}});>;
+; “” ([still, cayley, marked] & {_ ~ Notices})
+# “[(), <>, ()]”
 ```
 **On every Floor.** The turn is a fold, so however long two Rooms are,
 all it keeps of them is the four bits of its `state`. Every Room in a
@@ -508,7 +533,7 @@ its two Rooms.
 # [“home”, “new”, “old”, “both”]
 .Cancel {[.left []; .apply_ {
   .m _; .l left;
-  @left ((m ~ l) ? {l &| {(_ = m) ? {[]} : {[_]}}} : {l + [m]});
+  @left ((m ~ l) ? {l &| {(-(_ = m)) ? {[_]}}} : {l + [m]});
 }]};
 .meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
 .regrouped {((_ &| {meetings-of _}) | (Cancel ())).left};
@@ -531,8 +556,8 @@ Room `x` with fewer steps. Exchange settles `y` with `e`, because `e` with
 `y` is known, and `x` with `e` was settled one step sooner.
 ```
 .unknown (.known, .meets, .given)^{(meets &| {.m _;
-  (“home” ~ (m & {kind _})) ? {[]} : {(m ~ given) ? {[]} : {[m & {kind _}]}}
-}) &| {(_ ~ known) ? {[]} : {[_]}}};
+  (-(“home” ~ (m & {kind _}))) ? {(-(m ~ given)) ? {[m & {kind _}]}}
+}) &| {(-(_ ~ known)) ? {[_]}}};
 .Prove {[.known _; .refused []; .apply_ (.meets, .given, .goal)^{
   .k known; .r refused;
   ((unknown [k, meets, given]) = [goal]) ? {@known (k + [goal])} : {@refused (r + [goal])};
@@ -597,7 +622,7 @@ comparison, and Recursion reverses it. Recursion takes four steps to come
 back; Recurrence, two.
 ```
 .recur (.p, .q)^{[q, q +^ (p +^ q)]};
-.reverse (.p, .q)^{[q, (q +^ (p +^ q)) +^ 0b1]};
+.reverse (.p, .q)^{[q, -(q +^ (p +^ q))]};
 .four (.f, .w)^{[w, f w, f (f w), f (f (f w)), f (f (f (f w)))]};
 ; four [reverse, [0b0, 0b0]]
 # [[0b0, 0b0], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0], [0b0, 0b0]]
@@ -705,7 +730,7 @@ four cases. They read ac, da, bc* and -d*b, the terms of
 - i = 0, j = 0: `here`
 - i = 0, j = 1: `there`
 - i = 1, j = 0: `here +^ right`
-- i = 1, j = 1: `there +^ right +^ 0b1`
+- i = 1, j = 1: `-(there +^ right)`
 
 Exhaustive claims stop at Floor 4. This argument does not. Fix a Floor n,
 and read a strip as one integer for each Room: how many histories arrive
@@ -843,7 +868,7 @@ so it lacks the exchange in da. The checks must catch it.
 and not when only the right one is `0b1`. A new Floor then disturbs the
 older turns, and Heredity must catch it.
 ```
-.at-same (.i, .j)^{(i +^ j) +^ 0b1};
+.at-same (.i, .j)^{-(i +^ j)};
 .drifting (.p, .q)^{turn [at-same, any, 0b1, p, q]};
 ; floors & {disturbed [drifting, _]}
 # [0, 6, 30]
@@ -853,6 +878,12 @@ older turns, and Heredity must catch it.
 .broken (.p, .q)^{undefined-name p};
 ; [exceptions [broken, floor2], disturbed [broken, floor2], failures [broken, steps, floor2]]
 # [16, 16, 16]
+```
+**None of them is a member.** The type of step 7 refuses every turn in this
+section, the one that only errors among them.
+```
+; “” ([unmarked, only-swap, only-any, astray, drifting, broken] & {_ ~ Notices})
+# “[(), (), (), (), (), ()]”
 ```
 **The whole Rooms are needed.** The fold reads the zipped Rooms, and the
 zip loses nothing. Their newest states alone are not enough: these two
