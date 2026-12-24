@@ -51,9 +51,9 @@ itself.
 ```
 The rest of the Hotel is built on one model of a Contrast: a bit, whose
 opposite is `+^ 0b1`. Neither side is nil. The model lists its two members,
-and takes its Invariants from `?:`.
+and is a child of `<?:>`, so it has the same Invariants.
 ```
-.Bit <.?+ (?:.?+); .?- (?:.?-); 0b0, 0b1>;
+.Bit <.^ <?:>; 0b0, 0b1>;
 .begin 0b0;
 ```
 A model has members, so what is always or never so can also be seen by
@@ -70,7 +70,7 @@ that breaks the claim. Here that is 0, which is its own opposite.
 ```
 ; “” (Bit & {[_ ~ Bit, _ ~ <?:>]})
 # “[[<>, <>], [<>, <>]]”
-; .Wrong <.?- (?:.?-); 0, 1>; [0 ~ Wrong, 1 ~ Wrong]
+; .Wrong <.^ <?:>; 0, 1>; [0 ~ Wrong, 1 ~ Wrong]
 # [(), <>]
 ```
 So `begin` can be an occurrence of `a`. Before that, `a` has no value to
