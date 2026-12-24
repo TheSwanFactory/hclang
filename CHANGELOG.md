@@ -27,6 +27,27 @@
   `$!.name-missing`.
 - **`.<^>` may be followed by an operator anywhere.** `[f.^.a.<^> & g]` was an
   error when it came first in the bracket.
+- **`hc/hotel.hc` is rewritten as eight steps, from one state to the integral
+  Cayley–Dickson ladder.** Begin with a state, return and keep, compare, collect
+  into strips, read them two ways, give each state its Room, let the turn
+  notice, and climb. It now holds everything `hc/core.hc` checked. New checks
+  show that comparing does not depend on which side is called "same", that only
+  2 of the 16 ways to combine two states let opposites cancel, and that without
+  a turn neither order nor grouping ever matters.
+- **`hc/judge.hc` is new.** It answers a question about names that have no
+  value, from the laws of the type they were declared to be. After `.a <?:>;`,
+  `Judge.judge-in [(), {a = -a}]` is `“never”`. It reads the question's words
+  and calls nothing.
+- **The Hotel opens with `; .a <?:>;`** and asks the judge what a Contrast is.
+  From step 2 on it is built on bits, as before. A bit is not yet a Contrast to
+  HC, and a claim in step 1 records that.
+- **The Floors are built by returning, so their order changed.** `Hotel.floor2`
+  is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
+  count.
+- **Removed:** `hc/core.hc`. Import `'./hc/hotel.hc'` instead, or pin v0.77.2.
+  Some names in `hc/hotel.hc` changed with the rewrite: `next` now returns to a
+  Room, `strips` and `cases` hold one-bit states, `orders` takes a law, and
+  `product` is `counted`.
 
 ## v0.77.2 2026-12-23
 
