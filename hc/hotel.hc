@@ -58,12 +58,18 @@ earns the same three answers by listing them.
 ; “” [Bit & {_ = _}, Bit & {_ = (_ +^ 0b1)}, Bit & {_ = ((_ +^ 0b1) +^ 0b1)}]
 # “[[<>, <>], [(), ()], [<>, <>]]”
 ```
-HC does not yet see the model as a Contrast. A bit has no minus, so the
-comparator does not match one. Until it does, `begin` cannot be an
-occurrence of `a`, and the two halves of this step meet only in words.
+The model is a Contrast to HC too. Minus in front of a bit answers its
+complement, so the comparator matches both, and `begin` can be an occurrence
+of `a`. Before that, `a` has no value to answer.
 ```
 ; “” (Bit & {_ ~ <?:>})
-# “[(), ()]”
+# “[<>, <>]”
+; “” (Bit & {-_ = (_ +^ 0b1)})
+# “[<>, <>]”
+; a
+# $!.name-unset .a
+; .a begin; [a, -a]
+# [0b0, 0b1]
 ```
 `+^` is also what lets two states be compared. It answers `0b0` when
 they are the same and `0b1` when they differ.

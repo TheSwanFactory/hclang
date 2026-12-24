@@ -22,6 +22,15 @@
   itself. `.a <?:>;` declares one with no import, and its laws can be read as
   words. The test is in `hc/contrast.hc`. `<?:>` used to be a list of one
   symbol.
+- **`x ?:` answers `<>` or `()`,** as `x ? <> : ()` does. Only nil is false, so
+  `0 ?:` is `<>`.
+- **Minus answers the opposite of Bits, `<>` and `()`** (spec a31/03). `-0b0110`
+  is `0b1001`, with width and grain kept, `-<>` is `()` and `-()` is `<>`. The
+  first two were errors, and `-()` answered the operator. So `<?:>` matches
+  `<>`, `()` and Bits that hold something.
+- **A name declared with a type and given no value answers `$!.name-unset`.** It
+  was `$!.name-missing`, which now means that nothing declared the name. A
+  handler that matches `<$!.name-missing>` for such a name needs the new reason.
 - **`.<^>` finds a name declared with no value from a fold,** as it does
   written: after `.a Bit;`, `{a .<^>} | ()` answers the type. It was
   `$!.name-missing`.
@@ -39,8 +48,8 @@
   `Judge.judge-in [(), {a = -a}]` is `“never”`. It reads the question's words
   and calls nothing.
 - **The Hotel opens with `; .a <?:>;`** and asks the judge what a Contrast is.
-  From step 2 on it is built on bits, as before. A bit is not yet a Contrast to
-  HC, and a claim in step 1 records that.
+  From step 2 on it is built on bits, which are Contrasts too, so `begin` can
+  occur as `a`.
 - **The Floors are built by returning, so their order changed.** `Hotel.floor2`
   is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
   count.

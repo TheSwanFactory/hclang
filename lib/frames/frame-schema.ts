@@ -2,6 +2,7 @@ import { Frame, propagatedRecursionLimit } from "./frame.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
+import { FrameOperator } from "./frame-symbol.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
 import { compileBitChoice, isBitChoice } from "./schema-bit-matcher.ts";
 import { type FrameMatcher, type MatchResult } from "./frame-match.ts";
@@ -10,6 +11,7 @@ import {
   type SchemaMatcher,
   schemaPredicateHasEffect,
   schemaPredicateOf,
+  unwrapSchemaSyntax,
 } from "./schema-matcher.ts";
 import { NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
@@ -19,6 +21,17 @@ import type { SigilStart } from "../scan.ts";
 export class FrameSchema extends FrameList implements FrameMatcher {
   public override isSchema(): this is FrameSchema {
     return true;
+  }
+
+  /**
+   * Whether this is a name for a type and not a type written out: `<?:>` holds
+   * one symbol, which already names its test (spec a31/04).
+   */
+  public namesType(): boolean {
+    const only = this.data.length === 1
+      ? unwrapSchemaSyntax(this.data[0])
+      : undefined;
+    return only instanceof FrameOperator && only.namesValue();
   }
 
   public static readonly BEGIN_SCHEMA = "<";

@@ -174,6 +174,9 @@ export class FrameBits extends FrameAtom {
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {
+    if ("operator" in context && context.operator === "-") {
+      return this.complement();
+    }
     return context instanceof FrameBits
       ? context.join(this)
       : super.called_by(context, parameter);
@@ -215,6 +218,16 @@ export class FrameBits extends FrameAtom {
       return this.repeatedAs(right).combine(right, operation);
     }
     return Frame.error(`$!.bit-width ${this.width} ${right.width}`);
+  }
+
+  /**
+   * Every bit exchanged, width and grain kept: what `-` answers in front of
+   * Bits, and what `+^ 0b1` answers after them (spec a31/03). The empty Bits
+   * is its own complement.
+   */
+  public complement(): FrameBits {
+    const ones = (1n << BigInt(this.width)) - 1n;
+    return new FrameBits(this.value ^ ones, this.width, this.grain);
   }
 
   /** This single bit repeated to `other`'s width, at `other`'s grain. */

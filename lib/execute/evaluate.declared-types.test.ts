@@ -34,6 +34,25 @@ describe("evaluate: declared types (State 002.10a)", () => {
     });
   });
 
+  describe("a name with a type and no value (a31/04)", () => {
+    it("is unset, where a name nothing declares is missing", () => {
+      expect(answer(`${ABOVE}.a Above; a`)).toBe("$!.name-unset .a");
+      expect(answer(`${ABOVE}.a Above; {a} 5`)).toBe("$!.name-unset .a");
+      expect(answer(`${ABOVE}.a Above; nosuch`)).toMatch(/^\$!\.name-missing/);
+      expect(answer(`${ABOVE}.a Above; .a 7; a`)).toBe("7");
+    });
+
+    it("can be caught by its reason", () => {
+      expect(answer(`${ABOVE}.a Above; a $!{$# ~ <$!.name-unset>}`)).toBe("<>");
+    });
+
+    it("is read from a member's holder and never the scope around it", () => {
+      expect(answer(`${ABOVE}.q [.b Above; 1]; q.b`)).toBe("$!.name-unset .b");
+      expect(answer(`${ABOVE}.b Above; .q [1]; q.b`))
+        .toMatch(/^\$!\.name-missing/);
+    });
+  });
+
   describe("a schema read followed by an operator", () => {
     it("reads the same first in a bracket as anywhere else", () => {
       const q = ".q (.a <1, 2>)^{a = a}; ";
@@ -71,8 +90,11 @@ describe("evaluate: declared types (State 002.10a)", () => {
 
   describe("the comparator ?: (spec a31)", () => {
     it("makes <?:> the type of what has an opposite that is not itself", () => {
-      expect(answer("[1, -1, 2.5, 0, 0b1] & {_ ~ <?:>}"))
-        .toBe("[<>, <>, <>, (), ()]");
+      expect(answer("[1, -1, 2.5, 0] & {_ ~ <?:>}")).toBe("[<>, <>, <>, ()]");
+      expect(answer("[0b0, 0b1, 0b0110, \\0\\] & {_ ~ <?:>}"))
+        .toBe("[<>, <>, <>, ()]");
+      expect(answer("[<>, (), “a”, []] & {_ ~ <?:>}"))
+        .toBe("[<>, <>, (), ()]");
     });
 
     it("declares a name whose laws can be read as words", () => {
@@ -83,7 +105,24 @@ describe("evaluate: declared types (State 002.10a)", () => {
     it("is a value only while its left side waits for one", () => {
       expect(answer("?: 1")).toBe("<>");
       expect(answer(".c ?:; c = ?:")).toBe("<>");
-      expect(answer(".x 5; x ?: 7")).toMatch(/^\$!\.name-missing/);
+    });
+
+    it("answers <> or () after a value (a31/04)", () => {
+      expect(answer("[3, 0, 0b0, “”, <>, ()] & {_ ?:}"))
+        .toBe("[<>, <>, <>, <>, <>, ()]");
+      expect(answer("() ?:")).toBe("()");
+      expect(answer("{?:} | ()")).toBe("()");
+      expect(answer("1 = 2 ?:")).toBe("()");
+      expect(answer("(1 / 0) ?:")).toMatch(/^\$!\.division-by-zero/);
+    });
+
+    it("declares its name, as a named type does (a31/04)", () => {
+      expect(answer(".a <?:>; a")).toBe("$!.name-unset .a");
+      expect(answer(".a (<?:>); a")).toBe("$!.name-unset .a");
+      expect(answer(".a <?:>; .a (); [a, -a]")).toBe("[(), <>]");
+      expect(answer(".a <?:>; .a 0b0; [a, -a]")).toBe("[0b0, 0b1]");
+      expect(answer(".a <?:>; .a 0")).toMatch(/^\$!\.type-error \.a/);
+      expect(answer(".Bit <0b0, 0b1>; Bit")).toBe("<0b0, 0b1>");
     });
 
     it("leaves other operators as themselves", () => {

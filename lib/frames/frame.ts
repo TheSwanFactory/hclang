@@ -824,6 +824,13 @@ export class Frame extends MetaFrame {
       if (key) return this.sizeFor(key);
       return Frame.isBooleanNegation(argument) ? Frame.nil : this;
     }
+
+    /** `<>` is one side of a Contrast, so `-<>` is the other (spec a31/04). */
+    override called_by(context: Frame, parameter: Frame): Frame {
+      return "operator" in context && context.operator === "-"
+        ? Frame.nil
+        : super.called_by(context, parameter);
+    }
   })();
 
   /**

@@ -1,8 +1,8 @@
 /**
  * The comparator `?:`, loaded from HC (spec a31).
  *
- * `?:` is a value and not an operation: the test that makes `<?:>` the type of
- * a Contrast. The test is an HC closure in `hc/contrast.hc`, so a program can
+ * With nothing on its left `?:` is a value: the test that makes `<?:>` the type
+ * of a Contrast. After a value, `x ?:` answers `<>` or `()`. The test is an HC closure in `hc/contrast.hc`, so a program can
  * read its laws as words. The frames package cannot run HC, so this module
  * installs the reader it calls (`installOperatorValue`).
  *
@@ -14,6 +14,7 @@
  * @module
  */
 import { type Frame, installOperatorValue } from "../frames.ts";
+import { Truth } from "../ops/conditionals.ts";
 import { classOnce, type ClassPrologue } from "./class-prologue.ts";
 
 /** The file, the test's name and the error prefix (`class-prologue.ts`). */
@@ -36,4 +37,4 @@ function contrast(): Frame {
   return Array.isArray(loaded) ? loaded[0] : loaded;
 }
 
-installOperatorValue("?:", contrast);
+installOperatorValue("?:", { alone: contrast, after: Truth });

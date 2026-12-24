@@ -223,11 +223,27 @@ export class FrameSymbol extends FrameAtom {
     const scope = EvaluationScope.from(input);
     const read = this.lookupIn(scope);
     if (read === undefined) {
-      const first = scope.argument;
-      return FrameNote.key(first.id + "." + this.data, first);
+      // Declared with a type and given no value is not the same failure as
+      // never declared (spec a31/04).
+      return this.isUnset(scope)
+        ? Frame.error(`$!.name-unset .${this.data}`)
+        : FrameNote.key(scope.argument.id + "." + this.data, scope.argument);
     }
     if (read.value.is.error) return read.value;
     return this.projectRead(read.value, read.context, read.origin, scope);
+  }
+
+  /**
+   * Whether this name, which no layer gives a value, was declared with a type.
+   * A handle answers for its target and declared parents, as a dotted read
+   * does, and never for the scope the target was written in.
+   */
+  private isUnset(scope: EvaluationScope): boolean {
+    return scope.lookupFrames().some((context) =>
+      context instanceof FrameHandle
+        ? context.declaredSchema(this.data).isSchema()
+        : context.resolveSchema(this.data, context)?.isSchema() === true
+    );
   }
 
   /**
@@ -982,10 +998,11 @@ class PendingSign extends Frame {
   }
 
   public override call(argument: Frame, parameter: Frame = Frame.nil): Frame {
-    // Nil has no sign, and applied to the operator would answer the operator.
-    const signed = argument === Frame.nil
+    // Nil has no plus, and applied to that operator would answer the operator.
+    const answer = this.sign.call(argument, parameter);
+    const signed = answer === this.sign
       ? this.sign.apply(argument, parameter)
-      : this.sign.call(argument, parameter);
+      : answer;
     return signed.is.error === true ? signed : this.left.call(signed);
   }
 
@@ -994,8 +1011,16 @@ class PendingSign extends Frame {
   }
 }
 
-/** The values some operator spellings answer, by spelling. */
-const operatorValues = new Map<string, () => Frame>();
+/** What an operator spelling with a value of its own answers. */
+export interface OperatorValue {
+  /** With nothing on its left: the value, or the failure of loading it. */
+  readonly alone: () => Frame;
+  /** After a value: what the spelling answers for that value. */
+  readonly after: (left: Frame) => Frame;
+}
+
+/** The operator spellings with a value of their own, by spelling. */
+const operatorValues = new Map<string, OperatorValue>();
 
 /**
  * Gives the operator spelling `operator` a value of its own, as `?:` answers a
@@ -1003,11 +1028,11 @@ const operatorValues = new Map<string, () => Frame>();
  * HC, which this package cannot run.
  *
  * @param operator The spelling, such as `?:`.
- * @param value Reads the value, or the failure of loading it.
+ * @param value What it answers alone and after a value.
  */
 export function installOperatorValue(
   operator: string,
-  value: () => Frame,
+  value: OperatorValue,
 ): void {
   operatorValues.set(operator, value);
 }
@@ -1100,9 +1125,28 @@ export class FrameOperator extends FrameSymbol {
     return true;
   }
 
+  /**
+   * Nil is one side of a Contrast, so minus in front of it answers the other
+   * (spec a31/04). Applied to any other operator nil answers the operator.
+   */
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Frame {
+    return argument === Frame.nil && this.operator === "-"
+      ? Frame.all
+      : super.call(argument, parameter, receiverState);
+  }
+
   /** An operator alone is itself, unless its spelling has a value. */
   public override asOpening(): Frame {
-    return operatorValues.get(this.operator)?.() ?? this;
+    return operatorValues.get(this.operator)?.alone() ?? this;
+  }
+
+  /** Whether this spelling already names a value, as `?:` names its test. */
+  public namesValue(): boolean {
+    return operatorValues.has(this.operator);
   }
 
   public override called_by(context: Frame): Frame {
@@ -1112,10 +1156,12 @@ export class FrameOperator extends FrameSymbol {
       return new PendingSign(context, this);
     }
     // A spelling with a value is that value by the same rule, so `<?:>` holds
-    // the test and `x ?: 7` is still an operation that does not exist.
+    // the test. After a value it answers for that value, as `x ?:` does.
     const named = operatorValues.get(this.operator);
-    if (named && context.awaitsValue()) {
-      return context.call(named());
+    if (named) {
+      return context.awaitsValue()
+        ? context.call(named.alone())
+        : named.after(context);
     }
     // An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may

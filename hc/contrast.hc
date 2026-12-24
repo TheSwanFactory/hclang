@@ -5,8 +5,8 @@
 A Contrast is a difference that can go one of two ways. HC writes it `?:`,
 from the two operators of its ternary. `?:` is a test, and `<?:>` is the type
 of whatever passes it: taking the opposite twice comes back, and the opposite
-is never the thing itself. The evaluator reads `?:` from this file, so it
-needs no import.
+is never the thing itself. After a value, `x ?:` answers which way it went.
+The evaluator reads `?:` from this file, so it needs no import.
 ```
 .Contrast {(_ = -(-_)) ? {(_ = -_) = ()}};
 ```
@@ -19,10 +19,13 @@ nothing, and the name's type is there to be read.
 ; “” a.<^>
 # “<{ (_ = -(- _)) ? { (_ = -_) = () } }>”
 ```
-Until a value is given, the name itself answers its type.
+Until a value is given, the name has none to answer. That is not the same as
+a name nothing declared.
 ```
-; “” a
-# “<{ (_ = -(- _)) ? { (_ = -_) = () } }>”
+; a
+# $!.name-unset .a
+; nosuch
+# $!.name-missing...
 ```
 A value given later is checked. Zero does not match, and 7 does.
 ```
@@ -48,7 +51,35 @@ opposite, so it does not match.
 ; .c <?:> 0
 # $!.type-error .c...
 ```
-What has no opposite does not match either. Unary minus applies only to numbers.
+The two canonical answers are each other's opposite, so either can occur.
 ```
-; [0b1, “a”, []] & {_ ~ <?:>}
-# [(), (), ()]
+; [-<>, -()]
+# [(), <>]
+; [<>, ()] & {_ ~ <?:>}
+# [<>, <>]
+; .side <?:>; .side (); [side, -side]
+# [(), <>]
+```
+The opposite of Bits is their complement, so Bits match at any width. Empty
+Bits are their own complement, so they do not.
+```
+; [-0b1, -0b0110, -0xf0]
+# [0b0, 0b1001, 0x0f]
+; [0b0, 0b1, 0b0110, \0\] & {_ ~ <?:>}
+# [<>, <>, <>, ()]
+; .d <?:>; .d 0b0; [d, -d]
+# [0b0, 0b1]
+```
+What has no opposite does not match.
+```
+; [“a”, []] & {_ ~ <?:>}
+# [(), ()]
+```
+## Which way it went
+
+`x ?:` is `x ? <> : ()`. Only nil is false, so zero and `0b0` answer `<>`.
+```
+; [3, 0, 0b0, “a”, <>, ()] & {_ ?:}
+# [<>, <>, <>, <>, <>, ()]
+; [1 = 1 ?:, 1 = 2 ?:]
+# [<>, ()]

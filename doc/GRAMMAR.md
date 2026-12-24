@@ -67,19 +67,20 @@ expressed through:
   validated and no spelling is canonicalized: `9.8.frobnicate` is well formed,
   and `9.8.m.s-1`, `9.8.s-1.m`, and `9.8.m2` are three distinct quantities.
 
-Unary `+` and `-` apply to numbers; any other operator in front of a value
-answers `$!.operator-operand-missing`. A sign is unary at the start of an
-expression, after an operator, and after a name being bound; after a value it is
-binary, however it is spaced, so `1 -7` is `-6`. Binary arithmetic promotes
-through count, integer, decimal, rational, and inexact ranks; division is exact
-unless its divisor is a decimal or inexact number. Counts stay counts under `+`,
-`*`, `%%`, and a nonnegative integral `**`, while unary `-` and binary `-`
-answer an integer whatever the sign, and division answers a rational, or an
-integer when the quotient is whole. `%%` accepts any exact rung (count, integer,
-decimal, rational), promoted like `+`; the remainder takes the divisor's sign,
-so `(0 - 7) %% 2` is `1` and `3.14 %% 1` is `0.14`, and an inexact number is
-refused. Sequences and typed numbers reject arithmetic, ordering, signs, and
-repetition; a typed number refuses even a same-unit operand.
+Unary `+` applies to numbers, and unary `-` to numbers, Bits, `<>` and `()`; any
+other operator in front of a value answers `$!.operator-operand-missing`. A sign
+is unary at the start of an expression, after an operator, and after a name
+being bound; after a value it is binary, however it is spaced, so `1 -7` is
+`-6`. Binary arithmetic promotes through count, integer, decimal, rational, and
+inexact ranks; division is exact unless its divisor is a decimal or inexact
+number. Counts stay counts under `+`, `*`, `%%`, and a nonnegative integral
+`**`, while unary `-` and binary `-` answer an integer whatever the sign, and
+division answers a rational, or an integer when the quotient is whole. `%%`
+accepts any exact rung (count, integer, decimal, rational), promoted like `+`;
+the remainder takes the divisor's sign, so `(0 - 7) %% 2` is `1` and `3.14 %% 1`
+is `0.14`, and an inexact number is refused. Sequences and typed numbers reject
+arithmetic, ordering, signs, and repetition; a typed number refuses even a
+same-unit operand.
 
 #### Time Types
 
@@ -939,7 +940,7 @@ parent_.helper_ 10
 - Math: `+`, `-`, `*`, `/`, `%%`, `**` (`+` and `-` also have unary forms)
 - Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
-- Logic: `!`, `?`, `:`
+- Logic: `!`, `?`, `:`, and `x ?:` for `x ? <> : ()`
 - Functional: `&`, `|`, `&|`, `&&`, `||`
 
 ### Identifiers by Category

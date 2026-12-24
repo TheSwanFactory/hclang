@@ -269,10 +269,12 @@ separate literal families. Dividing by an integer or rational stays exact, so
 `1 / 3` produces `1/3`; dividing by a decimal is inexact, so `1 / 2.0` produces
 `0.5`. Integral powers stay exact, while fractional powers are inexact.
 
-Unary `+` and `-` apply to numeric values. No other operator has a prefix
-meaning, so one in front of a value answers `$!.operator-operand-missing` with
-its name, and so do `+` and `-` in front of anything but a number. An operator
-alone, such as `(++)`, is itself.
+Unary `+` applies to numeric values. Unary `-` answers the opposite of a value:
+a number's negation, the complement of Bits with their width and grain kept, and
+each of `<>` and `()` for the other (spec a31/03, a31/04). Bits are not numbers,
+so `-0b01` is `0b10`. No other operator has a prefix meaning, so one in front of
+a value answers `$!.operator-operand-missing` with its name, and so do `+` and
+`-` in front of anything else. An operator alone, such as `(++)`, is itself.
 
 An operator takes the value on its left, and a space before it changes nothing:
 `1 -7` is `1 - 7`. A sign is unary only while the left side is still waiting for
@@ -293,6 +295,8 @@ operator only what follows it touches: `5 - 3+2` is `5 - (3+2)`.
 # $!.operator-operand-missing --
 ; [1 -7, 1 - 7, 0b1 +^0b1]
 # [-6, -6, 0b0]
+; [-0b0110, -0xf0, -<>, -()]
+# [0b1001, 0x0f, (), <>]
 ; [5 - -3, 5 - - 3, 2 ** -1]
 # [8, 8, 1/2]
 ; [5 -3+2, 5 - -3+2, 5 - 3+2]
@@ -723,21 +727,32 @@ support immediate membership, so `[] ~ [[]]` is true.
 
 A type written out defines its name as that type, `.Bit <0b0, 0b1>`, and a named
 or computed type declares its name with no value yet, `.a Bit`. Both answer the
-type to `.<^>`, and both check a value given later (spec a31/01).
+type to `.<^>`, and both check a value given later (spec a31/01). A name
+declared and not yet given a value answers `$!.name-unset`, where a name nothing
+declares answers `$!.name-missing` (spec a31/04).
 
 The comparator `?:` is a test, and `<?:>` is the type of a Contrast: whatever
 has an opposite that is not itself, and whose opposite's opposite is itself. It
 is written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and needs no import,
-so `.a <?:>;` declares a Contrast before it has gone either way. After a value
-`?:` is not an operation, so `x ?: 7` is an error. An operator calls a closure
-on its right, and the comparator is a closure, so write `<> ? {?:}` to get the
-test itself back.
+so `.a <?:>;` declares a Contrast before it has gone either way. `?:` already
+names its type, so the line declares `a` as `.a Bit` would. The type matches
+`<>` and `()`, Bits that hold something, and numbers other than zero.
+
+After a value, `x ?:` is `x ? <> : ()`: which way it went, as one of the two
+canonical answers. Only nil is false, so `0 ?:` is `<>`. It takes nothing on its
+right, so `x ?: 7` applies `7` to that answer; for a default, write `x : 7`. An
+operator calls a closure on its right, and the comparator is a closure, so write
+`<> ? {?:}` to get the test itself back.
 
 ```hc
 ; .Flip <0b0, 0b1>; .side Flip; side.<^>
 # <0b0, 0b1>
-; [1, -1, 0] & {_ ~ <?:>}
-# [<>, <>, ()]
+; side
+# $!.name-unset .side
+; [1, 0, 0b0, \0\, <>, ()] & {_ ~ <?:>}
+# [<>, (), <>, (), <>, <>]
+; [3, 0, <>, ()] & {_ ?:}
+# [<>, <>, <>, ()]
 ; 1 ~ <>
 # <>
 ; 2 ~ ()

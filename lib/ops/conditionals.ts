@@ -19,6 +19,13 @@ export const IfThen = (
 };
 
 /**
+ * `x ?:` is `x ? <> : ()`: the ternary with its two canonical answers. Only nil
+ * is false, so `0 ?:` is `<>` (spec a31/04).
+ */
+export const Truth = (source: Frame): Frame =>
+  source === Frame.nil ? Frame.nil : Frame.all;
+
+/**
  * `:` is "or else": a value that is not nil answers itself, and only nil runs
  * the fallback where it stands. Composed after `?`, `c ? t : e` answers `t` or
  * `e`, except that a `t` answering nil falls through to `e`; the bundled

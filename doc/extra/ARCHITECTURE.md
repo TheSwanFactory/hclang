@@ -238,7 +238,12 @@ host bindings and no root, and keeps the result, failure included. So neither
 file's own code may import anything. The comparator `?:` is a third such file,
 `hc/contrast.hc`, read the same way by `contrast-prologue.ts` (spec a31). It is
 a test and not a class: `installOperatorValue` gives the spelling its value, and
-`Frame.asOpening` answers it where an expression opens.
+`Frame.asOpening` answers it where an expression opens. After a value the same
+spelling answers `Truth`, from `lib/ops/conditionals.ts`.
+
+A type that already has a name declares the name before it, and a type written
+out defines it. `FrameSchema.namesType` says which a written `<…>` is: `<?:>`
+holds only a symbol that names its test, so `.a <?:>;` declares (spec a31/04).
 
 `hostNamespace` in `lib/execute/host-namespace.ts`, shared by the CLI and
 `HCLang`, lays the bundled `hc/` files of `lib/bundle/hc-bundle.ts` over the
