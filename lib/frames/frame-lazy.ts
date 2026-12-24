@@ -328,6 +328,35 @@ export class FrameLazy extends FrameExpr {
     parameter: Frame = Frame.nil,
     receiverState?: ReceiverState,
   ): Frame {
+    // A name applied to a closure reads it, as it reads any frame: `f.k` is
+    // the member `k`, `f.^` its parent, `f.<>` its type and `f.#` its size
+    // (spec a25/11, R1-1). Only a value is an argument.
+    // It is read through a handle, as an aggregate is, so the read reaches
+    // the closure and its declared parents and never the scope it was
+    // written in (#400).
+    if (argument.isSymbol() && argument.is.address === true) {
+      return argument.called_by(
+        new FrameHandle(this, false, Frame.nil),
+      );
+    }
+    return this.invoke(argument, parameter, receiverState);
+  }
+
+  /**
+   * What this closure answers of `value`, whatever `value` is. A schema tests a
+   * name as it tests any value, where applying the name would read this closure
+   * and answer nothing about the name (spec a31/06).
+   */
+  public test(value: Frame, receiverState?: ReceiverState): Frame {
+    return this.invoke(value, Frame.nil, receiverState);
+  }
+
+  /** The body run with `argument` as its argument. */
+  private invoke(
+    argument: Frame,
+    parameter: Frame,
+    receiverState?: ReceiverState,
+  ): Frame {
     const scope = this.prelude(argument, parameter, receiverState);
     if (scope instanceof Frame) return scope;
     let result: Frame;
@@ -384,18 +413,6 @@ export class FrameLazy extends FrameExpr {
     parameter: Frame,
     receiverState?: ReceiverState,
   ): Frame | EvaluationScope {
-    // A name applied to a closure reads it, as it reads any frame: `f.k` is
-    // the member `k`, `f.^` its parent, `f.<>` its type and `f.#` its size
-    // (spec a25/11, R1-1). Only a value is an argument.
-    // It is read through a handle, as an aggregate is, so the read reaches
-    // the closure and its declared parents and never the scope it was
-    // written in (#400).
-    if (argument.isSymbol() && argument.is.address === true) {
-      return argument.called_by(
-        new FrameHandle(this, false, Frame.nil),
-      );
-    }
-
     // The signature declares the names it supplies into the call's own frame.
     // The argument reaches the body as it was passed, so `_` is the caller's
     // value and a write through it lands there (spec a21/09). An empty body

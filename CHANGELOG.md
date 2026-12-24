@@ -17,10 +17,20 @@
   | `[2.5] & {_ * k}` | an error in the list | `[7.5]` |
 
   A unit is still selected with a dot: `9.8.m`, `{_ .pt} 2.5`.
+- **Any object can declare Invariants, with `.?+` and `.?-`** (spec a31/06).
+  `.?+` holds what is always so of everything it admits, and `.?-` what is never
+  so. They are checked whenever the object is used as a schema: `<.?- {_ = 0};>`
+  admits anything but zero.
+- **What is declared inside `<…>` belongs to that type,** as inside `[…]`, so
+  after `.T <.k 5; 7>;`, `T.k` is `5`. It was `$!.name-missing`.
 - **`<?:>` is the type of a Contrast** (spec a31): whatever has an opposite that
   is not itself, and whose opposite's opposite is itself. `.a <?:>;` declares
-  one with no import, and its laws can be read as words. The test is in
-  `hc/contrast.hc`. `<?:>` used to be a list of one symbol.
+  one with no import. Those are its two Invariants, so `?:.?+` and `?:.?-` read
+  them. They are written in `hc/contrast.hc`. `<?:>` used to be a list of one
+  symbol.
+- **A type written as a test now tests names too.** `.# ~ <{_ .> 5}>` was `<>`
+  whatever the test said, because `.#` read the closure's own Count. `.<>` did
+  the same.
 - **`x ?:` is `x` as a contrast:** `()` for nil, zero and an empty value, and
   `<>` for anything else. `?` and `:` still treat only nil as false. `?:` may
   come first, so `.x ?: 7` binds `<>`.
@@ -44,12 +54,13 @@
   2 of the 16 ways to combine two states let opposites cancel, and that without
   a turn neither order nor grouping ever matters.
 - **`hc/judge.hc` is new.** It answers a question about names that have no
-  value, from the laws of the type they were declared to be. After `.a <?:>;`,
-  `Judge.judge-in [(), {a = -a}]` is `“never”`. It reads the question's words
-  and calls nothing.
+  value, from the Invariants of the types they were declared to be. After
+  `.a <?:>;`, `Judge.judge {a = -a}` is `()`, never, and
+  `Judge.judge {a = -(-a)}` is `<>`, always. What the Invariants do not settle
+  answers `$!!.unsettled`. It reads the question's words and calls nothing.
 - **The Hotel opens with `; .a <?:>;`** and asks the judge what a Contrast is.
-  From step 2 on it is built on bits, which are Contrasts too, so `begin` can
-  occur as `a`.
+  From step 2 on it is built on bits, whose type declares the same Invariants,
+  so `begin` can occur as `a`.
 - **The Floors are built by returning, so their order changed.** `Hotel.floor2`
   is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
   count.

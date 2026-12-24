@@ -44,7 +44,12 @@ installSchemaPredicates({
       : undefined;
   },
   hasEffect: (predicate) => Frame.writesAmong(predicate.elements()),
+  // A name is a value to test here, not a member to read (spec a31/06).
   call: (predicate, value) =>
-    readOnlySchema(() => predicate.call(value, Frame.nil)),
+    readOnlySchema(() =>
+      predicate instanceof FrameLazy || predicate instanceof BoundMethod
+        ? predicate.test(value)
+        : predicate.call(value, Frame.nil)
+    ),
   evaluate: (term, input) => readOnlySchema(() => term.in(input)),
 });

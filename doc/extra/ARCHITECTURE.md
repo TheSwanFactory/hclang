@@ -237,14 +237,27 @@ import front end with example lines dropped, in an isolated namespace with no
 host bindings and no root, and keeps the result, failure included. So neither
 file's own code may import anything. The comparator `?:` is a third such file,
 `hc/contrast.hc`, read the same way by `contrast-prologue.ts` (spec a31). It is
-a test and not a class: `installTypeTest` installs it, and `Frame.asTypeTerm`
-puts it in place of the spelling when a type is built. Outside a type `?:`
-converts through `Frame.asContrast`, which each value answers for itself: by its
-Count, except that a number compares with zero, since `0.5` counts as 0.
+a type and not a class: `installNamedType` installs it, `Frame.asTypeTerm` puts
+it in place of the spelling when a type is built, so `<?:>` is that type, and
+the operator answers for the members the type declares, so `?:.?+` reads one.
+Outside a type `?:` converts through `Frame.asContrast`, which each value
+answers for itself: by its Count, except that a number compares with zero, since
+`0.5` counts as 0.
 
 A type that already has a name declares the name before it, and a type written
 out defines it. `FrameSchema.namesType` says which a written `<…>` is: `<?:>`
-holds only a symbol that names its test, so `.a <?:>;` declares (spec a31/04).
+holds only a symbol that names its type, so `.a <?:>;` declares (spec a31/04).
+
+**Invariants** (spec a31/06, `lib/frames/invariants.ts`) are two ordinary
+properties, `.?+` and `.?-`, that any object may hold. `FrameSchema.match` and
+`~` check them after what the schema lists has matched, so every place that
+matches a type checks them. A term declared inside `<…>` lands on the schema
+being built, as one inside `[…]` lands on the aggregate. A law is judged by
+`admits`, the same rule as a term of a schema. A list of bit literals drops the
+literals that break an Invariant when a layout is compiled; any other layout
+that declares one is not used as a field, because a layout has no place to check
+it. A test is called with `FrameLazy.test`, which binds a name as a value, where
+applying a name to a closure reads the closure.
 
 `hostNamespace` in `lib/execute/host-namespace.ts`, shared by the CLI and
 `HCLang`, lays the bundled `hc/` files of `lib/bundle/hc-bundle.ts` over the

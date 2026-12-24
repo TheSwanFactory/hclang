@@ -36,35 +36,52 @@ what has been built is itself read as a number.
 ## 1. Begin with a state
 
 A state is a name. Here it is declared a Contrast, and nothing has
-occurred. `?:` is the comparator, and `<?:>` is the type of a Contrast:
-whatever has an opposite that is not itself, and whose opposite's opposite
-is itself.
+occurred. `?:` is the comparator, and `<?:>` is the type of a Contrast. It
+carries two Invariants. `.?+` is always so: the opposite's opposite is the
+thing itself. `.?-` is never so: the opposite is the thing itself.
 ```
 Judge <- './hc/judge.hc';
 ; .a <?:>;
+; [?:.?+, ?:.?-]
+# [{ _ = -(- _) }, { _ = -_ }]
 ```
-What that says can be asked of the name before it has any value. The
-judge calls nothing. It reads each question's words, and takes the laws
-from the type that `a` was declared to be.
+What they say can be asked of the name before it has any value. The judge
+calls nothing. It reads each question's words, and the Invariants of the
+type that `a` was declared to be. It answers `<>` for always and `()` for
+never. Whether two states are the same, they do not settle.
 ```
-; “” [Judge.judge-in [(), {a = a}], Judge.judge-in [(), {a = -a}], Judge.judge-in [(), {a = -(-a)}]]
-# “[“always”, “never”, “always”]”
+; [Judge.judge {a = a}, Judge.judge {a = -a}, Judge.judge {a = -(-a)}]
+# [<>, (), <>]
+; .b <?:>; Judge.judge {a = b}
+# $!!.unsettled
 ```
 The rest of the Hotel is built on one model of a Contrast: a bit, whose
-opposite is `+^ 0b1`. Neither side is nil. A model has members, so it
-earns the same three answers by listing them.
+opposite is `+^ 0b1`. Neither side is nil. The model lists its two members
+and declares the same Invariants, so the judge answers the same of it.
 ```
-.Bit <0b0, 0b1>;
+.Bit <.?+ (?:.?+); .?- (?:.?-); 0b0, 0b1>;
 .begin 0b0;
+; [Judge.judge (.s Bit)^{s = s}, Judge.judge (.s Bit)^{s = -s}, Judge.judge (.s Bit)^{s = -(-s)}]
+# [<>, (), <>]
+```
+A model has members, so it also earns the three answers by listing them.
+```
 ; “” [Bit & {_ = _}, Bit & {_ = (_ +^ 0b1)}, Bit & {_ = ((_ +^ 0b1) +^ 0b1)}]
 # “[[<>, <>], [(), ()], [<>, <>]]”
 ```
-The model is a Contrast to HC too. Minus in front of a bit answers its
-complement, so the comparator matches both, and `begin` can be an occurrence
-of `a`. Before that, `a` has no value to answer.
+The two ways agree because the Invariants are also what admits a member.
+Minus in front of a bit answers its complement, so both bits pass. A list
+that is not a Contrast cannot say it is one, because it refuses the member
+that breaks the claim. Here that is 0, which is its own opposite.
 ```
-; “” (Bit & {_ ~ <?:>})
-# “[<>, <>]”
+; “” (Bit & {[_ ~ Bit, _ ~ <?:>]})
+# “[[<>, <>], [<>, <>]]”
+; .Wrong <.?- (?:.?-); 0, 1>; [0 ~ Wrong, 1 ~ Wrong]
+# [(), <>]
+```
+So `begin` can be an occurrence of `a`. Before that, `a` has no value to
+answer.
+```
 ; “” (Bit & {-_ = (_ +^ 0b1)})
 # “[<>, <>]”
 ; a
@@ -183,8 +200,8 @@ other. `strips` is every strip of up to three states.
 ; [strips.#, cases.#]
 # [15, 225]
 ```
-Either way the answer is again a strip of one-bit states, so arithmetic
-closes.
+Either way the answer is again a strip of one-bit states, and each is still
+a Contrast, since `Bit` checks its Invariants. So arithmetic closes.
 ```
 ; fails [cases, (.xs, .ys)^{(fails [(xs + ys) + (multiply [xs, ys]), {_ ~ Bit}]) = 0}]
 # 0

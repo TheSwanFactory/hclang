@@ -347,6 +347,9 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 - **Schema**: `<` and `>` enclose the values a schema admits. A value is checked
   when it arrives, at a binding or a call
 - **Predicate candidate**: a closure inside a schema, `<{_.< 10}>`
+- **Invariants**: `.?+` holds what is always so of everything an object admits,
+  and `.?-` what is never so, `<.?- {_ = 0};>`. They are ordinary names, so
+  `7 ?-1` reads `?-`, and the conditional is written `7 ? -1`
 
 ## Named Error Literals
 

@@ -57,6 +57,36 @@ export function evaluateSchemaTerm(term: Frame, input: EvaluationInput): Frame {
     ? predicates.evaluate(term, input)
     : Frame.error("$!.schema-evaluator-unavailable");
 }
+/** Whether one term of a schema admits a value, and the error if it met one. */
+export interface Admission {
+  readonly admitted: boolean;
+  readonly reason?: Frame;
+}
+
+/**
+ * Whether `candidate`, standing in a schema, admits `value`: a type matches it,
+ * a test is called with it, and any other value is equal to it or is its kind.
+ */
+export function admits(
+  candidate: Frame,
+  value: Frame,
+  origin: Frame,
+): Admission {
+  if (isFrameMatcher(candidate)) {
+    return { admitted: candidate.match(value, origin).matched };
+  }
+  const predicate = schemaPredicateOf(candidate);
+  if (predicate) {
+    const answer = callSchemaPredicate(predicate, value);
+    return answer.is.error === true
+      ? { admitted: false, reason: answer }
+      : { admitted: answer !== Frame.nil };
+  }
+  return {
+    admitted: candidate.isEqualTo(value) || value.matchesKind(candidate),
+  };
+}
+
 /**
  * Finite equality type with delegation to nested first-class types and
  * predicate candidates. A closure candidate is called with the value and
@@ -76,25 +106,10 @@ export class EnumerationSchemaMatcher implements SchemaMatcher {
 
     let reason: Frame | undefined;
     for (const candidate of candidates) {
-      if (isFrameMatcher(candidate)) {
-        if (
-          !Object.is(candidate, schema) &&
-          candidate.match(value, origin).matched
-        ) {
-          return matchSuccess(value);
-        }
-        continue;
-      }
-      const predicate = schemaPredicateOf(candidate);
-      if (predicate) {
-        const answer = callSchemaPredicate(predicate, value);
-        if (answer.is.error === true) reason ??= answer;
-        else if (answer !== Frame.nil) return matchSuccess(value);
-        continue;
-      }
-      if (candidate.isEqualTo(value) || value.matchesKind(candidate)) {
-        return matchSuccess(value);
-      }
+      if (Object.is(candidate, schema)) continue;
+      const answer = admits(candidate, value, origin);
+      if (answer.admitted) return matchSuccess(value);
+      reason ??= answer.reason;
     }
 
     return matchFailure(

@@ -732,12 +732,22 @@ type to `.<^>`, and both check a value given later (spec a31/01). A name
 declared and not yet given a value answers `$!.name-unset`, where a name nothing
 declares answers `$!.name-missing` (spec a31/04).
 
-`<?:>` is the type of a Contrast: whatever has an opposite that is not itself,
-and whose opposite's opposite is itself. Its test is written in HC, in
-[`hc/contrast.hc`](../hc/contrast.hc), and needs no import, so `.a <?:>;`
-declares a Contrast before it has gone either way. `?:` already names its type,
-so the line declares `a` as `.a Bit` would. The type matches `<>` and `()`, Bits
-that hold something, and numbers other than zero.
+A type can carry **Invariants**: what holds of everything it admits, whichever
+value that is (spec a31/06). `.?+` holds what is always so, and `.?-` what is
+never so. Each is a test, or a list of tests, declared as any property is, and
+read back as one. Any object can declare them, and has those of its declared
+parents. They are checked whenever the object is used as a schema, which is on
+the right of `~` and inside `<…>`: a value is admitted when it matches what the
+schema lists, if it lists anything, every `.?+` holds of it, and no `.?-` does.
+A test that answers an error admits nothing. `~~` and `~~~` compare elements and
+check no Invariant.
+
+`<?:>` is the type of a Contrast. It lists no values and carries two Invariants:
+the opposite's opposite is always the thing itself, and the opposite never is.
+They are written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and need no
+import, so `.a <?:>;` declares a Contrast before it has gone either way. `?:`
+already names its type, so the line declares `a` as `.a Bit` would. The type
+matches `<>` and `()`, Bits that hold something, and numbers other than zero.
 
 Outside a type, the comparator `?:` converts: `x ?:` is `x` as a contrast, `()`
 when nothing is there and `<>` otherwise (spec a31/05). Nil, zero and an empty
@@ -754,6 +764,10 @@ applies `7` to the answer; for a default, write `x : 7`.
 # $!.name-unset .side
 ; [1, 0, 0b0, \0\, <>, ()] & {_ ~ <?:>}
 # [<>, (), <>, (), <>, <>]
+; [?:.?+, ?:.?-]
+# [{ _ = -(- _) }, { _ = -_ }]
+; .Even [.?- {(_ %% 2) = 1};]; .Few <.^ Even; 1, 2, 4>; [1, 2, 4, 6] & {_ ~ Few}
+# [(), <>, <>, ()]
 ; [3, 0.5, 0b0, [0], <>] & {_ ?:}
 # [<>, <>, <>, <>, <>]
 ; [0, “”, [], [.k 1;], ()] & {_ ?:}

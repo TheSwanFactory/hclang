@@ -1,4 +1,5 @@
 import { declaredChain, Frame } from "./frame.ts";
+import type { MetaFrame } from "./meta-frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { hasCharacterContent } from "./frame-text.ts";
 import { concatenateText, FrameString } from "./frame-string.ts";
@@ -1011,19 +1012,20 @@ class PendingSign extends Frame {
   }
 }
 
-/** The tests some operator spellings name inside `<…>`, by spelling. */
-const typeTests = new Map<string, () => Frame>();
+/** The types some operator spellings name, by spelling. */
+const namedTypes = new Map<string, () => Frame>();
 
 /**
- * Gives the operator spelling `operator` a test to stand for in a type, as
- * `<?:>` is the type of a Contrast (spec a31). The evaluator installs it,
- * because the test is written in HC, which this package cannot run.
+ * Gives the operator spelling `operator` a type to stand for in `<…>`, as
+ * `<?:>` is the type of a Contrast (spec a31). The spelling carries the
+ * type's members too, so `?:.?+` is `<?:>.?+` (a31/06). The evaluator installs
+ * it, because the type is written in HC, which this package cannot run.
  *
  * @param operator The spelling, such as `?:`.
- * @param test Reads the test, or the failure of loading it.
+ * @param type Reads the type, or the failure of loading it.
  */
-export function installTypeTest(operator: string, test: () => Frame): void {
-  typeTests.set(operator, test);
+export function installNamedType(operator: string, type: () => Frame): void {
+  namedTypes.set(operator, type);
 }
 
 export class FrameOperator extends FrameSymbol {
@@ -1141,14 +1143,22 @@ export class FrameOperator extends FrameSymbol {
     return super.call(argument, parameter, receiverState);
   }
 
-  /** In a type, a spelling that names a test is that test. */
+  /** In a type, a spelling that names a type is that type. */
   public override asTypeTerm(): Frame {
-    return typeTests.get(this.operator)?.() ?? this;
+    return namedTypes.get(this.operator)?.() ?? this;
   }
 
-  /** Whether this spelling already names a type's test, as `?:` does. */
-  public namesTest(): boolean {
-    return typeTests.has(this.operator);
+  /** Whether this spelling already names a type, as `?:` does. */
+  public namesType(): boolean {
+    return namedTypes.has(this.operator);
+  }
+
+  /** A spelling that names a type answers for what the type declares. */
+  protected override lookup_here(key: string, origin: MetaFrame): Frame {
+    const own = super.lookup_here(key, origin);
+    if (!own.is.missing || !this.namesType()) return own;
+    const type = this.asTypeTerm();
+    return type.is.error ? own : this.lookup_here_on(type, key, origin);
   }
 
   public override called_by(context: Frame): Frame {

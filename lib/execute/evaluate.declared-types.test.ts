@@ -97,9 +97,13 @@ describe("evaluate: declared types (State 002.10a)", () => {
         .toBe("[<>, <>, (), ()]");
     });
 
-    it("declares a name whose laws can be read as words", () => {
-      expect(answer(".a <?:>; ((a.<^> & {_}) .0) & {_}"))
-        .toBe("[(_ = -(- _)), ?, { (_ = -_) = () }]");
+    it("declares a name whose Invariants can be read (a31/06)", () => {
+      expect(answer(".a <?:>; [a.<^>.?+, a.<^>.?-]"))
+        .toBe("[{ _ = -(- _) }, { _ = -_ }]");
+      expect(answer("[?:.?+ 7, ?:.?- 7, ?:.?- 0]")).toBe("[<>, (), <>]");
+      expect(answer("?:.?+ & {_}")).toBe("[_, =, (- (- _))]");
+      expect(answer("?:.nope")).toMatch(/^\$!\.name-missing/);
+      expect(answer("+.?+")).toMatch(/^\$!\.name-missing/);
     });
 
     it("answers a value as a contrast, on either side of it (a31/05)", () => {

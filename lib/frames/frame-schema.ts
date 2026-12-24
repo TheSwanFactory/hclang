@@ -5,7 +5,12 @@ import { FrameNote } from "./frame-note.ts";
 import { FrameOperator } from "./frame-symbol.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
 import { compileBitChoice, isBitChoice } from "./schema-bit-matcher.ts";
-import { type FrameMatcher, type MatchResult } from "./frame-match.ts";
+import {
+  type FrameMatcher,
+  matchFailure,
+  type MatchResult,
+} from "./frame-match.ts";
+import { brokenInvariant } from "./invariants.ts";
 import {
   EnumerationSchemaMatcher,
   type SchemaMatcher,
@@ -25,13 +30,18 @@ export class FrameSchema extends FrameList implements FrameMatcher {
 
   /**
    * Whether this is a name for a type and not a type written out: `<?:>` holds
-   * one symbol, which already names its test (spec a31/04).
+   * one symbol, which already names its type (spec a31/04).
    */
   public namesType(): boolean {
+    return this.namedType() !== undefined;
+  }
+
+  /** The symbol that names the type, when that is all this holds. */
+  private namedType(): FrameOperator | undefined {
     const only = this.data.length === 1
       ? unwrapSchemaSyntax(this.data[0])
       : undefined;
-    return only instanceof FrameOperator && only.namesTest();
+    return only instanceof FrameOperator && only.namesType() ? only : undefined;
   }
 
   public static readonly BEGIN_SCHEMA = "<";
@@ -65,9 +75,15 @@ export class FrameSchema extends FrameList implements FrameMatcher {
    * A schema holding a predicate that may write is refused when built; a
    * write the footprint cannot see is refused at the call (schema-predicate.ts),
    * so matching stays read-only, as BitScheme requires (#536).
+   *
+   * What the terms declare lands on the schema they build, as in `[…]`, so its
+   * Invariants can be read back from it (spec a31/06). A schema that only names
+   * a type is that type.
    */
   public override in(input: EvaluationInput = []): Frame {
     try {
+      const named = this.namedType()?.asTypeTerm();
+      if (named?.isSchema()) return named;
       const scope = EvaluationScope.from(input);
       const matcher = compileSchemaMatcher(this.data, scope);
       if (matcher instanceof Frame) return matcher;
@@ -76,7 +92,10 @@ export class FrameSchema extends FrameList implements FrameMatcher {
         result.compilationScope = scope;
         return result;
       }
-      const answers = this.array_eval(input);
+      const built = new FrameSchema([]);
+      built.declares = true;
+      const answers = this.array_eval(input, built);
+      built.declares = false;
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
       const array = answers.filter((term) => !FrameList.answersNothing(term))
@@ -90,7 +109,9 @@ export class FrameSchema extends FrameList implements FrameMatcher {
         return Frame.error("$!.schema-predicate-effect");
       }
       // A schema of bit layouts parses and constructs as their choice (#312).
-      return new FrameSchema(array, NilContext, compileBitChoice(array));
+      built.adoptData(array);
+      built.matcher = compileBitChoice(array) ?? built.matcher;
+      return built;
     } catch (error) {
       if (isStackOverflow(error)) return Frame.recursionLimit();
       throw error;
@@ -99,6 +120,8 @@ export class FrameSchema extends FrameList implements FrameMatcher {
 
   public override apply(argument: Frame, parameter: Frame): Frame {
     if (this.matcher.apply) {
+      const broken = brokenInvariant(this, argument);
+      if (broken) return broken;
       return this.matcher.apply(this, argument, parameter);
     }
     const result = this.match(argument, parameter);
@@ -165,7 +188,9 @@ export class FrameSchema extends FrameList implements FrameMatcher {
   }
 
   public match(value: Frame, origin = Frame.nil): MatchResult {
-    return this.matcher.match(this, value, origin);
+    const result = this.matcher.match(this, value, origin);
+    const broken = result.matched ? brokenInvariant(this, value) : undefined;
+    return broken ? matchFailure(broken) : result;
   }
 
   public override toString(): string {

@@ -4,11 +4,14 @@
 
 A Contrast is a difference that can go one of two ways. HC writes it `?:`,
 from the two operators of its ternary, and reads it "as a contrast". `x ?:`
-answers which way `x` went. `<?:>` is the type of whatever is a Contrast:
-taking the opposite twice comes back, and the opposite is never the thing
-itself. The evaluator reads that test from this file, so it needs no import.
+answers which way `x` went. `<?:>` is the type of whatever is a Contrast.
+The evaluator reads that type from this file, so it needs no import.
+
+A type can carry Invariants: what holds of everything it admits. `.?+` is
+what is always so, and `.?-` is what is never so. A Contrast has one of
+each. Its opposite's opposite is always itself, and its opposite never is.
 ```
-.Contrast {(_ = -(-_)) ? {(_ = -_) = ()}};
+.Contrast <.?+ {_ = -(-_)}; .?- {_ = -_};>;
 ```
 ## Declaring one
 
@@ -17,7 +20,7 @@ nothing, and the name's type is there to be read.
 ```
 ; .a <?:>;
 ; “” a.<^>
-# “<{ (_ = -(- _)) ? { (_ = -_) = () } }>”
+# “<.?+ { _ = -(- _) }; .?- { _ = -_ };>”
 ```
 Until a value is given, the name has none to answer. That is not the same as
 a name nothing declared.
@@ -34,10 +37,19 @@ A value given later is checked. Zero does not match, and 7 does.
 ; .a 7; a
 # 7
 ```
-The type holds its laws as words, so a program can read them without a value.
+The Invariants can be read by name, from the type or from `?:` itself, and
+each is an ordinary test.
 ```
-; “” (((a.<^> & {_}) .0) & {_})
-# “[(_ = -(- _)), ?, { (_ = -_) = () }]”
+; [a.<^>.?+, <?:>.?+, ?:.?+]
+# [{ _ = -(- _) }, { _ = -(- _) }, { _ = -(- _) }]
+; [?:.?- 7, ?:.?- 0]
+# [(), <>]
+```
+They are words too, so a program can read what they say without a value. The
+judge does, in `hc/judge.hc`.
+```
+; “” (?:.?+ & {_})
+# “[_, =, (- (- _))]”
 ```
 ## What it admits
 
@@ -74,6 +86,37 @@ What has no opposite does not match.
 ```
 ; [“a”, []] & {_ ~ <?:>}
 # [(), ()]
+```
+Neither does a name, which is tested like any value.
+```
+; [.x ~ <?:>, .# ~ <?:>, .<> ~ <?:>]
+# [(), (), ()]
+```
+## Declaring Invariants
+
+Any object can declare them, and they are checked whenever it is used as a
+schema. A list admits its elements, and then its Invariants must hold too.
+```
+; .Bit <.?+ (?:.?+); .?- (?:.?-); 0b0, 0b1>;
+; [0b0, 0b1, 7] & {_ ~ Bit}
+# [<>, <>, ()]
+; .few [.?- {_ .> 5}; 1, 7]; [1, 7, 3] & {_ ~ few}
+# [<>, (), ()]
+```
+So a list that states a false one refuses its own element.
+```
+; .Wrong <.?+ {_ = 0b0}; 0b0, 0b1>; [0b0, 0b1] & {_ ~ Wrong}
+# [<>, ()]
+```
+A name may hold a list of them. Each must hold, or none may.
+```
+; .Small <.?+ [{_ .> -5}, {_ .< 5}]; .?- [0, 1];>; [-9, 0, 1, 3, 9] & {_ ~ Small}
+# [(), (), (), <>, ()]
+```
+A child has its parent's Invariants.
+```
+; .Odd [.?- {(_ %% 2) = 0};]; .Digit <.^ Odd; 1, 2, 3>; [1, 2, 3, 5] & {_ ~ Digit}
+# [<>, (), <>, ()]
 ```
 ## Which way it went
 
