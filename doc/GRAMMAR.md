@@ -283,8 +283,8 @@ not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
   schemas) answer `<>` when the comparison holds and nil when it does not. Two
   numbers order by value, two strings by Unicode code point, a proper prefix
   first, and two element keys by position (`.1 .< .2`). Any other pair is
-  `$!.numeric-domain <op> <LeftClass> <RightClass>`, so `1.< “a”` is
-  `$!.numeric-domain < FrameCount FrameString`
+  `$!.numeric-domain <op> <left> <right>`, naming both operands as they print,
+  so `1.< “a”` is `$!.numeric-domain < 1 “a”`
 - **Member of**: `~` (predicate/membership test). Against a value that is not a
   schema, `x ~ v` asks whether `x` is one of the elements `&` hands out for `v`:
   `“b” ~ “abc”` and `4 ~ 5` hold (spec a28/10 §2, 11)
@@ -378,8 +378,20 @@ without raising it, so a handler can match the errors the interpreter makes (see
 
 `$!.`, `$!.;`, `$!.1bad`, `$!!.`, and `$!!` without a dot are lexical errors.
 Every printed error begins with its namespace. Read back, a printed
-`$!.name-missing “x”;` is the user error `$!!.name-missing` applied to `“x”`,
-which answers that error: the reason survives and the subject is dropped.
+`$!.name-missing .x` is the user error `$!!.name-missing` applied to `.x`, which
+answers that error: the reason survives and the subject is dropped.
+
+After its reason an error names what it is about, as that prints. It never names
+a class of the interpreter, so one program answers one text wherever it runs:
+
+- A missing name is named as it is written: `$!.name-missing .x`, or `@x` for an
+  alias.
+- An operand prints as the operand alone does: `$!.numeric-domain < 2 “a”`. One
+  that prints longer than 80 characters prints its beginning, its end and its
+  Count, as `(“abab…bab” .# 600)`.
+- Source that cannot be read is `$!.lex-` and a reason, then the source:
+  `$!.lex-unterminated “abc`, `$!.lex-dollar-form $c`. A bracket with no partner
+  is `$!.parse-unmatched-structure )`.
 
 The other dollar notes are the testdoc reports `$+…;`, `$-…;`, `$~…;` and
 `$=…;`, which keep their semicolon-delimited syntax.

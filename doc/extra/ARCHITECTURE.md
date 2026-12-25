@@ -161,9 +161,9 @@ ordinary array pairs, and `/` by a positive Count deals an array or group into a
 `RotorRouter`. Other nonnumeric products refuse unless a declared operator
 handles them. Any other pair is an error (#361): `-` answers `$!.flop-domain -`,
 `/` answers `$!.division-domain /`, and `%%`, `**` and ordering answer
-`$!.numeric-domain <op> <LeftClass> <RightClass>`, except that two strings order
-by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child Zip and
-`&|&` child Cart, and `&&&` and `|||` map and reduce terminal occurrences.
+`$!.numeric-domain <op> <left> <right>`, except that two strings order by code
+point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child Zip and `&|&`
+child Cart, and `&&&` and `|||` map and reduce terminal occurrences.
 [FRAME-DENUM](FRAME-DENUM.md),
 [native Cart and Zip](../../spec/a23-criss-cross/02-Ernie-native-cart-zip.md)
 and [FOIST 19a](../../spec/foist-19a/README.md) describe them.
@@ -583,6 +583,30 @@ makes are system errors, `$!.reason`; source that writes `$!.reason` raises the
 user error with that reason, and a schema holding it names the system kind
 (`error-kind.ts`, spec a13/14).
 
+An error's text is its kind and then its subject, and the subject never names
+the host (spec a32/01, section 1). A class has one name in the library and
+another in a minified build, and two equal numbers may be held by two classes,
+so a text that named a class differed between hosts and between equal operands.
+Three owners write the subject:
+
+- `subjectOf` in `error-subject.ts` prints an operand as the operand alone
+  prints. Past `SUBJECT_LIMIT` characters it prints the operand's beginning, its
+  end and its Count, `([7, 7, …7, 7] .# 300)`, so an error about a million
+  elements still shows its reason. The limit is on the printed text, never on
+  the kind of value. Every error that carries a value asks it.
+- `FrameNote.key` takes a missing name as the name is written, `.x` or `@x`, and
+  prints `$!.name-missing .x`. The frame that was asked is kept on the note as
+  `where`, and is not printed: its id counted every frame made so far, so the
+  same program printed a different text after another.
+- `lexFailure` in `scan.ts` writes a lexical failure as `$!.lex-<reason>` and
+  the source it was met in. A structure error names the bracket character its
+  class registers in `SIGIL_STARTS`.
+
+An operator waiting for its right operand (`FrameCurry`) prints as it is
+written, `(1 +)`. `FrameOperator.written` spells an operator that would start
+something else as a name, `(2 .<)`. Two that print alike are `=`, as two
+closures are, since `equals` compares what prints.
+
 A catch handler receives `$#`, a `FrameObservation`: a non-error view of one
 error, with `.!` the original and `.#` its reason. `frame-observation.ts`
 installs `Frame.catchWith`, which `FrameExpr` calls late-bound so that
@@ -946,16 +970,16 @@ to the higher rank; `/` and `**` choose their rung as before.
 negative number is a FrameInt because it is an operation's result, the lexer
 having no signed literal. It extends `FrameInt`, so whatever accepts an integer
 (repetition, ranges, byte lengths, bit widths, `exactInt`) accepts a count. A
-count prints exactly as the same integer does and reports its own class name.
-Counts are closed under `+`, `*`, `%%`, and a nonnegative integral `**`, which
-answer counts through `FrameInt.sameRung`. The operations that can leave the
-domain answer the rung that holds the result whatever its sign: unary minus and
-`-` answer a FrameInt (`5 - 3` included), and `/` answers a ratio, which
-collapses to a FrameInt, never a count, when it is whole. The decimal-digit
-`SYNTAX` descriptor belongs to `FrameCount`, and `FrameBits` routes zero-led
-digits to it. A count is also what the language answers when it counts: a scheme
-handler's completed fold answers what it wrote, and `make_context` turns a
-host's digit string into a count.
+count prints exactly as the same integer does. Counts are closed under `+`, `*`,
+`%%`, and a nonnegative integral `**`, which answer counts through
+`FrameInt.sameRung`. The operations that can leave the domain answer the rung
+that holds the result whatever its sign: unary minus and `-` answer a FrameInt
+(`5 - 3` included), and `/` answers a ratio, which collapses to a FrameInt,
+never a count, when it is whole. The decimal-digit `SYNTAX` descriptor belongs
+to `FrameCount`, and `FrameBits` routes zero-led digits to it. A count is also
+what the language answers when it counts: a scheme handler's completed fold
+answers what it wrote, and `make_context` turns a host's digit string into a
+count.
 
 A count and a FrameInt are distinct types, as a FrameInt and a FrameDecimal are.
 `=` and ordering compare values across rungs, so `2 = (5 - 3)` holds, while `==`

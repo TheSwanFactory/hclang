@@ -361,7 +361,7 @@ that one write undone
 
 ```hc
 ; [.A 1; .A 2; 3]
-# [.A 1; ($error{$is-constant .A}); 3]
+# [.A 1; ($!.is-constant .A); 3]
 ```
 
 `||` reduces that same stream, threading the answer exactly as `|` does

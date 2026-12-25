@@ -161,9 +161,9 @@ Cross-rung promotion and modulo on every exact rung (#536)
 ; [3.14 - (3.14 %% 1), (7 / 2) - ((7 / 2) %% 1)]
 # [3.00, 3]
 ; (1 / 3.0) %% 1
-# $!.numeric-domain %% FrameNumber FrameCount
+# $!.numeric-domain %% 0.3333333333333333 1
 ; 3.14 %% (1 / 3.0)
-# $!.numeric-domain %% FrameDecimal FrameNumber
+# $!.numeric-domain %% 3.14 0.3333333333333333
 ; 1.5 %% (1 - 1)
 # $!.modulo-by-zero %%
 ```
@@ -174,33 +174,33 @@ Zero and unsupported domains return stable errors
 ; 1 %% (1 - 1)
 # $!.modulo-by-zero %%
 ; 1.408.555 + 1
-# $!.numeric-domain + FrameSequence FrameCount
+# $!.numeric-domain + 1.408.555 1
 ; 1.408.555.< 2
-# $!.numeric-domain < FrameSequence FrameCount
+# $!.numeric-domain < 1.408.555 2
 ; 1.408.555 = 1
 # ()
 ; -1.408.555
-# $!.numeric-domain unary- FrameSequence
+# $!.numeric-domain unary- 1.408.555
 ```
 Operators with only a numeric meaning refuse any other operand (#361). `%%`,
 `**` and the ordering operators answer `$!.numeric-domain` naming the operator
-and both operand classes, where they answered nil. For ordering, nil already
+and both operands, where they answered nil. For ordering, nil already
 means false, so the refusal keeps a comparison that could not run apart from one
 that ran and does not hold. Ordering is written dotted, `1.< 3`, since bare `<`
 and `>` delimit schemas
 ```
 ; [2 %% “a”, “a” %% 2, [1, 2] %% 2]
-# [$!.numeric-domain %% FrameCount FrameString, $!.numeric-domain %% FrameString FrameCount, $!.numeric-domain %% FrameArray FrameCount]
+# [$!.numeric-domain %% 2 “a”, $!.numeric-domain %% “a” 2, $!.numeric-domain %% [1, 2] 2]
 ; [2 ** “a”, “a” ** 2, [1, 2] ** 2]
-# [$!.numeric-domain ** FrameCount FrameString, $!.numeric-domain ** FrameString FrameCount, $!.numeric-domain ** FrameArray FrameCount]
+# [$!.numeric-domain ** 2 “a”, $!.numeric-domain ** “a” 2, $!.numeric-domain ** [1, 2] 2]
 ; [1.< “a”, “a”.< 1, [1].< 2]
-# [$!.numeric-domain < FrameCount FrameString, $!.numeric-domain < FrameString FrameCount, $!.numeric-domain < FrameArray FrameCount]
+# [$!.numeric-domain < 1 “a”, $!.numeric-domain < “a” 1, $!.numeric-domain < [1] 2]
 ; [1.<= “a”, “a”.<= 1]
-# [$!.numeric-domain <= FrameCount FrameString, $!.numeric-domain <= FrameString FrameCount]
+# [$!.numeric-domain <= 1 “a”, $!.numeric-domain <= “a” 1]
 ; [1.> “a”, “a”.> 1]
-# [$!.numeric-domain > FrameCount FrameString, $!.numeric-domain > FrameString FrameCount]
+# [$!.numeric-domain > 1 “a”, $!.numeric-domain > “a” 1]
 ; [1.>= “a”, “a”.>= 1]
-# [$!.numeric-domain >= FrameCount FrameString, $!.numeric-domain >= FrameString FrameCount]
+# [$!.numeric-domain >= 1 “a”, $!.numeric-domain >= “a” 1]
 ```
 Scalar division refuses the same pairs as `$!.division-domain /`, the error a
 list's bad divisor answers. An operand that is already an error is answered
@@ -216,11 +216,11 @@ refusal is an error, so neither branch runs and the error is the answer. The
 catch operator `$!` recovers instead
 ```
 ; (2 %% “a”) : {“else”}
-# $!.numeric-domain %% FrameCount FrameString
+# $!.numeric-domain %% 2 “a”
 ; (2 %% “a”) ? {“then”}
-# $!.numeric-domain %% FrameCount FrameString
+# $!.numeric-domain %% 2 “a”
 ; (1.< “a”) ? {“then”} : {“else”}
-# $!.numeric-domain < FrameCount FrameString
+# $!.numeric-domain < 1 “a”
 ; (2 %% “a”) $! {“else”}
 # “else”
 ```
@@ -241,18 +241,18 @@ provided. Text against any other operand is refused as above
 ; [“｡”.< “😀”, “😀”.> “｡”, “a😀”.< “a｡”]
 # [<>, <>, ()]
 ; [“1”.< 2, 1.>= “2”]
-# [$!.numeric-domain < FrameString FrameCount, $!.numeric-domain >= FrameCount FrameString]
+# [$!.numeric-domain < “1” 2, $!.numeric-domain >= 1 “2”]
 ```
 Repetition and exact powers fail before unsafe allocation
 ```
 ; 3.14“Hello”
-# $!.repetition-domain FrameDecimal
+# $!.repetition-domain 3.14
 ; 1.408.555“Hi”
-# $!.repetition-domain FrameSequence
+# $!.repetition-domain 1.408.555
 ; 65537“x”
 # $!.repetition-limit 65536
 ; 2 ** 1000000
-# $!.numeric-range ** FrameCount
+# $!.numeric-range ** 2
 ```
 An aggregate's repetition applies nothing, so the application bound leaves it
 alone. Its answer is bounded instead, at 1,000,000 elements, and refused with
@@ -266,54 +266,44 @@ for text
 ; (0 - 1) [1]
 # $!.repetition-count -1
 ; 3.14 [1]
-# $!.repetition-domain FrameDecimal
+# $!.repetition-domain 3.14
 ```
-Counts (#407). Every nonnegative integer literal is a `FrameCount`, the root of
-the ladder, and prints as the same integer does. A sequence's refusal names the
-class of its other operand, which is how these examples observe the rung
+Counts (#407). Every nonnegative integer literal is a Count, the root of the
+ladder, and prints as the same integer does. `==` compares exact types (below),
+which is how these examples observe the rung: a Count is `==` only to a Count
 ```
-; 1.408.555 + 0
-# $!.numeric-domain + FrameSequence FrameCount
-; 1.408.555 + 1234567890
-# $!.numeric-domain + FrameSequence FrameCount
-; 1.408.555 + -1
-# $!.numeric-domain + FrameSequence FrameInt
+; [0 == 0, 1234567890 == 1234567890, 0 == (1 - 1), -1 == (0 - 1)]
+# [<>, <>, (), <>]
 ```
 Counts are closed under `+`, `*`, `%%`, and a nonnegative integral `**`
 ```
-; 1.408.555 + (2 + 3)
-# $!.numeric-domain + FrameSequence FrameCount
-; 1.408.555 + (2 3)
-# $!.numeric-domain + FrameSequence FrameCount
-; 1.408.555 + (7 %% 3)
-# $!.numeric-domain + FrameSequence FrameCount
-; 1.408.555 + (2 ** 3)
-# $!.numeric-domain + FrameSequence FrameCount
+; [(2 + 3) == 5, (2 3) == 6, (7 %% 3) == 1, (2 ** 3) == 8]
+# [<>, <>, <>, <>]
 ```
-Negation and subtraction answer `FrameInt` whatever the sign of the result, and
-division answers a ratio, which collapses to `FrameInt` when it is whole
+Negation and subtraction answer an Int whatever the sign of the result, and
+division answers a ratio, which collapses to an Int when it is whole
 ```
 ; 5 - 3
 # 2
-; 1.408.555 + (5 - 3)
-# $!.numeric-domain + FrameSequence FrameInt
-; 1.408.555 + -0
-# $!.numeric-domain + FrameSequence FrameInt
-; 1.408.555 + (6 / 3)
-# $!.numeric-domain + FrameSequence FrameInt
+; [(5 - 3) == 2, -0 == 0, (6 / 3) == 2, (6 / 3) == (4 - 2)]
+# [(), (), (), <>]
 ; 7 / 2
 # 7/2
 ```
 Mixed operands follow the ladder
 ```
-; 1.408.555 + (2 + (0 - 3))
-# $!.numeric-domain + FrameSequence FrameInt
-; 1.408.555 + (2 * 1.5)
-# $!.numeric-domain + FrameSequence FrameDecimal
+; [(2 + (0 - 3)) == (0 - 1), (2 * 1.5) == 3.0, (2 * 1.5) == 3]
+# [<>, <>, ()]
 ; 7 %% (0 - 3)
 # -2
 ```
-Comparison and `=` compare values across rungs, so a count and a FrameInt of the
+An error names its operands as they print, so it does not tell a Count from an
+Int of the same value (spec a32/01, 1.1)
+```
+; [1.408.555 + 2, 1.408.555 + (5 - 3)]
+# [$!.numeric-domain + 1.408.555 2, $!.numeric-domain + 1.408.555 2]
+```
+Comparison and `=` compare values across rungs, so a Count and an Int of the
 same value are `=`. `==` and `===` compare exact types, so the two are not `==`,
 just as `2` and `2.0` are not. A runtime type from `.<>` refuses a value from a
 higher rung, whatever its value, but admits a lower one (below)

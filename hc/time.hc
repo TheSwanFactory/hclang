@@ -83,20 +83,20 @@ the difference of two points is the interval between them
 The fourth row is a type error, and it is a value like any other refusal
 ```
 ; %2026-08-21T00:00:00Z% + %2026-08-21T00:00:00Z%
-# $!.numeric-domain + FrameDateTime FrameDateTime
+# $!.numeric-domain + %2026-08-21T00:00:00Z% %2026-08-21T00:00:00Z%
 ; %2026-08-21% * 2
-# $!.numeric-domain * FrameDateTime FrameCount
+# $!.numeric-domain * %2026-08-21T00:00:00Z% 2
 ; %PT1H% + 1
-# $!.numeric-domain + FrameDuration FrameCount
+# $!.numeric-domain + %PT1H% 1
 ; 1 + %PT1H%
-# $!.numeric-domain + FrameCount FrameDuration
+# $!.numeric-domain + 1 %PT1H%
 ```
 A sequence and a typed number are not scalars, so neither scales an interval
 ```
 ; %PT1H% * 1.408.555
-# $!.numeric-domain * FrameDuration FrameSequence
+# $!.numeric-domain * %PT1H% 1.408.555
 ; %PT1H% * 3.5.m
-# $!.numeric-domain * FrameDuration FrameTypedNumber
+# $!.numeric-domain * %PT1H% 3.5.m
 ```
 Division follows the same table: an interval over a scalar is an interval, and an
 interval over an interval is the plain number relating them
@@ -114,7 +114,7 @@ refused rather than rounded into place
 ; %PT1H% * 1.5
 # %PT1H30M%
 ; %PT1S% / 3
-# $!.time-inexact / FrameDuration FrameCount
+# $!.time-inexact / %PT1S% 3
 ; (%PT1S% * 1000000000) / 1000000000
 # %PT1S%
 ```
@@ -129,7 +129,7 @@ Peers of one kind order, and the two kinds do not order against each other
 ; %2026-08-21T15:30:00Z% = %2026-08-21T08:30:00-07:00%
 # <>
 ; %PT1H%.< %2026-08-21%
-# $!.numeric-domain < FrameDuration FrameDateTime
+# $!.numeric-domain < %PT1H% %2026-08-21T00:00:00Z%
 ```
 `%%` is Modulo and keeps the doubled spelling. a03 settled `"` against `"""` with
 run-length parity, but the cases are not analogous: the doubled quote was an
@@ -168,7 +168,7 @@ literal accepts refuses instead of answering a spelling the reader would reject
 ; %999999-12-30T00:00:00Z% + %P1D%
 # %+999999-12-31T00:00:00Z%
 ; %999999-12-31T00:00:00Z% + %P1D%
-# $!.time-range + FrameDateTime FrameDuration
+# $!.time-range + %+999999-12-31T00:00:00Z% %P1D%
 ```
 Nothing here is whitespace-sensitive. A time literal opens beside an operator
 exactly as it does after a space, because `%` is the family's delimiter and not an
