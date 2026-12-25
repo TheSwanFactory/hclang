@@ -9,6 +9,7 @@ import { FrameList } from "./frame-list.ts";
 import { FrameName } from "./frame-name.ts";
 import { FrameNumeric, REPETITION_TEXT_LIMIT } from "./frame-numeric.ts";
 import { matchFailure, type MatchResult, matchSuccess } from "./frame-match.ts";
+import { brokenInvariant, declaresInvariants } from "./invariants.ts";
 import {
   callSchemaPredicate,
   EnumerationSchemaMatcher,
@@ -484,6 +485,8 @@ export function compileBitChoice(
     const schema = candidate.referent();
     const matcher = schema.isSchema() ? schema.compiledMatcher() : undefined;
     if (!matcher || !isBitLayout(matcher)) return undefined;
+    // A choice reads layouts only, so it would pass over an Invariant.
+    if (declaresInvariants(schema)) return undefined;
     options.push(matcher);
   }
   return new ChoiceBitSchemaMatcher(new AlternativeBitLayout(options));
@@ -721,6 +724,12 @@ function layoutOfSchema(
 ): BitLayout | undefined {
   if (!schema.isSchema() || path.has(schema)) return undefined;
   const matcher = schema.compiledMatcher();
+  const guarded = declaresInvariants(schema);
+  // A layout that is not a list of literals has no place to check one, so it
+  // is refused rather than matched without it (spec a31/06).
+  if (guarded && !(matcher instanceof EnumerationSchemaMatcher)) {
+    return undefined;
+  }
   // A one-option choice, such as `<X>`, is that option inside a layout.
   if (matcher instanceof ChoiceBitSchemaMatcher) {
     const options = matcher.layouts();
@@ -731,8 +740,15 @@ function layoutOfSchema(
   const candidates = schema.asArray().map((candidate) => candidate.referent());
   if (candidates.length === 0) return undefined;
   if (candidates.every((candidate) => candidate instanceof FrameBits)) {
-    return new LiteralBitLayout(candidates as FrameBits[]);
+    // The literals are all listed, so each is asked for its Invariants here.
+    const kept = guarded
+      ? candidates.filter((literal) => !brokenInvariant(schema, literal))
+      : candidates;
+    return kept.length === 0
+      ? undefined
+      : new LiteralBitLayout(kept as FrameBits[]);
   }
+  if (guarded) return undefined;
   const options: BitLayout[] = [];
   const inner = new Set(path).add(schema);
   for (const candidate of candidates) {

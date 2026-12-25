@@ -260,17 +260,26 @@ same concession the language already makes by holding `1000.0.m = 1.0.km` false
 Only decimals receive the segment, so a count is written `100.0.kg`, and
 `1.408.055.m` remains a missing name. The trade is that neither a decimal nor a
 quantity can carry a named method: `9.8.abs` and `9.8.m.abs` are quantities
-whose units are `abs` and `m.abs`.
+whose units are `abs` and `m.abs`. A unit is only ever selected with a dot. A
+bare name in a closure called with a decimal is that name, so
+`.k 3; {_ * k} 2.5` is `7.5`.
 
 Reduced rationals and inexact numbers are arithmetic results rather than
 separate literal families. Dividing by an integer or rational stays exact, so
 `1 / 3` produces `1/3`; dividing by a decimal is inexact, so `1 / 2.0` produces
 `0.5`. Integral powers stay exact, while fractional powers are inexact.
 
-Unary `+` and `-` apply to numeric values. No other operator has a prefix
-meaning, so one in front of a value answers `$!.operator-operand-missing` with
-its name, and so do `+` and `-` in front of anything but a number. An operator
-alone, such as `(++)`, is itself.
+Unary `+` applies to numeric values. Unary `-` answers the opposite of a value:
+a number's negation, the complement of Bits with their width and grain kept, and
+each of `<>` and `()` for the other (spec a31/03, a31/04). Bits are not numbers,
+so `-0b01` is `0b10`. Besides `?:`, no other operator has a prefix meaning, so
+one in front of a value answers `$!.operator-operand-missing` with its name, and
+so do `+` and `-` in front of anything else. An operator alone, such as `(++)`,
+is itself.
+
+Between two numbers, `-` subtracts. Between two single bits, or two of `<>` and
+`()`, it answers their difference, which is a bit: `0b0` when they are the same
+and `0b1` when they differ (spec a31/08). Any other pair is `$!.flop-domain -`.
 
 An operator takes the value on its left, and a space before it changes nothing:
 `1 -7` is `1 - 7`. A sign is unary only while the left side is still waiting for
@@ -291,6 +300,8 @@ operator only what follows it touches: `5 - 3+2` is `5 - (3+2)`.
 # $!.operator-operand-missing --
 ; [1 -7, 1 - 7, 0b1 +^0b1]
 # [-6, -6, 0b0]
+; [-0b0110, -0xf0, -<>, -()]
+# [0b1001, 0x0f, (), <>]
 ; [5 - -3, 5 - - 3, 2 ** -1]
 # [8, 8, 1/2]
 ; [5 -3+2, 5 - -3+2, 5 - 3+2]
@@ -713,12 +724,82 @@ runtime count type. Through a path, `o.x.<^>` reads the schema `o` declares for
 `.<^>` is the key, written `.x` or `x`, and is never evaluated, so a fold asks
 its running answer: `{.x .<^>} | o` reads as `o .x .<^>`. A rule that walks a
 closure asks it about the closure's own words this way. Nil is no holder, so
-`() x .<^>` reads the scope's schema, as `x.<^>` does (spec a25/31a). The
-internal stored schema key `x.<>` and schema validation on assignment are
-unchanged. Existing `value ~ schema` expressions retain rich matching; ordinary
-arrays now support immediate membership, so `[] ~ [[]]` is true.
+`() x .<^>` reads the scope's schema, as `x.<^>` does (spec a25/31a). What
+follows goes on from the schema, so `[f.^.a.<^> & g]` maps over it. The internal
+stored schema key `x.<>` and schema validation on assignment are unchanged.
+Existing `value ~ schema` expressions retain rich matching; ordinary arrays now
+support immediate membership, so `[] ~ [[]]` is true.
+
+A type written out defines its name as that type, `.Bit <0b0, 0b1>`, and a named
+or computed type declares its name with no value yet, `.a Bit`. Both answer the
+type to `.<^>`, and both check a value given later (spec a31/01). A name
+declared and not yet given a value answers `$!.name-unset`, where a name nothing
+declares answers `$!.name-missing` (spec a31/04).
+
+A type can carry **Invariants**: what holds of everything it admits, whichever
+value that is (spec a31/06). `.?+` holds what is always so, and `.?-` what is
+never so. Each is a test, or a list of tests, declared as any property is, and
+read back as one. Any object can declare them, and has those of its declared
+parents. They are checked whenever the object is used as a schema, which is on
+the right of `~` and inside `<…>`: a value is admitted when it matches what the
+schema lists, if it lists anything, every `.?+` holds of it, and no `.?-` does.
+A test that answers an error admits nothing. `~~` and `~~~` compare elements and
+check no Invariant.
+
+A law may be about several values at once, and then it is a closure with a
+signature: `.?+ (.a, .b)^{(a - b) = (b - a)}`. One value is admitted when the
+law holds with that value for each name.
+
+`<?:>` is the type of a Contrast. It lists no values and carries two Invariants:
+the opposite's opposite is always the thing itself, and the opposite never is.
+They are written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and need no
+import, so `.a <?:>;` declares a Contrast before it has gone either way. `?:`
+already names its type, so the line declares `a` as `.a Bit` would. The type
+matches `<>` and `()`, Bits that hold something, and numbers other than zero.
+
+Outside a type, the comparator `?:` converts: `x ?:` is `x` as a contrast, `()`
+when nothing is there and `<>` otherwise (spec a31/05). Nil, zero, an empty
+value and Bits with none set are nothing, where `?` and `:` treat only nil so:
+`0 : 7` is `0`, and `0 ?:` is `()`. Empty means a Count of 0, so an aggregate
+with members and no elements is empty too. `?:` may stand before its value, so
+`.x ?: 7` binds `<>`, while `.x <?:> 7` checks `7` and binds it. It takes one
+value, so `x ?: 7` applies `7` to the answer; for a default, write `x : 7`.
+
+A closure as a contrast is a **claim**, and `{…} ?:` asks it (spec a31/08). A
+name in it that has a type and no value stands for anything of that type, and so
+does each name of its signature. It answers `<>` when the claim is always so and
+`()` when it is never so. When the Invariants of the types do not say, it
+answers `$!.unsettled` and the claim. It never tries values, and it does not
+guess. A claim is about the values for which every step in it answers, so one
+that errors on some value is not made false by it. An empty closure claims
+nothing, and is `()`. [`hc/ladder.hc`](../hc/ladder.hc) shows what can be asked,
+of a name and of a list with no length.
 
 ```hc
+; .Flip <0b0, 0b1>; .side Flip; side.<^>
+# <0b0, 0b1>
+; side
+# $!.name-unset .side
+; [1, 0, 0b0, \0\, <>, ()] & {_ ~ <?:>}
+# [<>, (), <>, (), <>, <>]
+; [?:.?+, ?:.?-]
+# [{ _ = -(- _) }, { _ = -_ }]
+; .Even [.?- {(_ %% 2) = 1};]; .Few <.^ Even; 1, 2, 4>; [1, 2, 4, 6] & {_ ~ Few}
+# [(), <>, <>, ()]
+; [3, 0.5, 0b1, [0], <>] & {_ ?:}
+# [<>, <>, <>, <>, <>]
+; [0b0, 0b1, 0b00, 0b010] & {_ ?:}
+# [(), <>, (), <>]
+; [0, “”, [], [.k 1;], ()] & {_ ?:}
+# [(), (), (), (), ()]
+; .x ?: 7; .y <?:> 7; [x, y]
+# [<>, 7]
+; .a <?:>; .b <?:>; [{a = -(-a)} ?:, {a = -a} ?:]
+# [<>, ()]
+; {a = b} ?:
+# $!.unsettled { a = b }
+; ((.n <?:>)^{(n = 7) = (-n = -7)}) ?:
+# <>
 ; 1 ~ <>
 # <>
 ; 2 ~ ()

@@ -1,6 +1,7 @@
 import { type DeclaredApplication, declaredChain, Frame } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
+import { inquiry, Unsettled } from "./inquiry.ts";
 import { FrameCount } from "./frame-count.ts";
 import type { FrameArray } from "./frame-array.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
@@ -255,5 +256,6 @@ export function applyDeclared(
   unchanged: Frame,
 ): Frame {
   const result = bound.call(argument);
+  if (inquiry()?.isOpen(result)) throw new Unsettled("apply");
   return result.is.void ? unchanged : result;
 }

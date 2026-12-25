@@ -53,6 +53,16 @@ export class FrameTypedNumber extends FrameNumeric {
     return super.lookup_start(key, origin);
   }
 
+  /** A name asked of a call's argument is never one of its units. */
+  protected override lookup_own(key: string, origin: MetaFrame): Frame {
+    return this.lookup_here(key, origin);
+  }
+
+  /** A quantity is nothing when its magnitude is zero, whatever its unit. */
+  public override asContrast(): Frame {
+    return this.magnitude.asContrast();
+  }
+
   /** `==` also asks the magnitude's rung: `3.m == 3.0.m` is nil. */
   public override typeEquals(right: Frame): Frame {
     if (

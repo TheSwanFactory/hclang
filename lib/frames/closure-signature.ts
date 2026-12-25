@@ -171,6 +171,15 @@ export class ClosureSignature {
   }
 
   /**
+   * The names a call must give a value, in written order, each with the type
+   * it is declared with. A name with a default needs none.
+   */
+  public open(): { readonly key: string; readonly schema?: Frame }[] {
+    return this.names.filter((name) => name.position && !name.fallback)
+      .map(({ key, holder }) => ({ key, schema: holder.meta[`${key}.<>`] }));
+  }
+
+  /**
    * The names this signature supplies for a call, declared in a fresh frame
    * that becomes the call's own, or the refusal that lists what the call left
    * missing or passed beyond the names.

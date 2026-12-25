@@ -1,6 +1,7 @@
 import type { EvaluationInput } from "./evaluation-scope.ts";
 import { Frame } from "./frame.ts";
 import { FrameList } from "./frame-list.ts";
+import { inquiry, Unsettled } from "./inquiry.ts";
 import {
   type FrameMatcher,
   isFrameMatcher,
@@ -19,6 +20,12 @@ export interface SchemaMatcher {
   construct?(value: Frame): Frame;
 }
 
+/** A name a call must give a value, and the type it is declared with. */
+export interface OpenName {
+  readonly key: string;
+  readonly schema?: Frame;
+}
+
 /**
  * How a schema recognizes and grades a predicate candidate: a closure inside
  * the schema (#536). The implementation needs closure and footprint machinery
@@ -28,6 +35,8 @@ export interface SchemaMatcher {
 export interface SchemaPredicates {
   /** The callable a candidate denotes when it is a closure, else undefined. */
   predicateOf(candidate: Frame): Frame | undefined;
+  /** The names a call of the predicate must give, with their types. */
+  openNames(predicate: Frame): readonly OpenName[];
   /** Whether calling the predicate may write (its footprint has a write). */
   hasEffect(predicate: Frame): boolean;
   /** Calls the predicate with `value`, refusing any write to shared state. */
@@ -43,6 +52,10 @@ export function installSchemaPredicates(p: SchemaPredicates): void {
 export function schemaPredicateOf(candidate: Frame): Frame | undefined {
   return predicates?.predicateOf(candidate);
 }
+/** The names a call of `predicate` must give; none when it reads `_`. */
+export function openNamesOf(predicate: Frame): readonly OpenName[] {
+  return predicates?.openNames(predicate) ?? [];
+}
 export function schemaPredicateHasEffect(predicate: Frame): boolean {
   return predicates?.hasEffect(predicate) ?? false;
 }
@@ -57,6 +70,37 @@ export function evaluateSchemaTerm(term: Frame, input: EvaluationInput): Frame {
     ? predicates.evaluate(term, input)
     : Frame.error("$!.schema-evaluator-unavailable");
 }
+/** Whether one term of a schema admits a value, and the error if it met one. */
+export interface Admission {
+  readonly admitted: boolean;
+  readonly reason?: Frame;
+}
+
+/**
+ * Whether `candidate`, standing in a schema, admits `value`: a type matches it,
+ * a test is called with it, and any other value is equal to it or is its kind.
+ */
+export function admits(
+  candidate: Frame,
+  value: Frame,
+  origin: Frame,
+): Admission {
+  if (isFrameMatcher(candidate)) {
+    return { admitted: candidate.match(value, origin).matched };
+  }
+  const predicate = schemaPredicateOf(candidate);
+  if (predicate) {
+    const answer = callSchemaPredicate(predicate, value);
+    if (inquiry()?.isOpen(answer)) throw new Unsettled("a test's answer");
+    return answer.is.error === true
+      ? { admitted: false, reason: answer }
+      : { admitted: answer !== Frame.nil };
+  }
+  return {
+    admitted: candidate.isEqualTo(value) || value.matchesKind(candidate),
+  };
+}
+
 /**
  * Finite equality type with delegation to nested first-class types and
  * predicate candidates. A closure candidate is called with the value and
@@ -76,25 +120,10 @@ export class EnumerationSchemaMatcher implements SchemaMatcher {
 
     let reason: Frame | undefined;
     for (const candidate of candidates) {
-      if (isFrameMatcher(candidate)) {
-        if (
-          !Object.is(candidate, schema) &&
-          candidate.match(value, origin).matched
-        ) {
-          return matchSuccess(value);
-        }
-        continue;
-      }
-      const predicate = schemaPredicateOf(candidate);
-      if (predicate) {
-        const answer = callSchemaPredicate(predicate, value);
-        if (answer.is.error === true) reason ??= answer;
-        else if (answer !== Frame.nil) return matchSuccess(value);
-        continue;
-      }
-      if (candidate.isEqualTo(value) || value.matchesKind(candidate)) {
-        return matchSuccess(value);
-      }
+      if (Object.is(candidate, schema)) continue;
+      const answer = admits(candidate, value, origin);
+      if (answer.admitted) return matchSuccess(value);
+      reason ??= answer.reason;
     }
 
     return matchFailure(

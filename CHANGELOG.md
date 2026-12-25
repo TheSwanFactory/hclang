@@ -5,6 +5,85 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.78.0 2026-12-23
+
+- **A bare name in a closure called with a decimal is that name.** It was read
+  as a unit of the decimal, with no error, so with `.k 3` these answers change:
+
+  | Expression        | v0.77.2              | Now     |
+  | ----------------- | -------------------- | ------- |
+  | `{k} 2.5`         | `2.5.k`              | `3`     |
+  | `{_ * k} 2.5`     | `$!.numeric-domain`  | `7.5`   |
+  | `[2.5] & {_ * k}` | an error in the list | `[7.5]` |
+
+  A unit is still selected with a dot: `9.8.m`, `{_ .pt} 2.5`.
+- **Any object can declare Invariants, with `.?+` and `.?-`** (spec a31/06).
+  `.?+` holds what is always so of everything it admits, and `.?-` what is never
+  so. They are checked whenever the object is used as a schema: `<.?- {_ = 0};>`
+  admits anything but zero.
+- **A claim about a name with no value can be asked, with `{…} ?:`** (spec
+  a31/08). After `.a <?:>;`, `{a = -(-a)} ?:` is `<>`, always so, and
+  `{a = -a} ?:` is `()`, never so. HC settles it from the Invariants of the
+  types in it and tries no values. What they do not settle is `$!.unsettled`
+  with the claim. A name may also stand for a list with no length, so a claim
+  can cover every list. A closure as a contrast was always `<>` before.
+- **A law can be about several values,** `.?+ (.a, .b)^{(a - b) = (b - a)}`, and
+  can name its own type, `.?+ {-_ ~ Side}`, which used to refuse everything.
+- **Minus between two sides is their difference, a bit.** For two single bits,
+  or two of `<>` and `()`, `a - b` is `0b0` when they are the same and `0b1`
+  when they differ. These were errors. Numbers still subtract.
+- **`hc/ladder.hc` is a ladder of claims about names with no value.** It settles
+  that two Rooms and their opposites have the same Xorridor, for every Room. The
+  last rung, about every Floor, is marked as not reached. `hc/hotel.hc` asks two
+  such claims, one in place of a count.
+- **What is declared inside `<…>` belongs to that type,** as inside `[…]`, so
+  after `.T <.k 5; 7>;`, `T.k` is `5`. It was `$!.name-missing`.
+- **`<?:>` is the type of a Contrast** (spec a31): whatever has an opposite that
+  is not itself, and whose opposite's opposite is itself. `.a <?:>;` declares
+  one with no import. Those are its two Invariants, so `?:.?+` and `?:.?-` read
+  them. They are written in `hc/contrast.hc`. `<?:>` used to be a list of one
+  symbol.
+- **A type written as a test now tests names too.** `.# ~ <{_ .> 5}>` was `<>`
+  whatever the test said, because `.#` read the closure's own Count. `.<>` did
+  the same.
+- **`x ?:` is `x` as a contrast:** `()` for nil, zero, an empty value and Bits
+  with none set, and `<>` for anything else. So `0b0 ?:` is `()` and `0b1 ?:` is
+  `<>` (spec a31/07). `?` and `:` still treat only nil as false. `?:` may come
+  first, so `.x ?: 7` binds `<>`.
+- **Minus answers the opposite of Bits, `<>` and `()`** (spec a31/03). `-0b0110`
+  is `0b1001`, with width and grain kept, `-<>` is `()` and `-()` is `<>`. The
+  first two were errors, and `-()` answered the operator. So `<?:>` matches
+  `<>`, `()` and Bits that hold something.
+- **A name declared with a type and given no value answers `$!.name-unset`.** It
+  was `$!.name-missing`, which now means that nothing declared the name. A
+  handler that matches `<$!.name-missing>` for such a name needs the new reason.
+- **`.<^>` finds a name declared with no value from a fold,** as it does
+  written: after `.a Bit;`, `{a .<^>} | ()` answers the type. It was
+  `$!.name-missing`.
+- **`.<^>` may be followed by an operator anywhere.** `[f.^.a.<^> & g]` was an
+  error when it came first in the bracket.
+- **`hc/hotel.hc` is rewritten as eight steps, from one state to the integral
+  Cayley–Dickson ladder.** Begin with a state, return and keep, compare, collect
+  into strips, read them two ways, give each state its Room, let the turn
+  notice, and climb. It now holds everything `hc/core.hc` checked. New checks
+  show that comparing does not depend on which side is called "same", that only
+  2 of the 16 ways to combine two states let opposites cancel, and that without
+  a turn neither order nor grouping ever matters.
+- **The Hotel opens with `; .a <?:>;`** and reads what a Contrast is from `a`,
+  before `a` has a value. From step 2 on it is built on bits, whose type has the
+  same Invariants, so `begin` can occur as `a`.
+- **The Hotel writes the opposite with minus, and noticing as a type.** `-x`
+  replaces `x +^ 0b1`, and `-(test)` replaces `(test) = ()`. `Hotel.Notices` is
+  a type whose one Invariant is that a turn never misses a divergence:
+  `cayley ~ Hotel.Notices` is `<>`, and every other turn in the file is refused.
+- **The Floors are built by returning, so their order changed.** `Hotel.floor2`
+  is now `[0b00, 0b01, 0b11, 0b10]`. The Rooms are the same, and so is every
+  count.
+- **Removed:** `hc/core.hc`. Import `'./hc/hotel.hc'` instead, or pin v0.77.2.
+  Some names in `hc/hotel.hc` changed with the rewrite: `next` now returns to a
+  Room, `strips` and `cases` hold one-bit states, `orders` takes a law, and
+  `product` is `counted`.
+
 ## v0.77.2 2026-12-23
 
 - **`hc/core.hc` checks that Cayley–Dickson notices on every Floor without

@@ -294,6 +294,11 @@ export abstract class FrameNumeric extends FrameAtom {
       : Frame.nil;
   }
 
+  /** Zero of any rung is nothing there; every other number is something. */
+  public override asContrast(): Frame {
+    return Frame.count(0n).equals(this) === Frame.all ? Frame.nil : Frame.all;
+  }
+
   public override apply(argument: Frame, parameter: Frame): Frame {
     return argument instanceof FrameNumeric
       ? this.multiply(argument)

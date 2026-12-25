@@ -71,6 +71,7 @@ export {
   FrameCharacter,
   FrameOperator,
   FrameSymbol,
+  installNamedType,
 } from "./frames/frame-symbol.ts";
 export { FrameType } from "./frames/frame-type.ts";
 export { FrameURI } from "./frames/frame-uri.ts";
@@ -160,6 +161,7 @@ export {
 import "./frames/schema-predicate.ts";
 import "./frames/bound-method.ts";
 import "./frames/frame-handle.ts";
+import "./frames/claim.ts";
 Frame.globals = Ops;
 
 export {

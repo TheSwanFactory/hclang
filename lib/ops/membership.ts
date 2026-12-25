@@ -1,5 +1,6 @@
 import { Frame } from "../frames/frame.ts";
 import { isFrameMatcher } from "../frames/frame-match.ts";
+import { brokenInvariant } from "../frames/invariants.ts";
 import { HasType } from "./type-operations.ts";
 
 type Comparison = (candidate: Frame, element: Frame) => Frame;
@@ -26,14 +27,24 @@ const member = (candidate: Frame, host: Frame, same: Comparison): Frame => {
   return unread ?? Frame.nil;
 };
 
-/** `~` preserves rich type/schema matching on matcher hosts. */
+/**
+ * `~` uses its right side as a schema: a matcher matches, and any other value
+ * admits its members, of which its Invariants hold (spec a31/06).
+ */
 export const Member = (candidate: Frame, host: Frame): Frame => {
   const right = host.referent();
   // kind test: a matcher on the right tests a type, not membership (a28/10 §2).
   if (right === Frame.all || right === Frame.nil || isFrameMatcher(right)) {
     return HasType(candidate.referent(), right);
   }
-  return member(candidate, right, (left, element) => left.equals(element));
+  const found = member(
+    candidate,
+    right,
+    (left, element) => left.equals(element),
+  );
+  return found === Frame.all && brokenInvariant(right, candidate.referent())
+    ? Frame.nil
+    : found;
 };
 
 /** `~~` compares immediate elements by the existing typed equality. */

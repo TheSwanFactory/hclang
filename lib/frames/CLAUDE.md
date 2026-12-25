@@ -37,6 +37,14 @@ rather than answering the question again somewhere else.
   does: bind, select, path or call. Never decide it in `FrameExpr`'s term fold
   or from how a term was written, and add no further kind of name
   ([Walking a Closure](../../doc/extra/ARCHITECTURE.md#walking-a-closure)).
+- **Invariants:** `invariants.ts` is the only code that reads `.?+` and `.?-`. A
+  new way to use an object as a schema asks `brokenInvariant`
+  ([Invariants](../../spec/a31-comparator/06-Claude-invariants.md)).
+- **Claims:** `claim.ts` decides what a name with no value answers inside
+  `{…} ?:`. Never answer for a stand-in anywhere else: what has no rule there
+  throws `Unsettled`, and never an error frame. A new rule needs a case in the
+  sweep of `evaluate.claims.test.ts`
+  ([Claims](../../doc/extra/ARCHITECTURE.md#claims)).
 - **Resource refusals:** `resource-reference.ts` decides every reference
   refusal, and it stays free of `Frame`; the stores decide their own refusals
   ([Resources](../../doc/extra/ARCHITECTURE.md#resources)).

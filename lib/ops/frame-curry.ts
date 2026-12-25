@@ -1,4 +1,5 @@
 import { Frame } from "../frames/frame.ts";
+import { inquiry } from "../frames/inquiry.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
@@ -64,7 +65,13 @@ export class FrameCurry extends Frame {
     const callbackReceiverState = receiverState && argument instanceof FrameLazy
       ? argument.receiverStateForCallback(receiverState)
       : undefined;
-    return this.Func(this.Source, argument, callbackReceiverState, this.site);
+    // While a claim is asked, a side may stand for a value (spec a31/08).
+    return inquiry()?.operate(
+      this.key,
+      this.Source,
+      argument,
+      callbackReceiverState,
+    ) ?? this.Func(this.Source, argument, callbackReceiverState, this.site);
   }
 
   public override toString(): string {

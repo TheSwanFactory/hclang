@@ -3,7 +3,16 @@ import { FrameList, startsWithOperator } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
 import { FrameWord } from "./frame-word.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import { inquiry, Unsettled } from "./inquiry.ts";
 import { renderNested } from "./stringify.ts";
+
+/**
+ * While a claim is asked, what stands for a value may fail for some values and
+ * not for others, so whether its handler runs is not settled (spec a31/08).
+ */
+function refuseOpenCatch(guarded: Frame): void {
+  if (inquiry()?.isOpen(guarded)) throw new Unsettled("$!");
+}
 
 /**
  * A parsed expression: an ordered list of terms evaluated against a scope.
@@ -21,12 +30,8 @@ export class FrameExpr extends FrameList {
   /** Evaluates this expression without exposing its statement wrapper. */
   public evaluate(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input).withLayer(this);
-    // A schema read is the one form a fold keeps: its running answer is the
-    // holder, so `{.a .<^>} | h` reads as `h .a .<^>` does (spec a25/31a).
-    const retrieval = this.schemaRetrieval(scope);
-    if (retrieval) return retrieval;
-    // A statement's other forms read its head, and a fold's running answer is
-    // ahead of the head, so they are only the reduction of these terms.
+    // A definition reads the statement's head, and a fold's running answer is
+    // ahead of the head, so a fold is only the reduction of these terms.
     if (this.start !== undefined) {
       return FrameExpr.evaluateTerms(this.data, scope, this.start);
     }
@@ -225,6 +230,7 @@ export class FrameExpr extends FrameList {
       const item = terms[at];
       if (isCatcher(item)) {
         if (index === 0) return Frame.error("$!.catch-operand-missing");
+        refuseOpenCatch(sum);
         // A catcher after a success has nothing to handle and is not run.
         if (sum.isError()) sum = FrameExpr.handle(sum, item, scope);
         continue;
@@ -251,7 +257,17 @@ export class FrameExpr extends FrameList {
         continue;
       }
 
+      if (isSchemaMark(terms[at + 1])) {
+        const schema = FrameExpr.schemaRead(sum, item, scope);
+        if (schema) {
+          sum = schema;
+          at++;
+          continue;
+        }
+      }
+
       let value = item.in(resumedScope(item, scope));
+      if (isCatcher(terms[at + 1])) refuseOpenCatch(value);
       while (value.is.error === true && isCatcher(terms[at + 1])) {
         value = FrameExpr.handle(value, terms[++at] as FrameExpr, scope);
       }
@@ -305,6 +321,7 @@ export class FrameExpr extends FrameList {
     }
     let result = FrameExpr.reduceTerms(guarded, scope, start);
     for (const part of handlers) {
+      refuseOpenCatch(result);
       if (!result.isError()) break;
       result = Frame.catchWith(
         result,
@@ -333,34 +350,36 @@ export class FrameExpr extends FrameList {
   }
 
   /**
-   * `x.<^>` reads the schema the scope declares for `x`, and `h.x.<^>` the
-   * one the value of `h` declares for `x`, through any path: so a caller
-   * reads a signature's contract, `f.^.a.<^>`, without calling `f` (spec
-   * a25/31).
+   * One step of the reduction: `x.<^>` reads the schema the scope declares for
+   * `x`, and `h.x.<^>` the one the value of `h` declares for `x`, through any
+   * path, so a caller reads a signature's contract, `f.^.a.<^>`, without
+   * calling `f` (spec a25/31). What follows goes on from the schema, wherever
+   * the read is written: `[f.^.a.<^> & g]` maps over it (State 002.10a, A2).
    *
    * The term before `.<^>` is the key, written as a name or a symbol alike:
-   * `.<^>` asks about a name, never a value, so the term is not evaluated. A
-   * fold's running answer is the holder when no term precedes the key, so a
-   * rule that walks a closure asks it about its own words:
-   * `[w, mark] | f` reads `f`'s schema for the word `w`. Nil is no holder,
-   * as an unseeded statement has none, so `() x .<^>` and a fold from nil
-   * read the scope's schema for `x`, as `x.<^>` does (spec a25/31a).
+   * `.<^>` asks about a name, never a value, so the term is not evaluated. The
+   * running answer is the holder, a fold's first answer included, so a rule
+   * that walks a closure asks it about its own words: `[w, mark] | f` reads
+   * `f`'s schema for the word `w`. Nil is no holder, as an unseeded statement
+   * has none, so `() x .<^>` and a fold from nil read the scope's schema for
+   * `x`, as `x.<^>` does (spec a25/31a).
+   *
+   * @param holder The running answer.
+   * @param key The term before `.<^>`.
+   * @param scope The scope the expression evaluates in.
+   * @returns The schema or its refusal, or undefined when `key` is no key here.
    */
-  private schemaRetrieval(scope: EvaluationScope): Frame | undefined {
-    const count = this.data.length;
-    const last = this.data[count - 1];
-    if (count < 2 || !last?.isName() || last.source !== "<^>") {
-      return undefined;
-    }
-    const key = this.data[count - 2];
-    if (!key.isName() && !key.isSymbol()) return undefined;
-    const before = this.data.slice(0, count - 2);
-    const holder = before.length > 0
-      ? FrameExpr.evaluateTerms(before, scope, this.start)
-      : this.start ?? Frame.nil;
-    if (holder.is.error) return holder;
+  private static schemaRead(
+    holder: Frame,
+    key: Frame,
+    scope: EvaluationScope,
+  ): Frame | undefined {
     if (!holder.is.void) {
-      return holder.declaredSchema(key.isName() ? key.source : key.spelling());
+      return key.isName()
+        ? holder.declaredSchema(key.source)
+        : key.isSymbol()
+        ? holder.declaredSchema(key.spelling())
+        : undefined;
     }
     return key.isSymbol()
       ? key.bindingSchema(resumedScope(key, scope))
@@ -374,6 +393,9 @@ export class FrameExpr extends FrameList {
     if (!name.isName() || !schema.isSchema()) {
       return undefined;
     }
+    // A type that already has a name declares the name before it, whether the
+    // name is a word, `.a Bit;`, or a symbol, `.a <?:>;` (spec a31/04).
+    if (schema.namesType()) return undefined;
     const setter = name.in(scope);
     const value = schema.in(scope);
     if (value.is.error) return value;
@@ -417,6 +439,10 @@ export class FrameExpr extends FrameList {
  */
 export class FrameBind extends FrameExpr {
 }
+
+/** Whether `term` is `.<^>`, which reads the schema of the key before it. */
+const isSchemaMark = (term: Frame | undefined): boolean =>
+  term !== undefined && term.isName() && term.source === "<^>";
 
 /** A parsed expression itself, not a closure or a bind. */
 const isPlainExpr = (term: Frame): term is FrameExpr =>

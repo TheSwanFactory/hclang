@@ -6,6 +6,8 @@ import {
   FrameSymbol,
   type StringMap,
 } from "../frames.ts";
+// Installs the test that the comparator `?:` answers (spec a31).
+import "./contrast-prologue.ts";
 // Installs the Denum class that `.###` constructs (011.20).
 import "./denum-prologue.ts";
 // Installs the RotorRouter class that list division answers (007.27c).

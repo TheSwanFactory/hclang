@@ -144,6 +144,21 @@ export class BoundMethod extends Frame {
       : Frame.nil;
   }
 
+  /** A method is a claim about its receiver (spec a31/08). */
+  public override asContrast(): Frame {
+    return BoundMethod.ask(this);
+  }
+
+  /** What answers a claim, installed with `FrameLazy.ask`. */
+  public static ask: (claim: Frame) => Frame = () =>
+    Frame.error("$!.claim-solver-unavailable");
+
+  /** The method called with `value` as its argument, a name included. */
+  public test(value: Frame): Frame {
+    const state = this.receiverStateForCall();
+    return this.answer(this.method.test(value, state), state);
+  }
+
   public override call(argument: Frame, _parameter = Frame.nil): Frame {
     const state = this.receiverStateForCall();
     // The parameter slot stays the nil placeholder of an ordinary closure call.

@@ -182,10 +182,49 @@ describe("a sign (spec a30/07)", () => {
     }
   });
 
-  it("is refused on anything but a number, wherever it waits", () => {
+  it("complements Bits, keeping width and grain (spec a31/03)", () => {
+    answers([
+      ["-0b1", "0b0"],
+      ["-0b0110", "0b1001"],
+      ["-0xf0", "0x0f"],
+      ["-0o17", "0o60"],
+      ["-(-0b0110)", "0b0110"],
+      ["-\\0\\", "\\0\\"],
+      ["0b1 - 0b1", "0b0"],
+      [".x 0b01; x -0b1", "$!.flop-domain -"],
+      ["+0b1", refused("+")],
+    ]);
+  });
+
+  it("answers each of <> and () for the other (spec a31/04)", () => {
+    answers([
+      ["-<>", "()"],
+      ["-()", "<>"],
+      ["-(1 = 2)", "<>"],
+      ["-(-())", "()"],
+      [".x -(); x", "<>"],
+      ["5 - ()", "$!.flop-domain -"],
+      ["5 - + ()", refused("+")],
+    ]);
+  });
+
+  it("between two sides answers the bit that is their difference (a31/08)", () => {
+    answers([
+      ["[0b1 - 0b0, 0b1 - 0b1, 0b0 - 0b0]", "[0b1, 0b0, 0b0]"],
+      ["[<> - (), <> - <>, () - ()]", "[0b1, 0b0, 0b0]"],
+      ["[1 - -1, 1 - 1]", "[2, 0]"],
+      ["0b01 - 0b10", "$!.flop-domain -"],
+      ["\\0\\ - \\0\\", "$!.flop-domain -"],
+      ["0b1 - <>", "$!.flop-domain -"],
+      ["0b1 - 1", "$!.flop-domain -"],
+      ["() - 1", "$!.flop-domain -"],
+      ["(([<>, ()] |&| [(), ()]) & (.a, .b)^{a - b}) | \\0\\", "0b10"],
+    ]);
+  });
+
+  it("is refused on anything without an opposite, wherever it waits", () => {
     answers([
       ["5 - -“a”", refused("-")],
-      ["5 - - ()", refused("-")],
       ["5 - - nosuch $! {“caught”}", "“caught”"],
     ]);
     expect(answer("[.x -“a”]")).toContain(refused("-"));
