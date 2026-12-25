@@ -380,7 +380,7 @@ class Asked implements Inquiry, Knowledge {
     return stand;
   }
 
-  public standIn(term: Term): Frame {
+  public standIn(term: Term): StandIn {
     return new StandIn(term, this);
   }
 
@@ -631,14 +631,14 @@ class Asked implements Inquiry, Knowledge {
       throw new Unsettled("a law");
     }
     return {
-      names: names.map((name) => (name as StandIn).term),
+      names: names.map((name) => name.term),
       body: answer.term,
       always,
     };
   }
 
   /** A stand-in for each name `claim` must be given, or for `_`. */
-  private namesOf(claim: Frame, type?: Term): Frame[] {
+  private namesOf(claim: Frame, type?: Term): StandIn[] {
     const open = openNamesOf(claim);
     if (open.length === 0) return [this.standIn(this.terms.name(type))];
     return open.map(({ schema }) =>
@@ -654,7 +654,7 @@ class Asked implements Inquiry, Knowledge {
     return names.length === 1 ? names[0] : new FrameArray([...names]);
   }
 
-  private nameOf(schema: Frame): Frame {
+  private nameOf(schema: Frame): StandIn {
     return this.standIn(this.terms.name(this.typeTerm(schema.referent())));
   }
 
