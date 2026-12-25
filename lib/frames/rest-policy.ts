@@ -119,83 +119,20 @@ const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
  * be canonical (`new URL(base).href === base`), so the string a literal is
  * compared with is the one the harness wrote.
  *
+ * The checks run in a fixed order, and the first fault is the one reported:
+ * the base, the budgets, the methods, the reserved query names, the content
+ * types, the body budget, and then each header allowlist.
+ *
  * @param spec The grant as the harness wrote it.
  * @returns The frozen policy both transports enforce.
  */
 export function restGrantPolicy(spec: RestGrantSpec): RestGrantPolicy {
   const base = spec.base;
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    throw new TypeError(`REST grant base is not a URL: ${base}`);
-  }
-  if (url.href !== base) {
-    throw new TypeError(
-      `REST grant base must be canonical: ${base} (canonical: ${url.href})`,
-    );
-  }
-  const loopback = url.protocol === "http:" &&
-    LOOPBACK_HOSTS.has(url.hostname);
-  if (url.protocol !== "https:" && !loopback) {
-    throw new TypeError(
-      `REST grant base must be https, or http on loopback: ${base}`,
-    );
-  }
-  if (url.username !== "" || url.password !== "") {
-    throw new TypeError(`REST grant base must not hold userinfo: ${base}`);
-  }
-  if (url.search !== "" || url.hash !== "") {
-    throw new TypeError(`REST grant base must not hold a query: ${base}`);
-  }
-  if (!url.pathname.endsWith("/")) {
-    throw new TypeError(`REST grant base must end with a slash: ${base}`);
-  }
-  for (const key of ["requests", "responseBytes"] as const) {
-    if (!isBudget(spec[key])) {
-      throw new TypeError(`REST grant ${key} must be a whole count: ${base}`);
-    }
-  }
-  for (const key of ["timeoutMs", "lifetimeMs"] as const) {
-    if (!isBudget(spec[key]) || spec[key] === 0) {
-      throw new TypeError(`REST grant ${key} must be positive: ${base}`);
-    }
-  }
-  const methods = spec.methods ?? [REST_METHOD];
-  if (
-    !Array.isArray(methods) ||
-    methods.some((method) =>
-      !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(method)
-    )
-  ) throw new TypeError(`REST grant methods are invalid: ${base}`);
-  const reserved = spec.reservedQuery ?? [];
-  if (
-    !Array.isArray(reserved) ||
-    reserved.some((name) => typeof name !== "string" || !QUERY_NAME.test(name))
-  ) throw new TypeError(`REST grant reservedQuery is invalid: ${base}`);
-  const form = typeof spec.formType === "string"
-    ? parseMediaType(spec.formType)
-    : undefined;
-  const formCharset = form?.parameters.get("charset")?.toLowerCase();
-  if (
-    form !== undefined &&
-    (form.type !== "application/x-www-form-urlencoded" ||
-      (formCharset !== undefined && formCharset !== "utf-8"))
-  ) {
-    // `||` serializes with URLSearchParams, which always writes UTF-8, so
-    // only that encoding, and no other charset, describes the bytes.
-    throw new TypeError(
-      `REST grant formType must be application/x-www-form-urlencoded, in UTF-8: ${base}`,
-    );
-  }
-  for (const type of [spec.textType, spec.formType]) {
-    if (
-      type !== undefined &&
-      (typeof type !== "string" || type === "" || !SENDABLE_VALUE.test(type))
-    ) {
-      throw new TypeError(`REST grant content type is invalid: ${base}`);
-    }
-  }
+  checkBase(base);
+  checkBudgets(spec);
+  const methods = grantMethods(spec);
+  const reserved = reservedNames(spec);
+  checkContentTypes(spec);
   if (!isBudget(spec.requestBytes ?? 0)) {
     throw new TypeError(
       `REST grant requestBytes must be a whole count: ${base}`,
@@ -227,6 +164,106 @@ export function restGrantPolicy(spec: RestGrantSpec): RestGrantPolicy {
     textType: spec.textType ?? "text/plain; charset=utf-8",
     formType: spec.formType ?? "application/x-www-form-urlencoded",
   });
+}
+/**
+ * Checks a grant's base: a canonical URL, https or http on loopback, with no
+ * userinfo, query or fragment, ending in a slash. Throws at the first fault.
+ */
+function checkBase(base: string): void {
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    throw new TypeError(`REST grant base is not a URL: ${base}`);
+  }
+  if (url.href !== base) {
+    throw new TypeError(
+      `REST grant base must be canonical: ${base} (canonical: ${url.href})`,
+    );
+  }
+  const loopback = url.protocol === "http:" &&
+    LOOPBACK_HOSTS.has(url.hostname);
+  if (url.protocol !== "https:" && !loopback) {
+    throw new TypeError(
+      `REST grant base must be https, or http on loopback: ${base}`,
+    );
+  }
+  if (url.username !== "" || url.password !== "") {
+    throw new TypeError(`REST grant base must not hold userinfo: ${base}`);
+  }
+  if (url.search !== "" || url.hash !== "") {
+    throw new TypeError(`REST grant base must not hold a query: ${base}`);
+  }
+  if (!url.pathname.endsWith("/")) {
+    throw new TypeError(`REST grant base must end with a slash: ${base}`);
+  }
+}
+/**
+ * Checks the budgets every grant states: the two counts, then the two
+ * durations, which must also be positive.
+ */
+function checkBudgets(spec: RestGrantSpec): void {
+  for (const key of ["requests", "responseBytes"] as const) {
+    if (!isBudget(spec[key])) {
+      throw new TypeError(
+        `REST grant ${key} must be a whole count: ${spec.base}`,
+      );
+    }
+  }
+  for (const key of ["timeoutMs", "lifetimeMs"] as const) {
+    if (!isBudget(spec[key]) || spec[key] === 0) {
+      throw new TypeError(`REST grant ${key} must be positive: ${spec.base}`);
+    }
+  }
+}
+/** The methods a grant allows, checked: public `GET` alone when it names none. */
+function grantMethods(spec: RestGrantSpec): readonly string[] {
+  const methods = spec.methods ?? [REST_METHOD];
+  if (
+    !Array.isArray(methods) ||
+    methods.some((method) =>
+      !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(method)
+    )
+  ) throw new TypeError(`REST grant methods are invalid: ${spec.base}`);
+  return methods;
+}
+/** A grant's reserved query names as the harness wrote them, checked. */
+function reservedNames(spec: RestGrantSpec): readonly string[] {
+  const reserved = spec.reservedQuery ?? [];
+  if (
+    !Array.isArray(reserved) ||
+    reserved.some((name) => typeof name !== "string" || !QUERY_NAME.test(name))
+  ) throw new TypeError(`REST grant reservedQuery is invalid: ${spec.base}`);
+  return reserved;
+}
+/**
+ * Checks the content types a write sends: what `formType` may name, and then
+ * that each type is a value `fetch` can send.
+ */
+function checkContentTypes(spec: RestGrantSpec): void {
+  const form = typeof spec.formType === "string"
+    ? parseMediaType(spec.formType)
+    : undefined;
+  const formCharset = form?.parameters.get("charset")?.toLowerCase();
+  if (
+    form !== undefined &&
+    (form.type !== "application/x-www-form-urlencoded" ||
+      (formCharset !== undefined && formCharset !== "utf-8"))
+  ) {
+    // `||` serializes with URLSearchParams, which always writes UTF-8, so
+    // only that encoding, and no other charset, describes the bytes.
+    throw new TypeError(
+      `REST grant formType must be application/x-www-form-urlencoded, in UTF-8: ${spec.base}`,
+    );
+  }
+  for (const type of [spec.textType, spec.formType]) {
+    if (
+      type !== undefined &&
+      (typeof type !== "string" || type === "" || !SENDABLE_VALUE.test(type))
+    ) {
+      throw new TypeError(`REST grant content type is invalid: ${spec.base}`);
+    }
+  }
 }
 /** A header value `fetch` can send: printable Latin-1, no control characters. */
 const SENDABLE_VALUE = /^[\u0020-\u007e\u0080-\u00ff]+$/;
