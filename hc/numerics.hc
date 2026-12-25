@@ -249,20 +249,19 @@ Repetition and exact powers fail before unsafe allocation
 # $!.repetition-domain 3.14
 ; 1.408.555“Hi”
 # $!.repetition-domain 1.408.555
-; 65537“x”
-# $!.repetition-limit 65536
+; [(65537“x”).#, 1000001“x”]
+# [65537, $!.size-budget 1000001]
 ; 2 ** 1000000
 # $!.numeric-range ** 2
 ```
-An aggregate's repetition applies nothing, so the application bound leaves it
-alone. Its answer is bounded instead, at 1,000,000 elements, and refused with
-the error repeated text uses. A negative or fractional count fails as it does
-for text
+An aggregate's repetition has the same bound as text: an answer of more than
+1,000,000 elements is refused, and the error names the count that asked for
+it. A negative or fractional count fails as it does for text
 ```
 ; (65537 [1]).#
 # 65537
 ; 1000001 [1]
-# $!.repetition-size 1000000
+# $!.size-budget 1000001
 ; (0 - 1) [1]
 # $!.repetition-count -1
 ; 3.14 [1]

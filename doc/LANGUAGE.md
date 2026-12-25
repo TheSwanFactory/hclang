@@ -328,18 +328,24 @@ accepts any exact rung (count, integer, decimal, rational), promoted like `+`;
 the remainder takes the divisor's sign, so `(0 - 7) %% 2` is `1` and `3.14 %% 1`
 is `0.14`, and an inexact number is refused. Integer juxtaposition performs
 multiplication or bounded repetition. Repeated text joins its copies, so
-`3 “ab”` is `“ababab”`, and a repeated aggregate concatenates its elements into
-a fresh aggregate of the same kind, keeping its properties once, so `3 [1, 2]`
-is `[1, 2, 1, 2, 1, 2]`. A schema repeats every term, so it matches what its
-literal written n times matches. A closure, or a class that declares `apply`, is
-applied repeatedly instead. A count prints as the same integer does. Numeric `=`
-compares values across ranks, while `==` and `===` compare exact types, so a
-count and an integer are distinct: `2 = (5 - 3)` holds, but `2 == (5 - 3)` is
-nil, as `3 == 3.0` is. A numeric runtime type from `.<>` admits a value from its
-own rung or any lower one on the ladder count, int, decimal, rational, number,
-and a schema binds that value unchanged: `5 ~ (0 - 1).<>` is `<>`, and
-`.d <1.5.<>> 3` binds the count `3`, so `1 / d` is `1/3`. A type never admits a
-higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
+`3 “ab”` is `“ababab”`, repeated Bits join theirs, so `3 0b101` is
+`0b101101101`, and a repeated aggregate concatenates its elements into a fresh
+aggregate of the same kind, keeping its properties once, so `3 [1, 2]` is
+`[1, 2, 1, 2, 1, 2]`. A schema repeats every term, so it matches what its
+literal written n times matches. Zero of a value is its own empty self: `0 “ab”`
+is `“”`, `0 [1, 2]` is `[]` and `0 0b101` is the empty Bits `\0\`. An object
+that declares `apply` is applied repeatedly instead. Anything else has nothing
+to repeat, a closure and `<>` among them, and is `$!.repetition-domain`, naming
+the count and the value. An answer of more than 1,000,000 elements is refused as
+`$!.size-budget`, naming the count ([Limits](GRAMMAR.md#limits)). A count prints
+as the same integer does. Numeric `=` compares values across ranks, while `==`
+and `===` compare exact types, so a count and an integer are distinct:
+`2 = (5 - 3)` holds, but `2 == (5 - 3)` is nil, as `3 == 3.0` is. A numeric
+runtime type from `.<>` admits a value from its own rung or any lower one on the
+ladder count, int, decimal, rational, number, and a schema binds that value
+unchanged: `5 ~ (0 - 1).<>` is `<>`, and `.d <1.5.<>> 3` binds the count `3`, so
+`1 / d` is `1/3`. A type never admits a higher rung, so `2.<>` does not match
+`5 - 3`, whatever its value.
 
 ```hc
 ; 1 / 3
@@ -354,6 +360,14 @@ higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
 # “ababab”
 ; 3 [1, 2]
 # [1, 2, 1, 2, 1, 2]
+; [3 0b101, 3 \1\a]
+# [0b101101101, \3\aaa]
+; [0 “ab”, 0 [1, 2], 0 0b101]
+# [“”, [], \0\]
+; [3 {_ + 1}, 3 <>]
+# [$!.repetition-domain 3 { _ + 1 }, $!.repetition-domain 3 <>]
+; 1000001 “ab”
+# $!.size-budget 1000001
 ; 2 = (5 - 3)
 # <>
 ; 2 == (5 - 3)
@@ -444,6 +458,34 @@ and text `+` bits joins the pieces as they print.
 # [0b01011, 0x485, \2\Hi]
 ; [“x” 0b10, “x” + 0b10]
 # [“x0b10”, “x0b10b0”]
+```
+
+Bits applied to a value take in what has bits (#663). Bits are joined, as above.
+Text gives one byte for each character, and a list gives each of its elements in
+turn, so `b [x, y]` is `(b x) y`. A Count is one piece at the receiver's grain,
+so it must fit in one: `0x5 1` is `0x51`, and `0x5 16` is refused. Empty Bits
+have no grain, so a Count applied to `\0\` is one bit. Nil adds nothing.
+Anything else is `$!.bit-domain`, naming the Bits and the argument: a number
+that is no Count, a Count too large for a piece, a character too large for a
+byte, `<>`, a closure or a type.
+
+```hc
+; [0x5 “a”, \1\a “bc”, 0b101 [1, 0], 0b1 [[1, 0], 0b11, “a”]]
+# [0x561, \3\abc, 0b10110, 0b1101101100001]
+; [0x5 1, 0xf 0, 0o7 5, \0\ 1, 0b101 ()]
+# [0x51, 0xf0, 0o75, 0b1, 0b101]
+; [0x5 16, 0b101 1.5, 0b101 <>, 0b101 “€”]
+# [$!.bit-domain 0x5 16, $!.bit-domain 0b101 1.5, $!.bit-domain 0b101 <>, $!.bit-domain 0b101 “€”]
+```
+
+Bits order as text does: place by place from the first bit, and a proper prefix
+first. The grain does not count, as it does not for `=`.
+
+```hc
+; [0b01 .< 0b10, 0b1 .< 0b10, \1\a .< \1\b, 0x1 .< 0b0010, 0x1 .<= 0b0001]
+# [<>, <>, <>, <>, <>]
+; 0b01 .< 2
+# $!.numeric-domain < 0b01 2
 ```
 
 `+&`, `+|` and `+^` are "and", "or" and "exclusive or" (spec a30). The two

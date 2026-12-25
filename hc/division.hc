@@ -41,7 +41,7 @@ normalizes to 4 and 3. No law makes them commute, and none is claimed here.
 Refusals are the native ones for all three: a divisor of zero is
 `$!.division-by-zero /`, as it is for numbers, and anything but a Count is
 `$!.division-domain /`, a negative or fractional number, a decimal, text, an
-aggregate or a Denum included. A divisor above both 1,000,000 and the element count is `$!.repetition-size 1000000`, checked before anything is built; up to the element count is always allowed, so the answer stays proportional to the list.
+aggregate or a Denum included. A divisor above both 1,000,000 and the element count is `$!.size-budget /`, the error every operator answers for more than it may build, checked before anything is built; up to the element count is always allowed, so the answer stays proportional to the list.
 ```
 ```
 ## Lists
@@ -137,7 +137,7 @@ answered as it is
 ; [1, 2] ./ (1 / 0)
 # $!.division-by-zero /
 ; [[1, 2] ./ (2 ** 30), [1, 2] ./ 1000001, ([1] ./ 1000).channels.#]
-# [$!.repetition-size 1000000, $!.repetition-size 1000000, 1000]
+# [$!.size-budget /, $!.size-budget /, 1000]
 ```
 Numbers keep exact numeric division. Any other pair, such as a Frame that is
 neither a number nor an ordered list, or a number divided by text, is outside
