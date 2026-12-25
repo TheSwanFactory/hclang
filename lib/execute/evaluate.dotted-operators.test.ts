@@ -6,7 +6,7 @@ import { execute } from "./execute.ts";
 const last = (program: string): string =>
   execute(program).split("\n").at(-1) ?? "";
 
-/** Every operator that has a bare spelling and a method of the same table. */
+/** Every operator that has a bare spelling and an entry in the same table. */
 const BARE = [
   ..."+ - * / %% ** & && &&& &| &|& |&| | || ||| +& +| +^".split(" "),
   ..."= == === ~ ~~ ~~~ ? :".split(" "),
@@ -48,7 +48,7 @@ describe("execute: a dotted operator is the operator", () => {
     expect(last(".xs [3, 4]; .f (xs .&); f {_ + 1}")).toEqual("[4, 5]");
   });
 
-  it("with the state of the method it is written in", () => {
+  it("with the state of the closure it is written in", () => {
     const counter = (operator: string, elements: string) =>
       `.o_ [.n 0; .go_ {.v ${elements}; v ${operator} {@n (n + 1)}};]; ` +
       "o_ .go_ 1; o_.n";
@@ -73,8 +73,8 @@ describe("execute: a dotted operator is the operator", () => {
     );
   });
 
-  it("after an operator that waits, as it was", () => {
-    expect(last("[(-) .- 1, (-) .- -1]")).toEqual("[1, -1]");
+  it("but not yet after a sign that waits for its value (#674)", () => {
+    expect(last("[(-) - 1, (-) .- 1]")).toEqual("[1, $!.flop-domain -]");
   });
 
   it("and no binding of the scope around it does", () => {

@@ -178,8 +178,8 @@ export class MetaFrame {
    * Lets a forwarding link search another frame's non-global lookup graph.
    *
    * `Frame.globals` stays the one final tier of the outer `get`, which
-   * curries an operator with that lookup's own origin; a forwarded `get`
-   * would reach the globals early, from the wrong frame.
+   * curries an operator with the frame that lookup started at; a forwarded
+   * `get` would reach the globals early, from the wrong frame.
    */
   protected lookup_graph_on(
     frame: MetaFrame,
@@ -521,9 +521,11 @@ export class MetaFrame {
     }
 
     // Globals are the final lookup tier, even when the lexical graph cycles.
+    // An operator's left operand is the frame that was asked. `origin` is the
+    // frame that asks, which only grades visibility.
     const globals = Frame.globals;
     if (globals && !globals.is.missing && !seen.has(globals)) {
-      const found = MetaFrame.walk(globals, step, key, origin, seen);
+      const found = MetaFrame.walk(globals, step, key, start, seen);
       if (found !== undefined) return step.unwind(start, found, key);
     }
     return undefined;
@@ -1451,18 +1453,6 @@ export class Frame extends MetaFrame {
    */
   public countValue(): bigint | undefined {
     return undefined;
-  }
-
-  /**
-   * Whether this value answers `key` itself, as a member it or a declared
-   * parent holds or as a method of its kind, and never through the scope it
-   * was read from.
-   */
-  public answersOwn(key: string): boolean {
-    for (const frame of declaredChain(this)) {
-      if (!frame.lookup_here(key, frame).is.missing) return true;
-    }
-    return false;
   }
 
   /**

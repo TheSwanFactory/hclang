@@ -592,16 +592,6 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 `.+ {…}` in an aggregate still declares. `.!` is not in the table: only nil and
 `<>` answer it, each by itself.
 
-A name spelled as an operation of the global table is that operator when it is
-applied to a value. `FrameSymbol.called_by` decides it, as it decides whatever
-else a name does to a value. Looked up as a name instead, it missed a named
-aggregate and was found in the scope the name was read from. It stays a name
-when `receiver.answersOwn` it: `<` has no bare spelling, so a class that
-declares its order, and a resource that is overwritten, are asked by `.<`. The
-bare spelling differs in two places, because the term fold hands an operator the
-scope it is written in and a name none: a closure folded by `.|` does not read
-that scope, and a claim that writes `.=` is not settled.
-
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an
@@ -722,7 +712,8 @@ frame's own elements under an index key: elements belong to the frame that holds
 them, so a lookup along `.^` finds names but never elements (spec a28/10h). A
 revisit is a miss for that branch rather than an error or recursive overflow,
 and `Frame.globals` is consulted once as the final tier after the non-global
-graph is exhausted.
+graph is exhausted. An operator found there takes the frame the lookup started
+at as its left operand, and not `origin`, which only grades visibility.
 
 Specialized frames customize the template through protected hooks instead of
 recursing through public `get`: `lookup_here` supplies computed local values,

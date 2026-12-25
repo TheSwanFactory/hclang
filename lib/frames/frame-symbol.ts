@@ -825,16 +825,6 @@ export class FrameSymbol extends FrameAtom {
       const ranked = Frame.diaphoric?.(context.referent());
       if (ranked !== undefined) return ranked;
     }
-    // A dotted operator is the operator itself: `xs ./ 3` is `xs / 3`, and
-    // `xs .& f` is `xs & f` (GRAMMAR "Mathematical Operators"). Resolved as a
-    // name, it missed a named aggregate and was found in the scope the name
-    // was read in, so `xs .* 2` answered for that scope (007.27).
-    // A member the receiver answers itself still wins: `<` has no bare
-    // spelling, so `.<` is how a class that declares its order is asked, and
-    // how a resource is overwritten.
-    if (this.namesOperation() && !context.referent().answersOwn(this.data)) {
-      return new FrameOperator(this.data).called_by(context);
-    }
     // An address applied by a receiver reads that member, `o .x`. A pending
     // declaration takes the name itself instead (above), and so does text
     // with no such member (#429), which is all text but a document's `.body`:
@@ -895,15 +885,10 @@ export class FrameSymbol extends FrameAtom {
    * and was read from no scope.
    */
   public askedOfNil(): Frame | undefined {
-    return this.sizeOperatorKey() !== undefined || this.namesOperation()
-      ? this.called_by(Frame.nil)
-      : undefined;
-  }
-
-  /** Whether this name is spelled as an operation of the global table, `.&`. */
-  private namesOperation(): boolean {
-    return this.is.address === true &&
+    if (this.is.address !== true) return undefined;
+    const known = this.sizeOperatorKey() !== undefined ||
       !globalOperation(this.data, Frame.nil).is.missing;
+    return known ? this.called_by(Frame.nil) : undefined;
   }
 
   /** Whether a spelling is an ordinary name rather than an operator or key. */

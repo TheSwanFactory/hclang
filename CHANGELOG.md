@@ -8,15 +8,13 @@
 ## v0.83.2 2026-12-25
 
 - **A dotted operator works on a named list.** With `.xs [3, 4]`,
-  `xs .& {_ + 1}` answered `[]` where `xs & {_ + 1}` is `[4, 5]`, because an
-  operator other than `.+ .- .* ./ .%% .**` was looked up as a name, and was
-  found in the scope that `xs` was read from. So `xs .= [3, 4]` was nil, and
-  `xs .| f`, `xs .~ T` and the rest answered for that scope with no error. A
-  closure's argument had the same fault. Each now runs the operator.
-- **A member of that name wins.** `.<` has no bare spelling, so a class that
-  declares its own `.<` answers `o .< x` with it, as before, and
-  `'./log.txt' .< “new”` still overwrites the file. `.%%` and `.**` now do the
-  same, where a class that declared one was never asked.
+  `xs .& {_ + 1}` answered `[]` where `xs & {_ + 1}` is `[4, 5]`, because the
+  operator ran on the scope `xs` was written in and not on `xs`. So
+  `xs .= [3, 4]` was nil, and `xs .| f`, `xs .~ T` and the rest were wrong with
+  no error. A closure's argument had the same fault.
+- **`.%%` and `.**` that a frame holds are used**, as its `.<` or `.~` already
+  was: `.o [.%% {99}; 1]; o .%% 5` is `99`.
+- **`(-) .- 1` is an error**, where it was `1`. `(-) - 1` is still `1`.
 
 ## v0.83.1 2026-12-25
 

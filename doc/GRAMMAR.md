@@ -259,13 +259,9 @@ All mathematical operators can use optional `.` prefix:
   (007.27c). `Denum` and `RotorRouter` declare their own `/`, which
   redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
-The dotted spellings dispatch exactly as the bare ones, on every receiver
-(`xs .* 2` is `xs * 2`). So is every other operator of the language with a dot
-in front: `xs .& f` is `xs & f`. The exceptions are `.^`, which reads the
-parent, and a member of that name, which wins when the left operand has one.
-Only the dotted spelling reaches such a member, unless it is `+ - * /`, and that
-is how a class declares its order. Two operands answer what is applied to them
-before any name is asked: `<>`, and nil, for which `() .+ 1` is `() + 1`.
+A dotted operator is a name, found as any name is: in the left operand, then
+along its `.^`, and then in HC's own table. So `xs .& f` is `xs & f`, unless
+`xs` finds a `.&` first. Nil is a receiver too: `() .+ 1` is `() + 1`.
 
 ```hc
 ; .xs [3, 4]; [xs .& {_ + 1}, xs .| “”, xs .= [3, 4]]
