@@ -57,6 +57,9 @@ export const repeatText = (
 ): Frame => {
   if (count === 1n) return receiver;
   const content = receiver.characterContent();
+  // The empty text passes the budget at any count, and a host number does not
+  // hold every count.
+  if (content === "") return new FrameString("");
   if (exceedsBudget(BigInt(content.length) * count)) return overBudget(count);
   return new FrameString(content.repeat(Number(count)));
 };

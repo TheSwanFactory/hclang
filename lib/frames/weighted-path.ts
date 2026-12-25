@@ -26,7 +26,10 @@ export function collectWeightedTree(
     const failure = node.observationError();
     if (failure) return failure;
     if (active.has(node)) return Frame.error("$!.cyclic-aggregate .##");
-    if (exceedsBudget(++nodes) || depth > MAX_DEPTH) return overBudget(asked);
+    // A walk too deep is refused for its depth, as one too wide is for its
+    // width: its size may be one element.
+    if (depth > MAX_DEPTH) return Frame.error("$!.branch-depth");
+    if (exceedsBudget(++nodes)) return overBudget(asked);
     const shape = node.nativeSizeShape();
     if (shape instanceof Frame) return shape;
     if (typeof shape === "bigint") {

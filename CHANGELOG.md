@@ -62,19 +62,19 @@ Counts, nil as a receiver, names spelled with slashes, and how an integer prints
 (spec a32/02, step 5). Most rows turn a refusal into an answer. Four change an
 answer a program could rely on: a dotted operator applied to nil, a name spelled
 with slashes, the print of an integer written with a sign or a leading zero, and
-two error reasons.
+one error reason.
 
-- **Where an operator wants a count, the value decides.** Repetition took any
+- **Where an operator wants a count, any integer is one.** Repetition took any
   integer, and the deal of `/`, a key's offset and a declared size took only a
   number written as a count, so `xs / (n - 1)` never dealt, whatever `n` was.
-  Each now takes any whole number that is not negative: `[1, 2, 3, 4] / (3 - 1)`
-  deals into two channels, `.0 + (3 - 1)` is `.2`, `[.# {3 - 1}; 1].#` is `2`,
-  and `2.0 “ab”` is `“abab”`. A fraction or a negative number is refused as
-  before. The Count type is unchanged: `(3 - 1) ~ <2 .<>>` is still nil.
-- **Two refusals name a better reason.** `[1, 2] / (1 - 1)` was
+  Each now takes any integer that is not negative, whichever operation answered
+  it: `[1, 2, 3, 4] / (3 - 1)` deals into two channels, `.0 + (3 - 1)` is `.2`,
+  and `[.# {3 - 1}; 1].#` is `2`. A fraction, a negative number and a decimal
+  are refused as before, a whole decimal included: `2.0 “ab”` is still
+  `$!.repetition-domain 2.0`, since a decimal is not cast to a count. The Count
+  type is unchanged: `(3 - 1) ~ <2 .<>>` is still nil.
+- **A refusal names a better reason.** `[1, 2] / (1 - 1)` was
   `$!.division-domain /` and is `$!.division-by-zero /`, as `[1, 2] / 0` is.
-  `(0 - 2.0) “ab”` was `$!.repetition-domain -2.0` and is
-  `$!.repetition-count -2.0`, as `(0 - 2) “ab”` is.
 - **A dotted operator applied to nil is the operator.** `() .+ 1` bound a name
   `+` to `1` in the enclosing scope and answered `1`. It answers `1` and binds
   nothing, as `() + 1` does. So `() .- 1` is `$!.flop-domain -`, `() .& {_}` is
@@ -92,7 +92,13 @@ two error reasons.
   `0123 = 123` was already true. A decimal, a rational and a sequence keep what
   they were written with: `+1.5`, `007.5`, `-0.5` and `01.02.03` print as
   before, so a sign shows on `+1.5` and not on `+5`. An integer a host hands in
-  as digits of another script prints in ASCII digits.
+  as digits of another script prints in ASCII digits. Text joins what an integer
+  prints, so `“a” 0123` was `“a0123”` and is `“a123”`, and `[007] | “”` was
+  `“007”` and is `“7”`: a program that builds text from padded numbers changes
+  with no error. A term a closure holds is not yet a value and prints as it was
+  written, as before: `{0123}` prints `{ 0123 }`, and `{01.2.3}` is not
+  `{1.2.3}`. Two closures compare as they are written, so `{007.5} = {7.5}` is
+  still `()`, though `007.5 = 7.5` is `<>`.
 
 ## v0.81.0 2026-12-25
 
@@ -145,11 +151,15 @@ answer in which an operand was dropped without an error.
   was refused for text and for an object that declares `apply`, so `70000 “a”`
   now answers. `&|&` stopped at 262,144 pairs, and a weighted walk (`&&&`,
   `|||`) at 262,144 nodes. The joint product of `*` keeps 262,144, because each
-  of its records is far larger than an element, and answers the new error.
+  of its records is far larger than an element, and answers the new error. A
+  weighted walk deeper than 128 was `weighted-path-budget` too, and is
+  `$!.branch-depth`, beside `$!.branch-width`: its size may be one element. A
+  count too long to read is shortened in the error, as an operand is.
 - **`&|` has the limit.** It had none. `.x (3000 “a”); x &| {x}` gathered
   9,000,000 elements in 3.4 GB, and 4,000 by 4,000 ended the host with
   `Fatal JavaScript out of memory`. It answers `$!.size-budget &|` when it has
-  gathered more than 1,000,000 elements.
+  gathered more than 1,000,000 elements, and more than its source holds. So a
+  filter is never refused, however long the list it filters.
 
 ## v0.80.0 2026-12-25
 
