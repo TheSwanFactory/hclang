@@ -14,7 +14,10 @@ One fault in claims, and the refusal around it (spec a32/01, 9.1 and 9.2).
   `.n`, `{.o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0} ?:` answered
   `<>`, and it is false of every list: the claim read `o_` as it was before the
   fold. A fold into a marked name was already unsettled for a list with nothing
-  appended, and now is for every list.
+  appended, and now is for every list. That holds by every road to the name: the
+  same claim was `<>` when the fold was made inside a closure, `.f {_ | o_}`,
+  inside a map, `[…] & {_ | o_}`, or into a marked name of the scope around the
+  claim, and each is `$!.unsettled`.
 - **A claim may fold through an unmarked name.** Such a fold writes nothing and
   answers another object, so it is settled as a fold into the object is:
   `{.o (Or ()); (((xs & {_}) | o).n) ~ Two} ?:` is `<>`, and so is a claim that
