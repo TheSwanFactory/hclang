@@ -255,7 +255,7 @@ All mathematical operators can use optional `.` prefix:
   rule. Subtraction and conjugation need a rank. Mixed Denum products refuse.
   See [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
-  or group divided by a positive Count n is dealt into n channels, element i to
+  or group divided by a positive count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:
   `([A, B, C, D, E] ./ 2).channels` is `[[A, C, E], [B, D]]` (007.27). Dividing
   that router again re-deals the same elements, so `(X ./ n) ./ m` is `X ./ m`
@@ -263,17 +263,32 @@ All mathematical operators can use optional `.` prefix:
   redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
 The dotted spellings dispatch exactly as the bare ones, on every receiver
-(`xs .* 2` is `xs * 2`).
+(`xs .* 2` is `xs * 2`). Nil is a receiver too: `() .+ 1` is `() + 1`.
+
+**What a count is.** Where an operator wants a count, to repeat, to deal, to
+move a key or to declare a size, the value decides and not its rung: a whole
+number that is not negative is one, so `3 - 1`, `4 / 2` and `2.0` each do what
+`2` does. A fraction or a negative number is refused. The Count type is
+narrower, and admits only the rung: `(3 - 1) ~ <2 .<>>` is nil.
+
+```hc
+; [(3 - 1) “ab”, 2.0 “ab”, ([1, 2, 3, 4] / (3 - 1)).channels]
+# [“abab”, “abab”, [[1, 3], [2, 4]]]
+; [.0 + (3 - 1), [.# {3 - 1}; 1].#, (3 - 1) ~ <2 .<>>]
+# [.2, 2, ()]
+; [2.5 “ab”, [1, 2] / (0 - 2), .0 + 2.5]
+# [$!.repetition-domain 2.5, $!.division-domain /, $!.key-offset .0 +]
+```
 
 **Key arithmetic.** An element key such as `.1` is an address, not a number, but
-it has a position. A key plus a Count is the key that many places on, so
+it has a position. A key plus a count is the key that many places on, so
 `.0 + n` promotes a number to the key of position `n`, and `xs (.0 + n)` reads a
 computed position. A key minus a key is the distance between them as a number
-(`.2 - .0` is `2`, `.0 - .2` is `-2`), and a key minus a Count is the key that
+(`.2 - .0` is `2`, `.0 - .2` is `-2`), and a key minus a count is the key that
 many places back, refused with `$!.bounds-exceeded` below `.0`. The answer is a
 name when the key was written as one, so `.xs_ (.0 + n) v` is a path and
 `@at (.0 + n)` is how a name holds it. The key is the left operand; `n + .0` is
-not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
+not key arithmetic. A key moves only by a count: `.1 + .2`, `.0 + (0 - 1)` and
 `.1 - “a”` are `$!.key-offset`. A key never equals its number: `.1 = 1` is nil.
 
 ### Comparison Operators
@@ -557,6 +572,10 @@ answers the same error.
 - **Empty expression**: `()`
 - Used as boolean false
 - Nothing is a member of nil
+- Nil answers whatever is applied to it, so `() .x` is the name `.x`. A size and
+  a dotted operator are asked of it as of every receiver: `() .##` is `1`, and
+  `() .+ 1` is `() + 1`. A name that opens a statement is not applied to nil, so
+  `.+ {…}` in a class still declares its `+`
 
 ### All (True)
 
