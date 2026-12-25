@@ -32,7 +32,9 @@ credential or a faulty config answers.
   `REST attenuation path is invalid`, and not by a host `TypeError`.
 - **Evidence inside the root binding leaves nothing behind.** It was refused
   after its directory had been made there. An evidence file that is a link to a
-  file the root holds is refused too; it was accepted.
+  file the root holds is refused too; it was accepted. So is a link to a place
+  in the root where nothing is yet, which a write that makes the file would
+  follow: the path is resolved one step at a time, as a host finds a file.
 
 ## v0.83.1 2026-12-25
 

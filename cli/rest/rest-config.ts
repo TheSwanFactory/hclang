@@ -6,10 +6,11 @@
  * @module
  */
 // One entry point each: the npm build copies in every file an import reaches.
+import { SEPARATOR_PATTERN } from "@std/path/constants";
 import { dirname } from "@std/path/dirname";
 import { isAbsolute } from "@std/path/is-absolute";
 import { join } from "@std/path/join";
-import { relative } from "@std/path/relative";
+import { parse } from "@std/path/parse";
 import { resolve } from "@std/path/resolve";
 import {
   containsResolved,
@@ -79,21 +80,58 @@ export class FileEvidence implements RestEvidenceSink {
     }
   }
 }
+/** How many links one path may lead through, as a host limits them. */
+const MAX_LINKS = 40;
+/** The steps of a path below its root, in order. */
+const stepsOf = (path: string): string[] =>
+  path.slice(parse(path).root.length).split(SEPARATOR_PATTERN)
+    .filter((step) => step !== "" && step !== ".");
+/** Where a link points, as it is written. Undefined for what is no link. */
+const linkTarget = (step: string): string | undefined => {
+  try {
+    return Deno.readLinkSync(step);
+  } catch {
+    return undefined;
+  }
+};
+/** A step as the host names it. Undefined for a step that is not there. */
+const hostName = (step: string): string | undefined => {
+  try {
+    return Deno.realPathSync(step);
+  } catch {
+    return undefined;
+  }
+};
 /**
- * The resolved form of a path that may not exist yet: the path itself when
- * it exists, else the nearest directory above it that does, resolved, and
- * the steps below that one as written. Nothing below it exists, so no step
- * there is a link to follow.
+ * The resolved form of a path that may not exist yet, found as a host finds a
+ * file: one step at a time, each link followed from where it stands. A link
+ * to a place where nothing is yet is followed too, because a write that makes
+ * the file follows it. A `..` in a link's target steps up from where the
+ * walk has come to, and not from what the target spells. The steps below the
+ * first one that is not there are as written: nothing below it is a link.
  */
 const resolvedTarget = (path: string): string => {
-  for (let existing = path;; existing = dirname(existing)) {
-    try {
-      return join(Deno.realPathSync(existing), relative(existing, path));
-    } catch {
-      // Nothing on the way to the path exists at all: it is as written.
-      if (existing === dirname(existing)) return path;
+  const pending = stepsOf(path).reverse();
+  let resolved = parse(path).root;
+  for (let links = 0; pending.length > 0;) {
+    const step = pending.pop() as string;
+    if (step === "..") {
+      resolved = dirname(resolved);
+      continue;
     }
+    const next = join(resolved, step);
+    const target = links < MAX_LINKS ? linkTarget(next) : undefined;
+    if (target !== undefined) {
+      links++;
+      if (isAbsolute(target)) resolved = parse(target).root;
+      pending.push(...stepsOf(target).reverse());
+      continue;
+    }
+    const named = hostName(next);
+    if (named === undefined) return join(next, ...pending.reverse());
+    resolved = named;
   }
+  return resolved;
 };
 /** The resolved root, or the root as given when it does not exist. */
 const resolvedRoot = (root: string): string => {
@@ -745,7 +783,9 @@ export function loadRestConfig(
   const live: LiveTransport[] = [];
   try {
     for (const entry of roots) {
-      const evidence = at(entry.evidence!);
+      // Made plain once, so the path that is checked is the path that is
+      // written, and no `..` is left for a host to read in its own way.
+      const evidence = resolve(at(entry.evidence!));
       prepareEvidence(evidence, root);
       let transport: RestTransport;
       if (entry.transport === "live") {

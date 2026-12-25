@@ -102,6 +102,75 @@ describe("--rest startup", () => {
     expect(Deno.statSync(`${accepted.directory}/made/deeper`).isDirectory)
       .toBe(true);
   });
+  it("refuses evidence that is a link to a file the root does not hold yet", () => {
+    const names = (directory: string): string[] =>
+      [...Deno.readDirSync(directory)].map((entry) => entry.name).sort();
+    // Each case links from outside the root to a place inside it where
+    // nothing is yet, so an append that follows the link would make the file.
+    const cases: Record<string, (root: string, outside: string) => string> = {
+      "a link to a file": (root, outside) => {
+        Deno.symlinkSync(`${root}/later.jsonl`, `${outside}/evidence.jsonl`);
+        return `${outside}/evidence.jsonl`;
+      },
+      "a relative link": (root, outside) => {
+        const up = `../${root.split("/").at(-1)}/later.jsonl`;
+        Deno.symlinkSync(up, `${outside}/evidence.jsonl`);
+        return `${outside}/evidence.jsonl`;
+      },
+      "a link to a link": (root, outside) => {
+        Deno.symlinkSync(`${root}/later.jsonl`, `${outside}/hop.jsonl`);
+        Deno.symlinkSync("hop.jsonl", `${outside}/evidence.jsonl`);
+        return `${outside}/evidence.jsonl`;
+      },
+      "a link to a file in a directory that is missing too": (
+        root,
+        outside,
+      ) => {
+        Deno.symlinkSync(
+          `${root}/made/later.jsonl`,
+          `${outside}/evidence.jsonl`,
+        );
+        return `${outside}/evidence.jsonl`;
+      },
+      "a link whose target steps back through another link": (
+        root,
+        outside,
+      ) => {
+        Deno.mkdirSync(`${root}/held`);
+        Deno.symlinkSync(`${root}/held`, `${outside}/held`);
+        Deno.symlinkSync("held/../later.jsonl", `${outside}/evidence.jsonl`);
+        return `${outside}/evidence.jsonl`;
+      },
+      "a link on the way to a directory": (root, outside) => {
+        Deno.symlinkSync(`${root}/made`, `${outside}/link`);
+        return `${outside}/link/evidence.jsonl`;
+      },
+    };
+    for (const [label, link] of Object.entries(cases)) {
+      const root = Deno.realPathSync(
+        Deno.makeTempDirSync({ prefix: "hc-rest-root-" }),
+      );
+      const outside = Deno.realPathSync(
+        Deno.makeTempDirSync({ prefix: "hc-rest-outside-" }),
+      );
+      const { file } = setup([grant({ evidence: link(root, outside) })]);
+      expect(() => loadRestConfig(file, root, exact), label).toThrow(
+        "inside the root binding",
+      );
+      expect(names(root).filter((name) => name !== "held"), label).toEqual([]);
+    }
+  });
+  it("accepts evidence that is a link to nothing outside the root", () => {
+    const root = Deno.makeTempDirSync({ prefix: "hc-rest-root-" });
+    const outside = Deno.makeTempDirSync({ prefix: "hc-rest-outside-" });
+    Deno.symlinkSync(`${outside}/later.jsonl`, `${outside}/evidence.jsonl`);
+    const elsewhere = setup([grant({ evidence: `${outside}/evidence.jsonl` })]);
+    expect(loadRestConfig(elsewhere.file, root, exact).grants).toHaveLength(1);
+    // A link that leads back to itself resolves to nothing, and ends.
+    Deno.symlinkSync(`${outside}/loop.jsonl`, `${outside}/loop.jsonl`);
+    const looped = setup([grant({ evidence: `${outside}/loop.jsonl` })]);
+    expect(loadRestConfig(looped.file, root, exact).grants).toHaveLength(1);
+  });
   it("refuses a bad grant, an unknown key, or a repeated base", () => {
     const refused = (grants: unknown[]) => () =>
       loadRestConfig(setup(grants).file, "/nonexistent-root", exact);
