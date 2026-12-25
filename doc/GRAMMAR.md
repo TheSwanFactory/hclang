@@ -170,11 +170,11 @@ binding itself is `$$.root`.
 - **variable**: `lowercase` (does not begin with uppercase)
 - **mutable**: `mutable_` (trailing underscore)
 - **immutable**: `immutable` (default, no trailing underscore)
-- **mutating method**: `method_` (trailing underscore)
+- **marked closure**: `closure_` (trailing underscore)
 
 One marker spells the whole effect axis: a trailing underscore touches identity,
-whether it names a mutable handle or declares a method that may write its
-receiver. The colon is therefore only the if-else operator, and a name is
+whether it names a mutable handle or declares a closure that may write the frame
+that holds it. The colon is therefore only the if-else operator, and a name is
 complete at a colon with or without intervening space.
 
 ### Access Modifiers (by leading underscores)
@@ -188,9 +188,9 @@ complete at a colon with or without intervening space.
 - **Anonymous argument**: `_` (single underscore; `__` reaches the enclosing
   call's argument, and so on per underscore). An argument is read-only, as a
   name is: applying an aggregate read through `_` collects onto a copy
-- **Declared parent**: `.^ base` declares the parent; `value.^` reads that
-  explicit parent read-only, or nil if none is declared. The expression operator
-  `^` still binds a type or signature.
+- **Next frame**: `.^ base` names where a lookup goes next; `value.^` reads that
+  frame read-only, or nil if there is none. The expression operator `^` still
+  binds a type or signature.
 - **Size and Denum**: `.#` counts immediate elements/represented words of lists,
   returns a Count's own magnitude, returns zero for `<>` and void comments, and
   returns nil for `()`, which has no Count. A missing kind-specific Count falls
@@ -198,39 +198,36 @@ complete at a colon with or without intervening space.
   exact truncated numeric magnitude (Count zero is a unit terminal), Unicode
   code points, the width of binary data in bits, enumeration alternatives or one
   opaque occurrence. Lists sum complete child Sizes; empty lists retain Size 1.
-  Metadata and declared parents are excluded; sharing counts per occurrence.
-  `.###` answers the raw Denum, an instance of the HC class `Denum` in
-  `hc/denum.hc`: an array of Counts, its loads, whose Count is the number of
-  them. An ordinary Frame supplies the Size of each immediate child as the
-  loads, unnormalized, so `[3, 1].###` is `Denum [3, 1]`, of Count 2. A Denum
-  may state a rank, `Denum [.~ 1; 3, 1]`, and then its loads wrap onto 2 ** rank
-  addresses. `[]` and `<>` read as the empty Denum `Denum []`, and `()`, with no
-  Count, answers nil. An instance of `Denum` itself is recognized intrinsically
-  and answers a fresh equal Denum. Arithmetic completes loads only when needed.
-  An empty array and the canonical empty Denum are both unit terminals of
-  Size 1. An aggregate may declare its own `.#` and `.##` as members holding a
-  Count or a method answering one. Declared Size makes the aggregate a weighted
-  terminal. Raw Denumeration is a native observation, not a declared method.
-  Errors propagate, including cycles and nonfinite quantities. After the dot,
-  `#` is an operator character, so an operator run such as `.##%`, `.#####` or
-  `.#+` is one name, never split, and an unbound spelling such as `.#%%` is
-  `$!.name-missing`; write `.# %%` for the modulo, and `.## %%` rather than
-  `.##%%`. A `.###` immediately followed by a hash comment is therefore read as
-  a longer name. See [FRAME-DENUM](extra/FRAME-DENUM.md) for the Denum class.
+  Metadata and what `.^` names are excluded; sharing counts per occurrence.
+  `.###` answers the raw Denum, the `Denum` of `hc/denum.hc`: an array of
+  Counts, its loads, whose Count is the number of them. An ordinary Frame
+  supplies the Size of each immediate child as the loads, unnormalized, so
+  `[3, 1].###` is `Denum [3, 1]`, of Count 2. A Denum may state a rank,
+  `Denum [.~ 1; 3, 1]`, and then its loads wrap onto 2 ** rank addresses. `[]`
+  and `<>` read as the empty Denum `Denum []`, and `()`, with no Count, answers
+  nil. A `Denum` itself is recognized intrinsically and answers a fresh equal
+  Denum. Arithmetic completes loads only when needed. An empty array and the
+  canonical empty Denum are both unit terminals of Size 1. An aggregate may
+  declare its own `.#` and `.##` as members holding a Count or a closure
+  answering one. Declared Size makes the aggregate a weighted terminal. Raw
+  Denumeration is a native observation, not a declared member. Errors propagate,
+  including cycles and nonfinite quantities. After the dot, `#` is an operator
+  character, so an operator run such as `.##%`, `.#####` or `.#+` is one name,
+  never split, and an unbound spelling such as `.#%%` is `$!.name-missing`;
+  write `.# %%` for the modulo, and `.## %%` rather than `.##%%`. A `.###`
+  immediately followed by a hash comment is therefore read as a longer name. See
+  [FRAME-DENUM](extra/FRAME-DENUM.md) for `Denum`.
 - **Enclosing scope**: `_^` (`_^.var`). Each caret is exactly one enclosing
   lexical scope: `_^^` is two scopes out. The count depends only on where the
   closure was written, never on how it was invoked. A closure that is folded
   rather than called, such as a conditional's branch, is not a level (spec
   a28/08). `_`/`__` and `_^`/`_^^` are two unrelated ladders — one walks
   argument scopes, the other lexical scopes — so `_^` is not "`_` plus one" and
-  never skips a level to compensate for how it was called. In a method, the
-  level that reaches the aggregate the method was written in is the method's
-  receiver: `_^` from the body, `_^^` from a block one level in. So an inherited
-  method or a functional copy reads its own fields, which a bare name cannot do
-  when the argument has the same field.
-
-A method reads its own and its inherited properties by plain name, so there is
-no reader spelled `^`: `^.property` is not a super reference.
+  never skips a level to compensate for how it was called. In a closure that a
+  name found, the level that reaches the aggregate the closure was written in is
+  the frame that was asked: `_^` from the body, `_^^` from a block one level in.
+  So a closure found along `.^` reads the fields of the frame that was asked,
+  which a bare name cannot do when the argument has the same field.
 
 ## Predefined Operators
 
@@ -527,9 +524,9 @@ left no term behind and `(1; 1 / 0;)` holds what `(1 / 0;)` holds.
 
 A recursion that never ends is an error too. When a call runs out of the host's
 stack it answers `$!.recursion-limit`, which propagates and can be caught like
-any other system error. Two closures that call each other, and a class operator
-that calls itself, are that same limit. So is a comparison, or the evaluation of
-an array, group, or schema nested deeper than the host stack. Displaying a value
+any other system error. Two closures that call each other, and an operator that
+calls itself, are that same limit. So is a comparison, or the evaluation of an
+array, group, or schema nested deeper than the host stack. Displaying a value
 that deep renders `$!.recursion-limit` in its place instead of crashing the
 host. The bound is the host's stack, not a depth the language defines: a
 recursion that ends still fails this way when the host runs out of stack, at a
@@ -580,7 +577,7 @@ answers the same error.
 - Nil answers whatever is applied to it, so `() .x` is the name `.x`. A size and
   a dotted operator are asked of it as of every receiver: `() .##` is `1`, and
   `() .+ 1` is `() + 1`. A name that opens a statement is not applied to nil, so
-  `.+ {…}` in a class still declares its `+`
+  `.+ {…}` in an aggregate still declares its `+`
 
 ### All (True)
 
@@ -625,8 +622,8 @@ does not matter: `.name.member value` and `.name .member value` are the same.
 A member that is not there yet is declared, and the position one past the last
 element appends. A position further out is `$!.bounds-exceeded`.
 
-The first name of the path sets the authority, for a write and for a mutating
-method reached by the same path: it must carry the trailing underscore, and no
+The first name of the path sets the authority, for a write and for a marked
+closure reached by the same path: it must carry the trailing underscore, and no
 later name grants or withholds any. So `.fixed.1 5` is `$!.not-mutable .fixed`
 and `.outer.inner_.n 5` is `$!.not-mutable .outer`, while `.outer_.inner.n 5`
 and `.rows_.0.n 5` write. A handle stored as an element is a value, and keeps
@@ -636,25 +633,24 @@ The member's own rules still apply: its schema, its visibility, and its
 constancy. A constant name such as `Shelf_` still writes its members, because
 the write rebinds nothing.
 
-Inside a mutating method reached through an immutable handle the write lands on
-the copy the call answers, as the method's other writes do.
+Inside a marked closure reached through an immutable handle the write lands on
+the copy the call answers, as its other writes do.
 
-In a method, the name `.` begins a path through the receiver, with the authority
-the call was given. So `. .x value` binds the receiver's member, `. .0 value`
-its element, and `. (.0 + (_^ .#)) value` appends. In a method that is not
-mutating it is `$!.method-not-mutating .`, and outside a method `.` names
-nothing. `@name value` still sets a member defined earlier.
+In a closure that a frame holds, the name `.` begins a path through that frame,
+with the authority the call was given. So `. .x value` binds its member,
+`. .0 value` its element, and `. (.0 + (_^ .#)) value` appends. Under an
+unmarked name it is `$!.method-not-mutating .`, and in any other closure `.`
+names nothing. `@name value` still sets a member defined earlier.
 
 Parentheses only group, so `.name (.member) value` is the same write. A name
 plus a Count is a name, so a path may go through a computed one:
 `.xs_ (.0 + i) value` sets element `i`. The group is needed: a path waits for
 its value, so `.xs_ .0 + i` sets element 0 to `+i`.
 
-A path may end in the parent: `.name_.^ base` declares `base` as the parent of
-what `name_` holds. That is how a constructor collects elements as plain data
-first and names the class afterwards, so the class's own Apply does not take
-them. `.^ base` with no path is still only for an aggregate under construction
-or a mutating method.
+A path may end in `.^`: `.name_.^ base` sets `.^` on what `name_` holds. That is
+how a closure collects elements as plain data first and names `base` afterwards,
+so an `apply` that `base` holds does not take them. `.^ base` with no path is
+still only for an aggregate under construction or a marked closure.
 
 There are two kinds of thing, fixed by how they are written: `foo` is a value
 and `.foo` is a name. Everything else is one applied to the other:
@@ -679,9 +675,9 @@ and `.foo` is a name. Everything else is one applied to the other:
 ```
 
 Applied to a value it never defines a name: `@nowhere 5` is `$!.name-missing`.
-In a method it sets the receiver's member, which needs a mutating method. In a
-closure it can set a name of the argument, which is how a body writes its
-caller, and only when the caller passed a marked name:
+In a closure that a frame holds it sets that frame's member, which needs a
+marked name. In a closure it can set a name of the argument, which is how a body
+writes its caller, and only when the caller passed a marked name:
 
 ```hc
 .base_ [.key 42;];
@@ -823,7 +819,7 @@ Every statement of `broken` ends in `;`, so the call answers nothing and `made`
 is `()`.
 
 To return something with reachable properties, construct and return an
-aggregate. This is the idiom for object factories and classes:
+aggregate:
 
 ```hc
 .Point {[.X _; .getX {X}]}
@@ -907,9 +903,9 @@ checks every name's value against its schema before the body runs, whether the
 value came by position, by name or as the default, and lists each mismatch in
 the refusal. The schema is part of the signature, so a caller can read the
 contract without reading the body or calling it: the signature is the closure's
-parent, and `span.^.lo.<^>` reads the schema it declares for `lo`. Inside the
-call it is the name's schema, `name.<^>`, however the value arrived, and an
-empty body `{}` checks it before codifying the argument.
+`.^`, and `span.^.lo.<^>` reads the schema it declares for `lo`. Inside the call
+it is the name's schema, `name.<^>`, however the value arrived, and an empty
+body `{}` checks it before codifying the argument.
 
 ```hc
 .span (.lo <0.<>>, .hi <0.<>>)^{hi - lo}
@@ -934,29 +930,20 @@ A single name with a schema is written tight, like `.n^{…}`, because
 # $!invalid-argument-list ($!.type-error .a <(0).<>> “x”;)
 ```
 
-### Method Calls
-
-```grammar
-object.mutating_method_ argument
-parent_.helper_ 10
-```
-
 ## Context and Scope
 
-### Scope Inheritance
+### Scope
 
-- Everything inherits its current scope (closure-like)
-- Lazy expressions inherit scope when evaluated
-- Used as object factories by returning an aggregate, as in `{[.X _;]}`
+- A closure sees the scope it was written in
+- What it answers sees that scope too
 
 ### Context References
 
 - **Argument context**: `_` (applied context)
 - **Enclosing context**: `_^` (defined context; one lexical scope per caret,
-  regardless of how the closure was invoked; in a method, the receiver stands in
-  for the aggregate the method was written in)
-- **Declared parent**: `.^ base` (inheritance, read by plain name); `value.^`
-  reads the explicitly declared parent
+  regardless of how the closure was invoked; in a closure that a name found, the
+  frame that was asked stands in for the aggregate it was written in)
+- **Next frame**: `.^ base`, read by plain name; `value.^` reads it
 - **File/module scope**: `$`; read a top-level property with `$.property`
 - **Host namespace**: `$$`; read a host-supplied property with `$$.property`.
   Host bindings are not part of bare-name lookup and cannot be replaced by HC
@@ -1066,19 +1053,19 @@ parent_.helper_ 10
 ; [1, 2, 3] | 1
 # 6
 
-# Class definition: a closure returning a fresh aggregate
-.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;};]};
+# A closure answering a fresh aggregate
+.holder {[._property _; .getProperty {property}; .setProperty_ {@property _;};]};
 
-# Inheritance, declaring a parent instance
-.my-subclass {[.^ (my-class _); .describe {getProperty()}]};
-; (my-subclass 1).describe()
+# Looking further, along .^
+.described {[.^ (holder _); .describe {getProperty()}]};
+; (described 1).describe()
 # 1
 
-# Method call with mutating method
-.my-instance_ (my-class 7);
-; my-instance_.setProperty_ 42
+# Calling a marked closure
+.held_ (holder 7);
+; held_.setProperty_ 42
 # [._property 42; .getProperty { property }; .setProperty_ { @property _; };]
-; my-instance_.getProperty()
+; held_.getProperty()
 # 42
 ```
 
@@ -1094,7 +1081,7 @@ parent_.helper_ 10
    operator
 5. **Context matters**: The same character can mean different things:
    - `.name` = property setter
-   - `2.+` = method call on number
+   - `2.+` = a name applied to a number
 6. **Operators are properties**: Math operators are just syntactic sugar for
    property access
 7. **Whitespace is significant**: Newlines act as separators and affect

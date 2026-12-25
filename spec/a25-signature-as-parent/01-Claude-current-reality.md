@@ -119,10 +119,10 @@ No path gives a closure a parent:
 
 A path setter needs a handle to an aggregate, and `.^` in a body needs an
 aggregate under construction or a method receiver
-([Declared Parents](../../doc/extra/ARCHITECTURE.md#declared-parents)). A
-method's receiver can be re-parented; the method closure itself is not. So no
-closure has a declared parent today. `Frame.copy()` would carry one, and lookup
-through the closure frame already follows declared parents before lexical `up`.
+([Declared Parents](../../doc/extra/ARCHITECTURE.md#next-frame)). A method's
+receiver can be re-parented; the method closure itself is not. So no closure has
+a declared parent today. `Frame.copy()` would carry one, and lookup through the
+closure frame already follows declared parents before lexical `up`.
 
 ## What this costs
 

@@ -202,10 +202,10 @@ aggregate into another the way to concatenate them
 # [1, 2, 3, 4]
 ```
 
-A receiver can carry its own rule. An aggregate that declares a method named
-`apply` is applied by calling it, so any class can accumulate. Spell it `apply_`
-when the rule writes the receiver; the answer of each step is the receiver for
-the next, and the result is the receiver itself, whose state you read by name
+A receiver can carry its own rule. An aggregate that declares `apply` is applied
+by calling it, so any aggregate can accumulate. Spell it `apply_` when the rule
+writes the receiver; the answer of each step is the receiver for the next, and
+the result is the receiver itself, whose state you read by name
 
 ```hc
 ; .Summer {[.total _; .apply_ {@total (total + _);}]};
@@ -213,10 +213,10 @@ the next, and the result is the receiver itself, whose state you read by name
 # 7
 ```
 
-The usual effect rules apply, because a declared application is a method call:
-through an immutable name it updates a copy and leaves the name alone, and
-through a mutable name such as `summer_` it fills the receiver in place. A step
-that answers nil keeps the receiver as it was, so a rule can decline an element
+The usual effect rules apply, because a declared application is a call: through
+an immutable name it updates a copy and leaves the name alone, and through a
+mutable name such as `summer_` it fills the receiver in place. A step that
+answers nil keeps the receiver as it was, so a rule can decline an element
 
 ```hc
 ; .Max {[.best _; .apply {(_ .> best) ? {Max _}}]};
