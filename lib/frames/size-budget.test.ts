@@ -22,4 +22,13 @@ describe("the size budget (spec a32/01, 5.1)", () => {
     );
     expect(overBudget("*").isError()).toBe(true);
   });
+
+  it("shortens a count too long to read", () => {
+    expect(overBudget(10n ** 79n).toString()).toEqual(
+      `$!.size-budget 1${"0".repeat(79)}`,
+    );
+    expect(overBudget(10n ** 400n).toString()).toEqual(
+      `$!.size-budget (1${"0".repeat(55)}…00000000)`,
+    );
+  });
 });

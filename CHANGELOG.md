@@ -29,8 +29,8 @@ answer in which an operand was dropped without an error.
   character, so `0b101 “a”` is `0b10101100001` and `\1\a “bc”` is `\3\abc`. A
   list is each of its elements in turn, so `0b101 [1, 0]` is `0b10110`. Anything
   else is `$!.bit-domain`, naming the Bits and the argument: `0b101 3`,
-  `0b101 1.5`, `0b101 <>`, `0b101 {_}`, and `0b101 “€”`, whose character does
-  not fit in a byte.
+  `0b101 1.5`, `0b101 <>`, `0b101 {_}`, `0b101 “€”`, whose character does not
+  fit in a byte, and `0b101 [.a 1; 1]`, since a named member has no bits.
 - **An integer repeats Bits.** `3 0b101` answered `0b101`, and the count was
   dropped. It answers `0b101101101`, and `3 \1\a` is `\3\aaa`. So `0b101 & 2` is
   `[0b11, 0b00, 0b11]`, `0b101 | 2` is `0b1101`, and `0b101 &| 2` is
@@ -56,7 +56,10 @@ answer in which an operand was dropped without an error.
   was refused for text and for an object that declares `apply`, so `70000 “a”`
   now answers. `&|&` stopped at 262,144 pairs, and a weighted walk (`&&&`,
   `|||`) at 262,144 nodes. The joint product of `*` keeps 262,144, because each
-  of its records is far larger than an element, and answers the new error.
+  of its records is far larger than an element, and answers the new error. A
+  weighted walk deeper than 128 was `weighted-path-budget` too, and is
+  `$!.branch-depth`, beside `$!.branch-width`: its size may be one element. A
+  count too long to read is shortened in the error, as an operand is.
 - **`&|` has the limit.** It had none. `.x (3000 “a”); x &| {x}` gathered
   9,000,000 elements in 3.4 GB, and 4,000 by 4,000 ended the host with
   `Fatal JavaScript out of memory`. It answers `$!.size-budget &|` when it has

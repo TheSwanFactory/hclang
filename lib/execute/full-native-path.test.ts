@@ -33,7 +33,7 @@ Deno.test("Full Native bounds observation depth", () => {
   const beyond = unaryTree(129);
   const leaves = weightedLeaves(atLimit, "&&&");
   expect(Array.isArray(leaves) && leaves.map(String)).toEqual(["1"]);
-  expect(weightedLeaves(beyond, "&&&").toString()).toBe("$!.size-budget &&&");
+  expect(weightedLeaves(beyond, "&&&").toString()).toBe("$!.branch-depth");
 });
 
 Deno.test("Full Native bounds occurrence nodes", () => {

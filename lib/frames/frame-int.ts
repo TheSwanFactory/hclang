@@ -10,7 +10,7 @@ import {
 } from "./frame-numeric.ts";
 import { FrameNumber } from "./frame-number.ts";
 import type { MetaFrame } from "./meta-frame.ts";
-import { subjectOf } from "./error-subject.ts";
+import { countSubject, subjectOf } from "./error-subject.ts";
 import { exceedsBudget, overBudget } from "./size-budget.ts";
 
 const INTEGER_SOURCE = /^[+-]?[\p{Nd}]+$/u;
@@ -124,7 +124,7 @@ export class FrameInt extends FrameNumeric {
   /** The refusal of a negative count, which every repetition answers first. */
   private negativeCount(): Frame | undefined {
     return this.data < 0n
-      ? Frame.error(`$!.repetition-count ${this.spelling}`)
+      ? Frame.error(`$!.repetition-count ${countSubject(this.spelling)}`)
       : undefined;
   }
 
