@@ -143,9 +143,10 @@ class StandIn extends Frame {
     }
     // A name being bound takes any value, and nil is one. An object that says
     // what applying it does is given any value but nil, which it never sees.
+    // A name's handle declares nothing, so the object it holds is asked.
     if (
       (context.isSymbol() && context.awaitsValue()) ||
-      (context.applicationMethod() && !this.asked.mayBeNil(this))
+      (context.referent().applicationMethod() && !this.asked.mayBeNil(this))
     ) return context.apply(this, parameter);
     return this.refuse("a call");
   }

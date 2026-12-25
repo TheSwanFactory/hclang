@@ -26,6 +26,11 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
   public level: number;
   private logicalEnd = false;
   private angleLookahead: "<" | "<-" | undefined;
+  /**
+   * Whether a carriage return is waiting to see if a newline follows it, or
+   * is being read after all because none did.
+   */
+  private heldReturn: boolean | "replay" = false;
 
   constructor(out: Frame) {
     const syntax = getSyntax();
@@ -34,7 +39,32 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
     this.level = 0;
   }
 
+  /**
+   * CR LF ends a line as LF does (spec a32/01, 6.3). A carriage return that
+   * would start a term waits for what follows it. Before a newline, or the
+   * end of the input, it is dropped. Before anything else it is read as it
+   * always was. Inside a string or a comment it never arrives here, so it
+   * stays what was written.
+   */
   public override scan(argument: Frame): ScanResponse {
+    const symbol = argument.toString();
+    if (this.heldReturn === "replay") {
+      this.heldReturn = false;
+    } else if (this.heldReturn) {
+      this.heldReturn = false;
+      if (symbol !== "\n" && symbol !== Frame.kEND) {
+        this.heldReturn = "replay";
+        const after = sigilizer.scan(this, FrameSymbol.for("\r"));
+        return sigilizer.scan(after, argument);
+      }
+    } else if (symbol === "\r") {
+      this.heldReturn = true;
+      return this;
+    }
+    return this.scanTerm(argument);
+  }
+
+  private scanTerm(argument: Frame): ScanResponse {
     const pending = this.angleLookahead;
     if (pending === undefined) return super.scan(argument);
 
@@ -73,6 +103,7 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
   }
 
   public finish(_parameter: Frame): Frame {
+    this.heldReturn = false;
     const pending = this.angleLookahead;
     this.angleLookahead = undefined;
     if (pending === "<") {

@@ -230,6 +230,29 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
   });
 
+  describe("an object applied to a name with no value", () => {
+    const given = ".Two <0b0, 0b1>; .Three <0b0, 0b1, ()>; .a Two; .c Three; " +
+      ".K [.apply {5};]; .Set {[.n 0b0; .apply_ {.x _; @n x};]};";
+
+    it("is asked what applying it does, written in place or held by a name (spec a32/01, 9.3)", () => {
+      asked(given, [
+        ["([.apply {5};] a) = 5", "<>"],
+        ["(K a) = 5", "<>"],
+        [".J [.apply {5};]; (J a) = 5", "<>"],
+        // An object never sees nil, and this one may be handed it.
+        ["(K c) = 5", OPEN],
+      ]);
+    });
+
+    it("writes a marked name, and answers another object for an unmarked one", () => {
+      asked(given, [
+        [".k_ (Set ()); k_ a; (k_ .n) = a", "<>"],
+        [".k (Set ()); k a; (k .n) = 0b0", "<>"],
+        [".k (Set ()); ((k a) .n) = a", "<>"],
+      ]);
+    });
+  });
+
   describe("a fold into an object (spec a31/09)", () => {
     const FOLD = `.Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;
 .Or {[.n 0b0; .apply_ {.x _; @n (n +| x)};]};

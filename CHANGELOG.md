@@ -5,6 +5,33 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.79.4 2026-12-25
+
+Five faults, none of which needed a ruling (spec a32/02, step 2).
+
+- **A bit layout builds from an object a name holds.** `X | o` answered
+  `$!.property-missing` for the first field, whatever `o` held, and so did
+  building from what the layout itself had parsed, `.r (X 0xa3); X | r`. Both
+  now build as the object written in place does.
+- **A claim applies an object a name holds.** With `.K [.apply {5};]`,
+  `{(K a) = 5} ?:` was `$!.unsettled` where `{([.apply {5};] a) = 5} ?:` was
+  `<>`. Both are `<>`.
+- **A deferred capture does not pass over an Invariant.** A layout that declares
+  one is not used as a field (spec a31/06). A capture whose closure answered
+  such a layout used it anyway, and captured what the layout refuses: with
+  `.W_ <4@Bit>; .W_.?- 0xa;`, `<[.a <4@Bit>; .b {W_};]> 0x1a` answered
+  `[.a 0b0001; .b 0b1010;]`. It is now `$!.invalid-bit-capture .b`, when parsing
+  and when building. The layout is refused whole, so a value it admits is
+  refused too: `<[.a <4@Bit>; .b {W_};]> 0x12` answered
+  `[.a 0b0001; .b 0b0010;]`, and is now the same error.
+- **A literal of no bits in a bit layout is refused, not a host error.**
+  `<[.a <\0\>; .b <4@Bit>;]> 0xa` threw a `RangeError`. It answers
+  `$!.bit-width 0`, as a width of zero does, and the layout admits nothing.
+- **CR LF ends a line as LF does.** `1 + 1` followed by CR LF answered
+  `$!.name-missing` for a name that was the carriage return, from the library
+  and from piped input alike. A carriage return before a newline or at the end
+  of the input is now dropped. Inside a string or a comment it is kept.
+
 ## v0.79.3 2026-12-25
 
 One fault in claims, and the refusal around it (spec a32/01, 9.1 and 9.2).

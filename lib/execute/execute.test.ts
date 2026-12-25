@@ -34,6 +34,62 @@ describe("execute", () => {
         expect(result).toEqual(both_strings);
       });
     });
+
+    describe("a carriage return before a newline (spec a32/01, 6.3)", () => {
+      it("ends the line as the newline alone does", () => {
+        expect(execute("1 + 1\r\n")).toEqual("2");
+        expect(execute("1 + 1\r\n2 + 2\r\n")).toEqual("2\n4");
+        expect(execute(".a 1;\r\n.b 2;\r\na + b\r\n")).toEqual(
+          ".a 1; .b 2;\n3",
+        );
+        expect(execute("\r\n\r\n1\r\n")).toEqual("1");
+      });
+
+      it("ends a term inside an open structure, as the newline does", () => {
+        expect(execute("[1,\r\n2]\r\n")).toEqual(execute("[1,\n2]\n"));
+        expect(execute("<\r\n1>\r\n")).toEqual(execute("<\n1>\n"));
+      });
+
+      it("follows every kind of term", () => {
+        const terms = "b [1, 2] {_} .x “a” 0b101 <> @b 1.5 %PT1S% \\1\\a"
+          .split(" ");
+        for (const term of terms) {
+          expect(execute(`.b 2; ${term}\r\n`)).toEqual(
+            execute(`.b 2; ${term}\n`),
+          );
+        }
+      });
+
+      it("is dropped at the end of the input", () => {
+        expect(execute("1 + 1\r")).toEqual("2");
+      });
+
+      it("stays in a string and in a comment", () => {
+        expect(execute("“x\r\ny”")).toEqual("“x\r\ny”");
+        expect(execute("“x\r\ny” .#")).toEqual("4");
+        expect(execute("#a\r\n#\r\n1 + 1\r\n")).toEqual("2");
+      });
+
+      it("is read as before when no newline follows it", () => {
+        expect(execute("1 \r+ 1\n")).toMatch(/^\$!\.name-missing/);
+      });
+
+      it("is read as before when a string or a comment follows it", () => {
+        // The carriage return is replayed before the next term is scanned,
+        // so it never reaches the string or the comment that follows.
+        expect(execute("\r“a”")).toMatch(/^\$!\.name-missing/);
+        expect(execute("“a”\r“b”")).toMatch(/^\$!\.name-missing/);
+        expect(execute("1 + 1\r# c\n")).toMatch(/^\$!\.name-missing/);
+        expect(execute("\r# c #\n3")).toMatch(/^\$!\.name-missing.*\n3$/s);
+        expect(execute("\r\r\n2")).toMatch(/^\$!\.name-missing.*\n2$/s);
+      });
+
+      it("opens a text on its own line when a newline follows it", () => {
+        expect(execute("1\r\n“a”\r\n")).toEqual("1\n“a”");
+        expect(execute("\r\n“a\r\nb” .#")).toEqual("4");
+        expect(execute("1\r\n#c#\r\n2")).toEqual("1\n2");
+      });
+    });
   });
 
   describe("tokens.strings", () => {

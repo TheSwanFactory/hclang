@@ -334,6 +334,17 @@ sequence rather than concatenating it:
 # 0b000111
 ```
 
+The object may be one a name holds, and so may what the layout itself parsed.
+Either builds as the object written in place does:
+```
+; .BS3_parts [.head 0b000; .tail 0b111;];
+; BitSplitter3 | BS3_parts
+# [0b000, 0b111]
+; .BS3_parsed (BitSplitter3 0b000111);
+; BitSplitter3 | BS3_parsed
+# [0b000, 0b111]
+```
+
 A deferred capture is a read-only closure that receives the earlier named
 captures and returns a bit schema. `@Byte` uses the `Byte` binding above;
 when a width is a blob, its unsigned value supplies the length. Captures keep
@@ -345,6 +356,19 @@ preserves the width of each captured field rather than the input's hex base:
 ; .NetString <[.n <4@Bit>; .string {<n@Byte>};]>;
 ; NetString 0x548656c6c6f
 # [.n 0b0101; .string 0b0100100001100101011011000110110001101111;]
+```
+
+A layout that declares an Invariant is not used as a field, since a width has no
+place to check one (spec a31/06). That holds however the field comes by it,
+written as the field or answered by a deferred capture:
+```
+; .Guarded_ <4@Bit>; .Guarded_.?- 0xa;
+; [0xa ~ Guarded_, 0x1 ~ Guarded_]
+# [(), <>]
+; <[.a <4@Bit>; .b <Guarded_>;]> 0x1a
+# $!.unsupported-schema-match
+; <[.a <4@Bit>; .b {Guarded_};]> 0x1a
+# $!.invalid-bit-capture .b
 ```
 
 ## Example A: Symbolicated Frame Buffer (implemented, #311)
@@ -372,6 +396,13 @@ carry the display width and height:
 # [.op 0xa; .width 0b0000000000000100;]
 ; parse-x 0xb0004
 # $!.bit-literal-mismatch .op 0
+```
+
+A literal of no bits could match only nothing, so a field that lists one is
+refused, as a width of zero is:
+```
+; <[.op <\0\>; .width <2@Byte>;]> 0x0004
+# $!.bit-width 0
 ```
 
 Those values size the data buffer. A deferred capture receives every capture

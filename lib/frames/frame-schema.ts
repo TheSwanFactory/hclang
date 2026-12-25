@@ -135,7 +135,9 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     receiver: Frame,
     receiverState?: ReceiverState,
   ): Frame {
-    return this.matcher.construct?.(receiver) ??
+    // A name's handle holds none of the fields, so the object it refers to is
+    // read (spec a32/01, 8.1).
+    return this.matcher.construct?.(receiver.referent()) ??
       super.reduce(receiver, receiverState);
   }
 
