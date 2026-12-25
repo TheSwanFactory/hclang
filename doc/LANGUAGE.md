@@ -277,6 +277,10 @@ one in front of a value answers `$!.operator-operand-missing` with its name, and
 so do `+` and `-` in front of anything else. An operator alone, such as `(++)`,
 is itself.
 
+Between two numbers, `-` subtracts. Between two single bits, or two of `<>` and
+`()`, it answers their difference, which is a bit: `0b0` when they are the same
+and `0b1` when they differ (spec a31/08). Any other pair is `$!.flop-domain -`.
+
 An operator takes the value on its left, and a space before it changes nothing:
 `1 -7` is `1 - 7`. A sign is unary only while the left side is still waiting for
 a value (spec a30/07): at the start of an expression, after another operator, or
@@ -742,6 +746,10 @@ schema lists, if it lists anything, every `.?+` holds of it, and no `.?-` does.
 A test that answers an error admits nothing. `~~` and `~~~` compare elements and
 check no Invariant.
 
+A law may be about several values at once, and then it is a closure with a
+signature: `.?+ (.a, .b)^{(a - b) = (b - a)}`. One value is admitted when the
+law holds with that value for each name.
+
 `<?:>` is the type of a Contrast. It lists no values and carries two Invariants:
 the opposite's opposite is always the thing itself, and the opposite never is.
 They are written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and need no
@@ -756,6 +764,16 @@ value and Bits with none set are nothing, where `?` and `:` treat only nil so:
 with members and no elements is empty too. `?:` may stand before its value, so
 `.x ?: 7` binds `<>`, while `.x <?:> 7` checks `7` and binds it. It takes one
 value, so `x ?: 7` applies `7` to the answer; for a default, write `x : 7`.
+
+A closure as a contrast is a **claim**, and `{…} ?:` asks it (spec a31/08). A
+name in it that has a type and no value stands for anything of that type, and so
+does each name of its signature. It answers `<>` when the claim is always so and
+`()` when it is never so. When the Invariants of the types do not say, it
+answers `$!.unsettled` and the claim. It never tries values, and it does not
+guess. A claim is about the values for which every step in it answers, so one
+that errors on some value is not made false by it. An empty closure claims
+nothing, and is `()`. [`hc/ladder.hc`](../hc/ladder.hc) shows what can be asked,
+of a name and of a list with no length.
 
 ```hc
 ; .Flip <0b0, 0b1>; .side Flip; side.<^>
@@ -776,6 +794,12 @@ value, so `x ?: 7` applies `7` to the answer; for a default, write `x : 7`.
 # [(), (), (), (), ()]
 ; .x ?: 7; .y <?:> 7; [x, y]
 # [<>, 7]
+; .a <?:>; .b <?:>; [{a = -(-a)} ?:, {a = -a} ?:]
+# [<>, ()]
+; {a = b} ?:
+# $!.unsettled { a = b }
+; ((.n <?:>)^{(n = 7) = (-n = -7)}) ?:
+# <>
 ; 1 ~ <>
 # <>
 ; 2 ~ ()

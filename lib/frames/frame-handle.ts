@@ -3,6 +3,7 @@ import type { FrameLazy } from "./frame-lazy.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { guardWrite } from "./write-guard.ts";
 import { methodEffect } from "./effect-marker.ts";
+import { inquiry, Unsettled } from "./inquiry.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { Context } from "./context.ts";
 
@@ -304,6 +305,7 @@ export class FrameHandle extends Frame {
       effect,
       this.readContext,
     ).call(argument, parameter);
+    if (inquiry()?.isOpen(result)) throw new Unsettled("apply");
     return result.is.void ? this : result;
   }
 

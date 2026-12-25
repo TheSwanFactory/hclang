@@ -257,7 +257,46 @@ being built, as one inside `[…]` lands on the aggregate. A law is judged by
 literals that break an Invariant when a layout is compiled; any other layout
 that declares one is not used as a field, because a layout has no place to check
 it. A test is called with `FrameLazy.test`, which binds a name as a value, where
-applying a name to a closure reads the closure.
+applying a name to a closure reads the closure. A law with several names is
+called with the one value for each. A law may name its own type, as in
+`.?+ {-_ ~ Side}`, so `brokenInvariant` does not ask again what is being asked.
+
+### Claims
+
+`{…} ?:` asks a closure as a claim (spec a31/08). There is no second evaluator.
+`claim.ts` runs the body with the ordinary one, on **stand-ins**: frames that
+stand for any value of a type. An `Inquiry` (`inquiry.ts`) is in force while it
+runs, and the evaluator asks it at three places: where a name with a type and no
+value would answer `$!.name-unset`, where an operator is applied
+(`FrameCurry.call`), and where a type matches. Definitions unfold because they
+are called.
+
+An operator given a stand-in builds a **term** (`claim-term.ts`). A stand-in
+overrides every way of asking a frame about itself, and throws `Unsettled` for
+what has no rule. The exception matters: an error frame could be caught by `$!`
+in the claim, or taken for an answer, and either would be a guess.
+
+**Lists.** `p & f` runs `f` once, on a stand-in for any one element of `p`. The
+term records where the elements come from: `p`, a zip or a cart. Two of these
+are `=` when their bodies are, for one element taken as given.
+
+**Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
+`()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
+parts, operators on values, and the laws of each type. What stays undecided is
+taken both ways. Work is bounded, and running out answers `$!.unsettled`.
+
+Three things are deliberately not concluded:
+
+- Equal values do not have equal elements, since `0x0 = 0b0000` and `&` hands
+  out one of the first and four of the second. Elements are told apart by the
+  list they come from, as it is written.
+- Equal lists say something of an element only when there is one. Both may be
+  empty.
+- An operator is a function of `=` only if it is listed as `PURE`. `~` is one
+  only for a type whose terms are plain values and whose laws were all read.
+
+`evaluate.claims.test.ts` asks random claims and calls each one that is settled
+on every listed member of its types.
 
 `hostNamespace` in `lib/execute/host-namespace.ts`, shared by the CLI and
 `HCLang`, lays the bundled `hc/` files of `lib/bundle/hc-bundle.ts` over the

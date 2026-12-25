@@ -5,6 +5,7 @@ import { hasCharacterContent } from "./frame-text.ts";
 import { concatenateText, FrameString } from "./frame-string.ts";
 import { FrameWord } from "./frame-word.ts";
 import { FrameNote } from "./frame-note.ts";
+import { inquiry } from "./inquiry.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameArray } from "./frame-array.ts";
 import type { FrameSchema } from "./frame-schema.ts";
@@ -225,26 +226,41 @@ export class FrameSymbol extends FrameAtom {
     const read = this.lookupIn(scope);
     if (read === undefined) {
       // Declared with a type and given no value is not the same failure as
-      // never declared (spec a31/04).
-      return this.isUnset(scope)
-        ? Frame.error(`$!.name-unset .${this.data}`)
-        : FrameNote.key(scope.argument.id + "." + this.data, scope.argument);
+      // never declared (spec a31/04). While a claim is asked, such a name
+      // stands for anything of its type (spec a31/08).
+      const unset = this.unsetIn(scope);
+      if (!unset) {
+        return FrameNote.key(
+          scope.argument.id + "." + this.data,
+          scope.argument,
+        );
+      }
+      return inquiry()?.standsFor(unset.owner, this.data, unset.schema) ??
+        Frame.error(`$!.name-unset .${this.data}`);
     }
     if (read.value.is.error) return read.value;
     return this.projectRead(read.value, read.context, read.origin, scope);
   }
 
   /**
-   * Whether this name, which no layer gives a value, was declared with a type.
-   * A handle answers for its target and declared parents, as a dotted read
-   * does, and never for the scope the target was written in.
+   * The frame that declares this name with a type, and the type, for a name no
+   * layer gives a value. A handle answers for its target and declared parents,
+   * as a dotted read does, and never for the scope the target was written in.
    */
-  private isUnset(scope: EvaluationScope): boolean {
-    return scope.lookupFrames().some((context) =>
-      context instanceof FrameHandle
-        ? context.declaredSchema(this.data).isSchema()
-        : context.resolveSchema(this.data, context)?.isSchema() === true
-    );
+  private unsetIn(
+    scope: EvaluationScope,
+  ): { owner: MetaFrame; schema: Frame } | undefined {
+    for (const context of scope.lookupFrames()) {
+      const slot = `${this.data}.<>`;
+      const owner = context instanceof FrameHandle
+        ? [...declaredChain(context.referent())].find((frame) =>
+          Object.hasOwn(frame.meta, slot)
+        )
+        : context.schemaOwner(this.data, context);
+      const schema = owner?.meta[slot];
+      if (owner && schema?.isSchema()) return { owner, schema };
+    }
+    return undefined;
   }
 
   /**

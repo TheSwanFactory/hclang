@@ -161,6 +161,7 @@ export {
 import "./frames/schema-predicate.ts";
 import "./frames/bound-method.ts";
 import "./frames/frame-handle.ts";
+import "./frames/claim.ts";
 Frame.globals = Ops;
 
 export {

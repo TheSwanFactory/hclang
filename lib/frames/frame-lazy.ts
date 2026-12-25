@@ -64,6 +64,28 @@ export class FrameLazy extends FrameExpr {
    */
   public static quote?: (resource: Frame, site?: EvaluationScope) => Frame;
 
+  /**
+   * Answers a claim: a closure, or a method read from its receiver, asked and
+   * not called (spec a31/08). `claim.ts` installs it, since it needs the
+   * operators this module is loaded before.
+   */
+  public static ask: (claim: Frame) => Frame = () =>
+    Frame.error("$!.claim-solver-unavailable");
+
+  /**
+   * As a contrast, a closure is a claim: `<>` when it is always so, `()` when
+   * it is never so, and `$!.unsettled` when the Invariants of the types in it
+   * do not say (spec a31/08). An empty closure claims nothing.
+   */
+  public override asContrast(): Frame {
+    return this.data.length === 0 ? Frame.nil : FrameLazy.ask(this);
+  }
+
+  /** The names a call of this closure must give, and their types. */
+  public openNames(): { readonly key: string; readonly schema?: Frame }[] {
+    return this.signature()?.open() ?? [];
+  }
+
   /** A closure's instance copy keeps the scope it was bound in. */
   public override instanceCopy(): Frame {
     return this.boundCopy();

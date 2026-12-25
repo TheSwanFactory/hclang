@@ -1,0 +1,165 @@
+/**
+ * The terms a claim is made of, once the names in it stand for anything of
+ * their types (spec a31/08). A term is built once, so equal terms are the same
+ * object.
+ *
+ * **Elements.** `p & f` calls `f` on `elem:0` of `p`, which stands for any one
+ * element of `p`, and answers `each:0`. Its first part is where the elements
+ * come from: `p` itself, a `zip` or a `cart`. The number is how many such
+ * calls it is written inside, so an inner call never takes an outer one's
+ * element for its own. Each side of a `cart` adds a letter, because the two
+ * sides are chosen independently even when they come from the same list.
+ *
+ * @module
+ */
+import { Frame } from "./frame.ts";
+
+/** One term: an operator and its parts, a value, or a name. */
+export interface Term {
+  readonly id: number;
+  readonly op: string;
+  readonly parts: readonly Term[];
+  /** The value, when this is one. */
+  readonly value?: Frame;
+  /** The type a name was declared with. */
+  readonly type?: Term;
+}
+
+const TAGGED = /^(each|elem):(\d+)([LR]*)$/;
+
+/** The operators whose answer is always `<>` or `()`. */
+const ANSWERS: ReadonlySet<string> = new Set(["=", "~", "?:"]);
+
+/** Builds and keeps the terms of one inquiry. */
+export class Terms {
+  private readonly built = new Map<string, Term>();
+  private count = 0;
+
+  /** The term for `op` applied to `parts`. */
+  public of(op: string, ...parts: readonly Term[]): Term {
+    const ordered = op === "=" || op === "zip"
+      ? [...parts].sort((a, b) => a.id - b.id)
+      : parts;
+    const key = `${op}(${ordered.map((part) => part.id).join()})`;
+    return this.keep(key, { op, parts: ordered });
+  }
+
+  /** The term for a value that `key` tells apart from every other. */
+  public value(key: string, value: Frame): Term {
+    return this.keep(`value ${key}`, { op: "value", parts: [], value });
+  }
+
+  /** A new name, which stands for anything of `type`. */
+  public name(type?: Term): Term {
+    return this.keep(`name ${this.count}`, { op: "name", parts: [], type });
+  }
+
+  /** Where the elements of two lists paired in lockstep come from. */
+  public zip(left: Term, right: Term): Term {
+    const sources = new Set(
+      [left, right].flatMap((from) => from.op === "zip" ? from.parts : [from]),
+    );
+    return sources.size === 1 ? left : this.of("zip", ...sources);
+  }
+
+  /**
+   * One element of each list that `source` draws on, which are together what
+   * one call of a body is given. They exist only if `source` holds something.
+   *
+   * @param tag The tag of the `each` that draws them.
+   */
+  public drawn(source: Term, tag: string): Term[] {
+    if (source.op === "zip") {
+      return source.parts.flatMap((from) => this.drawn(from, tag));
+    }
+    if (source.op === "cart") {
+      return ["L", "R"].flatMap((side, at) =>
+        this.drawn(source.parts[at], tag + side)
+      );
+    }
+    return [this.of(`elem:${tag}`, source)];
+  }
+
+  /**
+   * `term` with every element at depth `from` or deeper moved to `to` or
+   * deeper. The elements at `from` itself are given the side `side` of a cart.
+   */
+  public moved(term: Term, from: number, to: number, side = ""): Term {
+    if (from === to && side === "") return term;
+    const parts = term.parts.map((part) => this.moved(part, from, to, side));
+    const tag = TAGGED.exec(term.op);
+    if (!tag || Number(tag[2]) < from) {
+      return term.parts.length === 0 ? term : this.of(term.op, ...parts);
+    }
+    const depth = Number(tag[2]);
+    const suffix = depth === from ? side + tag[3] : tag[3];
+    return this.of(`${tag[1]}:${depth + to - from}${suffix}`, ...parts);
+  }
+
+  /** `term` with each name in `reading` replaced by what it is read as. */
+  public bound(term: Term, reading: ReadonlyMap<Term, Term>): Term {
+    const read = reading.get(term);
+    if (read) return read;
+    return term.parts.length === 0 ? term : this.of(
+      term.op,
+      ...term.parts.map((part) => this.bound(part, reading)),
+    );
+  }
+
+  private keep(key: string, made: Omit<Term, "id">): Term {
+    const known = this.built.get(key);
+    if (known) return known;
+    const term: Term = { ...made, id: this.count++ };
+    this.built.set(key, term);
+    return term;
+  }
+}
+
+/** Whether `term` can only be `<>` or `()`. */
+export function isAnswer(term: Term): boolean {
+  if (term.value) return term.value === Frame.all || term.value === Frame.nil;
+  return ANSWERS.has(term.op) ||
+    (term.op === "choice" && term.parts.slice(1).every(isAnswer));
+}
+
+/** The depth of an `each` or `elem`, with its side, or undefined. */
+export function tagOf(term: Term): string | undefined {
+  const tag = TAGGED.exec(term.op);
+  return tag ? `${tag[2]}${tag[3]}` : undefined;
+}
+
+/** `term` and everything in it, outermost first, without repeats. */
+export function subterms(
+  term: Term,
+  enter: (term: Term) => boolean = () => true,
+  seen: Set<Term> = new Set(),
+): Set<Term> {
+  if (seen.has(term)) return seen;
+  seen.add(term);
+  if (enter(term)) {
+    for (const part of term.parts) subterms(part, enter, seen);
+  }
+  return seen;
+}
+
+/** The elements `each` calls its body on, among those in the body. */
+function elementsOf(each: Term): Term[] {
+  const depth = parseInt(tagOf(each)!);
+  return [...subterms(each.parts[1])].filter((term) =>
+    term.op.startsWith("elem:") &&
+    parseInt(tagOf(term)!) === depth
+  );
+}
+
+/** The elements in `term` that no `each` in it chooses. */
+export function freeElements(term: Term): Set<Term> {
+  const free = new Set<Term>();
+  for (const part of term.parts) {
+    for (const element of freeElements(part)) free.add(element);
+  }
+  if (term.op.startsWith("elem:")) free.add(term);
+  if (term.op.startsWith("each:")) {
+    for (const element of elementsOf(term)) free.delete(element);
+  }
+  return free;
+}

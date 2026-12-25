@@ -3,7 +3,16 @@ import { FrameList, startsWithOperator } from "./frame-list.ts";
 import type { FrameName } from "./frame-name.ts";
 import { FrameWord } from "./frame-word.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import { inquiry, Unsettled } from "./inquiry.ts";
 import { renderNested } from "./stringify.ts";
+
+/**
+ * While a claim is asked, what stands for a value may fail for some values and
+ * not for others, so whether its handler runs is not settled (spec a31/08).
+ */
+function refuseOpenCatch(guarded: Frame): void {
+  if (inquiry()?.isOpen(guarded)) throw new Unsettled("$!");
+}
 
 /**
  * A parsed expression: an ordered list of terms evaluated against a scope.
@@ -221,6 +230,7 @@ export class FrameExpr extends FrameList {
       const item = terms[at];
       if (isCatcher(item)) {
         if (index === 0) return Frame.error("$!.catch-operand-missing");
+        refuseOpenCatch(sum);
         // A catcher after a success has nothing to handle and is not run.
         if (sum.isError()) sum = FrameExpr.handle(sum, item, scope);
         continue;
@@ -257,6 +267,7 @@ export class FrameExpr extends FrameList {
       }
 
       let value = item.in(resumedScope(item, scope));
+      if (isCatcher(terms[at + 1])) refuseOpenCatch(value);
       while (value.is.error === true && isCatcher(terms[at + 1])) {
         value = FrameExpr.handle(value, terms[++at] as FrameExpr, scope);
       }
@@ -310,6 +321,7 @@ export class FrameExpr extends FrameList {
     }
     let result = FrameExpr.reduceTerms(guarded, scope, start);
     for (const part of handlers) {
+      refuseOpenCatch(result);
       if (!result.isError()) break;
       result = Frame.catchWith(
         result,

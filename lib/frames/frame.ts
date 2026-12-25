@@ -307,6 +307,40 @@ export class MetaFrame {
       Frame.error(`$!.schema-missing .${key}`);
   }
 
+  /**
+   * The frame whose own declaration `resolveSchema` reads for `key`, so two
+   * names declared alike in two places are told apart (spec a31/08). Undefined
+   * when the name has a value or nothing declares it.
+   *
+   * @ignore
+   */
+  public schemaOwner(
+    key: string,
+    origin: MetaFrame = this,
+  ): MetaFrame | undefined {
+    return MetaFrame.traverse(this, MetaFrame.OWNER_STEP, key, origin);
+  }
+
+  /** What `schemaOwner` finds in this frame itself. */
+  protected owner_here(key: string, _origin: MetaFrame): MetaFrame | undefined {
+    return Object.hasOwn(this.meta, `${key}.<>`) ? this : undefined;
+  }
+
+  /** The owner counterpart of `resolve_graph_on`, for a forwarding link. */
+  protected owner_graph_on(
+    frame: MetaFrame,
+    key: string,
+    origin: MetaFrame,
+  ): MetaFrame | undefined {
+    return MetaFrame.walk(
+      frame,
+      MetaFrame.OWNER_STEP,
+      key,
+      origin,
+      new Set<MetaFrame>(),
+    );
+  }
+
   /** The schema counterpart of `resolve_graph_on`, for a forwarding link. */
   protected schema_graph_on(
     frame: MetaFrame,
@@ -438,9 +472,22 @@ export class MetaFrame {
     },
   };
 
+  /** The owner step of the traversal: `owner_here`, passed on unchanged. */
+  private static readonly OWNER_STEP: LookupStep<MetaFrame> = {
+    start(frame, key, origin): MetaFrame | undefined {
+      return frame.owner_here(key, origin);
+    },
+    visit(frame, key, origin): MetaFrame | undefined {
+      return frame.owner_here(key, origin);
+    },
+    unwind(_frame, found): MetaFrame {
+      return found;
+    },
+  };
+
   /**
-   * The one guarded lookup traversal, behind `get`, `resolve` and
-   * `resolveSchema`.
+   * The one guarded lookup traversal, behind `get`, `resolve`,
+   * `resolveSchema` and `schemaOwner`.
    *
    * It visits `start` and allocates its cycle guard only after that local
    * miss, so a local hit allocates nothing. It then walks `lookup_links()`

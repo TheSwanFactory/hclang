@@ -50,6 +50,15 @@ They are words too, so a program can read what they say without a value.
 ; “” (?:.?+ & {_})
 # “[_, =, (- (- _))]”
 ```
+They also settle a claim about a name with no value. A claim is a closure,
+asked with `?:`. It is `<>` when always so, `()` when never so, and an error
+when they do not say. `hc/ladder.hc` asks harder ones.
+```
+; .p <?:>; [{p = -(-p)} ?:, {p = -p} ?:]
+# [<>, ()]
+; .q <?:>; {p = q} ?:
+# $!.unsettled { p = q }
+```
 ## What it admits
 
 A number other than zero has an opposite, and is not it. Zero is its own

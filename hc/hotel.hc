@@ -49,6 +49,12 @@ itself.
 ; [a.<^>.?+, a.<^>.?-]
 # [{ _ = -(- _) }, { _ = -_ }]
 ```
+What follows from them can be asked. A claim is a closure, and `?:` asks it:
+`<>` when it is always so, and `()` when it is never so.
+```
+; [{a = -(-a)} ?:, {a = -(-(-a))} ?:]
+# [<>, ()]
+```
 The rest of the Hotel is built on one model of a Contrast: a bit, whose
 opposite is `+^ 0b1`. Neither side is nil. The model lists its two members,
 and is a child of `<?:>`, so it has the same Invariants.
@@ -354,8 +360,20 @@ one way round cancel those the other way round. Nothing is deleted.
 Meeting is then multiplying, and `level` is the diaphoric reading.
 ```
 .at-home {_ & {[\0\, _]}};
-; fails [cases, (.xs, .ys)^{(times [still, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))}]
+```
+That is so of every strip, however long, and needs no count. `State` is a bit
+with two laws of `+^`, and a `Strip` is any list of them. The claim is asked
+of two strips that have no value.
+```
+.State <.?+ [{(0b0 +^ _) = _}, (.a, .b)^{(a +^ b) ~ State}]; 0b0, 0b1>;
+.Strip <.?+ {(_ & {_ ~ State}) = (_ & {<>})};>;
+; ((.xs Strip, .ys Strip)^{(times [still, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))}) ?:
+# <>
+; fails [strips, {_ ~ Strip}]
 # 0
+```
+That `level` is then the diaphoric reading is still counted.
+```
 ; fails [cases, (.xs, .ys)^{(level [at-home xs, at-home ys]) = ((settle xs) = (settle ys))}]
 # 0
 ```

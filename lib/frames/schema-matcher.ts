@@ -1,6 +1,7 @@
 import type { EvaluationInput } from "./evaluation-scope.ts";
 import { Frame } from "./frame.ts";
 import { FrameList } from "./frame-list.ts";
+import { inquiry, Unsettled } from "./inquiry.ts";
 import {
   type FrameMatcher,
   isFrameMatcher,
@@ -19,6 +20,12 @@ export interface SchemaMatcher {
   construct?(value: Frame): Frame;
 }
 
+/** A name a call must give a value, and the type it is declared with. */
+export interface OpenName {
+  readonly key: string;
+  readonly schema?: Frame;
+}
+
 /**
  * How a schema recognizes and grades a predicate candidate: a closure inside
  * the schema (#536). The implementation needs closure and footprint machinery
@@ -28,6 +35,8 @@ export interface SchemaMatcher {
 export interface SchemaPredicates {
   /** The callable a candidate denotes when it is a closure, else undefined. */
   predicateOf(candidate: Frame): Frame | undefined;
+  /** The names a call of the predicate must give, with their types. */
+  openNames(predicate: Frame): readonly OpenName[];
   /** Whether calling the predicate may write (its footprint has a write). */
   hasEffect(predicate: Frame): boolean;
   /** Calls the predicate with `value`, refusing any write to shared state. */
@@ -42,6 +51,10 @@ export function installSchemaPredicates(p: SchemaPredicates): void {
 /** The predicate a schema candidate denotes; undefined before install. */
 export function schemaPredicateOf(candidate: Frame): Frame | undefined {
   return predicates?.predicateOf(candidate);
+}
+/** The names a call of `predicate` must give; none when it reads `_`. */
+export function openNamesOf(predicate: Frame): readonly OpenName[] {
+  return predicates?.openNames(predicate) ?? [];
 }
 export function schemaPredicateHasEffect(predicate: Frame): boolean {
   return predicates?.hasEffect(predicate) ?? false;
@@ -78,6 +91,7 @@ export function admits(
   const predicate = schemaPredicateOf(candidate);
   if (predicate) {
     const answer = callSchemaPredicate(predicate, value);
+    if (inquiry()?.isOpen(answer)) throw new Unsettled("a test's answer");
     return answer.is.error === true
       ? { admitted: false, reason: answer }
       : { admitted: answer !== Frame.nil };

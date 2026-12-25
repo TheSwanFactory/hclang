@@ -21,6 +21,21 @@
   `.?+` holds what is always so of everything it admits, and `.?-` what is never
   so. They are checked whenever the object is used as a schema: `<.?- {_ = 0};>`
   admits anything but zero.
+- **A claim about a name with no value can be asked, with `{…} ?:`** (spec
+  a31/08). After `.a <?:>;`, `{a = -(-a)} ?:` is `<>`, always so, and
+  `{a = -a} ?:` is `()`, never so. HC settles it from the Invariants of the
+  types in it and tries no values. What they do not settle is `$!.unsettled`
+  with the claim. A name may also stand for a list with no length, so a claim
+  can cover every list. A closure as a contrast was always `<>` before.
+- **A law can be about several values,** `.?+ (.a, .b)^{(a - b) = (b - a)}`, and
+  can name its own type, `.?+ {-_ ~ Side}`, which used to refuse everything.
+- **Minus between two sides is their difference, a bit.** For two single bits,
+  or two of `<>` and `()`, `a - b` is `0b0` when they are the same and `0b1`
+  when they differ. These were errors. Numbers still subtract.
+- **`hc/ladder.hc` is a ladder of claims about names with no value.** It settles
+  that two Rooms and their opposites have the same Xorridor, for every Room. The
+  last rung, about every Floor, is marked as not reached. `hc/hotel.hc` asks two
+  such claims, one in place of a count.
 - **What is declared inside `<…>` belongs to that type,** as inside `[…]`, so
   after `.T <.k 5; 7>;`, `T.k` is `5`. It was `$!.name-missing`.
 - **`<?:>` is the type of a Contrast** (spec a31): whatever has an opposite that

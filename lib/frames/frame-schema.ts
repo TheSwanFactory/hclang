@@ -9,7 +9,9 @@ import {
   type FrameMatcher,
   matchFailure,
   type MatchResult,
+  matchSuccess,
 } from "./frame-match.ts";
+import { inquiry } from "./inquiry.ts";
 import { brokenInvariant } from "./invariants.ts";
 import {
   EnumerationSchemaMatcher,
@@ -188,6 +190,12 @@ export class FrameSchema extends FrameList implements FrameMatcher {
   }
 
   public match(value: Frame, origin = Frame.nil): MatchResult {
+    const open = inquiry()?.admits(this, value);
+    if (open !== undefined) {
+      return open ? matchSuccess(value) : matchFailure(
+        Frame.error(`$!.type-error ${this.toString()}`),
+      );
+    }
     const result = this.matcher.match(this, value, origin);
     const broken = result.matched ? brokenInvariant(this, value) : undefined;
     return broken ? matchFailure(broken) : result;

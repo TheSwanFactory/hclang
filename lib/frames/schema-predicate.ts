@@ -43,6 +43,12 @@ installSchemaPredicates({
       ? target
       : undefined;
   },
+  openNames: (predicate) => {
+    const closure = predicate instanceof BoundMethod
+      ? predicate.methodBody()
+      : predicate;
+    return closure instanceof FrameLazy ? closure.openNames() : [];
+  },
   hasEffect: (predicate) => Frame.writesAmong(predicate.elements()),
   // A name is a value to test here, not a member to read (spec a31/06).
   call: (predicate, value) =>

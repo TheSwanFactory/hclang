@@ -5,6 +5,7 @@ import {
   type MatchResult,
   matchSuccess,
 } from "./frame-match.ts";
+import { inquiry } from "./inquiry.ts";
 import { FrameNumeric } from "./frame-numeric.ts";
 
 /** A first-class runtime type extracted from a representative Frame. */
@@ -39,6 +40,7 @@ export class FrameType extends Frame implements FrameMatcher {
    * numerics and every other subclass pair still match exactly.
    */
   public match(value: Frame): MatchResult {
+    if (inquiry()?.admits(this, value)) return matchSuccess(value);
     const referent = value.referent();
     return referent.valueType() === this.comparedType ||
         this.admitsLowerRung(referent)

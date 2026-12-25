@@ -350,6 +350,9 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 - **Invariants**: `.?+` holds what is always so of everything an object admits,
   and `.?-` what is never so, `<.?- {_ = 0};>`. They are ordinary names, so
   `7 ?-1` reads `?-`, and the conditional is written `7 ? -1`
+- **Claim**: a closure asked as a contrast, `{a = -(-a)} ?:`. It is `<>` when
+  always so, `()` when never so, and `$!.unsettled` when the types do not say.
+  Group a closure that has a signature: `((.a <?:>)^{a = -(-a)}) ?:`
 
 ## Named Error Literals
 
