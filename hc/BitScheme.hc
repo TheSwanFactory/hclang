@@ -360,14 +360,17 @@ preserves the width of each captured field rather than the input's hex base:
 
 A layout that declares an Invariant is not used as a field, since a width has no
 place to check one (spec a31/06). That holds however the field comes by it,
-written as the field or answered by a deferred capture:
+written as the field or answered by a deferred capture, and for a value the
+Invariant admits as for one it refuses:
 ```
 ; .Guarded_ <4@Bit>; .Guarded_.?- 0xa;
 ; [0xa ~ Guarded_, 0x1 ~ Guarded_]
 # [(), <>]
 ; <[.a <4@Bit>; .b <Guarded_>;]> 0x1a
-# $!.unsupported-schema-match
+# $!.invalid-bit-capture .b
 ; <[.a <4@Bit>; .b {Guarded_};]> 0x1a
+# $!.invalid-bit-capture .b
+; <[.a <4@Bit>; .b {Guarded_};]> 0x11
 # $!.invalid-bit-capture .b
 ```
 

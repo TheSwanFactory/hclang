@@ -797,7 +797,7 @@ describe("evaluate: schemas", () => {
       expect(answer(guarded + "[0xa ~ W_, 0x1 ~ W_]")).toEqual("[(), <>]");
       // Written as the field, the layout is refused (spec a31/06).
       expect(answer(guarded + "<[.a <4@Bit>; .b <W_>;]> 0x11")).toEqual(
-        "$!.unsupported-schema-match",
+        "$!.invalid-bit-capture .b",
       );
       expect(answer(guarded + "<[.a <4@Bit>; .b {W_};]> 0x1a")).toEqual(
         "$!.invalid-bit-capture .b",

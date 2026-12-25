@@ -250,4 +250,29 @@ describe("execute: error texts (spec a32/01, section 1)", () => {
       expect(execute(".f (1 +); f = f").split("\n").at(-1)).toEqual("<>");
     });
   });
+
+  describe("a field that is no layout has one name (review of #666)", () => {
+    const last = (program: string): string | undefined =>
+      execute(program).split("\n").at(-1);
+    const guarded = ".W_ <4@Bit>; .W_.?- 0xa; ";
+
+    it("written as the field, as when a closure answers it", () => {
+      for (const field of ["<W_>", "{W_}", "<5>", "{5}", "<“x”>", "{“x”}"]) {
+        expect(last(`${guarded}<[.a <4@Bit>; .b ${field};]> 0x11`), field)
+          .toEqual("$!.invalid-bit-capture .b");
+      }
+    });
+
+    it("and still admits nothing", () => {
+      expect(last(`${guarded}[0x11 ~ <[.a <4@Bit>; .b <W_>;]>]`)).toEqual(
+        "[()]",
+      );
+    });
+
+    it("while a sequence that is no layout at all is unsupported", () => {
+      expect(last("<[.a <4@Bit>; 5]> 0x12")).toEqual(
+        "$!.unsupported-schema-match",
+      );
+    });
+  });
 });

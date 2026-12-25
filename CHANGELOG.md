@@ -7,10 +7,10 @@
 
 ## v0.80.0 2026-12-25
 
-The texts of errors change (spec a32/02, step 3). A handler is unaffected: it
-matches an error's reason, and every reason stays. A program or a test that
-compares the whole text of an error has to be updated, and one comparison
-answers differently, the last item below.
+The texts of errors change (spec a32/02, step 3). A handler matches an error's
+reason, and every reason stays but one, the last item below. A program or a test
+that compares the whole text of an error has to be updated, and one comparison
+answers differently, the item before it.
 
 - **An error names its operands as they print.** `2 .< “a”` answered
   `$!.numeric-domain < FrameCount FrameString`, which names two classes of the
@@ -48,6 +48,14 @@ answers differently, the last item below.
   prints `(7 .%%)`. Two values are equal when they print alike, so this changes
   one answer: `(1 +) = (1 +)` is now `<>`, as `{_ + 1} = {_ + 1}` is. It was
   `()`, and so was `.f (1 +); f = f`.
+- **A field that is no layout is refused under one name.** A bit layout whose
+  field is written as a schema that is no layout, as one that declares an
+  Invariant is, answered `$!.unsupported-schema-match`. The same schema answered
+  by a deferred capture was `$!.invalid-bit-capture .b`. Both are
+  `$!.invalid-bit-capture .b`, which names the field:
+  `<[.a <4@Bit>; .b <5>;]> 0x12` answers it. A handler that matched
+  `unsupported-schema-match` for such a field has to match
+  `invalid-bit-capture`.
 
 ## v0.79.4 2026-12-25
 
