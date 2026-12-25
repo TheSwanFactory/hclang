@@ -248,9 +248,14 @@ const object = (value: unknown): Record<string, unknown> => {
   }
   return value as Record<string, unknown>;
 };
-/** Parses and validates without mkdir, worker startup, network or evidence writes. */
-export function readRestConfig(file: string): RestConfig {
-  const config = readJson(resolve(file));
+/**
+ * The grant entries and the ids to install, from either form of the config: a
+ * legacy JSON list, which installs every entry, or an object naming `grants`
+ * and `install`.
+ */
+function configParts(
+  config: unknown,
+): { readonly entries: unknown[]; readonly install: string[] } {
   let entries: unknown[];
   let install: unknown;
   if (Array.isArray(config)) {
@@ -271,6 +276,15 @@ export function readRestConfig(file: string): RestConfig {
     !Array.isArray(install) || install.some((id) => typeof id !== "string") ||
     new Set(install).size !== install.length
   ) throw new Error("--rest: install must contain distinct grant ids");
+  return { entries, install: install as string[] };
+}
+/**
+ * Each entry's fields under its id, which is its `id` or else its `base`. An
+ * entry that attenuates another may hold only the keys a child narrows by.
+ */
+function grantFields(
+  entries: readonly unknown[],
+): Map<string, Record<string, unknown>> {
   const raw = new Map<string, Record<string, unknown>>();
   for (const entry of entries) {
     const fields = object(entry);
@@ -289,121 +303,172 @@ export function readRestConfig(file: string): RestConfig {
     }
     raw.set(id, fields);
   }
-  const checked = new Map<string, Definition>();
-  const active = new Set<string>();
-  const visit = (id: string): Definition => {
-    const existing = checked.get(id);
-    if (existing) return existing;
-    if (active.has(id)) throw new Error(`--rest: attenuation cycle at ${id}`);
-    const fields = raw.get(id);
-    if (!fields) throw new Error(`--rest: unknown grant id ${id}`);
-    active.add(id);
-    let definition: Definition;
-    if (fields.attenuates !== undefined) {
-      if (typeof fields.attenuates !== "string") {
-        throw new Error("--rest: attenuates must name an id");
-      }
-      const parent = visit(fields.attenuates);
-      const { id: _id, attenuates: _parent, ...narrow } = fields;
-      definition = {
-        id,
-        parent: parent.id,
-        root: parent.root,
-        policy: attenuateRestPolicy(parent.policy, narrow as RestNarrowing),
-      };
-    } else {
-      if (typeof fields.transport !== "string" || !fields.transport) {
-        throw new Error(`--rest: grant ${id} must name a transport`);
-      }
-      if (typeof fields.evidence !== "string" || !fields.evidence) {
-        throw new Error(`--rest: grant ${id} must name evidence`);
-      }
-      let credential: RestCredential | undefined;
-      if (fields.credential !== undefined) {
-        const value = object(fields.credential);
-        const named = NAMED_SCHEMES.includes(
-          value.scheme as RestCredentialScheme,
-        );
-        if (
-          Object.keys(value).some((key) =>
-            ![
-              "env",
-              "scheme",
-              "name",
-              "create",
-              "permissions",
-              ...(value.scheme === "oauth" ? OAUTH_KEYS : []),
-              ...(value.scheme === "sigv4" ? SIGV4_KEYS : []),
-            ].includes(key)
-          ) ||
-          (value.scheme === "sigv4" &&
-            (typeof value.region !== "string" ||
-              !SIGV4_NAME.test(value.region) ||
-              typeof value.service !== "string" ||
-              !SIGV4_NAME.test(value.service))) ||
-          (value.scheme === "oauth" &&
-            (!oauthEndpoint(value.tokenUrl) ||
-              typeof value.clientId !== "string" || value.clientId === "" ||
-              (value.deviceUrl !== undefined &&
-                !oauthEndpoint(value.deviceUrl)) ||
-              (value.scope !== undefined &&
-                typeof value.scope !== "string") ||
-              (value.keychain !== undefined &&
-                (typeof value.keychain !== "boolean" ||
-                  (value.keychain && keychainCommand() === undefined))))) ||
-          typeof value.env !== "string" ||
-          !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.env) ||
-          CLI_ENVIRONMENT.includes(value.env.toUpperCase()) ||
-          !CREDENTIAL_SCHEMES.includes(value.scheme as RestCredentialScheme) ||
-          (named !== (value.name !== undefined)) ||
-          (value.scheme === "header" && !credentialHeader(value.name)) ||
-          (value.scheme === "query" &&
-            (typeof value.name !== "string" ||
-              !/^[^\s&=#?%]+$/.test(value.name))) ||
-          typeof value.create !== "string" ||
-          typeof value.permissions !== "string"
-        ) {
-          throw new Error(
-            "--rest: invalid or HC-visible credential declaration",
-          );
-        }
-        credential = value as unknown as RestCredential;
-      }
-      const policy = restGrantPolicy({
-        ...(fields as unknown as RestGrantSpec),
-        reservedQuery: credential?.scheme === "query" ? [credential.name!] : [],
-      });
-      if (
-        credential?.scheme === "header" &&
-        policy.requestHeaders.includes(credential.name!.toLowerCase())
-      ) {
-        throw new Error(
-          `--rest: grant ${id} lets HC set its credential header`,
-        );
-      }
-      definition = {
-        id,
-        root: id,
-        policy,
-        transport: fields.transport,
-        evidence: fields.evidence,
-        credential,
-      };
-    }
-    active.delete(id);
-    checked.set(id, definition);
-    return definition;
+  return raw;
+}
+/** The fields a credential of any scheme may declare. */
+const CREDENTIAL_KEYS = ["env", "scheme", "name", "create", "permissions"];
+/** Whether a credential declares a field its scheme does not have. */
+const unknownCredentialKey = (value: Record<string, unknown>): boolean =>
+  Object.keys(value).some((key) =>
+    ![
+      ...CREDENTIAL_KEYS,
+      ...(value.scheme === "oauth" ? OAUTH_KEYS : []),
+      ...(value.scheme === "sigv4" ? SIGV4_KEYS : []),
+    ].includes(key)
+  );
+/** Whether a `sigv4` credential lacks a well-formed region or service. */
+const badSigV4Scope = (value: Record<string, unknown>): boolean =>
+  typeof value.region !== "string" ||
+  !SIGV4_NAME.test(value.region) ||
+  typeof value.service !== "string" ||
+  !SIGV4_NAME.test(value.service);
+/**
+ * Whether an `oauth` credential cannot be used: a token or device endpoint
+ * that is not one, no client id, a scope that is not text, or a keychain flag
+ * that is not a boolean or asks for a keychain this platform does not have.
+ */
+const badOAuthClient = (value: Record<string, unknown>): boolean =>
+  !oauthEndpoint(value.tokenUrl) ||
+  typeof value.clientId !== "string" || value.clientId === "" ||
+  (value.deviceUrl !== undefined &&
+    !oauthEndpoint(value.deviceUrl)) ||
+  (value.scope !== undefined &&
+    typeof value.scope !== "string") ||
+  (value.keychain !== undefined &&
+    (typeof value.keychain !== "boolean" ||
+      (value.keychain && keychainCommand() === undefined)));
+/**
+ * A root's credential declaration, checked. Every fault answers the same
+ * message: an unknown field, a `sigv4` or `oauth` field that is missing or
+ * malformed, an environment name that is not an identifier or that the CLI
+ * reads or HC can see, an unknown scheme, a `name` on a scheme that takes
+ * none or none on one that needs it, a header or query name that cannot be
+ * used, or instructions that are not text.
+ */
+function credentialDeclaration(declared: unknown): RestCredential {
+  const value = object(declared);
+  const named = NAMED_SCHEMES.includes(
+    value.scheme as RestCredentialScheme,
+  );
+  if (
+    unknownCredentialKey(value) ||
+    (value.scheme === "sigv4" && badSigV4Scope(value)) ||
+    (value.scheme === "oauth" && badOAuthClient(value)) ||
+    typeof value.env !== "string" ||
+    !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.env) ||
+    CLI_ENVIRONMENT.includes(value.env.toUpperCase()) ||
+    !CREDENTIAL_SCHEMES.includes(value.scheme as RestCredentialScheme) ||
+    (named !== (value.name !== undefined)) ||
+    (value.scheme === "header" && !credentialHeader(value.name)) ||
+    (value.scheme === "query" &&
+      (typeof value.name !== "string" ||
+        !/^[^\s&=#?%]+$/.test(value.name))) ||
+    typeof value.create !== "string" ||
+    typeof value.permissions !== "string"
+  ) {
+    throw new Error(
+      "--rest: invalid or HC-visible credential declaration",
+    );
+  }
+  return value as unknown as RestCredential;
+}
+/**
+ * A root's definition: the transport and evidence it names, its credential,
+ * and its policy, with a `query` credential's name reserved.
+ */
+function rootDefinition(
+  id: string,
+  fields: Record<string, unknown>,
+): Definition {
+  if (typeof fields.transport !== "string" || !fields.transport) {
+    throw new Error(`--rest: grant ${id} must name a transport`);
+  }
+  if (typeof fields.evidence !== "string" || !fields.evidence) {
+    throw new Error(`--rest: grant ${id} must name evidence`);
+  }
+  const credential = fields.credential === undefined
+    ? undefined
+    : credentialDeclaration(fields.credential);
+  const policy = restGrantPolicy({
+    ...(fields as unknown as RestGrantSpec),
+    reservedQuery: credential?.scheme === "query" ? [credential.name!] : [],
+  });
+  if (
+    credential?.scheme === "header" &&
+    policy.requestHeaders.includes(credential.name!.toLowerCase())
+  ) {
+    throw new Error(
+      `--rest: grant ${id} lets HC set its credential header`,
+    );
+  }
+  return {
+    id,
+    root: id,
+    policy,
+    transport: fields.transport,
+    evidence: fields.evidence,
+    credential,
   };
-  for (const id of raw.keys()) visit(id);
+}
+/**
+ * Checks grant entries into definitions, a parent before the children that
+ * attenuate it, and refuses an attenuation that leads back to itself.
+ */
+class DefinitionGraph {
+  /** Every definition checked so far, a parent before its children. */
+  public readonly checked = new Map<string, Definition>();
+  /** The ids being checked now, each waiting on the parent it attenuates. */
+  private readonly active = new Set<string>();
+  public constructor(
+    private readonly raw: ReadonlyMap<string, Record<string, unknown>>,
+  ) {}
+  /** The definition an id names, checked now unless it already was. */
+  public visit(id: string): Definition {
+    const existing = this.checked.get(id);
+    if (existing) return existing;
+    if (this.active.has(id)) {
+      throw new Error(`--rest: attenuation cycle at ${id}`);
+    }
+    const fields = this.raw.get(id);
+    if (!fields) throw new Error(`--rest: unknown grant id ${id}`);
+    this.active.add(id);
+    const definition = fields.attenuates !== undefined
+      ? this.child(id, fields)
+      : rootDefinition(id, fields);
+    this.active.delete(id);
+    this.checked.set(id, definition);
+    return definition;
+  }
+  /** A child's definition: its parent's root, and its parent's policy narrowed. */
+  private child(id: string, fields: Record<string, unknown>): Definition {
+    if (typeof fields.attenuates !== "string") {
+      throw new Error("--rest: attenuates must name an id");
+    }
+    const parent = this.visit(fields.attenuates);
+    const { id: _id, attenuates: _parent, ...narrow } = fields;
+    return {
+      id,
+      parent: parent.id,
+      root: parent.root,
+      policy: attenuateRestPolicy(parent.policy, narrow as RestNarrowing),
+    };
+  }
+}
+/** Parses and validates without mkdir, worker startup, network or evidence writes. */
+export function readRestConfig(file: string): RestConfig {
+  const { entries, install } = configParts(readJson(resolve(file)));
+  const raw = grantFields(entries);
+  const graph = new DefinitionGraph(raw);
+  for (const id of raw.keys()) graph.visit(id);
   const bases = new Set<string>();
-  for (const id of install as string[]) {
-    const definition = visit(id);
+  for (const id of install) {
+    const definition = graph.visit(id);
     if (bases.has(definition.policy.base)) {
       throw new Error("--rest: installed grants must have distinct bases");
     }
     bases.add(definition.policy.base);
   }
-  return { definitions: [...checked.values()], install: install as string[] };
+  return { definitions: [...graph.checked.values()], install };
 }
 /**
  * The `--oauth-login <id>` setup command: acquires a refresh token for an
@@ -494,6 +559,156 @@ export function describeRestConfig(
     return lines.join("\n");
   }).join("\n\n");
 }
+/** The installed grants and every ancestor of one, in definition order. */
+function installedClosure(config: RestConfig): Definition[] {
+  const byId = new Map(config.definitions.map((entry) => [entry.id, entry]));
+  const required = new Set<string>();
+  for (const id of config.install) {
+    let entry: Definition | undefined = byId.get(id);
+    while (entry) {
+      required.add(entry.id);
+      entry = entry.parent ? byId.get(entry.parent) : undefined;
+    }
+  }
+  return config.definitions.filter((entry) => required.has(entry.id));
+}
+/**
+ * Makes the directory a root's evidence file goes in, then refuses a file
+ * that would lie inside the root binding.
+ */
+function prepareEvidence(evidence: string, root: string): void {
+  Deno.mkdirSync(dirname(evidence), { recursive: true });
+  if (containsResolved(resolvedRoot(root), resolvedTarget(evidence))) {
+    throw new Error(
+      `--rest: evidence ${evidence} lies inside the root binding`,
+    );
+  }
+}
+/**
+ * Starts a live root's worker, handing it the root's credential declaration
+ * and the selected definitions under that root, each marked installed or not.
+ */
+function liveTransport(
+  entry: Definition,
+  evidence: string,
+  selected: readonly Definition[],
+  install: readonly string[],
+): LiveTransport {
+  return new LiveTransport(entry.policy, evidence, undefined, {
+    credentialEnv: entry.credential?.env,
+    credentialScheme: entry.credential?.scheme,
+    credentialName: entry.credential?.name,
+    oauth: oauthClient(entry.credential),
+    ...(entry.credential?.keychain
+      ? {
+        keychain: {
+          account: entry.credential.env,
+          command: keychainCommand()!,
+        },
+      }
+      : {}),
+    ...(entry.credential?.scheme === "sigv4"
+      ? {
+        sigv4: {
+          region: entry.credential.region!,
+          service: entry.credential.service!,
+        },
+      }
+      : {}),
+    definitions: selected.filter((node) => node.root === entry.id).map((
+      node,
+    ) => ({
+      id: node.id,
+      policy: node.policy,
+      parent: node.parent,
+      installed: install.includes(node.id),
+    })),
+  });
+}
+/**
+ * Revokes this isolate's access to each live root's credential variable, and
+ * refuses to go on while one can still be read.
+ */
+function revokeCredentialEnv(liveRoots: readonly Definition[]): void {
+  const variables = new Set(
+    liveRoots.flatMap((entry) =>
+      entry.credential ? [entry.credential.env] : []
+    ),
+  );
+  for (const variable of variables) {
+    Deno.permissions.revokeSync({ name: "env", variable });
+    if (
+      Deno.permissions.querySync({ name: "env", variable }).state ===
+        "granted"
+    ) {
+      throw new Error(
+        `--rest: credential ${variable} remains accessible; use a scoped --allow-env list`,
+      );
+    }
+  }
+}
+/**
+ * Asks each live root's worker whether it holds its credential, and refuses
+ * to start without one. `live` holds the workers in the order of `liveRoots`.
+ */
+function requireCredentials(
+  config: RestConfig,
+  liveRoots: readonly Definition[],
+  live: readonly LiveTransport[],
+): void {
+  const availability = new Map(
+    liveRoots.map((entry, i) => [entry.id, live[i].ready()]),
+  );
+  for (let i = 0; i < live.length; i++) {
+    if (!availability.get(liveRoots[i].id)) {
+      throw new Error(
+        `--rest: required credential ${
+          liveRoots[i].credential?.env
+        } is unset or unavailable\n${describeRestConfig(config, availability)}`,
+      );
+    }
+  }
+}
+/**
+ * A grant for each selected definition, a parent constructed before its
+ * children and every one on its root's transport; answers the installed ones,
+ * in install order.
+ */
+function installedGrants(
+  config: RestConfig,
+  selected: readonly Definition[],
+  transports: ReadonlyMap<string, RestTransport>,
+): RestGrant[] {
+  const constructed = new Map<string, RestGrant>();
+  for (const entry of selected) {
+    constructed.set(
+      entry.id,
+      new RestGrant(
+        entry.policy,
+        transports.get(entry.root)!,
+        Date.now,
+        entry.id,
+        entry.parent ? constructed.get(entry.parent) : undefined,
+      ),
+    );
+  }
+  return config.install.map((id) => constructed.get(id)!);
+}
+/** One handler per scheme, over the installed grants whose base has it. */
+function schemeHandlers(
+  grants: readonly RestGrant[],
+): Record<string, SchemeHandler> {
+  const byScheme = new Map<string, RestGrant[]>();
+  for (const grant of grants) {
+    const scheme = new URL(grant.base).protocol.slice(0, -1);
+    byScheme.set(scheme, [...byScheme.get(scheme) ?? [], grant]);
+  }
+  const handlers: Record<string, SchemeHandler> = {};
+  for (const [scheme, entries] of byScheme) {
+    handlers[scheme] = new RestHandler(entries);
+  }
+  return handlers;
+}
 /** Loads only the installed ancestor closure; the worker owns live authorization. */
 export function loadRestConfig(
   file: string,
@@ -504,16 +719,7 @@ export function loadRestConfig(
   const directory = dirname(resolve(file));
   const at = (path: string): string =>
     isAbsolute(path) ? path : resolve(directory, path);
-  const byId = new Map(config.definitions.map((entry) => [entry.id, entry]));
-  const required = new Set<string>();
-  for (const id of config.install) {
-    let entry: Definition | undefined = byId.get(id);
-    while (entry) {
-      required.add(entry.id);
-      entry = entry.parent ? byId.get(entry.parent) : undefined;
-    }
-  }
-  const selected = config.definitions.filter((entry) => required.has(entry.id));
+  const selected = installedClosure(config);
   const roots = selected.filter((entry) => entry.root === entry.id);
   const liveRoots = roots.filter((entry) => entry.transport === "live");
   if (liveRoots.length) {
@@ -527,44 +733,10 @@ export function loadRestConfig(
   try {
     for (const entry of roots) {
       const evidence = at(entry.evidence!);
-      Deno.mkdirSync(dirname(evidence), { recursive: true });
-      if (containsResolved(resolvedRoot(root), resolvedTarget(evidence))) {
-        throw new Error(
-          `--rest: evidence ${evidence} lies inside the root binding`,
-        );
-      }
+      prepareEvidence(evidence, root);
       let transport: RestTransport;
       if (entry.transport === "live") {
-        const sender = new LiveTransport(entry.policy, evidence, undefined, {
-          credentialEnv: entry.credential?.env,
-          credentialScheme: entry.credential?.scheme,
-          credentialName: entry.credential?.name,
-          oauth: oauthClient(entry.credential),
-          ...(entry.credential?.keychain
-            ? {
-              keychain: {
-                account: entry.credential.env,
-                command: keychainCommand()!,
-              },
-            }
-            : {}),
-          ...(entry.credential?.scheme === "sigv4"
-            ? {
-              sigv4: {
-                region: entry.credential.region!,
-                service: entry.credential.service!,
-              },
-            }
-            : {}),
-          definitions: selected.filter((node) => node.root === entry.id).map((
-            node,
-          ) => ({
-            id: node.id,
-            policy: node.policy,
-            parent: node.parent,
-            installed: config.install.includes(node.id),
-          })),
-        });
+        const sender = liveTransport(entry, evidence, selected, config.install);
         live.push(sender);
         transport = sender;
       } else {
@@ -576,61 +748,11 @@ export function loadRestConfig(
       }
       transports.set(entry.id, transport);
     }
-    const variables = new Set(
-      liveRoots.flatMap((entry) =>
-        entry.credential ? [entry.credential.env] : []
-      ),
-    );
-    for (const variable of variables) {
-      Deno.permissions.revokeSync({ name: "env", variable });
-      if (
-        Deno.permissions.querySync({ name: "env", variable }).state ===
-          "granted"
-      ) {
-        throw new Error(
-          `--rest: credential ${variable} remains accessible; use a scoped --allow-env list`,
-        );
-      }
-    }
-    const availability = new Map(
-      liveRoots.map((entry, i) => [entry.id, live[i].ready()]),
-    );
-    for (let i = 0; i < live.length; i++) {
-      if (!availability.get(liveRoots[i].id)) {
-        throw new Error(
-          `--rest: required credential ${
-            liveRoots[i].credential?.env
-          } is unset or unavailable\n${
-            describeRestConfig(config, availability)
-          }`,
-        );
-      }
-    }
-    const constructed = new Map<string, RestGrant>();
-    for (const entry of selected) {
-      constructed.set(
-        entry.id,
-        new RestGrant(
-          entry.policy,
-          transports.get(entry.root)!,
-          Date.now,
-          entry.id,
-          entry.parent ? constructed.get(entry.parent) : undefined,
-        ),
-      );
-    }
-    const grants = config.install.map((id) => constructed.get(id)!);
-    const byScheme = new Map<string, RestGrant[]>();
-    for (const grant of grants) {
-      const scheme = new URL(grant.base).protocol.slice(0, -1);
-      byScheme.set(scheme, [...byScheme.get(scheme) ?? [], grant]);
-    }
-    const handlers: Record<string, SchemeHandler> = {};
-    for (const [scheme, entries] of byScheme) {
-      handlers[scheme] = new RestHandler(entries);
-    }
+    revokeCredentialEnv(liveRoots);
+    requireCredentials(config, liveRoots, live);
+    const grants = installedGrants(config, selected, transports);
     return {
-      handlers,
+      handlers: schemeHandlers(grants),
       grants,
       close: () => live.forEach((sender) => sender.close()),
     };

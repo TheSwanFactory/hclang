@@ -529,6 +529,29 @@ describe("live REST transport over loopback", () => {
           .split("\n"),
       ).toHaveLength(3);
     });
+    it("answers false for a record its evidence file cannot take", () => {
+      Deno.mkdirSync(`${directory}/blocked3/evidence.jsonl`, {
+        recursive: true,
+      });
+      const live = new LiveTransport(
+        policy(),
+        `${directory}/blocked3/evidence.jsonl`,
+      );
+      try {
+        expect(
+          live.record({
+            ...stub(null),
+            grant: null,
+            outcome: "refused",
+            status: null,
+            responseBytes: 0,
+            refusal: "resource-unbound",
+          }),
+        ).toBe(false);
+      } finally {
+        live.close();
+      }
+    });
     it("answers resource-transport when the connection fails", () => {
       const listener = Deno.listen({ hostname: "127.0.0.1", port: 0 });
       const closed = (listener.addr as Deno.NetAddr).port;

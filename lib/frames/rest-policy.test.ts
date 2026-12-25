@@ -60,6 +60,50 @@ describe("restGrantPolicy", () => {
     expect(() => restGrantPolicy(spec({ timeoutMs: 0 }))).toThrow();
     expect(() => restGrantPolicy(spec({ lifetimeMs: Number.NaN }))).toThrow();
   });
+  it("reports the first fault of several, in a fixed order", () => {
+    // Every field is wrong; each repair uncovers the check behind it.
+    const faulty: Record<string, unknown> = {
+      base: "not a url",
+      requests: -1,
+      responseBytes: 1.5,
+      timeoutMs: 0,
+      lifetimeMs: 0,
+      methods: ["TRACE"],
+      reservedQuery: ["a b"],
+      formType: "multipart/form-data",
+      textType: "",
+      requestBytes: -1,
+      requestHeaders: ["authorization"],
+      responseHeaders: ["bad name"],
+    };
+    const repairs: [fault: string, key: string, repaired: unknown][] = [
+      ["base is not a URL", "base", "FTP://u:p@h/x?q"],
+      ["base must be canonical", "base", "ftp://u:p@h/x?q"],
+      ["base must be https", "base", "https://u:p@h/x?q"],
+      ["base must not hold userinfo", "base", "https://h/x?q"],
+      ["base must not hold a query", "base", "https://h/x"],
+      ["base must end with a slash", "base", "https://h/x/"],
+      ["requests must be a whole count", "requests", 1],
+      ["responseBytes must be a whole count", "responseBytes", 1],
+      ["timeoutMs must be positive", "timeoutMs", 1],
+      ["lifetimeMs must be positive", "lifetimeMs", 1],
+      ["methods are invalid", "methods", ["GET"]],
+      ["reservedQuery is invalid", "reservedQuery", ["a"]],
+      ["formType must be", "formType", "application/x-www-form-urlencoded"],
+      ["content type is invalid", "textType", "text/plain"],
+      ["requestBytes must be a whole count", "requestBytes", 1],
+      ["may not allow the authorization header", "requestHeaders", ["x-a"]],
+      ["header is not a header name", "responseHeaders", ["x-b"]],
+    ];
+    for (const [fault, key, repaired] of repairs) {
+      expect(() => restGrantPolicy(faulty as unknown as RestGrantSpec))
+        .toThrow(`REST grant ${fault}`);
+      faulty[key] = repaired;
+    }
+    expect(restGrantPolicy(faulty as unknown as RestGrantSpec).base).toEqual(
+      "https://h/x/",
+    );
+  });
   it("lets no grant allow a credential-bearing or host-changing header", () => {
     for (
       const name of [

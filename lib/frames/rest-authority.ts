@@ -10,6 +10,7 @@ import {
   type RestGrantSpec,
   type RestInput,
   type RestOutgoing,
+  type RestRequest,
   sendsReservedQuery,
   withinBase,
   withoutReservedQuery,
@@ -85,6 +86,124 @@ function canonicalTarget(
     : { ok: false, reason: "resource-request-shape" };
 }
 
+/** A grant and then each of its ancestors, the nearest first. */
+function chainOf(authority: RestAuthority): RestAuthority[] {
+  const chain: RestAuthority[] = [authority];
+  for (let parent = authority.parent; parent; parent = parent.parent) {
+    chain.push(parent);
+  }
+  return chain;
+}
+
+/**
+ * Why a chain can no longer be used at `at`, if it cannot. Each grant, the
+ * nearest first, is asked whether it is revoked and then whether it has
+ * expired, before the next grant is asked either.
+ */
+function lapsed(
+  chain: readonly RestAuthority[],
+  at: number,
+): string | undefined {
+  for (const grant of chain) {
+    if (grant.revoked) return "resource-revoked";
+    if (at > grant.expiresAt) return "resource-budget lifetime";
+  }
+  return undefined;
+}
+
+/** The fields a request may hold; a caller cannot add one that holds authority. */
+const REQUEST_FIELDS = [
+  "target",
+  "path",
+  "query",
+  "headers",
+  "method",
+  "body",
+  "bodyBytes",
+];
+
+/**
+ * Whether a request is not the plain data a parser produces: an unknown
+ * field, a method, path or body of the wrong type, a target given with a path
+ * or a query, a body given twice, or pairs that are not two strings each.
+ */
+function misshapen(raw: RestRequest, method: string): boolean {
+  return Object.keys(raw).some((key) => !REQUEST_FIELDS.includes(key)) ||
+    typeof method !== "string" ||
+    (raw.target !== undefined &&
+      (typeof raw.target !== "string" || raw.path !== undefined ||
+        !Array.isArray(raw.query) || raw.query.length > 0)) ||
+    (raw.path !== undefined && typeof raw.path !== "string") ||
+    (raw.body !== undefined && typeof raw.body !== "string") ||
+    (raw.bodyBytes !== undefined &&
+      (!(raw.bodyBytes instanceof Uint8Array) || raw.body !== undefined)) ||
+    ![raw.query, raw.headers].every((pairs) =>
+      Array.isArray(pairs) &&
+      pairs.every((pair) =>
+        Array.isArray(pair) && pair.length === 2 &&
+        pair.every((value) => typeof value === "string")
+      )
+    );
+}
+
+/**
+ * Why a chain refuses a request it could otherwise send, if it does. Each
+ * grant, the nearest first, checks its base, its methods, its body budget,
+ * its header allowlist and then its remaining requests, before the next grant
+ * checks anything.
+ */
+function chainRefusal(
+  chain: readonly RestAuthority[],
+  url: string,
+  method: string,
+  size: number,
+  headers: RestRequest["headers"],
+): string | undefined {
+  for (const grant of chain) {
+    if (!withinBase(grant.policy.base, url)) return "resource-escaped-root";
+    if (!grant.policy.methods.includes(method)) {
+      return "resource-method-forbidden";
+    }
+    if (size > grant.policy.requestBytes) {
+      return "resource-budget request-size";
+    }
+    const checked = requestHeaders(grant.policy, headers);
+    if (!checked.ok) return checked.reason;
+    if (grant.sent >= grant.policy.requests) return "resource-budget requests";
+  }
+  return undefined;
+}
+
+/**
+ * The verified request a transport receives. A target is a pipe read or a
+ * fold write: the read follows redirects and the write discards its response
+ * body. The time and response budgets are the smallest along the chain.
+ */
+function outgoing(
+  chain: readonly RestAuthority[],
+  raw: RestRequest,
+  url: string,
+  method: string,
+  headers: Readonly<Record<string, string>>,
+): RestOutgoing {
+  return {
+    ...(raw.target === undefined
+      ? {}
+      : isRestEffect(method)
+      ? { discardBody: true }
+      : { follow: true }),
+    url,
+    method,
+    body: raw.body,
+    ...(raw.bodyBytes === undefined ? {} : { bodyBytes: raw.bodyBytes }),
+    headers,
+    timeoutMs: Math.min(...chain.map((grant) => grant.policy.timeoutMs)),
+    responseBytes: Math.min(
+      ...chain.map((grant) => grant.policy.responseBytes),
+    ),
+  };
+}
+
 /** A decision includes the evidence stub even when refused. */
 export type RestPrepared =
   | {
@@ -137,16 +256,9 @@ export class RestAuthority {
     | { readonly ok: true }
     | { readonly ok: false; readonly reason: string } {
     const at = this.now();
-    const chain: RestAuthority[] = [this];
-    for (let parent = this.parent; parent; parent = parent.parent) {
-      chain.push(parent);
-    }
-    for (const grant of chain) {
-      if (grant.revoked) return { ok: false, reason: "resource-revoked" };
-      if (at > grant.expiresAt) {
-        return { ok: false, reason: "resource-budget lifetime" };
-      }
-    }
+    const chain = chainOf(this);
+    const lapse = lapsed(chain, at);
+    if (lapse !== undefined) return { ok: false, reason: lapse };
     for (const grant of chain) {
       if (!withinBase(grant.policy.base, url)) {
         return { ok: false, reason: "resource-escaped-root" };
@@ -158,7 +270,13 @@ export class RestAuthority {
     for (const grant of chain) grant.sent++;
     return { ok: true };
   }
-  /** Checks a canonical request against the entire chain, then spends every counter. */
+  /**
+   * Checks a canonical request against the entire chain, then spends every
+   * counter. The checks run in a fixed order and the first refusal is the
+   * answer: revocation and lifetime, a refusal the parser already made, the
+   * request's shape, its URL, a reserved query name, a body the method does
+   * not take, and then what each grant along the chain allows.
+   */
   public prepare(input: RestInput): RestPrepared {
     const at = this.now();
     const method = input.ok ? input.request.method ?? "GET" : "GET";
@@ -173,46 +291,12 @@ export class RestAuthority {
       reason,
       stub,
     });
-    const chain: RestAuthority[] = [this];
-    for (let parent = this.parent; parent; parent = parent.parent) {
-      chain.push(parent);
-    }
-    for (const grant of chain) {
-      if (grant.revoked) return refuse("resource-revoked");
-      if (at > grant.expiresAt) return refuse("resource-budget lifetime");
-    }
+    const chain = chainOf(this);
+    const lapse = lapsed(chain, at);
+    if (lapse !== undefined) return refuse(lapse);
     if (!input.ok) return refuse(input.reason);
     const raw = input.request;
-    if (
-      Object.keys(raw).some((key) =>
-        ![
-          "target",
-          "path",
-          "query",
-          "headers",
-          "method",
-          "body",
-          "bodyBytes",
-        ].includes(key)
-      ) ||
-      typeof method !== "string" ||
-      (raw.target !== undefined &&
-        (typeof raw.target !== "string" || raw.path !== undefined ||
-          !Array.isArray(raw.query) || raw.query.length > 0)) ||
-      (raw.path !== undefined && typeof raw.path !== "string") ||
-      (raw.body !== undefined && typeof raw.body !== "string") ||
-      (raw.bodyBytes !== undefined &&
-        (!(raw.bodyBytes instanceof Uint8Array) || raw.body !== undefined)) ||
-      ![raw.query, raw.headers].every((pairs) =>
-        Array.isArray(pairs) &&
-        pairs.every((pair) =>
-          Array.isArray(pair) && pair.length === 2 &&
-          pair.every((value) => typeof value === "string")
-        )
-      )
-    ) {
-      return refuse("resource-request-shape");
-    }
+    if (misshapen(raw, method)) return refuse("resource-request-shape");
     const url = raw.target === undefined
       ? requestUrl(this.policy.base, raw.path, raw.query)
       : canonicalTarget(raw.target);
@@ -233,44 +317,15 @@ export class RestAuthority {
     ) {
       return refuse("resource-request-shape");
     }
-    for (const grant of chain) {
-      if (!withinBase(grant.policy.base, url.url)) {
-        return refuse("resource-escaped-root");
-      }
-      if (!grant.policy.methods.includes(method)) {
-        return refuse("resource-method-forbidden");
-      }
-      if (size > grant.policy.requestBytes) {
-        return refuse("resource-budget request-size");
-      }
-      const headers = requestHeaders(grant.policy, raw.headers);
-      if (!headers.ok) return refuse(headers.reason);
-      if (grant.sent >= grant.policy.requests) {
-        return refuse("resource-budget requests");
-      }
-    }
+    const refusal = chainRefusal(chain, url.url, method, size, raw.headers);
+    if (refusal !== undefined) return refuse(refusal);
     const checked = requestHeaders(this.policy, raw.headers);
     if (!checked.ok) return refuse(checked.reason);
     for (const grant of chain) grant.sent++;
     return {
       ok: true,
       stub,
-      request: {
-        ...(raw.target === undefined
-          ? {}
-          : isRestEffect(method)
-          ? { discardBody: true }
-          : { follow: true }),
-        url: url.url,
-        method,
-        body: raw.body,
-        ...(raw.bodyBytes === undefined ? {} : { bodyBytes: raw.bodyBytes }),
-        headers: checked.headers,
-        timeoutMs: Math.min(...chain.map((grant) => grant.policy.timeoutMs)),
-        responseBytes: Math.min(
-          ...chain.map((grant) => grant.policy.responseBytes),
-        ),
-      },
+      request: outgoing(chain, raw, url.url, method, checked.headers),
     };
   }
 }

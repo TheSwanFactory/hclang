@@ -5,6 +5,14 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.79.2 2026-12-25
+
+Nothing user-facing changed: this release reorganizes three parts of the
+implementation that had grown since the last code-quality audit (spec a19). The
+bit layouts are split from the compiler that chooses them, the long functions of
+the REST transport are split into named steps, and a claim asks a stand-in what
+it is where it used to test its class. Every program answers as it did.
+
 ## v0.79.1 2026-12-24
 
 Faults found by a review of the whole codebase.

@@ -519,6 +519,14 @@ type Received =
     readonly status: number | null;
     readonly bytes: number;
   };
+/**
+ * How far one fetch has got. It is kept outside the attempt, so a fetch that
+ * fails part-way still reports the status and the bytes that had arrived.
+ */
+interface Progress {
+  status: number | null;
+  bytes: number;
+}
 /** Fetches one verified request within its effective time and size budgets. */
 async function receive(
   request: RestOutgoing,
@@ -530,110 +538,484 @@ async function receive(
     timedOut = true;
     controller.abort();
   }, request.timeoutMs);
-  let status: number | null = null;
-  let total = 0;
+  const progress: Progress = { status: null, bytes: 0 };
   try {
-    const sent = credentialed(request, grant);
-    // SigV4 signs the request exactly as sent, so it runs last, per hop.
-    const headers = grant.sigv4 === undefined
-      ? sent.headers
-      : await sigV4Headers(
-        {
-          method: request.method ?? "GET",
-          url: sent.url,
-          headers: sent.headers,
-          body: request.bodyBytes ?? encoder.encode(request.body ?? ""),
-        },
-        grant.sigv4.key,
-        grant.sigv4.scope,
-      );
-    const response = await fetch(sent.url, {
-      method: request.method ?? "GET",
-      body: request.bodyBytes === undefined
-        ? request.body
-        : new Uint8Array(request.bodyBytes),
-      headers,
-      redirect: "manual",
-      signal: controller.signal,
-    });
-    status = response.status;
-    if (grant.credentialScheme === "cookie") {
-      grant.jar.keep(request.url, response.headers.getSetCookie());
-    }
-    // A fold write is decided by its status (20d), and a redirect a read
-    // will follow by its location, so neither body is read: a slow or large
-    // one can neither turn a clear 500 uncertain nor block a valid hop.
-    if (
-      request.discardBody ||
-      (request.follow && REDIRECT_STATUSES.has(status) &&
-        response.headers.has("location"))
-    ) {
-      await response.body?.cancel();
-      return {
-        ok: true,
-        status,
-        // A write's headers leave the worker, so they are redacted as a
-        // read's are. A hop's `location` stays as sent: the redirect loop
-        // reads it here and strips reserved names before anything is sent.
-        headers: request.discardBody
-          ? releasedHeaders(grant, response.headers)
-          : responseHeaders(grant.policy, response.headers.entries()),
-        body: new Uint8Array(),
-        bytes: 0,
-      };
-    }
-    const chunks: Uint8Array[] = [];
-    const reader = response.body?.getReader();
-    while (reader !== undefined) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.length;
-      if (total > request.responseBytes) {
-        controller.abort();
-        return {
-          ok: false,
-          reason: "resource-budget response-size",
-          status,
-          bytes: total,
-        };
-      }
-      chunks.push(value);
-    }
-    const body = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      body.set(chunk, offset);
-      offset += chunk.length;
-    }
-    return {
-      ok: true,
-      status,
-      headers: releasedHeaders(grant, response.headers),
-      body,
-      bytes: total,
-    };
+    return await collect(request, grant, controller, progress);
   } catch {
     return {
       ok: false,
       reason: timedOut ? "resource-transport timeout" : "resource-transport",
-      status,
-      bytes: total,
+      status: progress.status,
+      bytes: progress.bytes,
     };
   } finally {
     clearTimeout(timer);
   }
 }
-/** Worker initialization is trusted; all later sends are independently checked. */
-function installWorker(
-  scope: { onmessage: ((event: WorkerEvent<Message>) => void) | null },
-): void {
-  let held: WorkerGrant;
-  let available = true;
-  let legacy = false;
-  const authorities = new Map<string, RestAuthority>();
-  const installed = new Set<string>();
-  const record = (stub: RestEvidenceStub, reason: string): Meta => {
-    const appended = appendEvidence(held.evidence, {
+/**
+ * Sends one request with the root's credential added, and answers the
+ * response as it arrives: a redirect is never followed here.
+ */
+async function dispatch(
+  request: RestOutgoing,
+  grant: WorkerGrant,
+  signal: AbortSignal,
+): Promise<Response> {
+  const sent = credentialed(request, grant);
+  // SigV4 signs the request exactly as sent, so it runs last, per hop.
+  const headers = grant.sigv4 === undefined ? sent.headers : await sigV4Headers(
+    {
+      method: request.method ?? "GET",
+      url: sent.url,
+      headers: sent.headers,
+      body: request.bodyBytes ?? encoder.encode(request.body ?? ""),
+    },
+    grant.sigv4.key,
+    grant.sigv4.scope,
+  );
+  return await fetch(sent.url, {
+    method: request.method ?? "GET",
+    body: request.bodyBytes === undefined
+      ? request.body
+      : new Uint8Array(request.bodyBytes),
+    headers,
+    redirect: "manual",
+    signal,
+  });
+}
+/**
+ * Sends one request and collects what its response releases: the status, the
+ * headers a program may see, and the body within the request's size budget.
+ * A cookie root's jar keeps the response's cookies first.
+ */
+async function collect(
+  request: RestOutgoing,
+  grant: WorkerGrant,
+  controller: AbortController,
+  progress: Progress,
+): Promise<Received> {
+  const response = await dispatch(request, grant, controller.signal);
+  const status = response.status;
+  progress.status = status;
+  if (grant.credentialScheme === "cookie") {
+    grant.jar.keep(request.url, response.headers.getSetCookie());
+  }
+  // A fold write is decided by its status (20d), and a redirect a read
+  // will follow by its location, so neither body is read: a slow or large
+  // one can neither turn a clear 500 uncertain nor block a valid hop.
+  if (
+    request.discardBody ||
+    (request.follow && REDIRECT_STATUSES.has(status) &&
+      response.headers.has("location"))
+  ) {
+    await response.body?.cancel();
+    return {
+      ok: true,
+      status,
+      // A write's headers leave the worker, so they are redacted as a
+      // read's are. A hop's `location` stays as sent: the redirect loop
+      // reads it here and strips reserved names before anything is sent.
+      headers: request.discardBody
+        ? releasedHeaders(grant, response.headers)
+        : responseHeaders(grant.policy, response.headers.entries()),
+      body: new Uint8Array(),
+      bytes: 0,
+    };
+  }
+  const body = await bounded(
+    response,
+    request.responseBytes,
+    controller,
+    progress,
+  );
+  if (body === undefined) {
+    return {
+      ok: false,
+      reason: "resource-budget response-size",
+      status,
+      bytes: progress.bytes,
+    };
+  }
+  return {
+    ok: true,
+    status,
+    headers: releasedHeaders(grant, response.headers),
+    body,
+    bytes: progress.bytes,
+  };
+}
+/**
+ * Reads a response body, counting it in `progress`. Answers undefined, with
+ * the fetch aborted, as soon as the body runs past `limit`.
+ */
+async function bounded(
+  response: Response,
+  limit: number,
+  controller: AbortController,
+  progress: Progress,
+): Promise<Uint8Array | undefined> {
+  const chunks: Uint8Array[] = [];
+  const reader = response.body?.getReader();
+  while (reader !== undefined) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    progress.bytes += value.length;
+    if (progress.bytes > limit) {
+      controller.abort();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(progress.bytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return body;
+}
+/** The message of one kind. */
+type MessageOf<Kind extends Message["kind"]> = Extract<
+  Message,
+  { readonly kind: Kind }
+>;
+/** What the worker answers one message with: metadata and, for a response, its body. */
+interface Answer {
+  readonly meta: Meta;
+  readonly body?: Uint8Array;
+}
+/** A refusal that ends a message. */
+type Refused = Extract<Meta, { readonly ok: false }>;
+/** A request that has passed every check that comes before a send. */
+interface Admitted {
+  readonly ok: true;
+  /** The prepared request, given the time its deadline leaves. */
+  readonly request: RestOutgoing;
+  /** What each evidence record of this request starts from. */
+  readonly stub: RestEvidenceStub;
+  /** When the request, and every hop after it, must be over. */
+  readonly deadline: number;
+  /** Whether the method needs an intent and a completion record. */
+  readonly effect: boolean;
+}
+/** A redirect hop that has passed every check that comes before it is sent. */
+interface Hop {
+  readonly ok: true;
+  /** When the hop was decided, for its evidence. */
+  readonly at: string;
+  /** Where the hop goes, its reserved query names removed. */
+  readonly url: string;
+  /** The time the shared deadline leaves the hop. */
+  readonly timeoutMs: number;
+}
+/**
+ * The grant a worker holds for its root: the policy, the evidence path, and
+ * the credential, with the OAuth or SigV4 state its options ask for.
+ */
+function heldGrant(
+  message: MessageOf<"init">,
+  token: string | undefined,
+): WorkerGrant {
+  return {
+    policy: message.policy,
+    evidence: message.evidence,
+    token,
+    credentialScheme: message.options?.credentialScheme,
+    credentialName: message.options?.credentialName,
+    jar: new CookieJar(),
+    ...(token !== undefined && message.options?.sigv4 &&
+        parseSigV4Key(token)
+      ? {
+        sigv4: {
+          key: parseSigV4Key(token)!,
+          scope: message.options.sigv4,
+        },
+      }
+      : {}),
+    ...(token !== undefined && message.options?.oauth
+      ? {
+        oauth: {
+          client: message.options.oauth,
+          refresh: token,
+          expiresAt: 0,
+        },
+      }
+      : {}),
+  };
+}
+/**
+ * The request a direct `send` asks for, read back out of its URL so that the
+ * root's authority decides it as it decides any other: the path below the
+ * base, each segment decoded, the query pairs, and the headers, method and
+ * body as sent.
+ */
+function legacyInput(base: string, request: RestOutgoing): RestInput {
+  const url = new URL(request.url);
+  const root = new URL(base).pathname;
+  const path = url.pathname.length < root.length
+    ? ""
+    : url.pathname.slice(root.length).split("/").map(decodeURIComponent)
+      .join("/");
+  return {
+    ok: true,
+    request: {
+      path,
+      query: [...url.searchParams],
+      headers: Object.entries(request.headers),
+      method: request.method,
+      body: request.body,
+    },
+  };
+}
+/**
+ * The evidence stub a send starts from: the decision's own, the ids of the
+ * grant's ancestors, and for an effect its request id and body size.
+ */
+function sendStub(
+  prepared: RestEvidenceStub,
+  authority: RestAuthority,
+  request: RestOutgoing,
+  effect: boolean,
+  requestId: string | undefined,
+): RestEvidenceStub {
+  const ancestry: string[] = [];
+  for (let parent = authority.parent; parent; parent = parent.parent) {
+    ancestry.push(parent.id);
+  }
+  return {
+    ...prepared,
+    ...(ancestry.length ? { ancestry } : {}),
+    ...(effect
+      ? {
+        requestId,
+        requestBytes: request.bodyBytes?.length ??
+          encoder.encode(request.body ?? "").length,
+      }
+      : {}),
+  };
+}
+/**
+ * The answer once the last response and its evidence are in. An effect whose
+ * response or completion record was lost is uncertain; otherwise a lost
+ * record, then a failed fetch, is the refusal, and what is left is released.
+ */
+function released(
+  effect: boolean,
+  requestId: string | undefined,
+  received: Received,
+  appended: boolean,
+): Answer {
+  if (effect && (!received.ok || !appended)) {
+    return {
+      meta: { ok: false, reason: `resource-effect-uncertain ${requestId}` },
+    };
+  }
+  if (!appended) return { meta: { ok: false, reason: "resource-evidence" } };
+  if (!received.ok) return { meta: { ok: false, reason: received.reason } };
+  return {
+    meta: { ok: true, status: received.status, headers: received.headers },
+    body: received.body,
+  };
+}
+/**
+ * The worker's half of one root's transport: the grant and credential it
+ * holds, the authority each definition names, and one method for each kind of
+ * message.
+ */
+class TransportWorker {
+  /** The root's grant and credential, set once by `init`. */
+  private held!: WorkerGrant;
+  /** Whether the root has its credential, when it declares one. */
+  private available = true;
+  /** Whether `init` carried no options, which alone allows a direct `send`. */
+  private legacy = false;
+  /** The state of every defined grant, by id. */
+  private readonly authorities = new Map<string, RestAuthority>();
+  /** The ids `authorize` accepts: the definitions marked installed. */
+  private readonly installed = new Set<string>();
+  /** Where an `oauth` refresh token is read from and written back to. */
+  private keychain: Keychain | undefined;
+  /** Settles once startup is over. */
+  private initialized: Promise<void> = Promise.resolve();
+
+  /**
+   * Handles one message. `init` gets no answer. Every other kind gets one,
+   * written here and nowhere else, after its method returns.
+   */
+  public async handle(message: Message): Promise<void> {
+    if (message.kind === "init") return await this.init(message);
+    // Every later message waits for startup, which may read the keychain.
+    await this.initialized;
+    const answer = await this.answer(message);
+    writeAnswer(message.shared, answer.meta, answer.body);
+  }
+  /** The answer to a message, from the method for its kind. */
+  private answer(
+    message: Exclude<Message, { readonly kind: "init" }>,
+  ): Answer | Promise<Answer> {
+    switch (message.kind) {
+      case "ready":
+        return this.ready();
+      case "record":
+        return this.record(message);
+      case "revoke":
+        return this.revoke(message);
+      case "state":
+        return this.state(message);
+      case "authorize":
+        return this.authorize(message);
+      // Whatever is none of the kinds above is taken for a `send`.
+      default:
+        return this.send(message);
+    }
+  }
+  /**
+   * Takes the root's grant, its credential and its definitions. Only the
+   * first `init` counts: once a grant is held, another is ignored.
+   */
+  private async init(message: MessageOf<"init">): Promise<void> {
+    if (this.held) return;
+    let release!: () => void;
+    this.initialized = new Promise((resolve) => release = resolve);
+    const token = await this.startingToken(message.options);
+    if (message.options?.credentialEnv) {
+      this.available = token !== undefined && token !== "" &&
+        (message.options.credentialScheme !== "sigv4" ||
+          parseSigV4Key(token) !== undefined);
+    }
+    this.held = heldGrant(message, token);
+    if (token !== undefined && this.held.credentialScheme === "cookie") {
+      this.held.jar.seed(this.held.policy.base, token);
+    }
+    this.legacy = message.options === undefined;
+    this.define(
+      message.options?.definitions ??
+        [{
+          id: this.held.policy.base,
+          policy: this.held.policy,
+          installed: true,
+        }],
+    );
+    release();
+  }
+  /**
+   * The credential the root starts with: the keychain's when one is
+   * configured and holds a token, else the declared environment variable's.
+   */
+  private async startingToken(
+    options: RestWorkerOptions | undefined,
+  ): Promise<string | undefined> {
+    let token: string | undefined;
+    if (options?.keychain) {
+      this.keychain = new Keychain(
+        options.keychain.account,
+        options.keychain.command,
+      );
+      token = await this.keychain.read();
+    }
+    if (options?.credentialEnv && token === undefined) {
+      try {
+        token = Deno.env.get(options.credentialEnv);
+      } catch { /* unavailable */ }
+    }
+    return token;
+  }
+  /**
+   * Registers an authority for each definition, in order, so a parent must
+   * come before the children that name it.
+   */
+  private define(definitions: readonly RestWorkerDefinition[]): void {
+    for (const definition of definitions) {
+      const parent = definition.parent
+        ? this.authorities.get(definition.parent)
+        : undefined;
+      if (definition.parent && !parent) {
+        throw new Error("REST worker parent missing");
+      }
+      this.authorities.set(
+        definition.id,
+        new RestAuthority(definition.policy, Date.now, definition.id, parent),
+      );
+      if (definition.installed) this.installed.add(definition.id);
+    }
+  }
+  /** `ready`: reports whether the credential is available, never the credential. */
+  private ready(): Answer {
+    return {
+      meta: { ok: true, recorded: true, available: this.available },
+    };
+  }
+  /** `record`: appends an evidence record the main isolate wrote. */
+  private record(message: MessageOf<"record">): Answer {
+    return {
+      meta: appendEvidence(this.held.evidence, message.evidence)
+        ? { ok: true, recorded: true }
+        : { ok: false, reason: "resource-evidence" },
+    };
+  }
+  /** `revoke`: revokes a defined grant, and reports the requests it has sent. */
+  private revoke(message: MessageOf<"revoke">): Answer {
+    const authority = this.authorities.get(message.id);
+    if (authority) authority.revoked = true;
+    return this.requestsSent(authority);
+  }
+  /** `state`: reports the requests a defined grant has sent. */
+  private state(message: MessageOf<"state">): Answer {
+    return this.requestsSent(this.authorities.get(message.id));
+  }
+  /** The requests a grant has sent; none for an id no definition has. */
+  private requestsSent(authority: RestAuthority | undefined): Answer {
+    return {
+      meta: { ok: true, recorded: true, sent: authority?.sent ?? 0 },
+    };
+  }
+  /** `authorize`: decides and sends a request for an installed grant. */
+  private authorize(message: MessageOf<"authorize">): Promise<Answer> {
+    const unbound: RestEvidenceStub = {
+      grant: null,
+      at: new Date().toISOString(),
+      method: "GET",
+      url: null,
+    };
+    const authority = this.installed.has(message.id)
+      ? this.authorities.get(message.id)
+      : undefined;
+    return this.exchange(authority, message.input, unbound, message.requestId);
+  }
+  /**
+   * `send`: a request already built by the caller. It must lie inside the
+   * root's base and match the URL its evidence stub records, and is then
+   * decided by the root's authority like any other.
+   */
+  private send(message: MessageOf<"send">): Answer | Promise<Answer> {
+    // Compatibility for direct public-transport callers; disabled for registered grants.
+    const unbound = message.stub;
+    if (
+      !this.legacy ||
+      !withinBase(this.held.policy.base, message.request.url) ||
+      message.stub.url !== message.request.url
+    ) {
+      return {
+        meta: this.refusal(
+          unbound,
+          this.legacy ? "resource-escaped-root" : "resource-unbound",
+        ),
+      };
+    }
+    const authority = this.authorities.get(this.held.policy.base);
+    return this.exchange(
+      authority,
+      legacyInput(this.held.policy.base, message.request),
+      unbound,
+      message.requestId,
+    );
+  }
+  /**
+   * Appends the evidence of a refusal and answers it. When the append fails
+   * the answer is `resource-evidence` instead.
+   */
+  private refusal(stub: RestEvidenceStub, reason: string): Refused {
+    const appended = appendEvidence(this.held.evidence, {
       ...stub,
       outcome: "refused",
       status: null,
@@ -641,217 +1023,27 @@ function installWorker(
       refusal: reason,
     });
     return { ok: false, reason: appended ? reason : "resource-evidence" };
-  };
-  let keychain: Keychain | undefined;
-  let initialized: Promise<void> = Promise.resolve();
-  scope.onmessage = async (event: WorkerEvent<Message>) => {
-    const message = event.data;
-    if (message.kind === "init") {
-      if (held!) return;
-      let release!: () => void;
-      initialized = new Promise((resolve) => release = resolve);
-      let token: string | undefined;
-      if (message.options?.keychain) {
-        keychain = new Keychain(
-          message.options.keychain.account,
-          message.options.keychain.command,
-        );
-        token = await keychain.read();
-      }
-      if (message.options?.credentialEnv && token === undefined) {
-        try {
-          token = Deno.env.get(message.options.credentialEnv);
-        } catch { /* unavailable */ }
-      }
-      if (message.options?.credentialEnv) {
-        available = token !== undefined && token !== "" &&
-          (message.options.credentialScheme !== "sigv4" ||
-            parseSigV4Key(token) !== undefined);
-      }
-      held = {
-        policy: message.policy,
-        evidence: message.evidence,
-        token,
-        credentialScheme: message.options?.credentialScheme,
-        credentialName: message.options?.credentialName,
-        jar: new CookieJar(),
-        ...(token !== undefined && message.options?.sigv4 &&
-            parseSigV4Key(token)
-          ? {
-            sigv4: {
-              key: parseSigV4Key(token)!,
-              scope: message.options.sigv4,
-            },
-          }
-          : {}),
-        ...(token !== undefined && message.options?.oauth
-          ? {
-            oauth: {
-              client: message.options.oauth,
-              refresh: token,
-              expiresAt: 0,
-            },
-          }
-          : {}),
-      };
-      if (token !== undefined && held.credentialScheme === "cookie") {
-        held.jar.seed(held.policy.base, token);
-      }
-      legacy = message.options === undefined;
-      const definitions = message.options?.definitions ??
-        [{ id: held.policy.base, policy: held.policy, installed: true }];
-      for (const definition of definitions) {
-        const parent = definition.parent
-          ? authorities.get(definition.parent)
-          : undefined;
-        if (definition.parent && !parent) {
-          throw new Error("REST worker parent missing");
-        }
-        authorities.set(
-          definition.id,
-          new RestAuthority(definition.policy, Date.now, definition.id, parent),
-        );
-        if (definition.installed) installed.add(definition.id);
-      }
-      release();
-      return;
+  }
+  /**
+   * Carries one request through, for `authorize` and a direct `send` alike:
+   * the checks before the send, an effect's intent record, the send and its
+   * evidence, a read's redirects, and the answer.
+   */
+  private async exchange(
+    authority: RestAuthority | undefined,
+    input: RestInput,
+    unbound: RestEvidenceStub,
+    requestId: string | undefined,
+  ): Promise<Answer> {
+    if (!authority || !this.available) {
+      return { meta: this.refusal(unbound, "resource-unbound") };
     }
-    // Every later message waits for startup, which may read the keychain.
-    await initialized;
-    if (message.kind === "ready") {
-      writeAnswer(message.shared, { ok: true, recorded: true, available });
-      return;
-    }
-    if (message.kind === "record") {
-      writeAnswer(
-        message.shared,
-        appendEvidence(held.evidence, message.evidence)
-          ? { ok: true, recorded: true }
-          : { ok: false, reason: "resource-evidence" },
-      );
-      return;
-    }
-    if (message.kind === "revoke" || message.kind === "state") {
-      const authority = authorities.get(message.id);
-      if (authority && message.kind === "revoke") authority.revoked = true;
-      writeAnswer(message.shared, {
-        ok: true,
-        recorded: true,
-        sent: authority?.sent ?? 0,
-      });
-      return;
-    }
-    let authority: RestAuthority | undefined;
-    let input: RestInput;
-    let unbound: RestEvidenceStub = {
-      grant: null,
-      at: new Date().toISOString(),
-      method: "GET",
-      url: null,
-    };
-    if (message.kind === "authorize") {
-      authority = installed.has(message.id)
-        ? authorities.get(message.id)
-        : undefined;
-      input = message.input;
-    } else {
-      // Compatibility for direct public-transport callers; disabled for registered grants.
-      unbound = message.stub;
-      if (
-        !legacy || !withinBase(held.policy.base, message.request.url) ||
-        message.stub.url !== message.request.url
-      ) {
-        writeAnswer(
-          message.shared,
-          record(
-            unbound,
-            legacy ? "resource-escaped-root" : "resource-unbound",
-          ),
-        );
-        return;
-      }
-      authority = authorities.get(held.policy.base);
-      const url = new URL(message.request.url);
-      const root = new URL(held.policy.base).pathname;
-      const path = url.pathname.length < root.length
-        ? ""
-        : url.pathname.slice(root.length).split("/").map(decodeURIComponent)
-          .join("/");
-      input = {
-        ok: true,
-        request: {
-          path,
-          query: [...url.searchParams],
-          headers: Object.entries(message.request.headers),
-          method: message.request.method,
-          body: message.request.body,
-        },
-      };
-    }
-    if (!authority || !available) {
-      writeAnswer(message.shared, record(unbound, "resource-unbound"));
-      return;
-    }
-    const prepared = authority.prepare(input);
-    if (!prepared.ok) {
-      writeAnswer(message.shared, record(prepared.stub, prepared.reason));
-      return;
-    }
-    // One deadline covers the refresh, the request and every hop, and the
-    // main isolate waits for it plus its margin.
-    const deadline = Date.now() + prepared.request.timeoutMs;
-    // An access token is renewed once, before anything is recorded or sent,
-    // so a refused refresh is a definite refusal, even for an effect; the
-    // send itself never refreshes.
-    if (
-      held.oauth &&
-      !(await renewAccess(held.oauth, keychain, deadline - Date.now()))
-    ) {
-      writeAnswer(
-        message.shared,
-        record(prepared.stub, "resource-credential-refused"),
-      );
-      return;
-    }
-    // A refresh that spent the deadline leaves nothing to send with, so the
-    // request is refused before any intent is recorded.
-    // Read once, so the guard and the send agree on the time left.
-    const left = deadline - Date.now();
-    if (left <= 0) {
-      writeAnswer(
-        message.shared,
-        record(prepared.stub, "resource-transport timeout"),
-      );
-      return;
-    }
-    const request = { ...prepared.request, timeoutMs: left };
-    const effect = isRestEffect(request.method ?? "GET");
-    const requestId = message.requestId;
-    if (effect && (!requestId || typeof requestId !== "string")) {
-      writeAnswer(
-        message.shared,
-        record(prepared.stub, "resource-request-shape"),
-      );
-      return;
-    }
-    const ancestry: string[] = [];
-    for (let parent = authority.parent; parent; parent = parent.parent) {
-      ancestry.push(parent.id);
-    }
-    const stub = {
-      ...prepared.stub,
-      ...(ancestry.length ? { ancestry } : {}),
-      ...(effect
-        ? {
-          requestId,
-          requestBytes: request.bodyBytes?.length ??
-            encoder.encode(request.body ?? "").length,
-        }
-        : {}),
-    };
+    const admitted = await this.admit(authority, input, requestId);
+    if (!admitted.ok) return { meta: admitted };
+    const { request, stub, effect } = admitted;
     if (
       effect &&
-      !appendEvidence(held.evidence, {
+      !appendEvidence(this.held.evidence, {
         ...stub,
         phase: "intent",
         outcome: "sent",
@@ -860,18 +1052,12 @@ function installWorker(
         refusal: null,
       })
     ) {
-      writeAnswer(message.shared, { ok: false, reason: "resource-evidence" });
-      return;
+      return { meta: { ok: false, reason: "resource-evidence" } };
     }
-    const grant = { ...held, policy: authority.policy };
-    let received = await receive(request, grant);
-    let appended = appendEvidence(held.evidence, {
+    const grant = { ...this.held, policy: authority.policy };
+    let { received, appended } = await this.sendOnce(request, grant, {
       ...stub,
       ...(effect ? { phase: "completion" as const } : {}),
-      outcome: "sent",
-      status: received.status,
-      responseBytes: received.bytes,
-      refusal: received.ok ? null : received.reason,
     });
     // A read follows its redirects here, below the HC interface: each hop is
     // checked against the whole chain and spends a request before it is sent,
@@ -884,99 +1070,147 @@ function installWorker(
         received.headers.location,
       );
       if (next === undefined) break;
-      const at = new Date().toISOString();
-      if (hops === MAX_REDIRECTS) {
-        writeAnswer(
-          message.shared,
-          record(
-            {
-              ...stub,
-              at,
-              url: next.ok
-                ? withoutReservedQuery(next.url, authority.policy.reservedQuery)
-                : null,
-            },
-            `resource-status ${received.status}`,
-          ),
-        );
-        return;
-      }
-      if (!next.ok) {
-        writeAnswer(
-          message.shared,
-          record({ ...stub, at, url: null }, next.reason),
-        );
-        return;
-      }
-      const url = withoutReservedQuery(
-        next.url,
-        authority.policy.reservedQuery,
+      const hop = await this.hop(
+        authority,
+        admitted,
+        received.status,
+        next,
+        hops,
       );
-      // A spent deadline ends the read before the hop spends or sends.
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) {
-        writeAnswer(
-          message.shared,
-          record({ ...stub, at, url }, "resource-transport timeout"),
-        );
-        return;
-      }
-      // A read hop has no intent record, so a token that went stale on the
-      // way is renewed here, before the hop spends or sends.
-      if (held.oauth && !(await renewAccess(held.oauth, keychain, remaining))) {
-        writeAnswer(
-          message.shared,
-          record({ ...stub, at, url }, "resource-credential-refused"),
-        );
-        return;
-      }
-      const hopLeft = deadline - Date.now();
-      if (hopLeft <= 0) {
-        writeAnswer(
-          message.shared,
-          record({ ...stub, at, url }, "resource-transport timeout"),
-        );
-        return;
-      }
-      const hop = authority.prepareHop(url);
-      if (!hop.ok) {
-        writeAnswer(
-          message.shared,
-          record({ ...stub, at, url }, hop.reason),
-        );
-        return;
-      }
-      current = {
-        ...current,
-        url,
-        timeoutMs: hopLeft,
-      };
-      received = await receive(current, grant);
-      appended = appendEvidence(held.evidence, {
+      if (!hop.ok) return { meta: hop };
+      current = { ...current, url: hop.url, timeoutMs: hop.timeoutMs };
+      ({ received, appended } = await this.sendOnce(current, grant, {
         ...stub,
-        at,
-        url,
-        outcome: "sent",
-        status: received.status,
-        responseBytes: received.bytes,
-        refusal: received.ok ? null : received.reason,
-      });
+        at: hop.at,
+        url: hop.url,
+      }));
     }
-    if (effect && (!received.ok || !appended)) {
-      writeAnswer(message.shared, {
-        ok: false,
-        reason: `resource-effect-uncertain ${requestId}`,
-      });
-    } else if (!appended) {
-      writeAnswer(message.shared, { ok: false, reason: "resource-evidence" });
-    } else if (!received.ok) {
-      writeAnswer(message.shared, { ok: false, reason: received.reason });
-    } else {writeAnswer(message.shared, {
-        ok: true,
-        status: received.status,
-        headers: received.headers,
-      }, received.body);}
-  };
+    return released(effect, requestId, received, appended);
+  }
+  /**
+   * The checks between an authority and a send, in order: the authority's own
+   * decision, which spends a request; the OAuth token; the time left; and an
+   * effect's request id. Each refusal is recorded with the decision's stub.
+   */
+  private async admit(
+    authority: RestAuthority,
+    input: RestInput,
+    requestId: string | undefined,
+  ): Promise<Admitted | Refused> {
+    const prepared = authority.prepare(input);
+    if (!prepared.ok) return this.refusal(prepared.stub, prepared.reason);
+    // One deadline covers the refresh, the request and every hop, and the
+    // main isolate waits for it plus its margin.
+    const deadline = Date.now() + prepared.request.timeoutMs;
+    // An access token is renewed once, before anything is recorded or sent,
+    // so a refused refresh is a definite refusal, even for an effect; the
+    // send itself never refreshes.
+    if (
+      this.held.oauth &&
+      !(await renewAccess(
+        this.held.oauth,
+        this.keychain,
+        deadline - Date.now(),
+      ))
+    ) {
+      return this.refusal(prepared.stub, "resource-credential-refused");
+    }
+    // A refresh that spent the deadline leaves nothing to send with, so the
+    // request is refused before any intent is recorded.
+    // Read once, so the guard and the send agree on the time left.
+    const left = deadline - Date.now();
+    if (left <= 0) {
+      return this.refusal(prepared.stub, "resource-transport timeout");
+    }
+    const request = { ...prepared.request, timeoutMs: left };
+    const effect = isRestEffect(request.method ?? "GET");
+    if (effect && (!requestId || typeof requestId !== "string")) {
+      return this.refusal(prepared.stub, "resource-request-shape");
+    }
+    return {
+      ok: true,
+      request,
+      stub: sendStub(prepared.stub, authority, request, effect, requestId),
+      deadline,
+      effect,
+    };
+  }
+  /**
+   * The checks between a redirect and its hop, in order: the ceiling on hops,
+   * the target, the time left, the OAuth token, the time left again, and the
+   * chain's own decision, which spends a request. Each refusal is recorded at
+   * the hop's time and URL.
+   */
+  private async hop(
+    authority: RestAuthority,
+    { stub, deadline }: Admitted,
+    status: number,
+    next: NonNullable<ReturnType<typeof redirectTarget>>,
+    hops: number,
+  ): Promise<Hop | Refused> {
+    const at = new Date().toISOString();
+    if (hops === MAX_REDIRECTS) {
+      return this.refusal(
+        {
+          ...stub,
+          at,
+          url: next.ok
+            ? withoutReservedQuery(next.url, authority.policy.reservedQuery)
+            : null,
+        },
+        `resource-status ${status}`,
+      );
+    }
+    if (!next.ok) return this.refusal({ ...stub, at, url: null }, next.reason);
+    const url = withoutReservedQuery(
+      next.url,
+      authority.policy.reservedQuery,
+    );
+    // A spent deadline ends the read before the hop spends or sends.
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      return this.refusal({ ...stub, at, url }, "resource-transport timeout");
+    }
+    // A read hop has no intent record, so a token that went stale on the
+    // way is renewed here, before the hop spends or sends.
+    if (
+      this.held.oauth &&
+      !(await renewAccess(this.held.oauth, this.keychain, remaining))
+    ) {
+      return this.refusal({ ...stub, at, url }, "resource-credential-refused");
+    }
+    const hopLeft = deadline - Date.now();
+    if (hopLeft <= 0) {
+      return this.refusal({ ...stub, at, url }, "resource-transport timeout");
+    }
+    const hop = authority.prepareHop(url);
+    if (!hop.ok) return this.refusal({ ...stub, at, url }, hop.reason);
+    return { ok: true, at, url, timeoutMs: hopLeft };
+  }
+  /** Sends a request or a hop, then appends the evidence of what came back. */
+  private async sendOnce(
+    request: RestOutgoing,
+    grant: WorkerGrant,
+    stub: RestEvidenceStub & { readonly phase?: "completion" },
+  ): Promise<{ readonly received: Received; readonly appended: boolean }> {
+    const received = await receive(request, grant);
+    const appended = appendEvidence(this.held.evidence, {
+      ...stub,
+      outcome: "sent",
+      status: received.status,
+      responseBytes: received.bytes,
+      refusal: received.ok ? null : received.reason,
+    });
+    return { received, appended };
+  }
+}
+/** Worker initialization is trusted; all later sends are independently checked. */
+function installWorker(
+  scope: { onmessage: ((event: WorkerEvent<Message>) => void) | null },
+): void {
+  const worker = new TransportWorker();
+  scope.onmessage = (event: WorkerEvent<Message>): Promise<void> =>
+    worker.handle(event.data);
 }
 if ((globalThis as { name?: string }).name === WORKER_NAME) {
   installWorker(

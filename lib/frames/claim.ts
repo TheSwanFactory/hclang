@@ -91,9 +91,20 @@ class StandIn extends Frame {
     return "Frame";
   }
 
-  /** What this answers when `on` is done to each value it may be. */
-  public each(on: (value: Frame) => Frame): Frame {
-    return on(this);
+  /**
+   * What this answers when `on` is done to each value it may be, when it is one
+   * of several. Undefined when it is not, and then `on` is not done.
+   */
+  public each(_on: (value: Frame) => Frame): Frame | undefined {
+    return undefined;
+  }
+
+  /**
+   * This as a list, when it is known to be one. What stands for a name is not:
+   * what a name holds may be Bits, or code.
+   */
+  public asList(): Listed | undefined {
+    return undefined;
   }
 
   /** The elements this hands out: where they come from, and any one of them. */
@@ -203,8 +214,8 @@ class StandIn extends Frame {
 class StandInLonger extends StandIn {
   constructor(
     asked: Asked,
-    public readonly list: StandInList,
-    public readonly last: readonly Frame[],
+    private readonly list: StandInList,
+    private readonly last: readonly Frame[],
   ) {
     super(
       asked.terms.of(
@@ -216,9 +227,8 @@ class StandInLonger extends StandIn {
     );
   }
 
-  /** The known elements, as a list. */
-  public known(): FrameArray {
-    return new FrameArray([...this.last]);
+  public override asList(): Listed {
+    return { list: this.list, last: this.last };
   }
 
   public override opened(): Opened {
@@ -237,6 +247,12 @@ class StandInLonger extends StandIn {
 /** Where the elements of a list come from, and what any one of them is. */
 type Opened = { readonly source: Term; readonly element: Frame };
 
+/**
+ * A list as a claim has it: a list with no length, and then the elements known
+ * at its end when it was made longer.
+ */
+type Listed = { readonly list: StandInList; readonly last?: readonly Frame[] };
+
 /** What `&`, `|&|` or `&|&` answers: any one of its elements, and their source. */
 class StandInList extends StandIn {
   constructor(
@@ -249,6 +265,10 @@ class StandInList extends StandIn {
       asked.terms.of(`each:${depth}`, source, asked.termOf(element)),
       asked,
     );
+  }
+
+  public override asList(): Listed {
+    return { list: this };
   }
 
   public override opened(depth: number, side = ""): Opened {
@@ -309,6 +329,14 @@ class StandInChoice extends StandIn {
   }
 }
 
+/** `value` as a list, when it stands for one. */
+const listOf = (value: Frame | undefined): Listed | undefined =>
+  value instanceof StandIn ? value.asList() : undefined;
+
+/** Some known elements, as a list. */
+const known = (elements: readonly Frame[]): FrameArray =>
+  new FrameArray([...elements]);
+
 /** One claim under way. */
 class Asked implements Inquiry, Knowledge {
   public readonly terms = new Terms();
@@ -352,7 +380,7 @@ class Asked implements Inquiry, Knowledge {
     return stand;
   }
 
-  public standIn(term: Term): Frame {
+  public standIn(term: Term): StandIn {
     return new StandIn(term, this);
   }
 
@@ -402,13 +430,14 @@ class Asked implements Inquiry, Knowledge {
       );
     }
     for (const [side, other] of [[left, right], [right, left]]) {
-      if (side instanceof StandInChoice) {
-        return side.each((value) =>
+      const each = side instanceof StandIn
+        ? side.each((value) =>
           side === left
             ? operation(key, value, other, receiverState)
             : operation(key, other, value, receiverState)
-        );
-      }
+        )
+        : undefined;
+      if (each) return each;
     }
     if (key === "~") return this.member(left, right);
     if (key === "&") return this.map(left, right, receiverState);
@@ -416,7 +445,8 @@ class Asked implements Inquiry, Knowledge {
     if (key === "|") {
       // What a marked name holds is written by the fold, and this runs a step
       // on something else.
-      if (right !== block && left instanceof StandInList) {
+      const list = listOf(left);
+      if (right !== block && list && !list.last) {
         throw new Unsettled("a fold into a name");
       }
       return this.fold(left, right, receiverState);
@@ -601,14 +631,14 @@ class Asked implements Inquiry, Knowledge {
       throw new Unsettled("a law");
     }
     return {
-      names: names.map((name) => (name as StandIn).term),
+      names: names.map((name) => name.term),
       body: answer.term,
       always,
     };
   }
 
   /** A stand-in for each name `claim` must be given, or for `_`. */
-  private namesOf(claim: Frame, type?: Term): Frame[] {
+  private namesOf(claim: Frame, type?: Term): StandIn[] {
     const open = openNamesOf(claim);
     if (open.length === 0) return [this.standIn(this.terms.name(type))];
     return open.map(({ schema }) =>
@@ -624,7 +654,7 @@ class Asked implements Inquiry, Knowledge {
     return names.length === 1 ? names[0] : new FrameArray([...names]);
   }
 
-  private nameOf(schema: Frame): Frame {
+  private nameOf(schema: Frame): StandIn {
     return this.standIn(this.terms.name(this.typeTerm(schema.referent())));
   }
 
@@ -676,9 +706,10 @@ class Asked implements Inquiry, Knowledge {
     right: Frame,
     receiverState?: ReceiverState,
   ): Frame {
-    if (left instanceof StandInChoice) {
-      return left.each((value) => operation(key, value, right, receiverState));
-    }
+    const each = left.each((value) =>
+      operation(key, value, right, receiverState)
+    );
+    if (each) return each;
     // What is run may not be, so it may not write what is there without it.
     const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
     if (!isAnswer(left.term)) {
@@ -713,11 +744,15 @@ class Asked implements Inquiry, Knowledge {
   ): Frame | undefined {
     if (!schemaPredicateOf(receiver)) throw new Unsettled("&");
     if (!(list instanceof StandIn)) return undefined;
-    if (list instanceof StandInLonger) {
-      const first = this.map(list.list, receiver, receiverState);
-      const last = operation("&", list.known(), receiver, receiverState);
-      return first instanceof StandInList
-        ? new StandInLonger(this, first, last.elements())
+    const longer = list.asList();
+    if (longer?.last) {
+      const first = this.map(longer.list, receiver, receiverState);
+      const rest = operation("&", known(longer.last), receiver, receiverState);
+      // Mapping a list answers a list with nothing appended, or an error, which
+      // is then the answer.
+      const mapped = listOf(first);
+      return mapped && !mapped.last
+        ? new StandInLonger(this, mapped.list, rest.elements())
         : first;
     }
     const depth = this.depth;
@@ -772,36 +807,33 @@ class Asked implements Inquiry, Knowledge {
    * Pairs two lists from one source, of which either may be longer. They pair
    * up to the end of the source, and then what is known of both.
    */
-  private pairLonger(left: Frame, right: Frame): Frame | undefined {
-    if (!(left instanceof StandInLonger || right instanceof StandInLonger)) {
-      return undefined;
+  private pairLonger(left: StandIn, right: StandIn): Frame | undefined {
+    const [one, other] = [left.asList(), right.asList()];
+    if (!one?.last && !other?.last) return undefined;
+    if (!one || !other || one.list.source !== other.list.source) {
+      throw new Unsettled("lists of two lengths");
     }
-    const [one, other] = [left, right].map((list) =>
-      list instanceof StandInLonger ? list.list : list
-    );
-    if (
-      !(one instanceof StandInList && other instanceof StandInList) ||
-      one.source !== other.source
-    ) throw new Unsettled("lists of two lengths");
-    const first = this.pair("|&|", one, other) as StandInList;
-    const [ones, others] = [left, right].map((list) =>
-      list instanceof StandInLonger ? list.known() : new FrameArray([])
-    );
+    const first = this.pair("|&|", one.list, other.list) as StandInList;
+    const [ones, others] = [one, other].map(({ last = [] }) => known(last));
     const last = operation("|&|", ones, others).elements();
     return last.length === 0 ? first : new StandInLonger(this, first, last);
   }
 
   /** Whether two longer lists are the same: first the lists, then the rest. */
   private sameLength(left: Frame, right: Frame): Frame | undefined {
+    const [one, other] = [listOf(left), listOf(right)];
     if (
-      !(left instanceof StandInLonger && right instanceof StandInLonger) ||
-      left.last.length !== right.last.length
+      !one?.last || !other?.last || one.last.length !== other.last.length
     ) return undefined;
     const { terms } = this;
     return this.choice(
-      terms.of("=", left.list.term, right.list.term),
+      terms.of("=", one.list.term, other.list.term),
       this.standIn(
-        terms.of("=", this.termOf(left.known()), this.termOf(right.known())),
+        terms.of(
+          "=",
+          this.termOf(known(one.last)),
+          this.termOf(known(other.last)),
+        ),
       ),
       Frame.nil,
     );
@@ -812,15 +844,13 @@ class Asked implements Inquiry, Knowledge {
    * appending nil appends nothing.
    */
   private longer(list: Frame, more: Frame): Frame {
-    const isOpenList = list instanceof StandInList ||
-      list instanceof StandInLonger;
-    if (!isOpenList || !isPlainList(more)) throw new Unsettled("+");
+    const open = listOf(list);
+    if (!open || !isPlainList(more)) throw new Unsettled("+");
     if (more.elements().some((element) => this.mayBeNil(element))) {
       throw new Unsettled("appending what may be nil");
     }
-    return list instanceof StandInLonger
-      ? new StandInLonger(this, list.list, [...list.last, ...more.elements()])
-      : new StandInLonger(this, list, more.elements());
+    const { last = [] } = open;
+    return new StandInLonger(this, open.list, [...last, ...more.elements()]);
   }
 
   /**
@@ -837,12 +867,12 @@ class Asked implements Inquiry, Knowledge {
         this.terms.of("fold", this.termOf(list), this.termOf(receiver)),
       );
     }
-    if (list instanceof StandInLonger) {
-      const first = this.fold(list.list, receiver, receiverState)!;
-      return operation("|", list.known(), first, receiverState);
-    }
-    if (list instanceof StandInList) {
-      return this.foldInto(list, receiver, receiverState);
+    const open = listOf(list);
+    if (open) {
+      const first = this.foldInto(open.list, receiver, receiverState);
+      return open.last
+        ? operation("|", known(open.last), first, receiverState)
+        : first;
     }
     if (list instanceof StandIn || receiver instanceof StandIn) {
       throw new Unsettled("|");
