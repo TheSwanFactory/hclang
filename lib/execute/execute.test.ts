@@ -73,6 +73,16 @@ describe("execute", () => {
       it("is read as before when no newline follows it", () => {
         expect(execute("1 \r+ 1\n")).toMatch(/^\$!\.name-missing/);
       });
+
+      it("is read as before when a string or a comment follows it", () => {
+        // The carriage return is replayed before the next term is scanned,
+        // so it never reaches the string or the comment that follows.
+        expect(execute("\r“a”")).toMatch(/^\$!\.name-missing/);
+        expect(execute("“a”\r“b”")).toMatch(/^\$!\.name-missing/);
+        expect(execute("1 + 1\r# c\n")).toMatch(/^\$!\.name-missing/);
+        expect(execute("\r# c #\n3")).toMatch(/^\$!\.name-missing.*\n3$/s);
+        expect(execute("\r\r\n2")).toMatch(/^\$!\.name-missing.*\n2$/s);
+      });
     });
   });
 
