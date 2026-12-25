@@ -53,20 +53,29 @@ describe("compileBitSchemaMatcher", () => {
 
   it("answers the refusal of a width it cannot compile", () => {
     expect(valueOf("<0@Bit>").toString()).toEqual("$!.bit-width 0");
+    expect(valueOf("<1.5@Bit>").toString()).toEqual("$!.bit-width 1.5");
   });
 });
 
 describe("a capture's layout", () => {
   // A layout that is no list of literals has nowhere to check an Invariant,
   // so one that declares an Invariant is not used as a field (spec a31/06).
-  it("is not used when it declares an Invariant it cannot check", () => {
+  // The compiler can see that, so the layout is refused where it is written
+  // (spec a32/01, 8.9) and its name is never bound.
+  it("is refused where written when it declares an Invariant it cannot check", () => {
     const members = (declaration: string): string =>
       lastResult(
         `${declaration} .P <[.l <W_>; .r <4@Bit>;]>;`,
         "[0x11, 0xa1] & {_ ~ P}",
       ).toString();
     expect(members(".W_ <4@Bit>;")).toEqual("[<>, <>]");
-    expect(members(".W_ <4@Bit>; .W_.?- 0xa;")).toEqual("[(), ()]");
+    expect(
+      valueOf(".W_ <4@Bit>; .W_.?- 0xa; .P <[.l <W_>; .r <4@Bit>;]>")
+        .toString(),
+    ).toEqual("$!.invalid-bit-capture .l");
+    expect(members(".W_ <4@Bit>; .W_.?- 0xa;")).toEqual(
+      "[$!.name-missing .P, $!.name-missing .P]",
+    );
   });
 });
 

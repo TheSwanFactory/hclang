@@ -15,6 +15,7 @@ import { inquiry } from "./inquiry.ts";
 import { brokenInvariant } from "./invariants.ts";
 import {
   EnumerationSchemaMatcher,
+  isSchemaFrame,
   type SchemaMatcher,
   schemaPredicateHasEffect,
   schemaPredicateOf,
@@ -101,6 +102,14 @@ export class FrameSchema extends FrameList implements FrameMatcher {
       built.declares = false;
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
+      // A candidate written as a schema that is refused where it is written
+      // refuses the schema that holds it, and is not kept as a candidate that
+      // names the error's kind (spec a32/01, 8.3 and 8.9).
+      const refused = answers.find((answer, index) =>
+        answer.is.error === true &&
+        isSchemaFrame(unwrapSchemaSyntax(this.data[index]))
+      );
+      if (refused) return refused;
       const array = answers.filter((term) => !FrameList.answersNothing(term))
         .map((term) => term.asTypeTerm());
       if (
