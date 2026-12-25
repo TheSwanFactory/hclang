@@ -22,7 +22,7 @@ they are not treated specially by the language.
 
 Instead, it has a robust runtime built around:
 
-- Ubiquitous Scope (inheritance)
+- Ubiquitous Scope
 - Consistent Evaluation (group and fold)
 - A Single Generalized Abstraction (rather than many special cases)
 - Symmetry of Code and Data (homoiconicity)
@@ -64,12 +64,10 @@ They may seem a little complex, they make everything else much simpler. Once you
 get used to them, constructs in other languages will start to feel like neutered
 Frames!
 
-## Inheritance
+## Scope
 
-Everything inherits its current scope (like closures). In addition, evaluation
-of lazy expressions (closures) causes the result to inherit their scope,
-allowing them to be used as object factories. A value can also name its parent
-with `.^`; see [Inheritance (Subclassing)](#inheritance-subclassing).
+A closure sees the scope it was written in, and what it answers sees that scope
+too.
 
 ## Effect Typing
 
@@ -89,14 +87,14 @@ our identifiers:
 - `variable` # does not
 - `mutable_` # trailing underscore
 - `immutable` # default
-- `mutating_method_` # trailing underscore, the same marker
+- `marked_closure_` # trailing underscore, the same marker
 
 Their core insight is that mutability is a property of the _handle_, not the
 _object_. Every object starts out mutable, but as long as it is only referenced
 from immutable handles the compiler can share a single instance between them.
-Even if a context specifies a mutable handle, that only maters if it is called
-by a mutating method, which becomes copy-on-write. For that reason, all mutating
-methods are required to return 'self'.
+Even if a context specifies a mutable handle, that only maters if a marked
+closure is called through it, which becomes copy-on-write. For that reason, a
+marked call answers the frame it wrote.
 
 This approach may seem incomplete, in that it doesn't specify the mutability of
 object literals. But if accessed directly without a handle, there is no way of
@@ -262,10 +260,9 @@ same concession the language already makes by holding `1000.0.m = 1.0.km` false
 
 Only decimals receive the segment, so a count is written `100.0.kg`, and
 `1.408.055.m` remains a missing name. The trade is that neither a decimal nor a
-quantity can carry a named method: `9.8.abs` and `9.8.m.abs` are quantities
-whose units are `abs` and `m.abs`. A unit is only ever selected with a dot. A
-bare name in a closure called with a decimal is that name, so
-`.k 3; {_ * k} 2.5` is `7.5`.
+quantity can carry a name: `9.8.abs` and `9.8.m.abs` are quantities whose units
+are `abs` and `m.abs`. A unit is only ever selected with a dot. A bare name in a
+closure called with a decimal is that name, so `.k 3; {_ * k} 2.5` is `7.5`.
 
 Reduced rationals and inexact numbers are arithmetic results rather than
 separate literal families. Dividing by an integer or rational stays exact, so
@@ -733,12 +730,12 @@ members are the elements `&` hands out, for every host (spec a28/10, a28/11):
 arrays, groups and closures their immediate elements (closures their walked
 syntax words), a text its characters, bits their Counts, a number the positions
 it counts (`4 ~ 5` holds, `5 ~ 5` does not), and a resource its characters, read
-as `&` reads them. Properties, declared parents and descendants are excluded;
-repeated elements need only one match. An element that is an error, such as a
-refused read, answers when nothing matches, rather than nil. Atoms have no
-reference identity, so `2 ~~~ [2]` is true just as `2 === 2` is. Operators
-follow ordinary HC application and spacing: parenthesize a computed candidate,
-e.g. `(1 + 1) ~~ [2]`.
+as `&` reads them. Properties, the frame `.^` names and descendants are
+excluded; repeated elements need only one match. An element that is an error,
+such as a refused read, answers when nothing matches, rather than nil. Atoms
+have no reference identity, so `2 ~~~ [2]` is true just as `2 === 2` is.
+Operators follow ordinary HC application and spacing: parenthesize a computed
+candidate, e.g. `(1 + 1) ~~ [2]`.
 
 `~` retains rich matching for schema and runtime-type hosts, including nested
 selectors and bit splitters; `<>` is total and `()` matches nothing. This
@@ -763,8 +760,8 @@ aggregate, is refused when it is attempted, before it lands, and the match fails
 with `$!.schema-predicate-effect` as its reason. Frames the predicate creates,
 such as its local bindings, stay writable (#536).
 
-`F.<>` extracts the exact runtime class of F, transparently through a name or
-handle. It matches only values of that class, except that a numeric type also
+`F.<>` extracts the exact runtime type of F, transparently through a name or
+handle. It matches only values of that type, except that a numeric type also
 admits lower rungs (above). It replaces unary `~~F`: `“”.<> “Q”` returns `“Q”`,
 while `“Q” ~ “”.<>` returns `<>`. A closure's `.<>` reads its type without
 running its body. Nested type terms use `<1.<>>`, replacing `<~~1>`.
@@ -772,7 +769,7 @@ running its body. Nested type terms use `<1.<>>`, replacing `<~~1>`.
 **Breaking migration (v0.36.0):** binding schema retrieval moves from `name.<>`
 to `name.<^>`; `.x <1,2> 1; x.<^>` retrieves `<1,2>`, while `x.<>` retrieves the
 runtime count type. Through a path, `o.x.<^>` reads the schema `o` declares for
-`x`, in `o` or its declared parents, never its lexical scope; for a closure,
+`x`, in `o` or along its `.^`, never its lexical scope; for a closure,
 `f.^.a.<^>` reads its signature's schema for `a` (spec a25/31). The term before
 `.<^>` is the key, written `.x` or `x`, and is never evaluated, so a fold asks
 its running answer: `{.x .<^>} | o` reads as `o .x .<^>`. A rule that walks a
@@ -792,9 +789,9 @@ declares answers `$!.name-missing` (spec a31/04).
 A type can carry **Invariants**: what holds of everything it admits, whichever
 value that is (spec a31/06). `.?+` holds what is always so, and `.?-` what is
 never so. Each is a test, or a list of tests, declared as any property is, and
-read back as one. Any object can declare them, and has those of its declared
-parents. They are checked whenever the object is used as a schema, which is on
-the right of `~` and inside `<…>`: a value is admitted when it matches what the
+read back as one. Any object can declare them, and has those found along its
+`.^`. They are checked whenever the object is used as a schema, which is on the
+right of `~` and inside `<…>`: a value is admitted when it matches what the
 schema lists, if it lists anything, every `.?+` holds of it, and no `.?-` does.
 A test that answers an error admits nothing. `~~` and `~~~` compare elements and
 check no Invariant.
@@ -965,21 +962,29 @@ with `x` and `y` declared outside, `mag` reads them there:
 The effect typing and access rules still limit what the called closure can do to
 the scope it reads.
 
-## Object-Oriented Programming
+## Finding a Name
 
-### Super `^`
+### Next Frame `.^`
 
-`.^ base` declares a parent, and inherited properties are read by plain name
-(see [Inheritance (Subclassing)](#inheritance-subclassing)). The receiver read
-`value.^` returns its declared parent read-only, or nil for an unparented value.
+`o .x` looks for `x` in `o`, then in the frame that `.^ base` names, and so on
+along `.^`. A closure found on the way runs on `o`, wherever it was found:
+
+```hc
+.holder {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
+.described {[.^ (holder _); .describe {“has ” (getProperty ())}]};
+; (described 3).describe()
+# “has 3”
+```
+
+`value.^` reads that frame, read-only, or nil when there is none.
 Expression-position `^` remains the BindType operator.
 
-#### This `.`
+#### This Frame `.`
 
-In a method, `.` is a name: the first name of a path through the receiver. A
-name applied to a name is a path, so `. .x 5` binds the receiver's member `x`,
-`. .0 5` its first element, and a position one past the end appends. The path
-has the authority the call was given, so it needs a mutating method.
+In a closure that a frame holds, `.` is a name: the first name of a path through
+that frame. A name applied to a name is a path, so `. .x 5` binds its member
+`x`, `. .0 5` its first element, and a position one past the end appends. The
+path has the authority the call was given, so the closure needs a marked name.
 
 ```hc
 ; .tally_ [.push_ {. (.0 + (_^ .#)) _;}; 10];
@@ -988,53 +993,39 @@ has the authority the call was given, so it needs a mutating method.
 # [10, 7]
 ```
 
-To read the receiver, use `_^` or a bare member name. Outside a method `.` names
-nothing and answers `$!.name-missing`; what it should mean there, and what `..`
-means, are open in [#601](https://github.com/TheSwanFactory/hclang/issues/601).
+To read the frame, use `_^` or a bare member name. In any other closure `.`
+names nothing and answers `$!.name-missing`; what it should mean there is open
+in [#601](https://github.com/TheSwanFactory/hclang/issues/601).
 
 #### Aliases
 
 `@name` is an alias: a name that refers to the `name` defined earlier, and can
-set it. `@total 5` sets `total` and never defines it. A method sets its own
-receiver's members this way.
+set it. `@total 5` sets `total` and never defines it. A closure sets the members
+of the frame that holds it this way.
 
 An alias is also the one name that can hold a name. `@plus .+` makes `plus` hold
 the name `+`, and `@k .x` makes `k` hold the name `x`, so `o k` selects `o.x`. A
 dot name cannot do this, because a name applied to a name is a path. See
 [Aliases](GRAMMAR.md#aliases).
 
-#### Classes
-
-These constructs are powerful enough to give classes and factories without any
-additional syntax or semantics. A class is a closure that answers a fresh
-aggregate:
+#### Closures That Answer Frames
 
 ```hc
-.my-class {[._property _; .getProperty {property}; .setProperty_ {@property _;}]};
-.my-instance (my-class 3);
-; my-instance.getProperty()
+.held (holder 3);
+; held.getProperty()
 # 3
-.mutated (my-instance.setProperty_ 42);
+.mutated (held.setProperty_ 42);
 ; mutated.getProperty()
 # 42
-; my-instance.getProperty()
+; held.getProperty()
 # 3
 ```
 
-`my-instance` is an immutable handle, so the mutating method writes the copy it
-answers and leaves `my-instance` as it was.
+`held` is an immutable handle, so the call writes the copy it answers and leaves
+`held` as it was.
 
-This may seem too good to be true, but that is the power of choosing the correct
-primitives:
-
-- Data hiding is handled by the implicit access Modifiers
-- Scope is always inherited
-- Instance methods declare their parent by `.^`, and read through it by name
-- The class itself is the constructor (as a closure)
-- When evaluated, that closure inherits the class as its parent
-
-A class decides how text spells its instances by declaring `toText`. Text that
-receives an instance contributes that method's answer, so
+A frame decides how text spells it by declaring `toText`. Text that receives the
+frame contributes that closure's answer, so
 `.Pair {[.X (_ .0); .Y (_ .1); .toText {“(” X “, ” Y “)”}]}` makes
 `“at ” (Pair [3, 5])` answer `“at (3, 5)”`. An aggregate without one contributes
 its spelling, which reads back as the same value, and the printer always shows
@@ -1055,7 +1046,7 @@ embody mathematical relations. This working definition leaves each investigation
 to specify its projection, transformations and invariants.
 
 Finite nested arrays built from `[]` are the simplest construction family in the
-examples. Their element observations exclude properties and declared parents at
+examples. Their element observations exclude properties and what `.^` names at
 every level. `[c, …]` constructs a frame; use native `.#` for immediate arity,
 `.##` for Size, `=` for form equality and `===` for identity. The domains of the
 individual native operations remain explicit; eligibility for an observation
@@ -1147,10 +1138,10 @@ pure compiler that selects their matcher, without executing terms.
 Aggregate Size includes each child's native quantity: `[5, “hello”].##` is 10
 and `[<1, 2>, 3].##` is 5. `[].##` is 1, and `[0, 0].##` is 2. A closure's Size
 is the Size of its stored body (`{4 + 5}.##` is 10), without executing that
-body. A nonfinite child propagates a Size refusal. Properties and declared
-parents are excluded. Handles observe their referents; repeated shared
-descendants count once per occurrence. A true containment cycle in the traversed
-plane refuses with `$!.cyclic-aggregate .##`; the graph is never changed by
+body. A nonfinite child propagates a Size refusal. Properties and what `.^`
+names are excluded. Handles observe their referents; repeated shared descendants
+count once per occurrence. A true containment cycle in the traversed plane
+refuses with `$!.cyclic-aggregate .##`; the graph is never changed by
 observation. Reference chains have a separate guard: a cycle of
 FrameHandle/FrameScoped referents refuses with `$!.cyclic-reference` before
 recursive Size starts. HC lookup creates handles targeting existing arrays, and
@@ -1190,32 +1181,6 @@ execution, resource read, stream consumption or schema match is needed for these
 observations. `.#` keeps its nil/all application behavior, and a leading
 receiverless `.##` is an address. A runtime error short-circuits evaluation as
 usual, although its stored atom has Size 1.
-
-#### Singletons
-
-A singleton needs no class: write the aggregate itself instead of a closure that
-builds it.
-
-```hc
-.my-singleton_ [._property 1; .getProperty {property}; .setProperty_ {@property _;}];
-my-singleton_.setProperty_ 5;
-; my-singleton_.getProperty()
-# 5
-```
-
-#### Inheritance (Subclassing)
-
-An object specifies its parent with `.^`, and reads what the parent defines by
-plain name. A subclass is a class whose instances declare an instance of the
-parent class:
-
-```hc
-.my-subclass {[.^ (my-class _); .describe {“has ” (getProperty ())}]};
-; (my-subclass 3).describe()
-# “has 3”
-```
-
-`.^` declares one parent, so there is no multiple inheritance.
 
 ## Predefined Operators
 
@@ -1292,8 +1257,8 @@ a number multiplies:
 # 8
 ```
 
-A class supplies any other rule by declaring a method named `apply` (`apply_`
-when it writes the receiver):
+A frame supplies any other rule by declaring `apply` (`apply_` when it writes
+the frame):
 
 ```hc
 ; .Summer {[.total _; .apply_ {@total (total + _);}]};

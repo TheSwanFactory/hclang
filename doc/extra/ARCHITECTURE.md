@@ -88,15 +88,15 @@ right operand and differ only in what becomes of each answer: `&` keeps the
 answers apart, one per element, while `|` keeps each answer as the receiver for
 the next element. What a reduce starts from is therefore the combining rule —
 text joins, an aggregate collects, a numeric multiplies — so no operator carries
-a rule of its own. A class supplies any other rule by declaring a method named
-`apply` (`apply_` when it writes), which applying the aggregate calls (#375).
-Doubling either one widens the stream from values to `[key, value]` tuples, over
-the visible properties in declaration order and then the elements by index. A
-third operator, `&|`, maps and then splices each answer's elements into one
-fresh array, so it concatenates and, with a conditional, filters (#421). Integer
+a rule of its own. An aggregate supplies any other rule by declaring `apply`
+(`apply_` when it writes), which applying the aggregate calls (#375). Doubling
+either one widens the stream from values to `[key, value]` tuples, over the
+visible properties in declaration order and then the elements by index. A third
+operator, `&|`, maps and then splices each answer's elements into one fresh
+array, so it concatenates and, with a conditional, filters (#421). Integer
 repetition `n x` is likewise decided by x: `3 “ab”` joins three copies,
 `3 [1, 2]` concatenates the elements into a fresh aggregate of the same kind
-with its properties once (v0.22.0), and a closure, or a class that declares
+with its properties once (v0.22.0), and a closure, or an aggregate that declares
 `apply`, is applied repeatedly.
 
 A resource pushes characters, so what a read answers is decided downstream by
@@ -147,11 +147,11 @@ them is refused (`answeredBeyond`). So `f (.b 1, .c 7)` gives both and
 ## Operations
 
 Every operation is a frame. A fresh `FrameCurry` is created for every operation
-lookup. When lookup occurs inside a method, built-in conditionals and iterators
-capture that invocation's typed receiver state. They pass the exact object only
-to callback literals marked as evaluated in the same invocation; matching by
-state identity preserves nested language control flow while excluding unrelated
-named helpers and ordinary helper calls.
+lookup. When lookup occurs inside a bound closure, built-in conditionals and
+iterators capture that invocation's typed receiver state. They pass the exact
+object only to callback literals marked as evaluated in the same invocation;
+matching by state identity preserves nested language control flow while
+excluding unrelated named helpers and ordinary helper calls.
 
 Each arithmetic operator defers to `FrameNumeric`, which promotes along the
 [Numeric Ladder](#numeric-ladder), so mixed operands answer the higher rung:
@@ -162,7 +162,7 @@ already an error, `$!.name-missing` included, is the answer of `+`, `-`, `*`,
 (#467). Diagnostic failures carry `is.error`, so expression and closure
 sequencing, imports and conditionals propagate them like other errors.
 
-Denum pairs dispatch `+`, `-` and `*` to their HC class. Otherwise, when the
+Denum pairs dispatch `+`, `-` and `*` to `hc/denum.hc`. Otherwise, when the
 operands are not a numeric pair, three of them have a structural meaning
 (`lib/ops/math.ts`): `+` Flops, `*` repeats the right immediate children of
 ordinary array pairs, and `/` by a positive count deals an array or group into a
@@ -233,22 +233,22 @@ installs itself as `FrameLazy.quote`, which `ReduceElements` calls when a
 resource is folded into the empty closure, since `lib/frames` and `lib/ops`
 cannot import the parser.
 
-**The Denum and RotorRouter classes** (`denum-prologue.ts`, 011.20, and
+**Denum and RotorRouter** (`denum-prologue.ts`, 011.20, and
 `router-prologue.ts`, 007.27) are the two bundled files the evaluator reads
 without a root, both through `class-prologue.ts`. `.###` derives its Count and
-loads natively in `lib/frames/fourth-hash.ts` and constructs an instance of
-`Denum` from `hc/denum.hc`. The HC class implements all signed load arithmetic.
-List division constructs a `RotorRouter` from `hc/rotor-router.hc`. `hc-eval.ts`
-imports both modules, which install the constructors; the first construction of
-each class evaluates its file once per process through `evaluateSourceText`, the
-import front end with example lines dropped, in an isolated namespace with no
-host bindings and no root, and keeps the result, failure included. So neither
-file's own code may import anything. The comparator `?:` is a third such file,
+loads natively in `lib/frames/fourth-hash.ts` and constructs a `Denum` from
+`hc/denum.hc`, which implements all signed load arithmetic. List division
+constructs a `RotorRouter` from `hc/rotor-router.hc`. `hc-eval.ts` imports both
+modules, which install the constructors; the first construction of each
+evaluates its file once per process through `evaluateSourceText`, the import
+front end with example lines dropped, in an isolated namespace with no host
+bindings and no root, and keeps the result, failure included. So neither file's
+own code may import anything. The comparator `?:` is a third such file,
 `hc/contrast.hc`, read the same way by `contrast-prologue.ts` (spec a31). It is
-a type and not a class: `installNamedType` installs it, `Frame.asTypeTerm` puts
-it in place of the spelling when a type is built, so `<?:>` is that type, and
-the operator answers for the members the type declares, so `?:.?+` reads one.
-Outside a type `?:` converts through `Frame.asContrast`, which each value
+a type and not a closure: `installNamedType` installs it, `Frame.asTypeTerm`
+puts it in place of the spelling when a type is built, so `<?:>` is that type,
+and the operator answers for the members the type declares, so `?:.?+` reads
+one. Outside a type `?:` converts through `Frame.asContrast`, which each value
 answers for itself: by its Count, except that a number compares with zero, since
 `0.5` counts as 0.
 
@@ -364,11 +364,11 @@ or a resource identifier therefore keeps its delimiters when it joins a string,
 which is why `“a” #b#` yields `“a#b#”`.
 
 What a value contributes is first asked of `Frame.toText()`, which answers the
-value itself. An aggregate that declares a `toText` method, on itself or a
-declared parent, answers that method's result instead (#398), found the way
-`apply` is (#375) and never in the surrounding scope. The answer then follows
-the same rule: characters if it has character content, its spelling otherwise.
-The printer never asks, so a printed value still reads back.
+value itself. An aggregate that declares `toText`, on itself or along its `.^`,
+answers what that closure answers instead (#398), found the way `apply` is
+(#375) and never in the surrounding scope. The answer then follows the same
+rule: characters if it has character content, its spelling otherwise. The
+printer never asks, so a printed value still reads back.
 
 Two families stay out. `FrameBits` holds bits, and only its byte grain has a
 printable form. `FrameNote` holds a string, but that string is a label key
@@ -433,10 +433,10 @@ A resource answers itself from a write so that it can carry a fold (#651): `|`
 applies each element to the last answer, and a count, which a10 had it answer,
 ended the fold after one element. This reverses a10's two reasons for the count.
 A refused write is itself the answer, so the receiver hides no failure; and a
-write now appends, so there is something to chain. `.<` is found as a method on
-the resource, ahead of the global ordering operator, which therefore has no case
-for resources. A REST resource keeps its whole-source fold (a20/20d), because
-two POSTs are not one longer POST.
+write now appends, so there is something to chain. `.<` is found on the
+resource, ahead of the global ordering operator, which therefore has no case for
+resources. A REST resource keeps its whole-source fold (a20/20d), because two
+POSTs are not one longer POST.
 
 A store holds bytes. Text is encoded as UTF-8 and `FrameBits` are stored as the
 bytes they are, as in a REST body (a20/20d decisions 9 and 12). A file has no
@@ -490,7 +490,7 @@ contract applies. So `{+ 1} | 5` is `5 + 1`, and `{_ + 1} | 5` reads as
 `5 _ + 1` does. The body evaluates where the closure was bound, with a fresh
 frame for what it declares (`EvaluationScope.foldedIn`), and the ordinary
 reduction of its first statement begins from the receiver instead of nil
-(`FrameExpr.startingFrom`). A bound method folds the same way: it reads its
+(`FrameExpr.startingFrom`). A bound closure folds the same way: it reads its
 receiver, never writes it, and answers what the body answers. A collected `;`
 ends a statement there as in the body, so `({1; 2;} & {_}) | ()` answers what
 `{1; 2;} | ()` does. Each held term is rebuilt as its own class, a fresh symbol
@@ -544,15 +544,15 @@ the steps before its last. The first name of a path sets that authority
 `FrameSymbol.projectRead` grades a name read from a scope by its marker, and
 gives a member read through a handle the handle's own authority, whatever the
 member is called. Storing turns a place into a value (spec a25/27e T1): a name
-or an element stores what a handle refers to (`Frame.forBinding`), a method
-bound to a name holds its receiver without authority, and a closure a call
-answers is rebound to its captured scope without write authority
-(`FrameLazy.withoutAuthority`). A call's argument read directly in the call
-keeps the caller's place, so `{@key 113} base_` writes `base_`; an `@` alias is
-the one way to keep a place. Key arithmetic on a written name answers a name
-(`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. In a
-method `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name whose
-path goes through the receiver with the authority the call was given
+or an element stores what a handle refers to (`Frame.forBinding`), a closure
+bound to a receiver and then to a name holds that receiver without authority,
+and a closure a call answers is rebound to its captured scope without write
+authority (`FrameLazy.withoutAuthority`). A call's argument read directly in the
+call keeps the caller's place, so `{@key 113} base_` writes `base_`; an `@`
+alias is the one way to keep a place. Key arithmetic on a written name answers a
+name (`FrameSymbol.keyAt`), so `.xs_ (.0 + i) v` is a path like any other. In a
+bound closure `FrameName.in` answers `FrameSymbol.receiverName` for `.`, a name
+whose path goes through the receiver with the authority the call was given
 ([`a21/19`](../../spec/a21-hc-ergonomics/19-Claude-dot-begins-a-receiver-path.md)).
 A write lands on the handle's `writeTarget` ([Copy Contract](#copy-contract)).
 An element key binds through `FrameArray.writeElement`, a tracked commit that
@@ -589,8 +589,8 @@ which answers for a size operator and for each name the global operator table
 holds, by `called_by` as for any receiver, and leaves every other name to nil's
 rule. That table is all nil can find a name in, since nil holds nothing and was
 read from no scope. A name that opens a statement meets only the accumulator, so
-`.+ {…}` in a class still declares. `.!` is not in the table: only nil and `<>`
-answer it, each by itself.
+`.+ {…}` in an aggregate still declares. `.!` is not in the table: only nil and
+`<>` answer it, each by itself.
 
 A name spelled as an operation of the global table is that operator when it is
 applied to a value. `FrameSymbol.called_by` decides it, as it decides whatever
@@ -669,66 +669,66 @@ on where the access originates:
 
 Two rules make that table hold no matter how the access arrives:
 
-- **Descendant means declared.** `isAncestorOf` walks the declared `parent`
-  chain only, never the lexical `up` pointer. Lexical nesting and syntactic
-  containment confer nothing, so an aggregate nested inside another is an
-  unrelated peer for visibility, and so is a peer's method body. `up` is
-  rewritten as lookup learns context, and access control must not depend on
-  lookup history.
-- **Origin is the receiver.** A method body resolves against the frame it runs
-  against, so the owner reaches all three of its own grades, including from a
-  scope nested inside the body. A refusal is an error value, not a miss, so it
-  never falls through to an ancestor that happens to share the name.
+- **Descendant means along `.^`.** `isAncestorOf` walks the `parent` chain only,
+  never the lexical `up` pointer. Lexical nesting and syntactic containment
+  confer nothing, so an aggregate nested inside another is an unrelated peer for
+  visibility, and so is the body of a closure a peer holds. `up` is rewritten as
+  lookup learns context, and access control must not depend on lookup history.
+- **Origin is the receiver.** A bound closure's body resolves against the frame
+  it runs against, so the owner reaches all three of its own grades, including
+  from a scope nested inside the body. A refusal is an error value, not a miss,
+  so it never falls through to an ancestor that happens to share the name.
 
 Wrapping and copying must not bend the table. A handle grades against its
 target, and an instance copy is its own owner, with full access to its own
 fields and no residual claim on its source's private ones.
 
-## Declared Parents
+## Next Frame
 
-`.^ base` writes the structural parent link rather than an ordinary binding. Its
-position determines which object it targets:
+`.^ base` names the frame a lookup goes to next. The code calls it `parent`, and
+`.^` writes that link rather than an ordinary binding. Its position determines
+which object it targets:
 
 - **Construction position declares.** On an aggregate under construction, `.^`
-  declares that new aggregate's parent. Every frame may be a parent: an atom
-  simply has no bindings to inherit.
-- **Method position re-parents.** On an existing receiver, `.^` requires the
-  same receiver-write capability as `@name`. A method without the mutating
-  suffix returns `$!.method-not-mutating .^`. A mutating method reached through
-  a mutable handle updates the receiver itself; through an immutable handle it
-  updates only the functional instance copy selected by `BoundMethod`, so the
-  original keeps its parent.
+  sets that new aggregate's link. It may name any frame: an atom simply has no
+  names to find.
+- **A bound closure sets it again.** On an existing receiver, `.^` requires the
+  same receiver-write capability as `@name`. An unmarked closure returns
+  `$!.method-not-mutating .^`. A marked closure reached through a mutable handle
+  updates the receiver itself; through an immutable handle it updates only the
+  functional instance copy selected by `BoundMethod`, so the original keeps its
+  link.
 - **Everywhere else refuses.** With neither an aggregate under construction nor
-  an active method receiver, `.^` returns `$!.parent-not-declarable .^`.
+  an active receiver, `.^` returns `$!.parent-not-declarable .^`.
 
 `setParent` remains the only path that attaches a parent, and it rejects any
 direct or indirect cycle before changing the link; a plumbing copy
 (`FrameArray.in`, `Frame.copy()`) carries the source's existing link. A parent
 is one more binding of its value, so `.^` shares it (spec a25/27a §1), and a
-frame given itself as parent is refused as a cycle. A write a child makes to an
-inherited slot copies each shared parent on the way into the link that reaches
-it (`FrameAlias`'s `ownParents`, `FrameHandle.place`), so it lands in the
-child's own parent and never in one other values share. A copy of a class the
-runtime attaches, such as the Denum class, is marked as one, so it still does
-not print (`copyRuntimeClass`).
+frame given itself as parent is refused as a cycle. A write to a slot found
+along `.^` copies each shared frame on the way into the link that reaches it
+(`FrameAlias`'s `ownParents`, `FrameHandle.place`), so it lands in the writer's
+own chain and never in one other values share. A copy of a frame the runtime
+attaches, such as `Denum`, is marked as one, so it still does not print
+(`copyRuntimeClass`).
 
-The complete lookup graph is broader than that declared chain: lexical `up`
-links are rewritten freely, and handles add target links, so either can cycle.
+The complete lookup graph is broader than that chain: lexical `up` links are
+rewritten freely, and handles add target links, so either can cycle.
 `MetaFrame.get` therefore owns one guarded traversal for every built-in frame.
 It checks the starting frame's `lookup_start` first, then follows the links from
-`lookup_links` with declared parents before lexical `up`, asking each linked
-frame's `lookup_here` and sharing one seen-set. `lookup_start` is `lookup_here`
-plus the frame's own elements under an index key: elements belong to the frame
-that holds them, so a declared parent passes on its names but never its elements
-(spec a28/10h). A revisit is a miss for that branch rather than an error or
-recursive overflow, and `Frame.globals` is consulted once as the final tier
-after the non-global graph is exhausted.
+`lookup_links` with `parent` before lexical `up`, asking each linked frame's
+`lookup_here` and sharing one seen-set. `lookup_start` is `lookup_here` plus the
+frame's own elements under an index key: elements belong to the frame that holds
+them, so a lookup along `.^` finds names but never elements (spec a28/10h). A
+revisit is a miss for that branch rather than an error or recursive overflow,
+and `Frame.globals` is consulted once as the final tier after the non-global
+graph is exhausted.
 
 Specialized frames customize the template through protected hooks instead of
 recursing through public `get`: `lookup_here` supplies computed local values,
 `lookup_start` adds what only the starting frame answers, `lookup_links`
 supplies structural links such as a handle target, and `lookup_result`
-transforms a successful value, such as binding a method to its handle target.
+transforms a successful value, such as binding a closure to its handle target.
 Keeping traversal and cycle state in `MetaFrame.get` prevents a specialization
 from accidentally resetting the guard.
 
@@ -736,13 +736,13 @@ from accidentally resetting the guard.
 
 One spelling rule covers the whole effect axis: a trailing underscore on a key
 means the key touches identity. `counter_` names a mutable handle on its value,
-and `.set_ {…}` declares a method that may write the receiver it runs against.
+and `.set_ {…}` declares a closure that may write the receiver it runs against.
 Because the two halves share a marker, the lexer needs no rule to carve a
 mutating marker out of an operator character, and `:` denotes if-else alone.
 
 `effect-marker.ts` is the only place that reads the marker. `FrameSymbol.in`
 asks `touchesIdentity` for handle mutability, and every `BoundMethod` is built
-from a `MethodEffect` produced by `methodEffect` where the method meets its
+from a `MethodEffect` produced by `methodEffect` where the closure meets its
 receiver, so the effect engine receives a graded fact instead of testing a key's
 spelling itself. `MethodEffect.name` is the key without its marker, which is how
 a diagnostic names its subject. A marker alone is not a marked key: `_` and the
@@ -750,13 +750,13 @@ longer underscore runs `FrameArg` uses are keys of length one and up whose whole
 text is the marker, and they grade as non-mutating so that a diagnostic never
 loses its subject.
 
-Nothing distinguishes a mutable field from a mutating method at the spelling
+Nothing distinguishes a mutable field from a marked closure at the spelling
 level; the value's own type does. A `FrameArray` found under such a key becomes
-a handle, and a `FrameLazy` becomes a bound method. That is also why the marker
+a handle, and a `FrameLazy` becomes a `BoundMethod`. That is also why the marker
 is not purely additive: a block-valued field spelled with a trailing underscore
-before v0.11.0 is a mutating method now. Leading underscores are a separate
-axis, graded by `resolve_here` for visibility, so `.__secret_` is a private
-mutable binding.
+before v0.11.0 is a marked closure now. Leading underscores are a separate axis,
+graded by `resolve_here` for visibility, so `.__secret_` is a private mutable
+binding.
 
 ## Handles
 
@@ -772,31 +772,31 @@ Two rules define it:
 - **Target lookup.** `get_here` answers missing by design, so explicit dotted
   lookup resolves against the caller's origin rather than the wrapper. A handle
   created by a read records the scope of that read for its evaluation roots
-  only: lookup through it reaches the target and its declared parents, never
-  that scope, so `o.k` misses when `o` has no `k` (#400).
+  only: lookup through it reaches the target and its `.^` chain, never that
+  scope, so `o.k` misses when `o` has no `k` (#400).
 
-Discovering a method through a handle or by bare name on the active raw receiver
+Finding a closure through a handle or by bare name on the active raw receiver
 yields a `BoundMethod`, and so does reading one by dot from a value no name
 holds, which binds it immutably because such a value may still be shared
-(v0.23.0). Only a field is a method: a closure found under an element index is
-data the aggregate holds, so a handle answers it as itself, and `xs.0 === C`
-holds for `.xs [C]`. The `BoundMethod` owns the effect rules for that pairing: a
-mutating method acts on the receiver itself through a mutable handle, and on an
-instance copy through an immutable one. A method without the mutating suffix
-retains receiver read access but receives no receiver-write capability, so a
-receiver-targeted `@name` returns `$!.method-not-mutating @name` through either
-kind of handle. A bare sibling mutator called from such a method is rebound
-functionally instead of escalating the outer method to an in-place write. Handle
-mutability selects original identity versus functional copy only after the
-method contract authorizes mutation.
+(v0.23.0). Only a field is bound: a closure found under an element index is data
+the aggregate holds, so a handle answers it as itself, and `xs.0 === C` holds
+for `.xs [C]`. The `BoundMethod` owns the effect rules for that pairing: a
+marked closure acts on the receiver itself through a mutable handle, and on an
+instance copy through an immutable one. An unmarked closure retains receiver
+read access but receives no receiver-write capability, so a receiver-targeted
+`@name` returns `$!.method-not-mutating @name` through either kind of handle. A
+bare marked sibling called from such a closure is rebound functionally instead
+of escalating the outer one to an in-place write. Handle mutability selects
+original identity versus functional copy only after the marker authorizes
+mutation.
 
 The receiver is also reachable by caret. `EvaluationScope.lexicalAt` answers the
-receiver at the level that reaches the scope a method was written in, `_^` from
+receiver at the level that reaches the scope a closure was written in, `_^` from
 its body and `_^^` from a block one level in, reading it through the same
 `receiverLayer` that bare-name lookup pushes. The count stays lexical (spec
-a06), and the receiver keeps exactly the authority the call was granted, so an
-inherited method or a functional copy reads its own fields, and a non-mutating
-method's `_^.m_ ()` is a functional update.
+a06), and the receiver keeps exactly the authority the call was granted, so a
+closure found along `.^` reads the receiver's fields, a functional copy reads
+its own, and `_^.m_ ()` in an unmarked closure is a functional update.
 
 One immutable `ReceiverState` carries the exact receiver, copy provenance, bare
 sibling binding mode, and private write brand from `BoundMethod` to the
@@ -807,11 +807,11 @@ curries forward authority only when the callback bears that matching marker, so
 nested inline blocks retain the decision while unrelated named helpers and
 ordinary helper calls cannot acquire it.
 
-An alias first searches the receiver and its declared parents. A hit consumes
-the write brand; a miss searches the method's own scope and the scope it was
+An alias first searches the receiver and its `.^` chain. A hit consumes the
+write brand; a miss searches the closure's own scope and the scope it was
 written in, never the prepared argument or parameter supplied by the caller and
 never the scope its receiver was read from. Reads and writes therefore agree: a
-method's free names are lexical (#400).
+closure's free names are lexical (#400).
 
 ## Equality
 
@@ -834,12 +834,11 @@ returned by a comparison. See
 
 ## Declared Application
 
-Applying an aggregate collects, unless it declares a method named `apply`, or
-`apply_` when the rule writes the receiver (#375).
-`FrameArray.applicationMethod` finds it on the aggregate and its declared
-parents only, never in the lexical scope, and `apply` runs it as a
-`BoundMethod`, so a handle's mutability decides whether `apply_` writes the
-target or answers an updated copy, exactly as for any mutating method. A step
+Applying an aggregate collects, unless it declares `apply`, or `apply_` when the
+rule writes the receiver (#375). `FrameArray.applicationMethod` finds it on the
+aggregate and along its `.^` only, never in the lexical scope, and `apply` runs
+it as a `BoundMethod`, so a handle's mutability decides whether `apply_` writes
+the target or answers an updated copy, exactly as for any marked closure. A step
 answering nil leaves the receiver unchanged. An aggregate with a declared
 application no longer `collects()`, so a refusal applied to it stays a refusal
 instead of being held.
@@ -849,16 +848,16 @@ elements, so one that keeps state in fields observes as Count 0 and Size 1,
 unless it declares a member named `#` or `##` (`OBSERVATION_KEYS` in
 `lib/frames/declared-protocol.ts`), which `FrameArray.sizeFor` and `nativeSize`
 answer in place of the list rule. A member holding a value is the answer; a
-method is run immutably
+closure is run immutably
 ([`a21/20`](../../spec/a21-hc-ergonomics/20-Claude-a-size-member-holds-a-value.md)).
-Every declared answer must be a Count, else `$!.declared-observation`; a method
+Every declared answer must be a Count, else `$!.declared-observation`; a closure
 that observes its own receiver and key already being observed is
 `$!.cyclic-observation`, and nesting past `OBSERVATION_DEPTH_LIMIT` (32) is
-`$!.observation-depth`. The method runs on every observation and cannot write
+`$!.observation-depth`. The closure runs on every observation and cannot write
 its receiver, but may act on other state it reaches. `.###` is the raw Denum,
 built from each element's Size. Declared Size supplies a terminal weight. Raw
 Denumeration is native; `.##*`, `.##^` and `.####` are no longer native
-observers. A constructed Denum is a child of the class in `hc/denum.hc`: an
+observers. A constructed Denum has the `Denum` of `hc/denum.hc` as its `.^`: an
 array of Counts, its loads, that may state a rank,
 `[.^ denum-class; .~ r; w0,
 …]`, and stores no Count, so its Count is its number
@@ -866,12 +865,12 @@ of children
 ([`a21/23`](../../spec/a21-hc-ergonomics/23-Claude-denum-child-of-its-class.md)).
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
 arithmetic acts on the loads only in HC; `fourth-hash.ts` recognizes a Denum by
-type alone: an array whose declared parent is the shipped class, with Counts as
-elements and no rank or a Count rank under `~`. Members a child adds or
-overrides are its own, and `.###` answers a copy of it. Anything else takes the
-derived path. A router answers the Denum of its routed children's Sizes in
-routing order: of rank r when it has 2 ** r channels, since that Denum's address
-rule is the router's channel rule, and of rank zero otherwise.
+type alone: an array whose `.^` is the shipped `Denum`, with Counts as elements
+and no rank or a Count rank under `~`. Members such an array adds or overrides
+are its own, and `.###` answers a copy of it. Anything else takes the derived
+path. A router answers the Denum of its routed children's Sizes in routing
+order: of rank r when it has 2 ** r channels, since that Denum's address rule is
+the router's channel rule, and of rank zero otherwise.
 
 The interpreter's own output is not application. The evaluator's output array is
 also the file scope, so a top-level `.apply` lands on it; `Frame.collect` is the
@@ -929,8 +928,8 @@ of them:
   shared.
 - **Instance copy** — `Frame.instanceCopy()`. The object-semantic operation a
   write takes, through `Frame.writeCopy()`, when the frame it writes is shared.
-  It gives the frame fresh identity and shares its members and declared parent;
-  a closure's copy keeps the scope it was bound in (`FrameLazy.boundCopy`).
+  It gives the frame fresh identity and shares its members and `.^`; a closure's
+  copy keeps the scope it was bound in (`FrameLazy.boundCopy`).
 
 Binding never copies (spec a25/27a §1). Every binding counts: a name, an
 element, a member, a parent. A frame counts its bindings up to two
@@ -941,8 +940,8 @@ target and the key (`FrameHandle.heldBy`). Every check a write makes, its
 permission, the slot's schema and the write guard, reads the slot as it is, and
 only a write that passes them copies anything (spec a25/27e F2). Then
 `FrameHandle.writeTarget` resolves that holder the same way, top-down, owning
-each shared declared parent on the way to an inherited slot, and when the target
-is shared puts a `writeCopy` of it in the exact slot it was read from
+each shared frame along `.^` on the way to the slot, and when the target is
+shared puts a `writeCopy` of it in the exact slot it was read from
 (`Frame.installCopy`, which names the slot by its key: a member, an element
 index, or `^` for the parent; spec a25/27e F1). The writer's place holds the
 copy and every other binding keeps what it had, another slot of the same holder
@@ -950,15 +949,15 @@ included. A write copy holds each of its members a second time, so a later write
 below it copies them in turn. Installing a copy is no commit: the copy equals
 what it replaces, and the write that follows is the commit.
 
-A mutating method reached through an unmarked name is a functional update:
+A marked closure reached through an unmarked name is a functional update:
 `p.set_ 2` leaves `p` alone and evaluates to the new value. Bodies are never
-copied — a bound method passes its receiver as an explicit argument rather than
+copied — a `BoundMethod` passes its receiver as an explicit argument rather than
 rewriting a copied closure. The copy is lazy (#401). `BoundMethod` takes a write
 copy of the receiver only, so whatever the call never writes keeps its identity:
 a Figure the receiver holds is still the same Figure in the result, and the
 original is untouched at any depth, because everything under the copy is shared
-and so copied before it is written. An inherited slot is reached through the
-copy's parent link, so it is copied into that link too.
+and so copied before it is written. A slot found along `.^` is reached through
+the copy's link, so it is copied into that link too.
 
 The place decides every write, inside a functional update too (spec a25/27e T4).
 The receiver is the call's own copy, and any other write the body makes lands
@@ -1214,7 +1213,7 @@ where it was made (#424). Evaluating an array or group literal never writes the
 parsed form, which is source a closure evaluates again on every call. Each
 evaluation declares into a fresh copy (#404). No name can rewrite a closure's
 body, captures or contracts, whether or not its key carries the effect marker;
-on a closure-valued key the marker only lets the method write its receiver. The
+on a closure-valued key the marker only lets the closure write its receiver. The
 `^` signature and `^^` return contract are therefore bound onto a copy
 (`FrameLazy.withSignature` and `withReturn`, through `boundCopy`, which keeps
 the captured scope), and `BindType` and `BindReturn` answer that copy. A name
@@ -1244,11 +1243,11 @@ argument is never copied or written, so the body's `_` is what the caller passed
 and a write through it reaches a mutable argument (spec a21/09).
 
 A call reads its explicit argument through `Frame.getOwn`: the argument's own
-properties and its declared parents, never its lexical scope, so the scope that
+properties and those along its `.^`, never its lexical scope, so the scope that
 built an argument cannot bind a closure's names (spec 7, layer 2). A block
-nested in a method runs with the receiver state its method forwarded, and
-`EvaluationScope.call` does not push those receiver layers again, so the
-method's locals stay ahead of the scope its receiver was read from.
+nested in a bound closure runs with the receiver state that closure forwarded,
+and `EvaluationScope.call` does not push those receiver layers again, so that
+closure's locals stay ahead of the scope its receiver was read from.
 
 Context bindings remain homoiconic Frames and are created with `make_context`
 when entering through the public evaluator.

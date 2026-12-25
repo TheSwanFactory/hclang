@@ -16,13 +16,13 @@ rather than answering the question again somewhere else.
   trailing underscore. Everything else receives a graded `MethodEffect` or calls
   `touchesIdentity`
   ([Effect Marker](../../doc/extra/ARCHITECTURE.md#effect-marker)).
-- **Visibility:** `Frame.resolve_here` answers it, and it walks the declared
-  `parent` chain, never the lexical `up` pointer
+- **Visibility:** `Frame.resolve_here` answers it, and it walks the `parent`
+  chain that `.^` writes, never the lexical `up` pointer
   ([Visibility](../../doc/extra/ARCHITECTURE.md#visibility)).
-- **Declared parents:** `setParent` is the only path that attaches a parent, and
-  it rejects cycles; a plumbing copy (`FrameArray.in`, `Frame.copy()`) carries
-  the source's existing link, and `.^` shares its value like any binding
-  ([Declared Parents](../../doc/extra/ARCHITECTURE.md#declared-parents)).
+- **Next frame:** `setParent` is the only path that writes `.^`, and it rejects
+  cycles; a plumbing copy (`FrameArray.in`, `Frame.copy()`) carries the source's
+  existing link, and `.^` shares its value like any binding
+  ([Next Frame](../../doc/extra/ARCHITECTURE.md#next-frame)).
 - **Lookup traversal:** the private `MetaFrame.traverse`, with `walk`, owns the
   traversal and its cycle guard; `get` and `resolve` go through it. A
   specialization customizes `lookup_here`, `lookup_start`, `lookup_links` or
@@ -30,8 +30,8 @@ rather than answering the question again somewhere else.
   traversal.
 - **Closure signatures:** `ClosureSignature` in `closure-signature.ts` decides
   which names a `^` signature declares and how a call's argument supplies them.
-  A closure's signature is its declared parent: `FrameLazy` reads one from it at
-  each call and asks it ([Context](../../doc/extra/ARCHITECTURE.md#context)).
+  A closure's signature is its `.^`: `FrameLazy` reads one from it at each call
+  and asks it ([Context](../../doc/extra/ARCHITECTURE.md#context)).
 - **Names and values:** `foo` is a value and `.foo` is a name, and
   `FrameSymbol.called_by` decides by dispatch what one applied to the other
   does: bind, select, path or call. Never decide it in `FrameExpr`'s term fold
