@@ -52,6 +52,14 @@ receiver class. A family that genuinely accumulates lexical state, such as
 `scan()`/`finishInput()` methods. `Frame.scan()` therefore means runtime double
 dispatch everywhere else.
 
+The lexer finds what reads a character by looking the character up in its syntax
+table. A key of that table is a character, or a class of characters written as a
+pattern between slashes, such as `/[1-9]/`. Reading a key as a pattern is the
+lexer pipe's own lookup, `LexPipe.get_here`. On every other frame a name spelled
+with slashes is a name (spec a32/01, 6.1): until v0.82.0 each frame tried every
+such key against every name it did not hold, so one binding named `/|/` answered
+for every unbound name in its scope.
+
 ### Parse pipe
 
 The parser builds the Concrete Semantics Graph (`spec/a16`): Frames that are the
@@ -157,7 +165,7 @@ sequencing, imports and conditionals propagate them like other errors.
 Denum pairs dispatch `+`, `-` and `*` to their HC class. Otherwise, when the
 operands are not a numeric pair, three of them have a structural meaning
 (`lib/ops/math.ts`): `+` Flops, `*` repeats the right immediate children of
-ordinary array pairs, and `/` by a positive Count deals an array or group into a
+ordinary array pairs, and `/` by a positive count deals an array or group into a
 `RotorRouter`. Other nonnumeric products refuse unless a declared operator
 handles them. Any other pair is an error (#361): `-` answers `$!.flop-domain -`,
 `/` answers `$!.division-domain /`, and `%%`, `**` and ordering answer
@@ -561,6 +569,18 @@ taken: a comment is void without being nil, and leaves the declaration pending.
 A name bound to nil is not a missing name, and a schema judges nil like any
 value.
 
+Nil is a receiver of an operator's name, as every value is (v0.82.0, spec
+a32/01, 3.1). Nil answers what is applied to it, so a dotted operator applied to
+nil arrived as a name and was declared: `() .+ 1` bound `+` in the enclosing
+scope. The term fold already told an explicit nil receiver from its own initial
+accumulator, to answer a size (#411). There it asks `FrameSymbol.askedOfNil`,
+which answers for a size operator and for each name the global operator table
+holds, by `called_by` as for any receiver, and leaves every other name to nil's
+rule. That table is all nil can find a name in, since nil holds nothing and was
+read from no scope. A name that opens a statement meets only the accumulator, so
+`.+ {…}` in a class still declares. `.!` is not in the table: only nil and `<>`
+answer it, each by itself.
+
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an
@@ -945,7 +965,7 @@ The lexer still reads `->` as one operator, so `a -> b` cannot be misread as
 make. While a `WriteGuard` is active, every frame constructed notes itself as
 created (`noteCreated`, in the `MetaFrame` constructor and in `copy`), and every
 commit point calls `guardWrite` before the write lands: `MetaFrame.set`,
-`setParent`, `match_here` when it rewrites a bound name's source,
+`setParent`, the lexer pipe's `get_here` when it rewrites a receiver's source,
 `FrameArray.collect`, `reset` and `writeElement`, and a write's copy in
 `FrameHandle.writeTarget`. It refuses a write to any frame the guard's work did
 not create, throwing `RefusedWrite` before the write lands. Whether a frame was
@@ -993,10 +1013,27 @@ count prints exactly as the same integer does. Counts are closed under `+`, `*`,
 that holds the result whatever its sign: unary minus and `-` answer a FrameInt
 (`5 - 3` included), and `/` answers a ratio, which collapses to a FrameInt,
 never a count, when it is whole. The decimal-digit `SYNTAX` descriptor belongs
-to `FrameCount`, and `FrameBits` routes zero-led digits to it. A count is also
-what the language answers when it counts: a scheme handler's completed fold
-answers what it wrote, and `make_context` turns a host's digit string into a
-count.
+to `FrameCount`, and `FrameBits` routes zero-led digits to it. An integer prints
+its value (a32/01, 6.2): `FrameInt.spelling` is the digits of the value, so
+`0123` and `+5` print `123` and `5`. The form it was written in is kept apart,
+and a value never prints it. A fraction or a sign written next to the integer
+reads it, because a decimal and a sequence keep what they were written with:
+`-0.5` is negative though `-0` is zero, and `007.5` and `01.02.03` keep their
+zeros. The printer of source reads it too. A term a closure holds is not yet a
+value, so `renderSourceTerm` and an expression's own printer ask
+`Frame.sourceString()`, which is `toString()` for every frame but an integer,
+and an integer answers the form it was written in. So `{0123}` prints
+`{ 0123 }`, which reads back as the closure it is, and `{01.2.3}` is not
+`{1.2.3}`, as what they answer is not; `[0123]` is a value and prints `[123]`.
+Where an operator wants a count, it asks `Frame.countValue()`, which an integer
+that is not negative answers with its value, whichever operation answered it
+(a32/01, 2.1): the deal of `/`, a key's offset and a declared size all ask it,
+and repetition is `FrameInt.repeat`. No other rung is a count, so a whole
+decimal is refused as a fraction is: `2.0` is not cast to `2` (a32/07, 5). The
+Count type is the rung itself, and is asked of the class, as a Denum's loads
+are. A count is also what the language answers when it counts: a scheme
+handler's completed fold answers what it wrote, and `make_context` turns a
+host's digit string into a count.
 
 A count and a FrameInt are distinct types, as a FrameInt and a FrameDecimal are.
 `=` and ordering compare values across rungs, so `2 = (5 - 3)` holds, while `==`

@@ -19,9 +19,10 @@ describe("an operator with no left operand (spec a30/05)", () => {
     }
   });
 
-  it("keeps the sign of a number", () => {
-    expect(answer("+7")).toEqual("+7");
+  it("signs a number, and an integer prints its value (a32/01, 6.2)", () => {
+    expect(answer("+7")).toEqual("7");
     expect(answer("-(3 + 4)")).toEqual("-7");
+    expect(answer("[+7.5, -0.5, -0]")).toEqual("[+7.5, -0.5, 0]");
   });
 
   it("refuses a sign on anything but a number", () => {
@@ -87,8 +88,8 @@ describe("a sign (spec a30/07)", () => {
     answers([
       [".x -7; x", "-7"],
       [".x - 7; x", "-7"],
-      [".x +7; x", "+7"],
-      [".x + 7; x", "+7"],
+      [".x +7; x", "7"],
+      [".x + 7; x", "7"],
       [".y 3; .x - y; x", "-3"],
       [".a_ [.x 1;]; .a_.x -5; a_.x", "-5"],
       ["[.x -7;]", "[.x -7;]"],

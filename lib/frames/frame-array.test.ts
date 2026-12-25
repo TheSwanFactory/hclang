@@ -512,7 +512,8 @@ describe("FrameArray", () => {
         expect(text(`${count} [1]`)).toEqual(text(`${count} “x”`));
         expect(answer(`${count} [1]`).is.error).toBe(true);
       }
-      // A whole integer repeats as a count does.
+      // An integer repeats as a count does, whichever operation answered it
+      // (spec a32/01, 2.1).
       expect(text("(4 / 2) [1]")).toEqual("[1, 1]");
       expect(text("(5 - 3) [1]")).toEqual("[1, 1]");
     });

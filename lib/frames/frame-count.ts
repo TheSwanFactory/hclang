@@ -89,7 +89,7 @@ export class FrameCount extends FrameInt {
 
   protected override unaryPlus(): Frame {
     // A count never starts with `-`, so the shared rule reads only its `+`.
-    const spelling = FrameCount.plusSpelling(this.spelling);
+    const spelling = FrameCount.plusSpelling(this.writtenForm);
     return spelling === undefined
       ? this
       : new FrameCount(this.data, NilContext, spelling);

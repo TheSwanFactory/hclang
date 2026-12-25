@@ -126,7 +126,7 @@ describe("evaluate: member writes", () => {
     it("writes through a computed key only when it is grouped", () => {
       // Ungrouped, `.xs_ .0` waits for its value, and `+ i` is it (a30/07c).
       const setup = [".xs_ [10, 20, 30];", ".i 1;"];
-      expect(answer(...setup, ".xs_ .0 + i 5;", "xs_")).toBe("[+1, 20, 30]");
+      expect(answer(...setup, ".xs_ .0 + i 5;", "xs_")).toBe("[1, 20, 30]");
       expect(answer(...setup, ".xs_ (.2 - i) 5;", "xs_")).toBe("[10, 5, 30]");
       expect(answer(".fixed [10, 20];", "[.fixed (.0 + 1) 5]")).toBe(
         "[$!.not-mutable .fixed]",

@@ -103,12 +103,13 @@ const keyOf = (operand: Frame): FrameSymbol | undefined => {
 const positionOf = (operand: Frame): bigint | undefined =>
   keyOf(operand)?.elementPosition();
 
-/** A whole, nonnegative offset, or undefined for any other operand. */
-const offsetOf = (operand: Frame): bigint | undefined => {
-  const value = operand.referent();
-  // kind test: a key moves only by a Count (a21/22).
-  return value instanceof FrameCount ? value.data : undefined;
-};
+/**
+ * A whole, nonnegative offset, or undefined for any other operand. A key
+ * moves only by a count (a21/22), and the value decides which numbers are
+ * one (spec a32/01, 2.1).
+ */
+const offsetOf = (operand: Frame): bigint | undefined =>
+  operand.referent().countValue();
 
 /**
  * Key arithmetic (spec a21): an element key plus a Count is the key that many
@@ -312,17 +313,16 @@ export function installDivisionCarrier(construct: DivisionCarrier): void {
 }
 
 const deal = (source: FrameArray | FrameGroup, block: Frame): Frame => {
-  const divisor = block.referent();
-  // kind test: the divisor is a channel Count.
-  if (!(divisor instanceof FrameCount) || typeof divisor.data !== "bigint") {
-    return Frame.error("$!.division-domain /");
-  }
-  if (divisor.data === 0n) return Frame.error("$!.division-by-zero /");
+  // The divisor is a count of channels, and its value decides whether it is
+  // one (spec a32/01, 2.1).
+  const divisor = block.referent().countValue();
+  if (divisor === undefined) return Frame.error("$!.division-domain /");
+  if (divisor === 0n) return Frame.error("$!.division-by-zero /");
   const elements = source.elements();
-  if (exceedsBudget(divisor.data) && divisor.data > BigInt(elements.length)) {
+  if (exceedsBudget(divisor) && divisor > BigInt(elements.length)) {
     return overBudget("/");
   }
-  const n = Number(divisor.data);
+  const n = Number(divisor);
   const channels: Frame[][] = Array.from({ length: n }, () => []);
   elements.forEach((element, index) => {
     channels[index % n].push(element);

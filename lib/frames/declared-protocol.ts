@@ -2,7 +2,6 @@ import { type DeclaredApplication, declaredChain, Frame } from "./frame.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
 import { inquiry, Unsettled } from "./inquiry.ts";
-import { FrameCount } from "./frame-count.ts";
 import type { FrameArray } from "./frame-array.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 
@@ -232,13 +231,18 @@ function observationMember(
   return undefined;
 }
 
-/** A declared observation's answer, which must be a Count. */
+/**
+ * A declared observation's answer, which must be a count. Its value decides
+ * whether it is one, and it is answered as a Count whatever rung declared it,
+ * so `.# {3 - 1}` declares what `.# {2}` does (spec a32/01, 2.1).
+ */
 function countOrRefusal(answer: Frame, key: string): Frame {
   const failure = answer.observationError();
   if (failure) return failure;
-  return answer instanceof FrameCount && typeof answer.data === "bigint"
-    ? answer
-    : Frame.error(`$!.declared-observation .${key}`);
+  const count = answer.countValue();
+  return count === undefined
+    ? Frame.error(`$!.declared-observation .${key}`)
+    : Frame.count(count);
 }
 
 /**

@@ -33,20 +33,29 @@ const expectClass = (frame: Frame, name: string): void => {
 describe("FrameCount", () => {
   describe("literals", () => {
     it("is the value of every nonnegative integer literal", () => {
-      for (const source of ["0", "1234567890", "007", "+5"]) {
+      // Each prints its value, whatever it was written with (a32/01, 6.2).
+      const printed = [["0", "0"], ["1234567890", "1234567890"], [
+        "007",
+        "7",
+      ], ["+5", "5"]];
+      for (const [source, digits] of printed) {
         const literal = value(source);
 
         expect(literal).toBeInstanceOf(FrameCount);
-        expect(literal.toString()).toEqual(source);
+        expect(literal.toString()).toEqual(digits);
       }
     });
 
     it("leaves a negative literal a FrameInt, -0 included", () => {
-      for (const source of ["-1", "-0", "-1234567890"]) {
+      const printed = [["-1", "-1"], ["-0", "0"], [
+        "-1234567890",
+        "-1234567890",
+      ]];
+      for (const [source, digits] of printed) {
         const literal = value(source);
 
         expectClass(literal, "FrameInt");
-        expect(literal.toString()).toEqual(source);
+        expect(literal.toString()).toEqual(digits);
       }
     });
 
@@ -111,7 +120,7 @@ describe("FrameCount", () => {
       expect(value("-(2 + 3)").toString()).toEqual("-5");
       expectClass(value("-(0)"), "FrameInt");
       expectClass(value("+(2 + 3)"), "FrameCount");
-      expect(value("+(2 + 3)").toString()).toEqual("+5");
+      expect(value("+(2 + 3)").toString()).toEqual("5");
     });
 
     it("answers a ratio for division, and FrameInt when the ratio is whole", () => {
@@ -291,9 +300,10 @@ describe("FrameCount", () => {
       }
     });
 
-    it("leaves the data plane comparing spellings", () => {
+    it("compares on the data plane what each prints, which is its value", () => {
       expect(count(2n).dataEquals(int(2n))).toBe(Frame.all);
-      expect(count(2n).dataEquals(new FrameInt("+2"))).toBe(Frame.nil);
+      expect(count(2n).dataEquals(new FrameInt("+2"))).toBe(Frame.all);
+      expect(count(2n).dataEquals(int(3n))).toBe(Frame.nil);
     });
   });
 

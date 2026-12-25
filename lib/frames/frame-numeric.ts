@@ -472,6 +472,11 @@ export abstract class FrameNumeric extends FrameAtom {
     return Frame.error(`$!.repetition-domain ${subjectOf(this)}`);
   }
 
+  /**
+   * Repetition, `n x`. Only an integer repeats, which `FrameInt` answers; a
+   * number of any other rung has nothing to repeat, `2.0` included, since a
+   * decimal is not cast to a count (spec a32/07, 5).
+   */
   protected repeat(_argument: Frame, _parameter: Frame): Frame {
     return this.repetitionError();
   }

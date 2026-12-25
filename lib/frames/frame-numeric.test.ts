@@ -18,12 +18,12 @@ import { Add } from "../ops/math.ts";
 import { projectBigIntRatio } from "./frame-numeric.ts";
 
 describe("exact numeric frames", () => {
-  it("constructs bigint integers without retaining parsed spellings", () => {
+  it("constructs bigint integers, which print their value", () => {
     const source = "0012345678901234567890";
     const value = FrameInt.for(source);
 
     expect(value.data).toEqual(12345678901234567890n);
-    expect(value.toString()).toEqual(source);
+    expect(value.toString()).toEqual("12345678901234567890");
     expect(FrameInt.for(source)).not.toBe(value);
   });
 
@@ -312,7 +312,11 @@ describe("numeric domains", () => {
     expect(oversizedText.toString()).toEqual("$!.size-budget 65536");
     expect(new FrameInt(3n).apply(new FrameString("x"), Frame.nil).toString())
       .toEqual("“xxx”");
+    // A decimal is not cast to a count, whole or not (spec a32/07, 5).
     expect(decimal.toString()).toEqual("$!.repetition-domain 3.0");
+    expect(
+      new FrameDecimal("3.5").apply(new FrameString("x"), Frame.nil).toString(),
+    ).toEqual("$!.repetition-domain 3.5");
 
     // Text bounds its answer and not the count, as an aggregate does (spec
     // a32/01, 5.1): it had a bound on the count, of 65,536.
@@ -320,10 +324,11 @@ describe("numeric domains", () => {
       new FrameInt(65_537n).apply(new FrameString("x"), Frame.nil)
         .sizeFor(Frame.kCOUNT).toString(),
     ).toEqual("65537");
-    // A count on another rung refuses an aggregate, as it does text, and
+    // A number that is no integer refuses an aggregate, as it does text, and
     // names itself as it prints.
     const counts: [FrameNumeric, string][] = [
       [new FrameDecimal("3.0"), "3.0"],
+      [new FrameDecimal("3.5"), "3.5"],
       [new FrameRational(1n, 2n), "1/2"],
       [new FrameSequence("1.408.055"), "1.408.055"],
     ];

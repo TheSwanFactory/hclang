@@ -153,8 +153,7 @@ export class MetaFrame {
    */
   public get_here(key: string, _origin: MetaFrame = this): Frame {
     const exact = this.resolve_here(key, _origin);
-    if (exact != null) return exact.value;
-    return this.match_here(key);
+    return exact != null ? exact.value : Frame.missing;
   }
 
   /** Lets a projection perform another frame's local lookup without its links. */
@@ -661,59 +660,6 @@ export class MetaFrame {
   }
 
   /**
-   * match_here checks if a target string matches any key in the current context.
-   *
-   * A match rewrites the bound value's `source` to the target, which changes
-   * what every later reader of that binding sees, so it is a write of this
-   * frame: guarded before the value is touched, and noted after. A match
-   * whose source already is the target changes nothing, so it neither commits
-   * nor notifies. Under a lookup probe the source is left as it is and the
-   * probe is marked, since the footprint walk only reads and refuses a name a
-   * pattern answers.
-   *
-   * Every pattern key is tried, in `meta_pairs` order (key insertion order),
-   * and each one that matches rewrites its own value's source. The last
-   * matching pattern wins: its value is the one answered.
-   */
-  protected match_here(target: string): Frame {
-    let result = Frame.missing;
-    this.meta_pairs().forEach(([key, value]) => {
-      const pattern = MetaFrame.patternOf(key);
-      if (pattern) {
-        if (pattern.test(target)) {
-          result = value;
-          if (
-            "source" in result && (result as ISourced).source !== target
-          ) {
-            guardWrite(this as unknown as Frame);
-            const sourced = result as ISourced;
-            sourced.source = target;
-          }
-        }
-      }
-    });
-    return result;
-  }
-
-  /**
-   * The pattern a key spells, when the whole key is a regular expression
-   * between two slashes, as the lexer's character classes are. Any other key
-   * is a name. A doubled slash holds no expression, so an operator spelled
-   * that way does not answer every unbound name, and slashes around text
-   * that is no expression, such as a lone star, do not fail every lookup
-   * with the host's syntax error.
-   */
-  private static patternOf(key: string): RegExp | undefined {
-    const spelled = /^\/(.+)\/$/.exec(key);
-    if (!spelled) return undefined;
-    try {
-      return new RegExp(spelled[1]);
-    } catch {
-      return undefined;
-    }
-  }
-
-  /**
    * The binding stored under `physicalKey`, or undefined when there is none.
    * A public binding is visible from any origin, a protected one from this
    * frame or a frame whose declared parents include it, and a private one
@@ -1109,8 +1055,6 @@ export class Frame extends MetaFrame {
     _receiverState?: ReceiverState,
   ): Frame {
     if (this.is.void) {
-      const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
-      if (key) return this.sizeFor(key);
       return Frame.isBooleanNegation(argument) ? Frame.all : argument;
     }
     return argument.called_by(this, parameter);
@@ -1161,6 +1105,17 @@ export class Frame extends MetaFrame {
    */
   public override toString(): string {
     return this.string_open() + this.meta_string() + this.string_close();
+  }
+
+  /**
+   * This frame as a term of source, which is as it was written. A value prints
+   * its value, and a term a closure holds prints what was written, so the
+   * closure reads back as itself. The two differ only for a literal whose
+   * value does not print what it was written with, as `0123` does not (spec
+   * a32/01, 6.2).
+   */
+  public sourceString(): string {
+    return this.toString();
   }
 
   /**
@@ -1483,6 +1438,18 @@ export class Frame extends MetaFrame {
    * answer to x, n times. The caller has already refused a negative count.
    */
   public repetitionFor(_count: bigint): Frame | undefined {
+    return undefined;
+  }
+
+  /**
+   * The count this value is, when it is an integer that is not negative, or
+   * undefined when it is none. An operator that wants a count asks this, so
+   * any integer is one, whichever operation answered it: `3 - 1` and `4 / 2`
+   * are each the count 2 (spec a32/01, 2.1). A whole decimal is not cast to
+   * one, so `2.0` is none (a32/07, 5). Whether a value is of the Count type
+   * is another question, which `2 .<>` answers (a08).
+   */
+  public countValue(): bigint | undefined {
     return undefined;
   }
 

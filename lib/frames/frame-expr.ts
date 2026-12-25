@@ -186,8 +186,9 @@ export class FrameExpr extends FrameList {
   }
 
   public override toStringDataArray(): string[] {
+    // An expression's terms are held, so each prints as it was written.
     const body = this.data
-      .map((obj: Frame) => renderNested(obj, () => obj.toString()))
+      .map((obj: Frame) => renderNested(obj, () => obj.sourceString()))
       .join(" ");
     // Don't add separator here - let parent FrameList handle it
     return [body];
@@ -283,14 +284,16 @@ export class FrameExpr extends FrameList {
         sum = value;
         continue;
       }
-      // An explicit nil receiver still has a Size. The initial nil accumulator
-      // is not a receiver, so a leading .## remains an address (#411).
-      if (
-        position > 0 && sum.is.void && value.isSymbol() &&
-        value.sizeOperatorKey() !== undefined
-      ) {
-        sum = value.called_by(sum);
-        continue;
+      // An explicit nil receiver still has a Size, and looks a dotted
+      // operator up as every receiver does, so `() .+ 1` is `() + 1` (#411,
+      // spec a32/01, 3.1). The initial nil accumulator is not a receiver, so
+      // a leading `.##` or `.+` remains an address.
+      if (position > 0 && sum.is.void && value.isSymbol()) {
+        const asked = value.askedOfNil();
+        if (asked !== undefined) {
+          sum = asked;
+          continue;
+        }
       }
       if (position > 0 && value.is.operator === true) {
         sum = value.called_by(sum, Frame.nil).atSite(scope);
@@ -825,6 +828,10 @@ export class FrameScoped extends Frame {
 
   public override toString(): string {
     return this.term.toString();
+  }
+
+  public override sourceString(): string {
+    return this.term.sourceString();
   }
 
   public override dataString(): string {

@@ -75,8 +75,11 @@ An exponent that is not whole, rational or host number, answers a host number
 # 1.4142135623730951
 ```
 Unary `+` and `-` keep the operand's rung. `+` writes the sign into an unsigned
-spelling and leaves a signed one alone, and a sequence keeps its spelling too
+spelling and leaves a signed one alone, and a sequence keeps its spelling too.
+An integer prints its value, so it shows no plus sign and no leading zero
 ```
+; [+ 5, 0123, - 0, + 5 == 5]
+# [5, 123, 0, <>]
 ; + 1.5
 # +1.5
 ; + (0 - 3)

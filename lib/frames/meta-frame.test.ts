@@ -42,13 +42,14 @@ describe("MetaFrame", () => {
     expect(frame.get("nil")).toEqual(Frame.nil);
   });
 
-  it("gets values where key matches a pattern", () => {
+  it("holds a key spelled with slashes as a name, not a pattern", () => {
+    // Such a key answered for every unbound name it matched, on every frame
+    // (spec a32/01, 6.1). Only the lexer's table reads a key as a pattern.
     const pattern = "/[A-Z]/";
     const value = new FrameString("value");
-    const key = "A";
     frame.set(pattern, value);
-    const result = frame.get(key);
-    expect(result.toString()).toEqual(value.toString());
+    expect(frame.get("A").is.missing).toBe(true);
+    expect(frame.get(pattern).toString()).toEqual(value.toString());
   });
 
   it("gets Frame.missing if missing key", () => {

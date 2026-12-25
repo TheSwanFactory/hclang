@@ -7,7 +7,6 @@ import { BoundMethod } from "./bound-method.ts";
 import { guardWrite } from "./write-guard.ts";
 import { methodEffect } from "./effect-marker.ts";
 import { FrameExpr } from "./frame-expr.ts";
-import { FrameCount } from "./frame-count.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { FrameList } from "./frame-list.ts";
@@ -301,10 +300,7 @@ export class FrameArray extends FrameList {
     }
     const declared = observationDeclaredBy(this, key);
     // A declared Count zero is valid; a present Frame has at least unit Size.
-    if (
-      key === Frame.kLEAVES && declared instanceof FrameCount &&
-      declared.data === 0n
-    ) {
+    if (key === Frame.kLEAVES && declared?.countValue() === 0n) {
       return Frame.count(1n);
     }
     return declared ?? super.sizeFor(key);
@@ -321,9 +317,10 @@ export class FrameArray extends FrameList {
     if (declared === undefined) {
       return super.nativeSizeShape();
     }
-    return declared instanceof FrameCount
-      ? (declared.data === 0n ? 1n : declared.data)
-      : declared;
+    // A declaration answers a Count, or the refusal of what was no count.
+    const size = declared.countValue();
+    if (size === undefined) return declared;
+    return size === 0n ? 1n : size;
   }
 
   /**

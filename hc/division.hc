@@ -10,8 +10,8 @@ type or a fraction; it redistributes what is there and keeps its total.
 `x ./ n` is that dealing for three receivers. `./` is the dotted spelling of `/`
 (GRAMMAR "Mathematical Operators"), so `x / n` means the same, and a pair of
 numbers keeps its exact numeric division: `6 ./ 3` is 2 and `7 ./ 2` is 7/2.
-The divisor is always the channel Count itself: a positive Count, never a Size
-read from some other Frame.
+The divisor is always the count of channels itself: a positive count, never a
+Size read from some other Frame.
 
 - **A list** (an array or a group) deals its immediate elements whole, in
   order, into n channels: the element at index i goes to channel i mod n.
@@ -39,9 +39,11 @@ the summed Size, but their channel loads differ in general: children of Sizes
 normalizes to 4 and 3. No law makes them commute, and none is claimed here.
 
 Refusals are the native ones for all three: a divisor of zero is
-`$!.division-by-zero /`, as it is for numbers, and anything but a Count is
+`$!.division-by-zero /`, as it is for numbers, and anything but a count is
 `$!.division-domain /`, a negative or fractional number, a decimal, text, an
-aggregate or a Denum included. A divisor above both 1,000,000 and the element count is `$!.size-budget /`, the error every operator answers for more than it may build, checked before anything is built; up to the element count is always allowed, so the answer stays proportional to the list.
+aggregate or a Denum included. Any integer that is not negative is a count,
+whichever operation answered it, so `xs ./ (n - 1)` does what `xs ./ 2` does.
+A decimal is not cast to one, so `xs ./ 2.0` is refused. A divisor above both 1,000,000 and the element count is `$!.size-budget /`, the error every operator answers for more than it may build, checked before anything is built; up to the element count is always allowed, so the answer stays proportional to the list.
 ```
 ```
 ## Lists
@@ -132,8 +134,10 @@ outside the domain, whatever its Size: a negative or fractional number, a
 decimal, text, an aggregate, a Denum. A divisor that is already an error is
 answered as it is
 ```
-; [[1, 2] ./ 0, [1, 2] ./ (3 - 1), [1, 2] ./ (0 - 2), [1, 2] ./ (1 / 2), [1, 2] ./ 1.5, [1, 2] ./ “two”, [1, 2] ./ [2]]
-# [$!.division-by-zero /, $!.division-domain /, $!.division-domain /, $!.division-domain /, $!.division-domain /, $!.division-domain /, $!.division-domain /]
+; [[1, 2] ./ 0, [1, 2] ./ (1 - 1), [1, 2] ./ (0 - 2), [1, 2] ./ (1 / 2), [1, 2] ./ 1.5, [1, 2] ./ “two”, [1, 2] ./ [2]]
+# [$!.division-by-zero /, $!.division-by-zero /, $!.division-domain /, $!.division-domain /, $!.division-domain /, $!.division-domain /, $!.division-domain /]
+; [([1, 2] ./ (3 - 1)).channels, ([1, 2] ./ (4 / 2)).channels, [1, 2] ./ 2.0]
+# [[[1], [2]], [[1], [2]], $!.division-domain /]
 ; [1, 2] ./ (1 / 0)
 # $!.division-by-zero /
 ; [[1, 2] ./ (2 ** 30), [1, 2] ./ 1000001, ([1] ./ 1000).channels.#]

@@ -6,6 +6,8 @@ import {
   FrameSymbol,
   type IArrayConstructor,
 } from "../frames.ts";
+import type { ISourced, MetaFrame } from "../frames.ts";
+import { guardWrite } from "../frames/write-guard.ts";
 import type { ScanResponse, SigilStart } from "../scan.ts";
 import { Token } from "./lex.ts";
 import type { ParsePipe } from "./parse-pipe.ts";
@@ -36,6 +38,28 @@ const bracketOf = (
   return starts.find((start) => start.mode === mode)?.key ?? "";
 };
 
+/** The patterns that keys of the syntax table spell, compiled once each. */
+const patterns = new Map<string, RegExp | undefined>();
+
+/**
+ * The pattern a key of the syntax table spells, when the whole key is a
+ * regular expression between two slashes, as a class of characters such as
+ * `/[1-9]/` is registered. Any other key is the character itself.
+ */
+const patternOf = (key: string): RegExp | undefined => {
+  if (!patterns.has(key)) {
+    const spelled = /^\/(.+)\/$/.exec(key);
+    let pattern: RegExp | undefined;
+    try {
+      pattern = spelled ? new RegExp(spelled[1]) : undefined;
+    } catch {
+      pattern = undefined;
+    }
+    patterns.set(key, pattern);
+  }
+  return patterns.get(key);
+};
+
 export class LexPipe extends Frame implements IFinish, IPerformer {
   public level: number;
   private logicalEnd = false;
@@ -51,6 +75,33 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
     syntax[Frame.kOUT] = out;
     super(syntax);
     this.level = 0;
+  }
+
+  /**
+   * A source character selects its lexical receiver. One the table does not
+   * hold by itself is matched against the classes of characters the syntax
+   * registered, `/[1-9]/`. This table is the one place a key is read as a
+   * pattern: on every other frame a name spelled with slashes is a name (spec
+   * a32/01, 6.1).
+   *
+   * A match rewrites the receiver's `source` to the character, which changes
+   * what every later reader of that binding sees, so it is a write of this
+   * frame: guarded before the value is touched. Every pattern is tried in the
+   * order the syntax registered them, and the last that matches answers.
+   */
+  public override get_here(key: string, origin: MetaFrame = this): Frame {
+    const exact = super.get_here(key, origin);
+    if (!exact.is.missing) return exact;
+    let result = Frame.missing;
+    for (const [pattern, value] of this.meta_pairs()) {
+      if (!patternOf(pattern)?.test(key)) continue;
+      result = value;
+      if ("source" in result && (result as ISourced).source !== key) {
+        guardWrite(this);
+        (result as ISourced).source = key;
+      }
+    }
+    return result;
   }
 
   /**

@@ -5,6 +5,50 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.82.0 2026-12-25
+
+Counts, nil as a receiver, names spelled with slashes, and how an integer prints
+(spec a32/02, step 5). Most rows turn a refusal into an answer. Four change an
+answer a program could rely on: a dotted operator applied to nil, a name spelled
+with slashes, the print of an integer written with a sign or a leading zero, and
+one error reason.
+
+- **Where an operator wants a count, any integer is one.** Repetition took any
+  integer, and the deal of `/`, a key's offset and a declared size took only a
+  number written as a count, so `xs / (n - 1)` never dealt, whatever `n` was.
+  Each now takes any integer that is not negative, whichever operation answered
+  it: `[1, 2, 3, 4] / (3 - 1)` deals into two channels, `.0 + (3 - 1)` is `.2`,
+  and `[.# {3 - 1}; 1].#` is `2`. A fraction, a negative number and a decimal
+  are refused as before, a whole decimal included: `2.0 “ab”` is still
+  `$!.repetition-domain 2.0`, since a decimal is not cast to a count. The Count
+  type is unchanged: `(3 - 1) ~ <2 .<>>` is still nil.
+- **A refusal names a better reason.** `[1, 2] / (1 - 1)` was
+  `$!.division-domain /` and is `$!.division-by-zero /`, as `[1, 2] / 0` is.
+- **A dotted operator applied to nil is the operator.** `() .+ 1` bound a name
+  `+` to `1` in the enclosing scope and answered `1`. It answers `1` and binds
+  nothing, as `() + 1` does. So `() .- 1` is `$!.flop-domain -`, `() .& {_}` is
+  `[()]`, `() .= ()` is `<>`, and `() .< 1`, which was true, is
+  `$!.numeric-domain < () 1`. `() .^` is nil, since nil has no parent; it
+  answered the name `.^`. Any other name applied to nil is still the name
+  (`() .x` is `.x`), and a name that opens a statement still declares, so a
+  class's `.+ {…}` is unchanged.
+- **A name spelled with slashes is a name.** A binding named `/expression/`
+  answered for every unbound name the expression matched: after `./|/ 5`, every
+  unbound name in that scope answered `5`. Such a name now answers only for
+  itself, and the unbound name is `$!.name-missing`.
+- **An integer prints its value.** `[0123, +5, -0]` printed as written. It
+  prints `[123, 5, 0]`, and `+ 5` prints `5`. Equality is unchanged, since
+  `0123 = 123` was already true. A decimal, a rational and a sequence keep what
+  they were written with: `+1.5`, `007.5`, `-0.5` and `01.02.03` print as
+  before, so a sign shows on `+1.5` and not on `+5`. An integer a host hands in
+  as digits of another script prints in ASCII digits. Text joins what an integer
+  prints, so `“a” 0123` was `“a0123”` and is `“a123”`, and `[007] | “”` was
+  `“007”` and is `“7”`: a program that builds text from padded numbers changes
+  with no error. A term a closure holds is not yet a value and prints as it was
+  written, as before: `{0123}` prints `{ 0123 }`, and `{01.2.3}` is not
+  `{1.2.3}`. Two closures compare as they are written, so `{007.5} = {7.5}` is
+  still `()`, though `007.5 = 7.5` is `<>`.
+
 ## v0.81.0 2026-12-25
 
 Bits, repetition, and the limit on the size of an answer (#663, and spec a32/02,
