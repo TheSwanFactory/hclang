@@ -5,6 +5,57 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.83.0 2026-12-25
+
+Bit schemas (spec a32/02, step 6). A bit layout has one whole match, and a
+layout applied alone, an option of a choice and a field being built all ask it.
+**This release breaks programs.** A layout that cannot be is refused where it is
+written, so its name is never bound and a membership test against it answers the
+refusal. Three error reasons of a build change, and a built literal answers a
+new spelling. The other items turn a refusal into an answer.
+
+- **A layout that cannot be is refused where it is written.** A capture named
+  twice, a remainder that is not last, a field that is no layout and a width
+  that is no whole number each bound a schema that admitted nothing, and gave
+  the reason only when applied. Each now answers its reason at the schema:
+  `.S <[.x <1@Bit>; .x <1@Bit>;]>` is `$!.duplicate-capture-name .x` and binds
+  no `S`. A membership test against such a layout was nil and is the refusal:
+  `0x11 ~ <[.a <4@Bit>; .b <5>;]>` is `$!.invalid-bit-capture .b`. A field that
+  lists a literal of no bits is refused the same way, and so is a choice that
+  holds one: `<[.a <<\0\>, <0xa>>; .b <4@Bit>;]>` was a layout whose first
+  option never matched, and is `$!.bit-width 0`. A deferred capture is still
+  refused when it answers, since only a call knows what it answers.
+- **A bad width is always `$!.bit-width`, with the width.** `<1.5@Bit>`,
+  `<(0 - 1)@Bit>` and `<“a”@Bit>` were `$!.unsupported-schema-match` when
+  applied. They are `$!.bit-width 1.5`, `$!.bit-width -1` and `$!.bit-width “a”`
+  where written. A width is what the terms before the unit come to, so a path is
+  one: `.h [.n 4;]; <h.n@Bit> 0xa` is `0xa`.
+- **A choice written in place is a choice.** `<<8@Bit>, <16@Bit>> 0x1234` was
+  `$!.unsupported-schema-match` and is `0x1234`, as the choice of two named
+  widths is. A choice of layouts now reads back from how it prints.
+- **A width in a choice answers as the width does alone.** With `.B <8@Bit>`,
+  `<B> 0x12` was `0b00010010` and is `0x12`; `<B> 5` was
+  `$!.bit-input-invalid 5` and is `0b00000101`; and a blob that is short names
+  the width, `$!.insufficient-bits <8@Bit> 0`.
+- **A field is built as it is parsed.** Reducing a layout into an object matches
+  each field's blob whole against the field's layout. A literal field answers
+  the blob as declared: `X | [.op 0b1010; .w 0b0011;]` was `[0b1010, 0b0011]`
+  and is `[0xa, 0b0011]`. A nested choice or repetition is built from its blob,
+  where it was `$!.unsupported-bit-construct`: with
+  `.P <[.a <4@Bit>; .b <[<0xa, 0xb>]>;]>`, `P | [.a 0x1; .b 0xab;]` is
+  `[0x1, [0xa, 0xb]]`. A width of the wrong size was `$!.bit-width 4`, and is
+  the width's own refusal with the field's name: `$!.insufficient-bits .w 0`
+  when short and `$!.unconsumed-bits .w 1` when long.
+- **A width or a remainder refuses a build.** `<8@Bit> | [.a 0x12;]` joined the
+  schema's own terms to the object and answered `[.a 0x12; (8 @Bit)]`. It is
+  `$!.unsupported-bit-construct <8@Bit>`, as a repetition on its own already
+  was.
+- **A deferred capture may answer any layout.** A closure could answer only a
+  width or the remainder. It may answer a literal, a choice, a repetition or a
+  sequence, so `<[.a <4@Bit>; .b {<[<4@Bit>]>};]> 0x2f` is
+  `[.a 0b0010; .b [0b1111];]`, and a field can be made to repeat an earlier one:
+  `<[.t <4@Bit>; .v {<t>};]> 0xaa` is `[.t 0b1010; .v 0b1010;]`.
+
 ## v0.82.0 2026-12-25
 
 Counts, nil as a receiver, names spelled with slashes, and how an integer prints
