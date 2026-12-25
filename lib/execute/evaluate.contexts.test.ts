@@ -19,7 +19,8 @@ describe("evaluate: contexts", () => {
     const result = evaluate("$$.unicode.5", context);
 
     expect(result.at(0).toString()).toEqual("123.5");
-    expect(context.unicode.toString()).toEqual("١٢٣");
+    // An integer prints its value, whatever script wrote it (a32/01, 6.2).
+    expect(context.unicode.toString()).toEqual("123");
   });
 
   it("does not leak host bindings into bare-name lookup", () => {

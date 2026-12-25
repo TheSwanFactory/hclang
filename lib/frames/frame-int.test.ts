@@ -21,10 +21,11 @@ describe("FrameInt", () => {
       .toEqual("$!.repetition-count -65537");
     expect(new FrameInt(3n).range()).toEqual([0, 1, 2]);
   });
-  it("keeps a written spelling and renders any other from the value", () => {
-    expect(new FrameInt("0123").spelling).toEqual("0123");
-    expect(new FrameInt("0123").copy().toString()).toEqual("0123");
-    expect(new FrameInt(5n, undefined, "+5").spelling).toEqual("+5");
+  it("prints its value, whatever it was written with (spec a32/01, 6.2)", () => {
+    expect(new FrameInt("0123").spelling).toEqual("123");
+    expect(new FrameInt("0123").copy().toString()).toEqual("123");
+    expect(new FrameInt(5n, undefined, "+5").spelling).toEqual("5");
+    expect(new FrameInt("-0").toString()).toEqual("0");
     expect(new FrameInt(-42n).spelling).toEqual("-42");
     expect(new FrameInt(-42n).copy().toString()).toEqual("-42");
     expect(new FrameCount(7n).multiply(new FrameCount(6n)).toString())

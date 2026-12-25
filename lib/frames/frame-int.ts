@@ -34,7 +34,7 @@ function normalizeDecimalDigits(source: string): string {
   }).join("");
 }
 
-/** The digits rendered for an integer that was not written, kept per frame. */
+/** The digits rendered for an integer's value, kept per frame. */
 const renderedDigits = new WeakMap<FrameInt, string>();
 
 /**
@@ -55,25 +55,34 @@ export class FrameInt extends FrameNumeric {
   public readonly rank: NumericRank = NUMERIC_RANK.int;
   public readonly data: bigint;
   /**
-   * The spelling as written, kept only when it is not the value's own digits:
-   * `+5`, `0123`, or digits of another script.
+   * The form this integer was written in, kept only when it is not the
+   * value's own digits: `+5`, `0123`, `-0`, or digits of another script. It
+   * never prints (spec a32/01, 6.2). Only a fraction or a sign written next
+   * to the integer reads it, because a decimal and a sequence keep what they
+   * were written with: `-0.5` is negative, and `007.5` and `01.02.03` keep
+   * their zeros.
    */
   private readonly written: string | undefined;
 
   /**
-   * The digits this integer prints as. An operation's result has no written
-   * form, so its digits are rendered when they are first asked for, not when
-   * the result is built: rendering costs more than the arithmetic does, and
-   * most results are only ever operands of the next step.
+   * The digits of this integer's value, which is how it prints, whatever it
+   * was written with: `0123` prints `123`. They are rendered when they are
+   * first asked for, not when the value is built: rendering costs more than
+   * the arithmetic does, and most results are only ever operands of the next
+   * step.
    */
   public get spelling(): string {
-    if (this.written !== undefined) return this.written;
     let digits = renderedDigits.get(this);
     if (digits === undefined) {
       digits = this.data.toString();
       renderedDigits.set(this, digits);
     }
     return digits;
+  }
+
+  /** What a fraction or a sign written next to this integer reads. */
+  protected get writtenForm(): string {
+    return this.written ?? this.spelling;
   }
 
   public constructor(
@@ -99,9 +108,9 @@ export class FrameInt extends FrameNumeric {
 
   protected override lookup_start(key: string, origin: MetaFrame): Frame {
     if (/^\d+$/.test(key)) {
-      const sign = /^[+-]/.exec(this.spelling)?.[0] ?? "";
+      const sign = /^[+-]/.exec(this.writtenForm)?.[0] ?? "";
       const digits = normalizeDecimalDigits(
-        this.spelling.replace(/^[+-]/, ""),
+        this.writtenForm.replace(/^[+-]/, ""),
       );
       return new FrameDecimal(`${sign}${digits}.${key}`);
     }
@@ -121,16 +130,10 @@ export class FrameInt extends FrameNumeric {
       : Array.from({ length: count }, (_, index) => index);
   }
 
-  /** The refusal of a negative count, which every repetition answers first. */
-  private negativeCount(): Frame | undefined {
-    return this.data < 0n
-      ? Frame.error(`$!.repetition-count ${this.spelling}`)
-      : undefined;
-  }
-
   private repetitionCount(): number | Frame {
-    const negative = this.negativeCount();
-    if (negative) return negative;
+    if (this.data < 0n) {
+      return Frame.error(`$!.repetition-count ${this.spelling}`);
+    }
     if (exceedsBudget(this.data)) return overBudget(this.data);
     return Number(this.data);
   }
@@ -164,7 +167,7 @@ export class FrameInt extends FrameNumeric {
   }
 
   protected override unaryPlus(): Frame {
-    const spelling = FrameNumeric.plusSpelling(this.spelling);
+    const spelling = FrameNumeric.plusSpelling(this.writtenForm);
     return spelling === undefined
       ? this
       : new FrameInt(this.data, NilContext, spelling);
@@ -172,11 +175,11 @@ export class FrameInt extends FrameNumeric {
 
   protected override unaryMinus(): Frame {
     // A result with no written form negates as a value. Zero keeps the sign
-    // it is written with, `-0`, so it goes by its spelling.
+    // it is written with, `-0`, for the fraction that may follow it.
     if (this.written === undefined && this.data !== 0n) {
       return new FrameInt(-this.data);
     }
-    const spelling = FrameNumeric.minusSpelling(this.spelling);
+    const spelling = FrameNumeric.minusSpelling(this.writtenForm);
     return new FrameInt(-this.data, NilContext, spelling);
   }
 
@@ -221,39 +224,5 @@ export class FrameInt extends FrameNumeric {
   protected override compareSame(right: FrameNumeric): -1 | 0 | 1 {
     const value = (right as FrameInt).data;
     return this.data < value ? -1 : this.data > value ? 1 : 0;
-  }
-
-  protected override repeat(argument: Frame, parameter: Frame): Frame {
-    const negative = this.negativeCount();
-    if (negative) return negative;
-    // What repeats says how. An aggregate, a text and Bits concatenate and
-    // do not apply themselves (v0.22.0, #663), so each bounds what it
-    // answers, and zero of each is its own empty self (spec a32/01, 2.3).
-    const value = argument.referent();
-    const own = value.repetitionFor(this.data);
-    if (own !== undefined) return own;
-    // An error is answered as it is, as every operation answers one.
-    if (value.isError()) return argument;
-    // Anything else repeats only by an application it declares (#375). The
-    // count was dropped before, with no error (spec a32/01, 2.2).
-    if (value.applicationMethod() === undefined) {
-      return Frame.error(
-        `$!.repetition-domain ${subjectOf(this)} ${subjectOf(argument)}`,
-      );
-    }
-
-    const count = this.repetitionCount();
-    if (count instanceof Frame) return count;
-
-    // The operand arrives unwrapped, and applying to nil answers it as it is.
-    // Read it as a name would, so a later step that writes, such as a declared
-    // `apply_`, updates a copy rather than the operand itself (#419).
-    const operand = argument.readOnly();
-    let result = Frame.nil;
-    for (let index = 0; index < count; index += 1) {
-      const next = result.apply(operand, parameter);
-      result = next === operand.referent() ? operand : next;
-    }
-    return result;
   }
 }

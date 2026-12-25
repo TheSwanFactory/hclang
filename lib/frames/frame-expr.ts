@@ -283,14 +283,16 @@ export class FrameExpr extends FrameList {
         sum = value;
         continue;
       }
-      // An explicit nil receiver still has a Size. The initial nil accumulator
-      // is not a receiver, so a leading .## remains an address (#411).
-      if (
-        position > 0 && sum.is.void && value.isSymbol() &&
-        value.sizeOperatorKey() !== undefined
-      ) {
-        sum = value.called_by(sum);
-        continue;
+      // An explicit nil receiver still has a Size, and looks a dotted
+      // operator up as every receiver does, so `() .+ 1` is `() + 1` (#411,
+      // spec a32/01, 3.1). The initial nil accumulator is not a receiver, so
+      // a leading `.##` or `.+` remains an address.
+      if (position > 0 && sum.is.void && value.isSymbol()) {
+        const asked = value.askedOfNil();
+        if (asked !== undefined) {
+          sum = asked;
+          continue;
+        }
       }
       if (position > 0 && value.is.operator === true) {
         sum = value.called_by(sum, Frame.nil).atSite(scope);

@@ -26,6 +26,22 @@ describe("LexPipe", () => {
     expect(pipe).toBeTruthy();
   });
 
+  it("selects a receiver by the class of characters a syntax registered", () => {
+    // `/[1-9]/` is a key of the table. This pipe is the one frame that reads
+    // a key as a pattern (spec a32/01, 6.1).
+    const digit = pipe.get_here("5");
+    expect(digit.is.missing).toBeFalsy();
+    expect((digit as frame.ISourced).source).toEqual("5");
+    // The receiver is shared, and its source follows the character asked.
+    expect(pipe.get_here("7")).toBe(digit);
+    expect((digit as frame.ISourced).source).toEqual("7");
+    // A character the table holds by itself is found first.
+    expect(pipe.get_here("(").is.missing).toBeFalsy();
+    // A pattern is not a member of its own class.
+    expect(pipe.get_here("/[1-9]/").is.missing).toBeFalsy();
+    expect(pipe.get_here("\u0000").is.missing).toBe(true);
+  });
+
   it("returns itself on finish", () => {
     const result = pipe.finish(frame.Frame.nil);
     expect(result).toEqual(pipe);

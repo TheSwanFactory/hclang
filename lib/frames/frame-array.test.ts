@@ -508,12 +508,14 @@ describe("FrameArray", () => {
     });
 
     it("refuses a negative, fractional or non-integer count as text does", () => {
-      for (const count of ["(0 - 1)", "1.5", "2.0", "(3 / 2)", "1.408.555"]) {
+      for (const count of ["(0 - 1)", "1.5", "(3 / 2)", "1.408.555"]) {
         expect(text(`${count} [1]`)).toEqual(text(`${count} “x”`));
         expect(answer(`${count} [1]`).is.error).toBe(true);
       }
-      // A whole integer repeats as a count does.
+      // A whole number repeats as a count does, whatever its rung (spec
+      // a32/01, 2.1).
       expect(text("(4 / 2) [1]")).toEqual("[1, 1]");
+      expect(text("2.0 [1]")).toEqual("[1, 1]");
       expect(text("(5 - 3) [1]")).toEqual("[1, 1]");
     });
 

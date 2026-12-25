@@ -31,7 +31,9 @@ Deno.test("literal division deals a list into n channels (007.27)", async () => 
     ["7 ./ 2", "7/2"],
     ["6 / 3", "2"],
     ["ys ./ 0", "$!.division-by-zero /"],
-    ["ys ./ (3 - 1)", "$!.division-domain /"],
+    // The value decides what a count is, and not its rung (spec a32/01, 2.1).
+    ["(ys ./ (3 - 1)) = (ys ./ 2)", "<>"],
+    ["ys ./ (0 - 2)", "$!.division-domain /"],
     ["ys ./ 1.5", "$!.division-domain /"],
     ["ys ./ (1 / 2)", "$!.division-domain /"],
     ["ys ./ “two”", "$!.division-domain /"],

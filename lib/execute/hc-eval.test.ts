@@ -848,7 +848,7 @@ describe("make_context", () => {
     expect(context.decimal).toBeInstanceOf(frame.FrameString);
     expect(context.decimal.toString()).toEqual("“1.5”");
     expect(context.unicode).toBeInstanceOf(frame.FrameCount);
-    expect(context.unicode.toString()).toEqual("١٢٣");
+    expect(context.unicode.toString()).toEqual("123");
     expect(context.unicode.valueOf()).toEqual(123);
     expect(context.superscript).toBeInstanceOf(frame.FrameString);
     expect(context.superscript.toString()).toEqual("“²”");

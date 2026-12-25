@@ -79,8 +79,9 @@ describe("evaluate: numbers", () => {
   });
 
   describe("unary plus", () => {
-    it("preserves a leading plus on a number", () => {
-      expect(evaluate("+1").toString()).toEqual("[+1]");
+    it("answers an integer, which prints its value (spec a32/01, 6.2)", () => {
+      expect(evaluate("+1").toString()).toEqual("[1]");
+      expect(evaluate("[+1 == 1, +1.5]").toString()).toEqual("[[<>, +1.5]]");
     });
 
     it("preserves the exact spelling of a numeric-property chain", () => {

@@ -887,6 +887,21 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
+   * What nil answers when this name is applied to it as a receiver, or
+   * undefined when nil knows no such name and so answers the name itself.
+   * Nil looks a size and a dotted operator up as every receiver does (#411,
+   * spec a32/01, 3.1): `() .+ 1` is `() + 1`, where it once bound a name `+`.
+   * The global table is all nil can find a name in, since it holds nothing
+   * and was read from no scope.
+   */
+  public askedOfNil(): Frame | undefined {
+    if (this.is.address !== true) return undefined;
+    const known = this.sizeOperatorKey() !== undefined ||
+      !globalOperation(this.data, Frame.nil).is.missing;
+    return known ? this.called_by(Frame.nil) : undefined;
+  }
+
+  /**
    * The arithmetic operators a dot may prefix and still mean the operator,
    * `.+ .- .* ./ .%% .**`. They dispatch as the bare operator does: the left
    * operand's declared method, then the global operation.
@@ -1037,6 +1052,19 @@ class PendingSign extends Frame {
 
 /** The types some operator spellings name, by spelling. */
 const namedTypes = new Map<string, () => Frame>();
+
+/**
+ * The global operation under `key`, with `origin` as its left operand, or
+ * missing when the table has none (015.02).
+ */
+const globalOperation = (key: string, origin: Frame): Frame => {
+  const globals = Frame.globals as unknown as {
+    operation?: (key: string, origin: Frame) => Frame;
+  };
+  return typeof globals.operation === "function"
+    ? globals.operation(key, origin)
+    : Frame.missing;
+};
 
 /**
  * Gives the operator spelling `operator` a type to stand for in `<…>`, as
@@ -1219,12 +1247,7 @@ export class FrameOperator extends FrameSymbol {
       const declared = left.declaredOperator(this.data);
       if (declared) return declared;
     }
-    const globals = Frame.globals as unknown as {
-      operation?: (key: string, origin: Frame) => Frame;
-    };
-    const resolved = typeof globals.operation === "function"
-      ? globals.operation(this.data, context)
-      : Frame.missing;
+    const resolved = globalOperation(this.data, context);
     const value = resolved.is.missing
       ? FrameSymbol.for(this.data).called_by(context)
       : resolved;

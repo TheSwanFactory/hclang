@@ -607,7 +607,8 @@ describe("Lex", () => {
 
       expect(atoms).toHaveLength(1);
       expect(atoms[0]).toBeInstanceOf(FrameCount);
-      expect(atoms[0].toString()).toEqual(source);
+      // An integer prints its value (spec a32/01, 6.2).
+      expect(atoms[0].toString()).toEqual(String(Number(source)));
     }
   });
 
@@ -622,13 +623,13 @@ describe("Lex", () => {
   });
 
   it("routes zero source identically across chunk boundaries", () => {
-    for (const source of ["0123", "0b101"]) {
+    for (const [source, printed] of [["0123", "123"], ["0b101", "0b101"]]) {
       for (let split = 1; split < source.length; split++) {
         expect(
           lexChunkedAtoms([source.slice(0, split), source.slice(split)]).map(
             String,
           ),
-        ).toEqual([source]);
+        ).toEqual([printed]);
       }
     }
   });
@@ -732,7 +733,8 @@ describe("Lex", () => {
       // As written, since v0.28.0: a source aggregate prints bare (spec a16).
       // The sign stands apart from the bracket, since `<- 1>` would read back
       // as the import arrow.
-      const expected = `< - ${source.slice(2, -1)}>`;
+      // The integer in it prints its value, so `01` is `1` (a32/01, 6.2).
+      const expected = `< - ${Number(source.slice(2, -1))}>`;
       expect(atoms).toHaveLength(1);
       expect(atoms[0]).toBeInstanceOf(FrameSchema);
       expect(atoms[0].toString()).toEqual(expected);

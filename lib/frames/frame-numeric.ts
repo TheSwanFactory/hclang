@@ -472,8 +472,54 @@ export abstract class FrameNumeric extends FrameAtom {
     return Frame.error(`$!.repetition-domain ${subjectOf(this)}`);
   }
 
-  protected repeat(_argument: Frame, _parameter: Frame): Frame {
-    return this.repetitionError();
+  /**
+   * Repetition, `n x`. The value decides whether a number is a count, and not
+   * its rung, so `2.0 “ab”` repeats as `2 “ab”` does (spec a32/01, 2.1). A
+   * number that is not whole repeats nothing, and a negative one is no count.
+   */
+  protected repeat(argument: Frame, parameter: Frame): Frame {
+    const whole = this.integralValue();
+    if (whole === null) return this.repetitionError();
+    if (whole < 0n) {
+      return Frame.error(`$!.repetition-count ${subjectOf(this)}`);
+    }
+    // What repeats says how. An aggregate, a text and Bits concatenate and
+    // do not apply themselves (v0.22.0, #663), so each bounds what it
+    // answers, and zero of each is its own empty self (spec a32/01, 2.3).
+    const value = argument.referent();
+    const own = value.repetitionFor(whole);
+    if (own !== undefined) return own;
+    // An error is answered as it is, as every operation answers one.
+    if (value.isError()) return argument;
+    // Anything else repeats only by an application it declares (#375). The
+    // count was dropped before, with no error (spec a32/01, 2.2).
+    if (value.applicationMethod() === undefined) {
+      return Frame.error(
+        `$!.repetition-domain ${subjectOf(this)} ${subjectOf(argument)}`,
+      );
+    }
+    if (exceedsBudget(whole)) return overBudget(whole);
+
+    // The operand arrives unwrapped, and applying to nil answers it as it is.
+    // Read it as a name would, so a later step that writes, such as a declared
+    // `apply_`, updates a copy rather than the operand itself (#419).
+    const operand = argument.readOnly();
+    const count = Number(whole);
+    let result = Frame.nil;
+    for (let index = 0; index < count; index += 1) {
+      const next = result.apply(operand, parameter);
+      result = next === operand.referent() ? operand : next;
+    }
+    return result;
+  }
+
+  /**
+   * The count this number is: its value when that is whole and not negative,
+   * whatever its rung (spec a32/01, 2.1).
+   */
+  public override countValue(): bigint | undefined {
+    const whole = this.integralValue();
+    return whole !== null && whole >= 0n ? whole : undefined;
   }
 
   /**
