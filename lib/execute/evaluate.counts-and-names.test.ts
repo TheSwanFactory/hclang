@@ -206,6 +206,59 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
       ]);
     });
 
+    it("while a term a closure holds prints as it was written (review of #669)", () => {
+      expectRows([
+        ["{0123}", "{ 0123 }"],
+        ["{01.2.3}", "{ 01 .2 .3 }"],
+        ["{007.5}", "{ 007 .5 }"],
+        ["{f 007.5}", "{ f (007 .5) }"],
+        ["{.x 007.5; x}", "{ .x (007 .5); x }"],
+        ["{-007}", "{ - 007 }"],
+        // However deep it is held.
+        ["{[0123, 007.5]}", "{ [0123, (007 .5)] }"],
+        ["{[.x 0123;]}", "{ [.x 0123;] }"],
+        ["{(0123, 7)}", "{ (0123, 7) }"],
+        ["{<007>}", "{ <007> }"],
+        ["{{007.5}}", "{ { 007 .5 } }"],
+        ["[{0123}]", "[{ 0123 }]"],
+        [".f {0123}; f", "{ 0123 }"],
+      ]);
+    });
+
+    it("so two closures that answer differently are not equal", () => {
+      expectRows([
+        ["{01.2.3} = {1.2.3}", ""],
+        ["({01.2.3} ()) = ({1.2.3} ())", ""],
+        ["{007.5} = {7.5}", ""],
+        ["{[007.5]} = {[7.5]}", ""],
+        ["{0123} = {0123}", "<>"],
+        // A claim compares what it holds the same way.
+        ["{{01.2.3} = {1.2.3}} ?:", ""],
+        ["{{01.2.3} = {01.2.3}} ?:", "<>"],
+        // With `x` a name of a type and no value.
+        [".x <0b0, 0b1>; [{[x, {01.2.3}] = [x, {1.2.3}]} ?:]", "[()]"],
+        [".x <0b0, 0b1>; [{[x, {01.2.3}] = [x, {01.2.3}]} ?:]", "[<>]"],
+      ]);
+    });
+
+    it("and what a closure answers is a value, which prints its value", () => {
+      expectRows([
+        ["{0123} ()", "123"],
+        ["{[0123]} ()", "[123]"],
+        ["{[.x 0123;]} ()", "[.x 123;]"],
+        ["{(0123)} ()", "123"],
+        ["{0123} & {_}", "[123]"],
+      ]);
+    });
+
+    it("and an expression walked out of a closure is still held", () => {
+      expectRows([
+        // The integer is a value by now, and the expression is not.
+        ["{f 0123; g 007.5} & {_}", "[f, 123, ;, g, (007 .5)]"],
+        ["({g 007.5} & {_}) .1", "(007 .5)"],
+      ]);
+    });
+
     it("while a decimal and a sequence keep what they were written with", () => {
       expectRows([
         // A zero that was written negative still makes a negative fraction.

@@ -21,7 +21,7 @@ export const startsWithOperator = (term: Frame): boolean =>
  */
 export const renderSourceTerm = (term: Frame): string =>
   renderNested(term, () => {
-    if (!term.isPlainExpression()) return term.toString();
+    if (!term.isPlainExpression()) return term.sourceString();
     const terms = term.asArray().map(renderSourceTerm);
     return startsWithOperator(term) ? terms.join("") : `(${terms.join(" ")})`;
   });
@@ -100,9 +100,12 @@ export class FrameList extends Frame {
     // A source aggregate prints as it was written: each statement bare,
     // with a tight expression nested in it parenthesised (spec a16). A
     // value's terms print as themselves.
-    const text = this.is.source === true && obj.isPlainExpression()
+    if (this.is.source !== true) {
+      return renderNested(obj, () => obj.toString()) + sep;
+    }
+    const text = obj.isPlainExpression()
       ? obj.asArray().map(renderSourceTerm).join(" ")
-      : renderNested(obj, () => obj.toString());
+      : renderSourceTerm(obj);
     return text + sep;
   }
 

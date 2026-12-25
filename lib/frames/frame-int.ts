@@ -56,11 +56,12 @@ export class FrameInt extends FrameNumeric {
   public readonly data: bigint;
   /**
    * The form this integer was written in, kept only when it is not the
-   * value's own digits: `+5`, `0123`, `-0`, or digits of another script. It
-   * never prints (spec a32/01, 6.2). Only a fraction or a sign written next
-   * to the integer reads it, because a decimal and a sequence keep what they
-   * were written with: `-0.5` is negative, and `007.5` and `01.02.03` keep
-   * their zeros.
+   * value's own digits: `+5`, `0123`, `-0`, or digits of another script. A
+   * value never prints it (spec a32/01, 6.2). A fraction or a sign written
+   * next to the integer reads it, because a decimal and a sequence keep what
+   * they were written with: `-0.5` is negative, and `007.5` and `01.02.03`
+   * keep their zeros. So does the printer of a term a closure holds, which
+   * is source and not yet a value (`sourceString`).
    */
   private readonly written: string | undefined;
 
@@ -83,6 +84,14 @@ export class FrameInt extends FrameNumeric {
   /** What a fraction or a sign written next to this integer reads. */
   protected get writtenForm(): string {
     return this.written ?? this.spelling;
+  }
+
+  /**
+   * A held integer prints as it was written, so `{0123}` reads back as the
+   * closure it is and `{01.2.3}` is not `{1.2.3}`.
+   */
+  public override sourceString(): string {
+    return this.written ?? this.toString();
   }
 
   public constructor(
