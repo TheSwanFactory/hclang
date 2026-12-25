@@ -88,6 +88,15 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
       ]);
     });
 
+    it("but not to give Bits a piece, which is an integer (ruled in the review of #669)", () => {
+      expectRows([
+        ["[0xf 10, 0xf (12 - 2), 0xf (20 / 2)]", "[0xfa, 0xfa, 0xfa]"],
+        ["0xf 10.0", "$!.bit-domain 0xf 10.0"],
+        ["0b101 1.0", "$!.bit-domain 0b101 1.0"],
+        ["0b101 1.5", "$!.bit-domain 0b101 1.5"],
+      ]);
+    });
+
     it("and leaves the Count type and reading as they were", () => {
       expectRows([
         [
@@ -214,6 +223,7 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
         ["{f 007.5}", "{ f (007 .5) }"],
         ["{.x 007.5; x}", "{ .x (007 .5); x }"],
         ["{-007}", "{ - 007 }"],
+        ["{“” 007}", "{ “” 007 }"],
         // However deep it is held.
         ["{[0123, 007.5]}", "{ [0123, (007 .5)] }"],
         ["{[.x 0123;]}", "{ [.x 0123;] }"],

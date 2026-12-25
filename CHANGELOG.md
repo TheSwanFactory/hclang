@@ -41,7 +41,13 @@ two error reasons.
   `0123 = 123` was already true. A decimal, a rational and a sequence keep what
   they were written with: `+1.5`, `007.5`, `-0.5` and `01.02.03` print as
   before, so a sign shows on `+1.5` and not on `+5`. An integer a host hands in
-  as digits of another script prints in ASCII digits.
+  as digits of another script prints in ASCII digits. Text joins what an integer
+  prints, so `“a” 0123` was `“a0123”` and is `“a123”`, and `[007] | “”` was
+  `“007”` and is `“7”`: a program that builds text from padded numbers changes
+  with no error. A term a closure holds is not yet a value and prints as it was
+  written, as before: `{0123}` prints `{ 0123 }`, and `{01.2.3}` is not
+  `{1.2.3}`. Two closures compare as they are written, so `{007.5} = {7.5}` is
+  still `()`, though `007.5 = 7.5` is `<>`.
 
 ## v0.81.0 2026-12-25
 
