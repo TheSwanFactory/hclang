@@ -2,9 +2,10 @@
  * Settles a claim from the Invariants of the types in it (spec a31/08).
  *
  * A claim is always so, never so, or not settled. What the graph does not
- * decide is taken both ways: an answer such as `a = b` is `<>` or it is `()`,
- * and a claim that holds either way holds. A way that contradicts an Invariant
- * cannot happen, and is passed over.
+ * decide is taken each way it can go: an answer such as `a = b` is `<>` or it is
+ * `()`, and what has a type that lists its values is one of them. A claim that
+ * holds each way holds. A way that contradicts an Invariant cannot happen, and
+ * is passed over.
  *
  * A question about one element is taken both ways only while that one element
  * is spoken of. Two elements of a list may answer it differently.
@@ -14,19 +15,18 @@
 import { freeElements, subterms, tagOf, type Term } from "./claim-term.ts";
 import { ClaimGraph, type Knowledge } from "./claim-graph.ts";
 
-/** How often a claim may be taken both ways, one inside another. */
-const MAX_DEPTH = 7;
-/** How many graphs one claim may build. */
+/** How often a claim may be taken more than one way, one inside another. */
+const MAX_DEPTH = 10;
+/** How many graphs one question may build. */
 const MAX_GRAPHS = 600;
 
-/** One way the undecided answers could go. */
-type Assumed = ReadonlyMap<Term, boolean>;
-
-/** What became of a claim under one set of assumptions. */
-type Outcome = "always" | "never" | "open" | "impossible";
+/** What each of some terms is taken to be `=` to. */
+type Assumed = ReadonlyMap<Term, Term>;
 
 export class ClaimSolver {
   private graphs = 0;
+  /** How much of what is assumed was given with the claim. */
+  private supposed = 0;
 
   constructor(private readonly known: Knowledge) {}
 
@@ -38,80 +38,72 @@ export class ClaimSolver {
    * @returns True, false, or undefined when it is not settled.
    */
   public settle(claim: Term, elements: ReadonlySet<Term>): boolean | undefined {
-    this.graphs = 0;
-    const outcome = this.outcome(claim, new Map(), elements);
-    return outcome === "always"
-      ? true
-      : outcome === "never"
-      ? false
-      : undefined;
-  }
-
-  private outcome(
-    claim: Term,
-    assumed: Assumed,
-    elements: ReadonlySet<Term>,
-  ): Outcome {
-    if (this.graphs++ > MAX_GRAPHS) return "open";
-    const graph = this.graphOf(claim, assumed, elements);
-    if (graph.impossible) return "impossible";
-    const value = graph.valueOf(claim);
-    if (value) return value.is.void ? "never" : "always";
-    if (assumed.size >= MAX_DEPTH) return "open";
-
-    const undecided = this.question(claim, graph, elements);
-    if (!undecided) return this.lastWays(claim, assumed, elements);
-    return this.bothWays(claim, undecided, assumed, elements);
+    const always = this.follows(claim, [], elements);
+    const opposite = this.known.terms.of("neg", claim);
+    const never = this.follows(opposite, [], elements);
+    // Both are so when nothing has the types, and then there is no answer.
+    return always === never ? undefined : always;
   }
 
   /**
-   * What to take both ways next: an answer within the claim, innermost first,
-   * and then one that an Invariant spoke of.
+   * Whether `fact` is `<>` whenever everything `given` is. What is given may
+   * not be able to be so together, and then anything follows.
+   *
+   * @param elements The elements both speak of.
+   */
+  public follows(
+    fact: Term,
+    given: readonly Term[],
+    elements: ReadonlySet<Term>,
+  ): boolean {
+    this.graphs = 0;
+    this.supposed = given.length;
+    const assumed = new Map(given.map((term) => [term, this.known.yes]));
+    return this.holds(fact, assumed, elements);
+  }
+
+  /** Whether `claim` is `<>` in every way that is possible. */
+  private holds(
+    claim: Term,
+    assumed: Assumed,
+    elements: ReadonlySet<Term>,
+  ): boolean {
+    if (this.graphs++ > MAX_GRAPHS) return false;
+    const graph = this.graphOf(claim, assumed, elements);
+    if (graph.impossible) return true;
+    const value = graph.valueOf(claim);
+    if (value && !value.is.void) return true;
+    if (assumed.size - this.supposed >= MAX_DEPTH) return false;
+
+    // Where it is `()`, what was assumed may yet turn out to be impossible.
+    const { term, values } = this.question(claim, graph, elements) ?? {};
+    return term !== undefined &&
+      values!.every((taken) =>
+        this.holds(claim, new Map(assumed).set(term, taken), elements)
+      );
+  }
+
+  /**
+   * What to take each way next: what the claim speaks of before what it does
+   * not, and there what has a type that lists its values before an answer,
+   * which is `<>` or `()`.
    */
   private question(
     claim: Term,
     graph: ClaimGraph,
     elements: ReadonlySet<Term>,
-  ): Term | undefined {
-    const within = subterms(claim);
-    const open = graph.undecided().filter((term) =>
-      term !== claim &&
+  ): { term: Term; values: readonly Term[] } | undefined {
+    const either = [this.known.yes, this.known.no];
+    const ways = new Map<Term, readonly Term[]>([
+      ...graph.listed(),
+      ...graph.undecided().map((term) => [term, either] as const),
+    ]);
+    const open = [...ways.keys()].filter((term) =>
       [...freeElements(term)].every((element) => elements.has(element))
     );
-    return [...within].reverse().find((term) => open.includes(term)) ??
-      open[0];
-  }
-
-  /** The claim itself is a question too: one way may be impossible. */
-  private lastWays(
-    claim: Term,
-    assumed: Assumed,
-    elements: ReadonlySet<Term>,
-  ): Outcome {
-    if (assumed.has(claim)) return "open";
-    return this.bothWays(claim, claim, assumed, elements);
-  }
-
-  private bothWays(
-    claim: Term,
-    undecided: Term,
-    assumed: Assumed,
-    elements: ReadonlySet<Term>,
-  ): Outcome {
-    const either: Outcome[] = [];
-    for (const way of [true, false]) {
-      const outcome = this.outcome(
-        claim,
-        new Map(assumed).set(undecided, way),
-        elements,
-      );
-      if (outcome === "open") return "open";
-      if (outcome !== "impossible" && !either.includes(outcome)) {
-        either.push(outcome);
-      }
-      if (either.length > 1) return "open";
-    }
-    return either[0] ?? "impossible";
+    const within = subterms(claim);
+    const term = open.find((each) => within.has(each)) ?? open[0];
+    return term && { term, values: ways.get(term)! };
   }
 
   /** What follows from the Invariants and what was assumed. */
@@ -123,7 +115,7 @@ export class ClaimSolver {
     const graph = new ClaimGraph(this.known, elements);
     graph.place(claim);
     for (const [term, way] of assumed) {
-      graph.equate(term, way ? this.known.yes : this.known.no);
+      graph.equate(term, way);
     }
     graph.settle();
     while (
@@ -159,8 +151,7 @@ export class ClaimSolver {
           ...this.known.terms.drawn(left.parts[0], tagOf(left)!),
         ]);
         const same = this.known.terms.of("=", left.parts[1], right.parts[1]);
-        const outcome = this.outcome(same, assumed, chosen);
-        if (outcome === "always" || outcome === "impossible") {
+        if (this.holds(same, assumed, chosen)) {
           graph.equate(left, right);
           return true;
         }

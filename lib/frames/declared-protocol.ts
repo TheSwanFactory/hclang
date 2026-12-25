@@ -256,6 +256,6 @@ export function applyDeclared(
   unchanged: Frame,
 ): Frame {
   const result = bound.call(argument);
-  if (inquiry()?.isOpen(result)) throw new Unsettled("apply");
+  if (inquiry()?.standsIn(result)) throw new Unsettled("apply");
   return result.is.void ? unchanged : result;
 }

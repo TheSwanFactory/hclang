@@ -305,7 +305,7 @@ export class FrameHandle extends Frame {
       effect,
       this.readContext,
     ).call(argument, parameter);
-    if (inquiry()?.isOpen(result)) throw new Unsettled("apply");
+    if (inquiry()?.standsIn(result)) throw new Unsettled("apply");
     return result.is.void ? this : result;
   }
 

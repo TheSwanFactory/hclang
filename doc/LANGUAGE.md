@@ -769,10 +769,17 @@ A closure as a contrast is a **claim**, and `{…} ?:` asks it (spec a31/08). A
 name in it that has a type and no value stands for anything of that type, and so
 does each name of its signature. It answers `<>` when the claim is always so and
 `()` when it is never so. When the Invariants of the types do not say, it
-answers `$!.unsettled` and the claim. It never tries values, and it does not
-guess. A claim is about the values for which every step in it answers, so one
-that errors on some value is not made false by it. An empty closure claims
-nothing, and is `()`. [`hc/ladder.hc`](../hc/ladder.hc) shows what can be asked,
+answers `$!.unsettled` and the claim. It does not guess, and never takes a claim
+to be so because values that were tried agree. A claim is about the values for
+which every step in it answers, so one that errors on some value is not made
+false by it. An empty closure claims nothing, and is `()`.
+
+A claim may fold a list with no length into an object that declares `apply_`, as
+`(xs & {_}) | (Tally ())`. It is settled by induction (spec a31/09): it is
+always so when it holds of the empty list and passes to one more element,
+whatever that is. `(xs & {_}) + [x]` is such a list with a known last element. A
+type that lists its values, as `<0b0, 0b1>` does, holds nothing else, so a name
+of it is one of them. [`hc/ladder.hc`](../hc/ladder.hc) shows what can be asked,
 of a name and of a list with no length.
 
 ```hc
