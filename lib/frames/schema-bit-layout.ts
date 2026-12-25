@@ -583,31 +583,34 @@ export class BitSequenceSchemaMatcher extends BitLayout
     let at = offset;
     const evidence = new FrameArray([]);
     for (const capture of this.captures) {
-      let part: Frame;
-      if (capture.layout) {
-        const step = capture.layout.matchAt(
-          value,
-          at,
-          scope,
-          `.${capture.name}`,
-        );
-        if (step instanceof Frame) return step;
-        part = step.evidence;
-        at = step.end;
-      } else {
-        const resolved = this.width(capture, scopeFrame(scope));
-        if (resolved instanceof Frame) return resolved;
-        const width = resolved ?? value.bitLength() - at;
-        if (width <= 0 || at + width > value.bitLength()) {
-          return Frame.error(`$!.insufficient-bits .${capture.name} ${at}`);
-        }
-        part = value.sliceBits(at, width);
-        at += width;
-      }
-      evidence.set(capture.name, part);
-      scope.set(capture.name, part);
+      const step = capture.layout
+        ? capture.layout.matchAt(value, at, scope, `.${capture.name}`)
+        : this.sizedStep(capture, value, at, scope);
+      if (step instanceof Frame) return step;
+      evidence.set(capture.name, step.evidence);
+      scope.set(capture.name, step.evidence);
+      at = step.end;
     }
     return { evidence, end: at };
+  }
+
+  /**
+   * The step of a capture this sequence sizes itself: the slice of the
+   * capture's width at the cursor, or of every bit that remains. A deferred
+   * capture reads its width from the captures the parse has made so far.
+   */
+  private sizedStep(
+    capture: BitCapture,
+    value: FrameBits,
+    at: number,
+    scope: CaptureScope,
+  ): BitStep {
+    const resolved = this.width(capture, scopeFrame(scope));
+    if (resolved instanceof Frame) return resolved;
+    const width = resolved ?? value.bitLength() - at;
+    return width <= 0 || at + width > value.bitLength()
+      ? Frame.error(`$!.insufficient-bits .${capture.name} ${at}`)
+      : { evidence: value.sliceBits(at, width), end: at + width };
   }
 
   private width(capture: BitCapture, evidence: Frame): number | null | Frame {
