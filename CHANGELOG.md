@@ -65,7 +65,11 @@ Five faults, none of which needed a ruling (spec a32/02, step 2).
   such a layout used it anyway, and captured what the layout refuses: with
   `.W_ <4@Bit>; .W_.?- 0xa;`, `<[.a <4@Bit>; .b {W_};]> 0x1a` answered
   `[.a 0b0001; .b 0b1010;]`. It is now `$!.invalid-bit-capture .b`, when parsing
-  and when building.
+  and when building. The layout is refused whole, as it is when written as the
+  field, so three answers that were right are refused too: `0x12`, whose `0x2`
+  the Invariant admits, parsed to `[.a 0b0001; .b 0b0010;]` and is
+  `$!.invalid-bit-capture .b`, `0x12 ~` the same schema was `<>` and is `()`,
+  and building it from `[.a 0x1; .b 0x2;]` answered `[0x1, 0x2]` and is refused.
 - **A literal of no bits in a bit layout is refused, not a host error.**
   `<[.a <\0\>; .b <4@Bit>;]> 0xa` threw a `RangeError`. It answers
   `$!.bit-width 0`, as a width of zero does, and the layout admits nothing.
@@ -83,7 +87,10 @@ One fault in claims, and the refusal around it (spec a32/01, 9.1 and 9.2).
   `.n`, `{.o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0} ?:` answered
   `<>`, and it is false of every list: the claim read `o_` as it was before the
   fold. A fold into a marked name was already unsettled for a list with nothing
-  appended, and now is for every list.
+  appended, and now is for every list. That holds by every road to the name: the
+  same claim was `<>` when the fold was made inside a closure, `.f {_ | o_}`,
+  inside a map, `[…] & {_ | o_}`, or into a marked name of the scope around the
+  claim, and each is `$!.unsettled`.
 - **A claim may fold through an unmarked name.** Such a fold writes nothing and
   answers another object, so it is settled as a fold into the object is:
   `{.o (Or ()); (((xs & {_}) | o).n) ~ Two} ?:` is `<>`, and so is a claim that

@@ -813,6 +813,17 @@ describe("evaluate: schemas", () => {
       ).toEqual("$!.invalid-bit-capture .b");
     });
 
+    it("and refuses the layout whole, for a value it admits too", () => {
+      // `0x2` is not `0xa`, so the Invariant admits it. The layout is still
+      // not used as a field, as when it is written as one (review of #666).
+      expect(answer(guarded + "[0x12 ~ <[.a <4@Bit>; .b {W_};]>]")).toEqual(
+        "[()]",
+      );
+      expect(
+        answer(guarded + "<[.a <4@Bit>; .b {W_};]> | [.a 0x1; .b 0x2;]"),
+      ).toEqual("$!.invalid-bit-capture .b");
+    });
+
     it("and still takes a layout that declares none", () => {
       const plain = ".W <4@Bit>; ";
       expect(answer(plain + "<[.a <4@Bit>; .b {W};]> 0x1a")).toEqual(

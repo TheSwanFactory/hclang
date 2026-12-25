@@ -73,6 +73,21 @@ describe("execute", () => {
       it("is read as before when no newline follows it", () => {
         expect(execute("1 \r+ 1\n")).toMatch(/^\$!\.name-missing/);
       });
+
+      it("is read before a string or a comment that opens after it", () => {
+        // The held return is replayed before the next term is scanned, so
+        // it is the name it always was, and no text is entered with a return
+        // still held (review of #666).
+        for (const next of ["“a”", "#c# 1", "`a`"]) {
+          expect(execute(`\r${next}`), next).toMatch(
+            /^\$!\.name-missing .*\r/,
+          );
+        }
+        // After CR LF a text opens on its own line, and keeps its own.
+        expect(execute("1\r\n“a”\r\n")).toEqual("1\n“a”");
+        expect(execute("\r\n“a\r\nb” .#")).toEqual("4");
+        expect(execute("1\r\n#c#\r\n2")).toEqual("1\n2");
+      });
     });
   });
 
