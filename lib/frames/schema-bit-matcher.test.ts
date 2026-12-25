@@ -56,6 +56,20 @@ describe("compileBitSchemaMatcher", () => {
   });
 });
 
+describe("a capture's layout", () => {
+  // A layout that is no list of literals has nowhere to check an Invariant,
+  // so one that declares an Invariant is not used as a field (spec a31/06).
+  it("is not used when it declares an Invariant it cannot check", () => {
+    const members = (declaration: string): string =>
+      lastResult(
+        `${declaration} .P <[.l <W_>; .r <4@Bit>;]>;`,
+        "[0x11, 0xa1] & {_ ~ P}",
+      ).toString();
+    expect(members(".W_ <4@Bit>;")).toEqual("[<>, <>]");
+    expect(members(".W_ <4@Bit>; .W_.?- 0xa;")).toEqual("[(), ()]");
+  });
+});
+
 describe("compileBitChoice", () => {
   it("is the choice of candidates that are all bit layouts", () => {
     const matcher = compileBitChoice([valueOf("X"), valueOf("Y")]);

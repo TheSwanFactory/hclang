@@ -301,11 +301,13 @@ export class LiteralBitLayout extends BitLayout {
     );
   }
 
+  /** A literal refuses a blob that is none of the blobs it lists. */
   public override contradictsField(value: Frame, name: string): boolean {
     const part = value.resolve_here(name, Frame.nil)?.value;
     return part instanceof FrameBits && !this.matches(part);
   }
 
+  /** A literal is built from a blob with the bits and width of one it lists. */
   public override fieldRefusal(part: Frame, label: string): Frame | undefined {
     if (!(part instanceof FrameBits)) {
       return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
@@ -409,7 +411,7 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
     return this.matchWhole(value);
   }
 
-  /** Each option in order, matched whole as it is when applied alone. */
+  /** Each option in order against the whole input, by its own `matchWhole`. */
   public override matchWhole(value: Frame): MatchResult {
     if (!(value instanceof FrameBits)) return bitInputInvalid(value);
     let reason: Frame | undefined;
