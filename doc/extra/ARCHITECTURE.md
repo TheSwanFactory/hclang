@@ -318,6 +318,10 @@ These are deliberately not concluded:
 - A step is followed only when it writes the object it is run on, keeps the
   shape of its state, and answers no error. The write guard refuses any other
   write.
+- A fold into a marked name settles nothing, whatever the list ends in. The fold
+  writes what the name holds, and the step is run on something else, so the name
+  would be read as it was before the fold. An unmarked name withholds the write,
+  so a fold through one is a fold into the object it holds.
 
 `evaluate.claims.test.ts` asks random claims and calls each one that is settled
 on every listed member of its types.

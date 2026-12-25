@@ -21,6 +21,7 @@ import { Frame } from "./frame.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameBits } from "./frame-bits.ts";
+import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import { FrameSchema } from "./frame-schema.ts";
 import { FrameOperator } from "./frame-symbol.ts";
@@ -444,10 +445,13 @@ class Asked implements Inquiry, Knowledge {
     if (PAIRING.has(key)) return this.pair(key, left, right);
     if (key === "|") {
       // What a marked name holds is written by the fold, and this runs a step
-      // on something else.
-      const list = listOf(left);
-      if (right !== block && list && !list.last) {
-        throw new Unsettled("a fold into a name");
+      // on something else, so the name would be read as it was before the
+      // fold. An unmarked name withholds the write: the fold answers another
+      // object, as it does for one no name holds.
+      // kind test: an unmarked name withholds the write (a25/13 F8).
+      const withheld = block instanceof FrameHandle && !block.isMutable();
+      if (right !== block && !withheld && listOf(left)) {
+        throw new Unsettled("a fold into a marked name");
       }
       return this.fold(left, right, receiverState);
     }

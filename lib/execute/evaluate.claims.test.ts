@@ -301,6 +301,18 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
       ]);
     });
 
+    it("is of the object an unmarked name holds, which no fold writes", () => {
+      asked(FOLD, [
+        [".o (Or ()); (((xs & {_}) | o).n) ~ Two", "<>"],
+        [".o (Or ()); ((((xs & {_}) + [0b1]) | o).n) = 0b1", "<>"],
+        // The name holds what it held.
+        [".o (Or ()); (xs & {_}) | o; (o .n) = 0b0", "<>"],
+        [".o (Or ()); ((xs & {_}) + [0b1]) | o; (o .n) = 0b0", "<>"],
+        [".o (Or ()); .r ((xs & {_}) | o); (r .n) = (o .n)", OPEN],
+        [".o (Or ()); .r ((xs & {0b0}) | o); (r .n) = (o .n)", "<>"],
+      ]);
+    });
+
     it("is not settled by a step it cannot follow", () => {
       asked(
         `${FOLD} .seen_ 0b0;
@@ -323,8 +335,10 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
           ["((xs & {_}) | 0) = 0", OPEN],
           // A name may hold code, and folding code runs it.
           ["((xs | (Or ())).n) ~ Two", OPEN],
-          // The fold writes what a marked name holds.
+          // The fold writes what a marked name holds, whatever the list ends in.
           [".o_ (Or ()); (xs & {_}) | o_; (o_ .n) = 0b0", OPEN],
+          [".o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0", OPEN],
+          [".o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b1", OPEN],
           // A fold for each element is another list each time.
           ["(xs & {((ys & {_}) | (Or ())).n}) = (xs & {0b0})", OPEN],
           // Two lists have two lengths.
@@ -586,8 +600,13 @@ describe("evaluate: a claim never says what a call denies", () => {
       Sides: "[], [<>], [()], [0b1], [<>, ()], [0b0, 0b1], [<>, <>, ()]",
       Threes: "[], [()], [0b1], [(), 0b1], [0b1, ()], [0b1, (), 0b1, 0b1]",
     };
-    /** One random object with two parts, and the text that folds into it. */
-    const claimOf = (): [string, string] => {
+    /**
+     * One random object with two parts, what is done before the claim, and the
+     * claim. A fold is read where it is made. One in two is made into a name
+     * first. A marked name is written by the fold, and the claim reads it. An
+     * unmarked one is not, and the claim reads it or what the fold answered.
+     */
+    const claimOf = (): [string, string, string] => {
       const paired = random() < 0.6;
       const names = ["s", "t", "s", "t", "i", paired ? "j" : "i"];
       const start = (): string => pick(["0b0", "0b0", "0b1", "<>", "()"]);
@@ -602,13 +621,22 @@ describe("evaluate: a claim never says what a call denies", () => {
         `(xs & {${pick(["_", "_", "0b0", "-_", "(_ = 0b1) ? 0b1 : 0b0"])}})`;
       const longer = (): string =>
         random() < 0.3 ? `(${list()} + [${pick(["0b0", "0b1"])}])` : list();
+      const folded = (): string =>
+        paired ? `(${longer()} |&| ${longer()})` : longer();
       const fold = (): string =>
-        `((${paired ? `(${longer()} |&| ${longer()})` : longer()} | (Obj ()))` +
-        `.st .${pick([0, 1])})`;
-      const [one, other] = [fold(), fold()];
+        `((${folded()} | (Obj ())).st .${pick([0, 1])})`;
+      const name = pick(["", "", "o_", "o"]);
+      const before = name === ""
+        ? ""
+        : `.${name} (Obj ()); .r (${folded()} | ${name});`;
+      const one = name === ""
+        ? fold()
+        : `(${name === "o" ? pick(["o", "r"]) : name} .st .${pick([0, 1])})`;
+      const other = fold();
       const bit = pick(["0b0", "0b1", "<>"]);
       return [
         object,
+        before,
         pick([
           `${one} = ${other}`,
           `${one} = ${bit}`,
@@ -622,21 +650,23 @@ describe("evaluate: a claim never says what a call denies", () => {
     let settled = 0;
     for (let at = 0; at < 250; at++) {
       const type = pick(Object.keys(SHORT));
-      const [object, claim] = claimOf();
+      const [object, before, claim] = claimOf();
       const given = `${FOLDED} ${object}`;
       const said = verdict(
-        answerOfLast(`${given} ((.xs ${type})^{${claim}}) ?:`),
+        answerOfLast(`${given} ((.xs ${type})^{${before} ${claim}}) ?:`),
       );
       if (said === undefined) continue;
       settled++;
       const calls = answerOfLast(
-        `${given} [${SHORT[type]}] & {.xs _; [${claim}]}`,
+        `${given} [${SHORT[type]}] & {.xs _; ${before} [${claim}]}`,
       ).elements();
       for (const [index, call] of calls.entries()) {
         const found = call.elements()[0];
         const called = found === undefined ? false : verdict(found);
         if (called !== undefined && called !== said) {
-          wrong.push(`${object} ${type} {${claim}} ${said} at ${index}`);
+          wrong.push(
+            `${object} ${type} {${before} ${claim}} ${said} at ${index}`,
+          );
         }
       }
     }
