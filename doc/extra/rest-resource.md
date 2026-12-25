@@ -128,9 +128,13 @@ lists still install every entry. Unknown keys, IDs and cycles fail startup.
 
 Paths extend the parent's normalized path; methods and added header permissions
 intersect, and budgets take minima. Children share ancestor counters, deadlines
-and revocation; making another child cannot replenish a budget. Relative
-evidence and fixture paths resolve against the config directory. A fixture
-filename in `transport` selects simulation instead of a live worker.
+and revocation; making another child cannot replenish a budget. A request is
+counted against `requests` when it is sent, a redirect hop likewise: one refused
+before that, for its shape, a spent deadline or a credential that could not be
+renewed, spends none, and one that fails on the network spends one. Relative
+evidence and fixture paths resolve against the config directory, and an evidence
+path inside the root binding is refused before any directory is made for it. A
+fixture filename in `transport` selects simulation instead of a live worker.
 
 Root methods default to GET and requestBytes defaults to zero. Child fields
 inherit when omitted. `requestHeaders` and `responseHeaders` add root header
@@ -170,10 +174,13 @@ A credential declaration supplies instructions, not a proof of remote token
 permissions. Reusing `gh auth token` reuses that token's existing scope. Grants
 must name trusted APIs that do not reflect authorization into responses; worker
 isolation cannot hide a token echoed by an authorized server. Response header
-filtering is targeted, not a proof that every transformed secret or derived
-credential is removed. Ordinary response bodies are not credential-scrubbed. Do
-not supply secrets as ordinary URL data, since evidence records URLs apart from
-reserved credential query names.
+filtering is targeted: it redacts each credential in the forms the worker sends
+it, which are the value as written and percent-encoded, a `basic` one in base64,
+and each cookie as its `name=value` pair. It is not a proof that every other
+transformed secret or derived credential is removed; a cookie's value echoed
+without its name is one that is not. Ordinary response bodies are not
+credential-scrubbed. Do not supply secrets as ordinary URL data, since evidence
+records URLs apart from reserved credential query names.
 
 A grant constrains local HTTP requests, not the provider's interpretation of
 those requests. Query parameters are unrestricted. GET/HEAD can trigger remote
@@ -240,7 +247,8 @@ Credentials support eight encodings, each held only by the worker:
 - `cookie` seeds the root's cookie jar from a `name=value; ...` value. The
   worker keeps `set-cookie` responses in that jar for the run and sends them on
   later requests, scoped by RFC 6265's Domain, Path, Max-Age, Expires and Secure
-  rules. The jar stays worker-held; a provider may still return cookie values in
+  rules. The jar stays worker-held, and each cookie it holds is redacted from
+  the headers a program reads; a provider may still return cookie values in
   other response data.
 - `oauth` takes a refresh token and sends `Authorization: Bearer ...` with
   access tokens the worker gets from `tokenUrl` (RFC 6749 §6) for `clientId`,
@@ -253,7 +261,7 @@ Credentials support eight encodings, each held only by the worker:
   keychain stores only tokens of printable ASCII without whitespace, quotes or
   backslashes; a rotated token outside that set is kept for the run, with a
   stderr note to run `--oauth-login` again. A refused refresh answers
-  `$!.resource-credential-refused`, and the request is not sent.
+  `$!.resource-credential-refused`, and the request is neither sent nor counted.
 - `sigv4` takes `ACCESS_KEY_ID:SECRET_ACCESS_KEY[:SESSION_TOKEN]` and signs each
   request with AWS Signature Version 4 for the credential's `region` and
   `service`, over the method, path, query, headers and body hash actually sent,
