@@ -137,20 +137,13 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
       ]);
     });
 
-    it("and refuse a list that holds a named member, which has no bits (review of #668)", () => {
-      expectRows([
-        ["0b101 [.a 1;]", "$!.bit-domain 0b101 [.a 1;]"],
-        ["0b101 [.a 1; 1]", "$!.bit-domain 0b101 [.a 1; 1]"],
-        // An element is asked as the list was.
-        ["0b101 [[.b 2; 1]]", "$!.bit-domain 0b101 [.b 2; 1]"],
-        ["0b101 [1, 0]", "0b10110"],
-        ["0b101 []", "0b101"],
-      ]);
-    });
-
     it("where a list is what collects, held by a name or not", () => {
       expectRows([
         ["[.xs [1, 0]; 0b101 xs]", "[.xs [1, 0]; 0b10110]"],
+        // A named member is not an element, so it gives no bits, as it gives
+        // `+` nothing (ruled in the review of #668).
+        ["0b101 [.k 1; 0]", "0b1010"],
+        ["[0b101 [.a 1;], 0b101 [.a 1; 1]]", "[0b101, 0b1011]"],
         // A group of several terms collects nothing, and neither does an
         // object that declares its own application: each is refused whole.
         ["0b101 (1, 0)", "$!.bit-domain 0b101 (1, 0)"],
