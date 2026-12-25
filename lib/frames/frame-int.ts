@@ -35,6 +35,9 @@ function normalizeDecimalDigits(source: string): string {
   }).join("");
 }
 
+/** The digits rendered for an integer that was not written, kept per frame. */
+const renderedDigits = new WeakMap<FrameInt, string>();
+
 /**
  * Exact bigint-backed signed integer.
  *
@@ -52,7 +55,27 @@ export class FrameInt extends FrameNumeric {
 
   public readonly rank: NumericRank = NUMERIC_RANK.int;
   public readonly data: bigint;
-  public readonly spelling: string;
+  /**
+   * The spelling as written, kept only when it is not the value's own digits:
+   * `+5`, `0123`, or digits of another script.
+   */
+  private readonly written: string | undefined;
+
+  /**
+   * The digits this integer prints as. An operation's result has no written
+   * form, so its digits are rendered when they are first asked for, not when
+   * the result is built: rendering costs more than the arithmetic does, and
+   * most results are only ever operands of the next step.
+   */
+  public get spelling(): string {
+    if (this.written !== undefined) return this.written;
+    let digits = renderedDigits.get(this);
+    if (digits === undefined) {
+      digits = this.data.toString();
+      renderedDigits.set(this, digits);
+    }
+    return digits;
+  }
 
   public constructor(
     source: string | bigint,
@@ -60,6 +83,11 @@ export class FrameInt extends FrameNumeric {
     spelling?: string,
   ) {
     super(meta);
+    if (typeof source === "bigint" && spelling === undefined) {
+      this.data = source;
+      this.written = undefined;
+      return;
+    }
     const rendered = spelling ?? source.toString();
     if (!INTEGER_SOURCE.test(rendered)) {
       throw new TypeError(`invalid integer source: ${rendered}`);
@@ -67,7 +95,7 @@ export class FrameInt extends FrameNumeric {
     const sign = rendered.startsWith("-") ? -1n : 1n;
     const digits = normalizeDecimalDigits(rendered.replace(/^[+-]/, ""));
     this.data = typeof source === "bigint" ? source : sign * BigInt(digits);
-    this.spelling = rendered;
+    this.written = rendered === this.data.toString() ? undefined : rendered;
   }
 
   protected override lookup_start(key: string, origin: MetaFrame): Frame {
@@ -82,6 +110,8 @@ export class FrameInt extends FrameNumeric {
   }
 
   public override exactInt(max?: bigint): bigint | Frame {
+    // The digits are rendered only for the refusal that names them.
+    if (max == null || this.data <= max) return this.data;
     return FrameNumeric.rangeChecked(this.data, this.spelling, max);
   }
 
@@ -144,6 +174,11 @@ export class FrameInt extends FrameNumeric {
   }
 
   protected override unaryMinus(): Frame {
+    // A result with no written form negates as a value. Zero keeps the sign
+    // it is written with, `-0`, so it goes by its spelling.
+    if (this.written === undefined && this.data !== 0n) {
+      return new FrameInt(-this.data);
+    }
     const spelling = FrameNumeric.minusSpelling(this.spelling);
     return new FrameInt(-this.data, NilContext, spelling);
   }

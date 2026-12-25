@@ -49,7 +49,9 @@ export class FrameCount extends FrameInt {
     spelling?: string,
   ) {
     super(source, meta, spelling);
-    if (this.data < 0n || this.spelling.startsWith("-")) {
+    // Only a written form can carry a sign its value does not, as `-0` does.
+    const written = spelling ?? (typeof source === "string" ? source : "");
+    if (this.data < 0n || written.startsWith("-")) {
       throw new RangeError(`count must not be negative: ${this.spelling}`);
     }
   }

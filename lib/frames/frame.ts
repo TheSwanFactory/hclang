@@ -45,6 +45,16 @@ export type BindingResolution = {
   value: Frame;
 };
 
+/**
+ * The binding a context itself holds under `key`, or undefined. A context is
+ * a plain object, so an indexed read also answers for `Object.prototype`:
+ * `constructor`, `toString` and `valueOf` would be found in every frame, as
+ * host functions that are not Frames.
+ */
+function ownBinding(meta: Context, key: string): Frame | undefined {
+  return Object.hasOwn(meta, key) ? meta[key] : undefined;
+}
+
 /** Visibility levels for logical frame bindings. */
 enum Visibility {
   Public = "public",
@@ -236,7 +246,7 @@ export class MetaFrame {
       );
     }
 
-    const publicValue = this.meta[key];
+    const publicValue = ownBinding(this.meta, key);
     if (publicValue != null) {
       return { owner: this, key, value: publicValue };
     }
@@ -554,10 +564,21 @@ export class MetaFrame {
     if (this.meta === NilContext) {
       this.meta = {};
     }
-    const previous = this.meta[key];
+    const previous = ownBinding(this.meta, key);
     // Refused before the write lands, so a refusal changes nothing.
     if (previous !== value) guardWrite(this as unknown as Frame);
-    this.meta[key] = value;
+    if (key === "__proto__") {
+      // Assigning this key would replace the context's prototype instead of
+      // binding the name, so it is defined as the own property it is.
+      Object.defineProperty(this.meta, key, {
+        value,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    } else {
+      this.meta[key] = value;
+    }
     if (previous !== value) value.noteBound();
     return this;
   }
@@ -657,9 +678,8 @@ export class MetaFrame {
   protected match_here(target: string): Frame {
     let result = Frame.missing;
     this.meta_pairs().forEach(([key, value]) => {
-      const isPattern = key.match(/\/(.*)\//);
-      if (isPattern) {
-        const pattern = new RegExp(isPattern[1]);
+      const pattern = MetaFrame.patternOf(key);
+      if (pattern) {
         if (pattern.test(target)) {
           result = value;
           if (
@@ -676,6 +696,24 @@ export class MetaFrame {
   }
 
   /**
+   * The pattern a key spells, when the whole key is a regular expression
+   * between two slashes, as the lexer's character classes are. Any other key
+   * is a name. A doubled slash holds no expression, so an operator spelled
+   * that way does not answer every unbound name, and slashes around text
+   * that is no expression, such as a lone star, do not fail every lookup
+   * with the host's syntax error.
+   */
+  private static patternOf(key: string): RegExp | undefined {
+    const spelled = /^\/(.+)\/$/.exec(key);
+    if (!spelled) return undefined;
+    try {
+      return new RegExp(spelled[1]);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
    * The binding stored under `physicalKey`, or undefined when there is none.
    * A public binding is visible from any origin, a protected one from this
    * frame or a frame whose declared parents include it, and a private one
@@ -688,7 +726,7 @@ export class MetaFrame {
     key: string,
     origin: MetaFrame,
   ): BindingResolution | undefined {
-    const value = this.meta[physicalKey];
+    const value = ownBinding(this.meta, physicalKey);
     if (value == null) return undefined;
     const authorized = visibility === Visibility.Public ||
       (visibility === Visibility.Private
@@ -1915,7 +1953,7 @@ export class Frame extends MetaFrame {
     if (key === "^") {
       if (this.parent !== member) return false;
       this.parent = copy;
-    } else if (this.meta[key] === member) {
+    } else if (ownBinding(this.meta, key) === member) {
       this.meta[key] = copy;
     } else if (!this.installElement(key, member, copy)) {
       return false;
@@ -1943,7 +1981,9 @@ export class Frame extends MetaFrame {
 
   /** Whether this frame's own slot `key` holds `member`. */
   public holdsAt(key: string, member: Frame): boolean {
-    return key === "^" ? this.parent === member : this.meta[key] === member;
+    return key === "^"
+      ? this.parent === member
+      : ownBinding(this.meta, key) === member;
   }
 
   /** Puts `copy` in the element `key` names, where `member` is; a frame has none. */

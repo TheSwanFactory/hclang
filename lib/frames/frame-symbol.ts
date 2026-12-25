@@ -191,7 +191,9 @@ export class FrameSymbol extends FrameAtom {
     );
   }
 
-  protected static symbols: { [key: string]: FrameSymbol } = {};
+  protected static symbols: { [key: string]: FrameSymbol } = Object.create(
+    null,
+  );
 
   /** Set on a member setter: what `.name.member` writes through. */
   private member?: MemberPath;

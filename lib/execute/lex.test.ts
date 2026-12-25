@@ -730,7 +730,9 @@ describe("Lex", () => {
       const atoms = lexAtoms(`${source} `);
 
       // As written, since v0.28.0: a source aggregate prints bare (spec a16).
-      const expected = `<- ${source.slice(2, -1)}>`;
+      // The sign stands apart from the bracket, since `<- 1>` would read back
+      // as the import arrow.
+      const expected = `< - ${source.slice(2, -1)}>`;
       expect(atoms).toHaveLength(1);
       expect(atoms[0]).toBeInstanceOf(FrameSchema);
       expect(atoms[0].toString()).toEqual(expected);

@@ -10,11 +10,7 @@ export class FrameOps extends Frame {
   }
 
   protected override lookup_here(key: string, origin: MetaFrame): Frame {
-    const func = this.OpsDict[key];
-    if (func != null) {
-      return this.curry(func, origin as Frame, key);
-    }
-    return Frame.missing;
+    return this.operation(key, origin as Frame);
   }
 
   /**
@@ -27,7 +23,11 @@ export class FrameOps extends Frame {
    * operation rather than the class's own method for the same spelling.
    */
   public operation(key: string, origin: Frame): Frame {
-    const func = this.OpsDict[key];
+    // Own entries only: the table is a plain object, so `constructor` and
+    // `toString` would otherwise answer `Object.prototype`'s functions.
+    const func = Object.hasOwn(this.OpsDict, key)
+      ? this.OpsDict[key]
+      : undefined;
     return func != null ? this.curry(func, origin, key) : Frame.missing;
   }
 
