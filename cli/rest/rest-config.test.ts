@@ -499,6 +499,46 @@ describe("REST config validation boundaries", () => {
       Deno.removeSync(directory, { recursive: true });
     }
   });
+  it("refuses a login whose token the keychain refuses", async () => {
+    const { file, directory } = graph({
+      grants: [
+        grant({
+          id: "k",
+          credential: {
+            env: "HC_TEST_OAUTH",
+            scheme: "oauth",
+            tokenUrl: "https://auth.example.com/token",
+            deviceUrl: "https://auth.example.com/device",
+            clientId: "public",
+            keychain: true,
+            create: "https://example.com/app",
+            permissions: "read",
+          },
+        }),
+      ],
+      install: ["k"],
+    });
+    const answers = [
+      { device_code: "d", user_code: "U", verification_uri: "https://v" },
+      { refresh_token: "fake-refused" },
+    ];
+    const fetcher = () =>
+      Promise.resolve(new Response(JSON.stringify(answers.shift())));
+    const io = { prompt: () => {}, sleep: () => Promise.resolve() };
+    const refusing = {
+      write: () => Promise.resolve(false),
+    } as unknown as Keychain;
+    try {
+      // The whole message: the refused token is not printed in its place.
+      const message = await oauthLogin(file, "k", io, fetcher, refusing).then(
+        () => undefined,
+        (error: Error) => error.message,
+      );
+      expect(message).toBe("--oauth-login: the keychain refused the token");
+    } finally {
+      Deno.removeSync(directory, { recursive: true });
+    }
+  });
   it("can install an empty selection without initializing any root", () => {
     const { file } = graph({
       grants: [grant({ id: "r", transport: "live" })],
