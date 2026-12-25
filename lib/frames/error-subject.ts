@@ -12,7 +12,9 @@ import { Frame } from "./frame.ts";
  * would hide its own reason. So one that prints longer than `SUBJECT_LIMIT`
  * prints its beginning, its end and its Count, as `([7, 7, … 7, 7] .# 300)`.
  * The beginning and the end show what it is, and the Count how much of it
- * there is. The limit is on the printed text, never on the kind of value.
+ * there is. The limit is on the printed text, never on the kind of value. A
+ * Count that is itself too long to read is left out: a number's Count is the
+ * number, and would print the operand a second time.
  *
  * @module
  */
@@ -46,16 +48,32 @@ const ending = (text: string): string => {
 
 /**
  * The Count of an operand as HC answers `.#`, or nothing for an operand that
- * has none.
+ * has none, or whose Count is itself too long to read.
  */
 const countOf = (operand: Frame): string => {
   const count = operand.referent().sizeFor(Frame.kCOUNT);
-  return count.is.error || count.is.void ? "" : ` .# ${count.toString()}`;
+  if (count.is.error || count.is.void) return "";
+  const text = count.toString();
+  return text.length > SUBJECT_LIMIT ? "" : ` .# ${text}`;
 };
+
+/** A text too long to read, as its beginning, its end and what follows them. */
+const shortened = (text: string, rest = ""): string =>
+  `(${beginning(text)}…${ending(text)}${rest})`;
 
 /** The text an error carries for `operand`. */
 export const subjectOf = (operand: Frame): string => {
   const text = operand.toString();
   if (text.length <= SUBJECT_LIMIT) return text;
-  return `(${beginning(text)}…${ending(text)}${countOf(operand)})`;
+  return shortened(text, countOf(operand));
+};
+
+/**
+ * The text an error carries for a count it was asked for, given as its value
+ * or as it was written. It is shortened as an operand is, so
+ * `(10 .** 400) “a”` names its count in under a line.
+ */
+export const countSubject = (count: bigint | string): string => {
+  const text = count.toString();
+  return text.length <= SUBJECT_LIMIT ? text : shortened(text);
 };

@@ -5,6 +5,67 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.81.0 2026-12-25
+
+Bits, repetition, and the limit on the size of an answer (#663, and spec a32/02,
+step 4). **This release breaks programs.** Four answers that a program could
+rely on change: `0 “ab”`, `0x5 1`, `0xf 0` and `\1\a 1`, in the first two items.
+Five error reasons become one, in the last but one. The other items replace an
+answer in which an operand was dropped without an error.
+
+- **Zero of a text is the empty text.** `0 “ab”` answered nil. It answers `“”`,
+  as `0 [1]` answers `[]`, and `0 0b101` answers the empty Bits, `\0\`. Neither
+  is nil, so `(0 “ab”) ? {1} : {2}` is now `1`, and `(0 “ab”) = ()` is now nil.
+- **A Count applied to Bits is one piece at their grain.** `0x5 1` answered
+  `0b01011`: one bit was appended, and the grain was lost. It answers `0x51`.
+  `0xf 0` is `0xf0` (it was `0b11110`), and `\1\a 1` is two bytes, `a` and the
+  byte 1 (it was the nine bits `0b011000011`). The Count has to fit in a piece,
+  so `0xf 10` is `0xfa` and `0xf 16` is `$!.bit-domain 0xf 16`. Empty Bits have
+  no grain, so `\0\ 1` is `0b1`. `0b101 1` is `0b1011` as it was, and Bits
+  applied to Bits join as they did.
+- **Bits take in what has bits, and refuse the rest.** Bits applied to anything
+  but Bits, `0`, `1` or nil answered the argument, and the Bits were dropped:
+  `0b101 “a”` was `“a”` and `0b101 3` was `3`. Text is now one byte for each
+  character, so `0b101 “a”` is `0b10101100001` and `\1\a “bc”` is `\3\abc`. A
+  list is each of its elements in turn, so `0b101 [1, 0]` is `0b10110`. Anything
+  else is `$!.bit-domain`, naming the Bits and the argument: `0b101 3`,
+  `0b101 1.5`, `0b101 <>`, `0b101 {_}`, and `0b101 “€”`, whose character does
+  not fit in a byte.
+- **An integer repeats Bits.** `3 0b101` answered `0b101`, and the count was
+  dropped. It answers `0b101101101`, and `3 \1\a` is `\3\aaa`. So `0b101 & 2` is
+  `[0b11, 0b00, 0b11]`, `0b101 | 2` is `0b1101`, and `0b101 &| 2` is
+  `[0b1, 0b1, 0b0, 0b0, 0b1, 0b1]`.
+- **An integer applied to what it cannot repeat is refused.** `3 {_ + 1}`
+  answered the closure, `3 <>` answered `<>`, and `3 'x.txt'` the resource, each
+  with the count dropped. Each is `$!.repetition-domain`, naming the count and
+  the value: `$!.repetition-domain 3 { _ + 1 }`. An object that declares `apply`
+  is applied that many times, as it was.
+- **Bits order.** `0b01 .< 0b10` answered `$!.numeric-domain < 0b01 0b10`. It
+  answers `<>`. Bits order as text does, place by place from the first bit and a
+  proper prefix first, so `0b1 .< 0b10`. The grain does not count, as it does
+  not for `=`: `0x1 .< 0b0010`. Bits against anything else are
+  `$!.numeric-domain`, as they were.
+- **One limit on the size of an answer, and one error.** No operation answers
+  more than 1,000,000 elements. One that would answers `$!.size-budget`, which
+  names the operator, or the count of a repetition: `1000001 “a”` is
+  `$!.size-budget 1000001`, and a `&|&` of 1,001 by 1,000 is
+  `$!.size-budget &|&`. Five reasons are gone: `repetition-limit`,
+  `repetition-size`, `cart-product-budget`, `joint-product-budget` and
+  `weighted-path-budget`. A handler that matched one of them has to match
+  `<$!.size-budget>`. Three lower limits rise to the one. A count above 65,536
+  was refused for text and for an object that declares `apply`, so `70000 “a”`
+  now answers. `&|&` stopped at 262,144 pairs, and a weighted walk (`&&&`,
+  `|||`) at 262,144 nodes. The joint product of `*` keeps 262,144, because each
+  of its records is far larger than an element, and answers the new error. A
+  weighted walk deeper than 128 was `weighted-path-budget` too, and is
+  `$!.branch-depth`, beside `$!.branch-width`: its size may be one element. A
+  count too long to read is shortened in the error, as an operand is.
+- **`&|` has the limit.** It had none. `.x (3000 “a”); x &| {x}` gathered
+  9,000,000 elements in 3.4 GB, and 4,000 by 4,000 ended the host with
+  `Fatal JavaScript out of memory`. It answers `$!.size-budget &|` when it has
+  gathered more than 1,000,000 elements, and more than its source holds. So a
+  filter is never refused, however long the list it filters.
+
 ## v0.80.0 2026-12-25
 
 The texts of errors change (spec a32/02, step 3). A handler matches an error's

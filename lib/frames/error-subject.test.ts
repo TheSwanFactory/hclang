@@ -3,7 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 import { Frame, FrameArray, FrameString } from "../frames.ts";
 import { evaluate } from "../execute/evaluate.ts";
 import { execute } from "../execute/execute.ts";
-import { SUBJECT_LIMIT, subjectOf } from "./error-subject.ts";
+import { countSubject, SUBJECT_LIMIT, subjectOf } from "./error-subject.ts";
 
 const text = (length: number, char = "a"): FrameString =>
   new FrameString(char.repeat(length));
@@ -59,6 +59,19 @@ describe("subjectOf", () => {
     expect(failure.sizeFor(Frame.kCOUNT).is.error).toBe(true);
     const printed = subjectOf(failure);
     expect(printed).toMatch(/^\(\$!\.some-reason x+…x{8}\)$/);
+  });
+
+  it("leaves out a Count too long to read, which a long number's is", () => {
+    // The Count of a number is the number, so it would print the operand again.
+    const huge = evaluate("10 .** 400").at(0);
+    const short = `(1${"0".repeat(55)}…00000000)`;
+    expect(subjectOf(huge)).toEqual(short);
+    expect(subjectOf(huge).length).toBeLessThan(SUBJECT_LIMIT);
+    expect(countSubject(10n ** 400n)).toEqual(short);
+    expect(countSubject(-(10n ** 400n))).toEqual(
+      `(-1${"0".repeat(54)}…00000000)`,
+    );
+    expect(countSubject(10n ** 79n)).toEqual(`1${"0".repeat(79)}`);
   });
 
   it("answers for an empty list as for any other", () => {

@@ -2,7 +2,7 @@ import { declaredChain, Frame } from "./frame.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { hasCharacterContent } from "./frame-text.ts";
-import { concatenateText, FrameString } from "./frame-string.ts";
+import { concatenateText, FrameString, repeatText } from "./frame-string.ts";
 import { FrameWord } from "./frame-word.ts";
 import { FrameNote } from "./frame-note.ts";
 import { inquiry } from "./inquiry.ts";
@@ -973,6 +973,11 @@ export class FrameCharacter extends FrameSymbol {
   /** A character joins what follows it as its one-character text would. */
   public override apply(argument: Frame): Frame {
     return concatenateText(this, argument);
+  }
+
+  /** A character repeats as its one-character text would. */
+  public override repetitionFor(count: bigint): Frame {
+    return repeatText(this, count);
   }
 
   /** HC's character type compares as text (spec a28/10c §1). */

@@ -839,17 +839,34 @@ there unconditionally.
 
 Integer repetition asks first (v0.22.0). `FrameInt.repeat` refuses a negative
 count, then asks the argument's `repetitionFor(count)`, which `Frame` answers
-`undefined`. `FrameList` answers a plumbing `copy()` holding the terms it keeps
-once, its properties and statements, followed by the terms it repeats, its
-elements, n times and shared, and refuses more than `REPETITION_ELEMENT_LIMIT`
-repeated terms with `$!.repetition-size`. `repeatsTerm` decides which terms
-repeat: `FrameSchema` repeats every term it does not hold as a property,
-statements included, because a schema's terms are all type terms, and it
-recompiles a compiled matcher from the repeated terms. A result left with no
-term at all is the literal's empty value: nil for a `FrameGroup` and `Frame.all`
-for a `FrameSchema`. An aggregate with a declared application answers
-`undefined`, as `FrameExpr` does for every expression and closure, so repetition
-applies it from nil within `REPETITION_LIMIT`, as before.
+`undefined`. Text and `FrameBits` answer their content joined n times, so zero
+of either is its own empty value, `“”` or `\0\`, and never nil (a32/01, 2.3).
+`FrameList` answers a plumbing `copy()` holding the terms it keeps once, its
+properties and statements, followed by the terms it repeats, its elements, n
+times and shared. Each refuses an answer over the size budget with
+`$!.size-budget`, naming the count. `repeatsTerm` decides which terms repeat:
+`FrameSchema` repeats every term it does not hold as a property, statements
+included, because a schema's terms are all type terms, and it recompiles a
+compiled matcher from the repeated terms. A result left with no term at all is
+the literal's empty value: nil for a `FrameGroup` and `Frame.all` for a
+`FrameSchema`. An aggregate with a declared application answers `undefined`, so
+repetition applies it from nil, within the size budget. A value with neither a
+repetition rule nor a declared application has nothing to repeat, and
+`FrameInt.repeat` refuses it with `$!.repetition-domain` (a32/01, 2.2): a
+closure and `<>` are such values, and the count was dropped for them before.
+
+One size budget bounds every answer (a32/01, 5.1). `size-budget.ts` holds
+`SIZE_BUDGET`, 1,000,000 elements, and `overBudget(asked)`, the one error,
+`$!.size-budget`, which names the operator that asked or the count of a
+repetition. Repetition, `&|&`, `&|`, the deal of `/`, the occurrence product and
+the weighted walk all ask it. A splice and a deal refuse only an answer that is
+also longer than their source, so a filter is never refused. The weighted walk
+has two bounds that are not sizes, and each has a reason of its own:
+`$!.branch-depth` past 128 levels and `$!.branch-width` past 65,536 branches.
+The joint product of `*` answers the same error at a lower bound of its own,
+262,144 records, because a joint record is about 2 KB where an element is a
+pointer: 250,000 records measured 575 MB, and a million exhaust a 4 GB heap
+before the check can refuse them.
 
 What an operation is handed is read-only (#419). `Frame.readOnly()` answers the
 frame itself, `FrameArray` an immutable handle on itself, and `FrameHandle`
@@ -1005,16 +1022,23 @@ Bit capture application has a separate constructor path: `<w@Bit>` applied to a
 nonnegative integer pads it to an exact-width binary blob, while `<[@Bit]>` uses
 the minimum width (one bit for zero). Integers remain outside bit-schema
 membership, including binding validation. Fixed widths must be positive safe
-integers; allocating a constructed blob is bounded by the same text budget as
-repetition. `FrameBits` hands out pieces of its own grain, first piece first,
+integers; allocating a constructed blob is bounded by the size budget, as
+repetition is. `FrameBits` hands out pieces of its own grain, first piece first,
 retaining leading zeros, while structural `asArray()` continues to treat it as
 one atom. All element consumers use those pieces: map, reduce, structural
 Flop/Cart/Zip, and raw Denumeration, whose loads are the widths of the pieces.
 Joining two values takes the greatest common divisor of their grains, so the
-result depends on the types alone and its print is exact. An integer 0 or 1 is
-appended as one bit. `=` compares bits and width; the grain is part of
-`valueType()`, so `==` compares it too
-([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
+result depends on the types alone and its print is exact. Applied to any other
+value, `FrameBits.apply` takes in what has bits (#663): text as one byte for
+each character, a list as each element applied in turn, and a nonnegative
+integer as one piece at the receiver's grain, which must fit in a piece. Empty
+Bits have no grain, so a piece is one bit there. What has no bits is refused
+with `$!.bit-domain`, where the receiver once answered itself and dropped the
+argument. `orderAgainst` orders two Bits bit by bit over their shared width, the
+shorter first, so the grain does not count (a32/01, 4.1); the ordering operators
+ask it of any left operand, and `Frame` answers that it has no order. `=`
+compares bits and width; the grain is part of `valueType()`, so `==` compares it
+too ([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
 
 Reducing a deterministic bit layout into an object validates and selects its
 named captures in layout order and ignores extra object fields. It deliberately

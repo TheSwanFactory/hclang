@@ -296,7 +296,7 @@ describe("numeric domains", () => {
 
   it("bounds repetition work and text output without host exceptions", () => {
     const maximum = new FrameInt(65_536n).range();
-    const tooLarge = new FrameInt(65_537n).range();
+    const tooLarge = new FrameInt(1_000_001n).range();
     const oversizedText = new FrameInt(65_536n).apply(
       new FrameString("0123456789abcdef"),
       Frame.nil,
@@ -308,17 +308,18 @@ describe("numeric domains", () => {
 
     expect(maximum).toBeInstanceOf(Array);
     expect((maximum as number[]).length).toEqual(65_536);
-    expect(tooLarge.toString()).toEqual("$!.repetition-limit 65536");
-    expect(oversizedText.toString()).toEqual("$!.repetition-size 1000000");
+    expect(tooLarge.toString()).toEqual("$!.size-budget 1000001");
+    expect(oversizedText.toString()).toEqual("$!.size-budget 65536");
     expect(new FrameInt(3n).apply(new FrameString("x"), Frame.nil).toString())
       .toEqual("“xxx”");
     expect(decimal.toString()).toEqual("$!.repetition-domain 3.0");
 
-    // Text keeps the application bound; only an aggregate's repetition
-    // bounds its answer instead (v0.22.0).
+    // Text bounds its answer and not the count, as an aggregate does (spec
+    // a32/01, 5.1): it had a bound on the count, of 65,536.
     expect(
-      new FrameInt(65_537n).apply(new FrameString("x"), Frame.nil).toString(),
-    ).toEqual("$!.repetition-limit 65536");
+      new FrameInt(65_537n).apply(new FrameString("x"), Frame.nil)
+        .sizeFor(Frame.kCOUNT).toString(),
+    ).toEqual("65537");
     // A count on another rung refuses an aggregate, as it does text, and
     // names itself as it prints.
     const counts: [FrameNumeric, string][] = [

@@ -157,13 +157,38 @@ describe("FrameBits", () => {
     }
   });
 
-  it("appends an integer 0 or 1 as one bit", () => {
+  it("appends a whole number as one piece at its grain (#663)", () => {
     const value = bits("0b001");
     expect(value.call(new FrameCount(0n)).toString()).toEqual("0b0010");
     expect(value.call(new FrameInt(1n)).toString()).toEqual("0b0011");
-    expect(bits("0x5").call(new FrameCount(1n)).toString()).toEqual("0b01011");
+    expect(bits("0x5").call(new FrameCount(1n)).toString()).toEqual("0x51");
+    expect(bits("0x5").call(new FrameCount(15n)).toString()).toEqual("0x5f");
     expect(value.toString()).toEqual("0b001");
-    expect(value.call(new FrameCount(2n)).toString()).toEqual("2");
+    // One that does not fit in a piece is refused, and so is a negative.
+    expect(value.call(new FrameCount(2n)).toString()).toEqual(
+      "$!.bit-domain 0b001 2",
+    );
+    expect(bits("0x5").call(new FrameInt(-1n)).toString()).toEqual(
+      "$!.bit-domain 0x5 -1",
+    );
+    // The empty Bits have no grain, so a piece there is one bit.
+    expect(FrameBits.empty().call(new FrameCount(1n)).toString()).toEqual(
+      "0b1",
+    );
+  });
+
+  it("repeats by its own rule, and orders against Bits alone", () => {
+    expect(bits("0x5f").repetitionFor(2n).toString()).toEqual("0x5f5f");
+    expect(bits("0x5f").repetitionFor(0n).toString()).toEqual("\\0\\");
+    expect(FrameBits.empty().repetitionFor(3n).toString()).toEqual("\\0\\");
+    expect(bits("0b1").repetitionFor(1_000_001n).toString()).toEqual(
+      "$!.size-budget 1000001",
+    );
+    expect(bits("0b01").orderAgainst(bits("0b10"))).toEqual(-1);
+    expect(bits("0x1").orderAgainst(bits("0b0001"))).toEqual(0);
+    expect(bits("0b10").orderAgainst(bits("0b1"))).toEqual(1);
+    expect(bits("0b1").orderAgainst(new FrameCount(1n))).toBeUndefined();
+    expect(new FrameCount(1n).orderAgainst(bits("0b1"))).toBeUndefined();
   });
 
   it("is collected whole by an array", () => {

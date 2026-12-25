@@ -12,6 +12,7 @@ import {
 } from "./frame-symbol.ts";
 import { NilContext } from "./context.ts";
 import type { Context } from "./context.ts";
+import { exceedsBudget, overBudget } from "./size-budget.ts";
 import { sigilizer } from "../sigilizer.ts";
 import { nestingDepth, unterminatedAtEnd } from "./atom-syntax.ts";
 import {
@@ -43,6 +44,24 @@ export const concatenateText = (
     : text.toString();
 
   return new FrameString(receiver.characterContent() + value);
+};
+
+/**
+ * What `count` of a text answers: the text itself for one, as nil applied to
+ * it is, its characters joined for more, and the empty text for none (spec
+ * a32/01, 2.3). The answer is bounded by its size in UTF-16 units.
+ */
+export const repeatText = (
+  receiver: Frame & CharacterContent,
+  count: bigint,
+): Frame => {
+  if (count === 1n) return receiver;
+  const content = receiver.characterContent();
+  // The empty text passes the budget at any count, and a host number does not
+  // hold every count.
+  if (content === "") return new FrameString("");
+  if (exceedsBudget(BigInt(content.length) * count)) return overBudget(count);
+  return new FrameString(content.repeat(Number(count)));
 };
 
 /**
@@ -114,6 +133,10 @@ export class FrameString extends FrameText implements CharacterContent {
 
   public override apply(argument: Frame): Frame {
     return concatenateText(this, argument);
+  }
+
+  public override repetitionFor(count: bigint): Frame {
+    return repeatText(this, count);
   }
 
   public override string_prefix(): string {

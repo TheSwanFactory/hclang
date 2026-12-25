@@ -18,7 +18,7 @@ import { Member } from "../ops/membership.ts";
  * throws. The depth is the host stack, not a fixed HC number.
  *
  * Some walks never reach that stack. Weighted Foliation, leaf map, and leaf
- * reduce stop at `$!.weighted-path-budget` (depth 128). Declared observations
+ * reduce stop at `$!.size-budget` (depth 128). Declared observations
  * stop at `$!.observation-depth`. Cart and zip iterate immediate elements in a
  * loop. The parser's pipe is an explicit stack. Runaway effect delivery of one
  * value throws the registry's own `RangeError`, whose message is not a stack

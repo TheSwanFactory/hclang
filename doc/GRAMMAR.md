@@ -282,9 +282,10 @@ not key arithmetic. A key moves only by a Count: `.1 + .2`, `.0 + (0 - 1)` and
 - **Ordering**: `.<`, `.<=`, `.>`, `.>=` (dotted, since bare `<` and `>` delimit
   schemas) answer `<>` when the comparison holds and nil when it does not. Two
   numbers order by value, two strings by Unicode code point, a proper prefix
-  first, and two element keys by position (`.1 .< .2`). Any other pair is
-  `$!.numeric-domain <op> <left> <right>`, naming both operands as they print,
-  so `1.< “a”` is `$!.numeric-domain < 1 “a”`
+  first, two Bits bit by bit from the first, a proper prefix first and whatever
+  their grain (`0x1 .< 0b0010`), and two element keys by position (`.1 .< .2`).
+  Any other pair is `$!.numeric-domain <op> <left> <right>`, naming both
+  operands as they print, so `1.< “a”` is `$!.numeric-domain < 1 “a”`
 - **Member of**: `~` (predicate/membership test). Against a value that is not a
   schema, `x ~ v` asks whether `x` is one of the elements `&` hands out for `v`:
   `“b” ~ “abc”` and `4 ~ 5` hold (spec a28/10 §2, 11)
@@ -526,6 +527,30 @@ error.
 ; .recur-kind [.+ {_^ + _};]; .recur-box_ [1, 2]; .recur-box_.^ recur-kind; (recur-box_ + 3) $! {$#.#}
 # “recursion-limit”
 ```
+
+### Limits
+
+No operation answers more than 1,000,000 elements. One that would is refused as
+`$!.size-budget`, and the error names what asked: the operator, or the count of
+a repetition, which has no operator. Where the size is known from the operands
+it is refused before anything is built; `&|` counts what it gathers, and stops
+there. An answer of `&|` or `/` that is no longer than its source is never
+refused, so a filter works on a list of any length. A handler matches them all
+with `<$!.size-budget>`.
+
+```hc
+; [1000001 “a”, [1, 2, 3] / 1000001]
+# [$!.size-budget 1000001, $!.size-budget /]
+; ((1001 & {_}) &|& (1000 & {_})) $! {$#.#}
+# “size-budget”
+```
+
+The elements are what the answer would hold: the characters of a repeated text,
+the pieces of repeated Bits, the elements of a repeated list, the pairs of
+`&|&`, the elements `&|` gathers, the channels of `/`, and the nodes a weighted
+walk (`&&&`, `|||`) visits. The joint product of `*` holds a record for each
+pair, which is far larger than an element, so it stops at 262,144 records, and
+answers the same error.
 
 ## Special Values
 

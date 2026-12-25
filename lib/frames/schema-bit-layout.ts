@@ -10,7 +10,7 @@ import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameBits } from "./frame-bits.ts";
 import type { FrameList } from "./frame-list.ts";
-import { REPETITION_TEXT_LIMIT } from "./frame-numeric.ts";
+import { exceedsBudget } from "./size-budget.ts";
 import { matchFailure, type MatchResult, matchSuccess } from "./frame-match.ts";
 import { FrameNote } from "./frame-note.ts";
 import { declaresInvariants } from "./invariants.ts";
@@ -208,8 +208,7 @@ export class ExactBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   public apply(schema: FrameList, value: Frame, origin: Frame): Frame {
     if (value instanceof FrameInt && value.data >= 0n) {
       const digits = value.data.toString(2);
-      return digits.length > this.bits ||
-          BigInt(this.bits) > REPETITION_TEXT_LIMIT
+      return digits.length > this.bits || exceedsBudget(this.bits)
         ? Frame.error(`$!.bit-width ${this.bits}`)
         : new FrameBits(value.data, this.bits, 1);
     }

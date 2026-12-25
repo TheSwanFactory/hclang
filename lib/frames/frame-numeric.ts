@@ -1,6 +1,7 @@
 import { FrameAtom } from "./frame-atom.ts";
 import { Frame } from "./frame.ts";
 import { subjectOf } from "./error-subject.ts";
+import { exceedsBudget, overBudget } from "./size-budget.ts";
 
 /**
  * The promotion ladder, root first: a rung's rank is its position here. The
@@ -20,15 +21,6 @@ export type NumericRank = (typeof NUMERIC_RANK)[keyof typeof NUMERIC_RANK];
 type ArithmeticOperator = "+" | "-" | "*" | "/" | "%%" | "**";
 type OrderingOperator = "<" | "<=" | ">" | ">=";
 type Comparison = -1 | 0 | 1 | null;
-
-/** The largest count accepted by integer repetition. */
-export const REPETITION_LIMIT = 65_536n;
-
-/** The largest UTF-16 text result accepted by integer repetition. */
-export const REPETITION_TEXT_LIMIT = 1_000_000n;
-
-/** The largest element count an aggregate's repetition may answer. */
-export const REPETITION_ELEMENT_LIMIT = 1_000_000n;
 
 /** Maximum estimated bit width of an exact power result. */
 const EXACT_POWER_BIT_LIMIT = 1_000_000n;
@@ -136,9 +128,7 @@ export abstract class FrameNumeric extends FrameAtom {
     if (this.rank === null) return [this];
     const count = this.truncatedMagnitude(new Set());
     if (typeof count !== "bigint") return [count];
-    if (count > REPETITION_ELEMENT_LIMIT) {
-      return [Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`)];
-    }
+    if (exceedsBudget(count)) return [overBudget(count)];
     return Array.from(
       { length: Number(count) },
       (_, index) => Frame.count(count - 1n - BigInt(index)),

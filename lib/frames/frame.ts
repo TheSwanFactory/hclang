@@ -1476,12 +1476,22 @@ export class Frame extends MetaFrame {
 
   /**
    * What integer repetition `n x` answers when this frame, x, has a rule of
-   * its own, or undefined when x is repeated by application: `FrameInt.repeat`
-   * then starts from nil and applies the running answer to x, n times. Only an
-   * aggregate has a rule (`FrameList`), so the base answers none. The caller
-   * has already refused a negative count.
+   * its own, or undefined when it has none. An aggregate, a text and Bits each
+   * have one: they concatenate, bound what they answer, and answer their own
+   * empty self for zero. With no rule, x repeats only by an application it
+   * declares: `FrameInt.repeat` then starts from nil and applies the running
+   * answer to x, n times. The caller has already refused a negative count.
    */
   public repetitionFor(_count: bigint): Frame | undefined {
+    return undefined;
+  }
+
+  /**
+   * How this value orders against `other`, when the two have an order that
+   * the value itself knows, as two Bits do: before, the same or after.
+   * Undefined when they have none.
+   */
+  public orderAgainst(_other: Frame): -1 | 0 | 1 | undefined {
     return undefined;
   }
 

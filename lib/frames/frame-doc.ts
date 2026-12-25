@@ -1,6 +1,6 @@
 import type { Frame } from "./frame.ts";
 import { type CharacterContent, FrameText } from "./frame-text.ts";
-import { concatenateText, FrameString } from "./frame-string.ts";
+import { concatenateText, FrameString, repeatText } from "./frame-string.ts";
 import { type Context, NilContext } from "./context.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { RunSyntax, SigilStart } from "../scan.ts";
@@ -67,6 +67,10 @@ export class FrameDoc extends FrameText implements CharacterContent {
 
   public override apply(argument: Frame): Frame {
     return concatenateText(this, argument);
+  }
+
+  public override repetitionFor(count: bigint): Frame {
+    return repeatText(this, count);
   }
 
   public override string_prefix(): string {
