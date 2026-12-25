@@ -7,9 +7,9 @@ describe("FrameOps", () => {
     // member of that name (015.02), which is missing, and the right operand
     // is never applied.
     expect(evaluate("1 ++ 2").at(0).toString())
-      .toMatch(/^\$!\.name-missing “\$:FrameCount\.\d+\.\+\+”;$/);
+      .toEqual("$!.name-missing .++");
     expect(evaluate("[1, 2] ++ 3").at(0).toString())
-      .toMatch(/^\$!\.name-missing “\$:FrameArray\.\d+\.\+\+”;$/);
+      .toEqual("$!.name-missing .++");
     // A defined spelling still finds its operation.
     expect(evaluate("1 + 2").at(0).toString()).toEqual("3");
   });

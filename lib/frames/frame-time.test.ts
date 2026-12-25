@@ -123,7 +123,7 @@ describe("FrameTime", () => {
     it("negates, because a displacement has a direction", () => {
       expect(rendered("- %PT1H%")).toEqual("%-PT1H%");
       expect(rendered("- %2026-08-21%")).toEqual(
-        "$!.numeric-domain unary- FrameDateTime",
+        "$!.numeric-domain unary- %2026-08-21T00:00:00Z%",
       );
     });
   });
@@ -145,28 +145,28 @@ describe("FrameTime", () => {
     });
     it("refuses an instant divided by anything (#524)", () => {
       expect(rendered("%2026-08-21% / 2")).toEqual(
-        "$!.numeric-domain / FrameDateTime FrameCount",
+        "$!.numeric-domain / %2026-08-21T00:00:00Z% 2",
       );
       expect(rendered("%2026-08-21% / %PT1H%")).toEqual(
-        "$!.numeric-domain / FrameDateTime FrameDuration",
+        "$!.numeric-domain / %2026-08-21T00:00:00Z% %PT1H%",
       );
       expect(rendered("%PT1H% / %2026-08-21%")).toEqual(
-        "$!.numeric-domain / FrameDuration FrameDateTime",
+        "$!.numeric-domain / %PT1H% %2026-08-21T00:00:00Z%",
       );
     });
 
     it("refuses an instant subtracted from a duration", () => {
       expect(rendered("%PT1H% - %2026-08-21%")).toEqual(
-        "$!.numeric-domain - FrameDuration FrameDateTime",
+        "$!.numeric-domain - %PT1H% %2026-08-21T00:00:00Z%",
       );
     });
 
     it("refuses modulo and power, which the table names no result for", () => {
       expect(rendered("%PT1H% %% %PT2H%")).toEqual(
-        "$!.numeric-domain %% FrameDuration FrameDuration",
+        "$!.numeric-domain %% %PT1H% %PT2H%",
       );
       expect(rendered("%PT1H% ** 2")).toEqual(
-        "$!.numeric-domain ** FrameDuration FrameCount",
+        "$!.numeric-domain ** %PT1H% 2",
       );
     });
 
@@ -181,7 +181,7 @@ describe("FrameTime", () => {
         FrameDuration.of("PT1H").multiply(
           inexact as unknown as FrameInt,
         ).toString(),
-      ).toEqual("$!.numeric-domain * FrameDuration FrameNumber");
+      ).toEqual("$!.numeric-domain * %PT1H% 0.3333333333333333");
     });
 
     it("orders peers of one kind, answering nil when false", () => {
@@ -201,7 +201,7 @@ describe("FrameTime", () => {
       // grammar will not read back, so the overflow refuses like an inexact
       // scaling rather than answering something the reader rejects.
       expect(rendered("%-999999-01-01T00:00:00Z% - %P1D%")).toEqual(
-        "$!.time-range - FrameDateTime FrameDuration",
+        "$!.time-range - %-999999-01-01T00:00:00Z% %P1D%",
       );
     });
 
@@ -256,7 +256,7 @@ describe("FrameTime", () => {
 
     it("has no projection to a host number", () => {
       expect(FrameDuration.of("PT1H").valueOf().toString()).toEqual(
-        "$!.numeric-domain projection FrameDuration",
+        "$!.numeric-domain projection %PT1H%",
       );
     });
   });
@@ -290,28 +290,31 @@ describe("FrameTime", () => {
       expect(rendered("2 * %PT1H%")).toEqual("%PT2H%");
       expect(rendered("%PT1H% * 1.5")).toEqual("%PT1H30M%");
       expect(rendered("%PT1S% / 3")).toEqual(
-        "$!.time-inexact / FrameDuration FrameCount",
+        "$!.time-inexact / %PT1S% 3",
       );
       expect(rendered("%PT1S% * (1 / 3)")).toEqual(
-        "$!.time-inexact * FrameDuration FrameRational",
+        "$!.time-inexact * %PT1S% 1/3",
       );
       expect(rendered("%PT1H% * (1 / 3.0)")).toEqual(
-        "$!.numeric-domain * FrameDuration FrameNumber",
+        "$!.numeric-domain * %PT1H% 0.3333333333333333",
       );
     });
 
     it("refuses a sum, a product or a quotient across kinds", () => {
       for (
-        const [source, kinds] of [
-          ["%PT1H% + 1", "+ FrameDuration FrameCount"],
-          ["%2026-01-01% + %2026-01-01%", "+ FrameDateTime FrameDateTime"],
-          ["%PT1H% - %2026-01-01%", "- FrameDuration FrameDateTime"],
-          ["%2026-01-01% * 2", "* FrameDateTime FrameCount"],
-          ["%PT1H% * %PT1H%", "* FrameDuration FrameDuration"],
-          ["2 / %PT1H%", "/ FrameCount FrameDuration"],
+        const [source, operands] of [
+          ["%PT1H% + 1", "+ %PT1H% 1"],
+          [
+            "%2026-01-01% + %2026-01-01%",
+            "+ %2026-01-01T00:00:00Z% %2026-01-01T00:00:00Z%",
+          ],
+          ["%PT1H% - %2026-01-01%", "- %PT1H% %2026-01-01T00:00:00Z%"],
+          ["%2026-01-01% * 2", "* %2026-01-01T00:00:00Z% 2"],
+          ["%PT1H% * %PT1H%", "* %PT1H% %PT1H%"],
+          ["2 / %PT1H%", "/ 2 %PT1H%"],
         ]
       ) {
-        expect(rendered(source)).toEqual(`$!.numeric-domain ${kinds}`);
+        expect(rendered(source)).toEqual(`$!.numeric-domain ${operands}`);
       }
     });
 
@@ -320,10 +323,10 @@ describe("FrameTime", () => {
         "[<>, <>]",
       );
       expect(rendered("%PT1H% .< %2026-01-01%")).toEqual(
-        "$!.numeric-domain < FrameDuration FrameDateTime",
+        "$!.numeric-domain < %PT1H% %2026-01-01T00:00:00Z%",
       );
       expect(rendered("%PT1H% .< 5")).toEqual(
-        "$!.numeric-domain < FrameDuration FrameCount",
+        "$!.numeric-domain < %PT1H% 5",
       );
     });
   });

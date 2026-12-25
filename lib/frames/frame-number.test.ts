@@ -22,7 +22,7 @@ describe("FrameNumber", () => {
     const result = new FrameNumber(3).exactInt();
 
     expect(result).toBeInstanceOf(Frame);
-    expect(result.toString()).toEqual("$!.exact-integer-required FrameNumber");
+    expect(result.toString()).toEqual("$!.exact-integer-required 3");
   });
 
   it("interns by synthesized host spelling", () => {

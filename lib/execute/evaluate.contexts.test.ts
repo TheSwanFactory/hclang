@@ -303,7 +303,7 @@ describe("evaluate: contexts", () => {
 
       expect(result.length()).toEqual(1);
       expect(result.at(0).is.error).toBe(true);
-      expect(result.at(0).toString()).toContain("invalid dollar form");
+      expect(result.at(0).toString()).toContain("$!.lex-dollar-form");
     }
   });
 

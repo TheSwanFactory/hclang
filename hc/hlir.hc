@@ -12,7 +12,7 @@ Binding never converts the value (#410), so 3.14 is refused by <i32> and
 narrowing is explicit: floor, trunc and round (half away from zero) answer
 the Int rung, and `.whole <i32> (trunc 3.14)` binds 3. They take exact
 values only (Count, Int, Decimal, Rational), because they are built on `%%`:
-`floor (1 / 3.0)` answers `$!.numeric-domain %% FrameNumber FrameCount`.
+`floor (1 / 3.0)` answers `$!.numeric-domain %% 0.3333333333333333 1`.
 `record [.re f64; .im f64;]` admits an aggregate with exactly those
 properties, each matching its type; `tensor [[2, 3], f64]` admits a 2x3
 array of arrays whose leaves match f64.

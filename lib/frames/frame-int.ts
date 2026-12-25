@@ -13,6 +13,7 @@ import {
 import { hasCharacterContent } from "./frame-text.ts";
 import { FrameNumber } from "./frame-number.ts";
 import type { MetaFrame } from "./meta-frame.ts";
+import { subjectOf } from "./error-subject.ts";
 
 const INTEGER_SOURCE = /^[+-]?[\p{Nd}]+$/u;
 
@@ -213,10 +214,10 @@ export class FrameInt extends FrameNumeric {
 
   protected override powerIntegral(exponent: bigint): Frame {
     if (exponent < 0n) {
-      return Frame.error(`$!.numeric-internal ** ${this.className()}`);
+      return Frame.error(`$!.numeric-internal ** ${subjectOf(this)}`);
     }
     if (!exactPowerWithinLimit([this.data], exponent)) {
-      return Frame.error(`$!.numeric-range ** ${this.className()}`);
+      return Frame.error(`$!.numeric-range ** ${subjectOf(this)}`);
     }
     return this.sameRung(exactBigIntPower(this.data, exponent));
   }

@@ -259,7 +259,7 @@ describe("FrameArray", () => {
       const result = evaluate(".owner [.A 1; .A 2; 3]");
 
       expect(result.asArray()[0].toString()).toContain(
-        "$error{$is-constant .A}",
+        "$!.is-constant .A",
       );
       expect(result.meta.owner.get_here("A").toString()).toEqual("1");
     });

@@ -8,6 +8,7 @@ import type { MetaFrame } from "./meta-frame.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import {
   type AtomSyntax,
+  lexFailure,
   ScanDisposition,
   type ScanResult,
   type SigilStart,
@@ -24,10 +25,8 @@ const complete = (frame: Frame): ScanResult => ({
   frame,
 });
 
-const invalidDollar = (source: string, char = ""): ScanResult => ({
-  disposition: ScanDisposition.Error,
-  message: `invalid dollar form: $${source}${char === "\n" ? "\\n" : char}`,
-});
+const invalidDollar = (source: string, char = ""): ScanResult =>
+  lexFailure("dollar-form", `$${source}${char === "\n" ? "\\n" : char}`);
 
 const REASON = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
@@ -128,10 +127,7 @@ const finishDollar = (source = ""): ScanResult => {
   if (source.startsWith("!.") || source.startsWith("!!.")) {
     return errorLiteral(source);
   }
-  return {
-    disposition: ScanDisposition.Error,
-    message: `unterminated FrameNote: $${source}`,
-  };
+  return lexFailure("unterminated", `$${source}`);
 };
 
 /**

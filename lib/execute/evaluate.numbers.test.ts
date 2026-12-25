@@ -69,10 +69,10 @@ describe("evaluate: numbers", () => {
     // globals after the links rather than through them.
     it("still reaches a built-in operator through the globals tier", () => {
       expect(evaluate("9.8.m.< 10.2.m").toString()).toEqual(
-        "[$!.numeric-domain < FrameTypedNumber FrameTypedNumber]",
+        "[$!.numeric-domain < 9.8.m 10.2.m]",
       );
       expect(evaluate("9.8.5.< 2").toString()).toEqual(
-        "[$!.numeric-domain < FrameSequence FrameCount]",
+        "[$!.numeric-domain < 9.8.5 2]",
       );
       expect(evaluate("3.%%2").toString()).toEqual("[1]");
     });
@@ -107,7 +107,7 @@ describe("evaluate: numbers", () => {
     });
 
     it("refuses to negate a sequence, grouped or not (a30/07d)", () => {
-      const unaryError = "[$!.numeric-domain unary- FrameSequence]";
+      const unaryError = "[$!.numeric-domain unary- 1.2.3]";
 
       expect(evaluate("-1.2.3").toString()).toEqual(unaryError);
       expect(evaluate("-1.2.3 = 1.2.3").toString()).toEqual(unaryError);

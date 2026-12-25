@@ -49,7 +49,7 @@ it propagates that failure rather than answering nil. Use `3.0.m` for a typed
 number.
 ```
 ; 3.m == 3.0.m
-# $!.name-missing “...
+# $!.name-missing .m
 ```
 `===` asks for the same frame, and an atom owns no identity, so it is `==`:
 different units are never the same (#358)
@@ -69,29 +69,29 @@ Equality is spelling, not dimension: no segment is reordered, no exponent folded
 Composition refuses, including same-unit
 ```
 ; 9.8.m + 1.2.m
-# $!.numeric-domain + FrameTypedNumber FrameTypedNumber
+# $!.numeric-domain + 9.8.m 1.2.m
 ; 9.8.m - 1.2.m
-# $!.numeric-domain - FrameTypedNumber FrameTypedNumber
+# $!.numeric-domain - 9.8.m 1.2.m
 ; 9.8.m.s-1 + 1.0.m.s-1
-# $!.numeric-domain + FrameTypedNumber FrameTypedNumber
+# $!.numeric-domain + 9.8.m.s-1 1.0.m.s-1
 ; 9.8.m + 1
-# $!.numeric-domain + FrameTypedNumber FrameCount
+# $!.numeric-domain + 9.8.m 1
 ; 1 + 9.8.m
-# $!.numeric-domain + FrameCount FrameTypedNumber
+# $!.numeric-domain + 1 9.8.m
 ; 9.8.m 2
-# $!.numeric-domain * FrameTypedNumber FrameCount
+# $!.numeric-domain * 9.8.m 2
 ; 9.8.m / 2
-# $!.numeric-domain / FrameTypedNumber FrameCount
+# $!.numeric-domain / 9.8.m 2
 ; 9.8.m %% 2
-# $!.numeric-domain %% FrameTypedNumber FrameCount
+# $!.numeric-domain %% 9.8.m 2
 ; 9.8.m ** 2
-# $!.numeric-domain ** FrameTypedNumber FrameCount
+# $!.numeric-domain ** 9.8.m 2
 ; 9.8.m.< 10.2.m
-# $!.numeric-domain < FrameTypedNumber FrameTypedNumber
+# $!.numeric-domain < 9.8.m 10.2.m
 ; 9.8.m“Hi”
-# $!.repetition-domain FrameTypedNumber
+# $!.repetition-domain 9.8.m
 ; -(9.8.m)
-# $!.numeric-domain unary- FrameTypedNumber
+# $!.numeric-domain unary- 9.8.m
 ```
 Unary `+` changes nothing, so it does not refuse
 ```
@@ -103,18 +103,18 @@ Boundaries that do not move
 ; 9.8.5
 # 9.8.5
 ; 100.kg
-# $!.name-missing “$:FrameCount...
+# $!.name-missing .kg
 ; (1 / 3).m
-# $!.name-missing “$:FrameRational...
+# $!.name-missing .m
 ; (1 / 2.0).m
-# $!.name-missing “$:FrameNumber...
+# $!.name-missing .m
 ; 1.408.055.m
-# $!.name-missing “$:FrameSequence...
+# $!.name-missing .m
 ; 9.8.m.5
-# $!.name-missing “$:FrameTypedNumber...
+# $!.name-missing .5
 ; 9.8.m.2s
-# $!.name-missing “$:FrameTypedNumber...
+# $!.name-missing .2s
 ; 9.8.m.s_1
-# $!.name-missing “$:FrameTypedNumber...
+# $!.name-missing .s_1
 ; -9.8.m
-# $!.numeric-domain unary- FrameTypedNumber
+# $!.numeric-domain unary- 9.8.m

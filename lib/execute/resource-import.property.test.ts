@@ -495,7 +495,7 @@ describe("resource import: properties", () => {
           expect(result.toString()).toContain("$!.parse-unmatched-structure");
         }
         if (selected === "evaluation") {
-          expect(result.toString()).toEqual("$error{$is-constant .X}");
+          expect(result.toString()).toEqual("$!.is-constant .X");
           expect(completedOwner?.get_here("X").toString()).toEqual("1");
         }
         for (const [index, key] of keys.entries()) {

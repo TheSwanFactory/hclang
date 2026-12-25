@@ -106,7 +106,7 @@ export class FrameAlias extends FrameAtom {
   public override in(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
     // A bare `@` names nothing, so there is no name to keep or to resolve.
-    if (this.data.toString() === "") return FrameNote.key("", this);
+    if (this.data.toString() === "") return FrameNote.key("@", this);
     return new AliasName(
       this.data.toString(),
       () => this.bindingSetter(scope),
@@ -179,7 +179,7 @@ export class FrameAlias extends FrameAtom {
 
   /** The failure of an alias that no earlier definition answers. */
   private undefinedName(key: string): Frame {
-    const failure = FrameNote.key(key, this);
+    const failure = FrameNote.key(`@${key}`, this);
     undefinedNames.add(failure);
     return failure;
   }

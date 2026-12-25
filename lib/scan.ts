@@ -43,9 +43,22 @@ export interface ScanResult {
   readonly disposition: ScanDisposition;
   /** Completed value or next lexical receiver, when the disposition needs one. */
   readonly frame?: Frame;
-  /** Human-readable detail for an `Error` disposition. */
+  /** The error an `Error` disposition prints, which `lexFailure` writes. */
   readonly message?: string;
 }
+
+/**
+ * A lexical failure. It prints as `$!.lex-<reason>` and the source it was met
+ * in, so it begins with its namespace as every other error does (spec a32/01,
+ * 1.3).
+ *
+ * @param reason What was wrong, as the words after `lex-`.
+ * @param source The source the failure was met in, as it was written.
+ */
+export const lexFailure = (reason: string, source = ""): ScanResult => ({
+  disposition: ScanDisposition.Error,
+  message: [`$!.lex-${reason}`, source].filter(Boolean).join(" "),
+});
 
 /** A direct next receiver or a decision for Sigilizer to route. */
 export type ScanResponse = Frame | ScanResult;
@@ -94,8 +107,6 @@ export interface AtomSyntax extends SyntaxFacet {
 export interface RunSyntax extends SyntaxFacet {
   /** The character whose maximal runs delimit this family. */
   readonly RUN_DELIMITER: string;
-  /** Adjective naming this family in lexical diagnostics. */
-  readonly RUN_LABEL: string;
   /**
    * Whether the body is foreign content rather than HC source.
    *

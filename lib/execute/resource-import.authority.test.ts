@@ -177,7 +177,7 @@ describe("resource import: failure and authority", () => {
       evaluateResourceSource,
     ).in(EvaluationScope.root(file));
 
-    expect(result.toString()).toEqual("$error{$is-constant .Module}");
+    expect(result.toString()).toEqual("$!.is-constant .Module");
     expect(expression.calls).toEqual(1);
     expect(file.get_here("Module").toString()).toEqual("1");
   });
@@ -203,11 +203,11 @@ describe("resource import: failure and authority", () => {
 
   for (
     const [source, diagnostic] of [
-      ["”", "unmatched string terminator"],
+      ["”", "$!.lex-unmatched"],
       ["]", "$!.parse-unmatched-structure"],
       ["[)", "$!.parse-mismatched-structure"],
       ["[1", "$!.parse-unclosed-structure"],
-      ["“unterminated", "unterminated FrameString"],
+      ["“unterminated", "$!.lex-unterminated"],
     ]
   ) {
     it(`retains completed state before source failure ${diagnostic}`, () => {
@@ -225,7 +225,7 @@ describe("resource import: failure and authority", () => {
       "module",
     );
 
-    expect(result.toString()).toEqual("$error{$is-constant .X}");
+    expect(result.toString()).toEqual("$!.is-constant .X");
     expect(file.get_here("module").is.missing).toBe(true);
     expect(evaluatedScope?.writeTarget.get_here("kept").toString()).toEqual(
       "1",

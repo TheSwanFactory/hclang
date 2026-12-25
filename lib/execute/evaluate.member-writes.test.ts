@@ -149,7 +149,7 @@ describe("evaluate: member writes", () => {
 
     it("keeps a constant member constant", () => {
       expect(answer(".x_ [.Kind 1];", "[.x_.Kind 2, x_.Kind]")).toBe(
-        "[$error{$is-constant .Kind}, 1]",
+        "[$!.is-constant .Kind, 1]",
       );
     });
 
@@ -379,7 +379,7 @@ describe("evaluate: member writes", () => {
 
     it("keeps the member's own rules", () => {
       expect(answer(".r_ [.K 1; .k_ {. .K _}];", "[r_.k_ 2]")).toBe(
-        "[$error{$is-constant .K}]",
+        "[$!.is-constant .K]",
       );
     });
 
@@ -387,12 +387,12 @@ describe("evaluate: member writes", () => {
       expect(answer(".r_ [.self_ {. _}];", "[r_.self_ 5]")).toBe(
         "[$!.not-declarable .]",
       );
-      expect(answer("[. .x 5]")).toBe("[$!.name-missing “.”;]");
+      expect(answer("[. .x 5]")).toBe("[$!.name-missing .]");
     });
 
     it("leaves an alias of an element as no name", () => {
       expect(answer(".r_ [.s_ {@0 _}; 10];", "[r_.s_ 5]")).toBe(
-        "[$!.name-missing “0”;]",
+        "[$!.name-missing @0]",
       );
     });
   });

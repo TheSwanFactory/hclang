@@ -36,7 +36,7 @@ prove that constructor state does not leak between repeated instances.`
 `Mutating methods return their receiver, but assignment failures remain errors.`
 ; .constant_ [.Value 1; .change_ {@Value _;};];
 ; [constant_.change_ 2]
-# [$error{$is-constant .Value}]
+# [$!.is-constant .Value]
 ; constant_.Value
 # 1
 
@@ -106,7 +106,7 @@ constant mutable name still writes its members. A constant member refuses.`
 ; .Rack_.0 5
 # 5
 ; .Rack_.Kind 2
-# $error{$is-constant .Kind}
+# $!.is-constant .Kind
 
 `Inside a functional update the write lands on the copy, as a method's would.`
 ; .Bag [.items_ [1, 2]; .first_ {.items_.0 _;};];

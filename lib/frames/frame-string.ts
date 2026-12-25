@@ -16,6 +16,7 @@ import { sigilizer } from "../sigilizer.ts";
 import { nestingDepth, unterminatedAtEnd } from "./atom-syntax.ts";
 import {
   type AtomSyntax,
+  lexFailure,
   type RunSyntax,
   ScanDisposition,
   type ScanResult,
@@ -83,7 +84,6 @@ export class FrameString extends FrameText implements CharacterContent {
     { key: FrameString.ASCII_QUOTE, mode: "run" },
   ];
   public static readonly RUN_DELIMITER: string = FrameString.ASCII_QUOTE;
-  public static readonly RUN_LABEL: string = "quoted";
   /** String bodies are HC data, spelled two ways; they are not foreign text. */
   public static readonly RUN_OPAQUE: boolean = false;
 
@@ -97,10 +97,9 @@ export class FrameString extends FrameText implements CharacterContent {
     NAME: "FrameString",
     SIGIL_STARTS: FrameString.SIGIL_STARTS,
     recognize: recognizeQuoted,
-    finish: unterminatedAtEnd("FrameString", FrameString.STRING_BEGIN),
+    finish: unterminatedAtEnd(FrameString.STRING_BEGIN),
     fromSource: (source: string): Frame => new FrameString(source),
     RUN_DELIMITER: FrameString.RUN_DELIMITER,
-    RUN_LABEL: FrameString.RUN_LABEL,
     RUN_OPAQUE: FrameString.RUN_OPAQUE,
     fromRun: FrameString.fromRun,
   };
@@ -168,9 +167,6 @@ export class FrameStringEnd extends FrameAtom {
   };
 
   public static unmatched(): ScanResult {
-    return {
-      disposition: ScanDisposition.Error,
-      message: `unmatched string terminator: ${FrameString.STRING_END}`,
-    };
+    return lexFailure("unmatched", FrameString.STRING_END);
   }
 }

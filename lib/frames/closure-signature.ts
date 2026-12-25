@@ -4,6 +4,7 @@ import { FrameGroup } from "./frame-group.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { FrameList } from "./frame-list.ts";
 import { renderNested } from "./stringify.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /**
  * One declared argument: its key, whether it is a position, its default when
@@ -282,7 +283,9 @@ export class ClosureSignature {
       const given = argument.getOwn(key);
       const value = given.is.missing ? local.get_here(key) : given;
       if (value.is.missing || schema.match(value).matched) continue;
-      errors.push(`$!.type-error .${key} ${schema} ${value};`);
+      errors.push(
+        `$!.type-error .${key} ${subjectOf(schema)} ${subjectOf(value)};`,
+      );
     }
     return errors;
   }

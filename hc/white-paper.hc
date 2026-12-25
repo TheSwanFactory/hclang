@@ -506,7 +506,7 @@ however, simply prints out the exceptional value:
 ```
 ; .scope [.a 1; .b 2;];
 ; scope.c
-# $!.name-missing “...
+# $!.name-missing .c
 ```
 Note that in the interest of clarify, we voilate our usual rule and use
 English names for exceptions. We do still intend to make these fully
@@ -992,7 +992,7 @@ _destination_ object.
 ; .variable 113
 # 113
 ; .Constant 7
-# $error{$is-constant .Constant}
+# $!.is-constant .Constant
 ```
 #### Mutability
 

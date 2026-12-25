@@ -10,7 +10,7 @@ describe("FrameList observation", () => {
     const failed = statement.in([new FrameArray([])]);
     expect(failed).toBeInstanceOf(FrameExpr);
     expect(failed.is.error).toBe(true);
-    expect(failed.toString()).toMatch(/^\(\$!\.name-missing “.*\.nope”;\)$/);
+    expect(failed.toString()).toEqual("($!.name-missing .nope)");
     for (const key of Frame.SIZE_OPERATORS) {
       expect(failed.sizeFor(key)).toBe(failed);
     }

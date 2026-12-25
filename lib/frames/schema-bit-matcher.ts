@@ -227,15 +227,19 @@ function compileBitSequence(
       ? compiled
       : bitLayoutOf(capture, input);
     if (nested instanceof Frame && !deferred) return refuse(nested);
+    const name = terms[0].source;
+    // A field that is no layout is refused under one name, whether it is
+    // written here or a deferred capture answers it when applied.
     if (
       !deferred &&
       (nested === undefined || !isBitLayout(nested as SchemaMatcher))
     ) {
-      return refuse(new UnsupportedSchemaMatcher());
+      return refuse(
+        new UnsupportedSchemaMatcher(`$!.invalid-bit-capture .${name}`),
+      );
     }
     if (!deferred) layouts = true;
 
-    const name = terms[0].source;
     if (names.has(name)) {
       return new UnsupportedSchemaMatcher(`$!.duplicate-capture-name .${name}`);
     }

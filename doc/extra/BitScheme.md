@@ -113,7 +113,7 @@ different usages:
 
 ```
 ; ther_answer
-# $!.name-missing “$:HCTest.113.ther_answer”;
+# $!.name-missing .ther_answer
 ```
 
 ##### Alias

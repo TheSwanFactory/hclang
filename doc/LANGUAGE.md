@@ -457,7 +457,7 @@ applies to every bit of the other side and leaves its grain alone, so "not" is
 ; [0x5f +^ 0b1, 0x5 +^ 0b0011]
 # [0xa0, 0b0110]
 ; [0b01 +& 0b001, 0x5 +& 1]
-# [$!.bit-width 2 3, $!.bit-domain +& FrameBits FrameCount]
+# [$!.bit-width 2 3, $!.bit-domain +& 0x5 1]
 ```
 
 A byte payload holds one byte per character. A character that does not fit in a

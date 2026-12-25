@@ -28,7 +28,7 @@ import {
 import { lexicalError } from "../sigilizer.ts";
 import {
   type AtomSyntax,
-  ScanDisposition,
+  lexFailure,
   type ScanResponse,
   type SyntaxFacet,
 } from "../scan.ts";
@@ -153,10 +153,7 @@ export class Lex extends LexHost {
 
   public transitionScan(next: Frame): ScanResponse {
     if (!(next instanceof FrameAtom)) {
-      return {
-        disposition: ScanDisposition.Error,
-        message: "lexical transition did not return an atom",
-      };
+      return lexFailure("internal", "transition-atom");
     }
     this.active = next;
     this.body = "";

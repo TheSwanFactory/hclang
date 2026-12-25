@@ -151,14 +151,14 @@ describe("a dollar form at the end of input", () => {
     for (const source of ["$!!", "$!.", "$!!."]) {
       expect(finish(source)).toEqual({
         complete: false,
-        error: `invalid dollar form: ${source}`,
+        error: `$!.lex-dollar-form ${source}`,
         out: "[]",
       });
     }
     for (const source of ["$=", "$=abc", "$+ok", "$-no", "$~"]) {
       expect(finish(source)).toEqual({
         complete: false,
-        error: `unterminated FrameNote: ${source}`,
+        error: `$!.lex-unterminated ${source}`,
         out: "[]",
       });
     }
@@ -167,7 +167,7 @@ describe("a dollar form at the end of input", () => {
     for (const source of ["$#a", "$#1"]) {
       expect(finish(source)).toEqual({
         complete: false,
-        error: `invalid dollar form: ${source}`,
+        error: `$!.lex-dollar-form ${source}`,
         out: "[]",
       });
     }

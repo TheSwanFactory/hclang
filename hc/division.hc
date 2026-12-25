@@ -173,7 +173,7 @@ Its failure shows where the channel is measured
 ; ([Failing, 1] ./ 2).channels & {_.#}
 # [1, 1]
 ; ([Failing, 1] ./ 2).##
-# $!.name-missing “...
+# $!.name-missing .nope
 ```
 ## Denum — constructive Size-unit division (FOIST 19a)
 

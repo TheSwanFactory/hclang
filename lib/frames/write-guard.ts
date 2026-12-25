@@ -35,7 +35,7 @@ export class RefusedWrite extends Error {
     public readonly frame: Frame,
     public readonly guard: WriteGuard,
   ) {
-    super(`$!.refused-write ${frame.className()}`);
+    super("$!.refused-write");
     this.name = "RefusedWrite";
   }
 }

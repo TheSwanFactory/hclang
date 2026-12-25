@@ -23,7 +23,6 @@ export class FrameDoc extends FrameText implements CharacterContent {
     { key: FrameDoc.DOC_BEGIN, mode: "run" },
   ];
   public static readonly RUN_DELIMITER = FrameDoc.DOC_BEGIN;
-  public static readonly RUN_LABEL = "document";
   /** Document bodies are foreign prose, so HC reads no markers inside them. */
   public static readonly RUN_OPAQUE = true;
 
@@ -37,7 +36,6 @@ export class FrameDoc extends FrameText implements CharacterContent {
     NAME: "FrameDoc",
     SIGIL_STARTS: FrameDoc.SIGIL_STARTS,
     RUN_DELIMITER: FrameDoc.RUN_DELIMITER,
-    RUN_LABEL: FrameDoc.RUN_LABEL,
     RUN_OPAQUE: FrameDoc.RUN_OPAQUE,
     fromRun: FrameDoc.fromRun,
   };

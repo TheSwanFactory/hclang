@@ -62,12 +62,11 @@ function asRunSyntax(facet: SyntaxFacet): RunSyntax {
   const candidate = facet as Partial<RunSyntax> & SyntaxFacet;
   if (
     typeof candidate.RUN_DELIMITER !== "string" ||
-    typeof candidate.RUN_LABEL !== "string" ||
     typeof candidate.RUN_OPAQUE !== "boolean" ||
     typeof candidate.fromRun !== "function"
   ) {
     throw new Error(
-      `Run-delimited Sigil requires RUN_DELIMITER, RUN_LABEL, RUN_OPAQUE, and fromRun: ${facet.NAME}`,
+      `Run-delimited Sigil requires RUN_DELIMITER, RUN_OPAQUE, and fromRun: ${facet.NAME}`,
     );
   }
   return candidate as RunSyntax;

@@ -2,8 +2,10 @@ import { FrameAtom } from "./frame-atom.ts";
 import { FrameBits } from "./frame-bits.ts";
 import { Frame } from "./frame.ts";
 import { FrameNumeric } from "./frame-numeric.ts";
+import { subjectOf } from "./error-subject.ts";
 import {
   type AtomSyntax,
+  lexFailure,
   ScanDisposition,
   type ScanResult,
   type SigilStart,
@@ -23,28 +25,31 @@ const canIncludeLengthCharacter = (source: string, char: string): boolean => {
  * A symbolic length is looked up in the live evaluation context, so `\size\`
  * reads whatever `size` denotes at that point in the source.
  */
-const resolveLength = (source: string, context: Frame): number | string => {
+const resolveLength = (
+  source: string,
+  context: Frame,
+): number | ScanResult => {
   if (/^\d+$/.test(source)) {
     const exact = BigInt(source);
     return exact <= BigInt(Number.MAX_SAFE_INTEGER)
       ? Number(exact)
-      : `invalid byte length: \\${source}\\`;
+      : lexFailure("byte-length", `\\${source}\\`);
   }
   if (!/^[a-zA-Z][-\w]*$/.test(source)) {
-    return `invalid byte length: \\${source}\\`;
+    return lexFailure("byte-length", `\\${source}\\`);
   }
 
   const value = context.get(source, context);
   if (value.is.missing) {
-    return `byte length not found: ${source}`;
+    return lexFailure("byte-length-missing", `.${source}`);
   }
   if (!(value instanceof FrameNumeric)) {
-    return `invalid byte length value for ${source}: ${value.toString()}`;
+    return lexFailure("byte-length-value", `.${source} ${subjectOf(value)}`);
   }
 
   const exact = value.exactInt(BigInt(Number.MAX_SAFE_INTEGER));
   if (typeof exact !== "bigint" || exact < 0n) {
-    return `invalid byte length value for ${source}: ${value.toString()}`;
+    return lexFailure("byte-length-value", `.${source} ${subjectOf(value)}`);
   }
   return Number(exact);
 };
@@ -65,19 +70,11 @@ const recognizeLength = (
     return { disposition: ScanDisposition.Consume };
   }
   if (char !== FrameBits.BYTES_DELIMITER || source === "") {
-    return {
-      disposition: ScanDisposition.Error,
-      message: `invalid byte length: \\${source}${char}`,
-    };
+    return lexFailure("byte-length", `\\${source}${char}`);
   }
 
   const count = resolveLength(source, context);
-  if (typeof count === "string") {
-    return {
-      disposition: ScanDisposition.Error,
-      message: count,
-    };
-  }
+  if (typeof count !== "number") return count;
   return count === 0
     ? {
       disposition: ScanDisposition.CompleteConsume,
@@ -100,10 +97,8 @@ export class FrameBytePayload extends FrameAtom {
     NAME: "FrameBytePayload",
     SIGIL_STARTS: FrameBytePayload.SIGIL_STARTS,
     recognize: recognizeLength,
-    finish: (source = ""): ScanResult => ({
-      disposition: ScanDisposition.Error,
-      message: `unterminated byte length: \\${source}`,
-    }),
+    finish: (source = ""): ScanResult =>
+      lexFailure("unterminated", `\\${source}`),
   };
 
   constructor(public readonly count: number) {
@@ -118,10 +113,7 @@ export class FrameBytePayload extends FrameAtom {
   public override scan(symbol: Frame, source = ""): ScanResult {
     const char = symbol.toString();
     if (char.charCodeAt(0) > 0xff) {
-      return {
-        disposition: ScanDisposition.Error,
-        message: `byte payload character does not fit in a byte: ${char}`,
-      };
+      return lexFailure("byte-range", char);
     }
     const payload = source + char;
     if (payload.length < this.count) {
@@ -136,9 +128,6 @@ export class FrameBytePayload extends FrameAtom {
   }
 
   public override finishInput(source = ""): ScanResult {
-    return {
-      disposition: ScanDisposition.Error,
-      message: `byte payload shorter than ${this.count}: ${source}`,
-    };
+    return lexFailure("byte-short", `${this.count} ${source}`.trimEnd());
   }
 }

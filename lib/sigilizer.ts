@@ -73,13 +73,12 @@ export class Sigilizer {
     }
 
     if (result.disposition === ScanDisposition.Error) {
-      return lexicalError(result.message ?? "lexical error");
+      return lexicalError(result.message ?? "$!.lex-internal");
     }
 
     if (!isScanHost(receiver)) {
       return lexicalError(
-        `${receiver.className()} returned '${result.disposition}' without ` +
-          "implementing the lexical host contract",
+        `$!.lex-internal host-contract ${result.disposition}`,
       );
     }
 
@@ -94,7 +93,7 @@ export class Sigilizer {
       }
       case ScanDisposition.Transition:
         if (result.frame === undefined) {
-          return lexicalError("lexical transition did not provide a Frame");
+          return lexicalError("$!.lex-internal transition-frame");
         }
         return this.route(
           receiver,

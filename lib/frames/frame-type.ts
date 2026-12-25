@@ -7,6 +7,7 @@ import {
 } from "./frame-match.ts";
 import { inquiry } from "./inquiry.ts";
 import { FrameNumeric } from "./frame-numeric.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /** A first-class runtime type extracted from a representative Frame. */
 export class FrameType extends Frame implements FrameMatcher {
@@ -46,7 +47,7 @@ export class FrameType extends Frame implements FrameMatcher {
         this.admitsLowerRung(referent)
       ? matchSuccess(value)
       : matchFailure(
-        Frame.error(`$!.type-error ${this.toString()} ${value.toString()}`),
+        Frame.error(`$!.type-error ${subjectOf(this)} ${subjectOf(value)}`),
       );
   }
   private admitsLowerRung(referent: Frame): boolean {

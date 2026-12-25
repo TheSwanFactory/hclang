@@ -9,6 +9,7 @@ import {
   type MatchResult,
   matchSuccess,
 } from "./frame-match.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /** Domain-specific interpretation delegated to by a general FrameSchema. */
 export interface SchemaMatcher {
@@ -128,7 +129,7 @@ export class EnumerationSchemaMatcher implements SchemaMatcher {
 
     return matchFailure(
       reason ??
-        Frame.error(`$!.type-error ${schema.toString()} ${value.toString()}`),
+        Frame.error(`$!.type-error ${subjectOf(schema)} ${subjectOf(value)}`),
     );
   }
 }

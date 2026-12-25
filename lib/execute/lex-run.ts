@@ -17,8 +17,8 @@ import { Frame, FrameSymbol } from "../frames.ts";
 import { LexHost, Token } from "./lex.ts";
 import { sigilizer } from "../sigilizer.ts";
 import {
+  lexFailure,
   type RunSyntax,
-  ScanDisposition,
   type ScanResponse,
   type ScanResult,
 } from "../scan.ts";
@@ -114,17 +114,11 @@ export class LexRun extends LexHost {
   }
 
   private failExcessRun(): ScanResult {
-    return {
-      disposition: ScanDisposition.Error,
-      message: `${this.Runs.RUN_LABEL} fence run exceeds the opening fence`,
-    };
+    return lexFailure("fence-run", this.Runs.RUN_DELIMITER);
   }
 
   private failUnterminated(): ScanResult {
-    return {
-      disposition: ScanDisposition.Error,
-      message: `unterminated ${this.Runs.RUN_LABEL} string`,
-    };
+    return lexFailure("unterminated", this.Runs.RUN_DELIMITER);
   }
 
   private resetRun(): void {

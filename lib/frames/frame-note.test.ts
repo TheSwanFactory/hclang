@@ -12,14 +12,14 @@ import { lastResult } from "../test-helpers.test.ts";
 
 describe("FrameNote", () => {
   const key = "key";
-  const frame_note = FrameNote.key(key, Frame.nil);
+  const frame_note = FrameNote.key(`.${key}`, Frame.nil);
 
   it("is created from a string", () => {
     expect(frame_note).toBeInstanceOf(FrameNote);
   });
 
-  it("stringifies with a dollar prefix", () => {
-    expect(frame_note.toString()).toEqual("$!.name-missing “key”;");
+  it("prints its reason and the name as the name is written", () => {
+    expect(frame_note.toString()).toEqual("$!.name-missing .key");
   });
 
   it("evaluates to itself", () => {
@@ -46,9 +46,12 @@ describe("FrameNote", () => {
     const symbol = FrameSymbol.for(key);
     const result = symbol.in([context]);
     expect(result).toBeInstanceOf(FrameNote);
-    const resultString = result.toString();
-    expect(resultString).toContain(key);
-    expect(resultString).toContain(context.id);
+    // The frame that was asked is kept, and is not printed (spec a32/01, 1.2).
+    expect(result.toString()).toEqual("$!.name-missing .key");
+    const note = result as FrameNote;
+    expect(note.where).toBe(context);
+    expect(note.missingNameIn(context)).toEqual(".key");
+    expect(note.missingNameIn(Frame.nil)).toBeUndefined();
   });
 
   it("sends to kOUT on kEND", () => {

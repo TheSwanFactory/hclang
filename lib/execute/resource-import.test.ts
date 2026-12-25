@@ -104,7 +104,7 @@ describe("quoting a source as a closure (#443)", () => {
   it("answers a lexeme or a structure the source leaves open (#524)", () => {
     // The string runs on through the quote's own closing newline and brace.
     expect(quote({ "s.hc": "“abc" }, "'./s.hc' | {}"))
-      .toEqual("unterminated FrameString: “abc\n}");
+      .toEqual("$!.lex-unterminated “abc\n}");
     expect(quote({ "o.hc": "{" }, "'./o.hc' | {}"))
       .toEqual("$!.parse-unclosed-structure 1");
   });

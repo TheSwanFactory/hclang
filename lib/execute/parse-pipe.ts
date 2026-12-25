@@ -129,8 +129,9 @@ export class ParsePipe extends FrameArray implements IFinish {
     return this.Factory === Factory;
   }
 
-  public factoryName(): string {
-    return this.Factory.name;
+  /** The class of the structure that is open, which a closer must match. */
+  public openFactory(): IArrayConstructor {
+    return this.Factory;
   }
 
   public finish(terminal: Frame): Frame {

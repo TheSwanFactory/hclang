@@ -241,6 +241,6 @@ describe("iterators", () => {
       new frame.FrameName("&&"),
     ]);
 
-    expect(curry.call(ints(1)).toString()).toContain("FrameCurry");
+    expect(curry.call(ints(1)).toString()).toEqual("(() &&)");
   });
 });

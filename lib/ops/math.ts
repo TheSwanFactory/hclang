@@ -12,6 +12,7 @@ import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
 import { FlopElements } from "./pairings.ts";
 import { jointProduct } from "../frames/joint-interaction.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
+import { subjectOf } from "../frames/error-subject.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
 
@@ -21,7 +22,7 @@ type DomainOperator = "%%" | "**" | "<" | "<=" | ">" | ">=";
 /**
  * The refusal for a pair that is not two numbers, in the vocabulary
  * `FrameNumeric.operationError` uses for a pair of numbers that do not
- * combine: `2 %% “a”` is `$!.numeric-domain %% FrameCount FrameString`.
+ * combine: `2 %% “a”` is `$!.numeric-domain %% 2 “a”`.
  */
 const domainError = (
   operator: DomainOperator,
@@ -29,7 +30,7 @@ const domainError = (
   block: Frame,
 ): Frame =>
   Frame.error(
-    `$!.numeric-domain ${operator} ${source.className()} ${block.className()}`,
+    `$!.numeric-domain ${operator} ${subjectOf(source)} ${subjectOf(block)}`,
   );
 
 /**

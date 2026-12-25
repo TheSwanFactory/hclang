@@ -26,7 +26,7 @@ describe("FrameBits syntax", () => {
     for (const char of ["t", "s"]) {
       expect(scan(char, "")).toEqual({
         disposition: ScanDisposition.Error,
-        message: `blob base not implemented: 0${char}`,
+        message: `$!.lex-blob-base 0${char}`,
       });
     }
   });
@@ -35,11 +35,11 @@ describe("FrameBits syntax", () => {
     for (const sigil of ["b", "o", "x"]) {
       expect(scan(" ", sigil)).toEqual({
         disposition: ScanDisposition.Error,
-        message: `blob literal needs a digit: 0${sigil}`,
+        message: `$!.lex-blob-digit 0${sigil}`,
       });
       expect(FrameBits.SYNTAX.finish(sigil)).toEqual({
         disposition: ScanDisposition.Error,
-        message: `blob literal needs a digit: 0${sigil}`,
+        message: `$!.lex-blob-digit 0${sigil}`,
       });
     }
     expect(FrameBits.SYNTAX.finish("x1").disposition).toEqual(

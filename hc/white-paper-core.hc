@@ -26,7 +26,7 @@
 ; fixed .key
 # 42
 ; [.a 1; .b 2;].c
-# $!.name-missing “...
+# $!.name-missing .c
 ; .k 7
 # 7
 ; [10] & { _^.k }

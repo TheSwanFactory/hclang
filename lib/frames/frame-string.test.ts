@@ -84,7 +84,7 @@ describe("FrameString", () => {
   it("reports a closing quote that has no string to close", () => {
     const unmatched = {
       disposition: ScanDisposition.Error,
-      message: "unmatched string terminator: ”",
+      message: "$!.lex-unmatched ”",
     };
 
     expect(FrameStringEnd.SIGIL_STARTS).toEqual([{ key: "”", mode: "atom" }]);

@@ -1,5 +1,6 @@
 import { FrameAtom } from "./frame-atom.ts";
 import { Frame } from "./frame.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /**
  * The promotion ladder, root first: a rung's rank is its position here. The
@@ -317,7 +318,7 @@ export abstract class FrameNumeric extends FrameAtom {
 
   /** The exact integer denoted by this frame, or a stable domain/range error. */
   public exactInt(_max?: bigint): bigint | Frame {
-    return Frame.error(`$!.exact-integer-required ${this.className()}`);
+    return Frame.error(`$!.exact-integer-required ${subjectOf(this)}`);
   }
 
   /**
@@ -355,7 +356,7 @@ export abstract class FrameNumeric extends FrameAtom {
    * refuses the projection, naming this class.
    */
   protected inexactResult(_value: number): Frame {
-    return Frame.error(`$!.numeric-domain projection ${this.className()}`);
+    return Frame.error(`$!.numeric-domain projection ${subjectOf(this)}`);
   }
 
   /** The exact integer this value denotes, read as an exponent, or null. */
@@ -432,7 +433,7 @@ export abstract class FrameNumeric extends FrameAtom {
   protected divideSame(right: FrameNumeric): Frame {
     return this.rank === null
       ? this.operationError("/", right)
-      : Frame.error(`$!.numeric-internal / ${this.className()}`);
+      : Frame.error(`$!.numeric-internal / ${subjectOf(this)}`);
   }
 
   /** `%%` on two values of this rung. The base refuses it. */
@@ -451,14 +452,14 @@ export abstract class FrameNumeric extends FrameAtom {
     if (this.rank === null) return this.operationError("**", right);
     const exponent = right.integralValue();
     return exponent == null
-      ? Frame.error(`$!.numeric-internal ** ${this.className()}`)
+      ? Frame.error(`$!.numeric-internal ** ${subjectOf(this)}`)
       : this.powerIntegral(exponent);
   }
 
   /** `**` to an exact integer exponent. The base refuses it. */
-  protected powerIntegral(_exponent: bigint): Frame {
+  protected powerIntegral(exponent: bigint): Frame {
     return Frame.error(
-      `$!.numeric-domain ** ${this.className()} ${this.className()}`,
+      `$!.numeric-domain ** ${subjectOf(this)} ${exponent}`,
     );
   }
 
@@ -473,12 +474,12 @@ export abstract class FrameNumeric extends FrameAtom {
     right: FrameNumeric,
   ): Frame {
     return Frame.error(
-      `$!.numeric-domain ${operator} ${this.className()} ${right.className()}`,
+      `$!.numeric-domain ${operator} ${subjectOf(this)} ${subjectOf(right)}`,
     );
   }
 
   protected repetitionError(): Frame {
-    return Frame.error(`$!.repetition-domain ${this.className()}`);
+    return Frame.error(`$!.repetition-domain ${subjectOf(this)}`);
   }
 
   protected repeat(_argument: Frame, _parameter: Frame): Frame {

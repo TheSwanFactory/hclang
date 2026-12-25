@@ -81,7 +81,7 @@ describe("FrameText", () => {
           ".c_ [.Value 1; .change_ {@Value _;}]; " +
             ".Err {[.toText {c_.change_ 2}]}; [“a” (Err())]",
         ),
-      ).toContain("$error{$is-constant .Value}");
+      ).toContain("$!.is-constant .Value");
     });
   });
 

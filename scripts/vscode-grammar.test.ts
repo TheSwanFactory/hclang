@@ -118,7 +118,7 @@ describe("VS Code scope-anchor grammar", () => {
     }
   });
 
-  // Every spelling the lexer rejects with `invalid dollar form` should read as
+  // Every spelling the lexer rejects with `$!.lex-dollar-form` should read as
   // an error rather than as unstyled text, so the two stay in step.
   it("flags the dollar spellings the lexer rejects", () => {
     const malformed = [
@@ -206,7 +206,7 @@ const lexVerdict = (source: string): "invalid" | "clean" | "other-error" => {
   );
 
   if (!result.is.error) return "clean";
-  return result.toString().includes("invalid dollar form")
+  return result.toString().includes("$!.lex-dollar-form")
     ? "invalid"
     : "other-error";
 };
