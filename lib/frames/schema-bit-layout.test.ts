@@ -466,7 +466,7 @@ describe("BitSequenceSchemaMatcher", () => {
       { name: "cs", layout: new RepetitionBitLayout(option("a")) },
     ]);
     expect(text(nested.construct(object({ cs: hex("a3a4") })))).toEqual(
-      "[[[.op 0xa; .w 0b0011;], [.op 0xa; .w 0b0100;]]]",
+      "[[[0xa, 0b0011], [0xa, 0b0100]]]",
     );
     expect(text(nested.construct(object({ cs: hex("a3b4") })))).toEqual(
       "$!.bit-literal-mismatch .op 8",

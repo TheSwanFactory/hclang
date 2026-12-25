@@ -28,6 +28,13 @@ export type CaptureScope = Map<string, Frame>;
 export type BitStep = { evidence: Frame; end: number } | Frame;
 
 /**
+ * One layout's answer to a build: what a match would capture there, which the
+ * fields after it read, and the bits it is built into, a list at every depth
+ * with no names. An error is the refusal.
+ */
+export type BitBuild = { evidence: Frame; bits: Frame } | Frame;
+
+/**
  * A bit layout that can match at a cursor inside a larger blob, so it can be
  * one capture of a sequence, one option of an alternative, or the element of
  * a repetition. `terminal` layouts consume every remaining bit and so must
@@ -55,14 +62,38 @@ export abstract class BitLayout {
    * a build (spec a32/01, 8.5): one that names no fields has none to pick
    * from an object, and refuses.
    */
-  public construct(_value: Frame): Frame {
+  public construct(value: Frame): Frame {
+    const built = this.build(value, new Map());
+    return built instanceof Frame ? built : built.bits;
+  }
+
+  /**
+   * What `construct` answers, with what a match would capture. `scope` holds
+   * the fields built before this one, when the object is itself a field.
+   */
+  public build(_value: Frame, _scope: CaptureScope): BitBuild {
     return Frame.error(`$!.unsupported-bit-construct ${this.format()}`);
+  }
+
+  /**
+   * This layout as one field of an object that is being built, with the
+   * field's name as `label` and the fields built so far as `scope`. A blob is
+   * matched whole (spec a32/01, 8.7), and the bits it is built into are what
+   * the match captured, as a list at every depth. A layout that parses a
+   * blob into a list or an object takes that back too, and builds it by its
+   * own rule (spec a32/08).
+   */
+  public buildField(part: Frame, label: string, scope: CaptureScope): BitBuild {
+    const result = this.matchWhole(part, label, scope);
+    return result.matched
+      ? { evidence: result.evidence, bits: bitsAlone(result.evidence) }
+      : result.error;
   }
 
   /**
    * A blob matched by a layout that consumes all of it. This is the one whole
    * match a layout has. Membership asks it, a choice asks it of each option,
-   * and a sequence that builds an object asks it of each field, with the
+   * and `buildField` asks it of a field that is built from a blob, with the
    * field's name as `label` and the fields built so far as `scope` (spec
    * a32/01, 8.4 and 8.7).
    */
@@ -123,6 +154,17 @@ export abstract class BitLayout {
 
 /** One named capture of a sequence, and the layout it is matched by. */
 export type BitCapture = { name: string; layout: BitLayout };
+
+/**
+ * What a match captured, as its bits alone: a list at every depth, with no
+ * names. A named member gives Bits nothing, so an object would lose what it
+ * holds when the list is joined (spec a32/08).
+ */
+function bitsAlone(evidence: Frame): Frame {
+  if (!evidence.collects()) return evidence;
+  const named = evidence.meta_pairs().map(([, value]) => value as Frame);
+  return new FrameArray([...named, ...evidence.elements()].map(bitsAlone));
+}
 
 /** The answer of a whole match, as application answers it. */
 function answered(result: MatchResult): Frame {
@@ -417,6 +459,17 @@ export class AlternativeBitLayout extends BitLayout {
     return this.options;
   }
 
+  /** An object is built by the first option that builds it, as alone. */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    return part.collects()
+      ? new ChoiceBitSchemaMatcher(this).build(part, scope)
+      : super.buildField(part, label, scope);
+  }
+
   public format(): string {
     return `<${this.options.map((option) => option.format()).join(", ")}>`;
   }
@@ -511,18 +564,34 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
    * no option had every field, it is the missing field of the first option
    * whose literal fields the object does not contradict.
    */
-  public override construct(value: Frame): Frame {
+  public override build(value: Frame, scope: CaptureScope): BitBuild {
     const refusals: Frame[] = [];
     const missing: (Frame | undefined)[] = [];
     for (const option of this.choice.layouts()) {
       const absent = option.missingField(value);
       missing.push(absent);
       if (absent) continue;
-      const built = option.construct(value);
-      if (!built.is.error) return built;
-      refusals.push(built);
+      const trial = new Map(scope);
+      const built = option.build(value, trial);
+      if (built instanceof Frame) {
+        refusals.push(built);
+        continue;
+      }
+      for (const [name, part] of trial) scope.set(name, part);
+      return built;
     }
     return refusals[0] ?? this.preferredMissing(missing, value);
+  }
+
+  /** An object is built by the first option that builds it, as alone. */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    return part.collects()
+      ? this.build(part, scope)
+      : super.buildField(part, label, scope);
   }
 
   /** A choice lacks a field only when every option does. */
@@ -610,6 +679,32 @@ export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
     return { evidence: new FrameArray(items), end: at };
   }
 
+  /**
+   * A list is built element by element, each as the element's layout builds
+   * a field, so a repetition takes back the list it parsed. Alone it names no
+   * fields, and refuses a build as every such layout does.
+   */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    if (!part.collects()) return super.buildField(part, label, scope);
+    const evidence: Frame[] = [];
+    const bits: Frame[] = [];
+    for (const element of part.elements()) {
+      const built = this.element.buildField(
+        element.referent(),
+        `${label}.${bits.length}`,
+        scope,
+      );
+      if (built instanceof Frame) return built;
+      evidence.push(built.evidence);
+      bits.push(built.bits);
+    }
+    return { evidence: new FrameArray(evidence), bits: new FrameArray(bits) };
+  }
+
   public format(): string {
     return `<[${this.element.format()}]>`;
   }
@@ -621,7 +716,9 @@ export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
  * values in layout order and ignores the object's other fields. Each field is
  * built by matching its blob whole against the field's layout, so a build has
  * no checks of its own: a field answers, and is refused, as its layout does
- * (spec a32/01, 8.7).
+ * (spec a32/01, 8.7). What it answers holds bits alone, a list where a field
+ * is itself a sequence or a repetition, so the build joins back into the blob
+ * the layout would parse (spec a32/08).
  */
 export class BitSequenceSchemaMatcher extends BitLayout
   implements SchemaMatcher {
@@ -680,20 +777,32 @@ export class BitSequenceSchemaMatcher extends BitLayout
     );
   }
 
-  public override construct(value: Frame): Frame {
-    const scope: CaptureScope = new Map();
-    const parts: Frame[] = [];
+  public override build(value: Frame, scope: CaptureScope): BitBuild {
+    const evidence = new FrameArray([]);
+    const bits: Frame[] = [];
     for (const capture of this.captures) {
       const binding = value.resolve_here(capture.name, Frame.nil);
       if (!binding) return Frame.error(`$!.property-missing .${capture.name}`);
-      const part = binding.value;
+      const part = binding.value.referent();
       if (part.is.error) return part;
-      const built = capture.layout.matchWhole(part, `.${capture.name}`, scope);
-      if (!built.matched) return built.error;
-      parts.push(built.evidence);
+      const built = capture.layout.buildField(part, `.${capture.name}`, scope);
+      if (built instanceof Frame) return built;
+      evidence.set(capture.name, built.evidence);
       scope.set(capture.name, built.evidence);
+      bits.push(built.bits);
     }
-    return new FrameArray(parts);
+    return { evidence, bits: new FrameArray(bits) };
+  }
+
+  /** An object is built by this layout's own rule, as when it stands alone. */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    return part.collects()
+      ? this.build(part, scope)
+      : super.buildField(part, label, scope);
   }
 
   public format(): string {
