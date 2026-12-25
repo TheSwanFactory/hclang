@@ -145,6 +145,19 @@ describe("--rest startup", () => {
         Deno.symlinkSync(`${root}/made`, `${outside}/link`);
         return `${outside}/link/evidence.jsonl`;
       },
+      // Once `later` is made, as another grant's evidence directory may be,
+      // the host follows `held` from it into the root.
+      "a link whose target steps back out of a directory that is missing": (
+        root,
+        outside,
+      ) => {
+        Deno.symlinkSync(root, `${outside}/held`);
+        Deno.symlinkSync(
+          "later/../held/later.jsonl",
+          `${outside}/evidence.jsonl`,
+        );
+        return `${outside}/evidence.jsonl`;
+      },
     };
     for (const [label, link] of Object.entries(cases)) {
       const root = Deno.realPathSync(

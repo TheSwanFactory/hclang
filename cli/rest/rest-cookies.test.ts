@@ -71,6 +71,10 @@ describe("CookieJar (RFC 6265 scoping)", () => {
     jar.keep(`${BASE}login`, ["gone=; Max-Age=0", "session=rotated; Path=/"]);
     expect(jar.pairs().sort()).toEqual(["fresh=learned", "session=rotated"]);
     expect(jar.header(`${BASE}x`)).toEqual("session=rotated");
+    // A cookie with no value is sent, and is no pair to keep out of anything.
+    jar.keep(`${BASE}login`, ["page=; Path=/"]);
+    expect(jar.pairs().sort()).toEqual(["fresh=learned", "session=rotated"]);
+    expect(jar.header(`${BASE}x`)).toEqual("session=rotated; page=");
   });
   it("never widens an IP host to a Domain", () => {
     const jar = new CookieJar();

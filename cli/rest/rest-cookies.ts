@@ -144,13 +144,15 @@ export class CookieJar {
   }
 
   /**
-   * Every cookie the jar holds, each as the `name=value` pair a `cookie`
-   * header sends it in, for whoever must keep them out of what it releases.
+   * Every cookie the jar holds that has a value, each as the `name=value`
+   * pair a `cookie` header sends it in, for whoever must keep them out of
+   * what it releases. One with no value keeps nothing secret, and its pair,
+   * `name=`, would match wherever that name is given any value.
    */
   public pairs(): string[] {
-    return [...this.#cookies.values()].map((cookie) =>
-      `${cookie.name}=${cookie.value}`
-    );
+    return [...this.#cookies.values()]
+      .filter((cookie) => cookie.value !== "")
+      .map((cookie) => `${cookie.name}=${cookie.value}`);
   }
 
   #put(cookie: Cookie): void {

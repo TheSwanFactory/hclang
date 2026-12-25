@@ -15,8 +15,11 @@ credential or a faulty config answers.
   `Authorization` into an allowlisted header showed a `basic` credential in
   base64, and one that echoed `Cookie` showed each cookie it had set. Both are
   `[redacted]`: a `basic` credential in base64 as well as written, and each
-  cookie the jar holds as its `name=value` pair. A cookie's value echoed without
-  its name is still released.
+  cookie the jar holds as its `name=value` pair. That covers a cookie the same
+  response replaces or clears, and a secret that starts with another is redacted
+  whole. A cookie's value echoed without its name is still released, and so is a
+  cookie's pair in `location`, `content-location` and `link`, where it reads as
+  a query's pair does and a program follows the address.
 - **A request refused before it is sent spends no request.** A grant of three
   requests whose token could not be renewed was spent by three refusals, and
   answered `$!.resource-budget requests` from then on. A request is now counted
@@ -34,7 +37,8 @@ credential or a faulty config answers.
   after its directory had been made there. An evidence file that is a link to a
   file the root holds is refused too; it was accepted. So is a link to a place
   in the root where nothing is yet, which a write that makes the file would
-  follow: the path is resolved one step at a time, as a host finds a file.
+  follow, and one that leads there only once a missing directory is made: the
+  path is resolved one step at a time, as a host finds a file.
 
 ## v0.83.1 2026-12-25
 

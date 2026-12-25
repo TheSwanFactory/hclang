@@ -107,8 +107,9 @@ const hostName = (step: string): string | undefined => {
  * file: one step at a time, each link followed from where it stands. A link
  * to a place where nothing is yet is followed too, because a write that makes
  * the file follows it. A `..` in a link's target steps up from where the
- * walk has come to, and not from what the target spells. The steps below the
- * first one that is not there are as written: nothing below it is a link.
+ * walk has come to, and not from what the target spells. A step that is not
+ * there is taken as written and the walk goes on, since a `..` after it comes
+ * back to where a link may be.
  */
 const resolvedTarget = (path: string): string => {
   const pending = stepsOf(path).reverse();
@@ -127,9 +128,7 @@ const resolvedTarget = (path: string): string => {
       pending.push(...stepsOf(target).reverse());
       continue;
     }
-    const named = hostName(next);
-    if (named === undefined) return join(next, ...pending.reverse());
-    resolved = named;
+    resolved = hostName(next) ?? next;
   }
   return resolved;
 };

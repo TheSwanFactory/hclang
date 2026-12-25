@@ -133,8 +133,10 @@ counted against `requests` when it is sent, a redirect hop likewise: one refused
 before that, for its shape, a spent deadline or a credential that could not be
 renewed, spends none, and one that fails on the network spends one. Relative
 evidence and fixture paths resolve against the config directory, and an evidence
-path inside the root binding is refused before any directory is made for it. A
-fixture filename in `transport` selects simulation instead of a live worker.
+path inside the root binding is refused before any directory is made for it. The
+path is resolved one step at a time, as a host finds a file, so a link is
+followed even when it leads to a place where nothing is yet. A fixture filename
+in `transport` selects simulation instead of a live worker.
 
 Root methods default to GET and requestBytes defaults to zero. Child fields
 inherit when omitted. `requestHeaders` and `responseHeaders` add root header
@@ -176,9 +178,11 @@ must name trusted APIs that do not reflect authorization into responses; worker
 isolation cannot hide a token echoed by an authorized server. Response header
 filtering is targeted: it redacts each credential in the forms the worker sends
 it, which are the value as written and percent-encoded, a `basic` one in base64,
-and each cookie as its `name=value` pair. It is not a proof that every other
-transformed secret or derived credential is removed; a cookie's value echoed
-without its name is one that is not. Ordinary response bodies are not
+and each cookie as its `name=value` pair. A cookie's pair is left as it is in
+`location`, `content-location` and `link`, where it reads as a query's pair does
+and a program must be able to follow the address. It is not a proof that every
+other transformed secret or derived credential is removed; a cookie's value
+echoed without its name is one that is not. Ordinary response bodies are not
 credential-scrubbed. Do not supply secrets as ordinary URL data, since evidence
 records URLs apart from reserved credential query names.
 
@@ -247,9 +251,10 @@ Credentials support eight encodings, each held only by the worker:
 - `cookie` seeds the root's cookie jar from a `name=value; ...` value. The
   worker keeps `set-cookie` responses in that jar for the run and sends them on
   later requests, scoped by RFC 6265's Domain, Path, Max-Age, Expires and Secure
-  rules. The jar stays worker-held, and each cookie it holds is redacted from
-  the headers a program reads; a provider may still return cookie values in
-  other response data.
+  rules. The jar stays worker-held, and each cookie it holds, or held when the
+  request was sent, is redacted from the headers a program reads, apart from an
+  address in `location`, `content-location` or `link`; a provider may still
+  return cookie values in other response data.
 - `oauth` takes a refresh token and sends `Authorization: Bearer ...` with
   access tokens the worker gets from `tokenUrl` (RFC 6749 §6) for `clientId`,
   and renews 30 seconds before they expire. With `"keychain": true` the refresh

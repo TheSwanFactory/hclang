@@ -1811,6 +1811,125 @@ Deno.test({
 });
 Deno.test({
   name:
+    "a cookie is redacted where it is echoed, and never in an address (spec a32/11)",
+  permissions: {
+    env: ["REST_TEST_JAR_COOKIE"],
+    net: ["127.0.0.1"],
+    read: true,
+    write: true,
+  },
+  async fn(): Promise<void> {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-jar-" });
+    Deno.env.set("REST_TEST_JAR_COOKIE", "session=fake-seeded");
+    // The server echoes the `cookie` header it was sent into `etag`, and
+    // pages with a `link` whose query reads as two of its cookies do.
+    const server = new Worker(
+      URL.createObjectURL(
+        new Blob(
+          [`
+      const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen(){}},request=>{
+        const url=new URL(request.url);
+        const at=name=>url.pathname.endsWith("/"+name);
+        const headers=new Headers({"content-type":"text/plain",
+          etag:'"'+(request.headers.get("cookie")??"")+'"'});
+        const set=cookie=>headers.append("set-cookie",cookie);
+        if(at("login")){set("lang=en; Path=/");set("page=; Path=/");set("sid=fake-learned; Path=/");}
+        if(at("list")){
+          headers.set("link",'<'+url.origin+url.pathname+'?lang=en&page=2>; rel="next"');
+          headers.set("content-location",url.pathname+"?lang=en&session=fake-seeded");
+        }
+        if(at("renew"))set("sid=fake-next; Path=/");
+        if(at("clear"))set("sid=gone; Max-Age=0; Path=/");
+        if(at("deepen"))set("session=fake-seeded-and-more; Path=/cookie/deep");
+        return new Response("ok",{headers});
+      });
+      self.postMessage({kind:"listening",port:server.addr.port});
+    `],
+          { type: "application/javascript" },
+        ),
+      ),
+      { type: "module" },
+    );
+    const port = await new Promise<number>((resolve) => {
+      server.onmessage = (event) => resolve(event.data.port);
+    });
+    const file = `${temp}/grants.json`;
+    Deno.writeTextFileSync(
+      file,
+      JSON.stringify({
+        grants: [{
+          id: "cookie",
+          base: `http://127.0.0.1:${port}/cookie/`,
+          methods: ["GET"],
+          requests: 20,
+          responseHeaders: ["content-location"],
+          responseBytes: 100,
+          timeoutMs: 1000,
+          lifetimeMs: 60000,
+          transport: "live",
+          evidence: "evidence.jsonl",
+          credential: {
+            env: "REST_TEST_JAR_COOKIE",
+            scheme: "cookie",
+            create: "https://example.com/key",
+            permissions: "read",
+          },
+        }],
+        install: ["cookie"],
+      }),
+    );
+    let install: RestInstall | undefined;
+    try {
+      install = loadRestConfig(file, "/nonexistent-root");
+      const resources = FrameResource.root(
+        new MemoryStore(),
+        ResourceHandlers.of(install.handlers),
+      );
+      const header = (path: string, name: string): string => {
+        const answer = evaluate(
+          `('http://127.0.0.1:${port}/cookie/' [.path “${path}”]).headers.${name}`,
+          { [RESOURCE_ROOT_KEY]: resources },
+        ).asArray().at(-1);
+        return (answer ?? Frame.nil).toString();
+      };
+      const list = `http://127.0.0.1:${port}/cookie/list`;
+      expect(header("login", "etag")).toEqual('“"[redacted]"”');
+      // An address keeps a pair that reads as a learned cookie does, so a
+      // program can follow the page it names. The configured credential is
+      // still redacted there, as written.
+      expect(header("list", "link")).toEqual(
+        `“<${list}?lang=en&page=2>; rel="next"”`,
+      );
+      expect(header("list", "content-location")).toEqual(
+        "“/cookie/list?lang=en&[redacted]”",
+      );
+      // A cookie with no value is no secret, so `page=` is sent and echoed
+      // as it is, and the three with one are redacted.
+      expect(header("list", "etag")).toEqual(
+        '“"[redacted]; [redacted]; page=; [redacted]"”',
+      );
+      // A cookie the response replaces, or clears, was still sent with the
+      // request, so its echo is redacted.
+      expect(header("renew", "etag")).toEqual(
+        '“"[redacted]; [redacted]; page=; [redacted]"”',
+      );
+      expect(header("clear", "etag")).toEqual(
+        '“"[redacted]; [redacted]; page=; [redacted]"”',
+      );
+      // A secret that starts with another is redacted whole.
+      header("deepen", "etag");
+      expect(header("deep/x", "etag")).toEqual(
+        '“"[redacted]; [redacted]; [redacted]; page="”',
+      );
+    } finally {
+      install?.close();
+      server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});
+Deno.test({
+  name:
     "a request refused before it is sent spends nothing (spec a32/01, 10.2)",
   permissions: {
     env: ["REST_TEST_SPEND"],

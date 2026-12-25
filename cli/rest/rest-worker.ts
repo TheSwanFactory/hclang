@@ -101,12 +101,11 @@ interface WorkerGrant {
 const basicCredential = (token: string): string =>
   btoa(String.fromCharCode(...encoder.encode(token)));
 /**
- * Every secret the worker holds, and each form it sends one in: the
- * configured credential as written, a `basic` one also in base64, the OAuth
- * access and refresh tokens, SigV4's secret key and session token, and each
- * cookie the jar holds, the configured ones and those a response set, as the
- * `name=value` pair a request carries. A `query` credential is sent
- * percent-encoded, which `releasedHeaders` redacts for every secret.
+ * Every secret the worker holds apart from the jar's cookies, and each form
+ * it sends one in: the configured credential as written, a `basic` one also
+ * in base64, the OAuth access and refresh tokens, and SigV4's secret key and
+ * session token. A `query` credential is sent percent-encoded, which
+ * `redactable` adds for every secret.
  */
 function heldSecrets(grant: WorkerGrant): string[] {
   return [
@@ -118,40 +117,63 @@ function heldSecrets(grant: WorkerGrant): string[] {
     grant.oauth?.refresh,
     grant.sigv4?.key.secretAccessKey,
     grant.sigv4?.key.sessionToken,
-    ...grant.jar.pairs(),
   ].filter((secret): secret is string => secret !== undefined && secret !== "");
 }
+/**
+ * Each form a secret may be echoed in, as written and percent-encoded, the
+ * longest first: a secret that starts with another is then redacted whole.
+ */
+const redactable = (secrets: readonly string[]): string[] =>
+  [
+    ...new Set(
+      secrets.flatMap((secret) => [secret, encodeURIComponent(secret)]),
+    ),
+  ].sort((one, other) => other.length - one.length);
+/** A header's value with each of those forms redacted. */
+const redacted = (value: string, forms: readonly string[]): string =>
+  forms.reduce((clean, form) => clean.split(form).join("[redacted]"), value);
 /**
  * The allowlisted response headers, with any credential a server echoed
  * removed before they leave the worker: reserved query names are stripped
  * from `location`, `content-location` and each `link` target, and each
- * secret the worker holds is redacted, in the form it is sent, wherever else
- * it appears. A response body can still reflect a credential; the guarantee
- * covers headers.
+ * secret the worker holds is redacted, in the form it is sent, wherever it
+ * appears.
+ *
+ * A cookie is redacted as the `name=value` pair a `cookie` header carries it
+ * in: each one in `sent`, the jar as it was when the request left, and each
+ * one the jar holds now, so one the response replaced or cleared is covered
+ * too. It is not redacted in those three address headers. A pair there reads
+ * as a query's does, and redacting it would rewrite an address a program is
+ * meant to follow (spec a32/11).
+ *
+ * A response body can still reflect a credential; the guarantee covers
+ * headers.
  */
 function releasedHeaders(
   grant: WorkerGrant,
   headers: Headers,
+  sent: readonly string[],
 ): Record<string, string> {
   const released = responseHeaders(grant.policy, headers.entries());
   const reserved = grant.policy.reservedQuery;
   const secrets = heldSecrets(grant);
+  const inAddress = redactable(secrets);
+  const elsewhere = redactable([...secrets, ...sent, ...grant.jar.pairs()]);
   for (const [name, value] of Object.entries(released)) {
-    let clean = value;
     if (name === "location" || name === "content-location") {
-      clean = withoutReservedQuery(clean, reserved);
+      released[name] = redacted(
+        withoutReservedQuery(value, reserved),
+        inAddress,
+      );
     } else if (name === "link") {
-      clean = clean.replace(
+      const targets = value.replace(
         /<([^>]*)>/g,
         (_, target: string) => `<${withoutReservedQuery(target, reserved)}>`,
       );
+      released[name] = redacted(targets, inAddress);
+    } else {
+      released[name] = redacted(value, elsewhere);
     }
-    for (const secret of secrets) {
-      for (const form of new Set([secret, encodeURIComponent(secret)])) {
-        clean = clean.split(form).join("[redacted]");
-      }
-    }
-    released[name] = clean;
   }
   return released;
 }
@@ -605,6 +627,9 @@ async function collect(
   controller: AbortController,
   progress: Progress,
 ): Promise<Received> {
+  // Read before the response's cookies are kept: one it replaces or clears
+  // was still sent with this request, and an echo of it is as much a secret.
+  const sent = grant.jar.pairs();
   const response = await dispatch(request, grant, controller.signal);
   const status = response.status;
   progress.status = status;
@@ -627,7 +652,7 @@ async function collect(
       // read's are. A hop's `location` stays as sent: the redirect loop
       // reads it here and strips reserved names before anything is sent.
       headers: request.discardBody
-        ? releasedHeaders(grant, response.headers)
+        ? releasedHeaders(grant, response.headers, sent)
         : responseHeaders(grant.policy, response.headers.entries()),
       body: new Uint8Array(),
       bytes: 0,
@@ -650,7 +675,7 @@ async function collect(
   return {
     ok: true,
     status,
-    headers: releasedHeaders(grant, response.headers),
+    headers: releasedHeaders(grant, response.headers, sent),
     body,
     bytes: progress.bytes,
   };
