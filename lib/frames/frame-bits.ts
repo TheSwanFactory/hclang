@@ -2,6 +2,9 @@ import { FrameInt } from "./frame-int.ts";
 import { FrameCount } from "./frame-count.ts";
 import { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
+import { hasCharacterContent } from "./frame-text.ts";
+import { subjectOf } from "./error-subject.ts";
+import { exceedsBudget, overBudget } from "./size-budget.ts";
 import { type Context, NilContext } from "./context.ts";
 import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
 import {
@@ -52,6 +55,15 @@ const digitsOf = (value: bigint, width: number, digitBits: number): string =>
   width === 0
     ? ""
     : value.toString(2 ** digitBits).padStart(width / digitBits, "0");
+
+/**
+ * The bytes a text gives, one for each character as the byte spelling `\1\a`
+ * reads them, or undefined when a character does not fit in a byte.
+ */
+const bytesOf = (text: string): number[] | undefined => {
+  const bytes = Array.from(text, (character) => character.codePointAt(0)!);
+  return bytes.every((byte) => byte <= 0xff) ? bytes : undefined;
+};
 
 /**
  * Binary data: bits indexed by grain (spec a29).
@@ -161,15 +173,96 @@ export class FrameBits extends FrameAtom {
     return this.value === 0n ? Frame.nil : Frame.all;
   }
 
-  /** Joins bits; an integer 0 or 1 is appended as one bit (a29/03 q4). */
+  /** The Bits with no bits, spelled `\0\`. They have no pieces, so no grain. */
+  public static empty(): FrameBits {
+    return new FrameBits(0n, 0, 8);
+  }
+
+  /**
+   * Bits take in what has bits, and refuse the rest (#663 ruling 3). Bits are
+   * joined. A text gives one byte for each character, as the byte spelling
+   * does. A whole number that is not negative is one piece at this grain, and
+   * must fit. A list gives each element in turn, so `b [x, y]` is `(b x) y`.
+   * Before, anything but Bits, `0` and `1` was answered in place of the bits,
+   * which were dropped with no error.
+   */
   public override apply(argument: Frame, parameter: Frame): Frame {
-    if (
-      argument instanceof FrameInt &&
-      (argument.data === 0n || argument.data === 1n)
-    ) {
-      return this.join(new FrameBits(argument.data, 1, 1));
+    const value = argument.referent();
+    // An error is answered as it is, as every operation answers one.
+    if (value.isError()) return argument;
+    // kind test: Bits are joined. One written as the argument arrives through
+    // `called_by`, and an element of a list arrives here.
+    if (value instanceof FrameBits) return this.join(value);
+    if (hasCharacterContent(value)) {
+      const bytes = bytesOf(value.characterContent());
+      return bytes === undefined
+        ? this.refusalOf(argument)
+        : this.join(FrameBits.fromBytes(bytes));
     }
-    return super.apply(argument, parameter);
+    // kind test: a whole number is one piece.
+    if (value instanceof FrameInt) {
+      return this.withPiece(value.data) ?? this.refusalOf(argument);
+    }
+    // A list is what collects its argument. It gives its elements, each
+    // applied in turn.
+    if (value.collects()) {
+      return value.elements().reduce<Frame>(
+        (bits, element) =>
+          bits.isError() ? bits : bits.call(element, parameter),
+        this,
+      );
+    }
+    return this.refusalOf(argument);
+  }
+
+  /** The refusal of an argument that has no bits to give these. */
+  private refusalOf(argument: Frame): Frame {
+    return Frame.error(
+      `$!.bit-domain ${subjectOf(this)} ${subjectOf(argument)}`,
+    );
+  }
+
+  /**
+   * These bits followed by `piece` as one piece at this grain, or undefined
+   * when it does not fit in one. The empty Bits have no grain, so a piece
+   * there is one bit: `\0\ 1` is `0b1`.
+   */
+  private withPiece(piece: bigint): FrameBits | undefined {
+    const grain = this.width === 0 ? 1 : this.grain;
+    return piece < 0n || piece >= (1n << BigInt(grain))
+      ? undefined
+      : this.join(new FrameBits(piece, grain, grain));
+  }
+
+  /**
+   * These bits `count` times over, at the same grain, as an integer repeats a
+   * text and a list (#663 ruling 2). None of them is the empty Bits (spec
+   * a32/01, 2.3), and the answer is bounded by its pieces.
+   */
+  public override repetitionFor(count: bigint): Frame {
+    if (count === 0n || this.width === 0) return FrameBits.empty();
+    if (exceedsBudget(BigInt(this.width / this.grain) * count)) {
+      return overBudget(count);
+    }
+    const times = Number(count);
+    const digits = digitsOf(this.value, this.width, 1).repeat(times);
+    return new FrameBits(BigInt(`0b${digits}`), this.width * times, this.grain);
+  }
+
+  /**
+   * How these bits order against other Bits: place by place, and a proper
+   * prefix first, as text orders (spec a32/01, 4.1). The grain does not
+   * matter, as it does not to `=`.
+   */
+  public override orderAgainst(other: Frame): -1 | 0 | 1 | undefined {
+    const right = other.referent();
+    // kind test: Bits order against Bits.
+    if (!(right instanceof FrameBits)) return undefined;
+    const shared = Math.min(this.width, right.width);
+    const mine = this.value >> BigInt(this.width - shared);
+    const theirs = right.value >> BigInt(right.width - shared);
+    if (mine !== theirs) return mine < theirs ? -1 : 1;
+    return this.width === right.width ? 0 : this.width < right.width ? -1 : 1;
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {

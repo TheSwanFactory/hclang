@@ -76,9 +76,9 @@ Deno.test("deep and wide operands refuse at the budget", () => {
   let deep: Frame = new FrameCount(1n);
   for (let i = 0; i < 130; i++) deep = new FrameArray([deep]);
   expect(jointProduct(deep as FrameArray, array("[1]")).toString())
-    .toBe("$!.joint-product-budget");
+    .toBe("$!.size-budget *");
   const wide = new FrameArray(Array<Frame>(600).fill(new FrameCount(1n)));
-  expect(jointProduct(wide, wide).toString()).toBe("$!.joint-product-budget");
+  expect(jointProduct(wide, wide).toString()).toBe("$!.size-budget *");
 });
 
 Deno.test("an empty operand absorbs without walking the other", () => {
@@ -91,5 +91,5 @@ Deno.test("a nested encounter that outgrows the budget refuses", () => {
     new FrameArray(Array<Frame>(n).fill(new FrameCount(1n)));
   const left = new FrameArray([row(400), row(400)]);
   expect(jointProduct(left, row(400)).toString())
-    .toBe("$!.joint-product-budget");
+    .toBe("$!.size-budget *");
 });

@@ -7,13 +7,11 @@ import {
   FrameNumeric,
   NUMERIC_RANK,
   type NumericRank,
-  REPETITION_LIMIT,
-  REPETITION_TEXT_LIMIT,
 } from "./frame-numeric.ts";
-import { hasCharacterContent } from "./frame-text.ts";
 import { FrameNumber } from "./frame-number.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import { subjectOf } from "./error-subject.ts";
+import { exceedsBudget, overBudget } from "./size-budget.ts";
 
 const INTEGER_SOURCE = /^[+-]?[\p{Nd}]+$/u;
 
@@ -133,9 +131,7 @@ export class FrameInt extends FrameNumeric {
   private repetitionCount(): number | Frame {
     const negative = this.negativeCount();
     if (negative) return negative;
-    if (this.data > REPETITION_LIMIT) {
-      return Frame.error(`$!.repetition-limit ${REPETITION_LIMIT}`);
-    }
+    if (exceedsBudget(this.data)) return overBudget(this.data);
     return Number(this.data);
   }
 
@@ -230,21 +226,24 @@ export class FrameInt extends FrameNumeric {
   protected override repeat(argument: Frame, parameter: Frame): Frame {
     const negative = this.negativeCount();
     if (negative) return negative;
-    // An aggregate concatenates rather than applying itself (v0.22.0), and
-    // bounds the elements it answers rather than applications it performs.
-    const own = argument.referent().repetitionFor(this.data);
+    // What repeats says how. An aggregate, a text and Bits concatenate and
+    // do not apply themselves (v0.22.0, #663), so each bounds what it
+    // answers, and zero of each is its own empty self (spec a32/01, 2.3).
+    const value = argument.referent();
+    const own = value.repetitionFor(this.data);
     if (own !== undefined) return own;
+    // An error is answered as it is, as every operation answers one.
+    if (value.isError()) return argument;
+    // Anything else repeats only by an application it declares (#375). The
+    // count was dropped before, with no error (spec a32/01, 2.2).
+    if (value.applicationMethod() === undefined) {
+      return Frame.error(
+        `$!.repetition-domain ${subjectOf(this)} ${subjectOf(argument)}`,
+      );
+    }
 
     const count = this.repetitionCount();
     if (count instanceof Frame) return count;
-
-    if (
-      hasCharacterContent(argument) &&
-      BigInt(argument.characterContent().length) * this.data >
-        REPETITION_TEXT_LIMIT
-    ) {
-      return Frame.error(`$!.repetition-size ${REPETITION_TEXT_LIMIT}`);
-    }
 
     // The operand arrives unwrapped, and applying to nil answers it as it is.
     // Read it as a name would, so a later step that writes, such as a declared

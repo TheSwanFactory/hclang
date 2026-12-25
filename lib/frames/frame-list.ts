@@ -2,7 +2,7 @@ import { Frame } from "./frame.ts";
 import { type Context, NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import { FrameCount } from "./frame-count.ts";
-import { REPETITION_ELEMENT_LIMIT } from "./frame-numeric.ts";
+import { exceedsBudget, overBudget } from "./size-budget.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { isRuntimeClass } from "./runtime-class.ts";
@@ -289,14 +289,14 @@ export class FrameList extends Frame {
    *
    * An aggregate that declares its own application (#375) answers none, so
    * repetition runs that application, as before. No application is performed
-   * here, so the answer is bounded by its size, at `REPETITION_ELEMENT_LIMIT`
-   * repeated terms, and refused with the error repeated text uses.
+   * here, so the answer is bounded by its size, at the one budget
+   * (`size-budget.ts`), and refused with the error repeated text uses.
    */
   public override repetitionFor(count: bigint): Frame | undefined {
     if (this.applicationMethod() !== undefined) return undefined;
     const repeated = this.data.filter((term) => this.repeatsTerm(term));
-    if (BigInt(repeated.length) * count > REPETITION_ELEMENT_LIMIT) {
-      return Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`);
+    if (exceedsBudget(BigInt(repeated.length) * count)) {
+      return overBudget(count);
     }
     const result = this.copy();
     const terms = result.data.filter((term) => !result.repeatsTerm(term));

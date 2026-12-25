@@ -528,9 +528,14 @@ describe("FrameArray", () => {
 
       expect(repeat(65_537n, 1).elements().length).toEqual(65_537);
       expect(repeat(1_000_000n, 1).elements().length).toEqual(1_000_000);
-      for (const refused of [repeat(1_000_001n, 1), repeat(500_001n, 2)]) {
+      // The one budget refuses more, and the refusal names the count.
+      const refusals: [Frame, string][] = [
+        [repeat(1_000_001n, 1), "$!.size-budget 1000001"],
+        [repeat(500_001n, 2), "$!.size-budget 500001"],
+      ];
+      for (const [refused, text] of refusals) {
         expect(refused.is.error).toBe(true);
-        expect(refused.toString()).toEqual("$!.repetition-size 1000000");
+        expect(refused.toString()).toEqual(text);
       }
       // Nothing to repeat answers at once, however large the count.
       expect(repeat(2n ** 100n, 0).toString()).toEqual("[]");

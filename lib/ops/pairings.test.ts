@@ -2,12 +2,8 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import { Frame, FrameArray, FrameInt } from "../frames.ts";
-import {
-  CART_MAX_PAIRS,
-  CartElements,
-  FlopElements,
-  ZipElements,
-} from "./pairings.ts";
+import { CartElements, FlopElements, ZipElements } from "./pairings.ts";
+import { SIZE_BUDGET } from "../frames/size-budget.ts";
 
 const ints = (...values: number[]): FrameArray =>
   new FrameArray(values.map((value) => FrameInt.for(`${value}`)));
@@ -27,11 +23,11 @@ describe("native Cart &|&", () => {
 
   it("rejects excessive public Cart allocation before enumerating pairs", () => {
     const left = new FrameArray(
-      Array.from({ length: 513 }, () => FrameInt.for("1")),
+      Array.from({ length: 1001 }, () => FrameInt.for("1")),
     );
-    expect(513 * 513).toBeGreaterThan(CART_MAX_PAIRS);
+    expect(1001n * 1001n > SIZE_BUDGET).toBe(true);
     expect(CartElements(left, left).toString())
-      .toEqual("$!.cart-product-budget &|&");
+      .toEqual("$!.size-budget &|&");
     expect(CartElements(ints(), left).toString()).toEqual("[]");
   });
 

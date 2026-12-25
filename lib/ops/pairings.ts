@@ -2,9 +2,7 @@ import { Frame } from "../frames/frame.ts";
 import { FrameArray } from "../frames/frame-array.ts";
 import { FrameCount } from "../frames/frame-count.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
-
-/** Maximum materialized pairs in a single public structural Cart. */
-export const CART_MAX_PAIRS = 262144;
+import { exceedsBudget, overBudget } from "../frames/size-budget.ts";
 
 /** Denums expose their raw load occurrences as the structural element plane. */
 const cartInputs = (source: Frame): Frame[] =>
@@ -42,11 +40,9 @@ export const CartElements = (left: Frame, right: Frame): Frame => {
   const rightElements = cartInputs(right);
   // Check before allocating the potentially massive Cartesian product.
   if (
-    leftElements.length > 0 &&
-    rightElements.length >
-      Math.floor(CART_MAX_PAIRS / leftElements.length)
+    exceedsBudget(BigInt(leftElements.length) * BigInt(rightElements.length))
   ) {
-    return Frame.error("$!.cart-product-budget &|&");
+    return overBudget("&|&");
   }
   const pairs: Frame[] = [];
   for (const a of leftElements) {

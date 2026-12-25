@@ -131,10 +131,12 @@ describe("FrameExpr", () => {
         .toBeUndefined();
       expect(new FrameLazy([new FrameString("a")]).repetitionFor(3n))
         .toBeUndefined();
-      // Text and a number have none either, by the base default: only an
-      // aggregate has a rule.
-      expect(new FrameString("ab").repetitionFor(3n)).toBeUndefined();
+      // A number has none either, by the base default. A text has one, as an
+      // aggregate and Bits do (spec a32/01, 2.3).
       expect(new FrameCount(2n).repetitionFor(3n)).toBeUndefined();
+      expect(new FrameString("ab").repetitionFor(3n)?.toString()).toEqual(
+        "“ababab”",
+      );
     });
   });
 });

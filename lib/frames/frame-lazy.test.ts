@@ -246,14 +246,14 @@ describe("FrameLazy", () => {
   });
 
   describe("integer repetition (v0.22.0)", () => {
-    it("leaves a closure's repetition as it was", () => {
+    it("refuses to repeat a closure, which has no rule (spec a32/01, 2.2)", () => {
       // A closure's terms are its body, which is code rather than elements,
-      // so repetition applies it rather than concatenating the body.
-      const repeated = answer("3 {_ + 1}");
-
-      expect(repeated).toBeInstanceOf(frame.FrameLazy);
-      expect(repeated.toString()).toEqual("{ _ + 1 }");
-      expect(answer("(3 {_ + 1}) 5").toString()).toEqual("6");
+      // so nothing concatenates. The count was dropped, and the closure
+      // answered, until an integer refused what it cannot repeat.
+      expect(answer("3 {_ + 1}").toString()).toEqual(
+        "$!.repetition-domain 3 { _ + 1 }",
+      );
+      expect(answer("({_ + 1} 5)").toString()).toEqual("6");
     });
   });
 

@@ -11,7 +11,15 @@
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameCount } from "./frame-count.ts";
+import { overBudget } from "./size-budget.ts";
 
+/**
+ * The nodes one product may plan and join. This is not the one budget of
+ * elements (`size-budget.ts`): a joint record holds both participants, both
+ * paths and both tallies, some two kilobytes, and at a million of them the
+ * process runs out of memory, which a budget exists to prevent. The refusal is
+ * the one error all the same.
+ */
 const MAX_NODES = 262144;
 const MAX_DEPTH = 128;
 
@@ -33,7 +41,7 @@ function isRecord(value: FrameArray): boolean {
 export function jointProduct(left: FrameArray, right: FrameArray): Frame {
   let nodes = 0;
   const active = new Set<Frame>();
-  const budget = () => Frame.error("$!.joint-product-budget");
+  const budget = () => overBudget("*");
   const domain = () => Frame.error("$!.joint-product-domain");
   function plan(value: Frame, depth: number): Tree | Frame {
     const node = value.referent();

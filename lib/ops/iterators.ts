@@ -12,6 +12,7 @@ import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 import { foldAtoms } from "../frames/reread.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import { weightedLeaves } from "../frames/weighted-path.ts";
+import { exceedsBudget, overBudget } from "../frames/size-budget.ts";
 
 /**
  * Iteration is application, twice.
@@ -78,24 +79,33 @@ export const MapElements = (
  * shared, and a nil answer contributes nothing (#421). Anything which is not
  * an aggregate is its own single element, so `xs &| {_}` concatenates the
  * aggregates xs holds, and a block that answers nil for some elements filters.
+ * An answer of more than the one budget of elements is `$!.size-budget &|`.
  */
 export const SpliceElements = (
   source: Frame,
   receiver: Frame,
   receiverState?: ReceiverState,
-): FrameArray =>
-  new FrameArray(
-    source.elements().flatMap((value) => {
-      const answer = receiver.collectingCopy().call(
-        value,
-        Frame.nil,
-        receiverState,
-      );
-      // Each answer joins as it would under `+`: a text by its characters
-      // (spec a28/10 §3), a number whole (a28/11). Wrap one to keep it whole.
-      return answer.is.void ? [] : answer.operands();
-    }),
-  );
+): Frame => {
+  const spliced: Frame[] = [];
+  for (const value of source.elements()) {
+    const answer = receiver.collectingCopy().call(
+      value,
+      Frame.nil,
+      receiverState,
+    );
+    if (answer.is.void) continue;
+    // Each answer joins as it would under `+`: a text by its characters
+    // (spec a28/10 §3), a number whole (a28/11). Wrap one to keep it whole.
+    const operands = answer.operands();
+    // The budget is counted as the answers are gathered, so an answer too
+    // large is refused before it is built (#663 ruling 1).
+    if (exceedsBudget(spliced.length + operands.length)) {
+      return overBudget("&|");
+    }
+    for (const operand of operands) spliced.push(operand);
+  }
+  return new FrameArray(spliced);
+};
 
 /**
  * `|` threads each element through the receiver the last step answered.
@@ -201,7 +211,7 @@ export const MapLeaves = (
   receiver: Frame,
   receiverState?: ReceiverState,
 ): Frame => {
-  const leaves = weightedLeaves(source);
+  const leaves = weightedLeaves(source, "&&&");
   if (leaves instanceof Frame) return leaves;
   return new FrameArray(
     leaves.map((leaf) =>
@@ -216,7 +226,7 @@ export const ReduceLeaves = (
   receiver: Frame,
   receiverState?: ReceiverState,
 ): Frame => {
-  const leaves = weightedLeaves(source);
+  const leaves = weightedLeaves(source, "|||");
   if (leaves instanceof Frame) return leaves;
   return Frame.reduceInto(leaves, receiver, receiverState);
 };

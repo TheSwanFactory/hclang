@@ -14,10 +14,12 @@ Deno.test("Full Native refuses containment cycles and propagates errors", () => 
   const cycle = new FrameArray([]);
   cycle.collect(cycle);
   const failure = Frame.error("$!.stored-error");
-  expect(weightedLeaves(cycle).toString()).toBe("$!.cyclic-aggregate .##");
-  expect(weightedLeaves(new FrameArray([failure]))).toBe(failure);
+  expect(weightedLeaves(cycle, "&&&").toString()).toBe(
+    "$!.cyclic-aggregate .##",
+  );
+  expect(weightedLeaves(new FrameArray([failure]), "&&&")).toBe(failure);
   const shared = new FrameArray([new FrameCount(2n), new FrameCount(3n)]);
-  const leaves = weightedLeaves(new FrameArray([shared, shared]));
+  const leaves = weightedLeaves(new FrameArray([shared, shared]), "&&&");
   expect(Array.isArray(leaves) && leaves.map(String)).toEqual([
     "2",
     "3",
@@ -29,23 +31,23 @@ Deno.test("Full Native refuses containment cycles and propagates errors", () => 
 Deno.test("Full Native bounds observation depth", () => {
   const atLimit = unaryTree(128);
   const beyond = unaryTree(129);
-  const leaves = weightedLeaves(atLimit);
+  const leaves = weightedLeaves(atLimit, "&&&");
   expect(Array.isArray(leaves) && leaves.map(String)).toEqual(["1"]);
-  expect(weightedLeaves(beyond).toString()).toBe("$!.weighted-path-budget");
+  expect(weightedLeaves(beyond, "&&&").toString()).toBe("$!.size-budget &&&");
 });
 
 Deno.test("Full Native bounds occurrence nodes", () => {
   const unit = new FrameCount(1n);
-  const row = new FrameArray(Array<Frame>(512).fill(unit));
-  const shared = new FrameArray(Array<Frame>(512).fill(row));
-  // 1 + 512 + 512² nodes, even though most references share objects.
-  expect(weightedLeaves(shared).toString()).toBe("$!.weighted-path-budget");
+  const row = new FrameArray(Array<Frame>(1000).fill(unit));
+  const shared = new FrameArray(Array<Frame>(1001).fill(row));
+  // 1 + 1001 + 1001 × 1000 nodes, even though most references share objects.
+  expect(weightedLeaves(shared, "|||").toString()).toBe("$!.size-budget |||");
 });
 
 Deno.test("Full Native refuses overwide branches", () => {
   const unit = new FrameCount(1n);
   const wide = new FrameArray(Array<Frame>(65537).fill(unit));
-  expect(weightedLeaves(wide).toString()).toBe("$!.branch-width");
+  expect(weightedLeaves(wide, "&&&").toString()).toBe("$!.branch-width");
 });
 
 Deno.test("14b: public pairing, repetition and leaf iteration are distinct", () => {
@@ -78,7 +80,7 @@ Deno.test("002.06b: empty Denum is a unit terminal", () => {
   expect(empty.sizeFor("##").toString()).toBe("1");
   const nested = new FrameArray([empty, new FrameCount(3n)]);
   expect(nested.sizeFor("##").toString()).toBe("4");
-  const leaves = weightedLeaves(nested);
+  const leaves = weightedLeaves(nested, "&&&");
   expect(Array.isArray(leaves) && leaves.length).toBe(2);
   if (Array.isArray(leaves)) {
     expect(leaves[0]).toBe(empty);

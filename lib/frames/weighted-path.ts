@@ -1,17 +1,22 @@
 /** Universal weighted occurrence traversal, spec a23/16. */
 import { Frame } from "./frame.ts";
+import { exceedsBudget, overBudget } from "./size-budget.ts";
 
 /** An occurrence tree projected to counting-number terminal weights. */
 export type WeightedTree = bigint | readonly WeightedTree[];
 
-// Bound recursive Size observation.
-const MAX_NODES = 262144;
+// Bound recursive Size observation: the one budget on the nodes, and a depth.
 const MAX_DEPTH = 128; // Root depth is zero; depth counts edges.
 const MAX_WIDTH = 65536;
 
-/** Walk the Size plane, retaining branch arities and every occurrence. */
+/**
+ * Walk the Size plane, retaining branch arities and every occurrence.
+ *
+ * @param asked The operator that asked, which a refusal over the budget names.
+ */
 export function collectWeightedTree(
   source: Frame,
+  asked: string,
   onLeaf?: (value: Frame) => void,
 ): WeightedTree | Frame {
   const active = new Set<Frame>();
@@ -21,9 +26,7 @@ export function collectWeightedTree(
     const failure = node.observationError();
     if (failure) return failure;
     if (active.has(node)) return Frame.error("$!.cyclic-aggregate .##");
-    if (++nodes > MAX_NODES || depth > MAX_DEPTH) {
-      return Frame.error("$!.weighted-path-budget");
-    }
+    if (exceedsBudget(++nodes) || depth > MAX_DEPTH) return overBudget(asked);
     const shape = node.nativeSizeShape();
     if (shape instanceof Frame) return shape;
     if (typeof shape === "bigint") {
@@ -49,8 +52,11 @@ export function collectWeightedTree(
 }
 
 /** Enumerate actual terminal occurrences in Size order, not their weights. */
-export function weightedLeaves(source: Frame): Frame[] | Frame {
+export function weightedLeaves(
+  source: Frame,
+  asked: string,
+): Frame[] | Frame {
   const leaves: Frame[] = [];
-  const tree = collectWeightedTree(source, (leaf) => leaves.push(leaf));
+  const tree = collectWeightedTree(source, asked, (leaf) => leaves.push(leaf));
   return tree instanceof Frame ? tree : leaves;
 }

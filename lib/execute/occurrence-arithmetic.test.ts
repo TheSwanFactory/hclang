@@ -32,9 +32,7 @@ Deno.test("002.11: joint occurrence product retains both source participants", (
 Deno.test("002.06: occurrence product refuses before excessive allocation", () => {
   const child = new FrameCount(1n);
   const wide = new FrameArray(Array<Frame>(1001).fill(child));
-  expect(OccurrenceMultiply(wide, wide).toString()).toBe(
-    "$!.repetition-size 1000000",
-  );
+  expect(OccurrenceMultiply(wide, wide).toString()).toBe("$!.size-budget *");
   expect(OccurrenceMultiply(wide, child).toString()).toBe(
     "$!.occurrence-product-domain",
   );

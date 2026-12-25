@@ -8,7 +8,7 @@ import { FrameGroup } from "../frames/frame-group.ts";
 import { FrameString } from "../frames/frame-string.ts";
 import { hasCharacterContent } from "../frames/frame-text.ts";
 import { FrameSymbol } from "../frames/frame-symbol.ts";
-import { REPETITION_ELEMENT_LIMIT } from "../frames/frame-numeric.ts";
+import { exceedsBudget, overBudget } from "../frames/size-budget.ts";
 import { FlopElements } from "./pairings.ts";
 import { jointProduct } from "../frames/joint-interaction.ts";
 import { tryDenumState } from "../frames/fourth-hash.ts";
@@ -228,8 +228,8 @@ export const OccurrenceMultiply = (source: Frame, block: Frame): Frame => {
   }
   const xs = left.elements();
   const ys = right.elements();
-  if (BigInt(xs.length) * BigInt(ys.length) > REPETITION_ELEMENT_LIMIT) {
-    return Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`);
+  if (exceedsBudget(BigInt(xs.length) * BigInt(ys.length))) {
+    return overBudget("*");
   }
   return jointProduct(left, right);
 };
@@ -285,9 +285,9 @@ export const Divide = (source: Frame, block: Frame): Frame => {
  * be a Count, and zero is `$!.division-by-zero /` as it is for numbers. Any
  * other divisor, a negative or fractional number, text, an aggregate or a
  * Denum, is `$!.division-domain /`. The answer allocates one array per
- * channel, so a divisor that is both above 1,000,000, the limit repetition
- * uses for elements, and above the element count is
- * `$!.repetition-size 1000000`, checked before anything is allocated. Up to
+ * channel, so a divisor that is both above the one budget of 1,000,000
+ * elements and above the element count is `$!.size-budget /`, checked before
+ * anything is allocated. Up to
  * the element count is always allowed, so the answer stays proportional to
  * its input: a router's breadth-first readout divides by its longest
  * channel's length, which never exceeds the Frames it holds (PR #482 review).
@@ -319,11 +319,8 @@ const deal = (source: FrameArray | FrameGroup, block: Frame): Frame => {
   }
   if (divisor.data === 0n) return Frame.error("$!.division-by-zero /");
   const elements = source.elements();
-  if (
-    divisor.data > REPETITION_ELEMENT_LIMIT &&
-    divisor.data > BigInt(elements.length)
-  ) {
-    return Frame.error(`$!.repetition-size ${REPETITION_ELEMENT_LIMIT}`);
+  if (exceedsBudget(divisor.data) && divisor.data > BigInt(elements.length)) {
+    return overBudget("/");
   }
   const n = Number(divisor.data);
   const channels: Frame[][] = Array.from({ length: n }, () => []);
@@ -377,10 +374,10 @@ const compareCodePoints = (left: string, right: string): -1 | 0 | 1 => {
 
 /**
  * The ordering operators, `.<` and its kin. Two numbers order on the numeric
- * ladder, two strings by code point (#568) and two element keys by position
- * (spec a21); each answers `<>` when the comparison holds and nil when it
- * does not. Any other pair is a
- * numeric-domain error (#361), since nil here would read as false.
+ * ladder, two strings by code point (#568), two element keys by position
+ * (spec a21) and two Bits place by place (spec a32/01, 4.1); each answers
+ * `<>` when the comparison holds and nil when it does not. Any other pair is
+ * a numeric-domain error (#361), since nil here would read as false.
  */
 /**
  * The characters a value orders by, when it compares as text: a text, or a
@@ -412,6 +409,8 @@ const ordering = (
       const comparison = leftAt < rightAt ? -1 : leftAt > rightAt ? 1 : 0;
       return holds(comparison) ? Frame.all : Frame.nil;
     }
+    const order = left.orderAgainst(right);
+    if (order !== undefined) return holds(order) ? Frame.all : Frame.nil;
     return domainError(operator, left, right);
   });
 
