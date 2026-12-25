@@ -760,7 +760,7 @@ on Denums.
   moved to `doc/apply-tutorial.md`, and unchecked design notes moved to
   `doc/extra/` (#600).
 - **The checked docs are published.** Each release renders them as HTML beside
-  the playground, at https://theswanfactory.github.io/hclang/docs/ (#600).
+  the playground, at <https://theswanfactory.github.io/hclang/docs/> (#600).
 - **A blob literal that cannot be built is a lexical error.** `0sAB` and `0t1`
   (base-64 and base-32, which were never implemented) and a base sigil with no
   digit, such as `0x`, used to crash the interpreter with an uncaught
@@ -1996,7 +1996,7 @@ on Denums.
 ## v0.38.2 2026-11-01
 
 - **Restore the online playground on GitHub Pages.** Publish the tested release
-  artifact to https://theswanfactory.github.io/hclang/, verify the deployed
+  artifact to <https://theswanfactory.github.io/hclang/>, verify the deployed
   version and HC evaluation, and check availability daily so hosting failures
   appear in GitHub Actions (#463).
 
