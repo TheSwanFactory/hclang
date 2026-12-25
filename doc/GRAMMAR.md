@@ -263,7 +263,18 @@ All mathematical operators can use optional `.` prefix:
   redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
 The dotted spellings dispatch exactly as the bare ones, on every receiver
-(`xs .* 2` is `xs * 2`). Nil is a receiver too: `() .+ 1` is `() + 1`.
+(`xs .* 2` is `xs * 2`). So does every other operator with a dot in front:
+`xs .& f` is `xs & f`. There is one exception. A class may declare a member with
+the name of an operator outside the arithmetic ones, and only the dotted
+spelling reaches it, which is how a class declares its order. Nil is a receiver
+too: `() .+ 1` is `() + 1`.
+
+```hc
+; .xs [3, 4]; [xs .& {_ + 1}, xs .| “”, xs .= [3, 4]]
+# [[4, 5], “34”, <>]
+; .Last [.< {999};]; .o_ [1]; .o_.^ Last; [o_ .< 5, [1] .= [1]]
+# [999, <>]
+```
 
 **What a count is.** Where an operator wants a count, to repeat, to deal, to
 move a key or to declare a size, the value decides and not its rung: a whole

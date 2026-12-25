@@ -592,6 +592,16 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 `.+ {…}` in a class still declares. `.!` is not in the table: only nil and `<>`
 answer it, each by itself.
 
+A name spelled as an operation of the global table is that operator when it has
+a left operand: `FrameExpr` asks `FrameSymbol.operatorOn(receiver)` and runs the
+`FrameOperator` it answers, so `xs .& f` carries the scope and the method state
+that `xs & f` does. Looked up as a name instead, it missed a named aggregate and
+was found in the scope the name was read from. It stays a name when the receiver
+still waits for its value (`@plus .+`), when it is `.^`, and when
+`receiver.answersOwn` it: `<` has no bare spelling, so a class that declares its
+order, and a resource that is overwritten, are asked by `.<`. The arithmetic
+operators skip that last test, since the bare spelling finds a declared method.
+
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an

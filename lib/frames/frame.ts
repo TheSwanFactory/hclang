@@ -1442,6 +1442,18 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * Whether this value answers `key` itself, as a member it or a declared
+   * parent holds or as a method of its kind, and never through the scope it
+   * was read from.
+   */
+  public answersOwn(key: string): boolean {
+    for (const frame of declaredChain(this)) {
+      if (!frame.lookup_here(key, frame).is.missing) return true;
+    }
+    return false;
+  }
+
+  /**
    * How this value orders against `other`, when the two have an order that
    * the value itself knows, as two Bits do: before, the same or after.
    * Undefined when they have none.
