@@ -208,19 +208,15 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
         [`${nested} | [.a 0x1; .b 0xab;]`, "[0x1, [0xa, 0xb]]"],
         [
           "<[.c <X>; .d <4@Bit>;]> | [.c 0xa3; .d 0x1;]",
-          "[[.op 0xa; .w 0b0011;], 0x1]",
+          "[[0xa, 0b0011], 0x1]",
         ],
-        ["<[.c <X, Y>;]> | [.c 0xb3;]", "[[.op 0xb; .h 0b0011;]]"],
+        ["<[.c <X, Y>;]> | [.c 0xb3;]", "[[0xb, 0b0011]]"],
       ], XYB);
     });
 
     it("and the refusal is the one the field's layout gives, naming the field", () => {
       expectRows([
         [`${nested} | [.a 0x1; .b 0xac;]`, "$!.bit-literal-mismatch .b.1 4"],
-        [
-          `${nested} | [.a 0x1; .b [0xa, 0xb];]`,
-          "$!.bit-input-invalid [0xa, 0xb]",
-        ],
         ["X | [.op 0xb; .w 0b0011;]", "$!.bit-literal-mismatch .op 0"],
         ["X | [.op 0xa; .w 0b11;]", "$!.insufficient-bits .w 0"],
         ["X | [.op 0xa; .w 0b00011;]", "$!.unconsumed-bits .w 1"],
@@ -298,6 +294,121 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
           "$!.invalid-bit-capture .b",
         ],
       ]);
+    });
+  });
+
+  describe("a build answers bits at every depth, and takes what a parse answers (a32/08)", () => {
+    const NEST = XYB + ".H <[.h <0x1>; .t <X>;]>; " +
+      ".P <[.a <4@Bit>; .b <[<0xa, 0xb>]>;]>; " +
+      ".R <[.h <0x1>; .ts <[X]>;]>; .C <[.c <X, Y>; .d <4@Bit>;]>; ";
+
+    it("so a nested sequence is a list, and the build joins into the blob", () => {
+      expectRows([
+        ["H | [.h 0x1; .t 0xa3;]", "[0x1, [0xa, 0b0011]]"],
+        ["R | [.h 0x1; .ts 0xa3a4;]", "[0x1, [[0xa, 0b0011], [0xa, 0b0100]]]"],
+        ["C | [.c 0xb3; .d 0x1;]", "[[0xb, 0b0011], 0x1]"],
+        // A join has the finest grain of its parts, and the same bits.
+        ["(H | [.h 0x1; .t 0xa3;]) | \\0\\", "0b000110100011"],
+        ["((H | [.h 0x1; .t 0xa3;]) | \\0\\) = 0x1a3", "<>"],
+        ["((R | [.h 0x1; .ts 0xa3a4;]) | \\0\\) = 0x1a3a4", "<>"],
+        ["(P | [.a 0x1; .b 0xab;]) | \\0\\", "0x1ab"],
+      ], NEST);
+    });
+
+    it("and a field takes the list or the object its layout parsed", () => {
+      expectRows([
+        ["H | (H 0x1a3)", "[0x1, [0xa, 0b0011]]"],
+        ["P | (P 0x1ab)", "[0b0001, [0xa, 0xb]]"],
+        ["P | [.a 0x1; .b [0xa, 0xb];]", "[0x1, [0xa, 0xb]]"],
+        ["R | (R 0x1a3a4)", "[0x1, [[0xa, 0b0011], [0xa, 0b0100]]]"],
+        ["C | (C 0xb31)", "[[0xb, 0b0011], 0b0001]"],
+        // Written by hand, a literal still answers as it was declared.
+        ["H | [.h 0b0001; .t [.op 0b1010; .w 0x3;];]", "[0x1, [0xa, 0x3]]"],
+        [
+          "R | [.h 0x1; .ts [0xa3, [.op 0xa; .w 0x4;]];]",
+          "[0x1, [[0xa, 0b0011], [0xa, 0x4]]]",
+        ],
+      ], NEST);
+    });
+
+    it("and so does a choice written in place, and a deferred capture", () => {
+      const inPlace = "<[.c <<[.p <0xa>;]>, <[.q <0xb>;]>>; .d <4@Bit>;]>";
+      expectRows([
+        [`${inPlace} | [.c [.q 0xb;]; .d 0x1;]`, "[[0xb], 0x1]"],
+        [`${inPlace} | [.c 0xb; .d 0x1;]`, "[[0xb], 0x1]"],
+        [`${inPlace} | [.c [.z 0xb;]; .d 0x1;]`, "$!.property-missing .p"],
+        // A literal option has no fields, so the object goes to the next one.
+        [
+          "<[.c <<0xc>, X>; .d <4@Bit>;]> | [.c [.op 0xa; .w 0x3;]; .d 0x1;]",
+          "[[0xa, 0x3], 0x1]",
+        ],
+        [
+          "<[.a <4@Bit>; .c {<X, Y>};]> | [.a 0x1; .c [.op 0xb; .h 0x3;];]",
+          "[0x1, [0xb, 0x3]]",
+        ],
+        [
+          "<[.n <1@Bit>; .x {42};]> | [.n 0b1; .x 0b1;]",
+          "$!.invalid-bit-capture .x",
+        ],
+        // A later field reads a capture made inside an earlier one, as a
+        // parse lets it.
+        [
+          "<[.o <[.n <4@Bit>;]>; .s {<n@Byte>};]> | [.o [.n 0x1;]; .s 0x48;]",
+          "[[0x1], 0x48]",
+        ],
+      ], NEST);
+    });
+
+    it("so a layout rebuilds every blob it parses", () => {
+      const layouts: readonly (readonly [layout: string, blob: string])[] = [
+        ["X", "0xa3"],
+        ["H", "0x1a3"],
+        ["P", "0x1ab"],
+        ["P", "0x1"],
+        ["R", "0x1a3a4"],
+        ["C", "0xb31"],
+        ["<X, Y>", "0xb3"],
+        ["<H, C>", "0xa31"],
+        ["<[.o <H>; .p <P>;]>", "0x1a31ab"],
+        ["<[.o <[.i <H>;]>; .z <[@Bit]>;]>", "0x1a3ff"],
+        ["<[.n <4@Bit>; .s {<[.v <n@Byte>; .x <X>;]>};]>", "0x148a3"],
+        ["<[.a <4@Bit>; .c {<X, Y>};]>", "0x1b3"],
+        ["<[.k <[<[.q <X>;]>]>;]>", "0xa3a4a5"],
+      ];
+      for (const [layout, blob] of layouts) {
+        const parsed = last(`${NEST}[${layout} ${blob}]`);
+        expect(parsed, `${layout} ${blob}`).not.toContain("$!");
+        const rebuilt = `((${layout} | (${layout} ${blob})) | \\0\\) = ${blob}`;
+        expect(last(NEST + rebuilt), `${layout} ${blob}`).toEqual("<>");
+      }
+    });
+
+    it("and the refusal is the one the nested layout gives", () => {
+      expectRows([
+        ["H | [.h 0x1; .t [.op 0xa;];]", "$!.property-missing .w"],
+        [
+          "H | [.h 0x1; .t [.op 0xb; .w 0x3;];]",
+          "$!.bit-literal-mismatch .op 0",
+        ],
+        ["H | [.h 0x1; .t [.op 0xa; .w 0b11;];]", "$!.insufficient-bits .w 0"],
+        ["H | [.h 0x1; .t 5;]", "$!.bit-input-invalid 5"],
+        ["P | [.a 0x1; .b [0xa, 0xc];]", "$!.bit-literal-mismatch .b.1 0"],
+        ["R | [.h 0x1; .ts [0xa3, [.op 0xa;]];]", "$!.property-missing .w"],
+        [
+          "X | [.op 0xa; .w [0b00, 0b11];]",
+          "$!.bit-input-invalid [0b00, 0b11]",
+        ],
+      ], NEST);
+    });
+
+    it("and a layout that names no fields still refuses a build alone (8.5)", () => {
+      expectRows([
+        [
+          "<[<8@Bit>]> | [0x12, 0x34]",
+          "$!.unsupported-bit-construct <[<8@Bit>]>",
+        ],
+        ["<8@Bit> | 0x12", "$!.unsupported-bit-construct <8@Bit>"],
+      ], NEST);
     });
   });
 });

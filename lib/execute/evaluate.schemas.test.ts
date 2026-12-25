@@ -562,13 +562,16 @@ describe("evaluate: schemas", () => {
         "$!.bit-literal-mismatch .op 0",
       );
       // A repetition is built as any field is, by matching its blob whole
-      // (spec a32/01, 8.7); what is no blob is refused as input.
+      // (spec a32/01, 8.7), and answers its bits alone. It takes the list it
+      // parsed too, an empty one included (spec a32/08).
       expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs 0xa3b4;]"))
-        .toEqual("[0xf, [[.op 0xa; .w 0b0011;], [.op 0xb; .h 0b0100;]]]");
+        .toEqual("[0xf, [[0xa, 0b0011], [0xb, 0b0100]]]");
       expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs 0xa3e4;]"))
         .toEqual("$!.no-bit-alternative .cs.1 8");
       expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs [];]"))
-        .toEqual("$!.bit-input-invalid []");
+        .toEqual("[0xf, []]");
+      expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs 5;]"))
+        .toEqual("$!.bit-input-invalid 5");
       expect(evaluate("<[<8@Bit>]> | [0x12, 0x34]").toString()).toEqual(
         "[$!.unsupported-bit-construct <[<8@Bit>]>]",
       );
