@@ -534,7 +534,9 @@ No operation answers more than 1,000,000 elements. One that would is refused as
 `$!.size-budget`, and the error names what asked: the operator, or the count of
 a repetition, which has no operator. Where the size is known from the operands
 it is refused before anything is built; `&|` counts what it gathers, and stops
-there. A handler matches them all with `<$!.size-budget>`.
+there. An answer of `&|` or `/` that is no longer than its source is never
+refused, so a filter works on a list of any length. A handler matches them all
+with `<$!.size-budget>`.
 
 ```hc
 ; [1000001 “a”, [1, 2, 3] / 1000001]

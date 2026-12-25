@@ -859,10 +859,12 @@ One size budget bounds every answer (a32/01, 5.1). `size-budget.ts` holds
 `SIZE_BUDGET`, 1,000,000 elements, and `overBudget(asked)`, the one error,
 `$!.size-budget`, which names the operator that asked or the count of a
 repetition. Repetition, `&|&`, `&|`, the deal of `/`, the occurrence product and
-the weighted walk all ask it. The joint product of `*` answers the same error at
-a lower bound of its own, 262,144 records, because a joint record is about 2 KB
-where an element is a pointer: 250,000 records measured 575 MB, and a million
-exhaust a 4 GB heap before the check can refuse them.
+the weighted walk all ask it. A splice and a deal refuse only an answer that is
+also longer than their source, so a filter is never refused. The joint product
+of `*` answers the same error at a lower bound of its own, 262,144 records,
+because a joint record is about 2 KB where an element is a pointer: 250,000
+records measured 575 MB, and a million exhaust a 4 GB heap before the check can
+refuse them.
 
 What an operation is handed is read-only (#419). `Frame.readOnly()` answers the
 frame itself, `FrameArray` an immutable handle on itself, and `FrameHandle`

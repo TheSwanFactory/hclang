@@ -231,6 +231,12 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
         ["(1000001 [1]) .#", "$!.size-budget 1000001"],
         ["(500001 “ab”) .#", "$!.size-budget 500001"],
         ["1000001 & {_}", "[$!.size-budget 1000001]"],
+        // No count is too many of nothing, though a host number holds none
+        // this large.
+        ["(10 .** 309) “”", "“”"],
+        ["(10 .** 309) ``", "“”"],
+        ["(10 .** 309) \\0\\", "\\0\\"],
+        ["(10 .** 309) []", "[]"],
       ]);
     });
 
@@ -260,6 +266,13 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
         [".x (1000 “a”); (x &| {x}).#", "1000000"],
         [".x (1200 “a”); (x &| {x}).#", "$!.size-budget &|"],
       ]);
+    });
+
+    it("but not one that is no longer than its source, as a filter's", () => {
+      const long = ".x (600000 “a”); .y (x + x); ";
+      expect(last(long + "(y &| {[_]}).#")).toEqual("1200000");
+      expect(last(long + "(y &| {(_ = “b”) ? {[_]}}).#")).toEqual("0");
+      expect(last(long + "(y &| {[_, _]}).#")).toEqual("$!.size-budget &|");
     });
 
     it("counted as it is gathered, so a larger one is refused as soon", () => {

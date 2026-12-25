@@ -60,7 +60,8 @@ answer in which an operand was dropped without an error.
 - **`&|` has the limit.** It had none. `.x (3000 “a”); x &| {x}` gathered
   9,000,000 elements in 3.4 GB, and 4,000 by 4,000 ended the host with
   `Fatal JavaScript out of memory`. It answers `$!.size-budget &|` when it has
-  gathered more than 1,000,000 elements.
+  gathered more than 1,000,000 elements, and more than its source holds. So a
+  filter is never refused, however long the list it filters.
 
 ## v0.80.0 2026-12-25
 
