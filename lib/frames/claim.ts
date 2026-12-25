@@ -397,13 +397,25 @@ class Asked implements Inquiry, Knowledge {
   public admits(type: Frame, value: Frame): boolean | undefined {
     const held = value.referent();
     if (!this.isOpen(held)) return undefined;
-    if (!(held instanceof StandIn)) throw new Unsettled("a list's type");
-    const typed = this.typeTerm(type.referent());
-    if (held.term.type === typed) return true;
-    const asked = this.terms.of("~", held.term, this.readable(typed));
+    const asked = this.membership(held, type.referent());
+    if (asked === this.yes) return true;
     const settled = this.solver.settle(asked, freeElements(asked));
     if (settled === undefined) throw new Unsettled("a type");
     return settled;
+  }
+
+  /**
+   * The question whether `value` is of `type`. A name is of the type it was
+   * declared with, and that is known without reading the type's laws, so it
+   * is so though one of them cannot be read (spec a32/01, 9.4). A signature
+   * and `~` both ask here.
+   */
+  private membership(value: Frame, type: Frame): Term {
+    const typed = this.typeTerm(type);
+    const term = this.termOf(value);
+    return term.type === typed
+      ? this.yes
+      : this.terms.of("~", term, this.readable(typed));
   }
 
   public operate(
@@ -720,28 +732,19 @@ class Asked implements Inquiry, Knowledge {
     if (each) return each;
     // What is run may not be, so it may not write what is there without it.
     const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
-    if (!isAnswer(left.term)) {
-      // Only nil is `=` to `()`, so that is what both of these ask.
-      const isNil = this.terms.of("=", left.term, this.no);
-      return key === "?"
-        ? this.choice(isNil, Frame.nil, run)
-        : this.choice(isNil, run, left);
-    }
+    // Only nil is `=` to `()`, so that is what both of these ask, of an answer
+    // as of anything else (spec a32/01, 9.7).
+    const isNil = this.terms.of("=", left.term, this.no);
     return key === "?"
-      ? this.choice(left.term, run, Frame.nil)
-      : this.choice(left.term, Frame.all, run);
+      ? this.choice(isNil, Frame.nil, run)
+      : this.choice(isNil, run, left);
   }
 
   private member(value: Frame, type: Frame): Frame {
     if (type === Frame.all || type === Frame.nil) return type;
     if (this.isOpen(type)) throw new Unsettled("~");
-    return this.standIn(
-      this.terms.of(
-        "~",
-        this.termOf(value),
-        this.readable(this.typeTerm(type)),
-      ),
-    );
+    const asked = this.membership(value, type);
+    return asked === this.yes ? Frame.all : this.standIn(asked);
   }
 
   /** `xs & f`: what `f` answers for any one element of `xs`. */
@@ -854,6 +857,8 @@ class Asked implements Inquiry, Knowledge {
   private longer(list: Frame, more: Frame): Frame {
     const open = listOf(list);
     if (!open || !isPlainList(more)) throw new Unsettled("+");
+    // Nothing appended is the list as it was (spec a32/01, 9.5).
+    if (more.elements().length === 0) return list;
     if (more.elements().some((element) => this.mayBeNil(element))) {
       throw new Unsettled("appending what may be nil");
     }
