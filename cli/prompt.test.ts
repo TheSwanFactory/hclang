@@ -116,6 +116,17 @@ describe("the hc REPL", () => {
     expect(await repl.end()).toEqual({ code: 0, rest: "", stderr: "" });
   });
 
+  it("reads lines that end in CR LF", async () => {
+    const repl = new Repl();
+    expect(await repl.until("; ")).toEqual(`.hc ${VERSION};\n; `);
+    await repl.write("1 + 2\r\n");
+    expect(await repl.until("; ")).toEqual("# 3\n; ");
+    // One read may hold several lines, and each ends in CR LF.
+    await repl.write(".x 5;\r\nx + 1\r\n");
+    expect(await repl.until("; ")).toEqual("# 6\n; ");
+    expect(await repl.end()).toEqual({ code: 0, rest: "", stderr: "" });
+  });
+
   it("evaluates a last line that ends without a newline", async () => {
     const repl = new Repl();
     expect(await repl.until("; ")).toEqual(`.hc ${VERSION};\n; `);

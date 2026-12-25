@@ -30,6 +30,9 @@ expressed through:
 - Spaces: allowed for indentation
 - Tabs: **forbidden** (fatal error)
 - Newlines: act like commas (terminators, influence binding)
+- A carriage return before a newline, or at the end of the input, is dropped, so
+  CR LF ends a line as LF does. Inside a string or a comment it is kept.
+  Anywhere else it is no whitespace, as a tab is not.
 
 ## Primitives
 

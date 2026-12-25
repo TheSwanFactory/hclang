@@ -34,6 +34,46 @@ describe("execute", () => {
         expect(result).toEqual(both_strings);
       });
     });
+
+    describe("a carriage return before a newline (spec a32/01, 6.3)", () => {
+      it("ends the line as the newline alone does", () => {
+        expect(execute("1 + 1\r\n")).toEqual("2");
+        expect(execute("1 + 1\r\n2 + 2\r\n")).toEqual("2\n4");
+        expect(execute(".a 1;\r\n.b 2;\r\na + b\r\n")).toEqual(
+          ".a 1; .b 2;\n3",
+        );
+        expect(execute("\r\n\r\n1\r\n")).toEqual("1");
+      });
+
+      it("ends a term inside an open structure, as the newline does", () => {
+        expect(execute("[1,\r\n2]\r\n")).toEqual(execute("[1,\n2]\n"));
+        expect(execute("<\r\n1>\r\n")).toEqual(execute("<\n1>\n"));
+      });
+
+      it("follows every kind of term", () => {
+        const terms = "b [1, 2] {_} .x “a” 0b101 <> @b 1.5 %PT1S% \\1\\a"
+          .split(" ");
+        for (const term of terms) {
+          expect(execute(`.b 2; ${term}\r\n`)).toEqual(
+            execute(`.b 2; ${term}\n`),
+          );
+        }
+      });
+
+      it("is dropped at the end of the input", () => {
+        expect(execute("1 + 1\r")).toEqual("2");
+      });
+
+      it("stays in a string and in a comment", () => {
+        expect(execute("“x\r\ny”")).toEqual("“x\r\ny”");
+        expect(execute("“x\r\ny” .#")).toEqual("4");
+        expect(execute("#a\r\n#\r\n1 + 1\r\n")).toEqual("2");
+      });
+
+      it("is read as before when no newline follows it", () => {
+        expect(execute("1 \r+ 1\n")).toMatch(/^\$!\.name-missing/);
+      });
+    });
   });
 
   describe("tokens.strings", () => {

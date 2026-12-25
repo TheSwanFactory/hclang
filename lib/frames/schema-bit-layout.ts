@@ -12,6 +12,7 @@ import { FrameBits } from "./frame-bits.ts";
 import type { FrameList } from "./frame-list.ts";
 import { REPETITION_TEXT_LIMIT } from "./frame-numeric.ts";
 import { matchFailure, type MatchResult, matchSuccess } from "./frame-match.ts";
+import { declaresInvariants } from "./invariants.ts";
 import { callSchemaPredicate, type SchemaMatcher } from "./schema-matcher.ts";
 
 /**
@@ -135,10 +136,12 @@ export function isBitLayout(
 
 /** The plain width the layout of `schema` has; undefined when it has none. */
 export function plainWidthOf(schema: Frame): number | null | undefined {
-  const matcher = schema.isSchema() ? schema.compiledMatcher() : undefined;
-  return matcher !== undefined && isBitLayout(matcher)
-    ? matcher.plainWidth()
-    : undefined;
+  const held = schema.referent();
+  // A width has no place to check an Invariant, so a layout that declares
+  // one has no plain width, and is not used as a field (spec a31/06).
+  if (!held.isSchema() || declaresInvariants(held)) return undefined;
+  const matcher = held.compiledMatcher();
+  return isBitLayout(matcher) ? matcher.plainWidth() : undefined;
 }
 
 function bitInputInvalid(value: Frame): MatchResult {
@@ -279,12 +282,25 @@ export class LiteralBitLayout extends BitLayout {
     super();
   }
 
+  /**
+   * A literal of no bits could match only nothing, and no blob has a slice of
+   * no bits. A field that lists one is refused, as a width of zero is (spec
+   * a32/02 §2).
+   */
+  private refusal(): Frame | undefined {
+    return this.literals.some((literal) => literal.bitLength() === 0)
+      ? Frame.error("$!.bit-width 0")
+      : undefined;
+  }
+
   public matchAt(
     value: FrameBits,
     offset: number,
     _scope: CaptureScope,
     label: string,
   ): BitStep {
+    const refusal = this.refusal();
+    if (refusal) return refusal;
     for (const literal of this.literals) {
       if (sameBits(value, offset, literal)) {
         return { evidence: literal, end: offset + literal.bitLength() };
@@ -303,12 +319,16 @@ export class LiteralBitLayout extends BitLayout {
 
   /** A literal refuses a blob that is none of the blobs it lists. */
   public override contradictsField(value: Frame, name: string): boolean {
+    // A field that is refused whole says why when it is built.
+    if (this.refusal()) return false;
     const part = value.resolve_here(name, Frame.nil)?.value;
     return part instanceof FrameBits && !this.matches(part);
   }
 
   /** A literal is built from a blob with the bits and width of one it lists. */
   public override fieldRefusal(part: Frame, label: string): Frame | undefined {
+    const refusal = this.refusal();
+    if (refusal) return refusal;
     if (!(part instanceof FrameBits)) {
       return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
     }

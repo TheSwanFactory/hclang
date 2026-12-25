@@ -743,6 +743,128 @@ describe("evaluate: schemas", () => {
     });
   });
 
+  describe("a layout builds from an object a name holds (spec a32/01, 8.1)", () => {
+    const prelude = ".X <[.op <0xa>; .w <4@Bit>;]>; " +
+      ".Y <[.op <0xb>; .h <4@Bit>;]>; ";
+    const answer = (source: string) =>
+      evaluate(prelude + source).asArray().at(-1)?.toString();
+
+    it("as it does from the object written in place", () => {
+      expect(answer("X | [.op 0xa; .w 0b0011;]")).toEqual("[0xa, 0b0011]");
+      expect(answer(".o [.op 0xa; .w 0b0011;]; X | o")).toEqual(
+        "[0xa, 0b0011]",
+      );
+      expect(answer(".o_ [.op 0xa; .w 0b0011;]; X | o_")).toEqual(
+        "[0xa, 0b0011]",
+      );
+      expect(answer(".h [.o [.op 0xa; .w 0b0011;];]; X | h.o")).toEqual(
+        "[0xa, 0b0011]",
+      );
+    });
+
+    it("from what the layout itself parsed", () => {
+      expect(answer(".r (X 0xa3); X | r")).toEqual("[0xa, 0b0011]");
+    });
+
+    it("by the first option of a choice that has every field", () => {
+      expect(answer(".o [.op 0xb; .h 0b0011;]; <X, Y> | o")).toEqual(
+        "[0xb, 0b0011]",
+      );
+    });
+
+    it("refusing it for the reasons it refuses one written in place", () => {
+      expect(answer(".o [.w 0b0011;]; X | o")).toEqual(
+        "$!.property-missing .op",
+      );
+      expect(answer(".o [.op 0xb; .w 0b0011;]; X | o")).toEqual(
+        "$!.bit-literal-mismatch .op 0",
+      );
+    });
+
+    it("leaving the object as it was", () => {
+      expect(answer(".o [.op 0xa; .w 0b0011;]; X | o; o")).toEqual(
+        "[.op 0xa; .w 0b0011;]",
+      );
+    });
+  });
+
+  describe("a deferred capture does not pass over an Invariant (spec a32/01, 8.2)", () => {
+    const guarded = ".W_ <4@Bit>; .W_.?- 0xa; ";
+    const answer = (source: string) =>
+      evaluate(source).asArray().at(-1)?.toString();
+
+    it("which the layout it answers declares", () => {
+      expect(answer(guarded + "[0xa ~ W_, 0x1 ~ W_]")).toEqual("[(), <>]");
+      // Written as the field, the layout is refused (spec a31/06).
+      expect(answer(guarded + "<[.a <4@Bit>; .b <W_>;]> 0x11")).toEqual(
+        "$!.unsupported-schema-match",
+      );
+      expect(answer(guarded + "<[.a <4@Bit>; .b {W_};]> 0x1a")).toEqual(
+        "$!.invalid-bit-capture .b",
+      );
+      expect(answer(guarded + "<[.a <4@Bit>; .b {W_};]> 0x11")).toEqual(
+        "$!.invalid-bit-capture .b",
+      );
+    });
+
+    it("when it builds, as when it parses", () => {
+      expect(
+        answer(guarded + "<[.a <4@Bit>; .b {W_};]> | [.a 0x1; .b 0xa;]"),
+      ).toEqual("$!.invalid-bit-capture .b");
+    });
+
+    it("and still takes a layout that declares none", () => {
+      const plain = ".W <4@Bit>; ";
+      expect(answer(plain + "<[.a <4@Bit>; .b {W};]> 0x1a")).toEqual(
+        "[.a 0b0001; .b 0b1010;]",
+      );
+      expect(answer(plain + "<[.a <4@Bit>; .b {W};]> | [.a 0x1; .b 0xa;]"))
+        .toEqual("[0x1, 0xa]");
+    });
+  });
+
+  describe("a field that lists a literal of no bits (spec a32/02)", () => {
+    const answer = (source: string) =>
+      evaluate(source).asArray().at(-1)?.toString();
+
+    it("is refused, and never with a host error", () => {
+      expect(answer("<[<\\0\\>]> 0x12")).toEqual("$!.bit-width 0");
+      expect(answer("<[.a <\\0\\>; .b <4@Bit>;]> 0xa")).toEqual(
+        "$!.bit-width 0",
+      );
+      expect(answer("<[.a <\\0\\>;]> \\0\\")).toEqual("$!.bit-width 0");
+      expect(answer("<[.a <\\0\\, 0xa>; .b <4@Bit>;]> 0xa1")).toEqual(
+        "$!.bit-width 0",
+      );
+      expect(answer(".E <\\0\\>; <[.a <E>; .b <4@Bit>;]> 0xa")).toEqual(
+        "$!.bit-width 0",
+      );
+    });
+
+    it("admits nothing", () => {
+      expect(answer("[0x12 ~ <[<\\0\\>]>, 0xa ~ <[.a <\\0\\>;]>]"))
+        .toEqual("[(), ()]");
+    });
+
+    it("is refused when it builds", () => {
+      expect(
+        answer("<[.a <\\0\\>; .b <4@Bit>;]> | [.a \\0\\; .b 0xa;]"),
+      ).toEqual("$!.bit-width 0");
+    });
+
+    it("is a failed option of a choice, so a later one is tried", () => {
+      expect(answer("<[.a <<\\0\\>, <0xa>>; .b <4@Bit>;]> 0xa1")).toEqual(
+        "[.a 0xa; .b 0b0001;]",
+      );
+    });
+
+    it("leaves the empty blob a value a schema may list", () => {
+      expect(answer("[<\\0\\> \\0\\, \\0\\ ~ <\\0\\>]")).toEqual(
+        "[\\0\\, <>]",
+      );
+    });
+  });
+
   describe("edge cases", () => {
     it("binds a declaration applied to nil under the void schema", () => {
       // A pending declaration takes nil as its value (spec a21/03), so the
