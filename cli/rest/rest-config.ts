@@ -9,6 +9,7 @@
 import { dirname } from "@std/path/dirname";
 import { isAbsolute } from "@std/path/is-absolute";
 import { join } from "@std/path/join";
+import { relative } from "@std/path/relative";
 import { resolve } from "@std/path/resolve";
 import {
   containsResolved,
@@ -78,10 +79,21 @@ export class FileEvidence implements RestEvidenceSink {
     }
   }
 }
-/** The resolved form of a path whose parent exists and whose last step may not. */
+/**
+ * The resolved form of a path that may not exist yet: the path itself when
+ * it exists, else the nearest directory above it that does, resolved, and
+ * the steps below that one as written. Nothing below it exists, so no step
+ * there is a link to follow.
+ */
 const resolvedTarget = (path: string): string => {
-  const parent = dirname(path);
-  return join(Deno.realPathSync(parent), path.slice(parent.length + 1));
+  for (let existing = path;; existing = dirname(existing)) {
+    try {
+      return join(Deno.realPathSync(existing), relative(existing, path));
+    } catch {
+      // Nothing on the way to the path exists at all: it is as written.
+      if (existing === dirname(existing)) return path;
+    }
+  }
 };
 /** The resolved root, or the root as given when it does not exist. */
 const resolvedRoot = (root: string): string => {
@@ -573,16 +585,17 @@ function installedClosure(config: RestConfig): Definition[] {
   return config.definitions.filter((entry) => required.has(entry.id));
 }
 /**
- * Makes the directory a root's evidence file goes in, then refuses a file
- * that would lie inside the root binding.
+ * Refuses an evidence file that would lie inside the root binding, and only
+ * then makes the directory an accepted one goes in, so a refused path leaves
+ * nothing behind.
  */
 function prepareEvidence(evidence: string, root: string): void {
-  Deno.mkdirSync(dirname(evidence), { recursive: true });
   if (containsResolved(resolvedRoot(root), resolvedTarget(evidence))) {
     throw new Error(
       `--rest: evidence ${evidence} lies inside the root binding`,
     );
   }
+  Deno.mkdirSync(dirname(evidence), { recursive: true });
 }
 /**
  * Starts a live root's worker, handing it the root's credential declaration

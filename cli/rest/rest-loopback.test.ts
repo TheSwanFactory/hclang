@@ -499,7 +499,13 @@ describe("live REST transport over loopback", () => {
       timeoutMs: 500,
       responseBytes: 1000,
     });
-    it("refuses a URL, stub or header the main isolate should have", async () => {
+    const asked = (
+      request: Record<string, unknown>,
+    ): Parameters<LiveTransport["authorize"]>[1] => ({
+      ok: true,
+      request: { query: [], headers: [], ...request },
+    });
+    it("refuses a URL, path or header the main isolate should have", async () => {
       await reset();
       const live = new LiveTransport(
         policy(),
@@ -507,16 +513,16 @@ describe("live REST transport over loopback", () => {
       );
       try {
         const outside = `http://127.0.0.1:${port}/outside`;
-        expect(live.send(outgoing(outside), stub(outside))).toEqual({
+        expect(live.authorize(base, asked({ target: outside }))).toEqual({
           ok: false,
           reason: "resource-escaped-root",
         });
-        expect(live.send(outgoing(`${base}issues`), stub(`${base}other`)))
-          .toEqual({ ok: false, reason: "resource-escaped-root" });
+        expect(live.authorize(base, asked({ path: "../other" })))
+          .toEqual({ ok: false, reason: "resource-parent-escape" });
         expect(
-          live.send(
-            outgoing(`${base}issues`, { authorization: "x" }),
-            stub(`${base}issues`),
+          live.authorize(
+            base,
+            asked({ path: "issues", headers: [["authorization", "x"]] }),
           ),
         ).toEqual({ ok: false, reason: "resource-header-forbidden" });
       } finally {
@@ -528,6 +534,32 @@ describe("live REST transport over loopback", () => {
         Deno.readTextFileSync(`${directory}/evidence/direct.jsonl`).trim()
           .split("\n"),
       ).toHaveLength(3);
+    });
+    it("never sends a request its caller built (spec a32/01, 10.3)", async () => {
+      await reset();
+      const file = `${directory}/evidence/built.jsonl`;
+      const live = new LiveTransport(policy(), file);
+      try {
+        const url = `${base}issues/277`;
+        expect(live.send(outgoing(url), stub(url))).toEqual({
+          ok: false,
+          reason: "resource-unbound",
+        });
+        // The grant itself still sends what its worker decides.
+        expect(live.authorize(base, asked({ path: "issues/277" })))
+          .toMatchObject({ ok: true, status: 200 });
+        expect(live.requestsSent(base)).toBe(1);
+      } finally {
+        live.close();
+      }
+      await settle();
+      expect(received.map((request) => request.path)).toEqual([
+        "/api/issues/277",
+      ]);
+      const records = Deno.readTextFileSync(file).trim().split("\n")
+        .map((line) => JSON.parse(line));
+      expect(records.map((record) => [record.outcome, record.refusal]))
+        .toEqual([["refused", "resource-unbound"], ["sent", null]]);
     });
     it("answers false for a record its evidence file cannot take", () => {
       Deno.mkdirSync(`${directory}/blocked3/evidence.jsonl`, {
@@ -568,12 +600,8 @@ describe("live REST transport over loopback", () => {
         `${directory}/evidence/closed.jsonl`,
       );
       try {
-        expect(
-          live.send(outgoing(`${closedBase}x`), {
-            ...stub(`${closedBase}x`),
-            grant: closedBase,
-          }),
-        ).toEqual({ ok: false, reason: "resource-transport" });
+        expect(live.authorize(closedBase, asked({ path: "x" })))
+          .toEqual({ ok: false, reason: "resource-transport" });
       } finally {
         live.close();
       }
@@ -585,12 +613,10 @@ describe("live REST transport over loopback", () => {
         0,
       );
       live.close();
-      expect(
-        live.send(
-          { ...outgoing(`${base}issues`), timeoutMs: 50 },
-          stub(`${base}issues`),
-        ),
-      ).toEqual({ ok: false, reason: "resource-transport closed" });
+      expect(live.authorize(base, asked({ path: "issues" })))
+        .toEqual({ ok: false, reason: "resource-transport closed" });
+      expect(live.send(outgoing(`${base}issues`), stub(`${base}issues`)))
+        .toEqual({ ok: false, reason: "resource-transport closed" });
       expect(live.describe()).toContain("live");
     });
   });
@@ -765,17 +791,9 @@ Deno.test({
       const legacy = new LiveTransport(parentPolicy, `${temp}/legacy.jsonl`);
       direct.push(legacy);
       expect(
-        legacy.send({
-          url: base.slice(0, -1),
-          headers: {},
-          method: "GET",
-          timeoutMs: 1000,
-          responseBytes: 1000,
-        }, {
-          grant: base,
-          at: new Date().toISOString(),
-          method: "GET",
-          url: base.slice(0, -1),
+        legacy.authorize(base, {
+          ok: true,
+          request: { query: [], headers: [] },
         }).ok,
       ).toBe(true);
       worker.revoke("unknown-id");
@@ -1680,6 +1698,260 @@ Deno.test({
     } finally {
       install?.close();
       server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});
+Deno.test({
+  name:
+    "a released header redacts each credential as it is sent (spec a32/01, 10.1)",
+  permissions: {
+    env: ["REST_TEST_SENT_BASIC", "REST_TEST_SENT_COOKIE"],
+    net: ["127.0.0.1"],
+    read: true,
+    write: true,
+  },
+  async fn(): Promise<void> {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-sent-" });
+    Deno.env.set("REST_TEST_SENT_BASIC", "user:pässword");
+    Deno.env.set("REST_TEST_SENT_COOKIE", "session=fake-seeded-cookie");
+    // The server echoes the credential it was sent into `etag`.
+    const server = new Worker(
+      URL.createObjectURL(
+        new Blob(
+          [`
+      const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen(){}},request=>{
+        const url=new URL(request.url);
+        const sent=request.headers.get("authorization")??request.headers.get("cookie")??"";
+        const headers=new Headers({etag:'"'+sent+'"'});
+        if(url.pathname.endsWith("/login")){
+          headers.append("set-cookie","fresh=fake-learned-cookie; Path=/");
+          headers.append("set-cookie","v=1; Path=/");
+        }
+        if(url.pathname.endsWith("/latin")){
+          headers.set("content-type","text/plain; charset=iso-8859-1");
+          return new Response(new Uint8Array([0x68,0xe9]),{headers});
+        }
+        headers.set("content-type","text/plain");
+        return new Response("ok",{headers});
+      });
+      self.postMessage({kind:"listening",port:server.addr.port});
+    `],
+          { type: "application/javascript" },
+        ),
+      ),
+      { type: "module" },
+    );
+    const port = await new Promise<number>((resolve) => {
+      server.onmessage = (event) => resolve(event.data.port);
+    });
+    const root = (id: string, env: string, scheme: string) => ({
+      id,
+      base: `http://127.0.0.1:${port}/${id}/`,
+      methods: ["GET"],
+      requests: 10,
+      responseBytes: 100,
+      timeoutMs: 1000,
+      lifetimeMs: 60000,
+      transport: "live",
+      evidence: "evidence.jsonl",
+      credential: {
+        env,
+        scheme,
+        create: "https://example.com/key",
+        permissions: "read",
+      },
+    });
+    const file = `${temp}/grants.json`;
+    Deno.writeTextFileSync(
+      file,
+      JSON.stringify({
+        grants: [
+          root("basic", "REST_TEST_SENT_BASIC", "basic"),
+          root("cookie", "REST_TEST_SENT_COOKIE", "cookie"),
+        ],
+        install: ["basic", "cookie"],
+      }),
+    );
+    let install: RestInstall | undefined;
+    try {
+      install = loadRestConfig(file, "/nonexistent-root");
+      const resources = FrameResource.root(
+        new MemoryStore(),
+        ResourceHandlers.of(install.handlers),
+      );
+      const run = (source: string): string => {
+        const answer = evaluate(source, { [RESOURCE_ROOT_KEY]: resources })
+          .asArray().at(-1);
+        return (answer ?? Frame.nil).toString();
+      };
+      const etag = (id: string, path: string): string =>
+        run(
+          `('http://127.0.0.1:${port}/${id}/' [.path “${path}”]).headers.etag`,
+        );
+      // `basic` is sent in base64, which is the form a server echoes.
+      expect(etag("basic", "x")).toEqual('“"Basic [redacted]"”');
+      // A cookie is sent as `name=value`, the configured one and each one
+      // the jar learned from `set-cookie` alike.
+      expect(etag("cookie", "x")).toEqual('“"[redacted]"”');
+      expect(etag("cookie", "login")).toEqual('“"[redacted]"”');
+      expect(etag("cookie", "x")).toEqual(
+        '“"[redacted]; [redacted]; [redacted]"”',
+      );
+      // A cookie's value alone is not a form the worker sends: `v=1` leaves
+      // the `1` of a charset as the server wrote it, and the body readable.
+      expect(run(`'http://127.0.0.1:${port}/cookie/latin' | “”`))
+        .toEqual("“hé”");
+    } finally {
+      install?.close();
+      server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});
+Deno.test({
+  name:
+    "a request refused before it is sent spends nothing (spec a32/01, 10.2)",
+  permissions: {
+    env: ["REST_TEST_SPEND"],
+    net: ["127.0.0.1"],
+    read: true,
+    write: true,
+  },
+  async fn(): Promise<void> {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-spend-" });
+    Deno.env.set("REST_TEST_SPEND", "fake-refresh");
+    const seen: string[] = [];
+    // The token endpoint refuses until it is told to issue.
+    const server = new Worker(
+      URL.createObjectURL(
+        new Blob(
+          [`
+      let issuing=false;
+      const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen(){}},request=>{
+        const path=new URL(request.url).pathname;
+        self.postMessage({kind:"received",path});
+        if(path==="/issue"){issuing=true;return new Response("ok");}
+        if(path==="/token"){
+          return issuing
+            ? Response.json({access_token:"fake-access",expires_in:3600})
+            : Response.json({error:"invalid_grant"},{status:400});
+        }
+        return new Response("ok",{headers:{"content-type":"text/plain"}});
+      });
+      self.postMessage({kind:"listening",port:server.addr.port});
+    `],
+          { type: "application/javascript" },
+        ),
+      ),
+      { type: "module" },
+    );
+    const port = await new Promise<number>((resolve) => {
+      server.onmessage = (event) => {
+        if (event.data.kind === "listening") resolve(event.data.port);
+        else seen.push(event.data.path);
+      };
+    });
+    const origin = `http://127.0.0.1:${port}`;
+    const policy = restGrantPolicy({
+      base: `${origin}/api/`,
+      requests: 3,
+      responseBytes: 100,
+      timeoutMs: 1000,
+      lifetimeMs: 60_000,
+    });
+    const live = new LiveTransport(
+      policy,
+      `${temp}/evidence.jsonl`,
+      undefined,
+      {
+        definitions: [{ id: "api", policy, installed: true }],
+        credentialEnv: "REST_TEST_SPEND",
+        credentialScheme: "oauth",
+        oauth: { tokenUrl: `${origin}/token`, clientId: "public" },
+      },
+    );
+    const read = (path: string) =>
+      live.authorize("api", {
+        ok: true,
+        request: { path, query: [], headers: [] },
+      });
+    try {
+      // More refusals than the grant has requests: none is spent.
+      for (let asked = 0; asked < 5; asked++) {
+        expect(read("a")).toEqual({
+          ok: false,
+          reason: "resource-credential-refused",
+        });
+      }
+      expect(live.requestsSent("api")).toBe(0);
+      await fetch(`${origin}/issue`).then((response) => response.text());
+      // What is sent is counted, and the budget is the grant's three.
+      for (const path of ["a", "b", "c"]) {
+        expect(read(path)).toMatchObject({ ok: true, status: 200 });
+      }
+      expect(live.requestsSent("api")).toBe(3);
+      expect(read("d")).toEqual({
+        ok: false,
+        reason: "resource-budget requests",
+      });
+      expect(live.requestsSent("api")).toBe(3);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(seen.filter((path) => path.startsWith("/api/"))).toEqual([
+        "/api/a",
+        "/api/b",
+        "/api/c",
+      ]);
+    } finally {
+      live.close();
+      server.terminate();
+      Deno.removeSync(temp, { recursive: true });
+    }
+  },
+});
+Deno.test({
+  name:
+    "a definition whose parent is missing refuses at once (spec a32/01, 10.4)",
+  permissions: { net: ["127.0.0.1"], read: true, write: true },
+  fn(): void {
+    const temp = Deno.makeTempDirSync({ prefix: "hc-rest-parent-" });
+    const policy = restGrantPolicy({
+      base: "http://127.0.0.1:1/api/",
+      requests: 1,
+      responseBytes: 10,
+      timeoutMs: 50,
+      lifetimeMs: 1000,
+    });
+    const live = new LiveTransport(
+      policy,
+      `${temp}/evidence.jsonl`,
+      undefined,
+      {
+        definitions: [
+          { id: "root", policy, installed: true },
+          { id: "child", policy, parent: "absent", installed: true },
+        ],
+      },
+    );
+    try {
+      const started = performance.now();
+      expect(() => live.ready()).toThrow("REST worker startup failed");
+      // No grant of a worker that did not start is bound, a sound one included.
+      for (const id of ["root", "child"]) {
+        expect(
+          live.authorize(id, { ok: true, request: { query: [], headers: [] } }),
+        ).toEqual({ ok: false, reason: "resource-unbound" });
+        expect(live.requestsSent(id)).toBe(0);
+      }
+      expect(performance.now() - started).toBeLessThan(5_000);
+      const records = Deno.readTextFileSync(`${temp}/evidence.jsonl`).trim()
+        .split("\n").map((line) => JSON.parse(line));
+      expect(records.map((record) => record.refusal)).toEqual([
+        "resource-unbound",
+        "resource-unbound",
+      ]);
+    } finally {
+      live.close();
       Deno.removeSync(temp, { recursive: true });
     }
   },

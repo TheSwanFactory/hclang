@@ -19,6 +19,11 @@ const input = (path = "", method = "GET", body?: string): RestInput => ({
   ok: true,
   request: { path, method, body, query: [], headers: [] },
 });
+/** Decides a request and, when it is admitted, counts it as a send would. */
+const sendOnce = (authority: RestAuthority, request: RestInput) => {
+  const decided = authority.prepare(request);
+  return decided.ok ? authority.spend(decided.request.url) : decided;
+};
 describe("REST attenuation and effects", () => {
   it("shares ancestor budgets, revocation and absolute expiry", () => {
     let now = 0;
@@ -30,9 +35,9 @@ describe("REST attenuation and effects", () => {
     });
     const a = new RestAuthority(childPolicy, () => now, "a", root);
     const b = new RestAuthority(childPolicy, () => now, "b", root);
-    expect(a.prepare(input("1")).ok).toBe(true);
-    expect(b.prepare(input("2")).ok).toBe(true);
-    expect(a.prepare(input("3")).ok).toBe(true);
+    expect(sendOnce(a, input("1")).ok).toBe(true);
+    expect(sendOnce(b, input("2")).ok).toBe(true);
+    expect(sendOnce(a, input("3")).ok).toBe(true);
     const fresh = new RestAuthority(childPolicy, () => now, "fresh", root);
     expect(fresh.prepare(input())).toMatchObject({
       ok: false,
@@ -68,6 +73,9 @@ describe("REST attenuation and effects", () => {
     expect(authority.prepare(input("", "POST", "éééé"))).toMatchObject({
       ok: true,
       request: { method: "POST", body: "éééé" },
+    });
+    expect(sendOnce(authority, input("", "POST", "éééé"))).toEqual({
+      ok: true,
     });
     expect(authority.sent).toBe(1);
   });
@@ -269,27 +277,84 @@ describe("REST redirect hops (19d)", () => {
       "child",
       root,
     );
-    expect(child.prepareHop(`${BASE}issues/1`)).toEqual({ ok: true });
-    expect(child.prepareHop(`${BASE}pulls/1`)).toEqual({
+    expect(child.spend(`${BASE}issues/1`)).toEqual({ ok: true });
+    expect(child.spend(`${BASE}pulls/1`)).toEqual({
       ok: false,
       reason: "resource-escaped-root",
     });
-    expect(child.prepareHop(`${BASE}issues/2`)).toEqual({ ok: true });
-    expect(child.prepareHop(`${BASE}issues/3`)).toEqual({
+    expect(child.spend(`${BASE}issues/2`)).toEqual({ ok: true });
+    expect(child.spend(`${BASE}issues/3`)).toEqual({
       ok: false,
       reason: "resource-budget requests",
     });
     expect([child.sent, root.sent]).toEqual([2, 2]);
     root.revoked = true;
-    expect(child.prepareHop(`${BASE}issues/1`)).toEqual({
+    expect(child.spend(`${BASE}issues/1`)).toEqual({
       ok: false,
       reason: "resource-revoked",
     });
     root.revoked = false;
     now = 10_001;
-    expect(child.prepareHop(`${BASE}issues/1`)).toEqual({
+    expect(child.spend(`${BASE}issues/1`)).toEqual({
       ok: false,
       reason: "resource-budget lifetime",
+    });
+  });
+});
+describe("a REST request is counted when it is sent (spec a32/01, 10.2)", () => {
+  it("decides a request without counting it", () => {
+    const authority = new RestAuthority(policy());
+    for (let asked = 0; asked < 5; asked++) {
+      expect(authority.prepare(input("x")).ok).toBe(true);
+    }
+    expect(authority.sent).toBe(0);
+  });
+  it("counts a first request as it counts a hop, along the whole chain", () => {
+    const root = new RestAuthority(policy());
+    const child = new RestAuthority(
+      attenuateRestPolicy(root.policy, { path: "issues/" }),
+      Date.now,
+      "child",
+      root,
+    );
+    const decided = child.prepare(input("1"));
+    expect(decided.ok && child.spend(decided.request.url)).toEqual({
+      ok: true,
+    });
+    expect(child.spend(`${BASE}issues/2`)).toEqual({ ok: true });
+    expect([child.sent, root.sent]).toEqual([2, 2]);
+  });
+  it("checks again, at the count, what a wait may have changed", () => {
+    let now = 0;
+    const authority = new RestAuthority(
+      restGrantPolicy({ ...policy(), requests: 1 }),
+      () => now,
+    );
+    const first = authority.prepare(input("a"));
+    const second = authority.prepare(input("b"));
+    expect([first.ok, second.ok]).toEqual([true, true]);
+    expect(authority.spend(`${BASE}a`)).toEqual({ ok: true });
+    // Both were decided while a request was left, and one was.
+    expect(authority.spend(`${BASE}b`)).toEqual({
+      ok: false,
+      reason: "resource-budget requests",
+    });
+    authority.sent = 0;
+    now = 10_001;
+    expect(authority.spend(`${BASE}b`)).toEqual({
+      ok: false,
+      reason: "resource-budget lifetime",
+    });
+    expect(authority.sent).toBe(0);
+  });
+  it("still refuses a request once the budget is spent, before any wait", () => {
+    const authority = new RestAuthority(
+      restGrantPolicy({ ...policy(), requests: 1 }),
+    );
+    expect(sendOnce(authority, input("a"))).toEqual({ ok: true });
+    expect(authority.prepare(input("b"))).toMatchObject({
+      ok: false,
+      reason: "resource-budget requests",
     });
   });
 });
@@ -298,6 +363,13 @@ describe("REST authority boundary regressions", () => {
     expect(() => attenuateRestPolicy(policy(), { path: "../" })).toThrow(
       "REST attenuation",
     );
+    // A path that is not text is refused as a child's other fields are
+    // (spec a32/01, 10.5), and never by a fault of the host.
+    for (const path of [5, null, ["issues/"], { a: 1 }]) {
+      expect(() => attenuateRestPolicy(policy(), { path } as never)).toThrow(
+        `REST attenuation path is invalid: ${BASE}`,
+      );
+    }
     const simulator = new RestSimulator(BASE, {});
     const parent = new RestGrant(policy(), simulator);
     const child = parent.attenuate({ methods: ["HEAD"] }, "no-methods");
@@ -368,7 +440,7 @@ describe("REST authority boundary regressions", () => {
       .toMatchObject({ ok: false, reason: "resource-parsed" });
     expect(authority.sent).toBe(0);
     expect(prepare()).toMatchObject({ ok: true });
-    expect(authority.sent).toBe(1);
+    expect(authority.sent).toBe(0);
   });
   it("asks each grant everything before it asks the grant's parent", () => {
     const parent = new RestAuthority(

@@ -68,6 +68,40 @@ describe("--rest startup", () => {
       "inside the root binding",
     );
   });
+  it("creates nothing for evidence it refuses (spec a32/01, 10.5)", () => {
+    const names = (directory: string): string[] =>
+      [...Deno.readDirSync(directory)].map((entry) => entry.name).sort();
+    const { directory, file } = setup([
+      grant({ evidence: "made/deeper/evidence.jsonl" }),
+    ]);
+    expect(() => loadRestConfig(file, directory, exact)).toThrow(
+      "inside the root binding",
+    );
+    expect(names(directory)).toEqual(["fixtures.json", "grants.json"]);
+    // A link on the way is followed from the nearest directory that exists.
+    const outside = Deno.makeTempDirSync({ prefix: "hc-rest-outside-" });
+    Deno.symlinkSync(directory, `${outside}/link`);
+    const linked = setup([
+      grant({ evidence: `${outside}/link/made/evidence.jsonl` }),
+    ]);
+    expect(() => loadRestConfig(linked.file, directory, exact)).toThrow(
+      "inside the root binding",
+    );
+    expect(names(directory)).toEqual(["fixtures.json", "grants.json"]);
+    // So is the file itself, when it is a link to one the root holds.
+    Deno.writeTextFileSync(`${directory}/held.jsonl`, "");
+    Deno.symlinkSync(`${directory}/held.jsonl`, `${outside}/evidence.jsonl`);
+    const aliased = setup([grant({ evidence: `${outside}/evidence.jsonl` })]);
+    expect(() => loadRestConfig(aliased.file, directory, exact)).toThrow(
+      "inside the root binding",
+    );
+    Deno.removeSync(`${directory}/held.jsonl`);
+    // Evidence the root does not hold still gets its directory.
+    const accepted = setup([grant({ evidence: "made/deeper/evidence.jsonl" })]);
+    loadRestConfig(accepted.file, directory, exact);
+    expect(Deno.statSync(`${accepted.directory}/made/deeper`).isDirectory)
+      .toBe(true);
+  });
   it("refuses a bad grant, an unknown key, or a repeated base", () => {
     const refused = (grants: unknown[]) => () =>
       loadRestConfig(setup(grants).file, "/nonexistent-root", exact);
@@ -181,6 +215,21 @@ describe("REST grant definitions and installation", () => {
     expect(text).toContain("HC_UNSET_PREFLIGHT: unset");
     expect(text).toContain("ancestry: root");
     expect(() => Deno.statSync(`${directory}/not-created`)).toThrow();
+  });
+  it("refuses a child's path that is not text (spec a32/01, 10.5)", () => {
+    for (const path of [5, null, ["issues/"]]) {
+      const { file } = graph({
+        grants: [grant({ id: "root" }), {
+          id: "child",
+          attenuates: "root",
+          path,
+        }],
+        install: ["child"],
+      });
+      expect(() => readRestConfig(file)).toThrow(
+        `REST attenuation path is invalid: ${BASE}`,
+      );
+    }
   });
   it("rejects cycles, unknown ids, duplicate exports and child credentials", () => {
     for (

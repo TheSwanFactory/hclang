@@ -143,6 +143,16 @@ export class CookieJar {
     return sent.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
   }
 
+  /**
+   * Every cookie the jar holds, each as the `name=value` pair a `cookie`
+   * header sends it in, for whoever must keep them out of what it releases.
+   */
+  public pairs(): string[] {
+    return [...this.#cookies.values()].map((cookie) =>
+      `${cookie.name}=${cookie.value}`
+    );
+  }
+
   #put(cookie: Cookie): void {
     const key = `${cookie.name}\u0000${cookie.domain}\u0000${cookie.path}`;
     const existing = this.#cookies.get(key);

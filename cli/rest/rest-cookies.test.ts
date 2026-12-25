@@ -62,6 +62,16 @@ describe("CookieJar (RFC 6265 scoping)", () => {
     jar.keep("https://api.example.com/", ["a=2; Path=/", "=nameless", "x"]);
     expect(jar.header("https://api.example.com/")).toEqual("a=2; b=1");
   });
+  it("lists every cookie it holds as the pair it is sent in (spec a32/01, 10.1)", () => {
+    const jar = new CookieJar();
+    expect(jar.pairs()).toEqual([]);
+    jar.seed(BASE, "session=seeded");
+    // A cookie scoped away from a request is still one the jar holds.
+    jar.keep(`${BASE}login`, ["fresh=learned; Path=/v1/deep", "gone=1"]);
+    jar.keep(`${BASE}login`, ["gone=; Max-Age=0", "session=rotated; Path=/"]);
+    expect(jar.pairs().sort()).toEqual(["fresh=learned", "session=rotated"]);
+    expect(jar.header(`${BASE}x`)).toEqual("session=rotated");
+  });
   it("never widens an IP host to a Domain", () => {
     const jar = new CookieJar();
     jar.keep("http://127.0.0.1/", ["ip=1; Domain=0.0.1; Path=/"]);

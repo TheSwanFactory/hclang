@@ -21,11 +21,17 @@ export type RestNarrowing = Partial<Omit<RestGrantSpec, "base">> & {
   readonly path?: string;
 };
 
-/** Derives a child policy without adding authority. */
+/**
+ * Derives a child policy without adding authority. A `path` that is not text
+ * is refused here, as each other field is refused by `restGrantPolicy`.
+ */
 export function attenuateRestPolicy(
   parent: RestGrantPolicy,
   narrow: RestNarrowing,
 ): RestGrantPolicy {
+  if (narrow.path !== undefined && typeof narrow.path !== "string") {
+    throw new TypeError(`REST attenuation path is invalid: ${parent.base}`);
+  }
   const resolved = requestUrl(parent.base, narrow.path, []);
   if (!resolved.ok) throw new TypeError(`REST attenuation: ${resolved.reason}`);
   const base = narrow.path === undefined || narrow.path === ""
@@ -247,12 +253,13 @@ export class RestAuthority {
     return bytes;
   }
   /**
-   * Checks one redirect hop of a read against the entire chain, then spends a
-   * request from every counter. The hop must stay inside every grant's base,
-   * and revocation, lifetime and the request budget apply as for the first
-   * request (a20 record 19d, decision 4).
+   * Counts one request that is about to be sent to `url`, a first request or
+   * a read's redirect hop alike, against every counter of the chain. It
+   * first checks what may have changed since the request was decided, or
+   * what a hop was never asked: revocation, lifetime, every grant's base and
+   * the request budget (a20 record 19d, decision 4; spec a32/01, 10.2).
    */
-  public prepareHop(url: string):
+  public spend(url: string):
     | { readonly ok: true }
     | { readonly ok: false; readonly reason: string } {
     const at = this.now();
@@ -271,11 +278,13 @@ export class RestAuthority {
     return { ok: true };
   }
   /**
-   * Checks a canonical request against the entire chain, then spends every
-   * counter. The checks run in a fixed order and the first refusal is the
-   * answer: revocation and lifetime, a refusal the parser already made, the
-   * request's shape, its URL, a reserved query name, a body the method does
-   * not take, and then what each grant along the chain allows.
+   * Decides a canonical request against the entire chain. The checks run in
+   * a fixed order and the first refusal is the answer: revocation and
+   * lifetime, a refusal the parser already made, the request's shape, its
+   * URL, a reserved query name, a body the method does not take, and then
+   * what each grant along the chain allows. Nothing is counted here: a
+   * caller may have more to check before it sends, and `spend` counts the
+   * request when it does.
    */
   public prepare(input: RestInput): RestPrepared {
     const at = this.now();
@@ -321,7 +330,6 @@ export class RestAuthority {
     if (refusal !== undefined) return refuse(refusal);
     const checked = requestHeaders(this.policy, raw.headers);
     if (!checked.ok) return refuse(checked.reason);
-    for (const grant of chain) grant.sent++;
     return {
       ok: true,
       stub,

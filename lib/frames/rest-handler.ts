@@ -239,16 +239,19 @@ export class RestGrant {
     };
   }
   /**
-   * One authorized request, then, for a read, each redirect it is sent: a hop
-   * is checked against the whole chain and spends a request before it is
-   * sent, and a refused hop is recorded and answered. After `MAX_REDIRECTS`
-   * hops the last redirect status is the answer.
+   * One authorized request, then, for a read, each redirect it is sent. The
+   * request and each hop are counted against the whole chain as they are
+   * sent, a hop after it is checked against the chain, and a refused one is
+   * recorded and answered. After `MAX_REDIRECTS` hops the last redirect
+   * status is the answer.
    */
   private localExchange(input: RestInput): RestTransportResult {
     const prepared = this.authority.prepare(input);
     if (!prepared.ok) return this.refuse(prepared.stub, prepared.reason);
     let request = prepared.request;
     let stub = prepared.stub;
+    const counted = this.authority.spend(request.url);
+    if (!counted.ok) return this.refuse(stub, counted.reason);
     let result = this.transport.send(request, stub);
     // Every hop shares the first request's timeout, as in the live worker;
     // a transport reports how long each send took. Simulated latency counts
@@ -286,7 +289,7 @@ export class RestGrant {
       if (remaining <= 0) {
         return this.refuse(stub, "resource-transport timeout");
       }
-      const hop = this.authority.prepareHop(url);
+      const hop = this.authority.spend(url);
       if (!hop.ok) return this.refuse(stub, hop.reason);
       request = { ...request, url, timeoutMs: remaining };
       result = this.transport.send(request, stub);
