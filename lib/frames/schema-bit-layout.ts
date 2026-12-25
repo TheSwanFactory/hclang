@@ -459,7 +459,10 @@ export class AlternativeBitLayout extends BitLayout {
     return this.options;
   }
 
-  /** An object is built by the first option that builds it, as alone. */
+  /**
+   * An object is built by the first option that builds it, as alone, so an
+   * option that names no fields takes only a blob (spec a32/09).
+   */
   public override buildField(
     part: Frame,
     label: string,
@@ -583,7 +586,11 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
     return refusals[0] ?? this.preferredMissing(missing, value);
   }
 
-  /** An object is built by the first option that builds it, as alone. */
+  /**
+   * An object is built by the first option that builds it, as alone. Alone an
+   * option that names no fields refuses a build, so in a choice such an
+   * option, a repetition among them, takes only a blob (spec a32/09).
+   */
   public override buildField(
     part: Frame,
     label: string,
@@ -681,8 +688,10 @@ export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
 
   /**
    * A list is built element by element, each as the element's layout builds
-   * a field, so a repetition takes back the list it parsed. Alone it names no
-   * fields, and refuses a build as every such layout does.
+   * a field, so a repetition takes back the list it parsed. It asks the part
+   * for its elements and passes over a named member, as Bits do (spec
+   * a32/09). Alone it names no fields, and refuses a build as every such
+   * layout does.
    */
   public override buildField(
     part: Frame,

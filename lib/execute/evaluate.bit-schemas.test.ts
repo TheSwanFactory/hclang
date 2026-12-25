@@ -359,7 +359,7 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
       ], NEST);
     });
 
-    it("so a layout rebuilds every blob it parses", () => {
+    it("so each of these layouts rebuilds the blob it parses", () => {
       const layouts: readonly (readonly [layout: string, blob: string])[] = [
         ["X", "0xa3"],
         ["H", "0x1a3"],
@@ -409,6 +409,51 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
         ],
         ["<8@Bit> | 0x12", "$!.unsupported-bit-construct <8@Bit>"],
       ], NEST);
+    });
+  });
+
+  describe("a field takes what it asks for, and a choice asks each option alone (a32/09)", () => {
+    const NAMES = XYB + ".R <[.h <0x1>; .ts <[X]>;]>; " +
+      ".P <[.a <4@Bit>; .b <[<0xa, 0xb>]>;]>; ";
+
+    it("so a repetition takes a part's elements and passes over a named member", () => {
+      expectRows([
+        // As Bits and `+` do: a named member is not an element.
+        ["R | [.h 0x1; .ts [.k 0xff; 0xa3];]", "[0x1, [[0xa, 0b0011]]]"],
+        ["R | [.h 0x1; .ts [.op 0xa; .w 0x3;];]", "[0x1, []]"],
+        ["P | [.a 0x1; .b [.x 0xa;];]", "[0x1, []]"],
+        // One parsed element is an object, and a list of it is a list.
+        [".p (R 0x1a3); R | [.h 0x1; .ts p.ts.0;]", "[0x1, []]"],
+        [
+          ".p (R 0x1a3); R | [.h 0x1; .ts [p.ts.0];]",
+          "[0x1, [[0xa, 0b0011]]]",
+        ],
+        // A sequence passes over what it does not name, as it did.
+        ["X | [.op 0xa; .w 0x3; .k 0xff; 0xee]", "[0xa, 0x3]"],
+      ], NAMES);
+    });
+
+    it("and an option that names no fields takes only a blob", () => {
+      const choice = "<[.s <0xf>; .t <<[<0xb>]>, X>;]>";
+      expectRows([
+        [`${choice} 0xfbb`, "[.s 0xf; .t [0xb, 0xb];]"],
+        [
+          `${choice} | (${choice} 0xfbb)`,
+          "$!.unsupported-bit-construct <[<0xb>]>",
+        ],
+        [`${choice} | [.s 0xf; .t 0xbb;]`, "[0xf, [0xb, 0xb]]"],
+        [`${choice} | (${choice} 0xfa3)`, "[0xf, [0xa, 0b0011]]"],
+      ], NAMES);
+    });
+
+    it("and a choice builds by its first option that has every field", () => {
+      const options = ".A <[.a <4@Bit>;]>; .B <[.a <4@Bit>; .b <4@Bit>;]>; ";
+      expectRows([
+        ["<A, B> 0x12", "[.a 0b0001; .b 0b0010;]"],
+        // `A` has every field of what `B` parsed, and passes over `.b`.
+        ["<A, B> | (<A, B> 0x12)", "[0b0001]"],
+        ["<B, A> | (<B, A> 0x12)", "[0b0001, 0b0010]"],
+      ], options);
     });
   });
 });
