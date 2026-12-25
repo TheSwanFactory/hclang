@@ -559,6 +559,156 @@ export function describeRestConfig(
     return lines.join("\n");
   }).join("\n\n");
 }
+/** The installed grants and every ancestor of one, in definition order. */
+function installedClosure(config: RestConfig): Definition[] {
+  const byId = new Map(config.definitions.map((entry) => [entry.id, entry]));
+  const required = new Set<string>();
+  for (const id of config.install) {
+    let entry: Definition | undefined = byId.get(id);
+    while (entry) {
+      required.add(entry.id);
+      entry = entry.parent ? byId.get(entry.parent) : undefined;
+    }
+  }
+  return config.definitions.filter((entry) => required.has(entry.id));
+}
+/**
+ * Makes the directory a root's evidence file goes in, then refuses a file
+ * that would lie inside the root binding.
+ */
+function prepareEvidence(evidence: string, root: string): void {
+  Deno.mkdirSync(dirname(evidence), { recursive: true });
+  if (containsResolved(resolvedRoot(root), resolvedTarget(evidence))) {
+    throw new Error(
+      `--rest: evidence ${evidence} lies inside the root binding`,
+    );
+  }
+}
+/**
+ * Starts a live root's worker, handing it the root's credential declaration
+ * and the selected definitions under that root, each marked installed or not.
+ */
+function liveTransport(
+  entry: Definition,
+  evidence: string,
+  selected: readonly Definition[],
+  install: readonly string[],
+): LiveTransport {
+  return new LiveTransport(entry.policy, evidence, undefined, {
+    credentialEnv: entry.credential?.env,
+    credentialScheme: entry.credential?.scheme,
+    credentialName: entry.credential?.name,
+    oauth: oauthClient(entry.credential),
+    ...(entry.credential?.keychain
+      ? {
+        keychain: {
+          account: entry.credential.env,
+          command: keychainCommand()!,
+        },
+      }
+      : {}),
+    ...(entry.credential?.scheme === "sigv4"
+      ? {
+        sigv4: {
+          region: entry.credential.region!,
+          service: entry.credential.service!,
+        },
+      }
+      : {}),
+    definitions: selected.filter((node) => node.root === entry.id).map((
+      node,
+    ) => ({
+      id: node.id,
+      policy: node.policy,
+      parent: node.parent,
+      installed: install.includes(node.id),
+    })),
+  });
+}
+/**
+ * Revokes this isolate's access to each live root's credential variable, and
+ * refuses to go on while one can still be read.
+ */
+function revokeCredentialEnv(liveRoots: readonly Definition[]): void {
+  const variables = new Set(
+    liveRoots.flatMap((entry) =>
+      entry.credential ? [entry.credential.env] : []
+    ),
+  );
+  for (const variable of variables) {
+    Deno.permissions.revokeSync({ name: "env", variable });
+    if (
+      Deno.permissions.querySync({ name: "env", variable }).state ===
+        "granted"
+    ) {
+      throw new Error(
+        `--rest: credential ${variable} remains accessible; use a scoped --allow-env list`,
+      );
+    }
+  }
+}
+/**
+ * Asks each live root's worker whether it holds its credential, and refuses
+ * to start without one. `live` holds the workers in the order of `liveRoots`.
+ */
+function requireCredentials(
+  config: RestConfig,
+  liveRoots: readonly Definition[],
+  live: readonly LiveTransport[],
+): void {
+  const availability = new Map(
+    liveRoots.map((entry, i) => [entry.id, live[i].ready()]),
+  );
+  for (let i = 0; i < live.length; i++) {
+    if (!availability.get(liveRoots[i].id)) {
+      throw new Error(
+        `--rest: required credential ${
+          liveRoots[i].credential?.env
+        } is unset or unavailable\n${describeRestConfig(config, availability)}`,
+      );
+    }
+  }
+}
+/**
+ * A grant for each selected definition, a parent constructed before its
+ * children and every one on its root's transport; answers the installed ones,
+ * in install order.
+ */
+function installedGrants(
+  config: RestConfig,
+  selected: readonly Definition[],
+  transports: ReadonlyMap<string, RestTransport>,
+): RestGrant[] {
+  const constructed = new Map<string, RestGrant>();
+  for (const entry of selected) {
+    constructed.set(
+      entry.id,
+      new RestGrant(
+        entry.policy,
+        transports.get(entry.root)!,
+        Date.now,
+        entry.id,
+        entry.parent ? constructed.get(entry.parent) : undefined,
+      ),
+    );
+  }
+  return config.install.map((id) => constructed.get(id)!);
+}
+/** One handler per scheme, over the installed grants whose base has it. */
+function schemeHandlers(
+  grants: readonly RestGrant[],
+): Record<string, SchemeHandler> {
+  const byScheme = new Map<string, RestGrant[]>();
+  for (const grant of grants) {
+    const scheme = new URL(grant.base).protocol.slice(0, -1);
+    byScheme.set(scheme, [...byScheme.get(scheme) ?? [], grant]);
+  }
+  const handlers: Record<string, SchemeHandler> = {};
+  for (const [scheme, entries] of byScheme) {
+    handlers[scheme] = new RestHandler(entries);
+  }
+  return handlers;
+}
 /** Loads only the installed ancestor closure; the worker owns live authorization. */
 export function loadRestConfig(
   file: string,
@@ -569,16 +719,7 @@ export function loadRestConfig(
   const directory = dirname(resolve(file));
   const at = (path: string): string =>
     isAbsolute(path) ? path : resolve(directory, path);
-  const byId = new Map(config.definitions.map((entry) => [entry.id, entry]));
-  const required = new Set<string>();
-  for (const id of config.install) {
-    let entry: Definition | undefined = byId.get(id);
-    while (entry) {
-      required.add(entry.id);
-      entry = entry.parent ? byId.get(entry.parent) : undefined;
-    }
-  }
-  const selected = config.definitions.filter((entry) => required.has(entry.id));
+  const selected = installedClosure(config);
   const roots = selected.filter((entry) => entry.root === entry.id);
   const liveRoots = roots.filter((entry) => entry.transport === "live");
   if (liveRoots.length) {
@@ -592,44 +733,10 @@ export function loadRestConfig(
   try {
     for (const entry of roots) {
       const evidence = at(entry.evidence!);
-      Deno.mkdirSync(dirname(evidence), { recursive: true });
-      if (containsResolved(resolvedRoot(root), resolvedTarget(evidence))) {
-        throw new Error(
-          `--rest: evidence ${evidence} lies inside the root binding`,
-        );
-      }
+      prepareEvidence(evidence, root);
       let transport: RestTransport;
       if (entry.transport === "live") {
-        const sender = new LiveTransport(entry.policy, evidence, undefined, {
-          credentialEnv: entry.credential?.env,
-          credentialScheme: entry.credential?.scheme,
-          credentialName: entry.credential?.name,
-          oauth: oauthClient(entry.credential),
-          ...(entry.credential?.keychain
-            ? {
-              keychain: {
-                account: entry.credential.env,
-                command: keychainCommand()!,
-              },
-            }
-            : {}),
-          ...(entry.credential?.scheme === "sigv4"
-            ? {
-              sigv4: {
-                region: entry.credential.region!,
-                service: entry.credential.service!,
-              },
-            }
-            : {}),
-          definitions: selected.filter((node) => node.root === entry.id).map((
-            node,
-          ) => ({
-            id: node.id,
-            policy: node.policy,
-            parent: node.parent,
-            installed: config.install.includes(node.id),
-          })),
-        });
+        const sender = liveTransport(entry, evidence, selected, config.install);
         live.push(sender);
         transport = sender;
       } else {
@@ -641,61 +748,11 @@ export function loadRestConfig(
       }
       transports.set(entry.id, transport);
     }
-    const variables = new Set(
-      liveRoots.flatMap((entry) =>
-        entry.credential ? [entry.credential.env] : []
-      ),
-    );
-    for (const variable of variables) {
-      Deno.permissions.revokeSync({ name: "env", variable });
-      if (
-        Deno.permissions.querySync({ name: "env", variable }).state ===
-          "granted"
-      ) {
-        throw new Error(
-          `--rest: credential ${variable} remains accessible; use a scoped --allow-env list`,
-        );
-      }
-    }
-    const availability = new Map(
-      liveRoots.map((entry, i) => [entry.id, live[i].ready()]),
-    );
-    for (let i = 0; i < live.length; i++) {
-      if (!availability.get(liveRoots[i].id)) {
-        throw new Error(
-          `--rest: required credential ${
-            liveRoots[i].credential?.env
-          } is unset or unavailable\n${
-            describeRestConfig(config, availability)
-          }`,
-        );
-      }
-    }
-    const constructed = new Map<string, RestGrant>();
-    for (const entry of selected) {
-      constructed.set(
-        entry.id,
-        new RestGrant(
-          entry.policy,
-          transports.get(entry.root)!,
-          Date.now,
-          entry.id,
-          entry.parent ? constructed.get(entry.parent) : undefined,
-        ),
-      );
-    }
-    const grants = config.install.map((id) => constructed.get(id)!);
-    const byScheme = new Map<string, RestGrant[]>();
-    for (const grant of grants) {
-      const scheme = new URL(grant.base).protocol.slice(0, -1);
-      byScheme.set(scheme, [...byScheme.get(scheme) ?? [], grant]);
-    }
-    const handlers: Record<string, SchemeHandler> = {};
-    for (const [scheme, entries] of byScheme) {
-      handlers[scheme] = new RestHandler(entries);
-    }
+    revokeCredentialEnv(liveRoots);
+    requireCredentials(config, liveRoots, live);
+    const grants = installedGrants(config, selected, transports);
     return {
-      handlers,
+      handlers: schemeHandlers(grants),
       grants,
       close: () => live.forEach((sender) => sender.close()),
     };
