@@ -204,10 +204,9 @@ export class FrameBits extends FrameAtom {
       return this.withPiece(value.data) ?? this.refusalOf(argument);
     }
     // A list is what collects its argument. It gives its elements, each
-    // applied in turn. One that holds a named member is refused: a name has
-    // no bits to give, and passing over it would drop an operand in silence.
+    // applied in turn. A named member is not an element, so it gives nothing,
+    // as it gives `+` nothing.
     if (value.collects()) {
-      if (value.meta_length() > 0) return this.refusalOf(argument);
       return value.elements().reduce<Frame>(
         (bits, element) =>
           bits.isError() ? bits : bits.call(element, parameter),
