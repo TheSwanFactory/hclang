@@ -1,5 +1,6 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
+import { FrameBits } from "../frames/frame-bits.ts";
 import { FrameNumeric } from "../frames/frame-numeric.ts";
 import { FrameArray } from "../frames/frame-array.ts";
 import { FrameCount } from "../frames/frame-count.ts";
@@ -177,13 +178,35 @@ export const Add = (source: Frame, block: Frame): Frame =>
       },
     );
 
-/** Numeric pairs subtract; other pairs without a declared operator refuse. */
+/** Whether a value is `<>` or `()`, the two answers. */
+const isAnswer = (value: Frame): boolean =>
+  value === Frame.all || value === Frame.nil;
+
+/**
+ * The difference between two sides, which is a bit: `0b0` when they are the
+ * same and `0b1` when they differ (spec a31/08). The sides are two single bits
+ * or two answers. Any other pair has no such difference.
+ */
+const sideDifference = (left: Frame, right: Frame): Frame | undefined => {
+  // kind test: a side is a single bit or an answer (a31/08 §1).
+  const sides = left instanceof FrameBits && right instanceof FrameBits
+    ? left.isSingle() && right.isSingle()
+    : isAnswer(left) && isAnswer(right);
+  if (!sides) return undefined;
+  return FrameBits.fromLiteral(left.isEqualTo(right) ? "0b0" : "0b1");
+};
+
+/**
+ * Two numbers subtract, and two sides answer the bit that is their difference.
+ * Any other pair without a declared operator is refused.
+ */
 export const Subtract = (source: Frame, block: Frame): Frame =>
-  keyMinus(source, block) ?? arithmeticOr(
+  keyMinus(source, block) ?? arithmetic(
     source,
     block,
     (left, right) => left.subtract(right),
-    () => Frame.error("$!.flop-domain -"),
+    (left, right) =>
+      sideDifference(left, right) ?? Frame.error("$!.flop-domain -"),
   );
 
 /**

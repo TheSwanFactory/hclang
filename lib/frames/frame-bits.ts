@@ -235,6 +235,11 @@ export class FrameBits extends FrameAtom {
     return new FrameBits(this.value ^ ones, this.width, this.grain);
   }
 
+  /** Whether this is one bit, and so one side of a Contrast. */
+  public isSingle(): boolean {
+    return this.width === 1;
+  }
+
   /** This single bit repeated to `other`'s width, at `other`'s grain. */
   private repeatedAs(other: FrameBits): FrameBits {
     const ones = (1n << BigInt(other.width)) - 1n;

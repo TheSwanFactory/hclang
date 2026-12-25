@@ -17,7 +17,7 @@ const EXPECTED: Record<string, number> = {
   "bits.ts": 2, // both operands are bits
   "frame-curry.ts": 1,
   "iterators.ts": 9,
-  "math.ts": 11,
+  "math.ts": 13, // two for the difference of two sides (a31/08)
   "membership.ts": 1,
   "type-operations.ts": 4,
 };
