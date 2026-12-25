@@ -12,9 +12,8 @@ import { FrameBits } from "./frame-bits.ts";
 import type { FrameList } from "./frame-list.ts";
 import { exceedsBudget } from "./size-budget.ts";
 import { matchFailure, type MatchResult, matchSuccess } from "./frame-match.ts";
-import { FrameNote } from "./frame-note.ts";
 import { declaresInvariants } from "./invariants.ts";
-import { callSchemaPredicate, type SchemaMatcher } from "./schema-matcher.ts";
+import type { SchemaMatcher } from "./schema-matcher.ts";
 import { subjectOf } from "./error-subject.ts";
 
 /**
@@ -27,6 +26,13 @@ export type CaptureScope = Map<string, Frame>;
 
 /** One layout's answer at a cursor: its evidence and where it stopped. */
 export type BitStep = { evidence: Frame; end: number } | Frame;
+
+/**
+ * One layout's answer to a build: what a match would capture there, which the
+ * fields after it read, and the bits it is built into, a list at every depth
+ * with no names. An error is the refusal.
+ */
+export type BitBuild = { evidence: Frame; bits: Frame } | Frame;
 
 /**
  * A bit layout that can match at a cursor inside a larger blob, so it can be
@@ -52,30 +58,69 @@ export abstract class BitLayout {
   ): BitStep;
 
   /**
-   * Ordered capture values for the constructor direction, for a layout that
-   * can be built. It is optional as `SchemaMatcher.construct` is, because a
-   * schema reduces through its matcher's `construct` only when there is one.
+   * The ordered capture values an object is built into. Every layout answers
+   * a build (spec a32/01, 8.5): one that names no fields has none to pick
+   * from an object, and refuses.
    */
-  public construct?(value: Frame): Frame;
-
-  /** A blob matched by a layout that consumes all of it. */
-  public matchWhole(value: Frame): MatchResult {
-    if (!(value instanceof FrameBits)) return bitInputInvalid(value);
-    const step = this.matchAt(value, 0, new Map(), "");
-    if (step instanceof Frame) return matchFailure(step);
-    if (step.end < value.bitLength()) {
-      return matchFailure(
-        Frame.error(`$!.unconsumed-bits ${value.bitLength() - step.end}`),
-      );
-    }
-    return matchSuccess(step.evidence);
+  public construct(value: Frame): Frame {
+    const built = this.build(value, new Map());
+    return built instanceof Frame ? built : built.bits;
   }
 
   /**
-   * The width of a plain run of bits: a count for an exact width and null
-   * for the rest of the input. Undefined for every other layout.
+   * What `construct` answers, with what a match would capture. `scope` holds
+   * the fields built before this one, when the object is itself a field.
    */
-  public plainWidth(): number | null | undefined {
+  public build(_value: Frame, _scope: CaptureScope): BitBuild {
+    return Frame.error(`$!.unsupported-bit-construct ${this.format()}`);
+  }
+
+  /**
+   * This layout as one field of an object that is being built, with the
+   * field's name as `label` and the fields built so far as `scope`. A blob is
+   * matched whole (spec a32/01, 8.7), and the bits it is built into are what
+   * the match captured, as a list at every depth. A layout that parses a
+   * blob into a list or an object takes that back too, and builds it by its
+   * own rule (spec a32/08).
+   */
+  public buildField(part: Frame, label: string, scope: CaptureScope): BitBuild {
+    const result = this.matchWhole(part, label, scope);
+    return result.matched
+      ? { evidence: result.evidence, bits: bitsAlone(result.evidence) }
+      : result.error;
+  }
+
+  /**
+   * A blob matched by a layout that consumes all of it. This is the one whole
+   * match a layout has. Membership asks it, a choice asks it of each option,
+   * and `buildField` asks it of a field that is built from a blob, with the
+   * field's name as `label` and the fields built so far as `scope` (spec
+   * a32/01, 8.4 and 8.7).
+   */
+  public matchWhole(
+    value: Frame,
+    label = "",
+    scope: CaptureScope = new Map(),
+  ): MatchResult {
+    if (!(value instanceof FrameBits)) return bitInputInvalid(value);
+    const step = this.matchAt(value, 0, scope, label);
+    if (step instanceof Frame) return matchFailure(step);
+    return step.end < value.bitLength()
+      ? unconsumedBits(value.bitLength() - step.end, label)
+      : matchSuccess(step.evidence);
+  }
+
+  /**
+   * What the layout answers when it is applied alone. Application may build
+   * where membership only matches, so a layout that builds a blob from a
+   * number answers that here.
+   */
+  public applyWhole(value: Frame): MatchResult {
+    return this.matchWhole(value);
+  }
+
+  /** The count of bits of an exact width. Undefined for every other layout. */
+  public plainWidth(): number | undefined {
     return undefined;
   }
 
@@ -105,29 +150,26 @@ export abstract class BitLayout {
   public contradictsField(_value: Frame, _name: string): boolean {
     return false;
   }
-
-  /**
-   * The refusal for `part`, which an object being built binds to the capture
-   * `label` of this layout; undefined when the layout admits it. A sequence
-   * asks this of each capture it does not size itself (`plainWidth`). Of
-   * those only a literal is built, so every other layout refuses.
-   */
-  public fieldRefusal(_part: Frame, label: string): Frame | undefined {
-    return Frame.error(`$!.unsupported-bit-construct ${label}`);
-  }
 }
 
+/** One named capture of a sequence, and the layout it is matched by. */
+export type BitCapture = { name: string; layout: BitLayout };
+
 /**
- * One named capture of a sequence. A capture the sequence sizes itself has
- * its width in `bits`: a count, null for the rest of the input, or the
- * closure of a deferred width, which is called with the captures made so far.
- * Any other capture has its `layout`, and its `bits` is null.
+ * What a match captured, as its bits alone: a list at every depth, with no
+ * names. A named member gives Bits nothing, so an object would lose what it
+ * holds when the list is joined (spec a32/08).
  */
-export type BitCapture = {
-  name: string;
-  bits: number | null | Frame;
-  layout?: BitLayout;
-};
+function bitsAlone(evidence: Frame): Frame {
+  if (!evidence.collects()) return evidence;
+  const named = evidence.meta_pairs().map(([, value]) => value as Frame);
+  return new FrameArray([...named, ...evidence.elements()].map(bitsAlone));
+}
+
+/** The answer of a whole match, as application answers it. */
+function answered(result: MatchResult): Frame {
+  return result.matched ? result.evidence : result.error;
+}
 
 /** Whether a schema's matcher is a bit layout, so it can match at a cursor. */
 export function isBitLayout(
@@ -136,8 +178,8 @@ export function isBitLayout(
   return typeof (matcher as Partial<BitLayout>).matchAt === "function";
 }
 
-/** The plain width the layout of `schema` has; undefined when it has none. */
-export function plainWidthOf(schema: Frame): number | null | undefined {
+/** The exact width the layout of `schema` has; undefined when it has none. */
+export function plainWidthOf(schema: Frame): number | undefined {
   const held = schema.referent();
   // A width has no place to check an Invariant, so a layout that declares
   // one has no plain width, and is not used as a field (spec a31/06).
@@ -150,11 +192,10 @@ function bitInputInvalid(value: Frame): MatchResult {
   return matchFailure(Frame.error(`$!.bit-input-invalid ${subjectOf(value)}`));
 }
 
-/** The argument a deferred capture receives: every capture made so far. */
-function scopeFrame(scope: CaptureScope): Frame {
-  const frame = new FrameArray([]);
-  for (const [name, value] of scope) frame.set(name, value);
-  return frame;
+/** Bits a whole match left over, naming the field they were left in. */
+function unconsumedBits(left: number, label: string): MatchResult {
+  const field = label === "" ? "" : `${label} `;
+  return matchFailure(Frame.error(`$!.unconsumed-bits ${field}${left}`));
 }
 
 /**
@@ -177,18 +218,34 @@ export class ExactBitSchemaMatcher extends BitLayout implements SchemaMatcher {
     value: Frame,
     _origin: Frame,
   ): MatchResult {
+    return this.matchWhole(value);
+  }
+
+  /**
+   * A blob of exactly this width, answered as it is, so it keeps the spelling
+   * it came with. What is short is named: the field, or alone the width.
+   */
+  public override matchWhole(value: Frame, label = ""): MatchResult {
     if (!(value instanceof FrameBits)) return bitInputInvalid(value);
     if (value.bitLength() < this.bits) {
       return matchFailure(
-        Frame.error(`$!.insufficient-bits <${this.bits}@Bit> 0`),
+        Frame.error(`$!.insufficient-bits ${label || this.format()} 0`),
       );
     }
-    if (value.bitLength() > this.bits) {
-      return matchFailure(
-        Frame.error(`$!.unconsumed-bits ${value.bitLength() - this.bits}`),
-      );
+    return value.bitLength() > this.bits
+      ? unconsumedBits(value.bitLength() - this.bits, label)
+      : matchSuccess(value);
+  }
+
+  /** Applied to a nonnegative integer, the blob of this width that holds it. */
+  public override applyWhole(value: Frame): MatchResult {
+    if (value instanceof FrameInt && value.data >= 0n) {
+      const digits = value.data.toString(2);
+      return digits.length > this.bits || exceedsBudget(this.bits)
+        ? matchFailure(Frame.error(`$!.bit-width ${this.bits}`))
+        : matchSuccess(new FrameBits(value.data, this.bits, 1));
     }
-    return matchSuccess(value);
+    return this.matchWhole(value);
   }
 
   public matchAt(
@@ -205,15 +262,8 @@ export class ExactBitSchemaMatcher extends BitLayout implements SchemaMatcher {
       };
   }
 
-  public apply(schema: FrameList, value: Frame, origin: Frame): Frame {
-    if (value instanceof FrameInt && value.data >= 0n) {
-      const digits = value.data.toString(2);
-      return digits.length > this.bits || exceedsBudget(this.bits)
-        ? Frame.error(`$!.bit-width ${this.bits}`)
-        : new FrameBits(value.data, this.bits, 1);
-    }
-    const result = this.match(schema, value, origin);
-    return result.matched ? result.evidence : result.error;
+  public apply(_schema: FrameList, value: Frame, _origin: Frame): Frame {
+    return answered(this.applyWhole(value));
   }
 
   public format(): string {
@@ -230,16 +280,17 @@ export class RemainderBitSchemaMatcher extends BitLayout
   implements SchemaMatcher {
   public readonly terminal = true;
 
-  public override plainWidth(): null {
-    return null;
+  public apply(_schema: FrameList, value: Frame, _origin: Frame): Frame {
+    return answered(this.applyWhole(value));
   }
 
-  public apply(schema: FrameList, value: Frame, origin: Frame): Frame {
-    if (value instanceof FrameInt && value.data >= 0n) {
-      return new FrameBits(value.data, value.data.toString(2).length, 1);
-    }
-    const result = this.match(schema, value, origin);
-    return result.matched ? result.evidence : result.error;
+  /** Applied to a nonnegative integer, the least blob that holds it. */
+  public override applyWhole(value: Frame): MatchResult {
+    return value instanceof FrameInt && value.data >= 0n
+      ? matchSuccess(
+        new FrameBits(value.data, value.data.toString(2).length, 1),
+      )
+      : this.matchWhole(value);
   }
 
   public match(
@@ -247,6 +298,11 @@ export class RemainderBitSchemaMatcher extends BitLayout
     value: Frame,
     _origin: Frame,
   ): MatchResult {
+    return this.matchWhole(value);
+  }
+
+  /** Every blob is the rest of itself, and is answered as it is. */
+  public override matchWhole(value: Frame): MatchResult {
     return value instanceof FrameBits
       ? matchSuccess(value)
       : bitInputInvalid(value);
@@ -279,19 +335,19 @@ export class RemainderBitSchemaMatcher extends BitLayout
 export class LiteralBitLayout extends BitLayout {
   public readonly terminal = false;
 
-  public constructor(private readonly literals: FrameBits[]) {
+  private constructor(private readonly literals: FrameBits[]) {
     super();
   }
 
   /**
-   * A literal of no bits could match only nothing, and no blob has a slice of
-   * no bits. A field that lists one is refused, as a width of zero is (spec
-   * a32/02 §2).
+   * The field that lists `literals`. A literal of no bits could match only
+   * nothing, and no blob has a slice of no bits, so a field that lists one is
+   * refused where it is written, as a width of zero is (spec a32/02 §2).
    */
-  private refusal(): Frame | undefined {
-    return this.literals.some((literal) => literal.bitLength() === 0)
+  public static of(literals: FrameBits[]): LiteralBitLayout | Frame {
+    return literals.some((literal) => literal.bitLength() === 0)
       ? Frame.error("$!.bit-width 0")
-      : undefined;
+      : new LiteralBitLayout(literals);
   }
 
   public matchAt(
@@ -300,8 +356,6 @@ export class LiteralBitLayout extends BitLayout {
     _scope: CaptureScope,
     label: string,
   ): BitStep {
-    const refusal = this.refusal();
-    if (refusal) return refusal;
     for (const literal of this.literals) {
       if (sameBits(value, offset, literal)) {
         return { evidence: literal, end: offset + literal.bitLength() };
@@ -312,30 +366,30 @@ export class LiteralBitLayout extends BitLayout {
     return mismatch;
   }
 
-  private matches(part: FrameBits): boolean {
-    return this.literals.some((literal) =>
+  /** The literal listed that has the bits and the width of `part`. */
+  private listed(part: FrameBits): FrameBits | undefined {
+    return this.literals.find((literal) =>
       literal.bitLength() === part.bitLength() && sameBits(part, 0, literal)
+    );
+  }
+
+  /**
+   * A blob is matched whole when it is one of the blobs listed, and is
+   * answered as that one was declared. A cursor would stop at the first
+   * literal that is a prefix of it, and leave the rest of a longer one.
+   */
+  public override matchWhole(value: Frame, label = ""): MatchResult {
+    if (!(value instanceof FrameBits)) return bitInputInvalid(value);
+    const literal = this.listed(value);
+    return literal ? matchSuccess(literal) : matchFailure(
+      Frame.error(`$!.bit-literal-mismatch ${label} 0`),
     );
   }
 
   /** A literal refuses a blob that is none of the blobs it lists. */
   public override contradictsField(value: Frame, name: string): boolean {
-    // A field that is refused whole says why when it is built.
-    if (this.refusal()) return false;
     const part = value.resolve_here(name, Frame.nil)?.value;
-    return part instanceof FrameBits && !this.matches(part);
-  }
-
-  /** A literal is built from a blob with the bits and width of one it lists. */
-  public override fieldRefusal(part: Frame, label: string): Frame | undefined {
-    const refusal = this.refusal();
-    if (refusal) return refusal;
-    if (!(part instanceof FrameBits)) {
-      return Frame.error(`$!.bit-input-invalid ${subjectOf(part)}`);
-    }
-    return this.matches(part)
-      ? undefined
-      : Frame.error(`$!.bit-literal-mismatch ${label} 0`);
+    return part instanceof FrameBits && this.listed(part) === undefined;
   }
 
   public format(): string {
@@ -405,6 +459,20 @@ export class AlternativeBitLayout extends BitLayout {
     return this.options;
   }
 
+  /**
+   * An object is built by the first option that builds it, as alone, so an
+   * option that names no fields takes only a blob (spec a32/09).
+   */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    return part.collects()
+      ? new ChoiceBitSchemaMatcher(this).build(part, scope)
+      : super.buildField(part, label, scope);
+  }
+
   public format(): string {
     return `<${this.options.map((option) => option.format()).join(", ")}>`;
   }
@@ -416,7 +484,9 @@ export class AlternativeBitLayout extends BitLayout {
  * whole input, as if applied alone, and the first that matches answers its
  * captures; so the choice admits exactly the blobs its enumeration did. When
  * none matches, the reason follows the nested rule: the first failure after
- * an option's opening field, else `$!.no-bit-alternative 0`. Construction
+ * an option's opening field, else `$!.no-bit-alternative 0`. Applied, it asks
+ * each option what the option answers alone, so a width in a choice builds a
+ * blob from a number as the width does (spec a32/01, 8.4). Construction
  * answers the capture list of the first option that builds from the object.
  * Nested in a layout, it is the ordinary cursor-based choice.
  */
@@ -432,19 +502,52 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
     return this.matchWhole(value);
   }
 
-  /** Each option in order against the whole input, by its own `matchWhole`. */
-  public override matchWhole(value: Frame): MatchResult {
-    if (!(value instanceof FrameBits)) return bitInputInvalid(value);
+  public apply(_schema: FrameList, value: Frame, _origin: Frame): Frame {
+    return answered(this.applyWhole(value));
+  }
+
+  /**
+   * Each option in order against the whole input, by its own `matchWhole`. A
+   * failed option's captures are discarded with it.
+   */
+  public override matchWhole(
+    value: Frame,
+    label = "",
+    scope: CaptureScope = new Map(),
+  ): MatchResult {
+    return this.firstOption(label, (option) => {
+      const trial = new Map(scope);
+      const result = option.matchWhole(value, label, trial);
+      if (result.matched) {
+        for (const [name, part] of trial) scope.set(name, part);
+      }
+      return result;
+    });
+  }
+
+  /** Each option in order, by what it answers when it is applied alone. */
+  public override applyWhole(value: Frame): MatchResult {
+    return this.firstOption("", (option) => option.applyWhole(value));
+  }
+
+  /**
+   * The answer of the first option that gives one. A choice option, such as
+   * `C` in `<C>`, is asked alone too, so its own options are each asked about
+   * the whole input.
+   */
+  private firstOption(
+    label: string,
+    ask: (option: BitLayout) => MatchResult,
+  ): MatchResult {
     let reason: Frame | undefined;
     for (const option of this.choice.layouts()) {
-      // A choice option, such as `C` in `<C>`, is applied alone too, so its
-      // own options are each matched against the whole input.
-      const result = option.matchWhole(value);
+      const result = ask(option);
       if (result.matched) return result;
       if (openingMismatches.get(result.error) !== 0) reason ??= result.error;
     }
     if (reason) return matchFailure(reason);
-    const none = Frame.error("$!.no-bit-alternative 0");
+    const field = label === "" ? "" : `${label} `;
+    const none = Frame.error(`$!.no-bit-alternative ${field}0`);
     openingMismatches.set(none, 0);
     return matchFailure(none);
   }
@@ -464,19 +567,38 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
    * no option had every field, it is the missing field of the first option
    * whose literal fields the object does not contradict.
    */
-  public override construct(value: Frame): Frame {
+  public override build(value: Frame, scope: CaptureScope): BitBuild {
     const refusals: Frame[] = [];
     const missing: (Frame | undefined)[] = [];
     for (const option of this.choice.layouts()) {
       const absent = option.missingField(value);
       missing.push(absent);
       if (absent) continue;
-      const built = option.construct?.(value) ??
-        Frame.error(`$!.unsupported-bit-construct ${option.format()}`);
-      if (!built.is.error) return built;
-      refusals.push(built);
+      const trial = new Map(scope);
+      const built = option.build(value, trial);
+      if (built instanceof Frame) {
+        refusals.push(built);
+        continue;
+      }
+      for (const [name, part] of trial) scope.set(name, part);
+      return built;
     }
     return refusals[0] ?? this.preferredMissing(missing, value);
+  }
+
+  /**
+   * An object is built by the first option that builds it, as alone. Alone an
+   * option that names no fields refuses a build, so in a choice such an
+   * option, a repetition among them, takes only a blob (spec a32/09).
+   */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    return part.collects()
+      ? this.build(part, scope)
+      : super.buildField(part, label, scope);
   }
 
   /** A choice lacks a field only when every option does. */
@@ -564,9 +686,32 @@ export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
     return { evidence: new FrameArray(items), end: at };
   }
 
-  /** Construction would have to choose elements; it is refused, not guessed. */
-  public override construct(_value: Frame): Frame {
-    return Frame.error(`$!.unsupported-bit-construct ${this.format()}`);
+  /**
+   * A list is built element by element, each as the element's layout builds
+   * a field, so a repetition takes back the list it parsed. It asks the part
+   * for its elements and passes over a named member, as Bits do (spec
+   * a32/09). Alone it names no fields, and refuses a build as every such
+   * layout does.
+   */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    if (!part.collects()) return super.buildField(part, label, scope);
+    const evidence: Frame[] = [];
+    const bits: Frame[] = [];
+    for (const element of part.elements()) {
+      const built = this.element.buildField(
+        element.referent(),
+        `${label}.${bits.length}`,
+        scope,
+      );
+      if (built instanceof Frame) return built;
+      evidence.push(built.evidence);
+      bits.push(built.bits);
+    }
+    return { evidence: new FrameArray(evidence), bits: new FrameArray(bits) };
   }
 
   public format(): string {
@@ -577,7 +722,12 @@ export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
 /**
  * `<[.a <…>; .b <…>;]>`: named captures matched in order from the cursor,
  * answering them as one object. Built from an object, it answers the capture
- * values in layout order and ignores the object's other fields.
+ * values in layout order and ignores the object's other fields. Each field is
+ * built by matching its blob whole against the field's layout, so a build has
+ * no checks of its own: a field answers, and is refused, as its layout does
+ * (spec a32/01, 8.7). What it answers holds bits alone, a list where a field
+ * is itself a sequence or a repetition, so the build joins back into the blob
+ * the layout would parse (spec a32/08).
  */
 export class BitSequenceSchemaMatcher extends BitLayout
   implements SchemaMatcher {
@@ -585,8 +735,7 @@ export class BitSequenceSchemaMatcher extends BitLayout
 
   public constructor(private readonly captures: BitCapture[]) {
     super();
-    const last = captures.at(-1);
-    this.terminal = last?.layout?.terminal ?? last?.bits === null;
+    this.terminal = captures.at(-1)?.layout.terminal ?? false;
   }
 
   public match(
@@ -606,47 +755,18 @@ export class BitSequenceSchemaMatcher extends BitLayout
     let at = offset;
     const evidence = new FrameArray([]);
     for (const capture of this.captures) {
-      const step = capture.layout
-        ? capture.layout.matchAt(value, at, scope, `.${capture.name}`)
-        : this.sizedStep(capture, value, at, scope);
+      const step = capture.layout.matchAt(
+        value,
+        at,
+        scope,
+        `.${capture.name}`,
+      );
       if (step instanceof Frame) return step;
       evidence.set(capture.name, step.evidence);
       scope.set(capture.name, step.evidence);
       at = step.end;
     }
     return { evidence, end: at };
-  }
-
-  /**
-   * The step of a capture this sequence sizes itself: the slice of the
-   * capture's width at the cursor, or of every bit that remains. A deferred
-   * capture reads its width from the captures the parse has made so far.
-   */
-  private sizedStep(
-    capture: BitCapture,
-    value: FrameBits,
-    at: number,
-    scope: CaptureScope,
-  ): BitStep {
-    const resolved = this.width(capture, scopeFrame(scope));
-    if (resolved instanceof Frame) return resolved;
-    const width = resolved ?? value.bitLength() - at;
-    return width <= 0 || at + width > value.bitLength()
-      ? Frame.error(`$!.insufficient-bits .${capture.name} ${at}`)
-      : { evidence: value.sliceBits(at, width), end: at + width };
-  }
-
-  private width(capture: BitCapture, evidence: Frame): number | null | Frame {
-    if (!(capture.bits instanceof Frame)) return capture.bits;
-    const answer = callSchemaPredicate(capture.bits, evidence);
-    if (answer.is.error) return missingCapture(capture.name, answer, evidence);
-    const width = plainWidthOf(answer);
-    if (width === null && capture !== this.captures.at(-1)) {
-      return Frame.error(`$!.invalid-remainder-position .${capture.name}`);
-    }
-    return width === undefined
-      ? Frame.error(`$!.invalid-bit-capture .${capture.name}`)
-      : width;
   }
 
   /** The first capture, in layout order, that `value` does not bind. */
@@ -662,75 +782,43 @@ export class BitSequenceSchemaMatcher extends BitLayout
   /** Whether `value` binds a literal field to a blob the literal refuses. */
   public override contradicts(value: Frame): boolean {
     return this.captures.some((capture) =>
-      capture.layout?.contradictsField(value, capture.name) ?? false
+      capture.layout.contradictsField(value, capture.name)
     );
   }
 
-  public override construct(value: Frame): Frame {
+  public override build(value: Frame, scope: CaptureScope): BitBuild {
     const evidence = new FrameArray([]);
-    const parts: Frame[] = [];
+    const bits: Frame[] = [];
     for (const capture of this.captures) {
       const binding = value.resolve_here(capture.name, Frame.nil);
       if (!binding) return Frame.error(`$!.property-missing .${capture.name}`);
-      const part = binding.value;
+      const part = binding.value.referent();
       if (part.is.error) return part;
-      const refusal = capture.layout
-        ? capture.layout.fieldRefusal(part, `.${capture.name}`)
-        : this.sizedRefusal(capture, part, evidence);
-      if (refusal) return refusal;
-      parts.push(part);
-      evidence.set(capture.name, part);
+      const built = capture.layout.buildField(part, `.${capture.name}`, scope);
+      if (built instanceof Frame) return built;
+      evidence.set(capture.name, built.evidence);
+      scope.set(capture.name, built.evidence);
+      bits.push(built.bits);
     }
-    return new FrameArray(parts);
+    return { evidence, bits: new FrameArray(bits) };
   }
 
-  /**
-   * The refusal for `part` bound to a capture this sequence sizes itself: a
-   * blob of the capture's width, which a deferred capture reads from the
-   * `evidence` of the fields built before it.
-   */
-  private sizedRefusal(
-    capture: BitCapture,
+  /** An object is built by this layout's own rule, as when it stands alone. */
+  public override buildField(
     part: Frame,
-    evidence: Frame,
-  ): Frame | undefined {
-    if (!(part instanceof FrameBits)) {
-      return Frame.error(`$!.bit-input-invalid ${subjectOf(part)}`);
-    }
-    const width = this.width(capture, evidence);
-    if (width instanceof Frame) return width;
-    return width !== null && part.bitLength() !== width
-      ? Frame.error(`$!.bit-width ${width}`)
-      : undefined;
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    return part.collects()
+      ? this.build(part, scope)
+      : super.buildField(part, label, scope);
   }
 
   public format(): string {
     return `<[${
       this.captures.map((capture) =>
-        `.${capture.name} ${
-          capture.layout
-            ? capture.layout.format()
-            : capture.bits instanceof Frame
-            ? capture.bits.toString()
-            : capture.bits == null
-            ? "<[@Bit]>"
-            : `<${capture.bits}@Bit>`
-        };`
+        `.${capture.name} ${capture.layout.format()};`
       ).join(" ")
     }]>`;
   }
-}
-
-/**
- * A deferred capture's name lookup starts at the capture scope, so a missing
- * name that is not bound outside the layout either is the capture scope's own
- * missing name. Name the field being sized and the capture it needed instead.
- */
-function missingCapture(field: string, error: Frame, scope: Frame): Frame {
-  const name = error instanceof FrameNote
-    ? error.missingNameIn(scope)
-    : undefined;
-  return name === undefined
-    ? error
-    : Frame.error(`$!.capture-missing .${field} ${name.replace(/^\./, "")}`);
 }

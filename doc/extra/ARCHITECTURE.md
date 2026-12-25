@@ -1077,19 +1077,65 @@ ask it of any left operand, and `Frame` answers that it has no order. `=`
 compares bits and width; the grain is part of `valueType()`, so `==` compares it
 too ([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
 
-Reducing a deterministic bit layout into an object validates and selects its
-named captures in layout order and ignores extra object fields. It deliberately
-answers the ordered capture list; joining that list is ordinary application.
+Every bit layout has one whole match, `matchWhole`: the blob, start to end,
+against the layout. A layout applied alone, an option of a choice and a field
+being built all ask it, so each answers what the others do. `applyWhole` adds
+only what application alone adds, a width or a remainder building a blob from a
+number, and a choice asks each option for it in turn, so a width in a choice
+answers as the width does alone (a32/01, 8.4). Membership asks the match and
+never the builder, so a number is no member.
+
+Reducing a bit layout into an object selects its named captures in layout order
+and ignores extra object fields. Each field is built by matching its blob whole
+against the field's layout, under the field's name (a32/01, 8.7), so building
+has no checks of its own and refuses with the layout's own reason: a width that
+is short is `$!.insufficient-bits .field 0`, and one that is long is
+`$!.unconsumed-bits .field n`. A width answers the blob as the object spelled
+it, and a literal the blob as declared.
+
+A build answers bits alone, a list at every depth (a32/08). A nested sequence or
+repetition answers the list of its bits and never the object it parsed, because
+a named member gives Bits nothing, and the bits would be lost when the list is
+joined. A field also takes what its layout parsed: a sequence or a choice takes
+an object and builds it by its own rule, and a repetition takes a list and
+builds each element. Each takes what it asks for and passes over the rest
+(a32/09): a sequence the fields it names, and a repetition the elements, so a
+named member is passed over as Bits pass over one. So a layout with no choice in
+it rebuilds every blob it parses: `(S | (S v)) | \0\` has the bits of `v`. A
+choice builds by its first option that has every field, each option asked as it
+answers alone, so it rebuilds a blob when that option is the one that parsed it;
+an option that names no fields refuses a build alone, and so takes only a blob.
+`BitLayout.buildField` is the one owner. It answers a `BitBuild`: what a match
+would capture, which the fields after it read, and the bits. A layout with no
+fields to select, a width, a remainder or a repetition, still answers
+`$!.unsupported-bit-construct` when it is reduced alone (a32/01, 8.5). A build
+deliberately answers the ordered capture list; joining that list is ordinary
+application.
+
 Deferred capture closures receive a fresh object of earlier capture values and
-return a bit schema. They run through the same read-only guard as schema
-predicates. Width expressions resolve in that call's scope under the same guard,
-including during compilation and repetition. A blob width supplies its unsigned
-value. `@Bit` is reserved as the single-bit unit; `@Byte` uses an explicitly
-bound exact `Byte` schema when present and otherwise defaults to eight bits. A
-non-schema Byte binding is refused. A zero-width capture is refused with
-`$!.bit-width 0` while empty blobs remain deferred (#375). Remainders are
-terminal and nonempty, and matching must consume the entire input. No partially
-matched evidence escapes on failure.
+return a bit schema. The schema may be any layout a written capture could be
+(a32/01, 8.6): the capture keeps the closure and asks it for its layout at each
+match and each build, so a sequence has one kind of capture. They run through
+the same read-only guard as schema predicates. A width is the value of the terms
+before the unit, resolved in that call's scope under the same guard, including
+during compilation and repetition, so `<h.n@Bit>` and `<(2 * n)@Bit>` are
+widths. A blob width supplies its unsigned value. `@Bit` is reserved as the
+single-bit unit; `@Byte` uses an explicitly bound exact `Byte` schema when
+present and otherwise defaults to eight bits. A non-schema Byte binding is
+refused. Remainders are terminal and nonempty, and matching must consume the
+entire input. No partially matched evidence escapes on failure.
+
+What the compiler can see is refused where the schema is written (a32/01, 8.9).
+The compiler answers an error in place of a matcher, the schema answers that
+error as its value, and so no name is ever bound to a layout that could admit
+nothing. That covers a width that is no positive whole number, always
+`$!.bit-width` with the width (`$!.bit-width 0` while empty blobs remain
+deferred, #375), a literal field of no bits, a capture named twice, a remainder
+or repetition that is not last, a field that is no layout, and a schema that
+spells the bit unit in a form that is none of these
+(`$!.unsupported-schema-match`). A candidate written in place that is refused
+refuses the schema that holds it. What only a match can know is refused at the
+match: what a deferred capture answers, and a capture its closure reads.
 
 Inside a bit layout, captures can also be literal fields, ordered choices and
 repetitions (#311). Each such layout matches at a cursor in the input. A capture
@@ -1102,34 +1148,37 @@ and `$!.no-bit-alternative` otherwise. A nested choice whose options all failed
 at their opening fields counts as not applying, so the rule holds through
 nesting. `<[element]>` repeats a layout until the input ends; each element must
 consume a bit, and any mismatch fails the whole repetition. An element written
-with bit syntax that fails to compile reports why (`<[<0@Bit>]>` is
-`$!.bit-width 0`). Repetitions are terminal like remainders. Outside a bit
-layout these schemas keep their enumeration meaning. One parse keeps a capture
-scope of every named capture made so far, and a deferred capture receives that
-scope, so a width captured by an earlier repeated element sizes a later one. A
-name the deferred capture needs that neither the parse nor the enclosing scope
-binds is reported as `$!.capture-missing .field name`. The scope belongs to the
-match: a failed option's captures are discarded with it, and no caller or
-ancestor binding is written. Construction accepts literal fields but refuses
-nested choices and repetitions, and top-level repetitions, with
+with bit syntax that fails to compile refuses the repetition with its reason
+(`<[<0@Bit>]>` is `$!.bit-width 0`). Repetitions are terminal like remainders.
+Outside a bit layout these schemas keep their enumeration meaning. One parse
+keeps a capture scope of every named capture made so far, and a deferred capture
+receives that scope, so a width captured by an earlier repeated element sizes a
+later one. A name the deferred capture needs that neither the parse nor the
+enclosing scope binds is reported as `$!.capture-missing .field name`. The scope
+belongs to the match: a failed option's captures are discarded with it, and no
+caller or ancestor binding is written. Construction builds a literal field, a
+nested choice and a nested repetition alike, each from its blob or from what it
+parsed; a repetition on its own has no fields and refuses with
 `$!.unsupported-bit-construct`.
 
 Outside a bit layout, a schema whose evaluated candidates are all compiled bit
-layouts is a top-level choice (#312), such as `<Register, Immediate>`. It tries
-each option against the whole input, as if that option were applied alone (a
-choice option's own options too), so it admits exactly the blobs its enumeration
-admitted, and answers the first match's captures. Failures follow the nested
-rule, with `$!.no-bit-alternative 0` when no option got past its opening field.
-Construction answers the capture list of the first option that builds from the
-object. Fields are checked before building, and an option missing a field does
-not apply, so the reason reported is the first refusal of an option that had
-every field. When no option had every field, it is the missing field of the
-first option whose literal fields (such as an opcode) the object does not
-contradict, else the first option's missing field. Membership, binding
-validation and `.#` (the option count) are unchanged, and a repeated choice is
-rebuilt from its repeated options. Inside a layout it is the ordinary
-cursor-based choice, and a one-option choice is that option. Schemas of blobs,
-or of blobs mixed with layouts, stay enumerations.
+layouts is a top-level choice (#312), such as `<Register, Immediate>`. A
+candidate written in place means what a named one means (a32/01, 8.3), since the
+choice is made from what the candidates evaluate to and never from how they are
+spelled: `<<8@Bit>, <16@Bit>>` is a choice of two widths. It asks each option
+what it answers alone (a choice option's own options too), so it admits exactly
+the blobs its enumeration admitted, and answers the first match's captures.
+Failures follow the nested rule, with `$!.no-bit-alternative 0` when no option
+got past its opening field. Construction answers the capture list of the first
+option that builds from the object. Fields are checked before building, and an
+option missing a field does not apply, so the reason reported is the first
+refusal of an option that had every field. When no option had every field, it is
+the missing field of the first option whose literal fields (such as an opcode)
+the object does not contradict, else the first option's missing field.
+Membership, binding validation and `.#` (the option count) are unchanged, and a
+repeated choice is rebuilt from its repeated options. Inside a layout it is the
+ordinary cursor-based choice, and a one-option choice is that option. Schemas of
+blobs, or of blobs mixed with layouts, stay enumerations.
 
 ## Context
 

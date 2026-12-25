@@ -239,6 +239,17 @@ Fixed-width captures require an exact-width blob. A remainder capture consumes t
 # 0b101
 ```
 
+A width is what the terms before the unit come to, so it may be computed. One
+that is no positive whole number is refused under one name, `$!.bit-width`, and
+where the schema is written, before any blob reaches it:
+```
+; .nibble [.bits 4;];
+; <nibble.bits@Bit> 0xa
+# 0xa
+; [<1.5@Bit>, <(0 - 1)@Bit>, <“a”@Bit>]
+# [$!.bit-width 1.5, $!.bit-width -1, $!.bit-width “a”]
+```
+
 ### Minimal Deconstructors (implemented, #310)
 
 Property selectors extract direct properties in schema order. A schema-only statement defines a callable deterministic bit splitter:
@@ -248,6 +259,18 @@ Property selectors extract direct properties in schema order. A schema-only stat
 ; .BitSplitter3 <[.head <3@Bit>; .tail <[@Bit]>;]>;
 ; BitSplitter3 0b10101100
 # [.head 0b101; .tail 0b01100;]
+```
+
+Whatever the compiler can see is refused where the layout is written, and so a
+name is never bound to a layout that could admit nothing: a capture named
+twice, a remainder that is not last, and a field that is no layout:
+```
+; <[.x <1@Bit>; .x <1@Bit>;]>
+# $!.duplicate-capture-name .x
+; <[.rest <[@Bit]>; .x <1@Bit>;]>
+# $!.invalid-remainder-position .rest
+; <[.x <1@Bit>; .y <5>;]>
+# $!.invalid-bit-capture .y
 ```
 
 `@Bit` is the built-in single-bit unit. `@Byte` defaults to eight bits, and an
@@ -334,6 +357,19 @@ sequence rather than concatenating it:
 # 0b000111
 ```
 
+A field is built by matching its blob whole against the field's layout, which
+is what parsing that field alone would do. A width that is short or long is
+refused by the width, naming the field. A width or a remainder alone has no
+fields to select, so it refuses every build:
+```
+; BitSplitter3 | [.head 0b00; .tail 0b111;]
+# $!.insufficient-bits .head 0
+; BitSplitter3 | [.head 0b0000; .tail 0b111;]
+# $!.unconsumed-bits .head 1
+; <8@Bit> | [.a 0x12;]
+# $!.unsupported-bit-construct <8@Bit>
+```
+
 The object may be one a name holds, and so may what the layout itself parsed.
 Either builds as the object written in place does:
 ```
@@ -358,14 +394,29 @@ preserves the width of each captured field rather than the input's hex base:
 # [.n 0b0101; .string 0b0100100001100101011011000110110001101111;]
 ```
 
+A deferred capture may answer any layout a written capture could be: a
+literal, a repetition, a choice or a sequence, as well as a width. Here the
+second field must repeat the first, and the count of bytes is a repetition:
+```
+; <[.tag <4@Bit>; .again {<tag>};]> 0xaa
+# [.tag 0b1010; .again 0b1010;]
+; <[.tag <4@Bit>; .again {<tag>};]> 0xab
+# $!.bit-literal-mismatch .again 4
+; <[.n <4@Bit>; .bytes {<[<n@Bit>]>};]> 0x4abc
+# [.n 0b0100; .bytes [0b1010, 0b1011, 0b1100];]
+```
+
 A layout that declares an Invariant is not used as a field, since a width has no
 place to check one (spec a31/06). That holds however the field comes by it,
 written as the field or answered by a deferred capture, and for a value the
-Invariant admits as for one it refuses:
+Invariant admits as for one it refuses. Written as the field it is refused
+where the layout is written; a deferred capture is refused when it answers:
 ```
 ; .Guarded_ <4@Bit>; .Guarded_.?- 0xa;
 ; [0xa ~ Guarded_, 0x1 ~ Guarded_]
 # [(), <>]
+; <[.a <4@Bit>; .b <Guarded_>;]>
+# $!.invalid-bit-capture .b
 ; <[.a <4@Bit>; .b <Guarded_>;]> 0x1a
 # $!.invalid-bit-capture .b
 ; <[.a <4@Bit>; .b {Guarded_};]> 0x1a
@@ -402,10 +453,20 @@ carry the display width and height:
 ```
 
 A literal of no bits could match only nothing, so a field that lists one is
-refused, as a width of zero is:
+refused where the layout is written, as a width of zero is:
 ```
-; <[.op <\0\>; .width <2@Byte>;]> 0x0004
+; <[.op <\0\>; .width <2@Byte>;]>
 # $!.bit-width 0
+```
+
+Building matches each field's blob whole against the field's layout, so a
+literal field is checked by bits and answers the blob as declared, as parsing
+does:
+```
+; parse-x | [.op 0b1010; .width 0x0004;]
+# [0xa, 0x0004]
+; parse-x | [.op 0xb; .width 0x0004;]
+# $!.bit-literal-mismatch .op 0
 ```
 
 Those values size the data buffer. A deferred capture receives every capture
@@ -443,6 +504,17 @@ bits, rendered in binary like every captured field:
 ```
 ; fb-parse fb-bits
 # [.start 0xf4a3b0ff3c; .commands [[.op 0xa; .width 0b0000000000000100;], [.op 0xb; .height 0b0000000000000010;], [.op 0xc; .fb-data 0b00000000000000000000000000000001000000000001000000000001000000001111111111111111111111111111000011111111000000001111000000000000;]];]
+```
+
+A repetition is built as any field is, by matching the blob it would parse. A
+build answers bits alone, a list for each command, so it joins back into the
+bitstream. A field takes what its layout parsed too, so the layout rebuilds the
+whole stream:
+```
+; fb-parse | [.start fb-start; .commands (op.x mvga-x op.y mvga-y);]
+# [0xf4a3b0ff3c, [[0xa, 0b0000000000000100], [0xb, 0b0000000000000010]]]
+; ((fb-parse | (fb-parse fb-bits)) | \0\) = fb-bits
+# <>
 ```
 
 A data command that comes before the dimensions fails, because its deferred
@@ -493,6 +565,18 @@ the first that matches answers its captures:
 ; .RISC-V <Register, Immediate, UpperImmediate, Store, Branch, Jump>;
 ```
 
+A candidate written in place means what a named one means, and each option
+answers what it answers alone, so a width in a choice checks a blob and builds
+one from a number just as the width does by itself:
+```
+; <<8@Bit>, <16@Bit>> 0x1234
+# 0x1234
+; [<<8@Bit>> 0x12, <<8@Bit>> 5, <8@Bit> 5]
+# [0x12, 0b00000101, 0b00000101]
+; <<8@Bit>> 0x1
+# $!.insufficient-bits <8@Bit> 0
+```
+
 The 2019 sketch spliced shared field groups such as `(RS2, RS1, FUNCT3)` into
 each format and declared constructors with `^`. Field groups cannot be spliced
 into a layout yet, so each format spells its fields out. A constructor is an
@@ -507,12 +591,13 @@ checks their widths and the opcode, then joins the capture list. The
 ```
 
 Bit constructors turn integers into fields of the right width, so the same
-instruction can be built from numbers. A field of the wrong width is refused:
+instruction can be built from numbers. A field of the wrong width is refused
+by the field's own layout, which names it:
 ```
 ; addi[<12@Bit> 11, <5@Bit> 10, <5@Bit> 7]
 # 0b00000000101101010000001110010011
 ; addi[0b1011, 0b01010, 0b00111]
-# $!.bit-width 12
+# $!.insufficient-bits .imm11-0 0
 ```
 
 Parsing the instruction finds the `Immediate` format. `Register` fails at its

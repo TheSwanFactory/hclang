@@ -104,10 +104,14 @@ describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
       expect(answer(pair("<.?- 0b1; 0b0, 0b1>"))).toBe("[<>, ()]");
     });
 
-    it("never match a field whose Invariants they cannot check", () => {
+    // The compiler can see such a field, so the layout that holds it is
+    // refused where it is written and its name is not bound (a32/01, 8.9).
+    it("refuse a field whose Invariants they cannot check", () => {
       expect(answer(pair("<<0b0>, <0b1>>"))).toBe("[<>, <>]");
-      expect(answer(pair("<.?- 0b1; <0b0>, <0b1>>"))).toBe("[(), ()]");
-      expect(answer(pair("<.?- 0b1; 0b1>"))).toBe("[(), ()]");
+      const refused = "(($!.invalid-bit-capture .a); " +
+        "[$!.name-missing .P, $!.name-missing .P])";
+      expect(answer(pair("<.?- 0b1; <0b0>, <0b1>>"))).toBe(refused);
+      expect(answer(pair("<.?- 0b1; 0b1>"))).toBe(refused);
       const width = ".W_ <1@Bit>; .W_.?- 0b1;";
       expect(answer(`${width} [0b0 ~ W_, 0b1 ~ W_]`)).toBe("[<>, ()]");
       expect(answer(

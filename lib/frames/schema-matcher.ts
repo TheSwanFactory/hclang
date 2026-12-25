@@ -134,17 +134,18 @@ export class EnumerationSchemaMatcher implements SchemaMatcher {
   }
 }
 
-/** Explicit capability boundary for a schema shape without a matcher. */
+/**
+ * Explicit capability boundary for a schema shape without a matcher. It has
+ * one reason: a bit layout the compiler cannot build is refused where the
+ * schema is written and carries no refusal here (spec a32/01, 8.9).
+ */
 export class UnsupportedSchemaMatcher implements SchemaMatcher {
-  public constructor(private readonly source = "$!.unsupported-schema-match") {
-  }
-
   public match(
     _schema: FrameList,
     _value: Frame,
     _origin: Frame,
   ): MatchResult {
-    return matchFailure(Frame.error(this.source));
+    return matchFailure(Frame.error("$!.unsupported-schema-match"));
   }
 }
 

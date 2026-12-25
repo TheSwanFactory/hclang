@@ -207,13 +207,15 @@ describe("evaluate: schemas", () => {
       );
     });
 
+    // A bad width has one name, and it is answered where the schema is
+    // written (spec a32/01, 8.9).
     it("requires exact safe integers for bit widths", () => {
       expect(evaluate("<1.0@Bit> 0b1").toString()).toEqual(
-        "[$!.unsupported-schema-match]",
+        "[$!.bit-width 1.0]",
       );
       expect(
         evaluate("<9007199254740992@Bit> 0b1").toString(),
-      ).toEqual("[$!.unsupported-schema-match]");
+      ).toEqual("[$!.bit-width 9007199254740992]");
     });
 
     it("distinguishes invalid, short, and long bit inputs", () => {
@@ -281,8 +283,12 @@ describe("evaluate: schemas", () => {
       const schema = "<[.head <3@Bit>; .tail <[@Bit]>;]>";
       expect(evaluate(`${schema} | [.tail 0b111; .head 0b000;]`).toString())
         .toEqual("[[0b000, 0b111]]");
+      // A field is built by matching its blob whole against the field's
+      // layout, so the refusal is the layout's own (spec a32/01, 8.7).
       expect(evaluate(`${schema} | [.head 0b00; .tail 0b1;]`).toString())
-        .toEqual("[$!.bit-width 3]");
+        .toEqual("[$!.insufficient-bits .head 0]");
+      expect(evaluate(`${schema} | [.head 0b0000; .tail 0b1;]`).toString())
+        .toEqual("[$!.unconsumed-bits .head 1]");
       expect(evaluate(`${schema} | [.head 3; .tail 0b1;]`).toString()).toEqual(
         "[$!.bit-input-invalid 3]",
       );
@@ -545,7 +551,7 @@ describe("evaluate: schemas", () => {
       );
     });
 
-    it("requires repetitions last and refuses constructing them", () => {
+    it("requires repetitions last, and builds one as a field from its blob", () => {
       expect(answer("<[.cs <[C]>; .t <4@Bit>;]> 0xa3")).toEqual(
         "$!.invalid-remainder-position .cs",
       );
@@ -555,8 +561,17 @@ describe("evaluate: schemas", () => {
       expect(answer("X | [.op 0xb; .w 0b0011;]")).toEqual(
         "$!.bit-literal-mismatch .op 0",
       );
+      // A repetition is built as any field is, by matching its blob whole
+      // (spec a32/01, 8.7), and answers its bits alone. It takes the list it
+      // parsed too, an empty one included (spec a32/08).
+      expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs 0xa3b4;]"))
+        .toEqual("[0xf, [[0xa, 0b0011], [0xb, 0b0100]]]");
+      expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs 0xa3e4;]"))
+        .toEqual("$!.no-bit-alternative .cs.1 8");
       expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs [];]"))
-        .toEqual("$!.unsupported-bit-construct .cs");
+        .toEqual("[0xf, []]");
+      expect(answer("<[.s <0xf>; .cs <[C]>;]> | [.s 0xf; .cs 5;]"))
+        .toEqual("$!.bit-input-invalid 5");
       expect(evaluate("<[<8@Bit>]> | [0x12, 0x34]").toString()).toEqual(
         "[$!.unsupported-bit-construct <[<8@Bit>]>]",
       );
@@ -703,7 +718,9 @@ describe("evaluate: schemas", () => {
       expect(answer("C | [.z 1;]")).toEqual("$!.property-missing .op");
       // Review of #584: fields are checked before building, so X's opcode
       // refusal cannot hide that X lacks .w while Y has every field.
-      expect(answer("C | [.op 0xb; .h 0b11;]")).toEqual("$!.bit-width 4");
+      expect(answer("C | [.op 0xb; .h 0b11;]")).toEqual(
+        "$!.insufficient-bits .h 0",
+      );
       // When every option lacks a field, the one named belongs to the first
       // option whose literal fields the object does not contradict: .op 0xb
       // picks Y, so Y's .h is named rather than X's .w.
@@ -852,9 +869,14 @@ describe("evaluate: schemas", () => {
       );
     });
 
-    it("admits nothing", () => {
+    // Step 6 moves the refusal to where the layout is written (spec a32/02),
+    // so a membership test answers it and no name is bound to the layout.
+    it("is refused where the layout is written", () => {
       expect(answer("[0x12 ~ <[<\\0\\>]>, 0xa ~ <[.a <\\0\\>;]>]"))
-        .toEqual("[(), ()]");
+        .toEqual("[$!.bit-width 0, $!.bit-width 0]");
+      expect(answer(".P <[.a <\\0\\>; .b <4@Bit>;]>; P")).toEqual(
+        "(($!.bit-width 0); $!.name-missing .P)",
+      );
     });
 
     it("is refused when it builds", () => {
@@ -863,10 +885,13 @@ describe("evaluate: schemas", () => {
       ).toEqual("$!.bit-width 0");
     });
 
-    it("is a failed option of a choice, so a later one is tried", () => {
+    it("refuses a field's choice that holds it as an option", () => {
       expect(answer("<[.a <<\\0\\>, <0xa>>; .b <4@Bit>;]> 0xa1")).toEqual(
-        "[.a 0xa; .b 0b0001;]",
+        "$!.bit-width 0",
       );
+      // Outside a layout the same choice lists two values, and admits both.
+      expect(answer("[\\0\\ ~ <<\\0\\>, <0xa>>, 0xa ~ <<\\0\\>, <0xa>>]"))
+        .toEqual("[<>, <>]");
     });
 
     it("leaves the empty blob a value a schema may list", () => {

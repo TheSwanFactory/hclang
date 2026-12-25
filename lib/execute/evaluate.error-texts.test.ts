@@ -263,9 +263,11 @@ describe("execute: error texts (spec a32/01, section 1)", () => {
       }
     });
 
-    it("and still admits nothing", () => {
+    // The layout is refused where it is written (spec a32/01, 8.9), so a
+    // membership test answers the refusal and no longer a silent no.
+    it("and answers that name to a membership test", () => {
       expect(last(`${guarded}[0x11 ~ <[.a <4@Bit>; .b <W_>;]>]`)).toEqual(
-        "[()]",
+        "[$!.invalid-bit-capture .b]",
       );
     });
 
