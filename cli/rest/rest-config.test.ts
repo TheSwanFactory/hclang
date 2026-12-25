@@ -222,6 +222,76 @@ Deno.test("hc:rest-auth scopes env to CLI dependencies and selected credentials"
 });
 
 describe("REST config validation boundaries", () => {
+  it("reports the first fault of several, in a fixed order", () => {
+    // Everything is wrong; each repair uncovers the check behind it.
+    const root: Record<string, unknown> = {
+      id: "root",
+      base: BASE,
+      requests: -1,
+      responseBytes: 100,
+      timeoutMs: 100,
+      lifetimeMs: 1_000,
+      requestHeaders: ["X-Key"],
+      credential: {
+        env: "HC_REST_ORDER",
+        scheme: "header",
+        name: "X-Key",
+        create: "https://example.com/key",
+        permissions: 5,
+      },
+    };
+    const child: Record<string, unknown> = {
+      id: "root",
+      attenuates: 5,
+      surprise: 1,
+    };
+    const config: Record<string, unknown> = {
+      grants: [],
+      install: ["child", "child"],
+      extra: 1,
+    };
+    const credential = root.credential as Record<string, unknown>;
+    const repairs: [fault: string, repair: () => void][] = [
+      ["unknown config key", () => delete config.extra],
+      ["non-empty list of grants", () => config.grants = ["text", root, child]],
+      ["distinct grant ids", () => config.install = ["child", "same"]],
+      ["must be an object", () => config.grants = [{}, root, child]],
+      ["must name an id", () => config.grants = [root, child]],
+      // Each entry is checked whole before the next: the id, then the keys.
+      ["distinct bases or ids", () => child.id = "child"],
+      ["unknown grant key surprise", () => delete child.surprise],
+      // Then each definition in turn: the root's own fields come first.
+      [
+        "grant root must name a transport",
+        () => root.transport = "fixtures.json",
+      ],
+      ["grant root must name evidence", () => root.evidence = "evidence.jsonl"],
+      ["HC-visible credential declaration", () => credential.permissions = "p"],
+      ["requests must be a whole count", () => root.requests = 2],
+      ["lets HC set its credential header", () => delete root.requestHeaders],
+      ["attenuates must name an id", () => child.attenuates = "ghost"],
+      ["unknown grant id ghost", () => child.attenuates = "child"],
+      ["attenuation cycle at child", () => child.attenuates = "root"],
+      // The install list is resolved last.
+      ["unknown grant id same", () => {
+        config.grants = [root, child, { id: "same", attenuates: "root" }];
+      }],
+      ["installed grants must have distinct bases", () => {
+        config.install = ["child"];
+      }],
+    ];
+    for (const [fault, repair] of repairs) {
+      expect(() => readRestConfig(graph(config).file)).toThrow(fault);
+      repair();
+    }
+    const read = readRestConfig(graph(config).file);
+    expect(read.definitions.map((each) => each.id)).toEqual([
+      "root",
+      "child",
+      "same",
+    ]);
+    expect(read.install).toEqual(["child"]);
+  });
   it("rejects malformed graph structure and credential declarations", () => {
     const credential = {
       env: "HC_TEST_VALID",
