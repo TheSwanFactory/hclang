@@ -26,7 +26,6 @@ import {
   type RestOutgoing,
   type RestTransport,
   type RestTransportResult,
-  withinBase,
   withoutReservedQuery,
 } from "../../lib/frames/rest-policy.ts";
 const WORKER_NAME = "hc-rest-transport";
@@ -98,44 +97,83 @@ interface WorkerGrant {
   /** The root's SigV4 key and scope, held only in this worker. */
   readonly sigv4?: { readonly key: SigV4Key; readonly scope: SigV4Scope };
 }
+/** A `basic` credential as its `authorization` header carries it: base64 of its UTF-8 bytes. */
+const basicCredential = (token: string): string =>
+  btoa(String.fromCharCode(...encoder.encode(token)));
 /**
- * The allowlisted response headers, with any credential a server echoed
- * removed before they leave the worker: reserved query names are stripped
- * from `location`, `content-location` and each `link` target, and the
- * credential value itself is redacted wherever else it appears. A response
- * body can still reflect a credential; the guarantee covers headers.
+ * Every secret the worker holds apart from the jar's cookies, and each form
+ * it sends one in: the configured credential as written, a `basic` one also
+ * in base64, the OAuth access and refresh tokens, and SigV4's secret key and
+ * session token. A `query` credential is sent percent-encoded, which
+ * `redactable` adds for every secret.
  */
-function releasedHeaders(
-  grant: WorkerGrant,
-  headers: Headers,
-): Record<string, string> {
-  const released = responseHeaders(grant.policy, headers.entries());
-  const reserved = grant.policy.reservedQuery;
-  // Every secret the worker holds or sends: the configured credential, OAuth
-  // access and refresh tokens, and SigV4's secret key and session token.
-  const secrets = [
+function heldSecrets(grant: WorkerGrant): string[] {
+  return [
     grant.token,
+    grant.token !== undefined && grant.credentialScheme === "basic"
+      ? basicCredential(grant.token)
+      : undefined,
     grant.oauth?.access,
     grant.oauth?.refresh,
     grant.sigv4?.key.secretAccessKey,
     grant.sigv4?.key.sessionToken,
   ].filter((secret): secret is string => secret !== undefined && secret !== "");
+}
+/**
+ * Each form a secret may be echoed in, as written and percent-encoded, the
+ * longest first: a secret that starts with another is then redacted whole.
+ */
+const redactable = (secrets: readonly string[]): string[] =>
+  [
+    ...new Set(
+      secrets.flatMap((secret) => [secret, encodeURIComponent(secret)]),
+    ),
+  ].sort((one, other) => other.length - one.length);
+/** A header's value with each of those forms redacted. */
+const redacted = (value: string, forms: readonly string[]): string =>
+  forms.reduce((clean, form) => clean.split(form).join("[redacted]"), value);
+/**
+ * The allowlisted response headers, with any credential a server echoed
+ * removed before they leave the worker: reserved query names are stripped
+ * from `location`, `content-location` and each `link` target, and each
+ * secret the worker holds is redacted, in the form it is sent, wherever it
+ * appears.
+ *
+ * A cookie is redacted as the `name=value` pair a `cookie` header carries it
+ * in: each one in `sent`, the jar as it was when the request left, and each
+ * one the jar holds now, so one the response replaced or cleared is covered
+ * too. It is not redacted in those three address headers. A pair there reads
+ * as a query's does, and redacting it would rewrite an address a program is
+ * meant to follow (spec a32/11).
+ *
+ * A response body can still reflect a credential; the guarantee covers
+ * headers.
+ */
+function releasedHeaders(
+  grant: WorkerGrant,
+  headers: Headers,
+  sent: readonly string[],
+): Record<string, string> {
+  const released = responseHeaders(grant.policy, headers.entries());
+  const reserved = grant.policy.reservedQuery;
+  const secrets = heldSecrets(grant);
+  const inAddress = redactable(secrets);
+  const elsewhere = redactable([...secrets, ...sent, ...grant.jar.pairs()]);
   for (const [name, value] of Object.entries(released)) {
-    let clean = value;
     if (name === "location" || name === "content-location") {
-      clean = withoutReservedQuery(clean, reserved);
+      released[name] = redacted(
+        withoutReservedQuery(value, reserved),
+        inAddress,
+      );
     } else if (name === "link") {
-      clean = clean.replace(
+      const targets = value.replace(
         /<([^>]*)>/g,
         (_, target: string) => `<${withoutReservedQuery(target, reserved)}>`,
       );
+      released[name] = redacted(targets, inAddress);
+    } else {
+      released[name] = redacted(value, elsewhere);
     }
-    for (const secret of secrets) {
-      for (const form of new Set([secret, encodeURIComponent(secret)])) {
-        clean = clean.split(form).join("[redacted]");
-      }
-    }
-    released[name] = clean;
   }
   return released;
 }
@@ -182,9 +220,7 @@ function credentialed(
         headers["x-api-key"] = token;
         break;
       case "basic":
-        headers.authorization = `Basic ${
-          btoa(String.fromCharCode(...encoder.encode(token)))
-        }`;
+        headers.authorization = `Basic ${basicCredential(token)}`;
         break;
       case "header":
         headers[grant.credentialName!.toLowerCase()] = token;
@@ -238,9 +274,7 @@ type Message =
   | {
     readonly kind: "send";
     readonly shared: SharedArrayBuffer;
-    readonly request: RestOutgoing;
     readonly stub: RestEvidenceStub;
-    readonly requestId?: string;
   }
   | {
     readonly kind: "record";
@@ -353,19 +387,18 @@ export class LiveTransport implements RestTransport {
     const shared = new SharedArrayBuffer(HEADER_BYTES + META_CAPACITY);
     this.call({ kind: "revoke", shared, id }, RECORD_WAIT_MS);
   }
+  /**
+   * A request its caller built is never sent: a live root sends only what
+   * its worker decided, which `authorize` asks for. The worker records the
+   * refusal with the caller's stub and answers `resource-unbound`.
+   */
   public send(
-    request: RestOutgoing,
+    _request: RestOutgoing,
     stub: RestEvidenceStub,
   ): RestTransportResult {
-    const requestId = isRestEffect(request.method ?? "GET")
-      ? crypto.randomUUID()
-      : undefined;
+    const shared = new SharedArrayBuffer(HEADER_BYTES + META_CAPACITY);
     return this.result(
-      this.call(
-        { kind: "send", shared: this.buffer(), request, stub, requestId },
-        request.timeoutMs + this.marginMs,
-        requestId,
-      ),
+      this.call({ kind: "send", shared, stub }, RECORD_WAIT_MS),
     );
   }
   public record(evidence: RestEvidence): boolean {
@@ -594,6 +627,9 @@ async function collect(
   controller: AbortController,
   progress: Progress,
 ): Promise<Received> {
+  // Read before the response's cookies are kept: one it replaces or clears
+  // was still sent with this request, and an echo of it is as much a secret.
+  const sent = grant.jar.pairs();
   const response = await dispatch(request, grant, controller.signal);
   const status = response.status;
   progress.status = status;
@@ -616,7 +652,7 @@ async function collect(
       // read's are. A hop's `location` stays as sent: the redirect loop
       // reads it here and strips reserved names before anything is sent.
       headers: request.discardBody
-        ? releasedHeaders(grant, response.headers)
+        ? releasedHeaders(grant, response.headers, sent)
         : responseHeaders(grant.policy, response.headers.entries()),
       body: new Uint8Array(),
       bytes: 0,
@@ -639,7 +675,7 @@ async function collect(
   return {
     ok: true,
     status,
-    headers: releasedHeaders(grant, response.headers),
+    headers: releasedHeaders(grant, response.headers, sent),
     body,
     bytes: progress.bytes,
   };
@@ -744,30 +780,6 @@ function heldGrant(
   };
 }
 /**
- * The request a direct `send` asks for, read back out of its URL so that the
- * root's authority decides it as it decides any other: the path below the
- * base, each segment decoded, the query pairs, and the headers, method and
- * body as sent.
- */
-function legacyInput(base: string, request: RestOutgoing): RestInput {
-  const url = new URL(request.url);
-  const root = new URL(base).pathname;
-  const path = url.pathname.length < root.length
-    ? ""
-    : url.pathname.slice(root.length).split("/").map(decodeURIComponent)
-      .join("/");
-  return {
-    ok: true,
-    request: {
-      path,
-      query: [...url.searchParams],
-      headers: Object.entries(request.headers),
-      method: request.method,
-      body: request.body,
-    },
-  };
-}
-/**
  * The evidence stub a send starts from: the decision's own, the ids of the
  * grant's ancestors, and for an effect its request id and body size.
  */
@@ -827,8 +839,8 @@ class TransportWorker {
   private held!: WorkerGrant;
   /** Whether the root has its credential, when it declares one. */
   private available = true;
-  /** Whether `init` carried no options, which alone allows a direct `send`. */
-  private legacy = false;
+  /** Whether every definition was registered; when not, no grant is bound. */
+  private defined = true;
   /** The state of every defined grant, by id. */
   private readonly authorities = new Map<string, RestAuthority>();
   /** The ids `authorize` accepts: the definitions marked installed. */
@@ -887,7 +899,6 @@ class TransportWorker {
     if (token !== undefined && this.held.credentialScheme === "cookie") {
       this.held.jar.seed(this.held.policy.base, token);
     }
-    this.legacy = message.options === undefined;
     this.define(
       message.options?.definitions ??
         [{
@@ -922,7 +933,9 @@ class TransportWorker {
   }
   /**
    * Registers an authority for each definition, in order, so a parent must
-   * come before the children that name it.
+   * come before the children that name it. One that names a parent not yet
+   * registered ends the startup: nothing is installed, so every request is
+   * refused `resource-unbound`, and `ready` says at once that it failed.
    */
   private define(definitions: readonly RestWorkerDefinition[]): void {
     for (const definition of definitions) {
@@ -930,7 +943,9 @@ class TransportWorker {
         ? this.authorities.get(definition.parent)
         : undefined;
       if (definition.parent && !parent) {
-        throw new Error("REST worker parent missing");
+        this.installed.clear();
+        this.defined = false;
+        return;
       }
       this.authorities.set(
         definition.id,
@@ -939,8 +954,14 @@ class TransportWorker {
       if (definition.installed) this.installed.add(definition.id);
     }
   }
-  /** `ready`: reports whether the credential is available, never the credential. */
+  /**
+   * `ready`: reports whether the credential is available, never the
+   * credential; a worker whose definitions could not be registered refuses.
+   */
   private ready(): Answer {
+    if (!this.defined) {
+      return { meta: { ok: false, reason: "resource-unbound" } };
+    }
     return {
       meta: { ok: true, recorded: true, available: this.available },
     };
@@ -983,32 +1004,12 @@ class TransportWorker {
     return this.exchange(authority, message.input, unbound, message.requestId);
   }
   /**
-   * `send`: a request already built by the caller. It must lie inside the
-   * root's base and match the URL its evidence stub records, and is then
-   * decided by the root's authority like any other.
+   * `send`: a request its caller built. No grant sends one, since only
+   * `authorize` has the worker decide what is sent, so it is recorded with
+   * the caller's stub and refused.
    */
-  private send(message: MessageOf<"send">): Answer | Promise<Answer> {
-    // Compatibility for direct public-transport callers; disabled for registered grants.
-    const unbound = message.stub;
-    if (
-      !this.legacy ||
-      !withinBase(this.held.policy.base, message.request.url) ||
-      message.stub.url !== message.request.url
-    ) {
-      return {
-        meta: this.refusal(
-          unbound,
-          this.legacy ? "resource-escaped-root" : "resource-unbound",
-        ),
-      };
-    }
-    const authority = this.authorities.get(this.held.policy.base);
-    return this.exchange(
-      authority,
-      legacyInput(this.held.policy.base, message.request),
-      unbound,
-      message.requestId,
-    );
+  private send(message: MessageOf<"send">): Answer {
+    return { meta: this.refusal(message.stub, "resource-unbound") };
   }
   /**
    * Appends the evidence of a refusal and answers it. When the append fails
@@ -1025,9 +1026,9 @@ class TransportWorker {
     return { ok: false, reason: appended ? reason : "resource-evidence" };
   }
   /**
-   * Carries one request through, for `authorize` and a direct `send` alike:
-   * the checks before the send, an effect's intent record, the send and its
-   * evidence, a read's redirects, and the answer.
+   * Carries one request through: the checks before the send, an effect's
+   * intent record, the send and its evidence, a read's redirects, and the
+   * answer.
    */
   private async exchange(
     authority: RestAuthority | undefined,
@@ -1088,9 +1089,11 @@ class TransportWorker {
     return released(effect, requestId, received, appended);
   }
   /**
-   * The checks between an authority and a send, in order: the authority's own
-   * decision, which spends a request; the OAuth token; the time left; and an
-   * effect's request id. Each refusal is recorded with the decision's stub.
+   * The checks between an authority and a first send, in order: the
+   * authority's own decision; the time left and the OAuth token, as
+   * `timeLeft` checks them; an effect's request id; and the chain's count,
+   * which spends a request. A request refused on the way was never sent, and
+   * spends none. Each refusal is recorded with the decision's stub.
    */
   private async admit(
     authority: RestAuthority,
@@ -1102,31 +1105,15 @@ class TransportWorker {
     // One deadline covers the refresh, the request and every hop, and the
     // main isolate waits for it plus its margin.
     const deadline = Date.now() + prepared.request.timeoutMs;
-    // An access token is renewed once, before anything is recorded or sent,
-    // so a refused refresh is a definite refusal, even for an effect; the
-    // send itself never refreshes.
-    if (
-      this.held.oauth &&
-      !(await renewAccess(
-        this.held.oauth,
-        this.keychain,
-        deadline - Date.now(),
-      ))
-    ) {
-      return this.refusal(prepared.stub, "resource-credential-refused");
-    }
-    // A refresh that spent the deadline leaves nothing to send with, so the
-    // request is refused before any intent is recorded.
-    // Read once, so the guard and the send agree on the time left.
-    const left = deadline - Date.now();
-    if (left <= 0) {
-      return this.refusal(prepared.stub, "resource-transport timeout");
-    }
+    const left = await this.timeLeft(prepared.stub, deadline);
+    if (typeof left !== "number") return left;
     const request = { ...prepared.request, timeoutMs: left };
     const effect = isRestEffect(request.method ?? "GET");
     if (effect && (!requestId || typeof requestId !== "string")) {
       return this.refusal(prepared.stub, "resource-request-shape");
     }
+    const counted = authority.spend(request.url);
+    if (!counted.ok) return this.refusal(prepared.stub, counted.reason);
     return {
       ok: true,
       request,
@@ -1136,10 +1123,10 @@ class TransportWorker {
     };
   }
   /**
-   * The checks between a redirect and its hop, in order: the ceiling on hops,
-   * the target, the time left, the OAuth token, the time left again, and the
-   * chain's own decision, which spends a request. Each refusal is recorded at
-   * the hop's time and URL.
+   * The checks between a redirect and its hop, in order: the ceiling on hops;
+   * the target; the time left and the OAuth token, as `timeLeft` checks
+   * them; and the chain's own decision, which spends a request. Each refusal
+   * is recorded at the hop's time and URL.
    */
   private async hop(
     authority: RestAuthority,
@@ -1166,26 +1153,39 @@ class TransportWorker {
       next.url,
       authority.policy.reservedQuery,
     );
-    // A spent deadline ends the read before the hop spends or sends.
+    const left = await this.timeLeft({ ...stub, at, url }, deadline);
+    if (typeof left !== "number") return left;
+    const counted = authority.spend(url);
+    if (!counted.ok) return this.refusal({ ...stub, at, url }, counted.reason);
+    return { ok: true, at, url, timeoutMs: left };
+  }
+  /**
+   * The time a request or a hop has left to be sent in, once its OAuth token
+   * is current. The checks are the same for both, and come before either is
+   * counted: a spent deadline ends it before a token is renewed; the token
+   * is renewed once, so a refused refresh is a definite refusal, even for an
+   * effect, and the send itself never refreshes; and a refresh that spent
+   * the deadline leaves nothing to send with. The time is read once at the
+   * end, so the caller and its send agree on what is left. Each refusal is
+   * recorded with `stub`.
+   */
+  private async timeLeft(
+    stub: RestEvidenceStub,
+    deadline: number,
+  ): Promise<number | Refused> {
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
-      return this.refusal({ ...stub, at, url }, "resource-transport timeout");
+      return this.refusal(stub, "resource-transport timeout");
     }
-    // A read hop has no intent record, so a token that went stale on the
-    // way is renewed here, before the hop spends or sends.
     if (
       this.held.oauth &&
       !(await renewAccess(this.held.oauth, this.keychain, remaining))
     ) {
-      return this.refusal({ ...stub, at, url }, "resource-credential-refused");
+      return this.refusal(stub, "resource-credential-refused");
     }
-    const hopLeft = deadline - Date.now();
-    if (hopLeft <= 0) {
-      return this.refusal({ ...stub, at, url }, "resource-transport timeout");
-    }
-    const hop = authority.prepareHop(url);
-    if (!hop.ok) return this.refusal({ ...stub, at, url }, hop.reason);
-    return { ok: true, at, url, timeoutMs: hopLeft };
+    const left = deadline - Date.now();
+    if (left <= 0) return this.refusal(stub, "resource-transport timeout");
+    return left;
   }
   /** Sends a request or a hop, then appends the evidence of what came back. */
   private async sendOnce(
