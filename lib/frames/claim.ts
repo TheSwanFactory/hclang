@@ -748,9 +748,12 @@ class Asked implements Inquiry, Knowledge {
     if (longer?.last) {
       const first = this.map(longer.list, receiver, receiverState);
       const rest = operation("&", known(longer.last), receiver, receiverState);
-      // What is answered for the list may be an error, which is then the answer.
-      const mapped = listOf(first)?.list;
-      return mapped ? new StandInLonger(this, mapped, rest.elements()) : first;
+      // Mapping a list answers a list with nothing appended, or an error, which
+      // is then the answer.
+      const mapped = listOf(first);
+      return mapped && !mapped.last
+        ? new StandInLonger(this, mapped.list, rest.elements())
+        : first;
     }
     const depth = this.depth;
     const { source, element } = list.opened(depth);
