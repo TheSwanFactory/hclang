@@ -835,6 +835,12 @@ type that lists its values, as `<0b0, 0b1>` does, holds nothing else, so a name
 of it is one of them. [`hc/ladder.hc`](../hc/ladder.hc) shows what can be asked,
 of a name and of a list with no length.
 
+Some things are known of a name or a list whatever its type says. A name is of
+the type it was declared with, so `{s ~ Sized} ?:` is `<>` for `.s Sized`, even
+when a law of `Sized` is one a claim cannot read; of `-s` nothing is known then.
+A list with nothing appended is the list it was, and no list is nil, so `?` runs
+what follows one and `:` does not.
+
 A fold into a marked name writes what the name holds, and a claim does not
 follow that write: it is `$!.unsettled`, whatever the list ends in. A fold
 through an unmarked name writes nothing. It answers another object, so it is
@@ -873,6 +879,10 @@ settled as a fold into the object is, and the name holds what it held.
 # <>
 ; {.o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0} ?:
 # $!.unsettled { .o_ (Or ()); ((xs & { _ }) + [0b1]) | o_; (o_ .n) = 0b0 }
+; .Sized <.?+ [{_ .# = 1}, {_ = -(-_)}];>; .s Sized; [{s ~ Sized} ?:, {(-s) ~ Sized} ?:]
+# [<>, $!.unsettled { (- s) ~ Sized }]
+; [{((xs & {_}) + []) = (xs & {_})} ?:, {((xs & {_}) ? {1} : {2}) = 1} ?:, {(xs & {_}) = ()} ?:]
+# [<>, <>, ()]
 ; 1 ~ <>
 # <>
 ; 2 ~ ()

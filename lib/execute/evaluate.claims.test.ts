@@ -468,6 +468,74 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
       ]);
     });
   });
+
+  describe("a name asked whether it is of its own type (spec a32/01, 9.4)", () => {
+    const sized = ".Sized <.?+ [{_ .# = 1}, {_ = -(-_)}];>; .a Sized; .b <?:>;";
+
+    it("is of it, though a law of the type cannot be read", () => {
+      asked(sized, [
+        ["a ~ Sized", "<>"],
+        ["(a ~ Sized) = <>", "<>"],
+        ["((a ~ Sized) ? {0b1} : {0b0}) = 0b1", "<>"],
+      ]);
+    });
+
+    it("as a signature already took it to be", () => {
+      asked(`${sized} .f (.x Sized)^{<>};`, [["f a", "<>"]]);
+    });
+
+    it("and nothing else is settled while the law is unread", () => {
+      asked(sized, [
+        ["(-a) ~ Sized", OPEN],
+        ["b ~ Sized", OPEN],
+        ["[a] ~ Sized", OPEN],
+        // A type written again is another type, to `~` as to a signature.
+        ["a ~ <.?+ [{_ .# = 1}, {_ = -(-_)}];>", OPEN],
+      ]);
+    });
+  });
+
+  describe("a list with nothing appended, and asked whether it is nil (spec a32/01, 9.5)", () => {
+    const given =
+      ".Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>; .xs Pairs; .ys Pairs;";
+
+    it("is the list it was when nothing is appended", () => {
+      asked(given, [
+        ["((xs & {_}) + []) = (xs & {_})", "<>"],
+        ["(((xs & {_}) + []) + [0b1]) = ((xs & {_}) + [0b1])", "<>"],
+        ["(((xs & {_}) + [0b1]) + []) = ((xs & {_}) + [0b1])", "<>"],
+        ["(((xs |&| ys) & {_}) + []) = ((xs |&| ys) & {_})", "<>"],
+      ]);
+    });
+
+    it("is never nil, so `?` runs what follows and `:` does not", () => {
+      asked(given, [
+        ["((xs & {_}) ? {1} : {2}) = 1", "<>"],
+        ["((xs & {_}) : {2}) = (xs & {_})", "<>"],
+        ["(xs & {_}) = ()", "()"],
+        ["((xs & {_}) + [0b1]) = ()", "()"],
+        ["((xs &|& ys) ? {1} : {2}) = 1", "<>"],
+      ]);
+    });
+
+    it("is appended as an element, since it is not nil", () => {
+      asked(given, [
+        [
+          "((xs & {_}) + [ys & {_}]) = ((xs & {_}) + [ys & {_}])",
+          "<>",
+        ],
+      ]);
+    });
+
+    it("is unsettled where the rest of 9.5 is not built", () => {
+      asked(given, [
+        ["((xs & {_}) + [0b1]) = (xs & {_})", OPEN],
+        ["((xs & {_}) + [0b1, 0b0]) = ((xs & {_}) + [0b1])", OPEN],
+        // What a name holds may be no list, and Bits do not append.
+        ["(xs + []) = xs", OPEN],
+      ]);
+    });
+  });
 });
 
 describe("evaluate: Invariants that name their type (spec a31/08)", () => {
@@ -495,7 +563,8 @@ describe("evaluate: a claim never says what a call denies", () => {
       .split(" ");
   const TYPES = `${STRIP} ${ROOM} ${ANY}
 .Two <0b0, 0b1>; .Four <.?+ {_ = -(-(-(-_)))};>; .Not <.?- [1, 0b0];>;
-.Mixed <.?+ {(_ & {_ ~ <?:>}) = (_ & {<>})};>;`;
+.Mixed <.?+ {(_ & {_ ~ <?:>}) = (_ & {<>})};>;
+.Sized <.?+ [{_ .# = 1}, {_ = -(-_)}];>;`;
   const NAMES = ["Side", "Any", "Bit", "Two", "Four", "Not"];
   const LIST_NAMES = ["Room", "Strip", "Mixed"];
 
@@ -719,5 +788,99 @@ describe("evaluate: a claim never says what a call denies", () => {
     }
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(30);
+  });
+
+  // Spec a32/01, 9.4: a name is of the type it was declared with, though a law
+  // of that type cannot be read. `Sized` has such a law.
+  it("of a name asked whether it is of a type whose law cannot be read", () => {
+    const { settled, wrong } = sweep(
+      120,
+      // Twice, so that half the names are of the type that is asked about.
+      ["Sized", "Sized", "Two", "Side"],
+      VALUES,
+      ["a", "b"],
+      () => {
+        const name = pick(["a", "b"]);
+        const member = `(${name} ~ ${pick(["Sized", "Sized", "Two"])})`;
+        return pick([
+          () => member,
+          () => `${member} = ${test(1, ["a", "b"])}`,
+          () => `(${member} ? {${name}} : {0b0}) = ${value(1, ["a", "b"])}`,
+        ])();
+      },
+    );
+    expect(wrong).toEqual([]);
+    // Of these, 12 were settled before a name was known to be of its type.
+    expect(settled).toBeGreaterThan(25);
+  });
+
+  // Spec a32/01, 9.4: a signature and `~` ask one question, so a signature is
+  // settled for a list of names as `~` is. A claim that says a call is
+  // admitted is wrong if any call is refused, so here an error counts.
+  it("of a list of names handed to a signature", () => {
+    const admit = LIST_NAMES.map((type) => `.in${type} (.x ${type})^{<>};`)
+      .join(" ");
+    const known = new Map(NAMES.map((type) => [type, members(type, VALUES)]));
+    const wrong: string[] = [];
+    let settled = 0;
+    for (let at = 0; at < 80; at++) {
+      const [one, other] = [pick(NAMES), pick(NAMES)];
+      const call = `in${pick(LIST_NAMES)} ${
+        pick([
+          () => "[a, b]",
+          () => "[a]",
+          () => "[b, a, b]",
+          () => `[${value(1, ["a", "b"])}, a]`,
+        ])()
+      }`;
+      const said = verdict(answerOfLast(
+        `${TYPES} ${admit} ((.a ${one}, .b ${other})^{${call}}) ?:`,
+      ));
+      if (said === undefined) continue;
+      settled++;
+      const pairs = known.get(one)!.flatMap((x) =>
+        known.get(other)!.map((y) => `[${x}, ${y}]`)
+      );
+      const calls = answerOfLast(
+        `${TYPES} ${admit} .f (.a, .b)^{${call}}; [${
+          pairs.map((pair) => `f ${pair}`).join(", ")
+        }]`,
+      ).elements();
+      calls.forEach((found, index) => {
+        if (verdict(found) !== said) {
+          wrong.push(`${one} ${other} {${call}} ${said} ${pairs[index]}`);
+        }
+      });
+    }
+    expect(wrong).toEqual([]);
+    // None of these was settled while a signature refused every list.
+    expect(settled).toBeGreaterThan(10);
+  });
+
+  // Spec a32/01, 9.5: appending nothing answers the list, and no list is nil.
+  it("of a list with nothing appended, and asked whether it is nil", () => {
+    const { settled, wrong } = sweep(
+      160,
+      LIST_NAMES,
+      LISTS,
+      ["p", "q"],
+      () => {
+        const made = list(1, ["p", "q"]);
+        const other = random() < 0.5 ? made : near(made);
+        const bit = pick(["0b0", "0b1", "<>"]);
+        return pick([
+          () => `(${made} + []) = ${other}`,
+          () => `((${made} + []) + [${bit}]) = (${other} + [${bit}])`,
+          () => `(${made} ? {${bit}} : {()}) = ${bit}`,
+          () => `(${made} : {${bit}}) = ${other}`,
+          () => `${made} = ()`,
+          () => `(${made} + [${other}]) = (${made} + [${other}])`,
+          () => `((${made} + [${bit}]) ? {0b1}) = 0b1`,
+        ])();
+      },
+    );
+    expect(wrong).toEqual([]);
+    // Of these, 20 were settled before either rule.
+    expect(settled).toBeGreaterThan(60);
   });
 });

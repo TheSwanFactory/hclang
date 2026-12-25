@@ -55,6 +55,12 @@ const MAX_NODES = 2500;
 
 type Node = { op: string; parts: number[]; at: number };
 
+/**
+ * The operators whose answer is a list: one written with elements, what `&`,
+ * `|&|` or `&|&` answers, and a list made longer.
+ */
+const LIST = /^(list|longer|each:.*)$/;
+
 /** What each name of a law is taken to be. */
 type Reading = ReadonlyMap<Term, Term>;
 
@@ -254,8 +260,17 @@ export class ClaimGraph {
     if (op === "=") {
       if (first === second) this.join(at, this.place(this.known.yes));
       else if (answer && !answer.is.void) this.join(first, second);
-      else this.deriveLists(at, first, second);
+      else if (
+        this.isNil(first)
+          ? this.isList(second)
+          : this.isNil(second) && this.isList(first)
+      ) {
+        // No list is nil, so one is never `=` to `()` (spec a32/01, 9.5).
+        this.join(at, this.place(this.known.no));
+      } else this.deriveLists(at, first, second);
     }
+    // A list that is taken to be nil is taken to be what it cannot be.
+    if (LIST.test(op) && answer?.is.void) this.impossible = true;
     if (op === "~" && answer && !answer.is.void) {
       this.addType(first, this.typeAt(second));
     }
@@ -290,6 +305,17 @@ export class ClaimGraph {
           this.values.get(this.find(same))?.is.void === true;
       })
     ) this.join(at, this.place(this.known.no));
+  }
+
+  private isNil(at: number): boolean {
+    return this.values.get(at)?.is.void === true;
+  }
+
+  /** Whether something in the class `at` is known to be a list. */
+  private isList(at: number): boolean {
+    return this.nodes.some((node) =>
+      LIST.test(node.op) && this.find(node.at) === at
+    );
   }
 
   private listAt(at: number): number[] | undefined {
