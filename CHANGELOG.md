@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.83.2 2026-12-25
+## v0.83.3 2026-12-25
 
 The REST transport (spec a32/02, step 7). Nothing an HC program reads from a
 trusted API changes; each item changes what a misbehaving server, a failed
