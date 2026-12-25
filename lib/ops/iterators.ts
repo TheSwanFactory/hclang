@@ -79,7 +79,9 @@ export const MapElements = (
  * shared, and a nil answer contributes nothing (#421). Anything which is not
  * an aggregate is its own single element, so `xs &| {_}` concatenates the
  * aggregates xs holds, and a block that answers nil for some elements filters.
- * An answer of more than the one budget of elements is `$!.size-budget &|`.
+ * An answer that is over the one budget of elements, and longer than the
+ * source, is `$!.size-budget &|`. A filter only shortens, so it is never
+ * refused, however long its source is.
  */
 export const SpliceElements = (
   source: Frame,
@@ -87,7 +89,8 @@ export const SpliceElements = (
   receiverState?: ReceiverState,
 ): Frame => {
   const spliced: Frame[] = [];
-  for (const value of source.elements()) {
+  const elements = source.elements();
+  for (const value of elements) {
     const answer = receiver.collectingCopy().call(
       value,
       Frame.nil,
@@ -98,10 +101,10 @@ export const SpliceElements = (
     // (spec a28/10 §3), a number whole (a28/11). Wrap one to keep it whole.
     const operands = answer.operands();
     // The budget is counted as the answers are gathered, so an answer too
-    // large is refused before it is built (#663 ruling 1).
-    if (exceedsBudget(spliced.length + operands.length)) {
-      return overBudget("&|");
-    }
+    // large is refused before it is built (#663 ruling 1). One no longer than
+    // its source multiplies nothing, as a deal of `/` does not.
+    const size = spliced.length + operands.length;
+    if (size > elements.length && exceedsBudget(size)) return overBudget("&|");
     for (const operand of operands) spliced.push(operand);
   }
   return new FrameArray(spliced);
