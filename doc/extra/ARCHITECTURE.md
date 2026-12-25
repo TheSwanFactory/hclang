@@ -1098,13 +1098,19 @@ repetition answers the list of its bits and never the object it parsed, because
 a named member gives Bits nothing, and the bits would be lost when the list is
 joined. A field also takes what its layout parsed: a sequence or a choice takes
 an object and builds it by its own rule, and a repetition takes a list and
-builds each element. So for a sequence or a choice `S` and a blob `v` that it
-parses, `(S | (S v)) | \0\` has the bits of `v`. `BitLayout.buildField` is the
-one owner. It answers a `BitBuild`: what a match would capture, which the fields
-after it read, and the bits. A layout with no fields to select, a width, a
-remainder or a repetition, still answers `$!.unsupported-bit-construct` when it
-is reduced alone (a32/01, 8.5). A build deliberately answers the ordered capture
-list; joining that list is ordinary application.
+builds each element. Each takes what it asks for and passes over the rest
+(a32/09): a sequence the fields it names, and a repetition the elements, so a
+named member is passed over as Bits pass over one. So a layout with no choice in
+it rebuilds every blob it parses: `(S | (S v)) | \0\` has the bits of `v`. A
+choice builds by its first option that has every field, each option asked as it
+answers alone, so it rebuilds a blob when that option is the one that parsed it;
+an option that names no fields refuses a build alone, and so takes only a blob.
+`BitLayout.buildField` is the one owner. It answers a `BitBuild`: what a match
+would capture, which the fields after it read, and the bits. A layout with no
+fields to select, a width, a remainder or a repetition, still answers
+`$!.unsupported-bit-construct` when it is reduced alone (a32/01, 8.5). A build
+deliberately answers the ordered capture list; joining that list is ordinary
+application.
 
 Deferred capture closures receive a fresh object of earlier capture values and
 return a bit schema. The schema may be any layout a written capture could be
