@@ -10,7 +10,7 @@ import {
 } from "./frame-numeric.ts";
 import { FrameNumber } from "./frame-number.ts";
 import type { MetaFrame } from "./meta-frame.ts";
-import { subjectOf } from "./error-subject.ts";
+import { countSubject, subjectOf } from "./error-subject.ts";
 import { exceedsBudget, overBudget } from "./size-budget.ts";
 
 const INTEGER_SOURCE = /^[+-]?[\p{Nd}]+$/u;
@@ -141,7 +141,9 @@ export class FrameInt extends FrameNumeric {
 
   private repetitionCount(): number | Frame {
     if (this.data < 0n) {
-      return Frame.error(`$!.repetition-count ${this.spelling}`);
+      return Frame.error(
+        `$!.repetition-count ${countSubject(this.spelling)}`,
+      );
     }
     if (exceedsBudget(this.data)) return overBudget(this.data);
     return Number(this.data);

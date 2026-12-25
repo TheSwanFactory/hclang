@@ -137,11 +137,20 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
       ]);
     });
 
+    it("and refuse a list that holds a named member, which has no bits (review of #668)", () => {
+      expectRows([
+        ["0b101 [.a 1;]", "$!.bit-domain 0b101 [.a 1;]"],
+        ["0b101 [.a 1; 1]", "$!.bit-domain 0b101 [.a 1; 1]"],
+        // An element is asked as the list was.
+        ["0b101 [[.b 2; 1]]", "$!.bit-domain 0b101 [.b 2; 1]"],
+        ["0b101 [1, 0]", "0b10110"],
+        ["0b101 []", "0b101"],
+      ]);
+    });
+
     it("where a list is what collects, held by a name or not", () => {
       expectRows([
         ["[.xs [1, 0]; 0b101 xs]", "[.xs [1, 0]; 0b10110]"],
-        // Properties are not elements.
-        ["0b101 [.k 1; 0]", "0b1010"],
         // A group of several terms collects nothing, and neither does an
         // object that declares its own application: each is refused whole.
         ["0b101 (1, 0)", "$!.bit-domain 0b101 (1, 0)"],
@@ -231,6 +240,29 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
         ["(1000001 [1]) .#", "$!.size-budget 1000001"],
         ["(500001 “ab”) .#", "$!.size-budget 500001"],
         ["1000001 & {_}", "[$!.size-budget 1000001]"],
+        // No count is too many of nothing, though a host number holds none
+        // this large.
+        ["(10 .** 309) “”", "“”"],
+        ["(10 .** 309) ``", "“”"],
+        ["(10 .** 309) \\0\\", "\\0\\"],
+        ["(10 .** 309) []", "[]"],
+      ]);
+    });
+
+    it("and a count too long to read is shortened, as an operand is (review of #668)", () => {
+      const short = `(1${"0".repeat(55)}…00000000)`;
+      expectRows([
+        ["(10 .** 400) “a”", `$!.size-budget ${short}`],
+        ["(10 .** 400) [1]", `$!.size-budget ${short}`],
+        ["(10 .** 400) 0b1", `$!.size-budget ${short}`],
+        ["((10 .** 400) & {_}).0", `$!.size-budget ${short}`],
+        [
+          "(0 - (10 .** 400)) “a”",
+          `$!.repetition-count (-1${"0".repeat(54)}…00000000)`,
+        ],
+        // The Count of a number is the number, so it is not printed again.
+        ["(10 .** 400) {_}", `$!.repetition-domain ${short} { _ }`],
+        ["(10 .** 30) “a”", `$!.size-budget 1${"0".repeat(30)}`],
       ]);
     });
 
@@ -262,12 +294,32 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
       ]);
     });
 
+    it("but not one that is no longer than its source, as a filter's", () => {
+      const long = ".x (600000 “a”); .y (x + x); ";
+      expect(last(long + "(y &| {[_]}).#")).toEqual("1200000");
+      expect(last(long + "(y &| {(_ = “b”) ? {[_]}}).#")).toEqual("0");
+      expect(last(long + "(y &| {[_, _]}).#")).toEqual("$!.size-budget &|");
+    });
+
     it("counted as it is gathered, so a larger one is refused as soon", () => {
       const started = performance.now();
       expect(last(".x (3000 “a”); (x &| {x}).#")).toEqual("$!.size-budget &|");
       // 3,000 answers of 3,000 elements are nine million; the budget stops
       // the splice after the first 334 answers.
       expect(performance.now() - started).toBeLessThan(5000);
+    });
+  });
+
+  describe("a weighted walk too deep (review of #668)", () => {
+    const nested = (depth: number): string =>
+      `${"[".repeat(depth)}1${"]".repeat(depth)}`;
+
+    it("is refused for its depth, and not as a size", () => {
+      expectRows([
+        [`(${nested(128)} &&& {_}).#`, "1"],
+        [`${nested(130)} &&& {_}`, "$!.branch-depth"],
+        [`${nested(130)} ||| {_}`, "$!.branch-depth"],
+      ]);
     });
   });
 });
