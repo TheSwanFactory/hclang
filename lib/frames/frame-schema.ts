@@ -201,8 +201,15 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     return broken ? matchFailure(broken) : result;
   }
 
+  /**
+   * The schema between its brackets. `<-` reads as the import arrow unless a
+   * digit follows it (`LexPipe.scan`), so a schema whose first term begins
+   * with a minus sign no digit follows opens with a space: an unevaluated
+   * `<-5>` holds the terms `-` and `5`, and prints as `< - 5>`.
+   */
   public override toString(): string {
-    return this.matcher.format?.() ?? super.toString();
+    const text = this.matcher.format?.() ?? super.toString();
+    return /^<-(?!\d)/.test(text) ? `< ${text.slice(1)}` : text;
   }
 
   public override dataString(): string {

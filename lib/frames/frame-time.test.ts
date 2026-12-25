@@ -51,6 +51,18 @@ describe("FrameTime", () => {
       );
     });
 
+    it("refuses an offset that carries a year past the range", () => {
+      expect(time("999999-12-31T23:59:59Z").toString()).toEqual(
+        "%+999999-12-31T23:59:59Z%",
+      );
+      expect(time("999999-12-31T23:59:59-23:59").toString()).toEqual(
+        "$!.time-range %999999-12-31T23:59:59-23:59%",
+      );
+      expect(time("-999999-01-01T00:00:00+23:59").toString()).toEqual(
+        "$!.time-range %-999999-01-01T00:00:00+23:59%",
+      );
+    });
+
     it("refuses a date the calendar does not have", () => {
       expect(time("2026-02-29").toString()).toEqual(
         "$!.time-malformed %2026-02-29%",

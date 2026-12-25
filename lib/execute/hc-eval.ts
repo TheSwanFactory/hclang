@@ -243,6 +243,10 @@ export class HCEval {
   }
 
   protected checkInput(input: string): void {
+    // Only a test collector pairs sources with expectations. Any other
+    // output is the program's own result, and for `evaluate` its file scope,
+    // where a marker would be a binding the program never declared.
+    if (!("acceptExpectationLine" in this.out)) return;
     const head = input.substr(0, 2);
     const tail = input.substr(2);
     const value = new FrameString(tail);

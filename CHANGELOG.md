@@ -5,6 +5,32 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.79.1 2026-12-24
+
+Faults found by a review of the whole codebase.
+
+- **A name JavaScript objects also have is an ordinary name.** `constructor`,
+  `toString`, `valueOf`, `hasOwnProperty` and `__proto__` failed with a host
+  error. Unbound, each now answers `$!.name-missing`, and each can be bound.
+- **Piped input longer than one read is evaluated line by line.** A line that
+  fell across two reads was evaluated as two fragments, which gave wrong answers
+  with no error.
+- **A line `hc` cannot read no longer silences the rest of the session.** The
+  reason is printed at once and later lines are evaluated. The exit status is
+  still 1.
+- **Lines starting with `#` or `;` and a space add nothing to what `execute`,
+  `evaluate` and `HCLang` answer.** They were bound as `.#` and `.;` and
+  printed.
+- **A name spelled with slashes is a pattern only when the whole name is
+  `/expression/`.** `.// 5` made every unbound name answer 5, and `./*/ 5`
+  failed every later lookup.
+- **An instant whose offset carries it past the supported years is refused**
+  with `$!.time-range`. It printed a year that did not read back.
+- **A schema whose first term is a minus sign prints as `< - 5>`,** which reads
+  back. `<- 5>` read as the import arrow.
+- **Arithmetic on large integers no longer renders every intermediate result.**
+  The factorial of 8000 takes a tenth of a second, down from six.
+
 ## v0.79.0 2026-12-24
 
 - **A claim about a fold is settled by induction** (spec a31/09). A name may
@@ -734,7 +760,7 @@ on Denums.
   moved to `doc/apply-tutorial.md`, and unchecked design notes moved to
   `doc/extra/` (#600).
 - **The checked docs are published.** Each release renders them as HTML beside
-  the playground, at https://theswanfactory.github.io/hclang/docs/ (#600).
+  the playground, at <https://theswanfactory.github.io/hclang/docs/> (#600).
 - **A blob literal that cannot be built is a lexical error.** `0sAB` and `0t1`
   (base-64 and base-32, which were never implemented) and a base sigil with no
   digit, such as `0x`, used to crash the interpreter with an uncaught
@@ -1970,7 +1996,7 @@ on Denums.
 ## v0.38.2 2026-11-01
 
 - **Restore the online playground on GitHub Pages.** Publish the tested release
-  artifact to https://theswanfactory.github.io/hclang/, verify the deployed
+  artifact to <https://theswanfactory.github.io/hclang/>, verify the deployed
   version and HC evaluation, and check availability daily so hosting failures
   appear in GitHub Actions (#463).
 

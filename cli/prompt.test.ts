@@ -17,8 +17,8 @@ const FLAGS = [
 /**
  * An `hc` REPL in a child process, driven one line at a time.
  *
- * `Prompt` hands each `read()` chunk of stdin to the evaluator as one input, so
- * every line is written only after the prompt for it has arrived. The child
+ * `Prompt` hands the evaluator the whole lines each `read()` of stdin
+ * completes, so a line is written only after the prompt for it has arrived. The child
  * inherits `DENO_COVERAGE_DIR`, so a coverage run counts what it executes.
  */
 class Repl {
@@ -105,6 +105,48 @@ describe("the hc REPL", () => {
     expect(await repl.end()).toEqual({ code: 0, rest: "", stderr: "" });
   });
 
+  it("joins a line that two reads split", async () => {
+    const repl = new Repl();
+    expect(await repl.until("; ")).toEqual(`.hc ${VERSION};\n; `);
+    // Piped input arrives in the host's chunks, which end anywhere in a line.
+    await repl.write("12");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await repl.write("34 + 1\n");
+    expect(await repl.until("; ")).toEqual("# 1235\n; ");
+    expect(await repl.end()).toEqual({ code: 0, rest: "", stderr: "" });
+  });
+
+  it("evaluates a last line that ends without a newline", async () => {
+    const repl = new Repl();
+    expect(await repl.until("; ")).toEqual(`.hc ${VERSION};\n; `);
+    await repl.write("3 + 4");
+    expect(await repl.end()).toEqual({ code: 0, rest: "# 7\n", stderr: "" });
+  });
+
+  it("reports a line it cannot read and answers the lines after it", async () => {
+    const repl = new Repl();
+    expect(await repl.until("; ")).toEqual(`.hc ${VERSION};\n; `);
+    await repl.write(".x 5;\n");
+    expect(await repl.until("; ")).toEqual("; ");
+    await repl.write(")\n");
+    expect(await repl.until("; ")).toEqual("; ");
+    // The names declared before the mistake are still there after it.
+    await repl.write("x + 1\n");
+    expect(await repl.until("; ")).toEqual("# 6\n; ");
+    // A mismatched closer leaves no form open behind it.
+    await repl.write("(1 ]\n");
+    expect(await repl.until("; ")).toEqual("; ");
+    await repl.write("2 + 2\n");
+    expect(await repl.until("; ")).toEqual("# 4\n; ");
+    expect(await repl.end()).toEqual({
+      code: 1,
+      rest: "",
+      stderr:
+        "HCEval.finish.failed: $!.parse-unmatched-structure FrameGroup\n" +
+        "HCEval.finish.failed: $!.parse-mismatched-structure FrameArray FrameGroup\n",
+    });
+  });
+
   it("starts after an evaluated source unit when asked to", async () => {
     const repl = new Repl("--evaluate=1 + 2", "--interactive");
     expect(await repl.until("; ")).toEqual(`3\n.hc ${VERSION};\n; `);
@@ -116,8 +158,11 @@ describe("Prompt.repl", () => {
   // `main` discards what `repl` answers (`cli/hc.ts:171`), so the exit code
   // above cannot show it. A stubbed input stream does.
   class Scripted extends Prompt {
-    constructor(private readonly inputs: string[]) {
-      super(new HCEval(new FrameArray([])));
+    constructor(
+      private readonly inputs: string[],
+      out: FrameArray = new FrameArray([]),
+    ) {
+      super(new HCEval(out));
     }
     protected override async *getInputStream(): AsyncGenerator<string> {
       yield* this.inputs;
@@ -141,5 +186,24 @@ describe("Prompt.repl", () => {
   it("answers true when the input ends", async () => {
     const prompt = new Scripted(["1 + 2"]);
     expect(await quietly(() => prompt.repl())).toBe(true);
+    expect(prompt.refused).toBe(false);
+  });
+
+  it("loses only the unreadable line of a read that holds several", async () => {
+    const out = new FrameArray([]);
+    const prompt = new Scripted(["1 + 2\n0b\n3 + 4", "5"], out);
+    const error = console.error;
+    const reported: string[] = [];
+    console.error = (...args: unknown[]) => reported.push(args.join(" "));
+    try {
+      expect(await quietly(() => prompt.repl())).toBe(true);
+    } finally {
+      console.error = error;
+    }
+    expect(out.asArray().map(String)).toEqual(["3", "7", "5"]);
+    expect(reported).toEqual([
+      "HCEval.finish.failed: blob literal needs a digit: 0b",
+    ]);
+    expect(prompt.refused).toBe(true);
   });
 });

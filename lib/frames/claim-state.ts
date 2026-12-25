@@ -93,7 +93,9 @@ export class ObjectState {
       held.asArray().some((element, at) => element !== elements[at])
     ) throw new Unsettled("what a step answers");
     return [...this.shapes].flatMap(([key, shape]) => {
-      const member = held.meta[key];
+      // Own members only: a member may be named as the host's objects name
+      // theirs, and `constructor` would otherwise be found in any object.
+      const member = Object.hasOwn(held.meta, key) ? held.meta[key] : undefined;
       if (member === undefined) throw new Unsettled("a member");
       if (shape !== undefined) return partsIn(member, shape).map(this.termOf);
       if (member.referent() !== this.object.meta[key].referent()) {

@@ -159,6 +159,11 @@ const parseInstant = (body: string): Frame => {
   const nanos = epochDayFromCivil(year, month, day) * NANOS_PER_DAY +
     hour * NANOS_PER_HOUR + minute * NANOS_PER_MINUTE +
     second * NANOS_PER_SECOND + fraction - offset;
+  // An offset can carry the widest years past the range in UTC, where the
+  // canonical spelling would need a year the grammar does not read back.
+  if (nanos < MIN_INSTANT_NANOS || nanos > MAX_INSTANT_NANOS) {
+    return refuse("time-range", body);
+  }
   return new FrameDateTime(nanos);
 };
 

@@ -143,6 +143,58 @@ describe("execute", () => {
     });
   });
 
+  describe("testdoc marker lines", () => {
+    it("keeps a comment line out of the results", () => {
+      expect(execute("# a comment\n3")).toEqual("3");
+    });
+
+    it("answers an example line's value and nothing else", () => {
+      expect(execute("; 1 + 1\n# 2")).toEqual("2");
+    });
+  });
+
+  describe("names the host's objects also have", () => {
+    it("misses an unbound one as any unbound name", () => {
+      for (const name of ["constructor", "toString", "valueOf"]) {
+        expect(execute(name)).toContain(`$!.name-missing`);
+        expect(execute(`[1, 2] .${name}`)).toContain(`$!.name-missing`);
+        expect(execute(`5 + ${name}`)).toContain(`$!.name-missing`);
+      }
+    });
+
+    it("binds and reads one as any name", () => {
+      // A source unit's declarations are rendered before its results.
+      const last = (source: string): string =>
+        execute(source).split("\n").at(-1)!;
+      expect(last(".constructor 5;\nconstructor + 1")).toEqual("6");
+      expect(last(".a [.toString 7];\na.toString")).toEqual("7");
+      expect(last(".__proto__ 5;\n__proto__")).toEqual("5");
+      // Binding `__proto__` binds a name: it does not make the value's own
+      // host fields names of the scope.
+      expect(last(".__proto__ [1];\ncopy")).toContain("$!.name-missing");
+    });
+  });
+
+  describe("operator names spelled with slashes", () => {
+    it("bind as names, never as patterns for every other name", () => {
+      expect(execute(".// 5;\nfoo")).toContain("$!.name-missing");
+      expect(execute("./*/ 5;\nfoo")).toContain("$!.name-missing");
+    });
+  });
+
+  describe("a schema written with a leading minus sign", () => {
+    it("prints, unevaluated, as text that reads back", () => {
+      // `<-` followed by anything but a digit is the import arrow.
+      for (const source of ["{ <-5> }", "{ <-5, 3> }", "{ [<-1.5>] }"]) {
+        const printed = execute(source);
+        expect(printed).not.toContain("<- ");
+        expect(execute(printed)).toEqual(printed);
+        expect(execute(`${printed} ()`)).toEqual(execute(`${source} ()`));
+      }
+      expect(execute("<-5>")).toEqual("<-5>");
+    });
+  });
+
   describe("byte.strings", () => {
     it("reads n characters", () => {
       const input = "\\1\\a";

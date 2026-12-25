@@ -572,7 +572,12 @@ async function receive(
       return {
         ok: true,
         status,
-        headers: responseHeaders(grant.policy, response.headers.entries()),
+        // A write's headers leave the worker, so they are redacted as a
+        // read's are. A hop's `location` stays as sent: the redirect loop
+        // reads it here and strips reserved names before anything is sent.
+        headers: request.discardBody
+          ? releasedHeaders(grant, response.headers)
+          : responseHeaders(grant.policy, response.headers.entries()),
         body: new Uint8Array(),
         bytes: 0,
       };

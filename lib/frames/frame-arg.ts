@@ -81,7 +81,7 @@ export class FrameArg extends FrameSymbol {
     return FrameArg._for(symbol);
   }
 
-  protected static args: { [key: string]: FrameArg } = {};
+  protected static args: { [key: string]: FrameArg } = Object.create(null);
 
   protected static _for(symbol: string): FrameArg {
     const exists = FrameArg.args[symbol];
@@ -127,7 +127,9 @@ export class FrameParam extends FrameSymbol {
     return FrameParam._for(symbol);
   }
 
-  protected static params: { [key: string]: FrameParam } = {};
+  protected static params: { [key: string]: FrameParam } = Object.create(
+    null,
+  );
 
   protected static _for(symbol: string): FrameParam {
     const exists = FrameParam.params[symbol];

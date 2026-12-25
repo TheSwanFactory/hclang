@@ -197,8 +197,10 @@ export async function main(
     sourceStarted = true;
     interactive = true;
     if (hcEval.out instanceof HCLog) hcEval.out.prompt = true;
-    await new Prompt(hcEval).repl();
-    lexicalComplete = finishSource(hcEval);
+    const prompt = new Prompt(hcEval);
+    await prompt.repl();
+    // A refused line was reported when it was read, and still fails the run.
+    lexicalComplete = finishSource(hcEval) && !prompt.refused;
   }
 
   if (!sourceStarted) {

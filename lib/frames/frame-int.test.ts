@@ -1,6 +1,6 @@
 import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
-import { FrameInt } from "../frames.ts";
+import { type Frame, FrameCount, FrameInt } from "../frames.ts";
 describe("FrameInt", () => {
   // The lexer builds an integer only from digits, so only a host can hand it
   // another spelling (#524).
@@ -20,5 +20,42 @@ describe("FrameInt", () => {
     expect(new FrameInt(-65_537n).range().toString())
       .toEqual("$!.repetition-count -65537");
     expect(new FrameInt(3n).range()).toEqual([0, 1, 2]);
+  });
+  it("keeps a written spelling and renders any other from the value", () => {
+    expect(new FrameInt("0123").spelling).toEqual("0123");
+    expect(new FrameInt("0123").copy().toString()).toEqual("0123");
+    expect(new FrameInt(5n, undefined, "+5").spelling).toEqual("+5");
+    expect(new FrameInt(-42n).spelling).toEqual("-42");
+    expect(new FrameInt(-42n).copy().toString()).toEqual("-42");
+    expect(new FrameCount(7n).multiply(new FrameCount(6n)).toString())
+      .toEqual("42");
+  });
+  // Rendering a large integer costs more than multiplying it, so a product
+  // built step by step is rendered once, when it is printed.
+  it("renders a result's digits only when they are asked for", () => {
+    const render = BigInt.prototype.toString;
+    let rendered = 0;
+    BigInt.prototype.toString = function (
+      this: bigint,
+      radix?: number,
+    ): string {
+      rendered += 1;
+      return render.call(this, radix);
+    };
+    try {
+      let product: Frame = new FrameCount(1n);
+      for (let factor = 1n; factor <= 30n; factor++) {
+        product = (product as FrameCount).multiply(new FrameCount(factor));
+      }
+      const negated =
+        (new FrameCount(0n).subtract(product as FrameCount) as FrameInt)
+          .multiply(new FrameInt(-1n));
+      expect(rendered).toEqual(0);
+      expect(negated.toString()).toEqual("265252859812191058636308480000000");
+      expect(negated.toString()).toEqual("265252859812191058636308480000000");
+      expect(rendered).toEqual(1);
+    } finally {
+      BigInt.prototype.toString = render;
+    }
   });
 });
