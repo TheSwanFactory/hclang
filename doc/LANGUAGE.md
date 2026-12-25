@@ -782,6 +782,11 @@ type that lists its values, as `<0b0, 0b1>` does, holds nothing else, so a name
 of it is one of them. [`hc/ladder.hc`](../hc/ladder.hc) shows what can be asked,
 of a name and of a list with no length.
 
+A fold into a marked name writes what the name holds, and a claim does not
+follow that write: it is `$!.unsettled`, whatever the list ends in. A fold
+through an unmarked name writes nothing. It answers another object, so it is
+settled as a fold into the object is, and the name holds what it held.
+
 ```hc
 ; .Flip <0b0, 0b1>; .side Flip; side.<^>
 # <0b0, 0b1>
@@ -807,6 +812,14 @@ of a name and of a list with no length.
 # $!.unsettled { a = b }
 ; ((.n <?:>)^{(n = 7) = (-n = -7)}) ?:
 # <>
+; .Or {[.n 0b0; .apply_ {.x _; @n (n +| x)};]}; .Flips <.?+ {(_ & {_ ~ Flip}) = (_ & {<>})};>; .xs Flips; {(((xs & {_}) | (Or ())).n) ~ Flip} ?:
+# <>
+; {.o (Or ()); (xs & {_}) | o; (o .n) = 0b0} ?:
+# <>
+; {.o (Or ()); ((((xs & {_}) + [0b1]) | o).n) = 0b1} ?:
+# <>
+; {.o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0} ?:
+# $!.unsettled { .o_ (Or ()); ((xs & { _ }) + [0b1]) | o_; (o_ .n) = 0b0 }
 ; 1 ~ <>
 # <>
 ; 2 ~ ()
