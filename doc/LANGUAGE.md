@@ -964,7 +964,7 @@ the scope it reads.
 
 ## Finding a Name
 
-### `.^`
+### Next Frame `.^`
 
 `o .x` looks for `x` in `o`, then in the frame that `.^ base` names, and so on
 along `.^`. A closure found on the way runs on `o`, wherever it was found:
@@ -979,7 +979,7 @@ along `.^`. A closure found on the way runs on `o`, wherever it was found:
 `value.^` reads that frame, read-only, or nil when there is none.
 Expression-position `^` remains the BindType operator.
 
-#### `.`
+#### This Frame `.`
 
 In a closure that a frame holds, `.` is a name: the first name of a path through
 that frame. A name applied to a name is a path, so `. .x 5` binds its member
