@@ -109,8 +109,9 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
 
     it("may be chosen between, and each way is taken", () => {
       asked(".a <?:>; .b <?:>;", [
-        // The first way may be nil, and then the second is run.
-        ["((a = b) ? {-a} : {-b}) = -b", OPEN],
+        // The first way may be nil, and then the second is run: the same here.
+        ["((a = b) ? {-a} : {-b}) = -b", "<>"],
+        ["((a = b) ? {-a} : {b}) = b", OPEN],
         ["((a = b) ? 1 : 1) = 1", "<>"],
         ["(((a = b) ? {[a]} : {[b]}) .0) = b", "<>"],
         ["((a = b) ? {1}) = 1", OPEN],
@@ -201,6 +202,145 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
         ["(p & {((_ ?:) ? {[-_]} : {[-_]}) .0}) = (p & {-_})", "<>"],
         ["(p & {((_ ?:) ? {[-_]} : {[_]}) .0}) = (p & {-_})", OPEN],
       ]);
+    });
+  });
+
+  describe("a type that lists its values", () => {
+    it("holds nothing else, so its names are each of them", () => {
+      asked(".Two <0b0, 0b1>; .a Two; .b Two;", [
+        ["((a +^ b) = 0b0) = (a = b)", "<>"],
+        ["(a +^ b) ~ Two", "<>"],
+        ["(a +| b) = (a +& b)", OPEN],
+        ["(a = 0b0) = -(a = 0b1)", "<>"],
+        ["a = 5", "()"],
+      ]);
+    });
+
+    it("says whether a name of it may be nil", () => {
+      asked(".Two <0b0, 0b1>; .Three <0b0, 0b1, ()>; .a Two; .b Three;", [
+        ["(a : 5) = a", "<>"],
+        ["(a ? 5) = 5", "<>"],
+        ["(b : 5) = b", OPEN],
+        ["(b ? 5) = 5", OPEN],
+      ]);
+    });
+
+    it("settles nothing when nothing has the type", () => {
+      asked(".None <.?+ {_ = 0b1}; 0b0>; .a None;", [["a = 0b0", OPEN]]);
+    });
+  });
+
+  describe("a fold into an object (spec a31/09)", () => {
+    const FOLD = `.Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;
+.Or {[.n 0b0; .apply_ {.x _; @n (n +| x)};]};
+.Last {[.n 0b0; .apply_ {.x _; @n x};]};
+.Xor {[.n 0b0; .m 0b1; .apply_ {.x _; @n (n +^ x); @m (m +^ x)};]};
+.xs Pairs; .ys Pairs;`;
+
+    it("is settled by the empty list and one more element", () => {
+      asked(FOLD, [
+        ["(((xs & {_}) | (Or ())).n) ~ Two", "<>"],
+        ["(((xs & {0b0}) | (Or ())).n) = 0b0", "<>"],
+        ["(((xs & {0b0}) | (Or ())).n) = 0b1", "()"],
+        ["(((xs & {_}) | (Or ())).n) = 0b0", OPEN],
+        [
+          "((((xs & {_}) | (Or ())).n) = 0b0) = ((xs & {_}) = (xs & {0b0}))",
+          "<>",
+        ],
+      ]);
+    });
+
+    it("may rest on what the claim does not mention", () => {
+      asked(FOLD, [
+        [".o ((xs & {_}) | (Xor ())); (o .n) = (o .m)", "()"],
+        [".o ((xs & {_}) | (Xor ())); ((o .n) +^ (o .m)) = 0b1", "<>"],
+      ]);
+    });
+
+    it("may be of a list with known elements at its end", () => {
+      asked(FOLD, [
+        ["((((xs & {_}) + [0b1]) | (Last ())).n) = 0b1", "<>"],
+        ["(((((xs & {_}) + [0b1]) + [0b0]) | (Last ())).n) = 0b1", "()"],
+        ["((((xs & {_}) + [0b1]) & {-_}) | (Last ())).n = 0b0", "<>"],
+        ["((xs & {_}) + [0b1]) = ((xs & {_}) + [0b0])", "()"],
+        ["((xs & {_}) + [0b1]) = ((xs & {-(-_)}) + [0b1])", "<>"],
+        ["((xs & {_}) + [0b1]) = ((ys & {_}) + [0b1])", OPEN],
+        [
+          "((((xs & {_}) + [0b1]) |&| ((xs & {_}) + [0b0])) & (.x, .y)^{x +^ y}) = ((xs & {0b0}) + [0b1])",
+          "<>",
+        ],
+        [
+          "((((xs & {_}) + [0b1]) |&| (xs & {_})) & (.x, .y)^{x +^ y}) = (xs & {0b0})",
+          "<>",
+        ],
+        ["(((xs & {_}) + [0b1]) |&| (ys & {_})) = []", OPEN],
+      ]);
+    });
+
+    it("skips nil, which an object never sees", () => {
+      asked(
+        `${FOLD} .Three <0b0, 0b1, ()>; .Loose <.?+ {(_ & {_ ~ Three}) = (_ & {<>})};>; .zs Loose;`,
+        [
+          ["(((zs & {_}) | (Or ())).n) ~ Two", "<>"],
+          ["(((zs & {()}) | (Last ())).n) = 0b0", "<>"],
+          // Appending nil appends nothing.
+          ["(((zs & {_}) + [()]) | (Last ())).n = 0b0", OPEN],
+        ],
+      );
+    });
+
+    it("is not settled when a law is about more than each element", () => {
+      const law = (body: string): string =>
+        `${FOLD} .Odd <.?+ ${body};>; .os Odd;`;
+      for (const body of ["{_ = [0b1]}", "{(_ = []) = ()}", "{_ .# = 2}"]) {
+        asked(law(body), [["(((os & {_}) | (Or ())).n) ~ Two", OPEN]]);
+      }
+      // Nor by a law that folds, which speaks of one list at a time.
+      asked(law("{(((_ & {_}) | (Or ())).n) = 0b0}"), [
+        ["(((os & {_}) | (Or ())).n) = 0b0", OPEN],
+      ]);
+    });
+
+    it("is not settled by a step it cannot follow", () => {
+      asked(
+        `${FOLD} .seen_ 0b0;
+.Grow {[.l []; .apply_ {.x _; @l (l + [x])};]};
+.Tell {[.n 0b0; .apply_ {.x _; @seen x; @n 0b0};]};
+.Hit {[.n 0b0; .apply_ {.x _; (x = 0b1) ? {@n 0b1} : {@n 0b0}};]};
+.Other {[.n 0b0; .apply {5};]};
+.Swap {[.n 0b0; .apply {[.n 0b0; .apply {_};]};]};
+.Method {[.n 0b0; .f {_}; .apply_ {.x _; @f {x}};]};
+.Fail {[.n 0b0; .apply_ {.x _; @n (1 / 0)};]};`,
+        [
+          ["(((xs & {_}) | (Grow ())).l) = []", OPEN],
+          ["(((xs & {_}) | (Tell ())).n) = 0b0", OPEN],
+          // Only one way is taken, and each writes (spec a31/08a).
+          ["(((xs & {_}) | (Hit ())).n) = 0b0", OPEN],
+          ["((xs & {_}) | (Other ())) = 5", OPEN],
+          ["(((xs & {_}) | (Swap ())).n) = 0b0", OPEN],
+          ["(((xs & {_}) | (Method ())).n) = 0b0", OPEN],
+          ["(((xs & {_}) | (Fail ())).n) = 0b0", OPEN],
+          ["((xs & {_}) | 0) = 0", OPEN],
+          // A name may hold code, and folding code runs it.
+          ["((xs | (Or ())).n) ~ Two", OPEN],
+          // The fold writes what a marked name holds.
+          [".o_ (Or ()); (xs & {_}) | o_; (o_ .n) = 0b0", OPEN],
+          // A fold for each element is another list each time.
+          ["(xs & {((ys & {_}) | (Or ())).n}) = (xs & {0b0})", OPEN],
+          // Two lists have two lengths.
+          [
+            "(((xs & {_}) | (Or ())).n) = (((ys & {_}) | (Or ())).n)",
+            OPEN,
+          ],
+        ],
+      );
+    });
+
+    it("does not take a whole list's answer for a shorter one's", () => {
+      asked(FOLD, [[
+        ".s (((xs & {_}) | (Or ())).n); ((xs & {s}) = (xs & {_})) = (s = 0b0)",
+        OPEN,
+      ]]);
     });
   });
 
@@ -434,5 +574,73 @@ describe("evaluate: a claim never says what a call denies", () => {
     );
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(40);
+  });
+
+  it("of a fold of any list of its types into any object", () => {
+    const FOLDED = `.State <0b0, 0b1>; .Three <0b0, 0b1, ()>; ${SIDE}
+.States <.?+ {(_ & {_ ~ State}) = (_ & {<>})};>;
+.Sides <.?+ {(_ & {_ ~ Side}) = (_ & {<>})};>;
+.Threes <.?+ {(_ & {_ ~ Three}) = (_ & {<>})};>;`;
+    const SHORT: Record<string, string> = {
+      States: "[], [0b0], [0b1], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0, 0b1], 0b01",
+      Sides: "[], [<>], [()], [0b1], [<>, ()], [0b0, 0b1], [<>, <>, ()]",
+      Threes: "[], [()], [0b1], [(), 0b1], [0b1, ()], [0b1, (), 0b1, 0b1]",
+    };
+    /** One random object with two parts, and the text that folds into it. */
+    const claimOf = (): [string, string] => {
+      const paired = random() < 0.6;
+      const names = ["s", "t", "s", "t", "i", paired ? "j" : "i"];
+      const start = (): string => pick(["0b0", "0b0", "0b1", "<>", "()"]);
+      const object = `.Obj {[.st [${start()}, ${start()}]; .apply_ ${
+        paired ? "(.i, .j)^{" : "{.i _; "
+      }.s (st .0); .t (st .1); @st [${value(1, names)}, ${
+        value(pick([0, 1, 2]), names)
+      }];${
+        random() < 0.2 ? ` (i ?:) ? {@st [${value(0, names)}, s]};` : ""
+      } }]};`;
+      const list = (): string =>
+        `(xs & {${pick(["_", "_", "0b0", "-_", "(_ = 0b1) ? 0b1 : 0b0"])}})`;
+      const longer = (): string =>
+        random() < 0.3 ? `(${list()} + [${pick(["0b0", "0b1"])}])` : list();
+      const fold = (): string =>
+        `((${paired ? `(${longer()} |&| ${longer()})` : longer()} | (Obj ()))` +
+        `.st .${pick([0, 1])})`;
+      const [one, other] = [fold(), fold()];
+      const bit = pick(["0b0", "0b1", "<>"]);
+      return [
+        object,
+        pick([
+          `${one} = ${other}`,
+          `${one} = ${bit}`,
+          `${one} ~ ${pick(["State", "Three", "Side"])}`,
+          `(${one} = ${bit}) = (${longer()} = ${longer()})`,
+          `(${one} = ${other}) = (${list()} = ${list()})`,
+        ]),
+      ];
+    };
+    const wrong: string[] = [];
+    let settled = 0;
+    for (let at = 0; at < 250; at++) {
+      const type = pick(Object.keys(SHORT));
+      const [object, claim] = claimOf();
+      const given = `${FOLDED} ${object}`;
+      const said = verdict(
+        answerOfLast(`${given} ((.xs ${type})^{${claim}}) ?:`),
+      );
+      if (said === undefined) continue;
+      settled++;
+      const calls = answerOfLast(
+        `${given} [${SHORT[type]}] & {.xs _; [${claim}]}`,
+      ).elements();
+      for (const [index, call] of calls.entries()) {
+        const found = call.elements()[0];
+        const called = found === undefined ? false : verdict(found);
+        if (called !== undefined && called !== said) {
+          wrong.push(`${object} ${type} {${claim}} ${said} at ${index}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(settled).toBeGreaterThan(30);
   });
 });

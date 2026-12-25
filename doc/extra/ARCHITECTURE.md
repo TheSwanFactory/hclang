@@ -283,9 +283,27 @@ are `=` when their bodies are, for one element taken as given.
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
 `()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
 parts, operators on values, and the laws of each type. What stays undecided is
-taken both ways. Work is bounded, and running out answers `$!.unsettled`.
+taken each way: an answer is `<>` or `()`, and what has a type that lists its
+values is one of them. A way that the types refuse is passed over. Work is
+bounded, and running out answers `$!.unsettled`.
 
-Three things are deliberately not concluded:
+**Folds** (spec a31/09). Folding a list with no length into an object answers
+the object with a fresh stand-in for each **part** of its state
+(`claim-state.ts`). The object's own `apply_` is run once, on those stand-ins
+and any one element, to see what a step makes of each part. A claim about the
+parts is then settled by induction (`claim-induction.ts`): on what each part is
+for the empty list, and on what one step makes of it. Whether two lists from
+that source are the same is a part too, which starts as `<>` and stays so while
+their elements are.
+
+A claim is often too weak to pass by itself. So facts are supposed with it: the
+types of the parts, parts that never change, parts that are the same, and parts
+that are the same just when something the claim says is so. All that a step can
+break are dropped until none is left to drop, and what remains is proved
+together. `claim-runs.ts` runs a few short lists of real values first. It may
+only discard a fact or a claim, never support one.
+
+These are deliberately not concluded:
 
 - Equal values do not have equal elements, since `0x0 = 0b0000` and `&` hands
   out one of the first and four of the second. Elements are told apart by the
@@ -294,6 +312,12 @@ Three things are deliberately not concluded:
   empty.
 - An operator is a function of `=` only if it is listed as `PURE`. `~` is one
   only for a type whose terms are plain values and whose laws were all read.
+- A law about a whole list need not hold of a shorter one, so a type with one
+  settles nothing about a fold. Nor does a list made with what the whole list
+  was folded into, since that is another list at each step.
+- A step is followed only when it writes the object it is run on, keeps the
+  shape of its state, and answers no error. The write guard refuses any other
+  write.
 
 `evaluate.claims.test.ts` asks random claims and calls each one that is settled
 on every listed member of its types.

@@ -36,6 +36,8 @@ export interface Inquiry {
   admits(type: Frame, value: Frame): boolean | undefined;
   /** Whether `value` holds something that stands for a value. */
   isOpen(value: Frame): boolean;
+  /** Whether `value` itself stands for a value, which may be nil. */
+  standsIn(value: Frame): boolean;
 }
 
 /**

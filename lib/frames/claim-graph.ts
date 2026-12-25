@@ -37,6 +37,12 @@ export interface Knowledge {
   readonly no: Term;
   /** The laws of a type. */
   lawsOf(type: Term): readonly Law[];
+  /** Whether every law of a type could be read. */
+  allRead(type: Term): boolean;
+  /** The values a type lists, when it admits no others. */
+  listedBy(type: Term): readonly Term[];
+  /** Some values, each of which a list like `list` may hold. */
+  someElements(list: Term): readonly Term[];
   /** The value `op` answers for `values`, or undefined when it answers none. */
   compute(op: string, values: readonly Frame[]): Term | undefined;
   /** Whether two values are `=`. */
@@ -107,6 +113,21 @@ export class ClaimGraph {
       isAnswer(term) && term.op !== "choice" &&
       this.valueOf(term) === undefined
     );
+  }
+
+  /**
+   * What is not known to be one value, but has a type that lists its values: it
+   * is `=` to one of those.
+   */
+  public listed(): Map<Term, readonly Term[]> {
+    const listed = new Map<Term, readonly Term[]>();
+    for (const [at, types] of this.types) {
+      if (this.find(at) !== at || this.values.has(at)) continue;
+      const lists = [...types].map((type) => this.known.listedBy(type));
+      const values = lists.find((each) => each.length > 0);
+      if (values) listed.set(this.oldest.get(at)!, values);
+    }
+    return listed;
   }
 
   /** Records that two terms are `=`. */
@@ -304,7 +325,37 @@ export class ClaimGraph {
     throw new Error("a type is a value");
   }
 
+  /**
+   * Finds what a type refuses. Only nil is `=` to `()`, so what has a type that
+   * refuses nil is not. What is one value is among those its type lists.
+   */
+  private refuse(): void {
+    const { no } = this.known;
+    const nil = this.place(no);
+    for (const [at, types] of this.types) {
+      const value = this.values.get(this.find(at));
+      for (const type of types) {
+        const listed = this.known.listedBy(type);
+        if (
+          value && listed.length > 0 &&
+          !listed.some((each) => this.known.same(each.value!, value))
+        ) this.impossible = true;
+      }
+      if (![...types].some((type) => this.refusesNil(type))) continue;
+      const same = this.table.get(this.keyOf("=", [at, nil]));
+      if (same !== undefined) this.join(same, nil);
+      if (this.find(at) === this.find(nil)) this.impossible = true;
+    }
+  }
+
+  private refusesNil(type: Term): boolean {
+    const { known } = this;
+    return known.compute("~", [known.no.value!, type.value!])?.value?.is.void ??
+      false;
+  }
+
   private applyLaws(): void {
+    this.refuse();
     const typed = new Set([...this.types.values()].flatMap((set) => [...set]));
     for (const type of typed) {
       for (const law of this.known.lawsOf(type)) this.applyLaw(law);

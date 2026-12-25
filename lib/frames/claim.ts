@@ -22,10 +22,8 @@ import type { MetaFrame } from "./meta-frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameBits } from "./frame-bits.ts";
 import { FrameLazy } from "./frame-lazy.ts";
-import { FrameNumeric } from "./frame-numeric.ts";
 import { FrameSchema } from "./frame-schema.ts";
 import { FrameOperator } from "./frame-symbol.ts";
-import { FrameText } from "./frame-text.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import { declaresInvariants, invariantsOf } from "./invariants.ts";
@@ -39,11 +37,14 @@ import {
   freeElements,
   isAnswer,
   subterms,
+  tagOf,
   type Term,
   Terms,
 } from "./claim-term.ts";
 import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
+import { Induction, type OpenFold } from "./claim-induction.ts";
+import { isPlainList, isPlainValue, ObjectState } from "./claim-state.ts";
 import {
   type Inquiry,
   inquiry,
@@ -76,6 +77,8 @@ const operation = (
 class StandIn extends Frame {
   constructor(public readonly term: Term, protected readonly asked: Asked) {
     super();
+    // An error may print this, and what stands for a value is a frame there.
+    this.id = this.id.replace(this.constructor.name, this.className());
   }
 
   /** It stands for a value, and an error is not one of those. */
@@ -126,10 +129,12 @@ class StandIn extends Frame {
         return this.asked.standIn(this.asked.terms.of("neg", this.term));
       }
     }
-    // A name being bound takes any value, and nil is one.
-    if (context.isSymbol() && context.awaitsValue()) {
-      return context.apply(this, parameter);
-    }
+    // A name being bound takes any value, and nil is one. An object that says
+    // what applying it does is given any value but nil, which it never sees.
+    if (
+      (context.isSymbol() && context.awaitsValue()) ||
+      (context.applicationMethod() && !this.asked.mayBeNil(this))
+    ) return context.apply(this, parameter);
     return this.refuse("a call");
   }
 
@@ -194,6 +199,41 @@ class StandIn extends Frame {
   }
 }
 
+/** A list with no length, and then some known elements: `xs + [x]`. */
+class StandInLonger extends StandIn {
+  constructor(
+    asked: Asked,
+    public readonly list: StandInList,
+    public readonly last: readonly Frame[],
+  ) {
+    super(
+      asked.terms.of(
+        "longer",
+        list.term,
+        asked.termOf(new FrameArray([...last])),
+      ),
+      asked,
+    );
+  }
+
+  /** The known elements, as a list. */
+  public known(): FrameArray {
+    return new FrameArray([...this.last]);
+  }
+
+  public override opened(): Opened {
+    throw new Unsettled("a longer list");
+  }
+
+  public override moved(from: number, to: number, side: string): Frame {
+    return new StandInLonger(
+      this.asked,
+      this.list.moved(from, to, side),
+      this.last.map((each) => this.asked.moved(each, from, to, side)),
+    );
+  }
+}
+
 /** Where the elements of a list come from, and what any one of them is. */
 type Opened = { readonly source: Term; readonly element: Frame };
 
@@ -202,7 +242,7 @@ class StandInList extends StandIn {
   constructor(
     asked: Asked,
     private readonly depth: number,
-    private readonly source: Term,
+    public readonly source: Term,
     private readonly element: Frame,
   ) {
     super(
@@ -218,7 +258,7 @@ class StandInList extends StandIn {
     };
   }
 
-  public override moved(from: number, to: number, side: string): Frame {
+  public override moved(from: number, to: number, side: string): StandInList {
     const source = this.asked.terms.moved(this.source, from, to, side);
     return new StandInList(
       this.asked,
@@ -269,18 +309,6 @@ class StandInChoice extends StandIn {
   }
 }
 
-/** Whether a frame is a list of elements and nothing else. */
-const isPlainList = (frame: Frame): frame is FrameArray =>
-  frame instanceof FrameArray && frame.meta_length() === 0 &&
-  !frame.hasDeclaredParent();
-
-/** Whether a frame is one value, which prints as nothing else does. */
-const isPlainValue = (frame: Frame): boolean =>
-  frame === Frame.nil || frame === Frame.all ||
-  (frame.meta_length() === 0 &&
-    (frame instanceof FrameBits || frame instanceof FrameNumeric ||
-      frame instanceof FrameText));
-
 /** One claim under way. */
 class Asked implements Inquiry, Knowledge {
   public readonly terms = new Terms();
@@ -292,6 +320,12 @@ class Asked implements Inquiry, Knowledge {
   private readonly laws = new Map<Term, Law[]>();
   /** The types with a law that could not be read. */
   private readonly unread = new Set<Term>();
+  /** The lists with no length that were folded into an object. */
+  private readonly folds: OpenFold[] = [];
+  /** The element a step is run on, which is then not nil. */
+  private notNil?: Term;
+  /** Whether a law is being read, whose names stand for many things at once. */
+  private inLaw = false;
   /** How many element-by-element calls this is inside. */
   private depth = 0;
 
@@ -303,7 +337,9 @@ class Asked implements Inquiry, Knowledge {
       return said.isError() ? said : said.asContrast();
     });
     if (!(answer instanceof StandIn)) return answer;
-    const settled = this.solver.settle(answer.term, new Set());
+    const settled = this.solver.settle(answer.term, new Set()) ??
+      new Induction(this, this.solver, this.folds, this.readableTypes())
+        .settle(answer.term);
     if (settled === undefined) throw new Unsettled("the claim");
     return settled ? Frame.all : Frame.nil;
   }
@@ -322,6 +358,10 @@ class Asked implements Inquiry, Knowledge {
 
   public isOpen(value: Frame): boolean {
     return this.holdsStandIn(value.referent(), new Set());
+  }
+
+  public standsIn(value: Frame): boolean {
+    return value.referent() instanceof StandIn;
   }
 
   public admits(type: Frame, value: Frame): boolean | undefined {
@@ -352,6 +392,10 @@ class Asked implements Inquiry, Knowledge {
         ? this.branch(key, left, right, receiverState)
         : undefined;
     }
+    if (key === "=") {
+      const same = this.sameLength(left, right);
+      if (same) return same;
+    }
     if (key === "=" || PURE.has(key)) {
       return this.standIn(
         this.terms.of(key, this.termOf(left), this.termOf(right)),
@@ -369,7 +413,15 @@ class Asked implements Inquiry, Knowledge {
     if (key === "~") return this.member(left, right);
     if (key === "&") return this.map(left, right, receiverState);
     if (PAIRING.has(key)) return this.pair(key, left, right);
-    if (key === "|") return this.fold(left, right);
+    if (key === "|") {
+      // What a marked name holds is written by the fold, and this runs a step
+      // on something else.
+      if (right !== block && left instanceof StandInList) {
+        throw new Unsettled("a fold into a name");
+      }
+      return this.fold(left, right, receiverState);
+    }
+    if (key === "+") return this.longer(left, right);
     throw new Unsettled(key);
   }
 
@@ -401,6 +453,15 @@ class Asked implements Inquiry, Knowledge {
     return new FrameArray(
       value.elements().map((element) => this.moved(element, from, to, side)),
     );
+  }
+
+  /** Whether `frame` is nil, or its types do not say that it is not. */
+  public mayBeNil(frame: Frame): boolean {
+    if (!this.standsIn(frame)) return frame.referent().is.void === true;
+    const term = this.termOf(frame);
+    if (term === this.notNil) return false;
+    const isNil = this.terms.of("=", term, this.no);
+    return this.solver.settle(isNil, freeElements(isNil)) !== false;
   }
 
   /** One of two values, by a question that is not settled yet. */
@@ -449,9 +510,56 @@ class Asked implements Inquiry, Knowledge {
     return laws;
   }
 
+  public allRead(type: Term): boolean {
+    this.lawsOf(type);
+    return !this.unread.has(type);
+  }
+
+  public listedBy(type: Term): readonly Term[] {
+    const schema = type.value!;
+    return this.listsValues(schema)
+      ? schema.asArray().map((value) => this.termOf(value))
+      : [];
+  }
+
+  public someElements(list: Term): readonly Term[] {
+    const listed = this.types.flatMap(({ type }) =>
+      type.asArray().map((value) => value.referent()).filter(isPlainValue)
+    );
+    const type = list.type?.value;
+    const values = new Set(
+      [Frame.all, Frame.nil, ...listed].filter((value) =>
+        !type ||
+        withInquiry(undefined, () =>
+          !operation("~", new FrameArray([value]), type).is.void)
+      ).map((value) => this.termOf(value)),
+    );
+    return [...values];
+  }
+
+  /** The types met so far that one value can be shown to have. */
+  private readableTypes(): Term[] {
+    // Reading a law may meet another type, which is then read too.
+    for (const { term } of this.types) this.lawsOf(term);
+    return this.types.map(({ term }) => term).filter((type) => {
+      try {
+        // A law about elements says nothing of a value whose elements are not
+        // spoken of.
+        return this.readable(type) === type &&
+          !this.lawsOf(type).some(({ body }) =>
+            [...subterms(body)].some((term) => tagOf(term) !== undefined)
+          );
+      } catch (error) {
+        if (!(error instanceof Unsettled)) throw error;
+        return false;
+      }
+    });
+  }
+
   private readLaw(type: Term, law: Frame, always: boolean, laws: Law[]): void {
-    const depth = this.depth;
+    const { depth, inLaw } = this;
     this.depth = 0;
+    this.inLaw = true;
     try {
       const read = this.lawOf(type, law, always);
       if (read) laws.push(read);
@@ -460,6 +568,7 @@ class Asked implements Inquiry, Knowledge {
       this.unread.add(type);
     } finally {
       this.depth = depth;
+      this.inLaw = inLaw;
     }
   }
 
@@ -536,17 +645,19 @@ class Asked implements Inquiry, Knowledge {
    * and on laws that were read. Equal values are then admitted alike.
    */
   private readable(type: Term): Term {
-    const schema = type.value!;
-    const listed = schema instanceof FrameSchema
-      ? schema.compiledMatcher() instanceof EnumerationSchemaMatcher
-      : schema instanceof FrameArray;
-    if (
-      !listed ||
-      !schema.asArray().every((term) => isPlainValue(term.referent()))
-    ) throw new Unsettled("a type");
+    if (!this.listsValues(type.value!)) throw new Unsettled("a type");
     this.lawsOf(type);
     if (this.unread.has(type)) throw new Unsettled("a law");
     return type;
+  }
+
+  /** Whether all a schema lists, if anything, is plain values. */
+  private listsValues(schema: Frame): boolean {
+    const listed = schema instanceof FrameSchema
+      ? schema.compiledMatcher() instanceof EnumerationSchemaMatcher
+      : schema instanceof FrameArray;
+    return listed &&
+      schema.asArray().every((term) => isPlainValue(term.referent()));
   }
 
   private holdsStandIn(value: Frame, within: Set<Frame>): boolean {
@@ -568,10 +679,15 @@ class Asked implements Inquiry, Knowledge {
     if (left instanceof StandInChoice) {
       return left.each((value) => operation(key, value, right, receiverState));
     }
-    // Whether a value that is no answer is nil is a question with no term.
-    if (!isAnswer(left.term)) throw new Unsettled(key);
     // What is run may not be, so it may not write what is there without it.
     const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
+    if (!isAnswer(left.term)) {
+      // Only nil is `=` to `()`, so that is what both of these ask.
+      const isNil = this.terms.of("=", left.term, this.no);
+      return key === "?"
+        ? this.choice(isNil, Frame.nil, run)
+        : this.choice(isNil, run, left);
+    }
     return key === "?"
       ? this.choice(left.term, run, Frame.nil)
       : this.choice(left.term, Frame.all, run);
@@ -597,6 +713,13 @@ class Asked implements Inquiry, Knowledge {
   ): Frame | undefined {
     if (!schemaPredicateOf(receiver)) throw new Unsettled("&");
     if (!(list instanceof StandIn)) return undefined;
+    if (list instanceof StandInLonger) {
+      const first = this.map(list.list, receiver, receiverState);
+      const last = operation("&", list.known(), receiver, receiverState);
+      return first instanceof StandInList
+        ? new StandInLonger(this, first, last.elements())
+        : first;
+    }
     const depth = this.depth;
     const { source, element } = list.opened(depth);
     this.depth++;
@@ -622,6 +745,10 @@ class Asked implements Inquiry, Knowledge {
       throw new Unsettled(key);
     }
     const crossed = key === "&|&";
+    if (!crossed) {
+      const longer = this.pairLonger(left, right);
+      if (longer) return longer;
+    }
     const one = left.opened(this.depth, crossed ? "L" : "");
     const other = right.opened(this.depth, crossed ? "R" : "");
     const isCart = (term: Term): boolean =>
@@ -641,17 +768,135 @@ class Asked implements Inquiry, Knowledge {
     );
   }
 
-  /** Folding into Bits is one act; any other fold of an open list has no rule. */
-  private fold(list: Frame, receiver: Frame): Frame | undefined {
+  /**
+   * Pairs two lists from one source, of which either may be longer. They pair
+   * up to the end of the source, and then what is known of both.
+   */
+  private pairLonger(left: Frame, right: Frame): Frame | undefined {
+    if (!(left instanceof StandInLonger || right instanceof StandInLonger)) {
+      return undefined;
+    }
+    const [one, other] = [left, right].map((list) =>
+      list instanceof StandInLonger ? list.list : list
+    );
+    if (
+      !(one instanceof StandInList && other instanceof StandInList) ||
+      one.source !== other.source
+    ) throw new Unsettled("lists of two lengths");
+    const first = this.pair("|&|", one, other) as StandInList;
+    const [ones, others] = [left, right].map((list) =>
+      list instanceof StandInLonger ? list.known() : new FrameArray([])
+    );
+    const last = operation("|&|", ones, others).elements();
+    return last.length === 0 ? first : new StandInLonger(this, first, last);
+  }
+
+  /** Whether two longer lists are the same: first the lists, then the rest. */
+  private sameLength(left: Frame, right: Frame): Frame | undefined {
+    if (
+      !(left instanceof StandInLonger && right instanceof StandInLonger) ||
+      left.last.length !== right.last.length
+    ) return undefined;
+    const { terms } = this;
+    return this.choice(
+      terms.of("=", left.list.term, right.list.term),
+      this.standIn(
+        terms.of("=", this.termOf(left.known()), this.termOf(right.known())),
+      ),
+      Frame.nil,
+    );
+  }
+
+  /**
+   * `xs + [x]`. What a name holds may be Bits, which do not append, and
+   * appending nil appends nothing.
+   */
+  private longer(list: Frame, more: Frame): Frame {
+    const isOpenList = list instanceof StandInList ||
+      list instanceof StandInLonger;
+    if (!isOpenList || !isPlainList(more)) throw new Unsettled("+");
+    if (more.elements().some((element) => this.mayBeNil(element))) {
+      throw new Unsettled("appending what may be nil");
+    }
+    return list instanceof StandInLonger
+      ? new StandInLonger(this, list.list, [...list.last, ...more.elements()])
+      : new StandInLonger(this, list, more.elements());
+  }
+
+  /**
+   * Folding into Bits is one act. Folding into an object is its parts, which
+   * induction speaks of (spec a31/09). No other fold of an open list has a rule.
+   */
+  private fold(
+    list: Frame,
+    receiver: Frame,
+    receiverState?: ReceiverState,
+  ): Frame | undefined {
     if (receiver instanceof FrameBits) {
       return this.standIn(
         this.terms.of("fold", this.termOf(list), this.termOf(receiver)),
       );
     }
-    if (list instanceof StandIn || this.isOpen(receiver)) {
+    if (list instanceof StandInLonger) {
+      const first = this.fold(list.list, receiver, receiverState)!;
+      return operation("|", list.known(), first, receiverState);
+    }
+    if (list instanceof StandInList) {
+      return this.foldInto(list, receiver, receiverState);
+    }
+    if (list instanceof StandIn || receiver instanceof StandIn) {
       throw new Unsettled("|");
     }
     return undefined;
+  }
+
+  /**
+   * An object after a list with no length was folded into it. Each part of its
+   * state stands for whatever it has become. One step is run here, on any one
+   * element, to see what it makes of the parts.
+   */
+  private foldInto(
+    list: StandInList,
+    receiver: Frame,
+    receiverState?: ReceiverState,
+  ): Frame {
+    if (this.depth > 0 || this.inLaw) {
+      throw new Unsettled("a fold in a law, or in a call by element");
+    }
+    const state = ObjectState.of(receiver, (part) => this.termOf(part));
+    const parts = state.parts.map((empty) => ({
+      now: this.terms.name(),
+      empty,
+    }));
+    const now = (): Frame =>
+      state.holding(parts.map((part) => this.standIn(part.now)));
+    const { source, element } = list.opened(0);
+    // An object never sees nil, so nil leaves every part as it is.
+    const skipped = this.mayBeNil(element)
+      ? this.terms.of("=", this.termOf(element), this.no)
+      : this.no;
+    this.depth++;
+    this.notNil = this.termOf(element);
+    let after: Frame;
+    try {
+      after = onlyWritingWhatItMakes(() =>
+        operation("|", new FrameArray([element]), now(), receiverState)
+      );
+    } finally {
+      this.depth--;
+      this.notNil = undefined;
+    }
+    const next = state.partsOf(after);
+    this.folds.push({
+      source,
+      parts: parts.map((part, at) => ({
+        ...part,
+        next: skipped === this.no
+          ? next[at]
+          : this.terms.of("choice", skipped, part.now, next[at]),
+      })),
+    });
+    return now();
   }
 }
 

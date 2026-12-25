@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.79.0 2026-12-24
+
+- **A claim about a fold is settled by induction** (spec a31/09). A name may
+  stand for a list with no length, and `{…} ?:` can now follow that list being
+  folded into an object. The claim is `<>` when it holds of the empty list and
+  passes to one more element. These were all `$!.unsettled`. Write the fold as
+  `(xs & {_}) | (Tally ())`, and a known last element as `(xs & {_}) + [x]`.
+- **`hc/ladder.hc` settles that the Cayley-Dickson turn notices the newest step
+  on every Floor:** by itself, with one older Room, and with two. Clifford's
+  turn does not pass. That it is the only such turn is still marked as not
+  reached.
+- **A name whose type lists its values is one of them.** With
+  `.Bit <0b0, 0b1>; .a Bit; .b Bit;`, `{((a +^ b) = 0b0) = (a = b)} ?:` is `<>`
+  with no law stated.
+- **`?` and `:` can be used in a claim on a name with no value.** They ask
+  whether it is nil, which its type may say.
+
 ## v0.78.0 2026-12-23
 
 - **A bare name in a closure called with a decimal is that name.** It was read
