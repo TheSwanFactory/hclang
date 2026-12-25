@@ -5,6 +5,35 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.83.2 2026-12-25
+
+The REST transport (spec a32/02, step 7). Nothing an HC program reads from a
+trusted API changes; each item changes what a misbehaving server, a failed
+credential or a faulty config answers.
+
+- **A released header redacts a credential as it is sent.** A server that echoed
+  `Authorization` into an allowlisted header showed a `basic` credential in
+  base64, and one that echoed `Cookie` showed each cookie it had set. Both are
+  `[redacted]`: a `basic` credential in base64 as well as written, and each
+  cookie the jar holds as its `name=value` pair. A cookie's value echoed without
+  its name is still released.
+- **A request refused before it is sent spends no request.** A grant of three
+  requests whose token could not be renewed was spent by three refusals, and
+  answered `$!.resource-budget requests` from then on. A request is now counted
+  when it is sent, as a redirect hop already was, so a refused renewal, a spent
+  deadline or a malformed effect spends none.
+- **A live root sends only what its worker decided.** `LiveTransport.send`, the
+  request a caller built itself, answers `resource-unbound` on every worker; it
+  sent on one started without options. `RestAuthority.prepare` no longer counts
+  a request, and `prepareHop` is `spend`, which counts a first request too.
+- **A worker whose definitions name a missing parent fails at once,** with "REST
+  worker startup failed", and not after ten seconds.
+- **A child grant's `path` that is not text is refused by name,**
+  `REST attenuation path is invalid`, and not by a host `TypeError`.
+- **Evidence inside the root binding leaves nothing behind.** It was refused
+  after its directory had been made there. An evidence file that is a link to a
+  file the root holds is refused too; it was accepted.
+
 ## v0.83.1 2026-12-25
 
 Claims (spec a32/02, step 7). Each item turns `$!.unsettled` into an answer, and
