@@ -5,6 +5,21 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.79.3 2026-12-25
+
+One fault in claims, and the refusal around it (spec a32/01, 9.1 and 9.2).
+
+- **A claim about a longer list folded into a marked name is `$!.unsettled`.**
+  It was settled, and could be wrong. With `Or` joining each element into its
+  `.n`, `{.o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0} ?:` answered
+  `<>`, and it is false of every list: the claim read `o_` as it was before the
+  fold. A fold into a marked name was already unsettled for a list with nothing
+  appended, and now is for every list.
+- **A claim may fold through an unmarked name.** Such a fold writes nothing and
+  answers another object, so it is settled as a fold into the object is:
+  `{.o (Or ()); (((xs & {_}) | o).n) ~ Two} ?:` is `<>`, and so is a claim that
+  `o` holds what it held. These were `$!.unsettled`.
+
 ## v0.79.2 2026-12-25
 
 Nothing user-facing changed: this release reorganizes three parts of the
