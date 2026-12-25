@@ -295,6 +295,17 @@ taken each way: an answer is `<>` or `()`, and what has a type that lists its
 values is one of them. A way that the types refuse is passed over. Work is
 bounded, and running out answers `$!.unsettled`.
 
+**What is known without asking.** Three things are known of a term by how it was
+made, and need no law. A name is of the type it was declared with, so whether it
+is of that type is `<>` though one of the type's laws cannot be read; a
+signature and `~` ask that one question, `membership` (a32/01, 9.4). A list with
+nothing appended is the list it was. And what `&`, `|&|` or `&|&` answers, a
+list made longer, and a list written with elements are each a list, which is
+never nil: the graph answers `()` for one compared with `()`, so `?`, `:` and
+whatever else asks whether a value is nil are settled for it (a32/01, 9.5). `?`
+and `:` ask that one question of whatever is on their left, an answer included
+(a32/01, 9.7).
+
 **Folds** (spec a31/09). Folding a list with no length into an object answers
 the object with a fresh stand-in for each **part** of its state
 (`claim-state.ts`). The object's own `apply_` is run once, on those stand-ins

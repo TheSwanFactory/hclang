@@ -101,6 +101,15 @@ has a value, or a length.
 ; {(xorridor [opposite p, q]) = (xorridor [p, opposite q])} ?:
 # <>
 ```
+Some things are known of a Room's opposite whatever the Room holds. It is a
+list, and no list is nil, so `?` runs what follows it. With nothing appended
+it is the list it was.
+```
+; [{((opposite p) ? {0b1} : {0b0}) = 0b1} ?:, {(opposite p) = ()} ?:]
+# [<>, ()]
+; {((opposite p) + []) = (opposite p)} ?:
+# <>
+```
 As a control, turn only one of them. That is false of any two Rooms with a
 side in them, and true of two empty ones, so it is not settled.
 ```
