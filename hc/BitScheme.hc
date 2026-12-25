@@ -506,11 +506,15 @@ bits, rendered in binary like every captured field:
 # [.start 0xf4a3b0ff3c; .commands [[.op 0xa; .width 0b0000000000000100;], [.op 0xb; .height 0b0000000000000010;], [.op 0xc; .fb-data 0b00000000000000000000000000000001000000000001000000000001000000001111111111111111111111111111000011111111000000001111000000000000;]];]
 ```
 
-A repetition is built as any field is, by matching the blob it would parse, and
-the capture it answers is what it parsed:
+A repetition is built as any field is, by matching the blob it would parse. A
+build answers bits alone, a list for each command, so it joins back into the
+bitstream. A field takes what its layout parsed too, so the layout rebuilds the
+whole stream:
 ```
 ; fb-parse | [.start fb-start; .commands (op.x mvga-x op.y mvga-y);]
-# [0xf4a3b0ff3c, [[.op 0xa; .width 0b0000000000000100;], [.op 0xb; .height 0b0000000000000010;]]]
+# [0xf4a3b0ff3c, [[0xa, 0b0000000000000100], [0xb, 0b0000000000000010]]]
+; ((fb-parse | (fb-parse fb-bits)) | \0\) = fb-bits
+# <>
 ```
 
 A data command that comes before the dimensions fails, because its deferred

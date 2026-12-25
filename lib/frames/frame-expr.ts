@@ -186,8 +186,9 @@ export class FrameExpr extends FrameList {
   }
 
   public override toStringDataArray(): string[] {
+    // An expression's terms are held, so each prints as it was written.
     const body = this.data
-      .map((obj: Frame) => renderNested(obj, () => obj.toString()))
+      .map((obj: Frame) => renderNested(obj, () => obj.sourceString()))
       .join(" ");
     // Don't add separator here - let parent FrameList handle it
     return [body];
@@ -836,6 +837,10 @@ export class FrameScoped extends Frame {
 
   public override toString(): string {
     return this.term.toString();
+  }
+
+  public override sourceString(): string {
+    return this.term.sourceString();
   }
 
   public override dataString(): string {

@@ -23,6 +23,7 @@ import { matchFailure, type MatchResult } from "./frame-match.ts";
 import { brokenInvariant, declaresInvariants } from "./invariants.ts";
 import {
   AlternativeBitLayout,
+  type BitBuild,
   type BitCapture,
   BitLayout,
   BitSequenceSchemaMatcher,
@@ -264,6 +265,18 @@ class DeferredBitLayout extends BitLayout {
     return layout instanceof Frame
       ? matchFailure(layout)
       : layout.matchWhole(value, label, scope);
+  }
+
+  /** The layout it answers builds the field. */
+  public override buildField(
+    part: Frame,
+    label: string,
+    scope: CaptureScope,
+  ): BitBuild {
+    const layout = this.layout(scope);
+    return layout instanceof Frame
+      ? layout
+      : layout.buildField(part, label, scope);
   }
 
   /** The layout the closure answers for the captures made so far. */

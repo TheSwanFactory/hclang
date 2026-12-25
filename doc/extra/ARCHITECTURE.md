@@ -900,10 +900,14 @@ One size budget bounds every answer (a32/01, 5.1). `size-budget.ts` holds
 `SIZE_BUDGET`, 1,000,000 elements, and `overBudget(asked)`, the one error,
 `$!.size-budget`, which names the operator that asked or the count of a
 repetition. Repetition, `&|&`, `&|`, the deal of `/`, the occurrence product and
-the weighted walk all ask it. The joint product of `*` answers the same error at
-a lower bound of its own, 262,144 records, because a joint record is about 2 KB
-where an element is a pointer: 250,000 records measured 575 MB, and a million
-exhaust a 4 GB heap before the check can refuse them.
+the weighted walk all ask it. A splice and a deal refuse only an answer that is
+also longer than their source, so a filter is never refused. The weighted walk
+has two bounds that are not sizes, and each has a reason of its own:
+`$!.branch-depth` past 128 levels and `$!.branch-width` past 65,536 branches.
+The joint product of `*` answers the same error at a lower bound of its own,
+262,144 records, because a joint record is about 2 KB where an element is a
+pointer: 250,000 records measured 575 MB, and a million exhaust a 4 GB heap
+before the check can refuse them.
 
 What an operation is handed is read-only (#419). `Frame.readOnly()` answers the
 frame itself, `FrameArray` an immutable handle on itself, and `FrameHandle`
@@ -1032,15 +1036,23 @@ that holds the result whatever its sign: unary minus and `-` answer a FrameInt
 never a count, when it is whole. The decimal-digit `SYNTAX` descriptor belongs
 to `FrameCount`, and `FrameBits` routes zero-led digits to it. An integer prints
 its value (a32/01, 6.2): `FrameInt.spelling` is the digits of the value, so
-`0123` and `+5` print `123` and `5`. The form it was written in is kept apart
-and never prints. Only a fraction or a sign written next to the integer reads
-it, because a decimal and a sequence keep what they were written with: `-0.5` is
-negative though `-0` is zero, and `007.5` and `01.02.03` keep their zeros. Where
-an operator wants a count, it asks `Frame.countValue()`, which a number answers
-with its value when that is whole and not negative, whatever its rung (a32/01,
-2.1): repetition, the deal of `/`, a key's offset and a declared size all ask
-it. The Count type is the rung itself, and is asked of the class, as a Denum's
-loads are. A count is also what the language answers when it counts: a scheme
+`0123` and `+5` print `123` and `5`. The form it was written in is kept apart,
+and a value never prints it. A fraction or a sign written next to the integer
+reads it, because a decimal and a sequence keep what they were written with:
+`-0.5` is negative though `-0` is zero, and `007.5` and `01.02.03` keep their
+zeros. The printer of source reads it too. A term a closure holds is not yet a
+value, so `renderSourceTerm` and an expression's own printer ask
+`Frame.sourceString()`, which is `toString()` for every frame but an integer,
+and an integer answers the form it was written in. So `{0123}` prints
+`{ 0123 }`, which reads back as the closure it is, and `{01.2.3}` is not
+`{1.2.3}`, as what they answer is not; `[0123]` is a value and prints `[123]`.
+Where an operator wants a count, it asks `Frame.countValue()`, which an integer
+that is not negative answers with its value, whichever operation answered it
+(a32/01, 2.1): the deal of `/`, a key's offset and a declared size all ask it,
+and repetition is `FrameInt.repeat`. No other rung is a count, so a whole
+decimal is refused as a fraction is: `2.0` is not cast to `2` (a32/07, 5). The
+Count type is the rung itself, and is asked of the class, as a Denum's loads
+are. A count is also what the language answers when it counts: a scheme
 handler's completed fold answers what it wrote, and `make_context` turns a
 host's digit string into a count.
 
@@ -1099,13 +1111,21 @@ and ignores extra object fields. Each field is built by matching its blob whole
 against the field's layout, under the field's name (a32/01, 8.7), so building
 has no checks of its own and refuses with the layout's own reason: a width that
 is short is `$!.insufficient-bits .field 0`, and one that is long is
-`$!.unconsumed-bits .field n`. The capture is what that match answers: a width
-answers the blob as the object spelled it, a literal the blob as declared, and a
-nested layout what it parsed. What is no blob is refused as input, so a nested
-field is built from its bits and never from the list or object it once parsed
-to. A layout with no fields to select, a width, a remainder or a repetition,
-answers `$!.unsupported-bit-construct` (a32/01, 8.5). A build deliberately
-answers the ordered capture list; joining that list is ordinary application.
+`$!.unconsumed-bits .field n`. A width answers the blob as the object spelled
+it, and a literal the blob as declared.
+
+A build answers bits alone, a list at every depth (a32/08). A nested sequence or
+repetition answers the list of its bits and never the object it parsed, because
+a named member gives Bits nothing, and the bits would be lost when the list is
+joined. A field also takes what its layout parsed: a sequence or a choice takes
+an object and builds it by its own rule, and a repetition takes a list and
+builds each element. So for a sequence or a choice `S` and a blob `v` that it
+parses, `(S | (S v)) | \0\` has the bits of `v`. `BitLayout.buildField` is the
+one owner. It answers a `BitBuild`: what a match would capture, which the fields
+after it read, and the bits. A layout with no fields to select, a width, a
+remainder or a repetition, still answers `$!.unsupported-bit-construct` when it
+is reduced alone (a32/01, 8.5). A build deliberately answers the ordered capture
+list; joining that list is ordinary application.
 
 Deferred capture closures receive a fresh object of earlier capture values and
 return a bit schema. The schema may be any layout a written capture could be
@@ -1152,8 +1172,9 @@ later one. A name the deferred capture needs that neither the parse nor the
 enclosing scope binds is reported as `$!.capture-missing .field name`. The scope
 belongs to the match: a failed option's captures are discarded with it, and no
 caller or ancestor binding is written. Construction builds a literal field, a
-nested choice and a nested repetition alike, each from its blob; a repetition on
-its own has no fields and refuses with `$!.unsupported-bit-construct`.
+nested choice and a nested repetition alike, each from its blob or from what it
+parsed; a repetition on its own has no fields and refuses with
+`$!.unsupported-bit-construct`.
 
 Outside a bit layout, a schema whose evaluated candidates are all compiled bit
 layouts is a top-level choice (#312), such as `<Register, Immediate>`. A

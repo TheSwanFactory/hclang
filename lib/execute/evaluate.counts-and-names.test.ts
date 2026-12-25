@@ -16,14 +16,14 @@ const expectRows = (rows: Rows): void => {
 };
 
 describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
-  describe("where an operator wants a count, the value decides (2.1)", () => {
-    it("to repeat, so a whole decimal repeats as the integer does", () => {
+  describe("where an operator wants a count, any integer is one (2.1)", () => {
+    it("to repeat, as it already did", () => {
       expectRows([
         [
-          "[2 “ab”, (3 - 1) “ab”, (4 / 2) “ab”, 2.0 “ab”]",
-          "[“abab”, “abab”, “abab”, “abab”]",
+          "[2 “ab”, (3 - 1) “ab”, (4 / 2) “ab”]",
+          "[“abab”, “abab”, “abab”]",
         ],
-        ["[2.0 [1], 2.0 0b1, 0.0 “ab”]", "[[1, 1], 0b11, “”]"],
+        ["[(3 - 1) [1], (3 - 1) 0b1, (1 - 1) “ab”]", "[[1, 1], 0b11, “”]"],
         // Two numbers still multiply.
         ["2.0 3", "6.0"],
       ]);
@@ -34,7 +34,6 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
         ["2.5 “ab”", "$!.repetition-domain 2.5"],
         ["(5 / 2) “ab”", "$!.repetition-domain 5/2"],
         ["(0 - 2) “ab”", "$!.repetition-count -2"],
-        ["(0 - 2.0) “ab”", "$!.repetition-count -2.0"],
         ["1.408.555 “ab”", "$!.repetition-domain 1.408.555"],
       ]);
     });
@@ -47,23 +46,20 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
           "[[[1, 3], [2, 4]], [[1, 3], [2, 4]]]",
         ],
         ["([1, 2, 3, 4] / (4 / 2)).channels", "[[1, 3], [2, 4]]"],
-        ["([1, 2, 3, 4] / 2.0).channels", "[[1, 3], [2, 4]]"],
         ["[1, 2, 3, 4] / 2.5", "$!.division-domain /"],
         ["[1, 2, 3, 4] / (0 - 2)", "$!.division-domain /"],
-        // Zero is zero on every rung.
+        // An integer that is zero is zero, whatever answered it.
         ["[1, 2, 3, 4] / (1 - 1)", "$!.division-by-zero /"],
-        ["[1, 2, 3, 4] / 0.0", "$!.division-by-zero /"],
       ]);
     });
 
     it("to offset a key", () => {
       expectRows([
         [
-          "[.xs [7, 8, 9]; xs (.0 + 2), xs (.0 + (3 - 1)), " +
-          "xs (.0 + (4 / 2)), xs (.0 + 2.0)]",
-          "[.xs [7, 8, 9]; 9, 9, 9, 9]",
+          "[.xs [7, 8, 9]; xs (.0 + 2), xs (.0 + (3 - 1)), xs (.0 + (4 / 2))]",
+          "[.xs [7, 8, 9]; 9, 9, 9]",
         ],
-        ["[.0 + (3 - 1), .2 - (3 - 2), .2 - 1.0]", "[.2, .1, .1]"],
+        ["[.0 + (3 - 1), .2 - (3 - 2)]", "[.2, .1]"],
         [
           "[.0 + 2.5, .0 + (0 - 2)]",
           "[$!.key-offset .0 +, $!.key-offset .0 +]",
@@ -74,17 +70,41 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
     it("to declare a size", () => {
       expectRows([
         [
-          "[[.# {2}; 1].#, [.# {3 - 1}; 1].#, [.# {4 / 2}; 1].#, " +
-          "[.# {2.0}; 1].#]",
-          "[2, 2, 2, 2]",
+          "[[.# {2}; 1].#, [.# {3 - 1}; 1].#, [.# {4 / 2}; 1].#]",
+          "[2, 2, 2]",
         ],
-        ["[[.## {3 - 1}; 1].##, [.## {2.0}; 1].##]", "[2, 2]"],
+        ["[.## {3 - 1}; 1].##", "2"],
         [
           "[[.# {2.5}; 1].#, [.# {0 - 2}; 1].#]",
           "[$!.declared-observation .#, $!.declared-observation .#]",
         ],
         // What a declared size answers is a Count, whatever rung declared it.
         ["[.# {3 - 1}; 1].# == 2", "<>"],
+      ]);
+    });
+
+    it("but a whole decimal is not cast to one (ruled in the review of #669)", () => {
+      expectRows([
+        ["2.0 “ab”", "$!.repetition-domain 2.0"],
+        ["[2.0 [1], 2.0 0b1, 0.0 “ab”].0", "$!.repetition-domain 2.0"],
+        ["(0 - 2.0) “ab”", "$!.repetition-domain -2.0"],
+        ["2.0 {_}", "$!.repetition-domain 2.0"],
+        ["[1, 2, 3, 4] / 2.0", "$!.division-domain /"],
+        ["[1, 2, 3, 4] / 0.0", "$!.division-domain /"],
+        ["[.0 + 2.0, .2 - 1.0]", "[$!.key-offset .0 +, $!.key-offset .2 -]"],
+        [
+          "[[.# {2.0}; 1].#, [.## {2.0}; 1].##]",
+          "[$!.declared-observation .#, $!.declared-observation .##]",
+        ],
+      ]);
+    });
+
+    it("nor to give Bits a piece", () => {
+      expectRows([
+        ["[0xf 10, 0xf (12 - 2), 0xf (20 / 2)]", "[0xfa, 0xfa, 0xfa]"],
+        ["0xf 10.0", "$!.bit-domain 0xf 10.0"],
+        ["0b101 1.0", "$!.bit-domain 0b101 1.0"],
+        ["0b101 1.5", "$!.bit-domain 0b101 1.5"],
       ]);
     });
 
@@ -203,6 +223,60 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
       expectRows([
         ["(-007) “a”", "$!.repetition-count -7"],
         ["0b1 007", "$!.bit-domain 0b1 7"],
+      ]);
+    });
+
+    it("while a term a closure holds prints as it was written (review of #669)", () => {
+      expectRows([
+        ["{0123}", "{ 0123 }"],
+        ["{01.2.3}", "{ 01 .2 .3 }"],
+        ["{007.5}", "{ 007 .5 }"],
+        ["{f 007.5}", "{ f (007 .5) }"],
+        ["{.x 007.5; x}", "{ .x (007 .5); x }"],
+        ["{-007}", "{ - 007 }"],
+        ["{“” 007}", "{ “” 007 }"],
+        // However deep it is held.
+        ["{[0123, 007.5]}", "{ [0123, (007 .5)] }"],
+        ["{[.x 0123;]}", "{ [.x 0123;] }"],
+        ["{(0123, 7)}", "{ (0123, 7) }"],
+        ["{<007>}", "{ <007> }"],
+        ["{{007.5}}", "{ { 007 .5 } }"],
+        ["[{0123}]", "[{ 0123 }]"],
+        [".f {0123}; f", "{ 0123 }"],
+      ]);
+    });
+
+    it("so two closures that answer differently are not equal", () => {
+      expectRows([
+        ["{01.2.3} = {1.2.3}", ""],
+        ["({01.2.3} ()) = ({1.2.3} ())", ""],
+        ["{007.5} = {7.5}", ""],
+        ["{[007.5]} = {[7.5]}", ""],
+        ["{0123} = {0123}", "<>"],
+        // A claim compares what it holds the same way.
+        ["{{01.2.3} = {1.2.3}} ?:", ""],
+        ["{{01.2.3} = {01.2.3}} ?:", "<>"],
+        // With `x` a name of a type and no value.
+        [".x <0b0, 0b1>; [{[x, {01.2.3}] = [x, {1.2.3}]} ?:]", "[()]"],
+        [".x <0b0, 0b1>; [{[x, {01.2.3}] = [x, {01.2.3}]} ?:]", "[<>]"],
+      ]);
+    });
+
+    it("and what a closure answers is a value, which prints its value", () => {
+      expectRows([
+        ["{0123} ()", "123"],
+        ["{[0123]} ()", "[123]"],
+        ["{[.x 0123;]} ()", "[.x 123;]"],
+        ["{(0123)} ()", "123"],
+        ["{0123} & {_}", "[123]"],
+      ]);
+    });
+
+    it("and an expression walked out of a closure is still held", () => {
+      expectRows([
+        // The integer is a value by now, and the expression is not.
+        ["{f 0123; g 007.5} & {_}", "[f, 123, ;, g, (007 .5)]"],
+        ["({g 007.5} & {_}) .1", "(007 .5)"],
       ]);
     });
 
