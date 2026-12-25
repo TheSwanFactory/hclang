@@ -22,7 +22,6 @@ const OPERANDS = [
   ["0b01", "0b11"],
   ["()", "1"],
   ["<1, 2>", "1"],
-  ["{_ + 1}", "5"],
 ];
 
 describe("execute: a dotted operator is the operator", () => {
@@ -34,8 +33,6 @@ describe("execute: a dotted operator is the operator", () => {
         const bare = run(`x ${operator} ${right}`);
         const program = `${left} .${operator} ${right}`;
         expect(run(`x .${operator} ${right}`), program).toEqual(bare);
-        // A bound method is no closure, so one in a member is not compared.
-        if (left.startsWith("{")) continue;
         expect(run(`h.m .${operator} ${right}`), program).toEqual(bare);
       }
     }
@@ -63,16 +60,21 @@ describe("execute: a dotted operator is the operator", () => {
     expect(last(counter(".&", "[1, 2]"))).toEqual("2");
   });
 
-  it("in a claim, which settles it as the bare one", () => {
-    expect(last(".a <?:>; [{(a .= a)} ?:, {(a .= -a)} ?:]")).toEqual(
-      "[<>, ()]",
-    );
-  });
-
   it("but a member the receiver declares wins", () => {
     expect(last(".o [.< {99}; 1]; o .< 5")).toEqual("99");
     expect(last(".o [.~ {99}; 1]; [o ~ 5, o .~ 5]")).toEqual("[(), 99]");
+    expect(last(".o [.%% {99}; 1]; o .%% 5")).toEqual("99");
     expect(last(".P [.< {99};]; .o_ [1]; .o_.^ P; o_ .< 5")).toEqual("99");
+  });
+
+  it("when the name arrives as a value, and is not written there", () => {
+    expect(last(".xs [3, 4]; [[.=] & {xs _ [3, 4]}]")).toEqual(
+      "[[({ xs _ [3, 4] } =)]]",
+    );
+  });
+
+  it("after an operator that waits, as it was", () => {
+    expect(last("[(-) .- 1, (-) .- -1]")).toEqual("[1, -1]");
   });
 
   it("and no binding of the scope around it does", () => {

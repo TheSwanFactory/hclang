@@ -829,8 +829,12 @@ export class FrameSymbol extends FrameAtom {
     // `xs .& f` is `xs & f` (GRAMMAR "Mathematical Operators"). Resolved as a
     // name, it missed a named aggregate and was found in the scope the name
     // was read in, so `xs .* 2` answered for that scope (007.27).
-    const operator = this.operatorOn(context);
-    if (operator) return operator.called_by(context);
+    // A member the receiver answers itself still wins: `<` has no bare
+    // spelling, so `.<` is how a class that declares its order is asked, and
+    // how a resource is overwritten.
+    if (this.namesOperation() && !context.referent().answersOwn(this.data)) {
+      return new FrameOperator(this.data).called_by(context);
+    }
     // An address applied by a receiver reads that member, `o .x`. A pending
     // declaration takes the name itself instead (above), and so does text
     // with no such member (#429), which is all text but a document's `.body`:
@@ -900,41 +904,6 @@ export class FrameSymbol extends FrameAtom {
   private namesOperation(): boolean {
     return this.is.address === true &&
       !globalOperation(this.data, Frame.nil).is.missing;
-  }
-
-  /**
-   * The arithmetic operators a class may declare, with `%%` and `**`. The bare
-   * spelling finds the declared method itself, so the dotted one leaves it to.
-   */
-  private static readonly ARITHMETIC: readonly string[] = [
-    "+",
-    "-",
-    "*",
-    "/",
-    "%%",
-    "**",
-  ];
-
-  /**
-   * The operator this name is when `receiver` is on its left, or undefined
-   * when it is a name there. A program that writes `xs .& f` then runs the
-   * term it runs for `xs & f`, with the scope and the method state that the
-   * bare spelling carries.
-   *
-   * It is a name when it is `.^`, which reads the parent, when the receiver
-   * still waits for its value, as `@plus .+` does, and when the
-   * receiver answers the name itself, or a declared parent does: `<` has no
-   * bare spelling, so `.<` is how a class that declares its order is asked,
-   * and how a resource is overwritten.
-   */
-  public operatorOn(receiver: Frame): FrameOperator | undefined {
-    if (this.data === "^" || !this.namesOperation()) return undefined;
-    if (receiver.awaitsValue()) return undefined;
-    if (
-      !FrameSymbol.ARITHMETIC.includes(this.data) &&
-      receiver.referent().answersOwn(this.data)
-    ) return undefined;
-    return new FrameOperator(this.data);
   }
 
   /** Whether a spelling is an ordinary name rather than an operator or key. */

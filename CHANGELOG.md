@@ -7,18 +7,16 @@
 
 ## v0.83.2 2026-12-25
 
-- **A dotted operator is the operator, whatever its left operand is.** With
-  `.xs [3, 4]`, `xs .& {_ + 1}` answered `[]` where `xs & {_ + 1}` is `[4, 5]`,
-  because an operator other than `.+ .- .* ./ .%% .**` was looked up as a name,
-  and was found in the scope that `xs` was read from. So `xs .= [3, 4]` was nil,
-  and `xs .| f`, `xs .~ T` and the rest answered for that scope with no error. A
-  closure written in place had the same fault. Each now answers as the bare
-  operator does, and a claim settles it as one: `{(a .= a)} ?:` is `<>`. A block
-  after a dotted operator also writes the method's receiver, as after a bare
-  one.
-- **A member of that name still wins.** `.<` has no bare spelling, so a class
-  that declares its own `.<` answers `o .< x` with it, as before, and
-  `'./log.txt' .< “new”` still overwrites the file.
+- **A dotted operator works on a named list.** With `.xs [3, 4]`,
+  `xs .& {_ + 1}` answered `[]` where `xs & {_ + 1}` is `[4, 5]`, because an
+  operator other than `.+ .- .* ./ .%% .**` was looked up as a name, and was
+  found in the scope that `xs` was read from. So `xs .= [3, 4]` was nil, and
+  `xs .| f`, `xs .~ T` and the rest answered for that scope with no error. A
+  closure's argument had the same fault. Each now runs the operator.
+- **A member of that name wins.** `.<` has no bare spelling, so a class that
+  declares its own `.<` answers `o .< x` with it, as before, and
+  `'./log.txt' .< “new”` still overwrites the file. `.%%` and `.**` now do the
+  same, where a class that declared one was never asked.
 
 ## v0.83.1 2026-12-25
 

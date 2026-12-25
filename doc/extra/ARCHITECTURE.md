@@ -592,15 +592,15 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 `.+ {…}` in a class still declares. `.!` is not in the table: only nil and `<>`
 answer it, each by itself.
 
-A name spelled as an operation of the global table is that operator when it has
-a left operand: `FrameExpr` asks `FrameSymbol.operatorOn(receiver)` and runs the
-`FrameOperator` it answers, so `xs .& f` carries the scope and the method state
-that `xs & f` does. Looked up as a name instead, it missed a named aggregate and
-was found in the scope the name was read from. It stays a name when the receiver
-still waits for its value (`@plus .+`), when it is `.^`, and when
-`receiver.answersOwn` it: `<` has no bare spelling, so a class that declares its
-order, and a resource that is overwritten, are asked by `.<`. The arithmetic
-operators skip that last test, since the bare spelling finds a declared method.
+A name spelled as an operation of the global table is that operator when it is
+applied to a value. `FrameSymbol.called_by` decides it, as it decides whatever
+else a name does to a value. Looked up as a name instead, it missed a named
+aggregate and was found in the scope the name was read from. It stays a name
+when `receiver.answersOwn` it: `<` has no bare spelling, so a class that
+declares its order, and a resource that is overwritten, are asked by `.<`. The
+bare spelling differs in two places, because the term fold hands an operator the
+scope it is written in and a name none: a closure folded by `.|` does not read
+that scope, and a claim that writes `.=` is not settled.
 
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).

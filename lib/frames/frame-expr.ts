@@ -284,19 +284,6 @@ export class FrameExpr extends FrameList {
         sum = value;
         continue;
       }
-      // A dotted operator is the operator it names, `xs .& f` as `xs & f`,
-      // so it carries the scope it is written in as the bare one does.
-      const operator = position === 0
-        ? undefined
-        : value.is.operator === true
-        ? value
-        : value.isSymbol()
-        ? value.operatorOn(sum)?.in(scope)
-        : undefined;
-      if (operator !== undefined) {
-        sum = operator.called_by(sum, Frame.nil).atSite(scope);
-        continue;
-      }
       // An explicit nil receiver still has a Size, and looks a dotted
       // operator up as every receiver does, so `() .+ 1` is `() + 1` (#411,
       // spec a32/01, 3.1). The initial nil accumulator is not a receiver, so
@@ -307,6 +294,10 @@ export class FrameExpr extends FrameList {
           sum = asked;
           continue;
         }
+      }
+      if (position > 0 && value.is.operator === true) {
+        sum = value.called_by(sum, Frame.nil).atSite(scope);
+        continue;
       }
       sum = sum.call(value);
     }
