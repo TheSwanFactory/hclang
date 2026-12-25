@@ -247,6 +247,18 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
       ]);
     });
 
+    it("is not settled by what may not be run, or not once, and writes", () => {
+      asked(`${ROOM} .p Room; .s Side; .t Side;`, [
+        [".k 0b0; (s = t) ? {@k 0b1}; k = 0b1", OPEN],
+        [".k 0b0; (s = t) ? {@k 0b1} : {@k 0b0}; k = 0b0", OPEN],
+        [".k 0b0; ((s = t) ? {[1]} : {[2]}) & {@k 0b1}; k = 0b1", OPEN],
+        [".k 0b0; p & {@k 0b1}; k = 0b1", OPEN],
+        // What it makes itself, it may write.
+        ["((s = t) ? {.k 0b0; @k 0b1; k} : {0b1}) = 0b1", "<>"],
+        ["(p & {.k 0b0; @k 0b1; k}) = (p & {0b1})", "<>"],
+      ]);
+    });
+
     it("is not settled for lists that are paced differently", () => {
       asked(`${ROOM} .p Room; .q Room;`, [
         ["(((p &|& q) |&| p) & {1}) = (((p &|& q) |&| p) & {1})", OPEN],

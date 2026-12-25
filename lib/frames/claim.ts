@@ -44,7 +44,13 @@ import {
 } from "./claim-term.ts";
 import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
-import { type Inquiry, inquiry, Unsettled, withInquiry } from "./inquiry.ts";
+import {
+  type Inquiry,
+  inquiry,
+  onlyWritingWhatItMakes,
+  Unsettled,
+  withInquiry,
+} from "./inquiry.ts";
 
 /** The binary operators that answer equal values for equal operands. */
 const PURE: ReadonlySet<string> = new Set(["-", "+^", "+&", "+|"]);
@@ -242,8 +248,12 @@ class StandInChoice extends StandIn {
     );
   }
 
+  /** Each way is taken, though only one of them happens, so neither writes. */
   public override each(on: (value: Frame) => Frame): Frame {
-    return this.asked.choice(this.question, on(this.whenYes), on(this.whenNo));
+    const [yes, no] = [this.whenYes, this.whenNo].map((value) =>
+      onlyWritingWhatItMakes(() => on(value))
+    );
+    return this.asked.choice(this.question, yes, no);
   }
 
   public override call(argument: Frame): Frame {
@@ -560,7 +570,8 @@ class Asked implements Inquiry, Knowledge {
     }
     // Whether a value that is no answer is nil is a question with no term.
     if (!isAnswer(left.term)) throw new Unsettled(key);
-    const run = right.runHere(receiverState);
+    // What is run may not be, so it may not write what is there without it.
+    const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
     return key === "?"
       ? this.choice(left.term, run, Frame.nil)
       : this.choice(left.term, Frame.all, run);
@@ -591,10 +602,9 @@ class Asked implements Inquiry, Knowledge {
     this.depth++;
     let answer: Frame;
     try {
-      answer = receiver.collectingCopy().call(
-        element,
-        Frame.nil,
-        receiverState,
+      // It is run as often as there are elements, and here once.
+      answer = onlyWritingWhatItMakes(() =>
+        receiver.collectingCopy().call(element, Frame.nil, receiverState)
       );
     } finally {
       this.depth = depth;

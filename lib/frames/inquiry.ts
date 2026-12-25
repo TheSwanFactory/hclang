@@ -13,6 +13,7 @@
 import type { Frame } from "./frame.ts";
 import type { MetaFrame } from "./meta-frame.ts";
 import type { ReceiverState } from "./bound-method.ts";
+import { RefusedWrite, withWriteGuard, WriteGuard } from "./write-guard.ts";
 
 /** What the evaluator asks of a claim under way. */
 export interface Inquiry {
@@ -64,5 +65,20 @@ export function withInquiry<T>(asked: Inquiry | undefined, work: () => T): T {
     return work();
   } finally {
     current = outer;
+  }
+}
+
+/**
+ * Runs `step`, which may write what it makes and nothing else. A claim runs
+ * once what a call may not run, or may run for each element, so a write to what
+ * is there without it would land as no call lands it.
+ */
+export function onlyWritingWhatItMakes<T>(step: () => T): T {
+  const guard = new WriteGuard();
+  try {
+    return withWriteGuard(guard, step);
+  } catch (error) {
+    if (!(error instanceof RefusedWrite) || error.guard !== guard) throw error;
+    throw new Unsettled("a step that writes something else");
   }
 }
