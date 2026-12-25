@@ -337,9 +337,9 @@ aggregate of the same kind, keeping its properties once, so `3 [1, 2]` is
 `[1, 2, 1, 2, 1, 2]`. A schema repeats every term, so it matches what its
 literal written n times matches. Zero of a value is its own empty self: `0 “ab”`
 is `“”`, `0 [1, 2]` is `[]` and `0 0b101` is the empty Bits `\0\`. An object
-that declares `apply` is applied repeatedly instead. The value decides what
-repeats, and not its rung: any whole number that is not negative does, so
-`2.0 “ab”` is `“abab”` ([What a count is](GRAMMAR.md#mathematical-operators)).
+that declares `apply` is applied repeatedly instead. Any integer that is not
+negative repeats, whichever operation answered it, and a decimal does not, so
+`2.0 “ab”` is refused ([What a count is](GRAMMAR.md#mathematical-operators)).
 Anything else has nothing to repeat, a closure and `<>` among them, and is
 `$!.repetition-domain`, naming the count and the value. An answer of more than
 1,000,000 elements is refused as `$!.size-budget`, naming the count
@@ -372,7 +372,7 @@ higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
 ; [3 {_ + 1}, 3 <>]
 # [$!.repetition-domain 3 { _ + 1 }, $!.repetition-domain 3 <>]
 ; [(5 - 3) “ab”, 2.0 “ab”, 2.5 “ab”]
-# [“abab”, “abab”, $!.repetition-domain 2.5]
+# [“abab”, $!.repetition-domain 2.0, $!.repetition-domain 2.5]
 ; [0123, +5, -0, 0123 = 123]
 # [123, 5, 0, <>]
 ; [{0123}, {0123} (), {01.2.3} = {1.2.3}]

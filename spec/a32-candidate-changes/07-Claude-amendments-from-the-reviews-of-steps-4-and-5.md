@@ -5,10 +5,10 @@
 [03](03-Claude-corrections-from-steps-4-and-5.md)\
 **Status:** HCL reviewed steps 4 (#668) and 5 (#669), and the Executive ruled on
 the findings that needed him. Five findings changed what was built, each with a
-test that failed first, and two were ruled to stay as they were, and are now
-pinned. One amends a ruling of #663, and one amends 6.2 of 01. Every answer
-below was measured: "before" on the branch as it was reviewed, and "now" on the
-branch as it merges.
+test that failed first. Two were ruled to stay as they were and are now pinned,
+and the ruling on the second amends 2.1 of 01 (§5). One finding amends a ruling
+of #663 (§1), and one amends 6.2 of 01 (§4). Every answer below was measured:
+"before" on the branch as it was reviewed, and "now" on the branch as it merges.
 
 ## 1. `&|` refuses only an answer longer than its source
 
@@ -79,18 +79,35 @@ every frame but an integer. No printer asks what kind of term it holds. An
 expression walked out of a closure is still held, so `(007 .5)` keeps its zeros
 in the fourth row, and the integer beside it is a value by then.
 
-## 5. 2.1 does not reach Bits
+## 5. 2.1: any integer is a count, and a whole decimal is not
 
-Under 2.1 the value decides what is a count, and Bits ask the rung:
+01 wrote 2.1 as "the value decides, and not the rung", and step 5 built it so: a
+whole decimal counted wherever an operator wants a count. The review asked
+whether Bits should then take `10.0` as a piece. The Executive ruled no, for a
+reason that reaches all of 2.1: a whole decimal is not cast to a count. Asked
+whether it does reach 2.1, he ruled that it does. So 2.1 is amended: an integer
+that is not negative is a count, whichever operation answered it, and no other
+rung is.
 
-| Asked      | Answer                   |
-| ---------- | ------------------------ |
-| `0xf 10`   | `0xfa`                   |
-| `0xf 10.0` | `$!.bit-domain 0xf 10.0` |
+| Asked                    | v0.81.0                      | Step 5 as reviewed         | Now                          |
+| ------------------------ | ---------------------------- | -------------------------- | ---------------------------- |
+| `[1, 2, 3, 4] / (3 - 1)` | `$!.division-domain /`       | two channels               | two channels                 |
+| `.0 + (4 / 2)`           | `$!.key-offset .0 +`         | `.2`                       | `.2`                         |
+| `[.# {3 - 1}; 1].#`      | `$!.declared-observation .#` | `2`                        | `2`                          |
+| `2.0 “ab”`               | `$!.repetition-domain 2.0`   | `“abab”`                   | `$!.repetition-domain 2.0`   |
+| `(0 - 2.0) “ab”`         | `$!.repetition-domain -2.0`  | `$!.repetition-count -2.0` | `$!.repetition-domain -2.0`  |
+| `[1, 2, 3, 4] / 2.0`     | `$!.division-domain /`       | two channels               | `$!.division-domain /`       |
+| `[1, 2, 3, 4] / 0.0`     | `$!.division-domain /`       | `$!.division-by-zero /`    | `$!.division-domain /`       |
+| `.0 + 2.0`               | `$!.key-offset .0 +`         | `.2`                       | `$!.key-offset .0 +`         |
+| `[.# {2.0}; 1].#`        | `$!.declared-observation .#` | `2`                        | `$!.declared-observation .#` |
+| `0xf 10.0`               | `$!.bit-domain 0xf 10.0`     | `$!.bit-domain 0xf 10.0`   | `$!.bit-domain 0xf 10.0`     |
+| `0xf 10`, `0xf (20 / 2)` | `0xfa`                       | `0xfa`                     | `0xfa`                       |
 
-The review asked whether Bits should ask `countValue()` too. The Executive ruled
-no: a piece is an integer, and a whole decimal is not cast to one. Nothing
-changed, and the rows are pinned.
+What 2.1 was for is kept: `xs / (n - 1)` deals. `FrameInt` answers
+`countValue()` and repeats, and no other number does. So two things in §2 of
+[03](03-Claude-corrections-from-steps-4-and-5.md) no longer hold. In its table,
+the `2.0` column is "refused" for repeat, deal, key offset and declared size.
+And `(0 - 2.0) “ab”` has its old reason again, `repetition-domain`.
 
 ## 6. 6.2 changes text that is built from a padded number
 

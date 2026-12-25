@@ -132,6 +132,54 @@ export class FrameInt extends FrameNumeric {
     return FrameNumeric.rangeChecked(this.data, this.spelling, max);
   }
 
+  /**
+   * Repetition, `n x`. An integer is what repeats, whichever operation
+   * answered it, so `(3 - 1) “ab”` repeats as `2 “ab”` does (spec a32/01,
+   * 2.1). A negative one is no count.
+   */
+  protected override repeat(argument: Frame, parameter: Frame): Frame {
+    if (this.data < 0n) {
+      return Frame.error(`$!.repetition-count ${subjectOf(this)}`);
+    }
+    // What repeats says how. An aggregate, a text and Bits concatenate and
+    // do not apply themselves (v0.22.0, #663), so each bounds what it
+    // answers, and zero of each is its own empty self (spec a32/01, 2.3).
+    const value = argument.referent();
+    const own = value.repetitionFor(this.data);
+    if (own !== undefined) return own;
+    // An error is answered as it is, as every operation answers one.
+    if (value.isError()) return argument;
+    // Anything else repeats only by an application it declares (#375). The
+    // count was dropped before, with no error (spec a32/01, 2.2).
+    if (value.applicationMethod() === undefined) {
+      return Frame.error(
+        `$!.repetition-domain ${subjectOf(this)} ${subjectOf(argument)}`,
+      );
+    }
+    if (exceedsBudget(this.data)) return overBudget(this.data);
+
+    // The operand arrives unwrapped, and applying to nil answers it as it is.
+    // Read it as a name would, so a later step that writes, such as a declared
+    // `apply_`, updates a copy rather than the operand itself (#419).
+    const operand = argument.readOnly();
+    const count = Number(this.data);
+    let result = Frame.nil;
+    for (let index = 0; index < count; index += 1) {
+      const next = result.apply(operand, parameter);
+      result = next === operand.referent() ? operand : next;
+    }
+    return result;
+  }
+
+  /**
+   * An integer that is not negative is a count, whichever operation answered
+   * it: `3 - 1` and `4 / 2` are each the count 2 (spec a32/01, 2.1). No other
+   * rung is one, so `2.0` is not (a32/07, 5).
+   */
+  public override countValue(): bigint | undefined {
+    return this.data >= 0n ? this.data : undefined;
+  }
+
   public range(): number[] | Frame {
     const count = this.repetitionCount();
     return count instanceof Frame

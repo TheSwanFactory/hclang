@@ -266,18 +266,21 @@ The dotted spellings dispatch exactly as the bare ones, on every receiver
 (`xs .* 2` is `xs * 2`). Nil is a receiver too: `() .+ 1` is `() + 1`.
 
 **What a count is.** Where an operator wants a count, to repeat, to deal, to
-move a key or to declare a size, the value decides and not its rung: a whole
-number that is not negative is one, so `3 - 1`, `4 / 2` and `2.0` each do what
-`2` does. A fraction or a negative number is refused. The Count type is
-narrower, and admits only the rung: `(3 - 1) ~ <2 .<>>` is nil.
+move a key or to declare a size, any integer that is not negative is one,
+whichever operation answered it, so `3 - 1` and `4 / 2` each do what `2` does. A
+fraction or a negative number is refused, and so is a whole decimal: `2.0` is
+not cast to a count. The Count type is narrower, and admits only the rung:
+`(3 - 1) ~ <2 .<>>` is nil.
 
 ```hc
-; [(3 - 1) “ab”, 2.0 “ab”, ([1, 2, 3, 4] / (3 - 1)).channels]
+; [(3 - 1) “ab”, (4 / 2) “ab”, ([1, 2, 3, 4] / (3 - 1)).channels]
 # [“abab”, “abab”, [[1, 3], [2, 4]]]
 ; [.0 + (3 - 1), [.# {3 - 1}; 1].#, (3 - 1) ~ <2 .<>>]
 # [.2, 2, ()]
 ; [2.5 “ab”, [1, 2] / (0 - 2), .0 + 2.5]
 # [$!.repetition-domain 2.5, $!.division-domain /, $!.key-offset .0 +]
+; [2.0 “ab”, [1, 2] / 2.0, .0 + 2.0]
+# [$!.repetition-domain 2.0, $!.division-domain /, $!.key-offset .0 +]
 ```
 
 **Key arithmetic.** An element key such as `.1` is an address, not a number, but

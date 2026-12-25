@@ -11,19 +11,19 @@ Counts, nil as a receiver, names spelled with slashes, and how an integer prints
 (spec a32/02, step 5). Most rows turn a refusal into an answer. Four change an
 answer a program could rely on: a dotted operator applied to nil, a name spelled
 with slashes, the print of an integer written with a sign or a leading zero, and
-two error reasons.
+one error reason.
 
-- **Where an operator wants a count, the value decides.** Repetition took any
+- **Where an operator wants a count, any integer is one.** Repetition took any
   integer, and the deal of `/`, a key's offset and a declared size took only a
   number written as a count, so `xs / (n - 1)` never dealt, whatever `n` was.
-  Each now takes any whole number that is not negative: `[1, 2, 3, 4] / (3 - 1)`
-  deals into two channels, `.0 + (3 - 1)` is `.2`, `[.# {3 - 1}; 1].#` is `2`,
-  and `2.0 “ab”` is `“abab”`. A fraction or a negative number is refused as
-  before. The Count type is unchanged: `(3 - 1) ~ <2 .<>>` is still nil.
-- **Two refusals name a better reason.** `[1, 2] / (1 - 1)` was
+  Each now takes any integer that is not negative, whichever operation answered
+  it: `[1, 2, 3, 4] / (3 - 1)` deals into two channels, `.0 + (3 - 1)` is `.2`,
+  and `[.# {3 - 1}; 1].#` is `2`. A fraction, a negative number and a decimal
+  are refused as before, a whole decimal included: `2.0 “ab”` is still
+  `$!.repetition-domain 2.0`, since a decimal is not cast to a count. The Count
+  type is unchanged: `(3 - 1) ~ <2 .<>>` is still nil.
+- **A refusal names a better reason.** `[1, 2] / (1 - 1)` was
   `$!.division-domain /` and is `$!.division-by-zero /`, as `[1, 2] / 0` is.
-  `(0 - 2.0) “ab”` was `$!.repetition-domain -2.0` and is
-  `$!.repetition-count -2.0`, as `(0 - 2) “ab”` is.
 - **A dotted operator applied to nil is the operator.** `() .+ 1` bound a name
   `+` to `1` in the enclosing scope and answered `1`. It answers `1` and binds
   nothing, as `() + 1` does. So `() .- 1` is `$!.flop-domain -`, `() .& {_}` is

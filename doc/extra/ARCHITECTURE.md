@@ -1025,14 +1025,15 @@ value, so `renderSourceTerm` and an expression's own printer ask
 and an integer answers the form it was written in. So `{0123}` prints
 `{ 0123 }`, which reads back as the closure it is, and `{01.2.3}` is not
 `{1.2.3}`, as what they answer is not; `[0123]` is a value and prints `[123]`.
-Where an operator wants a count, it asks `Frame.countValue()`, which a number
-answers with its value when that is whole and not negative, whatever its rung
-(a32/01, 2.1): repetition, the deal of `/`, a key's offset and a declared size
-all ask it. Bits taking a piece do not: a piece is an integer, and `0xf 10.0` is
-refused. The Count type is the rung itself, and is asked of the class, as a
-Denum's loads are. A count is also what the language answers when it counts: a
-scheme handler's completed fold answers what it wrote, and `make_context` turns
-a host's digit string into a count.
+Where an operator wants a count, it asks `Frame.countValue()`, which an integer
+that is not negative answers with its value, whichever operation answered it
+(a32/01, 2.1): the deal of `/`, a key's offset and a declared size all ask it,
+and repetition is `FrameInt.repeat`. No other rung is a count, so a whole
+decimal is refused as a fraction is: `2.0` is not cast to `2` (a32/07, 5). The
+Count type is the rung itself, and is asked of the class, as a Denum's loads
+are. A count is also what the language answers when it counts: a scheme
+handler's completed fold answers what it wrote, and `make_context` turns a
+host's digit string into a count.
 
 A count and a FrameInt are distinct types, as a FrameInt and a FrameDecimal are.
 `=` and ordering compare values across rungs, so `2 = (5 - 3)` holds, while `==`
