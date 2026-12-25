@@ -37,16 +37,88 @@ type BitStep = { evidence: Frame; end: number } | Frame;
  * one capture of a sequence, one option of an alternative, or the element of
  * a repetition. `terminal` layouts consume every remaining bit and so must
  * come last. `label` names the capture in errors.
+ *
+ * What a sequence, a choice or the compiler needs to know of a layout, it
+ * asks the layout, and never which class the layout is. The answers given
+ * here are those of a layout that is no plain run of bits, names no fields
+ * and is the same layout wherever it stands.
  */
-interface BitLayout {
-  readonly terminal: boolean;
-  format(): string;
-  matchAt(
+abstract class BitLayout {
+  public abstract readonly terminal: boolean;
+
+  public abstract format(): string;
+
+  public abstract matchAt(
     value: FrameBits,
     offset: number,
     scope: CaptureScope,
     label: string,
   ): BitStep;
+
+  /**
+   * Ordered capture values for the constructor direction, for a layout that
+   * can be built. It is optional as `SchemaMatcher.construct` is, because a
+   * schema reduces through its matcher's `construct` only when there is one.
+   */
+  public construct?(value: Frame): Frame;
+
+  /** A blob matched by a layout that consumes all of it. */
+  public matchWhole(value: Frame): MatchResult {
+    if (!(value instanceof FrameBits)) return bitInputInvalid(value);
+    const step = this.matchAt(value, 0, new Map(), "");
+    if (step instanceof Frame) return matchFailure(step);
+    if (step.end < value.bitLength()) {
+      return matchFailure(
+        Frame.error(`$!.unconsumed-bits ${value.bitLength() - step.end}`),
+      );
+    }
+    return matchSuccess(step.evidence);
+  }
+
+  /**
+   * The width of a plain run of bits: a count for an exact width and null
+   * for the rest of the input. Undefined for every other layout.
+   */
+  public plainWidth(): number | null | undefined {
+    return undefined;
+  }
+
+  /** The layout this one is as a part of another layout. */
+  public nested(): BitLayout {
+    return this;
+  }
+
+  /**
+   * The refusal for the first field `value` lacks, checked before building so
+   * an earlier width or literal refusal cannot hide it. A layout that names no
+   * fields lacks none.
+   */
+  public missingField(_value: Frame): Frame | undefined {
+    return undefined;
+  }
+
+  /** Whether a literal field the object binds differs from the option's. */
+  public contradicts(_value: Frame): boolean {
+    return false;
+  }
+
+  /**
+   * Whether `value` binds the field `name`, which has this layout, to a blob
+   * the layout refuses. Only a literal refuses one.
+   */
+  public contradictsField(_value: Frame, _name: string): boolean {
+    return false;
+  }
+
+  /**
+   * The refusal for `part`, which an object being built binds to the capture
+   * `label` of this layout; undefined when the layout admits it. A sequence
+   * asks this of each capture it does not size itself (`plainWidth`). Of
+   * those only a literal is built, so every other layout refuses.
+   */
+  public fieldRefusal(_part: Frame, label: string): Frame | undefined {
+    return Frame.error(`$!.unsupported-bit-construct ${label}`);
+  }
 }
 
 type BitCapture = {
@@ -61,25 +133,16 @@ function isBitLayout(
   return typeof (matcher as Partial<BitLayout>).matchAt === "function";
 }
 
-function bitInputInvalid(value: Frame): MatchResult {
-  return matchFailure(Frame.error(`$!.bit-input-invalid ${value.toString()}`));
+/** The plain width the layout of `schema` has; undefined when it has none. */
+function plainWidthOf(schema: Frame): number | null | undefined {
+  const matcher = schema.isSchema() ? schema.compiledMatcher() : undefined;
+  return matcher !== undefined && isBitLayout(matcher)
+    ? matcher.plainWidth()
+    : undefined;
 }
 
-/** A blob matched by a layout that consumes all of it. */
-function matchWhole(
-  layout: BitLayout,
-  value: Frame,
-  label: string,
-): MatchResult {
-  if (!(value instanceof FrameBits)) return bitInputInvalid(value);
-  const step = layout.matchAt(value, 0, new Map(), label);
-  if (step instanceof Frame) return matchFailure(step);
-  if (step.end < value.bitLength()) {
-    return matchFailure(
-      Frame.error(`$!.unconsumed-bits ${value.bitLength() - step.end}`),
-    );
-  }
-  return matchSuccess(step.evidence);
+function bitInputInvalid(value: Frame): MatchResult {
+  return matchFailure(Frame.error(`$!.bit-input-invalid ${value.toString()}`));
 }
 
 /** The argument a deferred capture receives: every capture made so far. */
@@ -145,10 +208,15 @@ export function compileBitSchemaMatcher(
   return containsBitSyntax(data) ? new UnsupportedSchemaMatcher() : undefined;
 }
 
-class ExactBitSchemaMatcher implements SchemaMatcher, BitLayout {
+class ExactBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   public readonly terminal = false;
 
-  public constructor(public readonly bits: number) {
+  public constructor(private readonly bits: number) {
+    super();
+  }
+
+  public override plainWidth(): number {
+    return this.bits;
   }
 
   public match(
@@ -201,9 +269,12 @@ class ExactBitSchemaMatcher implements SchemaMatcher, BitLayout {
   }
 }
 
-class RemainderBitSchemaMatcher implements SchemaMatcher, BitLayout {
-  public readonly bits = null;
+class RemainderBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   public readonly terminal = true;
+
+  public override plainWidth(): null {
+    return null;
+  }
 
   public apply(schema: FrameList, value: Frame, origin: Frame): Frame {
     if (value instanceof FrameInt && value.data >= 0n) {
@@ -247,10 +318,11 @@ class RemainderBitSchemaMatcher implements SchemaMatcher, BitLayout {
  * answers the blob as declared. Only built for a capture inside a bit layout;
  * a bare `<0xa>` stays an enumeration.
  */
-class LiteralBitLayout implements BitLayout {
+class LiteralBitLayout extends BitLayout {
   public readonly terminal = false;
 
   public constructor(private readonly literals: FrameBits[]) {
+    super();
   }
 
   public matchAt(
@@ -269,10 +341,24 @@ class LiteralBitLayout implements BitLayout {
     return mismatch;
   }
 
-  public matches(part: FrameBits): boolean {
+  private matches(part: FrameBits): boolean {
     return this.literals.some((literal) =>
       literal.bitLength() === part.bitLength() && sameBits(part, 0, literal)
     );
+  }
+
+  public override contradictsField(value: Frame, name: string): boolean {
+    const part = value.resolve_here(name, Frame.nil)?.value;
+    return part instanceof FrameBits && !this.matches(part);
+  }
+
+  public override fieldRefusal(part: Frame, label: string): Frame | undefined {
+    if (!(part instanceof FrameBits)) {
+      return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
+    }
+    return this.matches(part)
+      ? undefined
+      : Frame.error(`$!.bit-literal-mismatch ${label} 0`);
   }
 
   public format(): string {
@@ -304,10 +390,11 @@ function sameBits(
  * first option that matches at the cursor wins, and no later failure revisits
  * the choice. A failed option's captures are discarded with it.
  */
-class AlternativeBitLayout implements BitLayout {
+class AlternativeBitLayout extends BitLayout {
   public readonly terminal: boolean;
 
   public constructor(private readonly options: BitLayout[]) {
+    super();
     this.terminal = options.some((option) => option.terminal);
   }
 
@@ -356,22 +443,26 @@ class AlternativeBitLayout implements BitLayout {
  * answers the capture list of the first option that builds from the object.
  * Nested in a layout, it is the ordinary cursor-based choice.
  */
-class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
+class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   public readonly terminal: boolean;
 
   public constructor(private readonly choice: AlternativeBitLayout) {
+    super();
     this.terminal = choice.terminal;
   }
 
   public match(_schema: FrameList, value: Frame, _origin: Frame): MatchResult {
+    return this.matchWhole(value);
+  }
+
+  /** Each option in order, matched whole as it is when applied alone. */
+  public override matchWhole(value: Frame): MatchResult {
     if (!(value instanceof FrameBits)) return bitInputInvalid(value);
     let reason: Frame | undefined;
     for (const option of this.choice.layouts()) {
       // A choice option, such as `C` in `<C>`, is applied alone too, so its
       // own options are each matched against the whole input.
-      const result = option instanceof ChoiceBitSchemaMatcher
-        ? option.match(_schema, value, _origin)
-        : matchWhole(option, value, "");
+      const result = option.matchWhole(value);
       if (result.matched) return result;
       if (openingMismatches.get(result.error) !== 0) reason ??= result.error;
     }
@@ -396,79 +487,62 @@ class ChoiceBitSchemaMatcher implements SchemaMatcher, BitLayout {
    * no option had every field, it is the missing field of the first option
    * whose literal fields the object does not contradict.
    */
-  public construct(value: Frame): Frame {
+  public override construct(value: Frame): Frame {
     const refusals: Frame[] = [];
     const missing: (Frame | undefined)[] = [];
     for (const option of this.choice.layouts()) {
-      const absent = missingField(option, value);
+      const absent = option.missingField(value);
       missing.push(absent);
       if (absent) continue;
-      const built = option instanceof BitSequenceSchemaMatcher ||
-          option instanceof RepetitionBitLayout ||
-          option instanceof ChoiceBitSchemaMatcher
-        ? option.construct(value)
-        : Frame.error(`$!.unsupported-bit-construct ${option.format()}`);
+      const built = option.construct?.(value) ??
+        Frame.error(`$!.unsupported-bit-construct ${option.format()}`);
       if (!built.is.error) return built;
       refusals.push(built);
     }
-    return refusals[0] ??
-      preferredMissing(this.choice.layouts(), missing, value);
+    return refusals[0] ?? this.preferredMissing(missing, value);
   }
 
-  public layouts(): readonly BitLayout[] {
-    return this.choice.layouts();
+  /** A choice lacks a field only when every option does. */
+  public override missingField(value: Frame): Frame | undefined {
+    const absent = this.choice.layouts().map((option) =>
+      option.missingField(value)
+    );
+    return absent.every((field) => field !== undefined)
+      ? this.preferredMissing(absent, value)
+      : undefined;
+  }
+
+  /**
+   * When every option lacks a field, the one to name belongs to the option the
+   * object was meant for: the first whose literal fields, such as an opcode,
+   * the object does not contradict. `RISC-V | […]` with an `addi` opcode and
+   * no `.rd` names `.rd` (from `Immediate`), not `Register`'s `.funct7`. If
+   * every option is contradicted, the first option's missing field is named.
+   */
+  private preferredMissing(
+    missing: readonly (Frame | undefined)[],
+    value: Frame,
+  ): Frame {
+    const index = this.choice.layouts().findIndex((option) =>
+      !option.contradicts(value)
+    );
+    return (missing[index] ?? missing[0]) as Frame;
+  }
+
+  /** A choice is contradicted only when each of its options is. */
+  public override contradicts(value: Frame): boolean {
+    return this.choice.layouts().every((option) => option.contradicts(value));
+  }
+
+  /** A one-option choice, such as `<X>`, is that option inside a layout. */
+  public override nested(): BitLayout {
+    const options = this.choice.layouts();
+    return options.length === 1 ? options[0] : this;
   }
 
   public format(): string {
     return this.choice.format();
   }
-}
-
-/**
- * The refusal for the first field `value` lacks, checked before building so
- * an earlier width or literal refusal cannot hide it. A choice lacks a field
- * only when every option does. Other layouts name no fields.
- */
-function missingField(layout: BitLayout, value: Frame): Frame | undefined {
-  if (layout instanceof BitSequenceSchemaMatcher) {
-    const name = layout.fieldNames().find((field) =>
-      !value.resolve_here(field, Frame.nil)
-    );
-    return name === undefined
-      ? undefined
-      : Frame.error(`$!.property-missing .${name}`);
-  }
-  if (!(layout instanceof ChoiceBitSchemaMatcher)) return undefined;
-  const options = layout.layouts();
-  const absent = options.map((option) => missingField(option, value));
-  return absent.every((field) => field !== undefined)
-    ? preferredMissing(options, absent, value)
-    : undefined;
-}
-
-/**
- * When every option lacks a field, the one to name belongs to the option the
- * object was meant for: the first whose literal fields, such as an opcode, the
- * object does not contradict. `RISC-V | […]` with an `addi` opcode and no `.rd`
- * names `.rd` (from `Immediate`), not `Register`'s `.funct7`. If every option
- * is contradicted, the first option's missing field is named.
- */
-function preferredMissing(
-  options: readonly BitLayout[],
-  missing: readonly (Frame | undefined)[],
-  value: Frame,
-): Frame {
-  const index = options.findIndex((option) => !contradicts(option, value));
-  return (missing[index] ?? missing[0]) as Frame;
-}
-
-/** Whether a literal field the object binds differs from the option's. */
-function contradicts(layout: BitLayout, value: Frame): boolean {
-  if (layout instanceof BitSequenceSchemaMatcher) {
-    return layout.contradicts(value);
-  }
-  return layout instanceof ChoiceBitSchemaMatcher &&
-    layout.layouts().every((option) => contradicts(option, value));
 }
 
 /**
@@ -503,14 +577,15 @@ export function isBitChoice(matcher: SchemaMatcher): boolean {
  * element must consume at least one bit, and a mismatch fails the whole
  * repetition rather than stopping early, since the input must be consumed.
  */
-class RepetitionBitLayout implements SchemaMatcher, BitLayout {
+class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
   public readonly terminal = true;
 
   public constructor(private readonly element: BitLayout) {
+    super();
   }
 
   public match(_schema: FrameList, value: Frame, _origin: Frame): MatchResult {
-    return matchWhole(this, value, "");
+    return this.matchWhole(value);
   }
 
   public matchAt(
@@ -539,7 +614,7 @@ class RepetitionBitLayout implements SchemaMatcher, BitLayout {
   }
 
   /** Construction would have to choose elements; it is refused, not guessed. */
-  public construct(_value: Frame): Frame {
+  public override construct(_value: Frame): Frame {
     return Frame.error(`$!.unsupported-bit-construct ${this.format()}`);
   }
 
@@ -548,10 +623,11 @@ class RepetitionBitLayout implements SchemaMatcher, BitLayout {
   }
 }
 
-class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
+class BitSequenceSchemaMatcher extends BitLayout implements SchemaMatcher {
   public readonly terminal: boolean;
 
   public constructor(private readonly captures: BitCapture[]) {
+    super();
     const last = captures.at(-1);
     this.terminal = last?.layout?.terminal ?? last?.bits === null;
   }
@@ -561,7 +637,7 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
     value: Frame,
     _origin: Frame,
   ): MatchResult {
-    return matchWhole(this, value, "");
+    return this.matchWhole(value);
   }
 
   public matchAt(
@@ -604,11 +680,7 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
     if (!(capture.bits instanceof Frame)) return capture.bits;
     const answer = callSchemaPredicate(capture.bits, evidence);
     if (answer.is.error) return missingCapture(capture.name, answer, evidence);
-    const matcher = answer.isSchema() ? answer.compiledMatcher() : undefined;
-    const width = matcher instanceof ExactBitSchemaMatcher ||
-        matcher instanceof RemainderBitSchemaMatcher
-      ? matcher.bits
-      : undefined;
+    const width = plainWidthOf(answer);
     if (width === null && capture !== this.captures.at(-1)) {
       return Frame.error(`$!.invalid-remainder-position .${capture.name}`);
     }
@@ -617,21 +689,24 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
       : width;
   }
 
-  /** The capture names, in layout order. */
-  public fieldNames(): string[] {
-    return this.captures.map((capture) => capture.name);
+  /** The first capture, in layout order, that `value` does not bind. */
+  public override missingField(value: Frame): Frame | undefined {
+    const absent = this.captures.find((capture) =>
+      !value.resolve_here(capture.name, Frame.nil)
+    );
+    return absent === undefined
+      ? undefined
+      : Frame.error(`$!.property-missing .${absent.name}`);
   }
 
   /** Whether `value` binds a literal field to a blob the literal refuses. */
-  public contradicts(value: Frame): boolean {
-    return this.captures.some((capture) => {
-      if (!(capture.layout instanceof LiteralBitLayout)) return false;
-      const part = value.resolve_here(capture.name, Frame.nil)?.value;
-      return part instanceof FrameBits && !capture.layout.matches(part);
-    });
+  public override contradicts(value: Frame): boolean {
+    return this.captures.some((capture) =>
+      capture.layout?.contradictsField(value, capture.name) ?? false
+    );
   }
 
-  public construct(value: Frame): Frame {
+  public override construct(value: Frame): Frame {
     const evidence = new FrameArray([]);
     const parts: Frame[] = [];
     for (const capture of this.captures) {
@@ -639,27 +714,34 @@ class BitSequenceSchemaMatcher implements SchemaMatcher, BitLayout {
       if (!binding) return Frame.error(`$!.property-missing .${capture.name}`);
       const part = binding.value;
       if (part.is.error) return part;
-      if (capture.layout && !(capture.layout instanceof LiteralBitLayout)) {
-        return Frame.error(`$!.unsupported-bit-construct .${capture.name}`);
-      }
-      if (!(part instanceof FrameBits)) {
-        return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
-      }
-      if (capture.layout instanceof LiteralBitLayout) {
-        if (!capture.layout.matches(part)) {
-          return Frame.error(`$!.bit-literal-mismatch .${capture.name} 0`);
-        }
-      } else {
-        const width = this.width(capture, evidence);
-        if (width instanceof Frame) return width;
-        if (width !== null && part.bitLength() !== width) {
-          return Frame.error(`$!.bit-width ${width}`);
-        }
-      }
+      const refusal = capture.layout
+        ? capture.layout.fieldRefusal(part, `.${capture.name}`)
+        : this.sizedRefusal(capture, part, evidence);
+      if (refusal) return refusal;
       parts.push(part);
       evidence.set(capture.name, part);
     }
     return new FrameArray(parts);
+  }
+
+  /**
+   * The refusal for `part` bound to a capture this sequence sizes itself: a
+   * blob of the capture's width, which a deferred capture reads from the
+   * `evidence` of the fields built before it.
+   */
+  private sizedRefusal(
+    capture: BitCapture,
+    part: Frame,
+    evidence: Frame,
+  ): Frame | undefined {
+    if (!(part instanceof FrameBits)) {
+      return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
+    }
+    const width = this.width(capture, evidence);
+    if (width instanceof Frame) return width;
+    return width !== null && part.bitLength() !== width
+      ? Frame.error(`$!.bit-width ${width}`)
+      : undefined;
   }
 
   public format(): string {
@@ -730,12 +812,7 @@ function layoutOfSchema(
   if (guarded && !(matcher instanceof EnumerationSchemaMatcher)) {
     return undefined;
   }
-  // A one-option choice, such as `<X>`, is that option inside a layout.
-  if (matcher instanceof ChoiceBitSchemaMatcher) {
-    const options = matcher.layouts();
-    return options.length === 1 ? options[0] : matcher;
-  }
-  if (isBitLayout(matcher)) return matcher;
+  if (isBitLayout(matcher)) return matcher.nested();
   if (!(matcher instanceof EnumerationSchemaMatcher)) return undefined;
   const candidates = schema.asArray().map((candidate) => candidate.referent());
   if (candidates.length === 0) return undefined;
@@ -830,13 +907,10 @@ function compileBitSequence(
         `$!.invalid-remainder-position .${name}`,
       );
     }
-    if (layout instanceof RemainderBitSchemaMatcher) {
-      captures.push({ name, bits: null });
-    } else if (layout instanceof ExactBitSchemaMatcher) {
-      captures.push({ name, bits: layout.bits });
-    } else {
-      captures.push({ name, bits: null, layout });
-    }
+    const bits = layout.plainWidth();
+    captures.push(
+      bits === undefined ? { name, bits: null, layout } : { name, bits },
+    );
   }
 
   return syntax || layouts ? new BitSequenceSchemaMatcher(captures) : undefined;
@@ -863,9 +937,9 @@ function bitUnit(
     ?.value;
   if (binding === undefined) return 8;
   if (binding.is.error) return binding;
-  const matcher = binding.isSchema() ? binding.compiledMatcher() : undefined;
-  return matcher instanceof ExactBitSchemaMatcher
-    ? matcher.bits
+  const width = plainWidthOf(binding);
+  return typeof width === "number"
+    ? width
     : Frame.error("$!.invalid-bit-unit @Byte");
 }
 
