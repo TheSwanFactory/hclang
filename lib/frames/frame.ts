@@ -1108,6 +1108,17 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * This frame as a term of source, which is as it was written. A value prints
+   * its value, and a term a closure holds prints what was written, so the
+   * closure reads back as itself. The two differ only for a literal whose
+   * value does not print what it was written with, as `0123` does not (spec
+   * a32/01, 6.2).
+   */
+  public sourceString(): string {
+    return this.toString();
+  }
+
+  /**
    * `toString`, or a shallow rendering when the value is nested deeper than
    * the host stack. The ordinary printer still throws, so equality can tell
    * an unfinished comparison from two strings that merely look alike.
@@ -1431,11 +1442,12 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * The count this value is, when it is a whole number that is not negative,
-   * or undefined when it is none. An operator that wants a count asks this,
-   * so the value decides and not its rung: `3 - 1`, `4 / 2` and `2.0` are each
-   * the count 2 (spec a32/01, 2.1). Whether a value is of the Count type is
-   * another question, which `2 .<>` answers (a08).
+   * The count this value is, when it is an integer that is not negative, or
+   * undefined when it is none. An operator that wants a count asks this, so
+   * any integer is one, whichever operation answered it: `3 - 1` and `4 / 2`
+   * are each the count 2 (spec a32/01, 2.1). A whole decimal is not cast to
+   * one, so `2.0` is none (a32/07, 5). Whether a value is of the Count type
+   * is another question, which `2 .<>` answers (a08).
    */
   public countValue(): bigint | undefined {
     return undefined;

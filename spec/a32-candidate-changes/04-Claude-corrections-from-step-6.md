@@ -45,10 +45,11 @@ as `<h.n@Bit>` is a width for the same reason, where only a single name or a
 group was one before. `<2 8@Bit>` is unchanged: the parser reads it as `2`
 applied to `8 @Bit`, which spells no width.
 
-**A whole number written as a decimal is still refused.** Step 5 made the value
-decide wherever an operator wants a count, so `2.0 “ab”` repeats. A width was
-not on 2.1's list, and a test pins that it "requires exact safe integers", so
-`<1.0@Bit>` is refused as it was, under the new name.
+**A whole number written as a decimal is still refused.** A decimal is not cast
+to a count anywhere an operator wants one, as the review of step 5 ruled
+([07](07-Claude-amendments-from-the-reviews-of-steps-4-and-5.md), §5), and a
+test pins that a width "requires exact safe integers". So `<1.0@Bit>` is refused
+as it was, under the new name.
 
 The refusals a compiled schema carried to its first use are gone, with the text
 `UnsupportedSchemaMatcher` took for them. It keeps its one reason, for a schema

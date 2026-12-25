@@ -313,6 +313,10 @@ export class FrameHandle extends Frame {
     return this.target.toString();
   }
 
+  public override sourceString(): string {
+    return this.target.sourceString();
+  }
+
   public override dataString(): string {
     return this.target.dataString();
   }

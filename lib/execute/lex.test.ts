@@ -733,8 +733,9 @@ describe("Lex", () => {
       // As written, since v0.28.0: a source aggregate prints bare (spec a16).
       // The sign stands apart from the bracket, since `<- 1>` would read back
       // as the import arrow.
-      // The integer in it prints its value, so `01` is `1` (a32/01, 6.2).
-      const expected = `< - ${Number(source.slice(2, -1))}>`;
+      // It is source and not yet a value, so the integer it holds prints as
+      // written too: `01` stays `01` (a32/07, 4).
+      const expected = `< - ${source.slice(2, -1)}>`;
       expect(atoms).toHaveLength(1);
       expect(atoms[0]).toBeInstanceOf(FrameSchema);
       expect(atoms[0].toString()).toEqual(expected);

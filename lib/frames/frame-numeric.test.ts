@@ -312,9 +312,8 @@ describe("numeric domains", () => {
     expect(oversizedText.toString()).toEqual("$!.size-budget 65536");
     expect(new FrameInt(3n).apply(new FrameString("x"), Frame.nil).toString())
       .toEqual("“xxx”");
-    // The value decides what a count is, so a whole decimal repeats (spec
-    // a32/01, 2.1).
-    expect(decimal.toString()).toEqual("“xxx”");
+    // A decimal is not cast to a count, whole or not (spec a32/07, 5).
+    expect(decimal.toString()).toEqual("$!.repetition-domain 3.0");
     expect(
       new FrameDecimal("3.5").apply(new FrameString("x"), Frame.nil).toString(),
     ).toEqual("$!.repetition-domain 3.5");
@@ -325,9 +324,10 @@ describe("numeric domains", () => {
       new FrameInt(65_537n).apply(new FrameString("x"), Frame.nil)
         .sizeFor(Frame.kCOUNT).toString(),
     ).toEqual("65537");
-    // A number that is not whole refuses an aggregate, as it does text, and
+    // A number that is no integer refuses an aggregate, as it does text, and
     // names itself as it prints.
     const counts: [FrameNumeric, string][] = [
+      [new FrameDecimal("3.0"), "3.0"],
       [new FrameDecimal("3.5"), "3.5"],
       [new FrameRational(1n, 2n), "1/2"],
       [new FrameSequence("1.408.055"), "1.408.055"],

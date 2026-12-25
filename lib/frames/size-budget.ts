@@ -8,6 +8,7 @@
  *
  * @module
  */
+import { countSubject } from "./error-subject.ts";
 import { Frame } from "./frame.ts";
 
 /** The most elements one operation may answer. */
@@ -21,7 +22,10 @@ export const exceedsBudget = (size: bigint | number): boolean =>
  * The refusal of an answer over the budget.
  *
  * @param asked What asked for it, as it is written: the operator, `&|&`, or
- * the count of a repetition, which has no operator.
+ * the count of a repetition, which has no operator. A count too long to read
+ * is shortened, as an operand of an error is.
  */
 export const overBudget = (asked: string | bigint): Frame =>
-  Frame.error(`$!.size-budget ${asked}`);
+  Frame.error(
+    `$!.size-budget ${typeof asked === "bigint" ? countSubject(asked) : asked}`,
+  );
