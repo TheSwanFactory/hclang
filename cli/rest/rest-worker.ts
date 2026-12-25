@@ -519,6 +519,14 @@ type Received =
     readonly status: number | null;
     readonly bytes: number;
   };
+/**
+ * How far one fetch has got. It is kept outside the attempt, so a fetch that
+ * fails part-way still reports the status and the bytes that had arrived.
+ */
+interface Progress {
+  status: number | null;
+  bytes: number;
+}
 /** Fetches one verified request within its effective time and size budgets. */
 async function receive(
   request: RestOutgoing,
@@ -530,98 +538,141 @@ async function receive(
     timedOut = true;
     controller.abort();
   }, request.timeoutMs);
-  let status: number | null = null;
-  let total = 0;
+  const progress: Progress = { status: null, bytes: 0 };
   try {
-    const sent = credentialed(request, grant);
-    // SigV4 signs the request exactly as sent, so it runs last, per hop.
-    const headers = grant.sigv4 === undefined
-      ? sent.headers
-      : await sigV4Headers(
-        {
-          method: request.method ?? "GET",
-          url: sent.url,
-          headers: sent.headers,
-          body: request.bodyBytes ?? encoder.encode(request.body ?? ""),
-        },
-        grant.sigv4.key,
-        grant.sigv4.scope,
-      );
-    const response = await fetch(sent.url, {
-      method: request.method ?? "GET",
-      body: request.bodyBytes === undefined
-        ? request.body
-        : new Uint8Array(request.bodyBytes),
-      headers,
-      redirect: "manual",
-      signal: controller.signal,
-    });
-    status = response.status;
-    if (grant.credentialScheme === "cookie") {
-      grant.jar.keep(request.url, response.headers.getSetCookie());
-    }
-    // A fold write is decided by its status (20d), and a redirect a read
-    // will follow by its location, so neither body is read: a slow or large
-    // one can neither turn a clear 500 uncertain nor block a valid hop.
-    if (
-      request.discardBody ||
-      (request.follow && REDIRECT_STATUSES.has(status) &&
-        response.headers.has("location"))
-    ) {
-      await response.body?.cancel();
-      return {
-        ok: true,
-        status,
-        // A write's headers leave the worker, so they are redacted as a
-        // read's are. A hop's `location` stays as sent: the redirect loop
-        // reads it here and strips reserved names before anything is sent.
-        headers: request.discardBody
-          ? releasedHeaders(grant, response.headers)
-          : responseHeaders(grant.policy, response.headers.entries()),
-        body: new Uint8Array(),
-        bytes: 0,
-      };
-    }
-    const chunks: Uint8Array[] = [];
-    const reader = response.body?.getReader();
-    while (reader !== undefined) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.length;
-      if (total > request.responseBytes) {
-        controller.abort();
-        return {
-          ok: false,
-          reason: "resource-budget response-size",
-          status,
-          bytes: total,
-        };
-      }
-      chunks.push(value);
-    }
-    const body = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      body.set(chunk, offset);
-      offset += chunk.length;
-    }
-    return {
-      ok: true,
-      status,
-      headers: releasedHeaders(grant, response.headers),
-      body,
-      bytes: total,
-    };
+    return await collect(request, grant, controller, progress);
   } catch {
     return {
       ok: false,
       reason: timedOut ? "resource-transport timeout" : "resource-transport",
-      status,
-      bytes: total,
+      status: progress.status,
+      bytes: progress.bytes,
     };
   } finally {
     clearTimeout(timer);
   }
+}
+/**
+ * Sends one request with the root's credential added, and answers the
+ * response as it arrives: a redirect is never followed here.
+ */
+async function dispatch(
+  request: RestOutgoing,
+  grant: WorkerGrant,
+  signal: AbortSignal,
+): Promise<Response> {
+  const sent = credentialed(request, grant);
+  // SigV4 signs the request exactly as sent, so it runs last, per hop.
+  const headers = grant.sigv4 === undefined ? sent.headers : await sigV4Headers(
+    {
+      method: request.method ?? "GET",
+      url: sent.url,
+      headers: sent.headers,
+      body: request.bodyBytes ?? encoder.encode(request.body ?? ""),
+    },
+    grant.sigv4.key,
+    grant.sigv4.scope,
+  );
+  return await fetch(sent.url, {
+    method: request.method ?? "GET",
+    body: request.bodyBytes === undefined
+      ? request.body
+      : new Uint8Array(request.bodyBytes),
+    headers,
+    redirect: "manual",
+    signal,
+  });
+}
+/**
+ * Sends one request and collects what its response releases: the status, the
+ * headers a program may see, and the body within the request's size budget.
+ * A cookie root's jar keeps the response's cookies first.
+ */
+async function collect(
+  request: RestOutgoing,
+  grant: WorkerGrant,
+  controller: AbortController,
+  progress: Progress,
+): Promise<Received> {
+  const response = await dispatch(request, grant, controller.signal);
+  const status = response.status;
+  progress.status = status;
+  if (grant.credentialScheme === "cookie") {
+    grant.jar.keep(request.url, response.headers.getSetCookie());
+  }
+  // A fold write is decided by its status (20d), and a redirect a read
+  // will follow by its location, so neither body is read: a slow or large
+  // one can neither turn a clear 500 uncertain nor block a valid hop.
+  if (
+    request.discardBody ||
+    (request.follow && REDIRECT_STATUSES.has(status) &&
+      response.headers.has("location"))
+  ) {
+    await response.body?.cancel();
+    return {
+      ok: true,
+      status,
+      // A write's headers leave the worker, so they are redacted as a
+      // read's are. A hop's `location` stays as sent: the redirect loop
+      // reads it here and strips reserved names before anything is sent.
+      headers: request.discardBody
+        ? releasedHeaders(grant, response.headers)
+        : responseHeaders(grant.policy, response.headers.entries()),
+      body: new Uint8Array(),
+      bytes: 0,
+    };
+  }
+  const body = await bounded(
+    response,
+    request.responseBytes,
+    controller,
+    progress,
+  );
+  if (body === undefined) {
+    return {
+      ok: false,
+      reason: "resource-budget response-size",
+      status,
+      bytes: progress.bytes,
+    };
+  }
+  return {
+    ok: true,
+    status,
+    headers: releasedHeaders(grant, response.headers),
+    body,
+    bytes: progress.bytes,
+  };
+}
+/**
+ * Reads a response body, counting it in `progress`. Answers undefined, with
+ * the fetch aborted, as soon as the body runs past `limit`.
+ */
+async function bounded(
+  response: Response,
+  limit: number,
+  controller: AbortController,
+  progress: Progress,
+): Promise<Uint8Array | undefined> {
+  const chunks: Uint8Array[] = [];
+  const reader = response.body?.getReader();
+  while (reader !== undefined) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    progress.bytes += value.length;
+    if (progress.bytes > limit) {
+      controller.abort();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(progress.bytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return body;
 }
 /** Worker initialization is trusted; all later sends are independently checked. */
 function installWorker(
