@@ -21,6 +21,7 @@ import {
   openNamesOf,
   schemaPredicateOf,
 } from "./schema-matcher.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /** The property that holds what is always so. */
 export const ALWAYS = "?+";
@@ -120,7 +121,7 @@ function firstBroken(
 ): Frame | undefined {
   const refusal = (answer: Admission): Frame =>
     answer.reason ??
-      Frame.error(`$!.type-error ${holder.toString()} ${value.toString()}`);
+      Frame.error(`$!.type-error ${subjectOf(holder)} ${subjectOf(value)}`);
   for (const law of always) {
     const answer = keeps(law, value, holder);
     if (!answer.admitted) return refusal(answer);

@@ -308,7 +308,7 @@ describe("FrameSymbol", () => {
       // The terminated statement answers nothing, so the refusal is printed
       // in the program's statements.
       expect(evaluate(".X <1>; .X <2>;").toString())
-        .toContain("($error{$is-constant .X});");
+        .toContain("($!.is-constant .X);");
     });
     it("compares an address with a walked word by spelling", () => {
       expect(answer("[(.x) = (({x} & {_}) .0), (.y) = (({x} & {_}) .0)]"))

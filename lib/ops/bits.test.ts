@@ -70,9 +70,9 @@ describe("bit operators +&, +| and +^ (a30)", () => {
 
   it("refuse an operand that is not bits", () => {
     answers([
-      ["0x5 +& 1", "$!.bit-domain +& FrameBits FrameCount"],
-      ["1 +| 0x5", "$!.bit-domain +| FrameCount FrameBits"],
-      ["0x5 +^ “a”", "$!.bit-domain +^ FrameBits FrameString"],
+      ["0x5 +& 1", "$!.bit-domain +& 0x5 1"],
+      ["1 +| 0x5", "$!.bit-domain +| 1 0x5"],
+      ["0x5 +^ “a”", "$!.bit-domain +^ 0x5 “a”"],
     ]);
   });
 

@@ -116,7 +116,7 @@ Deno.test("named errors complete at EOF and redispatch each source boundary", ()
     ]
   ) {
     expect(lexResult(source).is.lexical, source).toBe(true);
-    expect(lexResult(source).toString()).toContain("invalid dollar form");
+    expect(lexResult(source).toString()).toContain("$!.lex-dollar-form");
   }
 });
 
@@ -178,7 +178,7 @@ describe("Lex", () => {
 
       expect(result.is.lexical).toBe(true);
       expect(result.is.error).toBe(true);
-      expect(result.toString()).toContain("invalid dollar form");
+      expect(result.toString()).toContain("$!.lex-dollar-form");
     });
   }
 
@@ -590,7 +590,7 @@ describe("Lex", () => {
 
       expect(result.is.lexical).toBe(true);
       expect(result.is.error).toBe(true);
-      expect(result.toString()).toContain("unterminated FrameTime");
+      expect(result.toString()).toContain("$!.lex-unterminated");
     }
   });
 
@@ -767,7 +767,7 @@ describe("Lex", () => {
     const result = sigilizer.finish(pending, FrameSymbol.end());
 
     expect(result.is.error).toEqual(true);
-    expect(result.toString()).toEqual("unterminated byte length: \\12");
+    expect(result.toString()).toEqual("$!.lex-unterminated \\12");
   });
 
   it("reports a factoryless completion that omits its value", () => {
@@ -790,7 +790,7 @@ describe("Lex", () => {
     const lex = new Lex(FrameString.SYNTAX);
     expect(lex.transitionScan(new FrameArray([]))).toEqual({
       disposition: ScanDisposition.Error,
-      message: "lexical transition did not return an atom",
+      message: "$!.lex-internal transition-atom",
     });
   });
 

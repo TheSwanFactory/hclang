@@ -267,7 +267,7 @@ describe("main", () => {
       const status = await main(bareEval(out), getOptions(["-e", "```", file]));
       expect(status).toEqual(1);
       expect(diagnostics).toEqual([
-        "HCEval.finish.failed: unterminated document string",
+        "HCEval.finish.failed: $!.lex-unterminated `",
       ]);
       expect(out.asArray().map(String)).toEqual([]);
     } finally {
@@ -326,7 +326,7 @@ describe("main", () => {
 
       expect(status).toEqual(1);
       expect(diagnostics).toEqual([
-        "HCEval.finish.failed: unterminated document string",
+        "HCEval.finish.failed: $!.lex-unterminated `",
       ]);
     } finally {
       console.error = originalError;
@@ -370,7 +370,7 @@ describe("main", () => {
 
       expect(status).toEqual(1);
       expect(diagnostics).toEqual([
-        "HCEval.finish.failed: document fence run exceeds the opening fence",
+        "HCEval.finish.failed: $!.lex-fence-run `",
       ]);
     } finally {
       console.error = originalError;
@@ -390,7 +390,7 @@ describe("main", () => {
 
       expect(status).toEqual(1);
       expect(diagnostics).toEqual([
-        "HCEval.finish.failed: unterminated quoted string",
+        'HCEval.finish.failed: $!.lex-unterminated "',
       ]);
     } finally {
       console.error = originalError;
@@ -410,7 +410,7 @@ describe("main", () => {
 
       expect(status).toEqual(1);
       expect(diagnostics).toEqual([
-        "HCEval.finish.failed: unterminated resource identifier: 't",
+        "HCEval.finish.failed: $!.lex-unterminated 't",
       ]);
     } finally {
       console.error = originalError;

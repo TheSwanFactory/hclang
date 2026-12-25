@@ -14,6 +14,7 @@ import { LexPipe } from "./lex-pipe.ts";
 import { ParsePipe } from "./parse-pipe.ts";
 import { sigilizer } from "../sigilizer.ts";
 import { SOURCE_PREFIX } from "./testdoc-markers.ts";
+import { subjectOf } from "../frames/error-subject.ts";
 
 /** Private output state for one imported source evaluation. */
 class ImportProgress extends Frame {
@@ -95,7 +96,7 @@ type ActiveImport = {
 };
 
 const sourceTypeFailure = (value: Frame): Frame =>
-  Frame.error(`$!.resource-import-source-type ${value.toString()}`);
+  Frame.error(`$!.resource-import-source-type ${subjectOf(value)}`);
 
 /**
  * Scans a source's character elements, example lines dropped, stopping at the

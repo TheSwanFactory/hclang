@@ -12,8 +12,10 @@ import { FrameBits } from "./frame-bits.ts";
 import type { FrameList } from "./frame-list.ts";
 import { REPETITION_TEXT_LIMIT } from "./frame-numeric.ts";
 import { matchFailure, type MatchResult, matchSuccess } from "./frame-match.ts";
+import { FrameNote } from "./frame-note.ts";
 import { declaresInvariants } from "./invariants.ts";
 import { callSchemaPredicate, type SchemaMatcher } from "./schema-matcher.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /**
  * The named captures one parse has made so far, in parse order (#311). A
@@ -145,7 +147,7 @@ export function plainWidthOf(schema: Frame): number | null | undefined {
 }
 
 function bitInputInvalid(value: Frame): MatchResult {
-  return matchFailure(Frame.error(`$!.bit-input-invalid ${value.toString()}`));
+  return matchFailure(Frame.error(`$!.bit-input-invalid ${subjectOf(value)}`));
 }
 
 /** The argument a deferred capture receives: every capture made so far. */
@@ -330,7 +332,7 @@ export class LiteralBitLayout extends BitLayout {
     const refusal = this.refusal();
     if (refusal) return refusal;
     if (!(part instanceof FrameBits)) {
-      return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
+      return Frame.error(`$!.bit-input-invalid ${subjectOf(part)}`);
     }
     return this.matches(part)
       ? undefined
@@ -694,7 +696,7 @@ export class BitSequenceSchemaMatcher extends BitLayout
     evidence: Frame,
   ): Frame | undefined {
     if (!(part instanceof FrameBits)) {
-      return Frame.error(`$!.bit-input-invalid ${part.toString()}`);
+      return Frame.error(`$!.bit-input-invalid ${subjectOf(part)}`);
     }
     const width = this.width(capture, evidence);
     if (width instanceof Frame) return width;
@@ -722,14 +724,14 @@ export class BitSequenceSchemaMatcher extends BitLayout
 
 /**
  * A deferred capture's name lookup starts at the capture scope, so a missing
- * name that is not bound outside the layout either is reported against that
- * scope (`$!.name-missing “$:FrameArray.N.width”`), with an id that changes run
- * to run. Name the field being sized and the capture it needed instead.
+ * name that is not bound outside the layout either is the capture scope's own
+ * missing name. Name the field being sized and the capture it needed instead.
  */
 function missingCapture(field: string, error: Frame, scope: Frame): Frame {
-  const prefix = `$!.name-missing “${scope.id}.`;
-  const text = error.toString();
-  if (!text.startsWith(prefix)) return error;
-  const name = text.slice(prefix.length).split("”")[0];
-  return Frame.error(`$!.capture-missing .${field} ${name}`);
+  const name = error instanceof FrameNote
+    ? error.missingNameIn(scope)
+    : undefined;
+  return name === undefined
+    ? error
+    : Frame.error(`$!.capture-missing .${field} ${name.replace(/^\./, "")}`);
 }

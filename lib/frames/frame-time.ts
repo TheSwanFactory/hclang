@@ -70,10 +70,12 @@ import { FrameRational } from "./frame-rational.ts";
 import { FrameOperator } from "./frame-symbol.ts";
 import {
   type AtomSyntax,
+  lexFailure,
   ScanDisposition,
   type ScanResult,
   type SigilStart,
 } from "../scan.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /** Milliseconds are what a host clock reports, so the factor is named once. */
 const NANOS_PER_MILLISECOND = 1_000_000n;
@@ -214,10 +216,10 @@ const recognizeTime = (symbol: Frame, source = ""): ScanResult => {
       : { disposition: ScanDisposition.CompleteConsume };
   }
   if (/\s/.test(char)) {
-    return {
-      disposition: ScanDisposition.Error,
-      message: `unterminated FrameTime: ${FrameTime.TIME_DELIMITER}${source}`,
-    };
+    return lexFailure(
+      "unterminated",
+      `${FrameTime.TIME_DELIMITER}${source}`,
+    );
   }
   return { disposition: ScanDisposition.Consume };
 };
@@ -234,7 +236,7 @@ const inexact = (
   right: Frame,
 ): Frame =>
   Frame.error(
-    `$!.time-inexact ${operator} ${left.className()} ${right.className()}`,
+    `$!.time-inexact ${operator} ${subjectOf(left)} ${subjectOf(right)}`,
   );
 
 /**
@@ -253,7 +255,7 @@ const instantWithinRange = (
 ): Frame =>
   nanos < MIN_INSTANT_NANOS || nanos > MAX_INSTANT_NANOS
     ? Frame.error(
-      `$!.time-range ${operator} ${left.className()} ${right.className()}`,
+      `$!.time-range ${operator} ${subjectOf(left)} ${subjectOf(right)}`,
     )
     : new FrameDateTime(nanos);
 
@@ -346,7 +348,7 @@ export abstract class FrameTime extends FrameNumeric {
     NAME: "FrameTime",
     SIGIL_STARTS: FrameTime.SIGIL_STARTS,
     recognize: recognizeTime,
-    finish: unterminatedAtEnd("FrameTime", FrameTime.TIME_DELIMITER),
+    finish: unterminatedAtEnd(FrameTime.TIME_DELIMITER),
     fromSource: parseTimeLiteral,
   };
 
@@ -413,7 +415,7 @@ export abstract class FrameTime extends FrameNumeric {
   }
 
   public override valueOf(): Frame {
-    return Frame.error(`$!.numeric-domain projection ${this.className()}`);
+    return Frame.error(`$!.numeric-domain projection ${subjectOf(this)}`);
   }
 
   public override string_prefix(): string {
@@ -505,7 +507,7 @@ export class FrameDateTime extends FrameTime {
 
   /** An instant has no negation: a position reversed is not a position. */
   protected override unaryMinus(): Frame {
-    return Frame.error(`$!.numeric-domain unary- ${this.className()}`);
+    return Frame.error(`$!.numeric-domain unary- ${subjectOf(this)}`);
   }
 }
 

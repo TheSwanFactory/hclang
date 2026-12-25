@@ -275,8 +275,8 @@ describe("FrameResource", () => {
 
     it("leaves every other ordering of a resource an error", () => {
       expect(results("1 .< './f'\n'./f' .> 1")).toEqual([
-        "$!.numeric-domain < FrameCount FrameResource",
-        "$!.numeric-domain > FrameResource FrameCount",
+        "$!.numeric-domain < 1 './f'",
+        "$!.numeric-domain > './f' 1",
       ]);
     });
 

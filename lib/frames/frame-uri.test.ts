@@ -67,7 +67,7 @@ describe("FrameURI", () => {
   it("rejects an empty identifier", () => {
     expect(scan("'", "")).toEqual({
       disposition: ScanDisposition.Error,
-      message: "empty resource identifier: ''",
+      message: "$!.lex-resource ''",
     });
   });
 
@@ -80,7 +80,7 @@ describe("FrameURI", () => {
     for (const char of ["<", ">", "{", "}", "|", "\\", "^", '"', "`"]) {
       expect(scan(char, "hc")).toEqual({
         disposition: ScanDisposition.Error,
-        message: `invalid resource identifier: 'hc${char}`,
+        message: `$!.lex-resource 'hc${char}`,
       });
     }
   });
@@ -88,14 +88,14 @@ describe("FrameURI", () => {
   it("reports whitespace as an unterminated identifier", () => {
     expect(scan(" ", "don")).toEqual({
       disposition: ScanDisposition.Error,
-      message: "unterminated resource identifier: 'don",
+      message: "$!.lex-unterminated 'don",
     });
   });
 
   it("reports an unterminated identifier at end of input", () => {
     expect(FrameURI.SYNTAX.finish("hc/doc")).toEqual({
       disposition: ScanDisposition.Error,
-      message: "unterminated FrameURI: 'hc/doc",
+      message: "$!.lex-unterminated 'hc/doc",
     });
   });
 });

@@ -37,6 +37,7 @@ import {
   type ScanResult,
   type SigilStart,
 } from "../scan.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /**
  * Where a declaration writes: the key it assigns, and the value bound there
@@ -232,10 +233,7 @@ export class FrameSymbol extends FrameAtom {
       // stands for anything of its type (spec a31/08).
       const unset = this.unsetIn(scope);
       if (!unset) {
-        return FrameNote.key(
-          scope.argument.id + "." + this.data,
-          scope.argument,
-        );
+        return FrameNote.key(`.${this.data}`, scope.argument);
       }
       return inquiry()?.standsFor(unset.owner, this.data, unset.schema) ??
         Frame.error(`$!.name-unset .${this.data}`);
@@ -406,7 +404,7 @@ export class FrameSymbol extends FrameAtom {
       const schema = context.resolveSchema(this.data, context);
       if (schema) return schema;
     }
-    return FrameNote.key(first.id + "." + this.data, first);
+    return FrameNote.key(`.${this.data}`, first);
   }
 
   /**
@@ -492,7 +490,9 @@ export class FrameSymbol extends FrameAtom {
     const schema = out.get(schemaKey);
     if (!schema.is.missing && !this.matchesSchema(schema, argument)) {
       return Frame.error(
-        `$!.type-error .${this.data} ${schema.toString()} ${argument.toString()}`,
+        `$!.type-error .${this.data} ${subjectOf(schema)} ${
+          subjectOf(argument)
+        }`,
       );
     }
 
@@ -521,7 +521,7 @@ export class FrameSymbol extends FrameAtom {
    * The value a declaration into `slot` replaces, missing when there is
    * none. Replacing a constant's value is refused.
    *
-   * @returns The prior value, or `$error{$is-constant .name}`.
+   * @returns The prior value, or `$!.is-constant .name`.
    */
   private priorValue(
     out: Frame,
@@ -530,7 +530,7 @@ export class FrameSymbol extends FrameAtom {
     const previous = slot.bound ??
       out.get_here(this.data, this.member?.origin ?? out);
     if (!previous.is.missing && this.isConstant(slot.key)) {
-      return Frame.error(`$error{$is-constant .${this.data}}`);
+      return Frame.error(`$!.is-constant .${this.data}`);
     }
     return { previous };
   }
@@ -1117,6 +1117,17 @@ export class FrameOperator extends FrameSymbol {
 
   public static Accepts(char: string): boolean {
     return FrameOperator.OPERATOR_CHARS.test(char);
+  }
+
+  /**
+   * How an operator of this spelling is written after its left operand: as
+   * it is when the spelling starts an operator, and as a name, `.<`, when it
+   * would start something else (spec a32/01, 1.4).
+   */
+  public static written(spelling: string): string {
+    return FrameOperator.OPERATOR_START.test(spelling.charAt(0))
+      ? spelling
+      : `.${spelling}`;
   }
 
   public override in(input: EvaluationInput = []): Frame {

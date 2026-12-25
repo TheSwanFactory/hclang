@@ -6,7 +6,7 @@ import {
   FrameSymbol,
   type IArrayConstructor,
 } from "../frames.ts";
-import type { ScanResponse } from "../scan.ts";
+import type { ScanResponse, SigilStart } from "../scan.ts";
 import { Token } from "./lex.ts";
 import type { ParsePipe } from "./parse-pipe.ts";
 import { lexicalError, sigilizer } from "../sigilizer.ts";
@@ -21,6 +21,20 @@ function ensure_factory(factory: IArrayConstructor | Frame): IArrayConstructor {
   }
   return factory;
 }
+
+/**
+ * The bracket a structure is written with, as its class registers it. A
+ * structure error names that source character, and not the class of the host
+ * (spec a32/01, 1.1).
+ */
+const bracketOf = (
+  factory: IArrayConstructor,
+  mode: "push" | "pop",
+): string => {
+  const starts = (factory as { readonly SIGIL_STARTS?: readonly SigilStart[] })
+    .SIGIL_STARTS ?? [];
+  return starts.find((start) => start.mode === mode)?.key ?? "";
+};
 
 export class LexPipe extends Frame implements IFinish, IPerformer {
   public level: number;
@@ -186,7 +200,10 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
           const factory = ensure_factory(value);
           if (this.level === 0) {
             if (parser.strictStructure) {
-              return this.structureFailure("unmatched", factory.name);
+              return this.structureFailure(
+                "unmatched",
+                bracketOf(factory, "pop"),
+              );
             }
             break;
           }
@@ -194,7 +211,9 @@ export class LexPipe extends Frame implements IFinish, IPerformer {
             if (parser.strictStructure) {
               return this.structureFailure(
                 "mismatched",
-                `${factory.name} ${parser.factoryName()}`,
+                `${bracketOf(factory, "pop")} ${
+                  bracketOf(parser.openFactory(), "push")
+                }`,
               );
             }
             break;

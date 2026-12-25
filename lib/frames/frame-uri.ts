@@ -8,6 +8,7 @@ import { isResourceBinding, RESOURCE_ROOT_KEY } from "./resource-binding.ts";
 import { decomposeReference, URI_PART_KEYS } from "./resource-reference.ts";
 import {
   type AtomSyntax,
+  lexFailure,
   ScanDisposition,
   type ScanResult,
   type SigilStart,
@@ -21,21 +22,18 @@ const recognizeReference = (symbol: Frame, source = ""): ScanResult => {
   const char = symbol.toString();
   if (char === FrameURI.URI_END) {
     if (source === "") {
-      return {
-        disposition: ScanDisposition.Error,
-        message: "empty resource identifier: ''",
-      };
+      return lexFailure(
+        "resource",
+        `${FrameURI.URI_BEGIN}${FrameURI.URI_END}`,
+      );
     }
     return { disposition: ScanDisposition.CompleteConsume };
   }
   if (URI_EXCLUDED.test(char)) {
     const opened = `${FrameURI.URI_BEGIN}${source}`;
-    return {
-      disposition: ScanDisposition.Error,
-      message: /\s/.test(char)
-        ? `unterminated resource identifier: ${opened}`
-        : `invalid resource identifier: ${opened}${char}`,
-    };
+    return /\s/.test(char)
+      ? lexFailure("unterminated", opened)
+      : lexFailure("resource", `${opened}${char}`);
   }
   return { disposition: ScanDisposition.Consume };
 };
@@ -72,7 +70,7 @@ export class FrameURI extends FrameText {
     NAME: "FrameURI",
     SIGIL_STARTS: FrameURI.SIGIL_STARTS,
     recognize: recognizeReference,
-    finish: unterminatedAtEnd("FrameURI", FrameURI.URI_BEGIN),
+    finish: unterminatedAtEnd(FrameURI.URI_BEGIN),
     fromSource: (source: string): Frame => new FrameURI(source),
   };
 

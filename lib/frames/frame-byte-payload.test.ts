@@ -26,7 +26,7 @@ describe("FrameBytePayload", () => {
   it("refuses a character above one byte rather than truncating it", () => {
     expect(new FrameBytePayload(1).scan(FrameSymbol.for("€"))).toEqual({
       disposition: ScanDisposition.Error,
-      message: "byte payload character does not fit in a byte: €",
+      message: "$!.lex-byte-range €",
     });
     const last = new FrameBytePayload(1).scan(FrameSymbol.for("\u00ff"));
     expect(last.frame?.toString()).toEqual("\\1\\\u00ff");
@@ -70,7 +70,7 @@ describe("FrameBytePayload", () => {
 
     expect(result).toEqual({
       disposition: ScanDisposition.Error,
-      message: "byte length not found: missing",
+      message: "$!.lex-byte-length-missing .missing",
     });
   });
 
@@ -86,7 +86,7 @@ describe("FrameBytePayload", () => {
 
     expect(result).toEqual({
       disposition: ScanDisposition.Error,
-      message: "invalid byte length value for size: “three”",
+      message: "$!.lex-byte-length-value .size “three”",
     });
   });
 
@@ -109,7 +109,7 @@ describe("FrameBytePayload", () => {
 
       expect(result).toEqual({
         disposition: ScanDisposition.Error,
-        message: `invalid byte length value for size: ${invalid}`,
+        message: `$!.lex-byte-length-value .size ${invalid}`,
       });
     });
   }
@@ -124,7 +124,7 @@ describe("FrameBytePayload", () => {
 
     expect(result).toEqual({
       disposition: ScanDisposition.Error,
-      message: `invalid byte length: \\${source}\\`,
+      message: `$!.lex-byte-length \\${source}\\`,
     });
   });
 
@@ -138,14 +138,14 @@ describe("FrameBytePayload", () => {
         ),
       ).toEqual({
         disposition: ScanDisposition.Error,
-        message: `invalid byte length: \\${source}${char}`,
+        message: `$!.lex-byte-length \\${source}${char}`,
       });
     }
   });
   it("reports an unterminated symbolic length", () => {
     expect(FrameBytePayload.SYNTAX.finish("size")).toEqual({
       disposition: ScanDisposition.Error,
-      message: "unterminated byte length: \\size",
+      message: "$!.lex-unterminated \\size",
     });
   });
 });

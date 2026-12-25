@@ -3,6 +3,7 @@ import { Frame } from "./frame.ts";
 import { FrameNumeric, type NumericRank } from "./frame-numeric.ts";
 import type { FrameDecimal } from "./frame-decimal.ts";
 import type { MetaFrame } from "./meta-frame.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /**
  * One unit segment: letters, then an optional integer exponent whose sign is
@@ -89,7 +90,7 @@ export class FrameTypedNumber extends FrameNumeric {
   }
 
   public override valueOf(): Frame {
-    return Frame.error("$!.numeric-domain projection FrameTypedNumber");
+    return Frame.error(`$!.numeric-domain projection ${subjectOf(this)}`);
   }
 
   protected override toData(): string {
@@ -113,7 +114,7 @@ export class FrameTypedNumber extends FrameNumeric {
   }
 
   protected override unaryMinus(): Frame {
-    return Frame.error("$!.numeric-domain unary- FrameTypedNumber");
+    return Frame.error(`$!.numeric-domain unary- ${subjectOf(this)}`);
   }
 
   protected override compareSame(_right: FrameNumeric): null {

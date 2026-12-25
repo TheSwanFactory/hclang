@@ -16,6 +16,7 @@ import { renderNested } from "./stringify.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
+import { subjectOf } from "./error-subject.ts";
 
 export { isStackOverflow } from "./stack-overflow.ts";
 
@@ -187,7 +188,7 @@ export class FrameLazy extends FrameExpr {
     if (result.is.error) return result;
     if (isFrameMatcher(contract) && !contract.match(result).matched) {
       return Frame.error(
-        `$!.type-error ${contract.toString()} ${result.toString()}`,
+        `$!.type-error ${subjectOf(contract)} ${subjectOf(result)}`,
       );
     }
     return result;

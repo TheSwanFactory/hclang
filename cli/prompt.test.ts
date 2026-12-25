@@ -152,9 +152,8 @@ describe("the hc REPL", () => {
     expect(await repl.end()).toEqual({
       code: 1,
       rest: "",
-      stderr:
-        "HCEval.finish.failed: $!.parse-unmatched-structure FrameGroup\n" +
-        "HCEval.finish.failed: $!.parse-mismatched-structure FrameArray FrameGroup\n",
+      stderr: "HCEval.finish.failed: $!.parse-unmatched-structure )\n" +
+        "HCEval.finish.failed: $!.parse-mismatched-structure ] (\n",
     });
   });
 
@@ -213,7 +212,7 @@ describe("Prompt.repl", () => {
     }
     expect(out.asArray().map(String)).toEqual(["3", "7", "5"]);
     expect(reported).toEqual([
-      "HCEval.finish.failed: blob literal needs a digit: 0b",
+      "HCEval.finish.failed: $!.lex-blob-digit 0b",
     ]);
     expect(prompt.refused).toBe(true);
   });

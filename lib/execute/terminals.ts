@@ -30,7 +30,7 @@ const terminate: ICurryFunction = (pipe: Frame, parameter: Frame): Frame => {
     return pipe.finish(parameter);
   }
 
-  const note = FrameNote.key(pipe.id, pipe);
+  const note = FrameNote.key(".finish", pipe);
   return note;
 };
 

@@ -67,7 +67,7 @@ describe("FrameTypedNumber", () => {
 
     expect(projection).toBeInstanceOf(Frame);
     expect(projection.toString())
-      .toEqual("$!.numeric-domain projection FrameTypedNumber");
+      .toEqual("$!.numeric-domain projection 9.8.m");
     expect(Number(typed("9.8", "m"))).toBeNaN();
   });
 
@@ -76,7 +76,7 @@ describe("FrameTypedNumber", () => {
 
     expect(extracted).toBeInstanceOf(Frame);
     expect((extracted as Frame).toString())
-      .toEqual("$!.exact-integer-required FrameTypedNumber");
+      .toEqual("$!.exact-integer-required 9.8.m");
   });
 
   it("delegates zero to its magnitude", () => {
@@ -89,21 +89,21 @@ describe("FrameTypedNumber", () => {
     const right = typed("1.2", "m");
 
     expect(left.add(right).toString())
-      .toEqual("$!.numeric-domain + FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain + 9.8.m 1.2.m");
     expect(left.subtract(right).toString())
-      .toEqual("$!.numeric-domain - FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain - 9.8.m 1.2.m");
     expect(left.multiply(right).toString())
-      .toEqual("$!.numeric-domain * FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain * 9.8.m 1.2.m");
     expect(left.divide(right).toString())
-      .toEqual("$!.numeric-domain / FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain / 9.8.m 1.2.m");
     expect(left.modulo(right).toString())
-      .toEqual("$!.numeric-domain %% FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain %% 9.8.m 1.2.m");
     expect(left.power(right).toString())
-      .toEqual("$!.numeric-domain ** FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain ** 9.8.m 1.2.m");
     expect(left.lessThan(right).toString())
-      .toEqual("$!.numeric-domain < FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain < 9.8.m 1.2.m");
     expect(left.greaterThanOrEqual(right).toString())
-      .toEqual("$!.numeric-domain >= FrameTypedNumber FrameTypedNumber");
+      .toEqual("$!.numeric-domain >= 9.8.m 1.2.m");
   });
 
   it("builds a quantity from an alphabetic property on a decimal", () => {
@@ -117,7 +117,7 @@ describe("FrameTypedNumber", () => {
     expect(new FrameDecimal("9.8").get("2s").is.missing).toEqual(true);
     expect(new FrameDecimal("9.8").get("s_1").is.missing).toEqual(true);
     expect(new FrameDecimal("-9.8").get("m2").toString())
-      .toEqual("$!.numeric-domain property FrameDecimal");
+      .toEqual("$!.numeric-domain property -9.8");
   });
 
   it("carries a leading plus through into the magnitude spelling", () => {

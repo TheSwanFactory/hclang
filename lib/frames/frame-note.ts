@@ -37,8 +37,16 @@ export class FrameNote extends FrameAtom {
     return note;
   }
 
-  public static key(source: string, where: Frame): FrameNote {
-    return new FrameNote("!", source, where);
+  /**
+   * The failure of a name that is not there. It prints as its reason and the
+   * name as the name is written, `$!.name-missing .nosuch`, so one program
+   * answers one text in every host (spec a32/01, 1.2).
+   *
+   * @param name The name as it is written, with its sigil: `.x`, `@x`, `^^`.
+   * @param where The frame that was asked for it.
+   */
+  public static key(name: string, where: Frame): FrameNote {
+    return new FrameNote("!", name, where);
   }
 
   public static index(source: string): FrameNote {
@@ -63,7 +71,7 @@ export class FrameNote extends FrameAtom {
 
   constructor(
     protected data: string,
-    source: string = "",
+    private readonly source: string = "",
     public where: Frame = Frame.nil,
   ) {
     super(NilContext);
@@ -102,7 +110,20 @@ export class FrameNote extends FrameAtom {
     return FrameNote.NOTE_END;
   }
 
+  /**
+   * The name that was missing when `asked` was asked for it, as it is
+   * written, or undefined for any other note and any other frame.
+   */
+  public missingNameIn(asked: Frame): string | undefined {
+    return this.data === "!" && this.where === asked ? this.source : undefined;
+  }
+
   public override toString(): string {
+    // A missing name carries the name alone: the key of the host that was
+    // asked changed from run to run (spec a32/01, 1.2).
+    if (this.data === "!") {
+      return ["$!.name-missing", this.source].filter(Boolean).join(" ");
+    }
     const label = FrameNote.SYSTEM_ERROR_LABELS.has(this.data)
       ? "!"
       : this.data;

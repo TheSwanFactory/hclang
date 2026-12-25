@@ -146,7 +146,7 @@ describe("FrameCount", () => {
       expect(new FrameDecimal("1.0").modulo(count(1n)).toString())
         .toEqual("0.0");
       expect(count(2n).power(count(1_000_000n)).toString())
-        .toEqual("$!.numeric-range ** FrameCount");
+        .toEqual("$!.numeric-range ** 2");
     });
   });
 

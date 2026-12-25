@@ -10,6 +10,7 @@ import {
   projectBigIntRatio,
 } from "./frame-numeric.ts";
 import { FrameNumber } from "./frame-number.ts";
+import { subjectOf } from "./error-subject.ts";
 
 function greatestCommonDivisor(left: bigint, right: bigint): bigint {
   let a = left < 0n ? -left : left;
@@ -56,7 +57,7 @@ export class FrameRational extends FrameNumeric {
 
   public override exactInt(max?: bigint): bigint | Frame {
     if (this.denominator !== 1n) {
-      return Frame.error(`$!.exact-integer-required ${this.className()}`);
+      return Frame.error(`$!.exact-integer-required ${subjectOf(this)}`);
     }
     return FrameNumeric.rangeChecked(this.numerator, this.spelling, max);
   }
@@ -162,7 +163,7 @@ export class FrameRational extends FrameNumeric {
         positive,
       )
     ) {
-      return Frame.error("$!.numeric-range ** FrameRational");
+      return Frame.error(`$!.numeric-range ** ${subjectOf(this)}`);
     }
     return exponent < 0n
       ? FrameRational.create(

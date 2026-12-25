@@ -24,6 +24,7 @@ import { NilContext } from "./context.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import type { SigilStart } from "../scan.ts";
+import { subjectOf } from "./error-subject.ts";
 
 export class FrameSchema extends FrameList implements FrameMatcher {
   public override isSchema(): this is FrameSchema {
@@ -195,7 +196,7 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     const open = inquiry()?.admits(this, value);
     if (open !== undefined) {
       return open ? matchSuccess(value) : matchFailure(
-        Frame.error(`$!.type-error ${this.toString()}`),
+        Frame.error(`$!.type-error ${subjectOf(this)}`),
       );
     }
     const result = this.matcher.match(this, value, origin);

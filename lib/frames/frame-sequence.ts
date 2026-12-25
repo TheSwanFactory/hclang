@@ -2,6 +2,7 @@ import { type Context, NilContext } from "./context.ts";
 import { Frame } from "./frame.ts";
 import { FrameNumeric, type NumericRank } from "./frame-numeric.ts";
 import type { MetaFrame } from "./meta-frame.ts";
+import { subjectOf } from "./error-subject.ts";
 
 const SEQUENCE_SOURCE = /^\+?\d+(?:\.\d+){2,}$/;
 
@@ -48,7 +49,7 @@ export class FrameSequence extends FrameNumeric {
   }
 
   public override valueOf(): Frame {
-    return Frame.error("$!.numeric-domain projection FrameSequence");
+    return Frame.error(`$!.numeric-domain projection ${subjectOf(this)}`);
   }
 
   protected override toData(): string {
@@ -73,7 +74,7 @@ export class FrameSequence extends FrameNumeric {
   }
 
   protected override unaryMinus(): Frame {
-    return Frame.error("$!.numeric-domain unary- FrameSequence");
+    return Frame.error(`$!.numeric-domain unary- ${subjectOf(this)}`);
   }
 
   protected override compareSame(_right: FrameNumeric): null {

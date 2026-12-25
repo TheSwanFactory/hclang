@@ -147,7 +147,7 @@ describe("FrameImport", () => {
       },
     ).in(EvaluationScope.root(file));
 
-    expect(result.toString()).toEqual("$error{$is-constant .Module}");
+    expect(result.toString()).toEqual("$!.is-constant .Module");
     expect(expression.calls).toEqual(1);
     expect(sourceCalls).toEqual(1);
     expect(file.get_here("Module")).toBe(prior);

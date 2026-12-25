@@ -8,7 +8,7 @@
  *
  * @module
  */
-import { ScanDisposition, type ScanResult } from "../scan.ts";
+import { lexFailure, ScanDisposition, type ScanResult } from "../scan.ts";
 
 /** A stateless end-of-input rule, as required by `AtomSyntax.finish`. */
 export type Finisher = (source?: string) => ScanResult;
@@ -58,10 +58,7 @@ export const includeOrReserve = (
   lexeme: string,
 ): ScanResult =>
   char === ANCHOR_SIGIL && IDENTIFIER_CHAR.test(lexeme.slice(-1))
-    ? {
-      disposition: ScanDisposition.Error,
-      message: `invalid dollar form: ${lexeme}${char}`,
-    }
+    ? lexFailure("dollar-form", `${lexeme}${char}`)
     : includeOrEnd(included);
 
 /** End-of-input rule for an atom that ends wherever the source ends. */
@@ -84,11 +81,6 @@ export const nestingDepth = (
     : occurrences(source, prefix) - occurrences(source, suffix);
 
 /** End-of-input rule for a delimited atom that must be closed. */
-export const unterminatedAtEnd = (
-  name: string,
-  prefix: string,
-): Finisher =>
-(source = ""): ScanResult => ({
-  disposition: ScanDisposition.Error,
-  message: `unterminated ${name}: ${prefix}${source}`,
-});
+export const unterminatedAtEnd =
+  (prefix: string): Finisher => (source = ""): ScanResult =>
+    lexFailure("unterminated", `${prefix}${source}`);

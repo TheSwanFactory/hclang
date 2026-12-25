@@ -57,8 +57,8 @@ describe("element keys", () => {
 
   it("still refuses to order a key against a number or text", () => {
     expect(LessThan(key(1n), count(2n)).toString())
-      .toBe("$!.numeric-domain < FrameSymbol FrameCount");
+      .toBe("$!.numeric-domain < .1 2");
     expect(LessThan(key(1n), new FrameString("a")).toString())
-      .toBe("$!.numeric-domain < FrameSymbol FrameString");
+      .toBe("$!.numeric-domain < .1 “a”");
   });
 });

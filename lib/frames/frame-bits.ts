@@ -6,7 +6,7 @@ import { type Context, NilContext } from "./context.ts";
 import { completeAtEnd, includeOrReserve } from "./atom-syntax.ts";
 import {
   type AtomSyntax,
-  ScanDisposition,
+  lexFailure,
   type ScanResult,
   type SigilStart,
 } from "../scan.ts";
@@ -87,10 +87,7 @@ export class FrameBits extends FrameAtom {
       // The leading zero admits a base sigil or a decimal digit.
       if (source === "") {
         if (FrameBits.UNBUILT_PREFIXES.includes(char)) {
-          return {
-            disposition: ScanDisposition.Error,
-            message: `blob base not implemented: ${lexeme}${char}`,
-          };
+          return lexFailure("blob-base", `${lexeme}${char}`);
         }
         return includeOrReserve(
           char,
@@ -124,10 +121,7 @@ export class FrameBits extends FrameAtom {
 
   /** The lexical error for a base sigil with no digit, such as `0x`. */
   private static digitMissing(lexeme: string): ScanResult {
-    return {
-      disposition: ScanDisposition.Error,
-      message: `blob literal needs a digit: ${lexeme}`,
-    };
+    return lexFailure("blob-digit", lexeme);
   }
 
   /** The value a digit literal such as `0x5f` spells, leading zeros kept. */

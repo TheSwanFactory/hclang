@@ -68,7 +68,7 @@ describe("evaluate: schemas", () => {
   it("rejects reassignment of a constant without changing its value", () => {
     const result = evaluate(".Constant 21; .Constant 7");
     expect(result.at(-1).toString()).toEqual(
-      "$error{$is-constant .Constant}",
+      "$!.is-constant .Constant",
     );
     expect(result.meta.Constant.toString()).toEqual("21");
   });
@@ -617,7 +617,7 @@ describe("evaluate: schemas", () => {
         ]
       ) expect(evaluate(source).toString()).toEqual(expected);
       expect(evaluate("<[.a <1, 2>; .b <nope>;]> 1").toString()).toContain(
-        "$!.type-error <[.a <1, 2>;",
+        "<[.a <1, 2>; .a.<> <1, 2>; .b <$!.name-missing .nope>;",
       );
       expect(evaluate("<[nope]> 0b1").toString()).toContain(
         "$!.type-error <[$!.name-missing",

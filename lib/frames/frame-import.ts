@@ -3,6 +3,7 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameResource } from "./frame-resource.ts";
 import { FrameSymbol } from "./frame-symbol.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
+import { subjectOf } from "./error-subject.ts";
 
 export type ImportTarget =
   | { readonly kind: "local" }
@@ -30,7 +31,7 @@ export class FrameImport extends Frame {
     if (resource.isFailedResult()) return resource;
     if (!(resource instanceof FrameResource)) {
       return Frame.error(
-        `$!.resource-import-source-type ${resource.toString()}`,
+        `$!.resource-import-source-type ${subjectOf(resource)}`,
       );
     }
 

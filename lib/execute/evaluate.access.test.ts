@@ -483,10 +483,10 @@ describe("evaluate: access and effects", () => {
     const owner = result.meta.owner;
 
     expect(result.asArray()[0].toString()).toContain(
-      "$error{$is-constant .Protected}",
+      "$!.is-constant .Protected",
     );
     expect(result.asArray()[0].toString()).toContain(
-      "$error{$is-constant .Private}",
+      "$!.is-constant .Private",
     );
     expect(owner.get_here("_Protected").toString()).toEqual("7");
     expect(owner.get_here("__Private").toString()).toEqual("3");
@@ -555,7 +555,7 @@ describe("evaluate: access and effects", () => {
     );
 
     expect(result.at(0).toString()).toContain(
-      "$error{$is-constant .Thing_}",
+      "$!.is-constant .Thing_",
     );
     expect(result.meta.Thing_.get_here("property").toString()).toEqual(
       "113",
@@ -690,7 +690,7 @@ describe("evaluate: access and effects", () => {
     expect(sequenced.at(0).toString()).not.toContain("type-error");
     expect(sequenced.meta.owner_.get_here("value").toString()).toEqual("3");
     expect(constant.at(0).toString()).toContain(
-      "$error{$is-constant .Value}",
+      "$!.is-constant .Value",
     );
     expect(constant.meta.owner_.get_here("Value").toString()).toEqual("1");
     expect(schema.at(0).toString()).toContain(

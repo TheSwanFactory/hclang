@@ -179,7 +179,7 @@ describe("execute", () => {
     it("curries", () => {
       const input = "[`a`].&";
       const result = execute(input);
-      expect(result).toContain("FrameCurry");
+      expect(result).toEqual("([`a`] &)");
     });
   });
 

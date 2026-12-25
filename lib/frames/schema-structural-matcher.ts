@@ -8,6 +8,7 @@ import {
   UnsupportedSchemaMatcher,
   unwrapSchemaSyntax,
 } from "./schema-matcher.ts";
+import { subjectOf } from "./error-subject.ts";
 
 /** Compile a direct-property structural type when names occur at top level. */
 export function compileStructuralSchemaMatcher(
@@ -36,7 +37,7 @@ class StructuralSchemaMatcher implements SchemaMatcher {
   ): MatchResult {
     if (value.meta_length() === 0) {
       return matchFailure(
-        Frame.error(`$!.selector-input-invalid ${value.toString()}`),
+        Frame.error(`$!.selector-input-invalid ${subjectOf(value)}`),
       );
     }
     const evidence: Frame[] = [];

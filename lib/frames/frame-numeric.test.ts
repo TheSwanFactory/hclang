@@ -131,9 +131,9 @@ describe("numeric tower", () => {
     expect(new FrameDecimal("1.0").modulo(new FrameInt(1n)).toString())
       .toEqual("0.0");
     expect(FrameNumber.for(0.5).modulo(new FrameInt(1n)).toString())
-      .toEqual("$!.numeric-domain %% FrameNumber FrameInt");
+      .toEqual("$!.numeric-domain %% 0.5 1");
     expect(new FrameDecimal("1.5").modulo(FrameNumber.for(0.5)).toString())
-      .toEqual("$!.numeric-domain %% FrameDecimal FrameNumber");
+      .toEqual("$!.numeric-domain %% 1.5 0.5");
   });
   it("takes %% on every exact rung with the divisor's sign", () => {
     const cases: [Frame, string, string][] = [
@@ -272,13 +272,13 @@ describe("numeric domains", () => {
 
     expect(projection).toBeInstanceOf(Frame);
     expect(projection.toString())
-      .toEqual("$!.numeric-domain projection FrameSequence");
+      .toEqual("$!.numeric-domain projection 1.408.055");
     expect(sequence.add(new FrameInt(1n)).toString())
-      .toEqual("$!.numeric-domain + FrameSequence FrameInt");
+      .toEqual("$!.numeric-domain + 1.408.055 1");
     expect(sequence.lessThan(new FrameInt(1n)).toString())
-      .toEqual("$!.numeric-domain < FrameSequence FrameInt");
+      .toEqual("$!.numeric-domain < 1.408.055 1");
     expect(sequence.apply(new FrameString("x"), Frame.nil).toString())
-      .toEqual("$!.repetition-domain FrameSequence");
+      .toEqual("$!.repetition-domain 1.408.055");
   });
 
   it("uses structural Flop for nonnumeric operator pairs", () => {
@@ -312,22 +312,23 @@ describe("numeric domains", () => {
     expect(oversizedText.toString()).toEqual("$!.repetition-size 1000000");
     expect(new FrameInt(3n).apply(new FrameString("x"), Frame.nil).toString())
       .toEqual("“xxx”");
-    expect(decimal.toString()).toEqual("$!.repetition-domain FrameDecimal");
+    expect(decimal.toString()).toEqual("$!.repetition-domain 3.0");
 
     // Text keeps the application bound; only an aggregate's repetition
     // bounds its answer instead (v0.22.0).
     expect(
       new FrameInt(65_537n).apply(new FrameString("x"), Frame.nil).toString(),
     ).toEqual("$!.repetition-limit 65536");
-    // A count on another rung refuses an aggregate by class, as it does text.
+    // A count on another rung refuses an aggregate, as it does text, and
+    // names itself as it prints.
     const counts: [FrameNumeric, string][] = [
-      [new FrameDecimal("3.0"), "FrameDecimal"],
-      [new FrameRational(1n, 2n), "FrameRational"],
-      [new FrameSequence("1.408.055"), "FrameSequence"],
+      [new FrameDecimal("3.0"), "3.0"],
+      [new FrameRational(1n, 2n), "1/2"],
+      [new FrameSequence("1.408.055"), "1.408.055"],
     ];
-    for (const [count, rung] of counts) {
+    for (const [count, printed] of counts) {
       expect(count.apply(new FrameArray([]), Frame.nil).toString())
-        .toEqual(`$!.repetition-domain ${rung}`);
+        .toEqual(`$!.repetition-domain ${printed}`);
     }
   });
 });
@@ -434,16 +435,16 @@ describe("numeric behavior matrices", () => {
     const exponent = new FrameInt(1_000_000n);
 
     expect(new FrameInt(2n).power(exponent).toString())
-      .toEqual("$!.numeric-range ** FrameInt");
+      .toEqual("$!.numeric-range ** 2");
     expect(new FrameInt(3n).power(new FrameInt(999_999n)).toString())
-      .toEqual("$!.numeric-range ** FrameInt");
+      .toEqual("$!.numeric-range ** 3");
     expect(
       new FrameDecimal("0.1").power(new FrameInt(301_030n)).toString(),
-    ).toEqual("$!.numeric-range ** FrameDecimal");
+    ).toEqual("$!.numeric-range ** 0.1");
     expect(new FrameDecimal("2").power(exponent).toString())
-      .toEqual("$!.numeric-range ** FrameDecimal");
+      .toEqual("$!.numeric-range ** 2");
     expect(new FrameRational(2n, 3n).power(exponent).toString())
-      .toEqual("$!.numeric-range ** FrameRational");
+      .toEqual("$!.numeric-range ** 2/3");
   });
 });
 

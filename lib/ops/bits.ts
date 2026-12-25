@@ -1,6 +1,7 @@
 import { Frame } from "../frames/frame.ts";
 import { type BitOperation, FrameBits } from "../frames/frame-bits.ts";
 import type { ICurryFunction } from "./frame-curry.ts";
+import { subjectOf } from "../frames/error-subject.ts";
 
 /**
  * A bitwise operator (spec a30). An operand that is already an error is the
@@ -18,7 +19,7 @@ const bitwise =
     return left instanceof FrameBits && right instanceof FrameBits
       ? left.combine(right, operation)
       : Frame.error(
-        `$!.bit-domain ${operator} ${left.className()} ${right.className()}`,
+        `$!.bit-domain ${operator} ${subjectOf(left)} ${subjectOf(right)}`,
       );
   };
 

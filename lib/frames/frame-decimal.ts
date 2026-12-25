@@ -13,6 +13,7 @@ import { FrameRational } from "./frame-rational.ts";
 import { FrameSequence } from "./frame-sequence.ts";
 import { FrameTypedNumber } from "./frame-typed-number.ts";
 import type { MetaFrame } from "./meta-frame.ts";
+import { subjectOf } from "./error-subject.ts";
 
 const DECIMAL_SOURCE = /^([+-]?)(\d+)(?:\.(\d+))?$/;
 /** Maximum decimal scale whose power-of-ten denominator fits the bit budget. */
@@ -59,12 +60,12 @@ export class FrameDecimal extends FrameNumeric {
   protected override lookup_start(key: string, origin: MetaFrame): Frame {
     if (/^\d+$/.test(key)) {
       return this.spelling.startsWith("-")
-        ? Frame.error("$!.numeric-domain property FrameDecimal")
+        ? Frame.error(`$!.numeric-domain property ${subjectOf(this)}`)
         : new FrameSequence(`${this.spelling}.${key}`);
     }
     if (FrameTypedNumber.isUnitSegment(key)) {
       return this.spelling.startsWith("-")
-        ? Frame.error("$!.numeric-domain property FrameDecimal")
+        ? Frame.error(`$!.numeric-domain property ${subjectOf(this)}`)
         : new FrameTypedNumber(this, key);
     }
     return super.lookup_start(key, origin);
@@ -77,7 +78,7 @@ export class FrameDecimal extends FrameNumeric {
 
   public override exactInt(max?: bigint): bigint | Frame {
     if (this.scale !== 0) {
-      return Frame.error(`$!.exact-integer-required ${this.className()}`);
+      return Frame.error(`$!.exact-integer-required ${subjectOf(this)}`);
     }
     return FrameNumeric.rangeChecked(this.numerator, this.spelling, max);
   }
@@ -165,14 +166,14 @@ export class FrameDecimal extends FrameNumeric {
 
   protected override powerIntegral(exponent: bigint): Frame {
     if (exponent < 0n) {
-      return Frame.error("$!.numeric-internal ** FrameDecimal");
+      return Frame.error(`$!.numeric-internal ** ${subjectOf(this)}`);
     }
     const resultScale = BigInt(this.scale) * exponent;
     if (
       resultScale > EXACT_POWER_SCALE_LIMIT ||
       !exactPowerWithinLimit([this.numerator], exponent)
     ) {
-      return Frame.error("$!.numeric-range ** FrameDecimal");
+      return Frame.error(`$!.numeric-range ** ${subjectOf(this)}`);
     }
     return FrameDecimal.fromParts(
       exactBigIntPower(this.numerator, exponent),

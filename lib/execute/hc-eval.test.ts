@@ -63,7 +63,7 @@ describe("HCEval", () => {
       hc_eval.call(source);
 
       expect(hc_eval.finish()).toBe(false);
-      expect(hc_eval.error()).toContain("invalid dollar form");
+      expect(hc_eval.error()).toContain("$!.lex-dollar-form");
       expect(out.length()).toEqual(0);
     });
   }
@@ -92,7 +92,7 @@ describe("HCEval", () => {
         evaluator.call(source.slice(split), false);
 
         expect(evaluator.finish()).toBe(false);
-        expect(evaluator.error()).toContain("invalid dollar form");
+        expect(evaluator.error()).toContain("$!.lex-dollar-form");
         expect(splitOut.length()).toEqual(0);
       }
     });
@@ -264,7 +264,7 @@ describe("HCEval", () => {
     hc_eval.call("“unfinished", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toContain("unterminated FrameString");
+    expect(hc_eval.error()).toContain("$!.lex-unterminated");
     expect(out.length()).toEqual(0);
   });
 
@@ -312,7 +312,7 @@ describe("HCEval", () => {
     hc_eval.call("\\3\\ab", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toEqual("byte payload shorter than 3: ab");
+    expect(hc_eval.error()).toEqual("$!.lex-byte-short 3 ab");
     expect(out.length()).toEqual(0);
   });
 
@@ -320,7 +320,7 @@ describe("HCEval", () => {
     hc_eval.call("\\xignored", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toEqual("unterminated byte length: \\xignored");
+    expect(hc_eval.error()).toEqual("$!.lex-unterminated \\xignored");
     expect(out.length()).toEqual(0);
   });
 
@@ -328,7 +328,7 @@ describe("HCEval", () => {
     hc_eval.call("\\size\\abc", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toEqual("byte length not found: size");
+    expect(hc_eval.error()).toEqual("$!.lex-byte-length-missing .size");
     expect(out.length()).toEqual(0);
   });
 
@@ -338,7 +338,7 @@ describe("HCEval", () => {
 
     expect(hc_eval.finish()).toEqual(false);
     expect(hc_eval.error()).toEqual(
-      "invalid byte length value for size: “three”",
+      "$!.lex-byte-length-value .size “three”",
     );
   });
 
@@ -347,7 +347,7 @@ describe("HCEval", () => {
     hc_eval.call("\\size\\ab", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toEqual("byte payload shorter than 3: ab");
+    expect(hc_eval.error()).toEqual("$!.lex-byte-short 3 ab");
   });
 
   it("can be reused cleanly after a dynamic byte failure", () => {
@@ -419,7 +419,7 @@ describe("HCEval", () => {
 
     expect(hc_eval.finish()).toEqual(false);
     expect(hc_eval.error()).toEqual(
-      "document fence run exceeds the opening fence",
+      "$!.lex-fence-run `",
     );
     expect(out.length()).toEqual(0);
   });
@@ -436,7 +436,7 @@ describe("HCEval", () => {
 
     expect(hc_eval.finish()).toEqual(false);
     expect(hc_eval.error()).toEqual(
-      "document fence run exceeds the opening fence",
+      "$!.lex-fence-run `",
     );
   });
 
@@ -444,7 +444,7 @@ describe("HCEval", () => {
     hc_eval.call("```body``", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toEqual("unterminated document string");
+    expect(hc_eval.error()).toEqual("$!.lex-unterminated `");
     expect(out.length()).toEqual(0);
   });
 
@@ -507,7 +507,7 @@ describe("HCEval", () => {
 
       expect(splitEval.finish()).toEqual(false);
       expect(splitEval.error()).toEqual(
-        "document fence run exceeds the opening fence",
+        "$!.lex-fence-run `",
       );
       expect(splitOut.length()).toEqual(0);
     }
@@ -518,7 +518,7 @@ describe("HCEval", () => {
     hc_eval.call("`", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toEqual("unterminated document string");
+    expect(hc_eval.error()).toEqual("$!.lex-unterminated `");
   });
 
   it("applies an empty logical-line boundary after a transport chunk", () => {
@@ -534,7 +534,7 @@ describe("HCEval", () => {
     hc_eval.call("`````", false);
 
     expect(hc_eval.finish()).toEqual(false);
-    expect(hc_eval.error()).toEqual("unterminated document string");
+    expect(hc_eval.error()).toEqual("$!.lex-unterminated `");
   });
 
   describe("nested curly quotes", () => {
@@ -551,7 +551,7 @@ describe("HCEval", () => {
       hc_eval.call("“a “b c”", false);
 
       expect(hc_eval.finish()).toEqual(false);
-      expect(hc_eval.error()).toContain("unterminated FrameString");
+      expect(hc_eval.error()).toContain("$!.lex-unterminated");
       expect(out.length()).toEqual(0);
     });
 
@@ -576,14 +576,14 @@ describe("HCEval", () => {
         hc_eval.call(source, true);
 
         expect(hc_eval.finish()).toEqual(false);
-        expect(hc_eval.error()).toEqual("unmatched string terminator: ”");
+        expect(hc_eval.error()).toEqual("$!.lex-unmatched ”");
         expect(out.length()).toEqual(0);
       });
     }
 
     it("keeps terminators inert inside strings, comments, and documents", () => {
       hc_eval.call("“a ” b”");
-      expect(hc_eval.error()).toEqual("unmatched string terminator: ”");
+      expect(hc_eval.error()).toEqual("$!.lex-unmatched ”");
 
       const cleanOut = new frame.FrameArray([]);
       const clean = new HCEval(cleanOut);
@@ -685,9 +685,7 @@ describe("HCEval", () => {
       hc_eval.call('"""body""""', false);
 
       expect(hc_eval.finish()).toEqual(false);
-      expect(hc_eval.error()).toEqual(
-        "quoted fence run exceeds the opening fence",
-      );
+      expect(hc_eval.error()).toEqual('$!.lex-fence-run "');
       expect(out.length()).toEqual(0);
     });
 
@@ -695,7 +693,7 @@ describe("HCEval", () => {
       hc_eval.call('"""body""', false);
 
       expect(hc_eval.finish()).toEqual(false);
-      expect(hc_eval.error()).toEqual("unterminated quoted string");
+      expect(hc_eval.error()).toEqual('$!.lex-unterminated "');
       expect(out.length()).toEqual(0);
     });
 
@@ -737,7 +735,7 @@ describe("HCEval", () => {
       hc_eval.call("don't stop", true);
 
       expect(hc_eval.error()).toEqual(
-        "unterminated resource identifier: 't",
+        "$!.lex-unterminated 't",
       );
     });
 
@@ -745,7 +743,7 @@ describe("HCEval", () => {
       hc_eval.call("''", false);
 
       expect(hc_eval.finish()).toEqual(false);
-      expect(hc_eval.error()).toEqual("empty resource identifier: ''");
+      expect(hc_eval.error()).toEqual("$!.lex-resource ''");
       expect(out.length()).toEqual(0);
     });
 

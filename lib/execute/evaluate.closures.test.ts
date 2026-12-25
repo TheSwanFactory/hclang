@@ -114,7 +114,7 @@ describe("evaluate: closures with arguments", () => {
       // succeeded, so a sequence short-circuits where juxtaposition does not.
       const halted = evaluate(".f {.Fixed 1; .Fixed 2; 42}; f()");
       expect(halted.at(-1).toString())
-        .toContain("$is-constant .Fixed");
+        .toContain("$!.is-constant .Fixed");
     });
 
     it("declares the argument under a name instead of into it", () => {

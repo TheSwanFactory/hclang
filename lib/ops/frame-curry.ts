@@ -1,6 +1,7 @@
 import { Frame } from "../frames/frame.ts";
 import { inquiry } from "../frames/inquiry.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
+import { FrameOperator } from "../frames/frame-symbol.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 
@@ -74,7 +75,11 @@ export class FrameCurry extends Frame {
     ) ?? this.Func(this.Source, argument, callbackReceiverState, this.site);
   }
 
+  /**
+   * An operator waiting for its right operand prints as it is written,
+   * `(1 +)`, which reads back as what it is (spec a32/01, 1.4).
+   */
   public override toString(): string {
-    return this.id; // `FrameCurry(${this.Source.id}, ${this.Func})`;
+    return `(${this.Source.toString()} ${FrameOperator.written(this.key)})`;
   }
 }
