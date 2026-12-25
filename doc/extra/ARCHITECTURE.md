@@ -1090,13 +1090,21 @@ and ignores extra object fields. Each field is built by matching its blob whole
 against the field's layout, under the field's name (a32/01, 8.7), so building
 has no checks of its own and refuses with the layout's own reason: a width that
 is short is `$!.insufficient-bits .field 0`, and one that is long is
-`$!.unconsumed-bits .field n`. The capture is what that match answers: a width
-answers the blob as the object spelled it, a literal the blob as declared, and a
-nested layout what it parsed. What is no blob is refused as input, so a nested
-field is built from its bits and never from the list or object it once parsed
-to. A layout with no fields to select, a width, a remainder or a repetition,
-answers `$!.unsupported-bit-construct` (a32/01, 8.5). A build deliberately
-answers the ordered capture list; joining that list is ordinary application.
+`$!.unconsumed-bits .field n`. A width answers the blob as the object spelled
+it, and a literal the blob as declared.
+
+A build answers bits alone, a list at every depth (a32/08). A nested sequence or
+repetition answers the list of its bits and never the object it parsed, because
+a named member gives Bits nothing, and the bits would be lost when the list is
+joined. A field also takes what its layout parsed: a sequence or a choice takes
+an object and builds it by its own rule, and a repetition takes a list and
+builds each element. So for a sequence or a choice `S` and a blob `v` that it
+parses, `(S | (S v)) | \0\` has the bits of `v`. `BitLayout.buildField` is the
+one owner. It answers a `BitBuild`: what a match would capture, which the fields
+after it read, and the bits. A layout with no fields to select, a width, a
+remainder or a repetition, still answers `$!.unsupported-bit-construct` when it
+is reduced alone (a32/01, 8.5). A build deliberately answers the ordered capture
+list; joining that list is ordinary application.
 
 Deferred capture closures receive a fresh object of earlier capture values and
 return a bit schema. The schema may be any layout a written capture could be
@@ -1143,8 +1151,9 @@ later one. A name the deferred capture needs that neither the parse nor the
 enclosing scope binds is reported as `$!.capture-missing .field name`. The scope
 belongs to the match: a failed option's captures are discarded with it, and no
 caller or ancestor binding is written. Construction builds a literal field, a
-nested choice and a nested repetition alike, each from its blob; a repetition on
-its own has no fields and refuses with `$!.unsupported-bit-construct`.
+nested choice and a nested repetition alike, each from its blob or from what it
+parsed; a repetition on its own has no fields and refuses with
+`$!.unsupported-bit-construct`.
 
 Outside a bit layout, a schema whose evaluated candidates are all compiled bit
 layouts is a top-level choice (#312), such as `<Register, Immediate>`. A

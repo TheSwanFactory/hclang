@@ -46,6 +46,13 @@ new spelling. The other items turn a refusal into an answer.
   `[0x1, [0xa, 0xb]]`. A width of the wrong size was `$!.bit-width 4`, and is
   the width's own refusal with the field's name: `$!.insufficient-bits .w 0`
   when short and `$!.unconsumed-bits .w 1` when long.
+- **A build answers bits alone, and a layout rebuilds what it parsed.** A nested
+  sequence is built into the list of its bits, so the whole joins back into the
+  blob: with `.H <[.h <0x1>; .t <X>;]>`, `H | [.h 0x1; .t 0xa3;]` is
+  `[0x1, [0xa, 0b0011]]`. A field takes the list or the object its layout
+  parsed, so `H | (H 0x1a3)` builds, where a nested field was
+  `$!.unsupported-bit-construct`. For a sequence or a choice `S` and a blob `v`
+  it parses, `(S | (S v)) | \0\` has the bits of `v`.
 - **A width or a remainder refuses a build.** `<8@Bit> | [.a 0x12;]` joined the
   schema's own terms to the object and answered `[.a 0x12; (8 @Bit)]`. It is
   `$!.unsupported-bit-construct <8@Bit>`, as a repetition on its own already
