@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.83.1 2026-12-25
+
+Claims (spec a32/02, step 7). Each item turns `$!.unsettled` into an answer, and
+no claim that was settled changes.
+
+- **A name is of the type it was declared with.** After `.s Sized`,
+  `{s ~ Sized} ?:` was `$!.unsettled` whenever a law of `Sized` was one a claim
+  cannot read, though a signature that takes a `Sized` admitted `s`. It is `<>`.
+  A signature and `~` now ask one question, so a signature is also settled for a
+  list of names where `~` was: with `.g (.x Pairs)^{<>}`, `{g [a, a]} ?:` is
+  `<>`.
+- **No list is nil.** What `&`, `|&|` or `&|&` answers is a list, whatever its
+  source holds, so a claim knows it is not nil: with `L` for `xs & {_}`,
+  `{(L ? {1} : {2}) = 1} ?:` is `<>` and `{L = ()} ?:` is `()`. A list may be
+  appended as an element for the same reason.
+- **A list with nothing appended is the list.** `{(L + []) = L} ?:` is `<>`.
+
 ## v0.83.0 2026-12-25
 
 Bit schemas (spec a32/02, step 6). A bit layout has one whole match, and a
