@@ -321,6 +321,71 @@ describe("REST authority boundary regressions", () => {
     });
     expect(parent.sent).toBe(0);
   });
+  it("refuses for the first reason of several, in a fixed order", () => {
+    let now = 20_000;
+    const authority = new RestAuthority(
+      restGrantPolicy({
+        ...policy(),
+        requests: 1,
+        reservedQuery: ["api_key"],
+      }),
+      () => now,
+    );
+    now = 99_999;
+    authority.revoked = true;
+    authority.sent = 1;
+    // Everything is wrong; each repair uncovers the check behind it.
+    const request: Record<string, unknown> = {
+      path: "../x",
+      query: [["API_KEY", "s"]],
+      headers: [["x-unlisted", "v"]],
+      method: "HEAD",
+      body: "ééééé",
+      responseBytes: 99999,
+    };
+    const repairs: [reason: string, repair: () => void][] = [
+      ["resource-revoked", () => authority.revoked = false],
+      ["resource-budget lifetime", () => now = 20_000],
+      ["resource-request-shape", () => delete request.responseBytes],
+      ["resource-parent-escape", () => request.path = "x"],
+      ["resource-query-forbidden", () => request.query = []],
+      // A body is refused for a method that takes none before any grant is asked.
+      ["resource-request-shape", () => request.method = "PUT"],
+      ["resource-method-forbidden", () => request.method = "POST"],
+      ["resource-budget request-size", () => request.body = "ok"],
+      ["resource-header-forbidden", () => request.headers = []],
+      ["resource-budget requests", () => authority.sent = 0],
+    ];
+    const prepare = () =>
+      authority.prepare({ ok: true, request } as unknown as RestInput);
+    for (const [reason, repair] of repairs) {
+      expect(prepare()).toMatchObject({ ok: false, reason });
+      repair();
+    }
+    // A refusal the parser already made is reported after revocation and
+    // expiry, and before the request is looked at.
+    expect(authority.prepare({ ok: false, reason: "resource-parsed" }))
+      .toMatchObject({ ok: false, reason: "resource-parsed" });
+    expect(authority.sent).toBe(0);
+    expect(prepare()).toMatchObject({ ok: true });
+    expect(authority.sent).toBe(1);
+  });
+  it("asks each grant everything before it asks the grant's parent", () => {
+    const parent = new RestAuthority(
+      restGrantPolicy({ ...policy(), methods: ["GET"] }),
+    );
+    const child = new RestAuthority(policy(), Date.now, "child", parent);
+    child.sent = child.policy.requests;
+    // The child's spent budget is found before the parent's method list.
+    expect(child.prepare(input("", "POST", "x"))).toMatchObject({
+      reason: "resource-budget requests",
+    });
+    child.sent = 0;
+    expect(child.prepare(input("", "POST", "x"))).toMatchObject({
+      reason: "resource-method-forbidden",
+    });
+    expect([child.sent, parent.sent]).toEqual([0, 0]);
+  });
   it("delegates live decisions, counts and revocation to one owner", () => {
     let calls = 0;
     let revoked = "";
