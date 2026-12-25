@@ -73,11 +73,9 @@ Five faults, none of which needed a ruling (spec a32/02, step 2).
   such a layout used it anyway, and captured what the layout refuses: with
   `.W_ <4@Bit>; .W_.?- 0xa;`, `<[.a <4@Bit>; .b {W_};]> 0x1a` answered
   `[.a 0b0001; .b 0b1010;]`. It is now `$!.invalid-bit-capture .b`, when parsing
-  and when building. The layout is refused whole, as it is when written as the
-  field, so three answers that were right are refused too: `0x12`, whose `0x2`
-  the Invariant admits, parsed to `[.a 0b0001; .b 0b0010;]` and is
-  `$!.invalid-bit-capture .b`, `0x12 ~` the same schema was `<>` and is `()`,
-  and building it from `[.a 0x1; .b 0x2;]` answered `[0x1, 0x2]` and is refused.
+  and when building. The layout is refused whole, so a value it admits is
+  refused too: `<[.a <4@Bit>; .b {W_};]> 0x12` answered
+  `[.a 0b0001; .b 0b0010;]`, and is now the same error.
 - **A literal of no bits in a bit layout is refused, not a host error.**
   `<[.a <\0\>; .b <4@Bit>;]> 0xa` threw a `RangeError`. It answers
   `$!.bit-width 0`, as a width of zero does, and the layout admits nothing.
