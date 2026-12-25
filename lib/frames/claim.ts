@@ -448,7 +448,10 @@ class Asked implements Inquiry, Knowledge {
       // What a marked name holds is written by the fold, and this runs a step
       // on something else, so the name would be read as it was before the
       // fold. An unmarked name withholds the write: the fold answers another
-      // object, as it does for one no name holds.
+      // object, as it does for one no name holds. A group around a marked
+      // name, `(o_)`, is no handle, so it is not refused here. That is right
+      // by what a group does and not by this line: it withholds the write too
+      // (`[0b1] | (o_); o_.n` is `0b0`).
       // kind test: an unmarked name withholds the write (a25/13 F8).
       const withheld = block instanceof FrameHandle && !block.isMutable();
       if (right !== block && !withheld && listOf(left)) {

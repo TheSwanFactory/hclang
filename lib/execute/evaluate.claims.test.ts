@@ -336,6 +336,21 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
       ]);
     });
 
+    it("is not settled into a marked name of the scope around the claim", () => {
+      asked(`${FOLD} .o_ (Or ());`, [
+        ["(xs & {_}) | o_; (o_ .n) = 0b0", OPEN],
+        ["((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0", OPEN],
+      ]);
+    });
+
+    it("is of another object when a group withholds the write", () => {
+      // `[0b1] | (o_); o_.n` is `0b0`: the name holds what it held.
+      asked(FOLD, [
+        [".o_ (Or ()); ((xs & {_}) + [0b1]) | (o_); (o_ .n) = 0b0", "<>"],
+        [".o_ (Or ()); ((xs & {_}) + [0b1]) | (o_); (o_ .n) = 0b1", "()"],
+      ]);
+    });
+
     it("is not settled by a step it cannot follow", () => {
       asked(
         `${FOLD} .seen_ 0b0;
@@ -362,6 +377,15 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
           [".o_ (Or ()); (xs & {_}) | o_; (o_ .n) = 0b0", OPEN],
           [".o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0", OPEN],
           [".o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b1", OPEN],
+          // The fold reaches the name through a closure, and through a map.
+          [
+            ".o_ (Or ()); .f {_ | o_}; f ((xs & {_}) + [0b1]); (o_ .n) = 0b0",
+            OPEN,
+          ],
+          [
+            ".o_ (Or ()); [(xs & {_}) + [0b1]] & {_ | o_}; (o_ .n) = 0b0",
+            OPEN,
+          ],
           // A fold for each element is another list each time.
           ["(xs & {((ys & {_}) | (Or ())).n}) = (xs & {0b0})", OPEN],
           // Two lists have two lengths.
