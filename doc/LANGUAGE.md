@@ -805,6 +805,16 @@ schema lists, if it lists anything, every `.?+` holds of it, and no `.?-` does.
 A test that answers an error admits nothing. `~~` and `~~~` compare elements and
 check no Invariant.
 
+Not everything is a schema in both places. A list is one after `~`, and inside
+`<…>` it is a value to equal. A test is one only inside `<…>`:
+
+```hc
+; .few [.?- 7; 1, 7]; [1 ~ few, 7 ~ few, 1 ~ <few>, few ~ <few>]
+# [<>, (), (), <>]
+; .positive {_ .> 0}; [5 ~ <positive>, -5 ~ <positive>, 5 ~ positive]
+# [<>, (), ()]
+```
+
 A law may be about several values at once, and then it is a closure with a
 signature: `.?+ (.a, .b)^{(a - b) = (b - a)}`. One value is admitted when the
 law holds with that value for each name.

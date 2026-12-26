@@ -78,7 +78,7 @@ checks below read the sedenion law and its corners.
   .one (((p .0) = 1) ? {(((loads (.0 + k)) + (loads (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
   -(one = 1) ? {[[x, y]]}}}};
 .corner {.w _; .d (w.#); .c (block [w16, d]);
-  ((range d) &| {.x _; (range d) |& {.y _; -((at [w, x, y]) = (at [c, x, y]))}}).#};
+  (((range d) &|& (range d)) |& (.x, .y)^{-((at [w, x, y]) = (at [c, x, y]))}).#};
 ; (laws + [l16]) & {(routed _).#}
 # [0, 0, 0, 0]
 ; lows & {corner _}
@@ -239,13 +239,12 @@ it moves the zero to 7, the tail atoms to 15 and 23, and scatters the core
 across both sheets. `bare` is the completed relation on the disguised points,
 `bare[s][a][b] = H(π⁻¹a, π⁻¹b, π⁻¹s)`. The reconstruction sees only `bare`.
 
-The helpers `index`, `has`, `without`, `meet` and `image` handle finite lists
-of points and compare them only by equality.
+The helpers `index`, `without`, `meet` and `image` handle finite lists of
+points and compare them only by equality. `x ~ l` asks whether `x` is in `l`.
 ```
 .index {.a _; .x (a .0); .l (a .1); ((range (l.#)) |& {(l (.0 + _)) = x}) .0};
-.has {.a _; .x (a .0); ((a .1) |& {_ = x}).#};
-.without {.a _; .b (a .1); (a .0) |& {(has [_, b]) = 0}};
-.meet {.a _; .X (a .0); .l (a .1); X |& {.x _; ((l |& {(has [x, _]) = 0}).#) = 0}};
+.without {.a _; .b (a .1); (a .0) |& {-(_ ~ b)}};
+.meet {.a _; .X (a .0); .l (a .1); X |& {.x _; ((l |& {-(x ~ _)}).#) = 0}};
 .image {.a _; (a .2) (.0 + (index [(a .0), (a .1)]))};
 .pi ((range 32) & {.x _; ((13 * x) + 7) %% 32});
 .unpi ((range 32) & {.y _; index [y, pi]});
@@ -304,7 +303,7 @@ checked.
 .defect {.s _; (without [A, R (.0 + s)]).#};
 .n (((A.#) - 7).#);
 .flag (((range n) & {.i _; meet [X, nonflat &| {.s _; ((defect s) = (i + 6)) ? {[R (.0 + s)]}}]}) + [[z]]);
-.atomsets ((range n) & {.i _; (without [flag (.0 + i), flag (.0 + (i + 1))]) |& {(has [_, A]) = 1}});
+.atomsets ((range n) & {.i _; (without [flag (.0 + i), flag (.0 + (i + 1))]) |& {_ ~ A}});
 .atoms (atomsets & {_ .0});
 .U ([z] + (without [A, flag .0]));
 ; [n, flag, atomsets, U]
@@ -324,9 +323,8 @@ pairing, and the top floor is the last rung's floor with its image.
   floor & {.r _; (r = z) ? {[atoms (.0 + i)]} : {
     nonflat |& {.s _; .rs (R (.0 + s));
       .outside ((without [t, rs]).#);
-      .meets (rs |& {(has [_, floor]) = 1});
-      .two (((meets.#) = 2) ? {(has [z, meets]) + (has [r, meets])} : {0});
-      (outside = 0) ? {two = 2}}}}};
+      .meets (rs |& {_ ~ floor});
+      ([outside, meets.#] = [0, 2]) ? {(z ~ meets) ? {r ~ meets}}}}}};
 .climb {.a _; .floor (a .0); .i (a .1);
   (i = n) ? {[]} : {.c (rung [floor, i]); .tau (c & {_ .0});
     [[floor, c, tau]] + (climb [floor + tau, (i + 1)])}};
@@ -340,7 +338,7 @@ floor is every point.
 ```
 .faults {.rg _; .floor (rg .0); .tau (rg .2);
   [((rg .1) |& {-((_.#) = 1)}).#,
-   (tau |& {-((has [_, floor]) = 0)}).#,
+   (tau |& {_ ~ floor}).#,
    ((range (tau.#)) |& {-((index [(tau (.0 + _)), tau]) = _)}).#]};
 ; [rungs & {faults _}, (without [X, top]).#, top.#]
 # [[[0, 0, 0], [0, 0, 0]], 0, 32]
@@ -365,7 +363,7 @@ reads the Fano table and every point's peeled form, each computed once.
 .coresum (fanot & {.row _; row & {.c _; index [(c .0), U]}});
 .down {.a _; .p (a .0); .i (a .1);
   (i = 0) ? {[index [p, U], 0]} : {
-    .rg (rungs (.0 + ((i - 1).#))); .e (has [p, rg .2]);
+    .rg (rungs (.0 + ((i - 1).#))); .e ((p ~ (rg .2)) ? {1} : {0});
     .d (down [((e = 1) ? {image [p, rg .2, rg .0]} : {p}), ((i - 1).#)]);
     [d .0, (d .1) + (e * ((2 ** ((i - 1).#)).#))]}};
 .info (X & {.p _; down [p, n]});
@@ -410,7 +408,7 @@ does.
 .model {.p _; unpi (.0 + p)};
 .misplaced (X |& {.p _; .m (model p); .c (info (.0 + p));
   -(((model (U (.0 + (c .0)))) = (m %% 8)) ? {(c .1) = (((m - (m %% 8)) / 8).#)})});
-.missum (X &| {.x _; X &| {.y _; -((model (plus [x, y])) = (xor [model x, model y])) ? {[[x, y]]}}});
+.missum ((X &|& X) |& (.x, .y)^{-((model (plus [x, y])) = (xor [model x, model y]))});
 ; [model z, atoms & {model _}, misplaced, missum]
 # [0, [8, 16], [], []]
 ```
@@ -456,7 +454,7 @@ the first crack.
       .cands (front &| {.f _; gens & {.g _; f & {.x _; on [g, x]}}});
       .ck (cands & {key _}); .sk (seen & {key _});
       .fresh ((range (cands.#)) &| {.k _; .kc (ck (.0 + k));
-        ((has [kc, sk]) = 0) ? {((index [kc, ck]) = k) ? {[cands (.0 + k)]}}});
+        -(kc ~ sk) ? {((index [kc, ck]) = k) ? {[cands (.0 + k)]}}});
       grow [seen + fresh, fresh]}};
   grow [[[1, 2, 4]], [[1, 2, 4]]]};
 ; [breaks (linear [2, 4, 3]), breaks (linear [1, 2, 5]), (generate [[2, 4, 3], [1, 2, 5]]).#]

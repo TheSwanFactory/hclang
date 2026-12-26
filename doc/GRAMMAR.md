@@ -568,15 +568,27 @@ What is left decides, not how many statements were written. A statement that
 succeeds answers nothing, as [Statements](#statements) describes, so the `1;`
 left no term behind and `(1; 1 / 0;)` holds what `(1 / 0;)` holds.
 
-To run something whether or not an expression fails, hold its result in a list.
-The list keeps the failure, so the next statement runs, and reading the result
-back answers the failure:
+To run something whether or not an expression fails, put both in a list. The
+list keeps the failure, so the cleanup after it runs, and `.0` answers what the
+expression did:
 
 ```hc
-; .tidied_ 0; .job {.r [1 / 0]; @tidied_ (tidied_ + 1); r .0}; [job (), tidied_]
+; .tidied_ 0; .job {[1 / 0, @tidied_ (tidied_ + 1)] .0}; [job (), tidied_]
 # [$!.division-by-zero /, 1]
-; .kept_ 0; .good {.r [6 / 2]; @kept_ (kept_ + 1); r .0}; [good (), kept_]
+; .kept_ 0; .good {[6 / 2, @kept_ (kept_ + 1)] .0}; [good (), kept_]
 # [3, 1]
+```
+
+`.0` also hides a cleanup that fails. When that matters, answer the whole list,
+which keeps both:
+
+```hc
+; [1 / 0, [].nope] .0
+# $!.division-by-zero /
+; [6 / 2, [].nope] .0
+# 3
+; [6 / 2, [].nope]
+# [3, $!.name-missing .nope]
 ```
 
 A recursion that never ends is an error too. When a call runs out of the host's
