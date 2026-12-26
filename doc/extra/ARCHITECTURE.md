@@ -2,7 +2,8 @@
 
 How the interpreter is built, and why. Each `spec/` file records a decision as
 it was made; this document describes the design as it stands now. Rules an
-editor must not break are in the CLAUDE.md files, which link back here.
+editor must not break are in AGENTS.md and the CLAUDE.md files, which link back
+here.
 
 ## Pipeline
 

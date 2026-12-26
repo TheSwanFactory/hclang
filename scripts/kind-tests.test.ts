@@ -2,7 +2,7 @@ import { expect } from "@std/expect";
 
 /**
  * The operators may decide by what kind of frame a value is only on purpose
- * (spec a28/10 §5, CLAUDE.md "No Special Cases"). Each such test in `lib/ops`
+ * (spec a28/10 §5, AGENTS.md "No Special Cases"). Each such test in `lib/ops`
  * carries a `// kind test:` comment that says why, and this test holds the
  * count per file: adding a kind test, or removing one, changes the count here
  * in the same change.

@@ -1,7 +1,7 @@
 # Homoiconic C (HC): rules for this repository
 
-CLAUDE.md files hold policy and procedures that the code cannot tell you. How
-the interpreter is built is in
+AGENTS.md and the CLAUDE.md files hold policy and procedures that the code
+cannot tell you. How the interpreter is built is in
 [doc/extra/ARCHITECTURE.md](doc/extra/ARCHITECTURE.md); anything the code itself
 states, such as which files, classes or operators exist, should be read from the
 code, never recorded here.
@@ -33,13 +33,13 @@ the files on disk, not the staged copies: an unformatted file you have not
 staged still refuses the commit, and a file fixed after `git add` but not
 re-staged passes while its staged copy stays unformatted. Stage what you fix;
 CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`,
-unless every file the push changes is under `spec/`, is a `CLAUDE.md`, or is
-`CHANGELOG.md`, which nothing executes; CI's `build` job skips the same way
-(`scripts/text-only.ts`). Formatting is still checked for them. Rerun
-`deno task setup` after changing `deno-hooks.yml`, since the installed hook is
-generated from it. The top-level `exclude` in `deno.json` lists `.agents/` and
-`.worktrees/`, so untracked agent notes and linked worktrees inside the checkout
-never fail fmt, lint or check.
+unless every file the push changes is under `spec/`, is `AGENTS.md`, is a
+`CLAUDE.md`, or is `CHANGELOG.md`, which nothing executes; CI's `build` job
+skips the same way (`scripts/text-only.ts`). Formatting is still checked for
+them. Rerun `deno task setup` after changing `deno-hooks.yml`, since the
+installed hook is generated from it. The top-level `exclude` in `deno.json`
+lists `.agents/` and `.worktrees/`, so untracked agent notes and linked
+worktrees inside the checkout never fail fmt, lint or check.
 
 ### Formatting pull requests
 
@@ -132,9 +132,9 @@ such file's code may import.
 
 ### Documentation
 
-- CLAUDE.md files hold only policy and non-obvious procedure. Never add file
-  indexes, operator lists or other facts the code already states; they go stale,
-  and the code is the authority.
+- AGENTS.md and the CLAUDE.md files hold only policy and non-obvious procedure.
+  Never add file indexes, operator lists or other facts the code already states;
+  they go stale, and the code is the authority.
 - Record design and its rationale in `doc/extra/ARCHITECTURE.md` or a `spec/`
   file.
 - A Markdown file directly in `doc/` is a marktest (spec a22). An immediate
