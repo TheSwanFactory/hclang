@@ -1326,6 +1326,15 @@ is kept is how many passed:
 # 3
 ```
 
+A test that errors has said neither yes nor no, so which elements belong is not
+known. `|&` then answers the error, where `&` and `&|` would list it. So a
+broken test is never counted as one that passed:
+
+```hc
+; ([1, 2, “a”] |& {_ .> 1}) .#
+# $!.numeric-domain...
+```
+
 Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of
 values: the visible properties in declaration order, then the elements by index.
 See `doc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`

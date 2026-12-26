@@ -5,6 +5,14 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.89.0 2026-12-26
+
+- **If a test errors, `|&` answers that error** (#655), where it answered a list
+  with the error in place of the element. So a broken test is never counted as
+  one that passed: `([1, 2] |& {nosuch _}).#` is `$!.name-missing .nosuch`,
+  where it was `2`. The checks in `linear.hc`, `ratio.hc`, `denum.hc` and
+  `statistics.hc` no longer accept a list that holds an error.
+
 ## v0.88.1 2026-12-26
 
 - **The bundled `hc/` files filter with `|&`** (#655). "Keep unless" is written
