@@ -277,7 +277,7 @@ export class FrameArray extends FrameList {
    *
    * @ignore
    */
-  public declaredOperator(key: string): BoundMethod | undefined {
+  public override declaredOperator(key: string): BoundMethod | undefined {
     return operatorDeclaredBy(this, key);
   }
 
@@ -344,6 +344,8 @@ export class FrameArray extends FrameList {
         this,
         true,
         methodEffect(declared.key),
+        undefined,
+        declared.place,
       );
       return applyDeclared(bound, argument, this);
     }

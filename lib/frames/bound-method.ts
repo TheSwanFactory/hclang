@@ -11,13 +11,16 @@ const RECEIVER_WRITE_AUTHORIZED = Symbol("receiverWriteAuthorized");
  * `receiver` is the exact read target, `mutable` controls how a bare sibling
  * method is rebound, and `lexicalContext` is the scope of the read that
  * produced the method, which supplies the call's evaluation roots but never its
- * names (#400). The private symbol is present only when this invocation may
- * write its receiver.
+ * names (#400). `place` is how many steps along the receiver's `.^` the lookup
+ * found the method, which is where `..` goes on looking from (#677). It is a
+ * place and not a frame, since a write may put a copy of the frame there. The
+ * private symbol is present only when this invocation may write its receiver.
  */
 export type ReceiverState = {
   readonly receiver: Frame;
   readonly mutable: boolean;
   readonly lexicalContext?: Frame;
+  readonly place?: number;
   readonly [RECEIVER_WRITE_AUTHORIZED]?: true;
 };
 
@@ -25,6 +28,7 @@ const receiverState = (
   receiver: Frame,
   mutable: boolean,
   lexicalContext: Frame | undefined,
+  place: number | undefined,
   writeAuthorized: boolean,
 ): ReceiverState => {
   const state: ReceiverState = writeAuthorized
@@ -32,9 +36,10 @@ const receiverState = (
       receiver,
       mutable,
       lexicalContext,
+      place,
       [RECEIVER_WRITE_AUTHORIZED]: true,
     }
-    : { receiver, mutable, lexicalContext };
+    : { receiver, mutable, lexicalContext, place };
   return Object.freeze(state);
 };
 
@@ -76,6 +81,8 @@ export class BoundMethod extends Frame {
     private readonly mutable: boolean,
     private readonly effect: MethodEffect,
     private readonly lexicalContext?: Frame,
+    /** Counted when the method was found, before any write a call makes. */
+    private readonly place?: number,
   ) {
     super();
   }
@@ -122,6 +129,7 @@ export class BoundMethod extends Frame {
         false,
         this.effect,
         this.lexicalContext,
+        this.place,
       )
       : this;
   }
@@ -189,6 +197,7 @@ export class BoundMethod extends Frame {
       this.receiverTarget,
       false,
       this.lexicalContext,
+      this.place,
       false,
     );
   }
@@ -211,6 +220,7 @@ export class BoundMethod extends Frame {
         this.receiverTarget,
         false,
         this.lexicalContext,
+        this.place,
         false,
       );
     }
@@ -219,6 +229,7 @@ export class BoundMethod extends Frame {
         this.receiverTarget,
         true,
         this.lexicalContext,
+        this.place,
         true,
       );
     }
@@ -228,6 +239,12 @@ export class BoundMethod extends Frame {
     // call never writes keeps its identity (#401, spec a25/27a §1). Any other
     // write the body makes is decided by its own place (spec a25/27e T4).
     const target = this.receiverTarget.writeCopy();
-    return receiverState(target, true, this.lexicalContext, true);
+    return receiverState(
+      target,
+      true,
+      this.lexicalContext,
+      this.place,
+      true,
+    );
   }
 }

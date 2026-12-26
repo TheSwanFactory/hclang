@@ -62,9 +62,9 @@ type MemberPath = {
 };
 
 /**
- * Whether a dot name can extend a declaration's path. A run of dots is the
- * parameter ladder and the schema observers `.<>` and `.<^>` are reserved, so
- * none of them names a member.
+ * Whether a dot name can extend a declaration's path. A run of dots is `.`
+ * or `..`, and the schema observers `.<>` and `.<^>` are reserved, so none of
+ * them names a member.
  */
 export const namesMember = (source: string): boolean =>
   !/^\.*$/.test(source) && source !== "<>" && source !== "<^>";
@@ -335,32 +335,35 @@ export class FrameSymbol extends FrameAtom {
     }
     // A bare method found through the active raw receiver must obey the same
     // effect and copy rules as dotted lookup through a handle.
-    if (
-      resolved instanceof FrameLazy && receiverState &&
-      context === receiver &&
-      this.isReceiverPathValue(receiver, value, origin)
-    ) {
+    const onReceiver = resolved instanceof FrameLazy && receiverState &&
+        context === receiver
+      ? this.receiverPathPlace(receiver, value, origin)
+      : undefined;
+    if (onReceiver !== undefined) {
       return new BoundMethod(
-        resolved,
-        receiver,
-        receiverState.mutable,
+        resolved as FrameLazy,
+        receiver as Frame,
+        (receiverState as ReceiverState).mutable,
         methodEffect(this.data),
-        receiverState.lexicalContext,
+        (receiverState as ReceiverState).lexicalContext,
+        onReceiver,
       );
     }
     // A method read by dot from a value no name holds binds to that value
     // as a name would, immutably: it may still be shared, so a mutating
     // method answers a functional update rather than writing it.
-    if (
-      resolved instanceof FrameLazy && this.is.address === true &&
-      !(context instanceof FrameHandle) && context.ownsIdentity() &&
-      this.isReceiverPathValue(context, value, origin)
-    ) {
+    const onValue = resolved instanceof FrameLazy && this.is.address === true &&
+        !(context instanceof FrameHandle) && context.ownsIdentity()
+      ? this.receiverPathPlace(context, value, origin)
+      : undefined;
+    if (onValue !== undefined) {
       return new BoundMethod(
-        resolved,
+        resolved as FrameLazy,
         context,
         false,
         methodEffect(this.data),
+        undefined,
+        onValue,
       );
     }
     // The first name of a path sets its authority (spec a21/18): a member
@@ -376,18 +379,23 @@ export class FrameSymbol extends FrameAtom {
       .heldBy(context, this.data);
   }
 
-  /** Whether a method was found on the receiver or its declared parents. */
-  private isReceiverPathValue(
+  /**
+   * How many steps along the receiver's `.^` a method was found, or undefined
+   * when it was not found there.
+   */
+  private receiverPathPlace(
     receiver: Frame,
     value: Frame,
     origin: Frame,
-  ): boolean {
-    if (receiver.is.missing) return false;
+  ): number | undefined {
+    if (receiver.is.missing) return undefined;
+    let place = 0;
     for (const frame of declaredChain(receiver)) {
       const local = frame.get_here(this.data, origin);
-      if (!local.is.missing) return local === value;
+      if (!local.is.missing) return local === value ? place : undefined;
+      place++;
     }
-    return false;
+    return undefined;
   }
 
   /**
@@ -1218,11 +1226,8 @@ export class FrameOperator extends FrameSymbol {
     // written inside a method body meaning the global operation rather than
     // recurring into the class that is running, which a lexical walk would do
     // for a load read back from the receiver.
-    const left = context.referent();
-    if (left instanceof FrameArray) {
-      const declared = left.declaredOperator(this.data);
-      if (declared) return declared;
-    }
+    const declared = context.declaredOperator(this.data);
+    if (declared) return declared;
     const resolved = globalOperation(this.data, context);
     const value = resolved.is.missing
       ? FrameSymbol.for(this.data).called_by(context)
