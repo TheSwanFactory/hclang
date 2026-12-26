@@ -468,7 +468,7 @@ describe("Lex", () => {
     expect(declaration[0].toString()).toEqual(".^");
   });
 
-  it("lexes the repeated-dot parameter ladder", () => {
+  it("lexes a run of dots as one name", () => {
     for (const name of [".", "..", "..."]) {
       const atoms = lexAtoms(`${name} `);
       expect(atoms).toHaveLength(1);

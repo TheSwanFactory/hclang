@@ -250,7 +250,11 @@ export class FrameHandle extends Frame {
    * so it answers as itself, as it does when read from a literal or by
    * iteration: `xs.0 === C` holds for `.xs [C]`.
    */
-  protected override lookup_result(value: Frame, key: string): Frame {
+  protected override lookup_result(
+    value: Frame,
+    key: string,
+    owner: MetaFrame = this,
+  ): Frame {
     if (value.isClosure() && !Frame.isIndexKey(key)) {
       const effect = methodEffect(key);
       if (effect.mutating && this.mutable) this.writeTarget();
@@ -260,6 +264,8 @@ export class FrameHandle extends Frame {
         this.mutable,
         effect,
         this.readContext,
+        // Found here is found in the target, whatever a write just made it.
+        owner === this ? this.target : (owner as Frame).referent(),
       );
     }
     return value;
@@ -304,6 +310,7 @@ export class FrameHandle extends Frame {
       this.mutable,
       effect,
       this.readContext,
+      declared.foundIn,
     ).call(argument, parameter);
     if (inquiry()?.standsIn(result)) throw new Unsettled("apply");
     return result.is.void ? this : result;

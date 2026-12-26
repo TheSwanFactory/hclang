@@ -265,6 +265,16 @@ the dot left out, so `xs & f` is `xs .& f`, whatever `xs` is. A closure that
 `xs` holds as `.&`, or finds along its `.^`, answers either spelling. Nil is a
 receiver too: `() .+ 1` is `() + 1`.
 
+A closure that was found that way goes on looking with `..`: `.. .x` looks for
+`x` from the next place along, and what it finds runs with the same `_^`. So a
+frame's own `.+` reaches the `+` that would have answered without it, where
+`_^ + _` asks the frame itself and never ends.
+
+```hc
+; .more [.+ {.. .+ _}; 1]; (more + 5) & {_}
+# [1, 5]
+```
+
 ```hc
 ; .xs [3, 4]; [xs .& {_ + 1}, xs .| “”, xs .= [3, 4]]
 # [[4, 5], “34”, <>]
