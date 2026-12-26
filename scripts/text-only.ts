@@ -2,11 +2,11 @@
  * Decide whether a change needs the full suite.
  *
  * A change is text-only when every file it touches is one nothing builds,
- * runs or type-checks: a `spec/` record, `AGENTS.md`, a `CLAUDE.md`, or the top-level
- * `CHANGELOG.md`. Formatting still
- * applies to them, and the pre-commit hook and the CI format job check it.
- * Much other Markdown here is executed (the `doc/` marktests, and the READMEs
- * that `deno task check` type-checks), so it is not text-only.
+ * runs or type-checks: a `spec/` record, an `AGENTS.md`, or the top-level
+ * `CHANGELOG.md`. Formatting still applies to them, and the pre-commit hook and
+ * the CI format job check it. Much other Markdown here is executed (the `doc/`
+ * marktests, and the READMEs that `deno task check` type-checks), so it is not
+ * text-only.
  *
  * Any doubt answers "run it": no commits to compare, a commit this clone does
  * not have, or a git failure.
@@ -30,8 +30,7 @@ const DEFAULT_BASE = "origin/master";
 /** Whether nothing builds, runs or type-checks the file at `path`. */
 export function isTextOnly(path: string): boolean {
   return path.startsWith("spec/") || path === "AGENTS.md" ||
-    path === "CLAUDE.md" ||
-    path.endsWith("/CLAUDE.md") || path === "CHANGELOG.md";
+    path.endsWith("/AGENTS.md") || path === "CHANGELOG.md";
 }
 
 /** Whether every one of `paths` is text-only. An empty change is not. */
@@ -93,7 +92,7 @@ async function prePush(): Promise<number> {
     : await new Response(Deno.stdin.readable).text();
   if (pushIsTextOnly(parsePushedRefs(stdin))) {
     console.log(
-      "pre-push: only spec/, AGENTS.md, CLAUDE.md and CHANGELOG.md changed; skipping test:all",
+      "pre-push: only spec/, AGENTS.md and CHANGELOG.md changed; skipping test:all",
     );
     return 0;
   }

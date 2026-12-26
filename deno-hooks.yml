@@ -8,5 +8,5 @@ hooks:
     - deno lint
   pre-push:
     # The full gate, the same command CI runs, unless the push changes only
-    # spec/, AGENTS.md and CLAUDE.md files, which nothing executes (scripts/text-only.ts).
+    # spec/, AGENTS.md files and CHANGELOG.md, which nothing executes (scripts/text-only.ts).
     - deno run --allow-run --allow-read scripts/text-only.ts --pre-push

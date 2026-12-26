@@ -1,7 +1,8 @@
 # Homoiconic C (HC): rules for this repository
 
-AGENTS.md and the CLAUDE.md files hold policy and procedures that the code
-cannot tell you. How the interpreter is built is in
+AGENTS.md files hold policy and procedures that the code cannot tell you. Never
+add a `CLAUDE.md`: by default, Claude Code started at or below one reads it and
+skips every `AGENTS.md`, this one included. How the interpreter is built is in
 [doc/extra/ARCHITECTURE.md](doc/extra/ARCHITECTURE.md); anything the code itself
 states, such as which files, classes or operators exist, should be read from the
 code, never recorded here.
@@ -33,13 +34,13 @@ the files on disk, not the staged copies: an unformatted file you have not
 staged still refuses the commit, and a file fixed after `git add` but not
 re-staged passes while its staged copy stays unformatted. Stage what you fix;
 CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`,
-unless every file the push changes is under `spec/`, is `AGENTS.md`, is a
-`CLAUDE.md`, or is `CHANGELOG.md`, which nothing executes; CI's `build` job
-skips the same way (`scripts/text-only.ts`). Formatting is still checked for
-them. Rerun `deno task setup` after changing `deno-hooks.yml`, since the
-installed hook is generated from it. The top-level `exclude` in `deno.json`
-lists `.agents/` and `.worktrees/`, so untracked agent notes and linked
-worktrees inside the checkout never fail fmt, lint or check.
+unless every file the push changes is under `spec/`, is an `AGENTS.md`, or is
+`CHANGELOG.md`, which nothing executes; CI's `build` job skips the same way
+(`scripts/text-only.ts`). Formatting is still checked for them. Rerun
+`deno task setup` after changing `deno-hooks.yml`, since the installed hook is
+generated from it. The top-level `exclude` in `deno.json` lists `.agents/` and
+`.worktrees/`, so untracked agent notes and linked worktrees inside the checkout
+never fail fmt, lint or check.
 
 ### Formatting pull requests
 
@@ -56,6 +57,26 @@ on drift. The last of those is the loop guard: a token that does start workflows
 must not format its own commit again. The workflow token does not start a run
 for the commit it pushes. The `build` job records `format` and `build` checks on
 that commit, linked to the run that tested the formatted tree.
+
+### Merging pull requests
+
+Before merging, read every review, review thread and conversation comment. Reply
+to each thread with what was done: the commit that fixed it, the issue that
+tracks it, or why nothing changes. Then resolve it.
+
+Never merge while a thread is unresolved, even when asked to merge. Say which
+threads are open and ask. A clean merge state and green CI say nothing about
+threads, so count them, and count again after the last push:
+
+```bash
+gh api graphql -F number=<PR> -f query='query($number: Int!) {
+  repository(owner: "TheSwanFactory", name: "hclang") {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100) { nodes { isResolved path line } }
+    }
+  }
+}' --jq '[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)]'
+```
 
 ### Building
 
@@ -132,9 +153,9 @@ such file's code may import.
 
 ### Documentation
 
-- AGENTS.md and the CLAUDE.md files hold only policy and non-obvious procedure.
-  Never add file indexes, operator lists or other facts the code already states;
-  they go stale, and the code is the authority.
+- AGENTS.md files hold only policy and non-obvious procedure. Never add file
+  indexes, operator lists or other facts the code already states; they go stale,
+  and the code is the authority.
 - Record design and its rationale in `doc/extra/ARCHITECTURE.md` or a `spec/`
   file.
 - A Markdown file directly in `doc/` is a marktest (spec a22). An immediate
@@ -176,7 +197,7 @@ such file's code may import.
 
 ### Adding a Frame Type
 
-1. Read the invariants in [lib/frames/CLAUDE.md](lib/frames/CLAUDE.md)
+1. Read the invariants in [lib/frames/AGENTS.md](lib/frames/AGENTS.md)
 2. Extend the appropriate base class (Frame, FrameAtom, etc.)
 3. For source syntax, follow Adding a Language Feature
 4. Implement `toString()`, plus `toStringData()` for an atom or

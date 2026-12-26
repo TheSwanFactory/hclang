@@ -24,7 +24,7 @@
   "publish": {
     "exclude": [
       "**/*.test.ts",
-      "**/CLAUDE.md",
+      "**/AGENTS.md",
       "!bundle/hc-sources.ts"
     ]
   },
