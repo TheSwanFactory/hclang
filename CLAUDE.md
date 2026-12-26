@@ -211,6 +211,9 @@ newest release. CI pins it by version and SHA-256 in
 Bump the two together, deliberately. JSR publishing authenticates by OIDC and
 needs no secret.
 
+CI installs the Deno version in `.dvmrc`. When changing it, check that the
+pinned `jsr` CLI is still in the range that Deno accepts; the script says where.
+
 MAML ships as a bundled HC module (`hc/maml.hc`), so publishing hclang publishes
 it along with the other bundled HC sources. The MAML testdoc checks its public
 HC interface.

@@ -14,12 +14,14 @@ on:
       - "hc/math/**"
       - "hc/denum.hc"
       - "cli/recount.test.ts"
+      - ".dvmrc"
       - ".github/workflows/recount.yml"
   pull_request:
     paths:
       - "hc/math/**"
       - "hc/denum.hc"
       - "cli/recount.test.ts"
+      - ".dvmrc"
       - ".github/workflows/recount.yml"
   workflow_dispatch:
 
@@ -34,10 +36,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Use Deno 2.9.10
+      - name: Use the pinned Deno
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.9.10
+          deno-version-file: .dvmrc
       - name: Generate HC source bundle before dependency resolution
         run: deno task bundle:embed
       - run: deno ci

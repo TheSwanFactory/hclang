@@ -3,6 +3,9 @@
 # `deno publish` at it. Without JSR_BIN_PATH, Deno 2.9.10 and later download
 # whichever jsr CLI is newest, and run it where it can request an OIDC token.
 # Bump the version and the hash together, deliberately.
+# Deno does not check the version of a CLI it is given this way, so when bumping
+# Deno, check that this version satisfies JSR_CLI_VERSION_REQ in its
+# cli/tools/jsr_cli.rs.
 set -euo pipefail
 
 version=0.16.1
