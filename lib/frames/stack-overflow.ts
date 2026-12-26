@@ -4,7 +4,9 @@
  * The depth of a call, a nested value, or a comparison is the host stack, not
  * a number the language defines. V8 and JavaScriptCore throw a `RangeError`
  * about the call stack, and SpiderMonkey an `InternalError` of "too much
- * recursion".
+ * recursion". V8 compiles a regular expression when it is first used, and
+ * with too little stack left for that it throws a `SyntaxError` that ends in
+ * "Stack overflow".
  */
 
 /**
@@ -19,5 +21,6 @@ export function isStackOverflow(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   const message = error.message;
   return (error instanceof RangeError && message.includes("call stack")) ||
+    (error instanceof SyntaxError && message.endsWith(": Stack overflow")) ||
     (error.name === "InternalError" && message.includes("recursion"));
 }
