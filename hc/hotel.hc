@@ -151,10 +151,15 @@ any returns you like, in both Rooms. `marks` says at which.
 ; {(((p |&| q) |&| marks) & (.pair, .k)^{(exchange [pair .0, k]) - (exchange [pair .1, k])}) = (((p |&| q) |&| marks) & (.pair, .k)^{(pair .0) - (pair .1)})} ?:
 # <>
 ```
-Exchange them in one Room only, and it is not so of every two Rooms.
+Exchange them in one Room only, and it is not so of every two Rooms. Every
+bit of the Xorridor turns, whichever of the two it was.
 ```
 ; {(xorridor [opposite p, q]) = (xorridor [p, q])} ?:
 # $!.unsettled...
+; {(xorridor [opposite p, q]) = ((xorridor [p, q]) & {-_})} ?:
+# <>
+; {(xorridor [opposite p, q]) = (xorridor [p, opposite q])} ?:
+# <>
 ```
 **Three Rooms need a start.** Call any Room the start, and every other Room
 is told by its Xorridor from there. The start's own is `0b0` at every
@@ -411,8 +416,9 @@ the times that makes a difference. With `still` it never does.
 ```
 ## 7. Let the turn notice when Rooms diverge
 
-Rooms diverge when none of them is home, and no comparison among them is.
-Ask it of the newest step `e`, which differs from the start at the last
+Home is where the comparing starts, so meeting it changes nothing: a turn
+never turns there. Other Rooms diverge when none of them is home, and no
+comparison among them is. Ask it of the newest step `e`, which differs from the start at the last
 return alone:
 
 - **By itself:** a turn notices `e` when meeting it twice comes back turned.
@@ -431,7 +437,8 @@ in one step:
 Here `right` is what is remembered of the right Room. Three settings make
 a law. `swap` says when the older answer is the one with the Rooms
 exchanged. `gather` says what is remembered. `mark` says whether two new
-bits that are both `0b1` turn once more.
+bits that are both `0b1` turn once more. The two Rooms are on one Floor: the
+fold reads them zipped, and so only as far as the shorter.
 ```
 .step (.swapped, .here, .there, .right, .i, .j, .mark)^{
   ((swapped ?:) ? {there} : {here}) +^ (i +& (right +^ (j +& mark)))
@@ -484,16 +491,19 @@ Floor up by staying with the start, and `newer` by leaving it. So `e` is
 ```
 .older {(_ & {_}) + [0b0]};
 .newer {(_ & {_}) + [0b1]};
+.with-home (.law, .r)^{[law [home r, r & {_}], law [r & {_}, home r]] = [0b0, 0b0]};
 .alone (.law, .r)^{.e (newer (home r)); (law [e, e]) = 0b1};
 .with-one (.law, .r)^{.e (newer (home r)); .x (older r);
   ((law [e, x]) = (law [x, e])) = ((r & {_}) = (home r))
 };
+; ((.r Strip)^{with-home [cayley, r]}) ?:
+# <>
 ; ((.r Strip)^{alone [cayley, r]}) ?:
 # <>
 ; ((.r Strip)^{with-one [cayley, r]}) ?:
 # <>
 ```
-So `cayley` notices `e` by itself, and with one older Room exactly when that
+So `cayley` never turns at home. It notices `e` by itself, and with one older Room exactly when that
 Room is not home. Two older Rooms on one Floor are one list of pairs. They
 stop diverging when either is home, or when they are the same.
 ```
@@ -532,6 +542,7 @@ of others.
 Asking whether a turn is a member then asks about every Floor.
 ```
 .Notices <.?+ [
+  {.law _; ((.r Strip)^{with-home [law, r]}) ?:},
   {.law _; ((.r Strip)^{alone [law, r]}) ?:},
   {.law _; ((.r Strip)^{with-one [law, r]}) ?:},
   {.law _; ((.xs Strip, .ys Strip)^{with-first [law, xs |&| ys]}) ?:},
@@ -541,10 +552,46 @@ Asking whether a turn is a member then asks about every Floor.
 ; “” ([still, cayley, marked] & {_ ~ Notices})
 # “[(), <>, ()]”
 ```
-**The only one.** That no other turn notices is a claim about any turn at
-all, and HC has no rule yet for calling a turn that has no value.
+**Why home is asked.** Leave that out, and another turn gets in. `split`
+passes the other five, on every Floor. But it turns at home, and a Room that
+meets itself does not come back as it does under `cayley`.
 ```
-; ((.law Notices, .r Strip)^{alone [law, r]}) ?:
+.Last {[.bit 0b0; .apply_ {@bit _;}]};
+.last {(_ | (Last ())).bit};
+.if-same (.x, .y)^{((x & {_}) = (y & {_})) ? {0b1} : {0b0}};
+.split (.x, .y)^{
+  .newest ((last x) +& (last y));
+  .homes (((if-same [x, home x]) +^ (if-same [y, home y])) +^ (if-same [x, y]));
+  ((cayley [x, y]) +^ newest) +^ homes
+};
+; [((.r Strip)^{alone [split, r]}) ?:, ((.r Strip)^{with-one [split, r]}) ?:]
+# [<>, <>]
+; ((.xs Strip, .ys Strip)^{with-first [split, xs |&| ys]}) ?:
+# <>
+; ((.r Strip)^{with-home [split, r]}) ?:
+# ()
+; [cayley, split] & {.law _; pack (floor2 & {law [_, _]})}
+# [0b0111, 0b1101]
+; “” ([split] & {_ ~ Notices})
+# “[()]”
+```
+**The only one.** Exchange the two ways round at a Room, away from home, and a
+turn still notices just what it did. So a turn is only told up to that. Three
+things about it no such exchange can change: whether a Room that meets itself
+comes back turned, whether order matters to two Rooms, and whether grouping
+matters to three. Two turns that agree on all three are one turn, after some
+exchanges.
+
+So this is the claim that no other turn notices: any turn that does agrees with
+`cayley` on all three. HC has no rule yet for calling a turn that has no value.
+```
+.marks-of (.law, .x, .y, .z)^{[
+  law [x, x], (law [x, y]) = (law [y, x]), alike [law, x, y, z]
+]};
+.same-marks (.law, .ts)^{.p (ts & {_ .0 .0}); .q (ts & {_ .0 .1}); .r (ts & {_ .1});
+  (marks-of [law, p, q, r]) = (marks-of [cayley, p, q, r])
+};
+; ((.law Notices, .xs Strip, .ys Strip, .zs Strip)^{same-marks [law, (xs |&| ys) |&| zs]}) ?:
 # $!.unimplemented <>
 ```
 So this part is counted on one Floor, and then argued. `missed` counts the
@@ -565,8 +612,8 @@ times a turn stays quiet at a divergence, or speaks without one.
 ; [still, marked, cayley] & {.law _; newest-steps & (.e, .fl)^{missed [law, e, fl]}}
 # [[1, 3, 79], [0, 0, 74], [0, 0, 0]]
 ```
-On Floor 2 a turn answers nine pairs of Rooms that are not home, so there
-are 512 turns: one for each choice of pairs that come back turned. Try them
+On Floor 2 a turn answers nine pairs of Rooms, since it never turns at home.
+So there are 512 turns: one for each choice of pairs that come back turned. Try them
 all, whether or not they are folds. Each Floor has its own newest step.
 ```
 .away (floor2 |& {0b1 ~ _});
@@ -581,7 +628,8 @@ all, whether or not they are folds. Each Floor has its own newest step.
 # [512, 2]
 ```
 The two are one turn. Exchange the two ways round at any one Room, and
-either becomes the other. One of them is `cayley`.
+either becomes the other. One of them is `cayley`, and both agree with it on
+the three things above, for every three Rooms. `split` does not.
 ```
 .same-turn (.f, .g)^{(fails [(floor2 &|& floor2), {(f _) = (g _)}]) = 0};
 .side (.r, .x)^{(x = r) ? {0b1} : {0b0}};
@@ -592,6 +640,13 @@ either becomes the other. One of them is `cayley`.
 # 0
 ; (noticing |& {same-turn [_, cayley]}).#
 # 1
+.triples ((floor2 &|& floor2) &|& floor2);
+.agrees (.law)^{fails [triples, {
+  .flat (.x, .y)^{law [pack x, pack y]};
+  (marks-of [flat, _ .0 .0, _ .0 .1, _ .1]) = (marks-of [cayley, _ .0 .0, _ .0 .1, _ .1])
+}]};
+; [agrees (noticing .0), agrees (noticing .1), agrees split]
+# [0, 0, 32]
 ```
 **The only one on every Floor, by symbols.** Trying every turn stops at
 Floor 2, but the reason does not. It never asks which Rooms it has, only for
@@ -676,7 +731,7 @@ exchange allows, and the proof stops.
 # [[“old”, “both”], [“both”, “new”], [“new”, “both”], [“both”, “both”]]
 ```
 What is not checked by HC is the reading: that symbols stand for any Rooms,
-and that what passes from each Floor to the next holds on them all.
+that two turns alike in the three things differ only by exchanges, and that what passes from each Floor to the next holds on them all.
 Shtuka 010.14a has the proof in prose.
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/42f214fcee02aae3cd7af45588117acd7d1c5e6a8af8f37a19c9ff673320c143/issues/010-stress-testing-final-results/010.14a-HCL-what-selects-Cayley-Dickson.md
 
@@ -723,9 +778,10 @@ exactly when one of them is home, or they are the same. That is so on every
 Floor, and Floor 2 is the first with two others. The count is of the ordered
 pairs that show it.
 ```
-; ((.xs Strip, .ys Strip)^{.ps (xs |&| ys); .p (lefts ps); .q (rights ps);
-  ((cayley [p, q]) = (cayley [q, p])) = (close ps)
-}) ?:
+.order (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  ((law [p, q]) = (law [q, p])) = (close ps)
+};
+; ((.xs Strip, .ys Strip)^{order [cayley, xs |&| ys]}) ?:
 # <>
 ; floors & {orders [cayley, _]}
 # [0, 6, 42]
@@ -798,9 +854,10 @@ newest return, the turn is the one they had before it.
 ```
 ; ((.r Strip)^{((cayley [r, r]) = 0b0) = ((r & {_}) = (home r))}) ?:
 # <>
-; ((.xs Strip, .ys Strip)^{.ps (xs |&| ys); .p (lefts ps); .q (rights ps);
-  (cayley [older p, older q]) = (cayley [p, q])
-}) ?:
+.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [older p, older q]) = (law [p, q])
+};
+; ((.xs Strip, .ys Strip)^{heredity [cayley, xs |&| ys]}) ?:
 # <>
 ```
 Figure 017.13a gives Presence, Heredity and the two facts about grouping
@@ -817,24 +874,25 @@ Room that has left home.
 .left-home {(_ | (Leave ())).left};
 ; [left-home [0b0, 0b1, 0b0], left-home [0b0, 0b0], left-home []]
 # [0b1, 0b0, 0b0]
-; ((.xs Strip, .ys Strip)^{.ps (xs |&| ys); .p (lefts ps); .q (rights ps);
-  (cayley [older p, newer q]) = (cayley [q, p])
-}) ?:
+.second-leaves (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [older p, newer q]) = (law [q, p])
+};
+; ((.xs Strip, .ys Strip)^{second-leaves [cayley, xs |&| ys]}) ?:
 # <>
-; ((.xs Strip, .ys Strip)^{.ps (xs |&| ys); .p (lefts ps); .q (rights ps);
-  (cayley [newer p, older q]) = ((cayley [p, q]) +^ (left-home q))
-}) ?:
+.first-leaves (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [newer p, older q]) = ((law [p, q]) +^ (left-home q))
+};
+; ((.xs Strip, .ys Strip)^{first-leaves [cayley, xs |&| ys]}) ?:
 # <>
-; ((.xs Strip, .ys Strip)^{.ps (xs |&| ys); .p (lefts ps); .q (rights ps);
-  (cayley [newer p, newer q]) = -((cayley [q, p]) +^ (left-home q))
-}) ?:
+.both-leave (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [newer p, newer q]) = -((law [q, p]) +^ (left-home q))
+};
+; ((.xs Strip, .ys Strip)^{both-leave [cayley, xs |&| ys]}) ?:
 # <>
 ```
 Clifford's turn never exchanges the Rooms, so it does not have the second.
 ```
-; ((.xs Strip, .ys Strip)^{.ps (xs |&| ys); .p (lefts ps); .q (rights ps);
-  (marked [older p, newer q]) = (marked [q, p])
-}) ?:
+; ((.xs Strip, .ys Strip)^{second-leaves [marked, xs |&| ys]}) ?:
 # $!.unsettled...
 ```
 What is left is to read those cases as the doubling. This part is an
@@ -987,8 +1045,8 @@ section, the one that only errors among them.
 ; “” ([unmarked, only-swap, only-any, astray, drifting, broken] & {_ ~ Notices})
 # “[(), (), (), (), (), ()]”
 ```
-**The whole Rooms are needed.** The fold reads the zipped Rooms, and the
-zip loses nothing. Their newest bits alone are not enough: these two
+**The whole Rooms are needed.** The fold reads the zipped Rooms, and for two
+Rooms on one Floor the zip loses nothing. Their newest bits alone are not enough: these two
 pairs differ only in the third.
 ```
 .unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
