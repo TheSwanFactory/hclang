@@ -94,9 +94,11 @@ The 700 layouts of 09 §3, 3,296 programs of the form `S | (S v)`:
 132 answers differ, and each is a pair that built other bits and now rebuilds
 `v`. No other answer in the 3,296 changes.
 
-What the corpus does not hold: no layout in it has two options that name the
-same fields with different widths, and no object in it is written by hand. The
-rows of §3 cover those, one of each.
+What the corpus holds: 223 of its layouts are a choice of two sequences. The
+options' names are apart in 81, share some in 22, are the first's within the
+second's in 58, the second's within the first's in 61, and are the same in 1.
+The 132 are in 28 of the 58. What it does not hold is an object written by hand.
+The rows of §3 have one, and one more choice of two options with the same names.
 
 09 §3 stands as a record of v0.83.0. Of its two ways a choice does not rebuild a
 blob, the first remains: the option that parsed names no fields, and the build
