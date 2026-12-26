@@ -11,13 +11,16 @@ const RECEIVER_WRITE_AUTHORIZED = Symbol("receiverWriteAuthorized");
  * `receiver` is the exact read target, `mutable` controls how a bare sibling
  * method is rebound, and `lexicalContext` is the scope of the read that
  * produced the method, which supplies the call's evaluation roots but never its
- * names (#400). The private symbol is present only when this invocation may
+ * names (#400). `foundIn` is the frame the lookup found the method in, the
+ * receiver or one further along its walk, which is where `..` goes on looking
+ * from (#677). The private symbol is present only when this invocation may
  * write its receiver.
  */
 export type ReceiverState = {
   readonly receiver: Frame;
   readonly mutable: boolean;
   readonly lexicalContext?: Frame;
+  readonly foundIn?: Frame;
   readonly [RECEIVER_WRITE_AUTHORIZED]?: true;
 };
 
@@ -25,6 +28,7 @@ const receiverState = (
   receiver: Frame,
   mutable: boolean,
   lexicalContext: Frame | undefined,
+  foundIn: Frame | undefined,
   writeAuthorized: boolean,
 ): ReceiverState => {
   const state: ReceiverState = writeAuthorized
@@ -32,9 +36,10 @@ const receiverState = (
       receiver,
       mutable,
       lexicalContext,
+      foundIn,
       [RECEIVER_WRITE_AUTHORIZED]: true,
     }
-    : { receiver, mutable, lexicalContext };
+    : { receiver, mutable, lexicalContext, foundIn };
   return Object.freeze(state);
 };
 
@@ -76,8 +81,19 @@ export class BoundMethod extends Frame {
     private readonly mutable: boolean,
     private readonly effect: MethodEffect,
     private readonly lexicalContext?: Frame,
+    private readonly foundIn?: Frame,
   ) {
     super();
+  }
+
+  /**
+   * Where `..` goes on looking from in a call that runs on `receiver`. A
+   * method found in the receiver itself is found in whatever the call runs
+   * on, a functional update's copy included, which is not on the walk of the
+   * frame it was copied from.
+   */
+  private foundFor(receiver: Frame): Frame | undefined {
+    return this.foundIn === this.receiverTarget ? receiver : this.foundIn;
   }
 
   /**
@@ -122,6 +138,7 @@ export class BoundMethod extends Frame {
         false,
         this.effect,
         this.lexicalContext,
+        this.foundIn,
       )
       : this;
   }
@@ -189,6 +206,7 @@ export class BoundMethod extends Frame {
       this.receiverTarget,
       false,
       this.lexicalContext,
+      this.foundIn,
       false,
     );
   }
@@ -211,6 +229,7 @@ export class BoundMethod extends Frame {
         this.receiverTarget,
         false,
         this.lexicalContext,
+        this.foundIn,
         false,
       );
     }
@@ -219,6 +238,7 @@ export class BoundMethod extends Frame {
         this.receiverTarget,
         true,
         this.lexicalContext,
+        this.foundIn,
         true,
       );
     }
@@ -228,6 +248,12 @@ export class BoundMethod extends Frame {
     // call never writes keeps its identity (#401, spec a25/27a §1). Any other
     // write the body makes is decided by its own place (spec a25/27e T4).
     const target = this.receiverTarget.writeCopy();
-    return receiverState(target, true, this.lexicalContext, true);
+    return receiverState(
+      target,
+      true,
+      this.lexicalContext,
+      this.foundFor(target),
+      true,
+    );
   }
 }

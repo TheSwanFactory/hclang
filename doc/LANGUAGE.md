@@ -997,6 +997,26 @@ To read the frame, use `_^` or a bare member name. In any other closure `.`
 names nothing and answers `$!.name-missing`; what it should mean there is open
 in [#601](https://github.com/TheSwanFactory/hclang/issues/601).
 
+#### Looking Further `..`
+
+`..` goes on looking. Inside a closure that a name found, `.. .x` looks for `x`
+from the next place along, and what it finds runs with the same `_^`. So a frame
+that holds its own `.+` can still reach the `+` that would have answered without
+it: the next frame's, or HC's own when there is no `.^`.
+
+```hc
+.tens [.+ {(_^ .0) * 10}; 7];
+.one_ [.+ {.. .+ _}; 1];
+.one_.^ tens;
+; one_ + 5
+# 10
+```
+
+`_^` is still `one_`, so the answer is its `1` times ten and not the `7`. Each
+`..` goes on from where its own closure was found, so it only moves forward.
+`..` reads and calls and binds nothing; by itself, or in a closure no name found
+in a frame, it names nothing and answers `$!.name-missing`.
+
 #### Aliases
 
 `@name` is an alias: a name that refers to the `name` defined earlier, and can

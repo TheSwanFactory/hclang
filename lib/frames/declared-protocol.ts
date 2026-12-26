@@ -81,14 +81,40 @@ let observationDepth = 0;
 function methodDeclaredBy(
   receiver: FrameArray,
   key: string,
-): Frame | undefined {
+): DeclaredMember | undefined {
+  const member = memberDeclaredBy(receiver, key);
+  return member?.value.isClass("FrameLazy") ? member : undefined;
+}
+
+/** What a frame holds under a key, and the frame that holds it. */
+type DeclaredMember = { readonly value: Frame; readonly foundIn: Frame };
+
+/** The nearest member under `key` on `receiver` or along its `.^`. */
+function memberDeclaredBy(
+  receiver: FrameArray,
+  key: string,
+): DeclaredMember | undefined {
   for (const frame of declaredChain(receiver)) {
-    const local = frame.get_here(key);
-    if (!local.is.missing) {
-      return local.isClass("FrameLazy") ? local : undefined;
-    }
+    const value = frame.get_here(key);
+    if (!value.is.missing) return { value, foundIn: frame.referent() };
   }
   return undefined;
+}
+
+/** `member`, a method, bound to `receiver` without authority to write it. */
+function boundTo(
+  receiver: FrameArray,
+  key: string,
+  member: DeclaredMember,
+): BoundMethod {
+  return new BoundMethod(
+    member.value as FrameLazy,
+    receiver,
+    false,
+    methodEffect(key),
+    undefined,
+    member.foundIn,
+  );
 }
 
 /**
@@ -104,8 +130,8 @@ export function applicationDeclaredBy(
   receiver: FrameArray,
 ): DeclaredApplication | undefined {
   for (const key of APPLICATION_KEYS) {
-    const method = methodDeclaredBy(receiver, key);
-    if (method) return { key, method };
+    const member = methodDeclaredBy(receiver, key);
+    if (member) return { key, method: member.value, foundIn: member.foundIn };
   }
   return undefined;
 }
@@ -126,14 +152,8 @@ export function operatorDeclaredBy(
   key: string,
 ): BoundMethod | undefined {
   if (!OPERATOR_KEYS.includes(key)) return undefined;
-  const method = methodDeclaredBy(receiver, key);
-  if (!method) return undefined;
-  return new BoundMethod(
-    method as FrameLazy,
-    receiver,
-    false,
-    methodEffect(key),
-  );
+  const member = methodDeclaredBy(receiver, key);
+  return member && boundTo(receiver, key, member);
 }
 
 /**
@@ -148,14 +168,8 @@ export function operatorDeclaredBy(
  * back.
  */
 export function textDeclaredBy(receiver: FrameArray): Frame | undefined {
-  const method = methodDeclaredBy(receiver, TEXT_KEY);
-  if (!method) return undefined;
-  return new BoundMethod(
-    method as FrameLazy,
-    receiver,
-    false,
-    methodEffect(TEXT_KEY),
-  ).call(Frame.nil);
+  const member = methodDeclaredBy(receiver, TEXT_KEY);
+  return member && boundTo(receiver, TEXT_KEY, member).call(Frame.nil);
 }
 
 /**
@@ -187,14 +201,13 @@ export function observationDeclaredBy(
   key: string,
 ): Frame | undefined {
   if (!OBSERVATION_KEYS.includes(key)) return undefined;
-  const declared = observationMember(receiver, key);
+  const declared = memberDeclaredBy(receiver, key);
   if (!declared) return undefined;
   // A member holding a value is the answer itself (spec a21/20). What a
   // member holds does not decide whether it is found.
-  if (!declared.isClass("FrameLazy")) {
-    return countOrRefusal(declared.referent(), key);
+  if (!declared.value.isClass("FrameLazy")) {
+    return countOrRefusal(declared.value.referent(), key);
   }
-  const method = declared;
   const active = observing.get(receiver) ?? new Set<string>();
   if (active.has(key)) return Frame.error(`$!.cyclic-observation .${key}`);
   if (observationDepth >= OBSERVATION_DEPTH_LIMIT) {
@@ -205,30 +218,13 @@ export function observationDeclaredBy(
   observationDepth++;
   let answer: Frame;
   try {
-    answer = new BoundMethod(
-      method as FrameLazy,
-      receiver,
-      false,
-      methodEffect(key),
-    ).call(Frame.nil).referent();
+    answer = boundTo(receiver, key, declared).call(Frame.nil).referent();
   } finally {
     observationDepth--;
     active.delete(key);
     if (active.size === 0) observing.delete(receiver);
   }
   return countOrRefusal(answer, key);
-}
-
-/** The member `receiver` or a declared parent holds under a size key. */
-function observationMember(
-  receiver: FrameArray,
-  key: string,
-): Frame | undefined {
-  for (const frame of declaredChain(receiver)) {
-    const local = frame.get_here(key);
-    if (!local.is.missing) return local;
-  }
-  return undefined;
 }
 
 /**

@@ -5,6 +5,27 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.84.0 2026-12-26
+
+- **`..` goes on looking.** Inside a closure that a name found, `.. .x` looks
+  for `x` from the next place along, and what it finds runs with the same `_^`.
+  The walk is the one every dotted name takes: the frame that is asked, then
+  along its `.^`, then HC's own table. So a frame that holds its own `.+` or
+  `.&` can reach the one that would have answered without it:
+  `.C [.+ {.. .+ _}; 1]; (C + 5) & {_}` is `[1, 5]`, where `_^ + _` asks the
+  frame itself and is `$!.recursion-limit`. In a chain each `..` goes on from
+  where its own closure was found, so it only moves forward. An operator may
+  drop its dot, `.. + _`.
+- **`..` reads and calls, and binds nothing.** `.. .x 5` applies what `.. .x`
+  reads. A marked closure reached through `..` has the authority the running
+  call was given, and no more. By itself, or in a closure no name found in a
+  frame, `..` names nothing and is `$!.name-missing ..`, as before; `...` and
+  longer runs are still `$!.name-missing`.
+- **A run of dots no longer reads a call parameter.** No operator has supplied
+  one since v0.15.0, so no program could reach that reading. Only a host that
+  built a call with a parameter by hand sees a change: `.` there is now
+  `$!.name-missing .`.
+
 ## v0.83.4 2026-12-25
 
 - **A dotted operator works on a named list.** With `.xs [3, 4]`,

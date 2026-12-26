@@ -25,9 +25,11 @@ rather than answering the question again somewhere else.
   ([Next Frame](../../doc/extra/ARCHITECTURE.md#next-frame)).
 - **Lookup traversal:** the private `MetaFrame.traverse`, with `walk`, owns the
   traversal and its cycle guard; `get` and `resolve` go through it. A
-  specialization customizes `lookup_here`, `lookup_start`, `lookup_links` or
-  `lookup_result`. It never recurses through the public `get`; never copy the
-  traversal.
+  specialization customizes `lookup_here`, `lookup_start`, `lookup_links`,
+  `lookup_result` or `lookup_resume`. It never recurses through the public
+  `get`; never copy the traversal. A new site that binds a found closure records
+  the frame it was found in, or `..` names nothing inside it
+  ([Looking Further](../../doc/extra/ARCHITECTURE.md#looking-further)).
 - **Closure signatures:** `ClosureSignature` in `closure-signature.ts` decides
   which names a `^` signature declares and how a call's argument supplies them.
   A closure's signature is its `.^`: `FrameLazy` reads one from it at each call

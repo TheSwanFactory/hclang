@@ -263,6 +263,16 @@ A dotted operator is a name, found as any name is: in the left operand, then
 along its `.^`, and then in HC's own table. So `xs .& f` is `xs & f`, unless
 `xs` finds a `.&` first. Nil is a receiver too: `() .+ 1` is `() + 1`.
 
+A closure that was found that way goes on looking with `..`: `.. .x` looks for
+`x` from the next place along, and what it finds runs with the same `_^`. So a
+frame's own `.+` reaches the `+` that would have answered without it, where
+`_^ + _` asks the frame itself and never ends.
+
+```hc
+; .more [.+ {.. .+ _}; 1]; (more + 5) & {_}
+# [1, 5]
+```
+
 ```hc
 ; .xs [3, 4]; [xs .& {_ + 1}, xs .| “”, xs .= [3, 4]]
 # [[4, 5], “34”, <>]

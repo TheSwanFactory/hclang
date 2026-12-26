@@ -1,6 +1,7 @@
 import { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { FrameNote } from "./frame-note.ts";
+import { FrameOnward } from "./frame-onward.ts";
 import { FrameOperator, FrameSymbol } from "./frame-symbol.ts";
 import type { ISourced } from "./meta-frame.ts";
 import { NilContext } from "./context.ts";
@@ -30,8 +31,9 @@ const includes = (char: string): boolean =>
 /** A name continues while its spelling stays one kind of identifier. */
 const recognizeName = (symbol: Frame, source = ""): ScanResult => {
   const char = symbol.toString();
-  // The selecting dot plus any immediately repeated dots form the parameter
-  // ladder. Once a run has started, its first non-dot belongs to the next atom.
+  // The selecting dot plus any immediately repeated dots form one name, `.`
+  // or `..`. Once a run has started, its first non-dot belongs to the next
+  // atom.
   if (char === "." && (source === "" || /^\.+$/.test(source))) {
     return { disposition: ScanDisposition.Consume };
   }
@@ -102,18 +104,19 @@ export class FrameName extends FrameAtom implements ISourced {
   /** Resolves parameter reads or declarations through their named roles. */
   public override in(input: EvaluationInput = []): Frame {
     const scope = EvaluationScope.from(input);
-    // A run of dots is the call-parameter ladder: `.` reads this call's
-    // parameter, `..` the enclosing call's, and so on. A miss is a read error.
-    // TODO(#601): no operator has supplied a parameter since v0.15.0, so in a
-    // program every level misses. `.` in a method now begins a path through
-    // the receiver; `..`, and `.` outside a method, are still undecided.
+    // A run of dots is a name of its own. Each means something only in a
+    // closure that a name found, and names nothing anywhere else (#601).
     if (/^\.*$/.test(this.source)) {
-      const target = scope.parameterAt(this.source.length + 1);
-      if (target) return target;
-      // In a method, `.` is the first name of a path through the receiver
-      // (spec a21/19).
-      if (this.source === "" && scope.receiverState) {
-        return FrameSymbol.receiverName(scope.receiverState, scope);
+      const state = scope.receiverState;
+      // `.` is the first name of a path through the frame the closure runs
+      // on (spec a21/19).
+      if (this.source === "" && state) {
+        return FrameSymbol.receiverName(state, scope);
+      }
+      // `..` goes on looking from the place after the one the closure was
+      // found in (#677). A longer run is refused.
+      if (this.source === "." && state?.foundIn) {
+        return new FrameOnward(state, state.foundIn);
       }
 
       return FrameNote.key(this.toString(), this);
