@@ -145,6 +145,47 @@ describe("evaluate: `..` goes on looking", () => {
     });
   });
 
+  describe("a size (#685)", () => {
+    it("reaches HC's own count and size when the frame has no `.^`", () => {
+      expect(lastText(".C [.# {(.. .#) + 1}; 1, 2]; C.#")).toEqual("3");
+      expect(lastText(".C [.## {(.. .##) + 1}; 1, 2]; C.##")).toEqual("4");
+    });
+
+    it("reaches what the next frame holds, a closure or a value", () => {
+      const asks = " .C [.^ A; .# {(.. .#) + 1}; 1, 2]; C.#";
+      expect(lastText(".A [.# {7}];" + asks)).toEqual("8");
+      expect(lastText(".A [.# 7];" + asks)).toEqual("8");
+    });
+
+    it("goes forward from where each was found, past a frame with none", () => {
+      expect(lastText(
+        ".A [.# {(.. .#) + 10}]; .B [.^ A; 5];" +
+          " .C [.^ B; .# {(.. .#) + 1}; 1, 2]; C.#",
+      )).toEqual("13");
+    });
+
+    it("is what the frame contributes inside another", () => {
+      expect(lastText(
+        ".C [.## {(.. .##) + 1}; 1, 2]; [C, C].##",
+      )).toEqual("8");
+    });
+
+    it("passes the frame's own in any closure a name found", () => {
+      expect(lastText(
+        ".C [.f {[.. .#, .. .##, .. .###]}; .# 9; .## 8; 1, 2]; C .f ()",
+      )).toEqual("[2, 3, [1, 2]]");
+    });
+
+    it("still refuses a size that reads itself", () => {
+      const cyclic = "$!.cyclic-observation .#";
+      expect(lastText(".C [.# {(_^ .#) + 1}; 1, 2]; C.#")).toEqual(cyclic);
+      // The next frame's asks the frame that was asked, which is running.
+      expect(lastText(
+        ".A [.# {_^ .#}]; .C [.^ A; .# {(.. .#) + 1}; 1]; C.#",
+      )).toEqual(cyclic);
+    });
+  });
+
   describe("what `..` is not", () => {
     it("names nothing in a closure no name found on a frame", () => {
       expect(lastText(".f {..}; f 1")).toEqual("$!.name-missing ..");
@@ -165,7 +206,7 @@ describe("evaluate: `..` goes on looking", () => {
       expect(lastText(".C [.f {.. 5}; 1]; C .f ()")).toEqual(
         "$!.name-missing ..",
       );
-      expect(lastText(".C [.f {.. .#}; 1]; C .f ()")).toEqual(
+      expect(lastText(".C [.f {.. ?:}; 1]; C .f ()")).toEqual(
         "$!.name-missing ..",
       );
     });

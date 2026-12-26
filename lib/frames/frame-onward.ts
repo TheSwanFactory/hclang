@@ -59,6 +59,11 @@ class OnwardHandle extends FrameHandle {
     );
   }
 
+  /** A size the next frames declare, or else the frame's own (#685). */
+  public override sizeFor(key: string): Frame {
+    return this.state.receiver.referent().sizeFor(key, this.place + 1);
+  }
+
   /** An operator is looked for as any name is, HC's own table included. */
   public override declaredOperator(key: string): Frame | undefined {
     const found = this.get(key);
@@ -70,7 +75,7 @@ class OnwardHandle extends FrameHandle {
  * What `..` answers in a closure that a name found.
  *
  * A name applied to it, `.. .x`, is looked for from the next place along, and
- * an operator is looked for the same way. By itself it names nothing: it is
+ * an operator or a size is looked for the same way. By itself it names nothing: it is
  * the name `..`, as `.` is the name `.`, and anything else that is asked of
  * it, or that stores it, gets the `$!.name-missing ..` that `..` answers
  * anywhere else.
@@ -102,7 +107,12 @@ export class FrameOnward extends Frame {
     return FrameOnward.unnamed(this);
   }
 
-  public override sizeFor(_key: string): Frame {
+  public override sizeFor(key: string): Frame {
+    return this.onward.sizeFor(key);
+  }
+
+  /** `?:` asks what `..` is, and not what it reads. */
+  public override asContrast(): Frame {
     return FrameOnward.unnamed(this);
   }
 

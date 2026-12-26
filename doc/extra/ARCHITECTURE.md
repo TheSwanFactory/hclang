@@ -787,6 +787,13 @@ store it, gets `$!.name-missing ..`: it reads and calls, and binds nothing. Only
 the frame's `.^` is followed, never the scope the frame was written in, which is
 the rule for every dotted name (#400).
 
+A size operator never goes through the name walk (#411), so `..` hands the same
+place to `sizeFor`, and `observationDeclaredBy` looks for a declared size from
+there (#685). With none further along, the frame's own native count or size
+answers. The guard against a size that reads itself is kept by key and place: a
+`.#` further along is another observation, and one that asks `_^ .#` comes back
+to a place that is running and is still `$!.cyclic-observation`.
+
 A run of dots was once a ladder of call parameters, `.` for this call's and `..`
 for the enclosing call's. No operator has supplied a parameter since v0.15.0, so
 no program could reach it, and it is gone: `.` and `..` are the two names above,

@@ -1496,8 +1496,11 @@ export class Frame extends MetaFrame {
    * (lists, schemas, Denum, all) can supply their own Count/Size rules
    * (011.18k, 011.18m).
    * Nil has no Count or Denum observation.
+   *
+   * `from` is the place along `.^` a declared size is looked for from, which
+   * is this frame itself unless `..` asks (#685).
    */
-  public sizeFor(key: string): Frame {
+  public sizeFor(key: string, from = 0): Frame {
     if (!Frame.SIZE_OPERATORS.includes(key)) return Frame.nil;
     const failure = this.observationError();
     if (failure) return failure;
@@ -1507,9 +1510,9 @@ export class Frame extends MetaFrame {
     switch (key) {
       case Frame.kCOUNT:
         if (this.is.void) return Frame.nil; // nil has no Count (011.18k)
-        return this.sizeFor(Frame.kLEAVES);
+        return this.sizeFor(Frame.kLEAVES, from);
       case Frame.kLEAVES: {
-        const size = this.nativeSize(new Set());
+        const size = this.nativeSize(new Set(), from);
         return typeof size === "bigint" ? Frame.count(size) : size;
       }
       case Frame.kRAW_DENUM:
@@ -1520,12 +1523,12 @@ export class Frame extends MetaFrame {
   }
 
   /** One step of the Size walk: a terminal weight, children, or a refusal. */
-  public nativeSizeShape(): bigint | Frame[] | Frame {
+  public nativeSizeShape(_from = 0): bigint | Frame[] | Frame {
     return this.nativeSize(new Set());
   }
 
   /** Nonnegative represented quantity; path tracks recursive containment only. */
-  public nativeSize(_path: Set<Frame>): bigint | Frame {
+  public nativeSize(_path: Set<Frame>, _from = 0): bigint | Frame {
     return this.observationError() ?? 1n;
   }
 

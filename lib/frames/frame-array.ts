@@ -291,31 +291,31 @@ export class FrameArray extends FrameList {
   }
 
   /** A declared Count or Size first; the list's own rule otherwise. */
-  public override sizeFor(key: string): Frame {
+  public override sizeFor(key: string, from = 0): Frame {
     const failure = this.observationError();
     if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
     if (key === "####") {
       const ranked = Frame.diaphoric?.(this);
       if (ranked !== undefined) return ranked;
     }
-    const declared = observationDeclaredBy(this, key);
+    const declared = observationDeclaredBy(this, key, from);
     // A declared Count zero is valid; a present Frame has at least unit Size.
     if (key === Frame.kLEAVES && declared?.countValue() === 0n) {
       return Frame.count(1n);
     }
-    return declared ?? super.sizeFor(key);
+    return declared ?? super.sizeFor(key, from);
   }
 
   /**
    * A declared Size is also what this aggregate contributes inside another,
    * so `[d, d].##` adds the declared Sizes rather than one terminal for each.
    */
-  public override nativeSizeShape(): bigint | Frame[] | Frame {
+  public override nativeSizeShape(from = 0): bigint | Frame[] | Frame {
     const failure = this.observationError();
     if (failure) return failure;
-    const declared = observationDeclaredBy(this, Frame.kLEAVES);
+    const declared = observationDeclaredBy(this, Frame.kLEAVES, from);
     if (declared === undefined) {
-      return super.nativeSizeShape();
+      return super.nativeSizeShape(from);
     }
     // A declaration answers a Count, or the refusal of what was no count.
     const size = declared.countValue();
