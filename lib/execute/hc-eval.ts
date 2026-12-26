@@ -54,6 +54,20 @@ export function make_context(entries: StringMap): Context {
 }
 
 /**
+ * What a test collector does with the lines of a testdoc. Only `HCTest` does;
+ * it imports this module, so the evaluator knows it by what it answers.
+ */
+interface ClaimReader extends Frame {
+  readLine(line: string, open: boolean): boolean;
+  acceptExpectationLine(text: string): boolean;
+}
+
+/** Whether an output pairs sources with expectations. */
+function readsClaims(out: Frame): out is ClaimReader {
+  return "acceptExpectationLine" in out && "readLine" in out;
+}
+
+/**
  * Builds the evaluator and the lexer that feeds it for one source unit, with
  * imports evaluated and structure checked strictly.
  *
@@ -148,9 +162,23 @@ export class HCEval {
     if (endOfLine && hasLogicalLine) {
       result = this.reduceLine(this.inputBuffer, true);
       this.inputBuffer = "";
+    } else if (endOfLine) {
+      // An empty line evaluates nothing, and still parts a source from what
+      // follows it.
+      this.readClaimLine("");
     }
 
     return result;
+  }
+
+  /** Whether the next line starts inside a structure or text left open. */
+  private get open(): boolean {
+    return this.lex !== this.pipe || this.pipe.level !== 0;
+  }
+
+  /** Shows a test collector a line, answering whether it goes on a claim. */
+  private readClaimLine(line: string): boolean {
+    return readsClaims(this.out) && this.out.readLine(line, this.open);
   }
 
   private reduceLine(input: string, endOfLine: boolean): Frame {
@@ -158,22 +186,21 @@ export class HCEval {
     if (this.lex === this.pipe) {
       this.lexicalError = null;
     }
+    const continued = this.readClaimLine(input);
     // A recorded expectation is opaque evidence, not HC source. In particular
     // a second # inside its text must not end a comment and execute the suffix.
     // Only a test collector with a pending claim consumes it, at a top-level
     // source boundary. Normal HC comments and document bodies are unchanged.
     if (
-      this.lex === this.pipe && this.pipe.level === 0 &&
-      input.startsWith(EXPECT_PREFIX) &&
-      "acceptExpectationLine" in this.out &&
-      typeof this.out.acceptExpectationLine === "function" &&
+      !this.open && input.startsWith(EXPECT_PREFIX) &&
+      readsClaims(this.out) &&
       this.out.acceptExpectationLine(input.slice(EXPECT_PREFIX.length))
     ) {
       this.needsFinish = false;
       return this.pipe;
     }
     const source = new FrameString(input);
-    if (!activeDocument) {
+    if (!activeDocument && !continued) {
       this.checkInput(input);
     }
     const scanned = source.scanInto(this.lex, false);
@@ -246,7 +273,7 @@ export class HCEval {
     // Only a test collector pairs sources with expectations. Any other
     // output is the program's own result, and for `evaluate` its file scope,
     // where a marker would be a binding the program never declared.
-    if (!("acceptExpectationLine" in this.out)) return;
+    if (!readsClaims(this.out)) return;
     const head = input.substr(0, 2);
     const tail = input.substr(2);
     const value = new FrameString(tail);

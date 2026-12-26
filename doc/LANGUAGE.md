@@ -653,8 +653,8 @@ form has succeeded, so a failed import binds nothing.
   same bytes everywhere, writing to it answers `$!.resource-read-only`, and a
   path under `hc/` that ships no file is `$!.resource-absent`.
 - **Testdoc examples are skipped.** An imported testdoc runs only its code: its
-  example lines, the ones beginning `;` outside prose, are skipped, so its
-  claims count when the file is run directly and never in the importer.
+  examples, each beginning with `;` outside prose, are skipped, so its claims
+  count when the file is run directly and never in the importer.
 
 ## Expressions
 

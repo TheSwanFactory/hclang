@@ -146,6 +146,17 @@ describe("resource import: source evaluation", () => {
     expect(evaluateOuterImport("[").toString())
       .toEqual("[$!.parse-unclosed-structure 1]");
   });
+  it("skips every line of an example that goes on (#688)", () => {
+    const output = evaluateOuterImport(
+      ".a 1;\n; {.b _;\n  b\n} 5\n# 5\n; “x\n; y”\n# “x...\n" +
+        "; <\n1>\n# <1>\n; 2 )\n# $!.parse-unmatched-structure )\n.c a;\nc",
+    );
+
+    expect(output.at(0).toString()).toEqual("1");
+    expect(output.get_here("b").is.missing).toBe(true);
+    expect(output.get_here("c").toString()).toEqual("1");
+  });
+
   it("recognizes an example line split across resource elements", () => {
     const handler = new RecordingHandler({
       ok: true,
