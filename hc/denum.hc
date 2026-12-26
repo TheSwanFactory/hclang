@@ -179,8 +179,8 @@ the caller's array is not written.
 ```
 .Denum {.a _; (is-denum a) ? {a} : {(is-array a) ? {
   .w (a & {_}); .c_ a; .c_.^ denum-class; .t (c_ .*%);
-  (all-counts w) ? {
-    .d_ (((is-count t) ? {t .> 0}) ? {w | [.*% t;]} : {w | []}); .d_.^ denum-class; d_
+  ((all-counts w) ? {is-count t}) ? {
+    .d_ ((t .> 0) ? {w | [.*% t;]} : {w | []}); .d_.^ denum-class; d_
   } : {$!!.invalid-denum}
   } : {$!!.invalid-denum}}};
 ```
@@ -188,8 +188,8 @@ the caller's array is not written.
 ## Construction and Apply
 
 A Denum is its children. The constructor copies them and the rank, and names
-the class. Only a value outside the type, an array with a child that is not a
-Count or anything that is not an array, is refused.
+the class. Only a value outside the type is refused: an array with a child or
+a rank that is not a Count, or anything that is not an array.
 
 ```
 ; “” (Denum [])
@@ -208,6 +208,8 @@ Count or anything that is not an array, is refused.
 # [6, 32]
 ; [(Denum [3, 1]).*%, (Denum [.*% 0; 3, 1]).*%, (Denum [3, 1]) = (Denum [.*% 0; 3, 1])]
 # [0, 0, <>]
+; [(Denum [.*% “x”; 3, 1]), (Denum [.*% (0 - 1); 3, 1]), (Denum [.*% 1.5; 3, 1])]
+# [$!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum]
 ; .a [.*% 1; 3, 1]; .d (Denum a);
 ; [d = a, (d .^) == denum-class, (a .^) == denum-class]
 # [<>, <>, ()]

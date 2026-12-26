@@ -15,6 +15,10 @@ differently, and a Denum's rank is written `.*%`.
 - **A Denum's rank is `.*%`, where it was `.~`.** Write `Denum [.*% 1; 3, 1]`
   and read `d .*%`. `~` asks membership, and a Denum asks it of itself, so its
   rank could not stay under that name. `.*%` is no operator's name.
+- **A Denum's rank must be a Count.** `Denum [.*% “x”; 3, 1]` is
+  `$!!.invalid-denum`, as a child that is not a Count is. The rank was dropped
+  and a rank-zero Denum answered. An array that states no rank still has rank
+  zero.
 - **A value a frame holds under an operator's name answers the bare operator
   too.** It is read, as the dotted name reads it. With `.Held [.~ 2; 1]`,
   `Held ~ 5` is `10`, as `Held .~ 5` is, where it was nil.
