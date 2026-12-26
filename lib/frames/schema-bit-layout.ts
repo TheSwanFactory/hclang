@@ -138,6 +138,16 @@ export abstract class BitLayout {
     return undefined;
   }
 
+  /**
+   * Whether this layout names every field `value` binds, so that building
+   * `value` by it passes over none. A choice asks its options (spec a32/12).
+   * A layout that names no fields names every field of a value that binds
+   * none.
+   */
+  public namesEvery(value: Frame): boolean {
+    return value.meta_length() === 0;
+  }
+
   /** Whether a literal field the object binds differs from the option's. */
   public contradicts(_value: Frame): boolean {
     return false;
@@ -460,8 +470,8 @@ export class AlternativeBitLayout extends BitLayout {
   }
 
   /**
-   * An object is built by the first option that builds it, as alone, so an
-   * option that names no fields takes only a blob (spec a32/09).
+   * An object is built as a choice alone builds it, each option asked as
+   * alone, so an option that names no fields takes only a blob (spec a32/09).
    */
   public override buildField(
     part: Frame,
@@ -471,6 +481,11 @@ export class AlternativeBitLayout extends BitLayout {
     return part.collects()
       ? new ChoiceBitSchemaMatcher(this).build(part, scope)
       : super.buildField(part, label, scope);
+  }
+
+  /** A choice names every field that one of its options does. */
+  public override namesEvery(value: Frame): boolean {
+    return this.options.some((option) => option.namesEvery(value));
   }
 
   public format(): string {
@@ -487,8 +502,9 @@ export class AlternativeBitLayout extends BitLayout {
  * an option's opening field, else `$!.no-bit-alternative 0`. Applied, it asks
  * each option what the option answers alone, so a width in a choice builds a
  * blob from a number as the width does (spec a32/01, 8.4). Construction
- * answers the capture list of the first option that builds from the object.
- * Nested in a layout, it is the ordinary cursor-based choice.
+ * answers the capture list of the first option that builds from the object,
+ * asking first the options that name every field the object binds (spec
+ * a32/12). Nested in a layout, it is the ordinary cursor-based choice.
  */
 export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   public readonly terminal: boolean;
@@ -562,28 +578,47 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   }
 
   /**
+   * The first option that builds `value`. The options that name every field
+   * `value` binds are asked first, and then the others, each as written: a
+   * build that passes over no field is the one that undoes a parse, as the
+   * whole match is the one that uses every bit (spec a32/12).
+   *
    * An option missing one of its fields does not apply and is not built, so
-   * the reason is the first refusal of an option that had every field; when
-   * no option had every field, it is the missing field of the first option
-   * whose literal fields the object does not contradict.
+   * the reason is the first refusal, as the options are written, of one that
+   * had every field; when no option had every field, it is the missing field
+   * of the first option whose literal fields the object does not contradict.
    */
   public override build(value: Frame, scope: CaptureScope): BitBuild {
-    const refusals: Frame[] = [];
-    const missing: (Frame | undefined)[] = [];
-    for (const option of this.choice.layouts()) {
-      const absent = option.missingField(value);
-      missing.push(absent);
-      if (absent) continue;
+    const options = this.choice.layouts();
+    const missing = options.map((option) => option.missingField(value));
+    const refusals: (Frame | undefined)[] = [];
+    for (const index of this.buildOrder(value)) {
+      if (missing[index]) continue;
       const trial = new Map(scope);
-      const built = option.build(value, trial);
+      const built = options[index].build(value, trial);
       if (built instanceof Frame) {
-        refusals.push(built);
+        refusals[index] = built;
         continue;
       }
       for (const [name, part] of trial) scope.set(name, part);
       return built;
     }
-    return refusals[0] ?? this.preferredMissing(missing, value);
+    return refusals.find((refusal) => refusal !== undefined) ??
+      this.preferredMissing(missing, value);
+  }
+
+  /**
+   * The options' places in the order a build asks them: those that name every
+   * field `value` binds, then the others, each as written.
+   */
+  private buildOrder(value: Frame): number[] {
+    const options = this.choice.layouts();
+    const whole = options.map((option) => option.namesEvery(value));
+    const places = [...options.keys()];
+    return [
+      ...places.filter((place) => whole[place]),
+      ...places.filter((place) => !whole[place]),
+    ];
   }
 
   /**
@@ -599,6 +634,10 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
     return part.collects()
       ? this.build(part, scope)
       : super.buildField(part, label, scope);
+  }
+
+  public override namesEvery(value: Frame): boolean {
+    return this.choice.namesEvery(value);
   }
 
   /** A choice lacks a field only when every option does. */
@@ -777,6 +816,12 @@ export class BitSequenceSchemaMatcher extends BitLayout
     return absent === undefined
       ? undefined
       : Frame.error(`$!.property-missing .${absent.name}`);
+  }
+
+  /** Whether every field `value` binds is one of this layout's captures. */
+  public override namesEvery(value: Frame): boolean {
+    const names = new Set(this.captures.map((capture) => capture.name));
+    return value.meta_keys().every((name) => names.has(name));
   }
 
   /** Whether `value` binds a literal field to a blob the literal refuses. */

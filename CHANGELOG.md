@@ -5,6 +5,18 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.84.0 2026-12-25
+
+- **A choice of bit layouts rebuilds what a later, wider option parsed.** With
+  `.A <[.a <4@Bit>;]>` and `.B <[.a <4@Bit>; .b <4@Bit>;]>`, `<A, B> 0x12` is
+  parsed by `B`, and `<A, B> | (<A, B> 0x12)` was `[0b0001]`: `A` has every
+  field of that object, was asked first, and passed over `.b`. It is now
+  `[0b0001, 0b0010]`. A choice asks first the options that name every field the
+  object holds, and then the others, each in the order written. An object
+  written by hand is built the same way, so `<A, B> | [.a 0x1; .b 0x2;]` is
+  `[0x1, 0x2]` where it was `[0x1]`. When no option names every field, the
+  choice builds as it did, by its first option that has every field.
+
 ## v0.83.3 2026-12-25
 
 The REST transport (spec a32/02, step 7). Nothing an HC program reads from a
