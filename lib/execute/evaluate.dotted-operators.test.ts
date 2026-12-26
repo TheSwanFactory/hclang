@@ -62,7 +62,7 @@ describe("execute: a dotted operator is the operator", () => {
 
   it("but a member the receiver declares wins", () => {
     expect(last(".o [.< {99}; 1]; o .< 5")).toEqual("99");
-    expect(last(".o [.~ {99}; 1]; [o ~ 5, o .~ 5]")).toEqual("[(), 99]");
+    expect(last(".o [.~ {99}; 1]; [o ~ 5, o .~ 5]")).toEqual("[99, 99]");
     expect(last(".o [.%% {99}; 1]; o .%% 5")).toEqual("99");
     expect(last(".P [.< {99};]; .o_ [1]; .o_.^ P; o_ .< 5")).toEqual("99");
   });
@@ -73,8 +73,9 @@ describe("execute: a dotted operator is the operator", () => {
     );
   });
 
-  it("but not yet after a sign that waits for its value (#674)", () => {
-    expect(last("[(-) - 1, (-) .- 1]")).toEqual("[1, $!.flop-domain -]");
+  it("after a sign that waits for its value", () => {
+    expect(last("[(-) - 1, (-) .- 1]")).toEqual("[1, 1]");
+    expect(last("[(1 +) - 2, (1 +) .- 2]")).toEqual("[-1, -1]");
   });
 
   it("and no binding of the scope around it does", () => {
@@ -88,5 +89,71 @@ describe("execute: a dotted operator is the operator", () => {
     );
     expect(last(".1 .< .2")).toEqual("<>");
     expect(last(".P [1]; .o_ [2]; .o_.^ P; o_ .^")).toEqual("[1]");
+  });
+});
+
+/** A left operand that answers what is applied to it, or waits for a value. */
+const WRITTEN = ["<>", "()", "(1 +)", "7", "[3, 4]", "“ab”"];
+
+describe("execute: a bare operator is the dotted one (#674)", () => {
+  it("on every left operand written in place", () => {
+    for (const operator of BARE) {
+      for (const left of WRITTEN) {
+        for (const [, right] of OPERANDS) {
+          const bare = last(`[${left} ${operator} ${right}]`);
+          const dotted = last(`[${left} .${operator} ${right}]`);
+          expect(dotted, `${left} .${operator} ${right}`).toEqual(bare);
+        }
+      }
+    }
+  });
+
+  it("so a closure the left operand holds answers either spelling", () => {
+    for (const operator of BARE) {
+      const held = `.o [.${operator} {99}; 1]; `;
+      expect(last(held + `[o ${operator} 5, o .${operator} 5]`), operator)
+        .toEqual("[99, 99]");
+    }
+  });
+
+  it("and so does one found along `.^`", () => {
+    const program = ".P [.~ {99};]; .o_ [1]; .o_.^ P; [o_ ~ 5, o_ .~ 5]";
+    expect(last(program)).toEqual("[99, 99]");
+  });
+
+  it("with the left operand as `_^` and the right as `_`", () => {
+    expect(last(".o [.n 3; .& {[_^ .n, _]};]; o & 4")).toEqual("[3, 4]");
+  });
+
+  it("but never one in the scope the operand was read from", () => {
+    expect(last(".~ {99}; .o [1]; [o ~ 3, 5 ~ 3]")).toEqual("[(), ()]");
+  });
+
+  it("while a value that is no closure is read, and does not answer", () => {
+    const ranked = ".d [.~ 2; 3, 1]; ";
+    expect(last(ranked + "[d .~, d ~ ([].<>)]")).toEqual("[2, <>]");
+    expect(last(".d [.+ 2; 3, 1]; d + 5")).toEqual("[.+ 2; 3, 1, 5]");
+  });
+
+  it("and a closure that writes its own operator bare finds itself", () => {
+    const program = ".o [.~ {_^ ~ _}; 1]; o ~ 1";
+    expect(last(program)).toEqual("$!.recursion-limit");
+    expect(last(".o [.+ {_^ + 1}; 1]; o + 5")).toEqual("$!.recursion-limit");
+  });
+
+  it("in a claim as outside one", () => {
+    expect(last(".a <?:>; {(a .= a)} ?:")).toEqual("<>");
+    expect(last(".a <?:>; {(a = a)} ?:")).toEqual("<>");
+  });
+
+  it("except after a name that waits, which takes a dotted name", () => {
+    expect(last("[.a = 2]")).toEqual("[()]");
+    expect(last(".o_ [1]; .o_ .~ {99}; o_ ~ 5")).toEqual("99");
+    expect(last("@same .=; [3 same 3]")).toEqual("[<>]");
+  });
+
+  it("and `.^`, which reads the frame that `^` writes", () => {
+    expect(last(".P [1]; .o_ [2]; .o_.^ P; [o_ .^]")).toEqual("[[1]]");
+    expect(last(".P [.a 1;]; .f (P ^ {a}); f ()")).toEqual("1");
   });
 });

@@ -260,14 +260,37 @@ All mathematical operators can use optional `.` prefix:
   redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
 A dotted operator is a name, found as any name is: in the left operand, then
-along its `.^`, and then in HC's own table. So `xs .& f` is `xs & f`, unless
-`xs` finds a `.&` first. Nil is a receiver too: `() .+ 1` is `() + 1`.
+along its `.^`, and then in HC's own table. The bare spelling is that name with
+the dot left out, so `xs & f` is `xs .& f`, whatever `xs` is. A closure that
+`xs` holds as `.&`, or finds along its `.^`, answers either spelling. Nil is a
+receiver too: `() .+ 1` is `() + 1`.
 
 ```hc
 ; .xs [3, 4]; [xs .& {_ + 1}, xs .| “”, xs .= [3, 4]]
 # [[4, 5], “34”, <>]
 ; .Last [.< {999};]; .o_ [1]; .o_.^ Last; [o_ .< 5, [1] .= [1]]
 # [999, <>]
+; .Thing [.~ {999}; 1]; [Thing ~ 5, Thing .~ 5]
+# [999, 999]
+; [<> = 2, <> .= 2, (1 +) - 2, (1 +) .- 2]
+# [(), (), -1, -1]
+```
+
+The two spellings part in three places:
+
+- After a name that waits for its value, a dotted name is a name. `.o_ .~ {…}`
+  is a path that binds `~` in `o_`, and `@same .=` holds the name. A bare
+  operator there takes the name as its left operand, or is a sign: `.a = 2`
+  compares, and `.a -2` binds `-2`.
+- `.^` reads the next frame, which `^` writes.
+- A value that is not a closure, held under an operator's name, is read by the
+  dotted name and does not answer the bare operator. A Denum's rank is one.
+
+```hc
+; .o_ [1]; .o_ .~ {99}; @same .=; [o_ ~ 5, 3 same 3, .a = 2]
+# [99, <>, ()]
+; .d [.~ 2; 3, 1]; [d .~, d ~ ([].<>)]
+# [2, <>]
 ```
 
 **What a count is.** Where an operator wants a count, to repeat, to deal, to

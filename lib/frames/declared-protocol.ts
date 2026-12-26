@@ -9,14 +9,14 @@ import type { FrameLazy } from "./frame-lazy.ts";
  * The declared protocol: the methods a user class declares to decide how its
  * instances behave where an aggregate otherwise has a fixed rule.
  *
- * An aggregate collects when applied, leaves an arithmetic operator to the
+ * An aggregate collects when applied, leaves an operator to the
  * global operation, contributes its spelling to text, and observes its
  * elements. A class replaces one of these rules by declaring a method under
  * the rule's key:
  *
  * - `apply`, or `apply_` when it writes the receiver, for the application
  *   (#375);
- * - `+`, `-`, `*` or `/` for that operator (015.02);
+ * - an operator's own spelling, `+` or `~`, for that operator (015.02, #674);
  * - `toText` for the readable text (#398);
  * - `#` or `##` for the Count or Size observation (011.20).
  *
@@ -29,22 +29,6 @@ import type { FrameLazy } from "./frame-lazy.ts";
 
 /** The keys an aggregate declares its own application under, mutating first. */
 const APPLICATION_KEYS = ["apply_", "apply"] as const;
-
-/**
- * The binary operators a class may declare.
- *
- * These are the ordinary binary arithmetic spellings. A class declares one
- * as a method under the operator's own name, `+`, `-`, `*` or `/`, the way
- * it declares `apply`, `#` or `toText`. The method takes the right operand
- * and answers the operation's result, so the class decides what the operator
- * means on its instances without any special case in the evaluator.
- */
-const OPERATOR_KEYS: readonly string[] = [
-  "+",
-  "-",
-  "*",
-  "/",
-];
 
 /** The key an aggregate declares its readable text under (#398). */
 const TEXT_KEY = "toText";
@@ -125,7 +109,6 @@ export function operatorDeclaredBy(
   receiver: FrameArray,
   key: string,
 ): BoundMethod | undefined {
-  if (!OPERATOR_KEYS.includes(key)) return undefined;
   const method = methodDeclaredBy(receiver, key);
   if (!method) return undefined;
   return new BoundMethod(

@@ -592,6 +592,25 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 `.+ {…}` in an aggregate still declares. `.!` is not in the table: only nil and
 `<>` answer it, each by itself.
 
+A bare operator is the dotted name with the dot left out (#674), and two places
+keep the spellings one. The term fold asks each term `operatesOn` the value on
+its left, and hands a term that does to its own `called_by`, so the left operand
+never takes it as an argument. A bare operator always does, and so does a name
+that the global operator table holds, unless the left is a name that waits for
+its value, where a dotted name is a path or the name an alias holds. Before this
+`<>`, a waiting operator and a closure each took a dotted operator as an
+argument, and answered differently from the bare spelling. `.^` is not asked
+this way: it reads the next frame, and the bare `^` writes it.
+
+The second place is `operatorDeclaredBy`, which finds the closure a left operand
+holds under an operator's name, in the operand or along its `.^`. It once knew
+only `+ - * /`, and now takes any spelling, as the dotted name's lookup always
+did. It still passes over a value that is not a closure, as
+`applicationDeclaredBy` and the others do, so such a value is read by the dotted
+name and leaves the bare operator to the table. A Denum's rank, `.~`, relies on
+that: `d ~ T` stays a membership test. Whether a held value should answer the
+bare operator too is not settled, and #674 carries the question.
+
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an

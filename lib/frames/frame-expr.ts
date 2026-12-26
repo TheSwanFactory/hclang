@@ -295,7 +295,7 @@ export class FrameExpr extends FrameList {
           continue;
         }
       }
-      if (position > 0 && value.is.operator === true) {
+      if (position > 0 && value.operatesOn(sum)) {
         sum = value.called_by(sum, Frame.nil).atSite(scope);
         continue;
       }

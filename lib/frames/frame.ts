@@ -1259,6 +1259,17 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * Whether this term, written after `left`, is an operator that takes it as
+   * its left operand. `+` is one, and so is the name `.+`: the bare spelling
+   * is the dotted one with the dot left out (#674).
+   *
+   * @ignore
+   */
+  public operatesOn(_left: Frame): boolean {
+    return false;
+  }
+
+  /**
    * Records the scope an operation was written in, on the fresh value an
    * operator answered for it. Only a fold reads it, to resume a walk there
    * (spec a17); anything else is unchanged.

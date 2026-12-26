@@ -323,9 +323,9 @@ receiver is one caret further out.`
 ; [Outer.ks(), Inner.ks()]
 # [[1, 1], [5, 5]]
 
-`A class answers a binary arithmetic operator on its instances by declaring a
-method under the operator's own name, + - * or /, the way it declares apply or
-toText (015.02). The operator resolves against its left operand's declared
+`A class answers a binary operator on its instances by declaring a method under
+the operator's own name, such as + or ~, the way it declares apply or toText
+(015.02). The operator resolves against its left operand's declared
 method and the global built-in, and never the lexical scope the operand was
 read from. A declared method takes the right operand and answers the result.`
 ; .Vec [.n 3; .+ {.a (_^ .n); .b (_ .n); [.n (a + b);]}];
@@ -365,15 +365,21 @@ its own declared method rather than the global built-in.`
 ; Ring + 100
 # 200
 
-`The declared-operator hook is scoped to the arithmetic spellings + - * / only.
-A built-in operator outside that set, such as membership ~, is unaffected: a
-class that declares .~ does not intercept it, and the global operation answers
-for an aggregate and for a number alike.`
+`Every operator is answered this way, and not only + - * and /. The bare
+spelling is the dotted name with the dot left out, so a closure held as .~
+answers membership written either way (#674). A number holds no such name, and
+the built-in answers for it.`
 ; .Thing [.~ {999}; .v 5];
-; Thing ~ ([].<>)
-# <>
+; [Thing ~ ([].<>), Thing .~ ([].<>)]
+# [999, 999]
 ; 5 ~ (0.<>)
 # <>
+
+`Only a closure answers an operator. A value held under an operator's name is
+read by the dotted name, and the bare operator keeps its built-in meaning.`
+; .Ranked [.~ 2; 3, 1];
+; [Ranked .~, Ranked ~ ([].<>)]
+# [2, <>]
 
 `A named arithmetic spelling, 2 .+ 2, is ordinary application and not the binary
 operator, so it is unchanged.`

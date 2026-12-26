@@ -5,6 +5,29 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.84.0 2026-12-25
+
+A bare operator is the dotted name with the dot left out (#674). `xs & f` and
+`xs .& f` now answer the same on every left operand. A program that holds a
+closure under an operator's name other than `+ - * /` answers differently.
+
+- **A closure a frame holds under any operator's name answers the bare
+  operator.** Only `.+ .- .* ./` did. With `.Thing [.~ {999}; 1]`, `Thing ~ 5`
+  is `999`, where it was nil. One found along `.^` answers too.
+- **A closure that writes its own operator on `_^` now finds itself.**
+  `.o [.~ {_^ ~ _}; 1]; o ~ 1` is `$!.recursion-limit`, as it always was for
+  `+`. `..` (#601) will reach HC's own operator.
+- **A dotted operator after `<>`, a closure or a waiting operator is the
+  operator.** `<> .= 2` is nil, where it was `<>`. `(1 +) .& 2` is the error
+  `(1 +) & 2` is, where it was `[0]`. `(-) .- 1` is `1` again.
+- **A claim reads both spellings.** After `.a <?:>`, `{(a .= a)} ?:` is `<>`,
+  where it was `$!.unsettled`.
+- **Not changed.** After a name that waits, a dotted name is still a name:
+  `.o_ .~ {…}` is a path and `@same .=` holds the name. `.^` still reads the
+  frame that `^` writes. A value that is not a closure, held under an operator's
+  name, is still read by the dotted name only: a Denum's `.~` is its rank, and
+  `d ~ T` is still a membership test.
+
 ## v0.83.4 2026-12-25
 
 - **A dotted operator works on a named list.** With `.xs [3, 4]`,
