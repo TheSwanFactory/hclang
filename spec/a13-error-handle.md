@@ -1,20 +1,24 @@
 # Error Handling: Parent-Scope Recovery
 
-**Status:** Design settled. Every ruling below survived two adversarial spikes
-and a review, and is stated in its corrected form. Nothing in the grammar blocks
-implementation; what remains open is listed at the end, and the one item that
-must be answered before code is what the guard at D3's site tests.\
-**Merged:** as a design record after v0.26.0, unimplemented. It was written
-against v0.16.0 (`41b032a`) and is merged as it stood, so its statements about
-the interpreter describe that version: paths under `cli/hc/` are now under
-`hc/`, and later releases may have moved what it measures. Its full history is
-tag `a13-error-handle-history`; the two spikes it cites are tags
+**Status:** Not implemented as designed here. v0.40.0
+([#473](https://github.com/TheSwanFactory/hclang/pull/473)) shipped recovery
+where an error is used, the `$!` catch operator of
+[`14`](a13-error-handle/14-error-namespaces-and-catch.md), and
+[Catching Errors](../doc/GRAMMAR.md#catching-errors) teaches it. This page
+designs a handler declared on a scope, which is deferred until a program needs
+one ([`11`](a13-error-handle/11-recovery-semantics.md) §7). The same section
+defers a "finally". None is needed: a list holds a failure while the cleanup
+runs, as Catching Errors shows.\
+**Merged:** as a design record after v0.26.0. It was written against v0.16.0
+(`41b032a`) and is merged as it stood, so its statements about the interpreter
+describe that version: paths under `cli/hc/` are now under `hc/`, and later
+releases may have moved what it measures. Its full history is tag
+`a13-error-handle-history`; the two spikes it cites are tags
 `a13a-recovery-spike-evidence` and `a13c-masking-bound-evidence`.
 [`exception-tutorial.md`](a13-error-handle/exception-tutorial.md) is its design
 fiction, moved here from `cli/hc/`.\
-**Issues:** [#360](https://github.com/TheSwanFactory/hclang/issues/360). Blocks
-[#361](https://github.com/TheSwanFactory/hclang/issues/361) (M-3) — but see D13,
-which argues the dependency runs the other way.\
+**Issues:** [#360](https://github.com/TheSwanFactory/hclang/issues/360) and
+[#361](https://github.com/TheSwanFactory/hclang/issues/361) (M-3), both closed.\
 **Record:** [`a13-error-handle/`](a13-error-handle/) holds the working
 documents, numbered in the order they were written. Each states its own status
 and the documents it builds on.

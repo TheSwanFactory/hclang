@@ -568,6 +568,17 @@ What is left decides, not how many statements were written. A statement that
 succeeds answers nothing, as [Statements](#statements) describes, so the `1;`
 left no term behind and `(1; 1 / 0;)` holds what `(1 / 0;)` holds.
 
+To run something whether or not an expression fails, hold its result in a list.
+The list keeps the failure, so the next statement runs, and reading the result
+back answers the failure:
+
+```hc
+; .tidied_ 0; .job {.r [1 / 0]; @tidied_ (tidied_ + 1); r .0}; [job (), tidied_]
+# [$!.division-by-zero /, 1]
+; .kept_ 0; .good {.r [6 / 2]; @kept_ (kept_ + 1); r .0}; [good (), kept_]
+# [3, 1]
+```
+
 A recursion that never ends is an error too. When a call runs out of the host's
 stack it answers `$!.recursion-limit`, which propagates and can be caught like
 any other system error. Two closures that call each other, and an operator that
