@@ -511,9 +511,8 @@ that. So each regrouping is asked in four `ways`.
 ```
 .lefts {_ & {_ .0}};
 .rights {_ & {_ .1}};
-.between (.x, .y)^{(x |&| y) & (.i, .j)^{i +^ j}};
 .alike (.law, .x, .y, .z)^{
-  ((law [x, y]) +^ (law [between [x, y], z])) = ((law [y, z]) +^ (law [x, between [y, z]]))
+  ((law [x, y]) +^ (law [xorridor [x, y], z])) = ((law [y, z]) +^ (law [x, xorridor [y, z]]))
 };
 .close {.ps _; .h (home ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
 .ways ([older, newer] &|& [older, newer]);
@@ -551,17 +550,17 @@ of others.
 # [<>, <>, <>, ()]
 ```
 **Noticing, as a type.** The laws of a type can be the claims themselves.
-Asking whether a turn is a member then asks about every Floor. It is enough to
+Here are the six, and `asked` asks one of them on every Floor. It is enough to
 ask of `e` first and second, since the third then follows, as shown below.
 ```
-.Notices <.?+ [
-  {.law _; ((.r Strip)^{with-home [law, r]}) ?:},
-  {.law _; ((.r Strip)^{alone [law, r]}) ?:},
-  {.law _; ((.r Strip)^{with-one [law, r]}) ?:},
-  {.law _; ((.xs Strip, .ys Strip)^{heredity [law, xs |&| ys]}) ?:},
-  {.law _; ((.xs Strip, .ys Strip)^{with-first [law, xs |&| ys]}) ?:},
-  {.law _; ((.xs Strip, .ys Strip)^{with-second [law, xs |&| ys]}) ?:}
-];>;
+.laws [
+  (.law, .ps)^{with-home [law, lefts ps]},
+  (.law, .ps)^{alone [law, lefts ps]},
+  (.law, .ps)^{with-one [law, lefts ps]},
+  heredity, with-first, with-second
+];
+.asked (.law, .says)^{((.xs Strip, .ys Strip)^{says [law, xs |&| ys]}) ?:};
+.Notices <.?+ (laws & {.says _; {.law _; asked [law, says]}});>;
 ; “” ([still, cayley, marked] & {_ ~ Notices})
 # “[(), <>, ()]”
 ```
@@ -629,36 +628,25 @@ So this is the claim that no other turn notices: any turn that does agrees with
 ; ((.law Notices, .xs Strip, .ys Strip, .zs Strip)^{same-marks [law, (xs |&| ys) |&| zs]}) ?:
 # $!.unimplemented <>
 ```
-So this part is counted on one Floor, and then argued. `missed` counts the
-times a turn stays quiet at a divergence, or speaks without one.
+So this part is counted on one Floor, and then argued. The laws are the same
+six. `counted-on` counts where they fail, for every two Rooms of a Floor. They
+add the new step themselves, so from Floor 1 they reach Floor 2.
 ```
-.diverge {(fails [_, {0b1 ~ _}]) = 0};
-.quiet (.same, .rooms)^{same = -(diverge rooms)};
-.three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
-.places (.e, .a, .b)^{[[e, a, b], [a, e, b], [a, b, e]]};
-.missed (.law, .e, .fl)^{
-  .one (fails [[e], {(law [_, _]) = 0b1}]);
-  .two (fails [fl, {.a _; quiet [(law [e, a]) = (law [a, e]), [e, a, e +^ a]]}]);
-  one + two + (fails [((fl &|& fl) &| (.a, .b)^{places [e, a, b]}), (.a, .b, .c)^{
-    quiet [regroup [law, a, b, c], three [a, b, c]]
-  }])
-};
-.newest-steps [[0b1, floor1], [0b01, floor2], [0b001, floor3]];
-; [still, marked, cayley] & {.law _; newest-steps & (.e, .fl)^{missed [law, e, fl]}}
-# [[1, 3, 79], [0, 0, 74], [0, 0, 0]]
+.counted-on (.law, .fl)^{fails [(laws &|& (fl &|& fl)), {.says (_ .0); says [law, (_ .1 .0) |&| (_ .1 .1)]}]};
+; [cayley, still, marked, split, shifted, crossed] & {.law _; [floor0, floor1, floor2] & {counted-on [law, _]}}
+# [[0, 0, 0], [1, 6, 40], [0, 0, 16], [1, 4, 16], [0, 1, 5], [0, 4, 22]]
 ```
-On Floor 2 a turn answers nine pairs of Rooms, since it never turns at home.
-So there are 512 turns: one for each choice of pairs that come back turned. Try them
-all, whether or not they are folds. Each Floor has its own newest step.
+On Floor 2 a turn answers nine pairs of Rooms, if it never turns at home. So
+there are 512 turns: one for each choice of pairs that come back turned. Try
+them all, whether or not they are folds. A Room of an older Floor is read as
+the same Room on Floor 2, which is Heredity.
 ```
 .away (floor2 |& {0b1 ~ _});
 .Choose {[.made [[]]; .apply_ {.pair _; .old made; @made (old + (old & {_ + [pair]}));}]};
 .choices (((away &|& away) | (Choose ())).made);
-.turn-by {.chosen _; {(_ ~ chosen) ? {0b1} : {0b0}}};
-.notices {.law _;
-  ((missed [law, 0b10, [0b00, 0b10]]) = 0) ? {(missed [law, 0b01, floor2]) = 0}
-};
-.noticing ((choices & {turn-by _}) |& {notices _});
+.on-two {pack ((((_ & {_}) + [0b0, 0b0]) |&| floor1) & {_ .0})};
+.turn-by {.chosen _; (.x, .y)^{([on-two x, on-two y] ~ chosen) ? {0b1} : {0b0}}};
+.noticing (((choices & {turn-by _}) |& {(counted-on [_, floor0]) = 0}) |& {(counted-on [_, floor1]) = 0});
 ; [choices.#, noticing.#]
 # [512, 2]
 ```
@@ -677,8 +665,7 @@ the three things above, for every three Rooms. `split` does not.
 # 1
 .triples ((floor2 &|& floor2) &|& floor2);
 .agrees (.law)^{fails [triples, {
-  .flat (.x, .y)^{law [pack x, pack y]};
-  (marks-of [flat, _ .0 .0, _ .0 .1, _ .1]) = (marks-of [cayley, _ .0 .0, _ .0 .1, _ .1])
+  (marks-of [law, _ .0 .0, _ .0 .1, _ .1]) = (marks-of [cayley, _ .0 .0, _ .0 .1, _ .1])
 }]};
 ; [agrees (noticing .0), agrees (noticing .1), agrees split]
 # [0, 0, 32]
@@ -834,6 +821,9 @@ are the 7 * 6 * 4 that diverge, and grouping holds exactly for the others.
 ```
 ; floors & {groups [cayley, _]}
 # [0, 0, 168]
+.diverge {(fails [_, {0b1 ~ _}]) = 0};
+.quiet (.same, .rooms)^{same = -(diverge rooms)};
+.three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
 .timely (.p, .q, .r)^{quiet [regroup [cayley, p, q, r], three [p, q, r]]};
 ; fails [((floor3 &|& floor3) &|& floor3), {timely [_ .0 .0, _ .0 .1, _ .1]}]
 # 0

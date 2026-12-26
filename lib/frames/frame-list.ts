@@ -266,14 +266,21 @@ export class FrameList extends Frame {
     return elements instanceof Frame || elements.length > 0 ? elements : 1n;
   }
 
-  /** Empty aggregates retain one terminal; shared descendants count per occurrence. */
-  public override nativeSize(path: Set<Frame>): bigint | Frame {
+  /**
+   * Empty aggregates retain one terminal; shared descendants count per
+   * occurrence. `shapeOf` reads this list's own step of the walk; every list
+   * below it reads its `nativeSizeShape`.
+   */
+  public override nativeSize(
+    path: Set<Frame>,
+    shapeOf: () => bigint | Frame[] | Frame = () => this.nativeSizeShape(),
+  ): bigint | Frame {
     const failure = this.observationError();
     if (failure) return failure;
     if (path.has(this)) return Frame.error("$!.cyclic-aggregate .##");
     path.add(this);
     try {
-      const shape = this.nativeSizeShape();
+      const shape = shapeOf();
       if (!Array.isArray(shape)) return shape;
       let size = 0n;
       for (const element of shape) {

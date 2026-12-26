@@ -145,6 +145,82 @@ describe("evaluate: `..` goes on looking", () => {
     });
   });
 
+  describe("a size (#685)", () => {
+    it("reaches HC's own count and size when the frame has no `.^`", () => {
+      expect(lastText(".C [.# {(.. .#) + 1}; 1, 2]; C.#")).toEqual("3");
+      expect(lastText(".C [.## {(.. .##) + 1}; 1, 2]; C.##")).toEqual("4");
+    });
+
+    it("reaches what the next frame holds, a closure or a value", () => {
+      const asks = " .C [.^ A; .# {(.. .#) + 1}; 1, 2]; C.#";
+      expect(lastText(".A [.# {7}];" + asks)).toEqual("8");
+      expect(lastText(".A [.# 7];" + asks)).toEqual("8");
+    });
+
+    it("goes forward from where each was found, past a frame with none", () => {
+      expect(lastText(
+        ".A [.# {(.. .#) + 10}]; .B [.^ A; 5];" +
+          " .C [.^ B; .# {(.. .#) + 1}; 1, 2]; C.#",
+      )).toEqual("13");
+    });
+
+    it("is what the frame contributes inside another", () => {
+      expect(lastText(
+        ".C [.## {(.. .##) + 1}; 1, 2]; [C, C].##",
+      )).toEqual("8");
+    });
+
+    it("passes the frame's own in any closure a name found", () => {
+      expect(lastText(
+        ".C [.f {[.. .#, .. .##, .. .###]}; .# 9; .## 8; 1, 2]; C .f ()",
+      )).toEqual("[2, 3, [1, 2]]");
+    });
+
+    it("answers a chain deeper than observations may nest", () => {
+      const depth = 40;
+      const frames = Array.from(
+        { length: depth },
+        (_, i) => `.C${i + 1} [.^ C${i}; .# {(.. .#) + 1}; 1, 2];`,
+      );
+      expect(lastText(
+        `.C0 [.# {(.. .#) + 1}; 1, 2]; ${frames.join(" ")} C${depth}.#`,
+      )).toEqual(String(2 + depth + 1));
+    });
+
+    it("answers a Size of zero as one, and a Count of zero as zero", () => {
+      const program = ".A [.# 0; .## 0]; .C [.^ A; .f {[.. .#, .. .##]}; 5];";
+      expect(lastText(program + " C .f ()")).toEqual("[0, 1]");
+    });
+
+    it("refuses what is no count, as a declared size does", () => {
+      const refused = "$!.declared-observation .#";
+      expect(lastText(
+        ".A [.# “x”]; .C [.^ A; .# {.. .#}; 1]; C.#",
+      )).toEqual(refused);
+      // A closure of another frame is a value here, and not a size to run.
+      const held = ".B [.m {4}]; .A [.# B.m];";
+      expect(lastText(held + " A.#")).toEqual(refused);
+      expect(lastText(held + " .C [.^ A; .# {.. .#}; 1]; C.#")).toEqual(
+        refused,
+      );
+    });
+
+    it("ends a loop that never asks the frame itself", () => {
+      expect(lastText(
+        ".A [.# {_^ .f ()}]; .C [.^ A; .f {.. .#}; 1]; C .f ()",
+      )).toEqual("$!.recursion-limit");
+    });
+
+    it("still refuses a size that reads itself", () => {
+      const cyclic = "$!.cyclic-observation .#";
+      expect(lastText(".C [.# {(_^ .#) + 1}; 1, 2]; C.#")).toEqual(cyclic);
+      // The next frame's asks the frame that was asked, which is running.
+      expect(lastText(
+        ".A [.# {_^ .#}]; .C [.^ A; .# {(.. .#) + 1}; 1]; C.#",
+      )).toEqual(cyclic);
+    });
+  });
+
   describe("what `..` is not", () => {
     it("names nothing in a closure no name found on a frame", () => {
       expect(lastText(".f {..}; f 1")).toEqual("$!.name-missing ..");
@@ -165,7 +241,7 @@ describe("evaluate: `..` goes on looking", () => {
       expect(lastText(".C [.f {.. 5}; 1]; C .f ()")).toEqual(
         "$!.name-missing ..",
       );
-      expect(lastText(".C [.f {.. .#}; 1]; C .f ()")).toEqual(
+      expect(lastText(".C [.f {.. ?:}; 1]; C .f ()")).toEqual(
         "$!.name-missing ..",
       );
     });

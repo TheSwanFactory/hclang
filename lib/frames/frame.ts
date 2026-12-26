@@ -1519,6 +1519,15 @@ export class Frame extends MetaFrame {
     }
   }
 
+  /**
+   * HC's own answer to a size operator, whatever this frame declares under it
+   * (#685). Only an aggregate declares one, so for any other frame this is
+   * `sizeFor`.
+   */
+  public ownSizeFor(key: string): Frame {
+    return this.sizeFor(key);
+  }
+
   /** One step of the Size walk: a terminal weight, children, or a refusal. */
   public nativeSizeShape(): bigint | Frame[] | Frame {
     return this.nativeSize(new Set());
