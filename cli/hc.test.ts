@@ -479,6 +479,14 @@ describe("main", () => {
     }
   };
 
+  it("runs a claim written over several lines (#688)", async () => {
+    const wrong = await runTestdoc("; {.a _;\n  a\n} 5\n# 1\n");
+    expect(wrong.status).toEqual(1);
+    const right = await runTestdoc("; {.a _;\n  a\n} 5\n# 5\n");
+    expect(right.status).toEqual(0);
+    expect(right.summary).toContain('"total":1,"pass":1');
+  });
+
   it("fails a testdoc whose written claim does not run", async () => {
     const originalError = console.error;
     const diagnostics: string[] = [];

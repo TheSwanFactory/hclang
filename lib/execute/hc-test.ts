@@ -1,5 +1,6 @@
 import { Frame, FrameNote, FrameString, NilContext } from "../frames.ts";
 import { HCEval } from "./hc-eval.ts";
+import { countClaims } from "./testdoc-markers.ts";
 
 export type Counts = {
   total: number;
@@ -10,6 +11,8 @@ export type Counts = {
 
 type PendingTest = {
   source: string;
+  /** Whether the next line can still go on with the source. */
+  reading: boolean;
   actual?: string;
   statement: boolean;
 };
@@ -23,11 +26,11 @@ const TEXT_CLOSERS: Readonly<Record<string, string>> = {
 };
 
 /**
- * One line of source without its comments. A comment runs from a `#` that
- * follows whitespace, outside a text literal, to the next `#`, or to the end
- * of the line when none closes it.
+ * Source without its comments. A comment runs from a `#` that follows
+ * whitespace, outside a text literal, to the next `#`, or to the end of the
+ * line when none closes it.
  *
- * @param source One example line.
+ * @param source An example, of one line or more.
  * @returns The source with each comment removed.
  */
 function withoutComments(source: string): string {
@@ -45,9 +48,10 @@ function withoutComments(source: string): string {
     }
     // A `#` that abuts what precedes it is part of an operator, as in `.#`.
     if (character === "#" && (index === 0 || /\s/.test(source[index - 1]))) {
+      const newline = source.indexOf("\n", index);
+      const lineEnd = newline < 0 ? source.length : newline;
       const end = source.indexOf("#", index + 1);
-      if (end < 0) break;
-      index = end;
+      index = end >= 0 && end < lineEnd ? end : lineEnd - 1;
       continue;
     }
     if (character in TEXT_CLOSERS) {
@@ -81,6 +85,9 @@ export class HCTest extends Frame {
    */
   public failOnErrors = false;
   private pending?: PendingTest;
+  /** Every line read, and whether each started inside an open structure. */
+  private readonly lines: string[] = [];
+  private readonly open: boolean[] = [];
   private finalSummary: Frame = Frame.missing;
 
   constructor(protected out: Frame) {
@@ -100,6 +107,7 @@ export class HCTest extends Frame {
       super.set(key, value);
       this.pending = {
         source,
+        reading: true,
         statement: this.isStatementSource(source),
       };
       return this;
@@ -115,6 +123,32 @@ export class HCTest extends Frame {
     }
     super.set(key, value);
     return this;
+  }
+
+  /**
+   * Reads one line before it is evaluated. A line that starts inside the
+   * structure or text a claim's source opened is more of that source, whatever
+   * it begins with (#688).
+   *
+   * @param line The line, without its newline.
+   * @param open Whether it starts inside a structure or text that is open.
+   * @returns Whether the line goes on with a claim's source.
+   */
+  public readLine(line: string, open: boolean): boolean {
+    this.lines.push(line);
+    this.open.push(open);
+    const { pending } = this;
+    if (!pending) return false;
+    pending.reading &&= open;
+    if (!pending.reading) return false;
+    pending.source = `“${unquote(pending.source)}\n${line}”`;
+    pending.statement = this.isStatementSource(pending.source);
+    return true;
+  }
+
+  /** How many claims the lines read so far hold, each of which should run. */
+  public get written(): number {
+    return countClaims(this.lines.join("\n"), this.open);
   }
 
   /** Consume a whole recorded expectation without passing it to the lexer.

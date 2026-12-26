@@ -37,18 +37,52 @@ class ImportProgress extends Frame {
 }
 
 /**
- * Drops a testdoc's example lines from imported source, so importing a file
- * runs its code and not its examples.
+ * Reads one testdoc example and evaluates nothing, to find the line it ends
+ * on: the first that leaves no structure or text open, as when the file runs
+ * as a testdoc.
+ */
+class ExampleReader {
+  private readonly lexer = new LexPipe(
+    new ParsePipe(new Frame(), FrameGroup, { strictStructure: true }),
+  );
+  private receiver: Frame = this.lexer;
+  private failed = false;
+
+  /** Scans one character of a line. A line that fails to scan ends there. */
+  public scan(character: string): void {
+    if (this.failed) return;
+    this.settle(sigilizer.scan(this.receiver, FrameSymbol.for(character)));
+  }
+
+  /** Ends a line, answering whether the example ends with it. */
+  public endLine(): boolean {
+    if (this.failed) return true;
+    this.settle(this.lexer.endLine(this.receiver));
+    if (this.receiver.is.lexical !== true) this.receiver = this.lexer;
+    return this.failed ||
+      (this.receiver === this.lexer && this.lexer.level === 0);
+  }
+
+  private settle(result: Frame): void {
+    this.receiver = result;
+    this.failed = result.isFailedResult();
+  }
+}
+
+/**
+ * Drops a testdoc's examples from imported source, so importing a file runs
+ * its code and not its examples.
  *
- * A line is an example when it begins with `; ` outside prose, the same test
- * `HCEval.checkInput` applies when the file runs as a testdoc. Every example is
- * one line, and its expectation line (`# …`) is already a comment, so dropping
- * the line up to its newline leaves the rest of the source as written.
+ * A line starts an example when it begins with `; ` outside prose, the same
+ * test `HCEval.checkInput` applies when the file runs as a testdoc. The example
+ * goes on until its structure closes, and its expectation line (`# …`) is
+ * already a comment, so dropping its lines leaves the rest of the source as
+ * written.
  */
 class ExampleFilter {
   private head = "";
   private atLineStart = true;
-  private skipping = false;
+  private example?: ExampleReader;
 
   /**
    * Answers the characters to scan for one character of source.
@@ -58,9 +92,12 @@ class ExampleFilter {
    * @returns The characters to scan now, possibly none.
    */
   public filter(character: string, prose: boolean): string[] {
-    if (this.skipping) {
-      if (character !== "\n") return [];
-      this.skipping = false;
+    if (this.example) {
+      if (character !== "\n") {
+        this.example.scan(character);
+        return [];
+      }
+      if (this.example.endLine()) this.example = undefined;
       this.atLineStart = true;
       return [character];
     }
@@ -72,7 +109,7 @@ class ExampleFilter {
     if (this.head === SOURCE_PREFIX) {
       this.head = "";
       this.atLineStart = false;
-      this.skipping = true;
+      this.example = new ExampleReader();
       return [];
     }
     if (SOURCE_PREFIX.startsWith(this.head)) return [];

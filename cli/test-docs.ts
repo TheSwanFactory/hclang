@@ -2,8 +2,8 @@
  * Discovers HC testdocs by executable source/expectation pairs and executes
  * each in an independent evaluator. No maintained testdoc filename list.
  *
- * A testdoc needs the HC shebang and an adjacent `; source` / `# expected`
- * pair. A new document with executable expectations but without the shebang
+ * A testdoc needs the HC shebang and a `; source` with a `# expected` after
+ * it. A new document with executable expectations but without the shebang
  * fails discovery rather than being silently omitted.
  *
  * A marktest is any Markdown file at the top level of `doc/` (spec a22),
@@ -48,13 +48,15 @@ export function testdocRest(file: string): string | undefined {
     ? undefined
     : fromFileUrl(new URL(grants, import.meta.url));
 }
-/** Whether this source contains an adjacent HC source/expected pair. */
+/**
+ * Whether this source contains an HC source line with an expectation after it.
+ * A source can go on for several lines, so the two need not be adjacent.
+ */
 export function hasExpectations(source: string): boolean {
   const lines = source.split(/\r?\n/);
-  return lines.some((line, i) =>
-    line.startsWith(SOURCE_PREFIX) &&
-    (lines[i + 1] ?? "").startsWith(EXPECT_PREFIX)
-  );
+  const first = lines.findIndex((line) => line.startsWith(SOURCE_PREFIX));
+  return first >= 0 &&
+    lines.slice(first).some((line) => line.startsWith(EXPECT_PREFIX));
 }
 
 /** Whether an HC source opts into the executable testdoc convention. */

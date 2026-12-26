@@ -1,8 +1,9 @@
 /**
  * The line prefixes of an HC testdoc example.
  *
- * A testdoc pairs a source line, which begins with `SOURCE_PREFIX`, with the
- * expectation line after it, which begins with `EXPECT_PREFIX`. The evaluator
+ * A testdoc pairs a source, whose first line begins with `SOURCE_PREFIX`, with
+ * the expectation line after it, which begins with `EXPECT_PREFIX`. A source
+ * goes on for as many lines as its structure or text stays open. The evaluator
  * records both (`HCEval.SOURCE` and `HCEval.EXPECT`), an import drops the
  * example lines (`resource-import.ts`), and the testdoc runner discovers files
  * by them (`cli/test-docs.ts`). This module imports nothing, so any of them can
@@ -18,8 +19,11 @@ export const SOURCE_PREFIX = "; ";
 export const EXPECT_PREFIX = "# ";
 
 /**
- * Counts the claims in HC source: each source line directly followed by an
+ * Counts the claims in HC source: each source directly followed by an
  * expectation line, outside any backtick run.
+ *
+ * Which lines go on with a source is the lexer's to say, so the caller passes
+ * it. Without it every source is one line.
  *
  * A backtick run is prose or foreign content, which never runs, so a claim
  * inside one is not counted. Runs follow the lexer's rule: outside a run, an
@@ -28,9 +32,14 @@ export const EXPECT_PREFIX = "# ";
  * file the way its literate layout is written.
  *
  * @param text The HC source, as the evaluator receives it.
+ * @param open Whether each line starts inside a structure or text that an
+ *   earlier line opened.
  * @returns The number of claims a testdoc run of `text` should execute.
  */
-export function countClaims(text: string): number {
+export function countClaims(
+  text: string,
+  open: readonly boolean[] = [],
+): number {
   const lines = text.split("\n").map((line) =>
     line.endsWith("\r") ? line.slice(0, -1) : line
   );
@@ -46,8 +55,13 @@ export function countClaims(text: string): number {
       }
     }
   }
-  return lines.filter((line, i) =>
-    code[i] && code[i + 1] && line.startsWith(SOURCE_PREFIX) &&
-    lines[i + 1].startsWith(EXPECT_PREFIX)
-  ).length;
+  let claims = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!code[i] || !lines[i].startsWith(SOURCE_PREFIX)) continue;
+    let end = i + 1;
+    if (!open[i]) { while (open[end]) end++; }
+    if (code[end] && lines[end].startsWith(EXPECT_PREFIX)) claims++;
+    i = end - 1;
+  }
+  return claims;
 }

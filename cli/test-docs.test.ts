@@ -28,6 +28,7 @@ Deno.test("testdoc recognition requires shebang and executable expectations", ()
   expect(isTestdoc("; 1\n# 1\n")).toBe(false);
   expect(isTestdoc(".hc 0.6.0\n; 1\n# 1\n")).toBe(false);
   expect(hasExpectations("; 1\n# 1\n")).toBe(true);
+  expect(hasExpectations("; [1,\n2]\n# [1, 2]\n")).toBe(true);
 });
 
 Deno.test("discovers testdocs automatically, sorted, without a filename list", async () => {
