@@ -205,6 +205,12 @@ creates a GitHub Release tagged `v<version>` with generated notes and the tested
 `hcweb.html` download. Merges without a version bump do not publish packages,
 create a release, or deploy the demo; no manual tag is required.
 
+From Deno 2.9.10, `deno publish` runs the separate `jsr` CLI, by default the
+newest release. CI pins it by version and SHA-256 in
+`scripts/install-jsr-cli.sh`, because the release job can request OIDC tokens.
+Bump the two together, deliberately. JSR publishing authenticates by OIDC and
+needs no secret.
+
 MAML ships as a bundled HC module (`hc/maml.hc`), so publishing hclang publishes
 it along with the other bundled HC sources. The MAML testdoc checks its public
 HC interface.

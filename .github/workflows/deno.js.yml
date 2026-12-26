@@ -49,10 +49,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Use Deno 2.9.8
+      - name: Use Deno 2.9.10
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.9.8
+          deno-version: v2.9.10
       - name: Format and push, or fail the format check
         id: apply
         env:
@@ -77,10 +77,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Use Deno 2.9.8
+      - name: Use Deno 2.9.10
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.9.8
+          deno-version: v2.9.10
       - name: Compare the change
         id: compare
         env:
@@ -112,10 +112,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Use Deno 2.9.8
+      - name: Use Deno 2.9.10
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.9.8
+          deno-version: v2.9.10
       # The format job pushed deno fmt of the PR head. This checkout is the
       # merge commit from before that push, so format it too before the suite.
       - name: Format the checkout before building
@@ -156,6 +156,8 @@ jobs:
             dist/recount-*.tar.gz
             dist/recount-*.tar.gz.sha256
           if-no-files-found: error
+      - name: Install the pinned jsr CLI
+        run: bash scripts/install-jsr-cli.sh
       # When the format job pushed, this checkout was reformatted in place
       # above, so the tree is intentionally dirty with exactly that diff.
       - name: Validate hclang package
@@ -280,10 +282,10 @@ jobs:
     steps:
       - name: Checkout trusted release source
         uses: actions/checkout@v7
-      - name: Use Deno 2.9.8
+      - name: Use Deno 2.9.10
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.9.8
+          deno-version: v2.9.10
       - name: Use Node 24 for npm trusted publishing
         uses: actions/setup-node@v7
         with:
@@ -318,9 +320,10 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
         run: sha256sum --check "recount-$VERSION.tar.gz.sha256"
+      - name: Install the pinned jsr CLI
+        run: bash scripts/install-jsr-cli.sh
       - name: Publish missing JSR packages
         env:
-          DENO_AUTH_TOKEN: ${{ secrets.DENO_AUTH_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           jsr_exists() {
@@ -417,7 +420,7 @@ jobs:
         uses: actions/deploy-pages@v5
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.9.8
+          deno-version: v2.9.10
       - name: Generate HC source bundle before dependency resolution
         run: deno task bundle:embed
       - run: deno ci
