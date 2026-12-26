@@ -3,12 +3,11 @@ import { describe, it } from "@std/testing/bdd";
 import { allTextOnly, isTextOnly, parsePushedRefs } from "./text-only.ts";
 
 describe("text-only changes", () => {
-  it("counts spec records, AGENTS.md, CLAUDE.md files and the CHANGELOG as text", () => {
+  it("counts spec records, AGENTS.md files and the CHANGELOG as text", () => {
     expect(isTextOnly("spec/a27-group-of-one/05a-Claude-review-of-05.md"))
       .toBe(true);
     expect(isTextOnly("AGENTS.md")).toBe(true);
-    expect(isTextOnly("CLAUDE.md")).toBe(true);
-    expect(isTextOnly("lib/frames/CLAUDE.md")).toBe(true);
+    expect(isTextOnly("lib/frames/AGENTS.md")).toBe(true);
     expect(isTextOnly("CHANGELOG.md")).toBe(true);
   });
 

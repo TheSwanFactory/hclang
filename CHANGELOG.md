@@ -11,6 +11,14 @@
   noticing turn is unique. Two bit-clearing identities replace the seven proof
   moves in `hc/hotel.hc`. The multiplication law is unchanged.
 
+## v0.88.2 2026-12-26
+
+- **A testdoc claim can take several lines** (#688). It goes on until its
+  brackets and text close, and its report shows all of it. Before, one whose
+  first line ended in `;` was skipped, and the run still passed. A wrong claim
+  written that way now fails, and one that never closes is named. Importing a
+  testdoc skips the whole claim.
+
 ## v0.88.1 2026-12-26
 
 - **The bundled `hc/` files filter with `|&`** (#655). "Keep unless" is written

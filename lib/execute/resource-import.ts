@@ -10,6 +10,7 @@ import {
   hasCharacterContent,
 } from "../frames.ts";
 import { EvalPipe, makeSourcePipe } from "./eval-pipe.ts";
+import { ExampleReader } from "./example-reader.ts";
 import { LexPipe } from "./lex-pipe.ts";
 import { ParsePipe } from "./parse-pipe.ts";
 import { sigilizer } from "../sigilizer.ts";
@@ -37,18 +38,19 @@ class ImportProgress extends Frame {
 }
 
 /**
- * Drops a testdoc's example lines from imported source, so importing a file
- * runs its code and not its examples.
+ * Drops a testdoc's examples from imported source, so importing a file runs
+ * its code and not its examples.
  *
- * A line is an example when it begins with `; ` outside prose, the same test
- * `HCEval.checkInput` applies when the file runs as a testdoc. Every example is
- * one line, and its expectation line (`# …`) is already a comment, so dropping
- * the line up to its newline leaves the rest of the source as written.
+ * A line starts an example when it begins with `; ` outside prose, the same
+ * test `HCEval.checkInput` applies when the file runs as a testdoc. The example
+ * goes on until its structure closes, and its expectation line (`# …`) is
+ * already a comment, so dropping its lines leaves the rest of the source as
+ * written.
  */
 class ExampleFilter {
   private head = "";
   private atLineStart = true;
-  private skipping = false;
+  private example?: ExampleReader;
 
   /**
    * Answers the characters to scan for one character of source.
@@ -58,9 +60,12 @@ class ExampleFilter {
    * @returns The characters to scan now, possibly none.
    */
   public filter(character: string, prose: boolean): string[] {
-    if (this.skipping) {
-      if (character !== "\n") return [];
-      this.skipping = false;
+    if (this.example) {
+      if (character !== "\n") {
+        this.example.scan(character);
+        return [];
+      }
+      if (this.example.endLine()) this.example = undefined;
       this.atLineStart = true;
       return [character];
     }
@@ -72,7 +77,7 @@ class ExampleFilter {
     if (this.head === SOURCE_PREFIX) {
       this.head = "";
       this.atLineStart = false;
-      this.skipping = true;
+      this.example = new ExampleReader();
       return [];
     }
     if (SOURCE_PREFIX.startsWith(this.head)) return [];

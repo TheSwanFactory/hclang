@@ -28,7 +28,7 @@
   },
   "publish": {
     "exclude": [
-      "CLAUDE.md",
+      "AGENTS.md",
       "dist/",
       "index.html",
       "tests/"
