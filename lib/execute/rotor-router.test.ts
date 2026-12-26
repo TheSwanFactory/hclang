@@ -78,7 +78,7 @@ Deno.test("observing a router measures each routed child, by Size only", () => {
   Watched.seen.length = 0;
   const watched = new Watched([new FrameCount(4n)]);
   const denum = run("((r0 $$.w) $$.w).###", { w: watched });
-  expect(denum.toText().toString()).toEqual("“Denum [.~ 1; 4, 4]”");
+  expect(denum.toText().toString()).toEqual("“Denum [.*% 1; 4, 4]”");
   expect(Watched.seen.includes("call")).toBe(false);
   // `.###` recognizes the router and reads each routed child's Size once, so
   // each of the two routed occurrences is measured once.

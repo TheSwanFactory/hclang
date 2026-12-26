@@ -39,7 +39,7 @@ to the nearest degree by comparing against half-degree boundaries.
       (Less [t,hi]) ? {candidate} : {RoundTemperature [t,n + 1]}
     }
   }};
-.Temperature {.a _; .heat ((Denum [.~ 1; a .0,0]) + (Denums.opposite (Denum [.~ 1; a .1,0])));
+.Temperature {.a _; .heat ((Denum [.*% 1; a .0,0]) + (Denums.opposite (Denum [.*% 1; a .1,0])));
   .r (R.Pack [heat,Denum [a .2,0]]); RoundTemperature [r,0]};
 ; .length (Q.Add [Q.Quantity [Whole 1,Q.Metre],Q.Quantity [Whole 25,Q.Centimetre]]);
 ; .mass (Q.Add [Q.Quantity [Whole 500,Q.Gram],Q.Quantity [Ratio [1,0,4,0],Q.Kilogram]]);

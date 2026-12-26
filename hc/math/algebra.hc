@@ -353,7 +353,7 @@ native tally multiplication; it does not infer induction from
 a finite list of observed examples.
 ```
 .is-count {_ ~ (0.<>)};
-.tally {Denum [.~ 1; _, 0]};
+.tally {Denum [.*% 1; _, 0]};
 .add {.a _; (a .0) + (a .1)};
 .times {.a _; (a .0) * (a .1)};
 .amount {(_.####) .0};

@@ -87,10 +87,11 @@ export class ParsePipe extends FrameArray implements IFinish {
     if (this.operandGrouped) return;
     this.operandGrouped = true;
     const terms = this.asArray();
-    // kind test: only an operator takes what abuts it as its operand.
-    if (!(terms[0] instanceof FrameOperator)) return;
+    // Only an operator takes what abuts it as its operand, written with a
+    // dot or without one (#674).
+    if (terms[0]?.operatesOn(Frame.nil) !== true) return;
     const next = terms.findIndex((term, at) =>
-      at > 0 && term instanceof FrameOperator
+      at > 0 && term.operatesOn(Frame.nil)
     );
     const end = next < 0 ? terms.length : next;
     if (end <= 2) return;

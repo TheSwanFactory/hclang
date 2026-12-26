@@ -70,11 +70,12 @@ never reaches the graph: the pipe emits its one term bare, or several abutting
 terms, as `o.x` in `f o.x`, as one tight `FrameExpr` that evaluates before its
 neighbour applies.
 
-A tight expression that begins with an operator, as `-3+2` in `5 -3+2`, depends
-on what is on its left when it runs (`spec/a30`, 07g). After a value its terms
-stand where it stood, so they go on from that value. After a frame that
-`awaitsValue`, such as a name being bound, it evaluates alone and is that value.
-The parser cannot decide this, since only evaluation knows which one is there.
+A tight expression that begins with an operator, as `-3+2` in `5 -3+2`, or with
+its dotted name, as `.-3+2` (#674), depends on what is on its left when it runs
+(`spec/a30`, 07g). After a value its terms stand where it stood, so they go on
+from that value. After a frame that `awaitsValue`, such as a name being bound,
+it evaluates alone and is that value. The parser cannot decide this, since only
+evaluation knows which one is there.
 
 ### Host bindings
 
@@ -599,6 +600,27 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 `.+ {…}` in an aggregate still declares. `.!` is not in the table: only nil and
 `<>` answer it, each by itself.
 
+A bare operator is the dotted name with the dot left out (#674), and two places
+keep the spellings one. The term fold asks each term `operatesOn` the value on
+its left, and hands a term that does to its own `called_by`, so the left operand
+never takes it as an argument. A bare operator always does, and so does a name
+that the global operator table holds, unless the left is a name that waits for
+its value, where a dotted name is a path or the name an alias holds. Before this
+`<>`, a waiting operator and a closure each took a dotted operator as an
+argument, and answered differently from the bare spelling. `.^` is not asked
+this way: it reads the next frame, and the bare `^` writes it. The parser and
+the fold ask the source name the same question, so terms that touch a dotted
+operator are its operand as they are a bare one's, and the comparator, which the
+table does not hold, answers it by its spelling.
+
+The second place is `operatorDeclaredBy`, which finds what a left operand holds
+under an operator's name, in the operand or along its `.^`. It once knew only
+`+ - * /` and only a closure, and now takes any spelling and whatever is held,
+as the dotted name's lookup always did: a closure runs with the operand as `_^`,
+and any other value is read. So a name that is an operator's cannot hold
+anything else. A Denum kept its rank in `.~` and asked `d ~ T` of itself, and
+its rank is now `.*%`, which is no operator's name.
+
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an
@@ -897,14 +919,14 @@ built from each element's Size. Declared Size supplies a terminal weight. Raw
 Denumeration is native; `.##*`, `.##^` and `.####` are no longer native
 observers. A constructed Denum has the `Denum` of `hc/denum.hc` as its `.^`: an
 array of Counts, its loads, that may state a rank,
-`[.^ denum-class; .~ r; w0,
-…]`, and stores no Count, so its Count is its number
-of children
+`[.^ denum-class; .*% r; w0,
+…]`, and stores no Count, so its Count is its
+number of children
 ([`a21/23`](../../spec/a21-hc-ergonomics/23-Claude-denum-child-of-its-class.md)).
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
 arithmetic acts on the loads only in HC; `fourth-hash.ts` recognizes a Denum by
 type alone: an array whose `.^` is the shipped `Denum`, with Counts as elements
-and no rank or a Count rank under `~`. Members such an array adds or overrides
+and no rank or a Count rank under `*%`. Members such an array adds or overrides
 are its own, and `.###` answers a copy of it. Anything else takes the derived
 path. A router answers the Denum of its routed children's Sizes in routing
 order: of rank r when it has 2 ** r channels, since that Denum's address rule is

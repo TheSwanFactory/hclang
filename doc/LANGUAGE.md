@@ -673,6 +673,15 @@ be omitted on non-alphanumeric properties (operators), for syntactic sugar.
 # 4
 ```
 
+So a frame that holds a closure under an operator's name answers that operator,
+written either way. The closure runs with the frame as `_^` and the right
+operand as `_`.
+
+```hc
+; .Loud [.& {[_^ .0, _]}; “hey”]; [Loud & 2, Loud .& 2]
+# [[“hey”, 2], [“hey”, 2]]
+```
+
 This is why HC looks like a Plist with expressions. And our hypothesis is that
 this is all you need to do programming.
 
@@ -1193,7 +1202,7 @@ without descending into their candidate graphs.
 `.###` answers the raw Denum of the host, with each immediate child's
 **complete** Size as a load. A Denum stores no Count; its Count is its number of
 loads. The loads are never padded by observation. A ranked Denum,
-`Denum [.~ r; …]`, wraps its loads onto 2 ** r addresses, and ranks never
+`Denum [.*% r; …]`, wraps its loads onto 2 ** r addresses, and ranks never
 convert implicitly. The canonical empty Denum, like an ordinary empty Frame, has
 Count 0 and unit terminal Size 1. Denum Size is the numerical load total floored
 at one. See [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A

@@ -20,8 +20,8 @@ The HC class in [denum.hc](../../hc/denum.hc) implements the
 ## Receiving state
 
 A Denum is a child of its class (#623, F-023): `Denum x` answers the array x,
-every child a Count, under `denum-class`, which supplies rank zero, `.~ 0`.
-`Denum [.~ r; a, b, c]` states rank r, any Count. Each child is the load at its
+every child a Count, under `denum-class`, which supplies rank zero, `.*% 0`.
+`Denum [.*% r; a, b, c]` states rank r, any Count. Each child is the load at its
 address; a ranked Denum's child at position i adds to address i mod N, N = 2 **
 r, so any number of children is valid and its phase is its Count mod N. Rank
 zero declares no cycle: the array is the cycle, and Apply appends the Frame's

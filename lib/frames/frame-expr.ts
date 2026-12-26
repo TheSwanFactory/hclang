@@ -245,10 +245,10 @@ export class FrameExpr extends FrameList {
       if (sum.isError()) continue;
 
       // Terms that touch and begin with an operator go on from the value on
-      // their left, as a fold does, so `5 -3+2` reads as `5 - 3 + 2`. While
-      // the left still waits, they are the value it waits for, and `.y -3+2`
-      // binds `-1` (spec a30/07g).
-      if (index > 0 && !sum.awaitsValue() && startsWithOperator(item)) {
+      // their left, as a fold does, so `5 -3+2` reads as `5 - 3 + 2`, and
+      // `5 .-3+2` the same (#674). While the left still waits, they are the
+      // value it waits for, and `.y -3+2` binds `-1` (spec a30/07g).
+      if (index > 0 && !sum.awaitsValue() && startsWithOperator(item, sum)) {
         terms = [
           ...terms.slice(0, at),
           ...writtenTerms(item),
@@ -267,7 +267,7 @@ export class FrameExpr extends FrameList {
         }
       }
 
-      let value = item.in(resumedScope(item, scope));
+      let value = awaitedBy(sum, item).in(resumedScope(item, scope));
       if (isCatcher(terms[at + 1])) refuseOpenCatch(value);
       while (value.is.error === true && isCatcher(terms[at + 1])) {
         value = FrameExpr.handle(value, terms[++at] as FrameExpr, scope);
@@ -295,7 +295,7 @@ export class FrameExpr extends FrameList {
           continue;
         }
       }
-      if (position > 0 && value.is.operator === true) {
+      if (position > 0 && value.operatesOn(sum)) {
         sum = value.called_by(sum, Frame.nil).atSite(scope);
         continue;
       }
@@ -661,6 +661,19 @@ function writtenTerms(tight: Frame): Frame[] {
       resumeAt(term.copy(), resumption.scope, resumption.site)
     )
     : tight.asArray();
+}
+
+/**
+ * A term as the value on its left waits for it. After an operator that waits,
+ * terms that touch and begin with a dotted operator are read as the bare
+ * spelling is, so `(2 *) .-3+2` is `(2 *) -3+2`, and the name is not declared
+ * (#674). After a name that waits, a dotted name is a name.
+ */
+function awaitedBy(left: Frame, term: Frame): Frame {
+  if (!left.awaitsValue() || !startsWithOperator(term, left)) return term;
+  const [first, ...rest] = writtenTerms(term);
+  const bare = first.spelledBare();
+  return bare === first ? term : new FrameExpr([bare, ...rest]);
 }
 
 /** A body whose first term is applied to `start`, as a fold applies it. */
