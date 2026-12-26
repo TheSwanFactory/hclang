@@ -219,15 +219,17 @@ export function observationDeclaredBy(
 /**
  * A declared observation's answer, which must be a count. Its value decides
  * whether it is one, and it is answered as a Count whatever rung declared it,
- * so `.# {3 - 1}` declares what `.# {2}` does (spec a32/01, 2.1).
+ * so `.# {3 - 1}` declares what `.# {2}` does (spec a32/01, 2.1). A Count of
+ * zero is valid, and a Size of zero is one: a present frame has at least that.
  */
-function countOrRefusal(answer: Frame, key: string): Frame {
+export function countOrRefusal(answer: Frame, key: string): Frame {
   const failure = answer.observationError();
   if (failure) return failure;
   const count = answer.countValue();
-  return count === undefined
-    ? Frame.error(`$!.declared-observation .${key}`)
-    : Frame.count(count);
+  if (count === undefined) {
+    return Frame.error(`$!.declared-observation .${key}`);
+  }
+  return Frame.count(key === Frame.kLEAVES && count === 0n ? 1n : count);
 }
 
 /**

@@ -12,6 +12,16 @@
   the turn are asked of every Floor, the four cases of the Cayley-Dickson
   doubling among them. `hc/ladder.hc` is folded into it and removed.
 
+## v0.87.1 2026-12-26
+
+- **`..` goes on looking for a size too.** A frame that holds its own `.#` or
+  `.##` can reach the one that would have answered without it, the next frame's
+  or HC's own: `.C [.# {(.. .#) + 1}; 1, 2]; C.#` is `3`, where it was
+  `$!.name-missing ..`. A size that reads itself, `_^ .#`, is still
+  `$!.cyclic-observation`.
+- **`.. ?:` is `$!.name-missing ..`**, where it was `<>`, since `..` by itself
+  names nothing.
+
 ## v0.87.0 2026-12-26
 
 A bare operator is the dotted name with the dot left out (#674). `xs & f` and

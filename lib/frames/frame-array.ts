@@ -298,12 +298,14 @@ export class FrameArray extends FrameList {
       const ranked = Frame.diaphoric?.(this);
       if (ranked !== undefined) return ranked;
     }
-    const declared = observationDeclaredBy(this, key);
-    // A declared Count zero is valid; a present Frame has at least unit Size.
-    if (key === Frame.kLEAVES && declared?.countValue() === 0n) {
-      return Frame.count(1n);
-    }
-    return declared ?? super.sizeFor(key);
+    return observationDeclaredBy(this, key) ?? super.sizeFor(key);
+  }
+
+  /** The list's own rule, past a size this aggregate declares (#685). */
+  public override ownSizeFor(key: string): Frame {
+    if (key !== Frame.kLEAVES) return super.sizeFor(key);
+    const size = this.nativeSize(new Set(), () => super.nativeSizeShape());
+    return typeof size === "bigint" ? Frame.count(size) : size;
   }
 
   /**
@@ -318,9 +320,7 @@ export class FrameArray extends FrameList {
       return super.nativeSizeShape();
     }
     // A declaration answers a Count, or the refusal of what was no count.
-    const size = declared.countValue();
-    if (size === undefined) return declared;
-    return size === 0n ? 1n : size;
+    return declared.countValue() ?? declared;
   }
 
   /**

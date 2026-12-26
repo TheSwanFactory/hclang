@@ -1027,6 +1027,15 @@ reaches a `_name` that the closure could read by its bare name, and never a
 `__name`. `..` reads and calls and binds nothing; by itself, or in a closure no
 name found in a frame, it names nothing and answers `$!.name-missing`.
 
+A size is looked for the same way, so a frame's own `.#` or `.##` can start from
+the one that would have answered without it:
+
+```hc
+.and-one [.# {(.. .#) + 1}; 3, 4];
+; and-one.#
+# 3
+```
+
 #### Aliases
 
 `@name` is an alias: a name that refers to the `name` defined earlier, and can
