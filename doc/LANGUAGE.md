@@ -1267,11 +1267,24 @@ the frame):
 ```
 
 `&|` maps and then splices each answer's elements into one fresh array, so it
-concatenates and, with a conditional, filters:
+concatenates:
 
 ```hc
 ; [1, 2, 3] &| { [_, _] }
 # [1, 1, 2, 2, 3, 3]
+```
+
+`|&` filters. It keeps each element for which the test does not answer nil, and
+keeps it whole. A minus before the test keeps the others, and the Count of what
+is kept is how many passed:
+
+```hc
+; [1, 2, 3, 4] |& {_ .> 2}
+# [3, 4]
+; [1, 2, 3, 4] |& {-(_ .> 2)}
+# [1, 2]
+; ([1, 2, 3, 4] |& {_ .> 1}) .#
+# 3
 ```
 
 Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of

@@ -3,6 +3,7 @@ import { IfElse, IfThen } from "./ops/conditionals.ts";
 import { CartElements, ZipElements } from "./ops/pairings.ts";
 import { FrameOps } from "./ops/frame-ops.ts";
 import {
+  KeepElements,
   MapElements,
   MapLeaves,
   MapMembers,
@@ -38,6 +39,7 @@ export const Ops = new FrameOps({
   "&&&": MapLeaves,
   "&|": SpliceElements,
   "&|&": CartElements,
+  "|&": KeepElements,
   "|&|": ZipElements,
   ":": IfElse,
   "?": IfThen,
