@@ -2,6 +2,7 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import { Frame, FrameArray, FrameInt, FrameLazy } from "../frames.ts";
+import { placeAlong } from "./frame.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
 import { FrameOnward } from "./frame-onward.ts";
@@ -38,21 +39,20 @@ const chain = (
 
 const stateOf = (
   receiver: Frame,
-  foundIn: Frame,
-  mutable = false,
-): ReceiverState => Object.freeze({ receiver, mutable, foundIn });
+  place: number,
+): ReceiverState => Object.freeze({ receiver, mutable: false, place });
 
 describe("FrameOnward", () => {
   it("prints as the name `..`", () => {
     const asked = new FrameArray([]);
-    expect(new FrameOnward(stateOf(asked, asked), asked).toString()).toEqual(
+    expect(new FrameOnward(stateOf(asked, 0), 0).toString()).toEqual(
       "..",
     );
   });
 
   it("answers `$!.name-missing ..` to what is not a name", () => {
     const asked = new FrameArray([]);
-    const onward = new FrameOnward(stateOf(asked, asked), asked);
+    const onward = new FrameOnward(stateOf(asked, 0), 0);
     for (
       const answer of [
         onward.apply(FrameInt.for("5"), Frame.nil),
@@ -66,35 +66,35 @@ describe("FrameOnward", () => {
   });
 
   it("reads a name from the frame after the one the closure was found in", () => {
-    const { asked, next } = chain("x", FrameInt.for("7"));
+    const { asked } = chain("x", FrameInt.for("7"));
     asked.set("x", FrameInt.for("2"));
-    const onward = new FrameOnward(stateOf(asked, asked), asked);
+    const onward = new FrameOnward(stateOf(asked, 0), 0);
     expect(onward.followed().get("x").toString()).toEqual("7");
     // Found in `next`, there is no place further that holds it.
-    const further = new FrameOnward(stateOf(asked, next), next);
+    const further = new FrameOnward(stateOf(asked, 1), 1);
     expect(further.followed().get("x").is.missing).toBe(true);
   });
 
   it("never reads an element, which belongs to the frame that holds it", () => {
     const { asked } = chain("x", FrameInt.for("7"));
-    const onward = new FrameOnward(stateOf(asked, asked), asked);
+    const onward = new FrameOnward(stateOf(asked, 0), 0);
     expect(onward.followed().get("0").is.missing).toBe(true);
   });
 
   it("binds a closure it finds to the same frame, found where it was", () => {
     const method = new CapturingLazy();
-    const { asked, next } = chain("who", method);
-    const onward = new FrameOnward(stateOf(asked, asked), asked);
+    const { asked } = chain("who", method);
+    const onward = new FrameOnward(stateOf(asked, 0), 0);
     const found = onward.followed().get("who");
     expect(found).toBeInstanceOf(BoundMethod);
     found.call(Frame.nil);
     expect(method.seen?.receiver).toBe(asked);
-    expect(method.seen?.foundIn).toBe(next);
+    expect(method.seen?.place).toBe(1);
   });
 
   it("answers no operator when nothing further holds one", () => {
     const asked = new FrameArray([]);
-    const onward = new FrameOnward(stateOf(asked, asked), asked);
+    const onward = new FrameOnward(stateOf(asked, 0), 0);
     // A bare interpreter has no table of its own to ask.
     const table = Frame.globals;
     Frame.globals = Frame.missing;
@@ -107,59 +107,51 @@ describe("FrameOnward", () => {
 
   it("finds an operator the next frame holds", () => {
     const method = new CapturingLazy();
-    const { asked, next } = chain("+", method);
-    const onward = new FrameOnward(stateOf(asked, asked), asked);
+    const { asked } = chain("+", method);
+    const onward = new FrameOnward(stateOf(asked, 0), 0);
     const found = onward.declaredOperator("+");
     expect(found).toBeInstanceOf(BoundMethod);
     found?.call(Frame.nil);
-    expect(method.seen?.foundIn).toBe(next);
+    expect(method.seen?.receiver).toBe(asked);
+    expect(method.seen?.place).toBe(1);
+  });
+
+  it("asks no frame again when the chain is shorter than the place", () => {
+    // A call may give its frame another `.^`. Nothing is left to ask then,
+    // and the walk must not start over from the front.
+    const { asked } = chain("x", FrameInt.for("7"));
+    asked.set("x", FrameInt.for("2"));
+    const onward = new FrameOnward(stateOf(asked, 5), 5);
+    expect(onward.followed().get("x").is.missing).toBe(true);
   });
 });
 
-describe("BoundMethod: where a closure was found", () => {
-  it("is carried into the call", () => {
-    const method = new CapturingLazy();
-    const receiver = new FrameArray([]);
-    const next = new FrameArray([]);
-    new BoundMethod(
-      method,
-      receiver,
-      false,
-      methodEffect("who"),
-      undefined,
-      next,
-    )
-      .call(Frame.nil);
-    expect(method.seen?.foundIn).toBe(next);
+describe("placeAlong", () => {
+  it("counts the steps along `.^`, and has none for a frame not on it", () => {
+    const { asked, next } = chain("x", FrameInt.for("7"));
+    expect(placeAlong(asked, asked)).toBe(0);
+    expect(placeAlong(asked, next)).toBe(1);
+    expect(placeAlong(asked, new FrameArray([]))).toBeUndefined();
   });
+});
 
-  it("is the copy, when a functional update runs on a copy of the receiver", () => {
+describe("BoundMethod: the place a closure was found", () => {
+  for (const key of ["who", "set_"]) {
+    it(`is carried into a call of \`${key}\`, on a copy or not`, () => {
+      const method = new CapturingLazy();
+      const receiver = new FrameArray([]);
+      new BoundMethod(method, receiver, false, methodEffect(key), undefined, 2)
+        .call(Frame.nil);
+      expect(method.seen?.receiver === receiver).toBe(key === "who");
+      expect(method.seen?.place).toBe(2);
+    });
+  }
+
+  it("is kept by a method that gives up its authority", () => {
     const method = new CapturingLazy();
     const receiver = new FrameArray([]);
-    new BoundMethod(
-      method,
-      receiver,
-      false,
-      methodEffect("set_"),
-      undefined,
-      receiver,
-    ).call(Frame.nil);
-    expect(method.seen?.receiver).not.toBe(receiver);
-    expect(method.seen?.foundIn).toBe(method.seen?.receiver);
-  });
-
-  it("stays the next frame, when a functional update runs on a copy", () => {
-    const method = new CapturingLazy();
-    const receiver = new FrameArray([]);
-    const next = new FrameArray([]);
-    new BoundMethod(
-      method,
-      receiver,
-      false,
-      methodEffect("set_"),
-      undefined,
-      next,
-    ).call(Frame.nil);
-    expect(method.seen?.foundIn).toBe(next);
+    new BoundMethod(method, receiver, true, methodEffect("who"), undefined, 1)
+      .withoutAuthority().call(Frame.nil);
+    expect(method.seen?.place).toBe(1);
   });
 });

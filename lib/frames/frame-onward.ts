@@ -1,4 +1,4 @@
-import { Frame } from "./frame.ts";
+import { Frame, placeAlong } from "./frame.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameNote } from "./frame-note.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
@@ -11,21 +11,30 @@ import type { MetaFrame } from "./meta-frame.ts";
  *
  * A lookup through it takes the walk every dotted name takes: the frame that
  * was asked, then along its `.^`, then HC's own table. No frame answers until
- * the walk has passed the one the running closure was found in, so the walk
+ * the walk has passed the place the running closure was found at, so the walk
  * only goes forward. A closure it finds runs on the same frame, with the
- * authority the running call was given and no more, and knows where it was
- * found in turn.
+ * authority the running call was given and no more, and knows the place it was
+ * found at in turn.
+ *
+ * The running closure is what asks, so a `_name` further along answers, as it
+ * does by its bare name. A `__name` belongs to the frame that holds it, and
+ * every frame asked here is another one.
  */
 class OnwardHandle extends FrameHandle {
   constructor(
     private readonly state: ReceiverState,
-    private readonly after: Frame,
+    private readonly place: number,
   ) {
     super(state.receiver, state.mutable, state.lexicalContext);
   }
 
-  protected override lookup_resume(): Frame {
-    return this.after;
+  protected override lookup_passes(): number {
+    return this.place + 1;
+  }
+
+  /** Visibility is graded from the frame the closure runs on. */
+  public override get(key: string, _origin?: MetaFrame): Frame {
+    return super.get(key, this.state.receiver);
   }
 
   /** Only along `.^`: the scope a frame was written in supplies no names. */
@@ -46,7 +55,7 @@ class OnwardHandle extends FrameHandle {
       this.state.mutable,
       methodEffect(key),
       this.state.lexicalContext,
-      (owner as Frame).referent(),
+      placeAlong(this.state.receiver, owner as Frame),
     );
   }
 
@@ -71,11 +80,11 @@ export class FrameOnward extends Frame {
 
   /**
    * @param state The receiver state of the running call.
-   * @param after The frame the running closure was found in.
+   * @param place How many steps along `.^` the running closure was found.
    */
-  constructor(state: ReceiverState, after: Frame) {
+  constructor(state: ReceiverState, place: number) {
     super();
-    this.onward = new OnwardHandle(state, after);
+    this.onward = new OnwardHandle(state, place);
   }
 
   /** The failure of `..` where it names nothing. */

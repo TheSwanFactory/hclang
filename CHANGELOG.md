@@ -49,7 +49,8 @@ differently, and a Denum's rank is written `.*%`.
   where its own closure was found, so it only moves forward. An operator may
   drop its dot, `.. + _`.
 - **`..` reads and calls, and binds nothing.** `.. .x 5` applies what `.. .x`
-  reads. A marked closure reached through `..` has the authority the running
+  reads. It reaches a `_name` further along, as a bare name does, and never a
+  `__name`. A marked closure reached through `..` has the authority the running
   call was given, and no more. By itself, or in a closure no name found in a
   frame, `..` names nothing and is `$!.name-missing ..`, as before; `...` and
   longer runs are still `$!.name-missing`.
@@ -57,6 +58,18 @@ differently, and a Denum's rank is written `.*%`.
   one since v0.15.0, so no program could reach that reading. Only a host that
   built a call with a parameter by hand sees a change: `.` there is now
   `$!.name-missing .`.
+
+## v0.84.0 2026-12-25
+
+- **A choice of bit layouts rebuilds what a later, wider option parsed.** With
+  `.A <[.a <4@Bit>;]>` and `.B <[.a <4@Bit>; .b <4@Bit>;]>`, `<A, B> 0x12` is
+  parsed by `B`, and `<A, B> | (<A, B> 0x12)` was `[0b0001]`: `A` has every
+  field of that object, was asked first, and passed over `.b`. It is now
+  `[0b0001, 0b0010]`. A choice now builds by its first option that passes over
+  no field the object holds, at any depth. An object written by hand is built
+  the same way, so `<A, B> | [.a 0x1; .b 0x2;]` is `[0x1, 0x2]` where it was
+  `[0x1]`. When every option passes over something, the choice builds as it did,
+  by its first option that has every field.
 
 ## v0.83.4 2026-12-25
 

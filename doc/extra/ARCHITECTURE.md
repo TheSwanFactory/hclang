@@ -748,28 +748,33 @@ for `x` from the next place along, and what it finds runs with the same `_^`. It
 is the same walk and not a second one, in two parts:
 
 - **Where a closure was found.** The traversal tells `lookup_result` which frame
-  answered, and every site that binds a found closure records it as the
-  `foundIn` of the `BoundMethod` and of the `ReceiverState` its call runs with.
-  That is a fact about the lookup, separate from the frame the closure runs on.
-  A closure found in the frame that was asked is found in whatever its call runs
-  on, a functional update's copy included.
-- **Where the walk goes on from.** A starting frame may answer `lookup_resume`
-  with the frame to pass first. The traversal then visits the same frames in the
-  same order, and none answers until it has passed that one. HC's own table
-  still comes last, with the starting frame as an operator's left operand. A
-  frame the walk has passed is never asked again, so a chain of `..` only moves
-  forward and cannot loop.
+  answered, and every site that binds a found closure counts how many steps
+  along `.^` that is (`placeAlong`). The count is the `place` of the
+  `BoundMethod` and of the `ReceiverState` its call runs with. It is a place and
+  not a frame, because a write to a member held along `.^` copies that frame
+  into the link that reaches it, and a functional update copies the frame that
+  was asked: the copy has the same place and is another frame. It is counted
+  when the closure is found and not when it is called, because an argument, or
+  whatever runs while a name holds the closure, may write in between.
+- **Where the walk goes on from.** A starting frame may answer `lookup_passes`
+  with a number of frames to pass. The traversal then visits the same frames in
+  the same order, and that many are silent. HC's own table still comes last,
+  with the starting frame as an operator's left operand, and it is asked even
+  when the walk has fewer frames than it was to pass. A frame the walk has
+  passed is never asked again, so a chain of `..` only moves forward and cannot
+  loop.
 
 `..` itself is a value, `FrameOnward`, and adds no kind of name. A name applied
 to it reads through `followed()`, as a path through any value does, and that
-answers a handle on the running call's frame whose lookup resumes after
-`foundIn`. The handle has the authority the call was given and no more, so a
-marked closure reached from an unmarked one answers a functional update. An
-operator asks the same handle through `declaredOperator`, so `.. + _` is
-`.. .+ _`. Whatever else is asked of `..`, and whatever would store it, gets
-`$!.name-missing ..`: it reads and calls, and binds nothing. Only the frame's
-`.^` is followed, never the scope the frame was written in, which is the rule
-for every dotted name (#400).
+answers a handle on the running call's frame whose lookup passes that place. It
+asks on behalf of that frame, so a `_name` further along answers as its bare
+name would, and a `__name` is refused. The handle has the authority the call was
+given and no more, so a marked closure reached from an unmarked one answers a
+functional update. An operator asks the same handle through `declaredOperator`,
+so `.. + _` is `.. .+ _`. Whatever else is asked of `..`, and whatever would
+store it, gets `$!.name-missing ..`: it reads and calls, and binds nothing. Only
+the frame's `.^` is followed, never the scope the frame was written in, which is
+the rule for every dotted name (#400).
 
 A run of dots was once a ladder of call parameters, `.` for this call's and `..`
 for the enclosing call's. No operator has supplied a parameter since v0.15.0, so
@@ -1167,14 +1172,21 @@ builds each element. Each takes what it asks for and passes over the rest
 named member is passed over as Bits pass over one. So a layout with no choice in
 it rebuilds every blob it parses: `(S | (S v)) | \0\` has the bits of `v`. A
 choice builds by its first option that has every field, each option asked as it
-answers alone, so it rebuilds a blob when that option is the one that parsed it;
-an option that names no fields refuses a build alone, and so takes only a blob.
+answers alone. An option whose build passes over no field, at any depth, goes
+ahead of the rest (a32/12, a32/13): it is the one that undoes a parse, as the
+whole match is the one that uses every bit. So a choice of sequences rebuilds a
+blob whichever option parsed it, where an earlier option that has those fields
+and fewer used to build it and drop the rest. Only the build can say what it
+passed over, so it answers that too, and nothing predicts it. The exception is
+options that name the same fields in another order: a field is asked for by its
+name, so the first that builds answers, whichever parsed. An option that names
+no fields refuses a build alone, and so takes only a blob.
 `BitLayout.buildField` is the one owner. It answers a `BitBuild`: what a match
-would capture, which the fields after it read, and the bits. A layout with no
-fields to select, a width, a remainder or a repetition, still answers
-`$!.unsupported-bit-construct` when it is reduced alone (a32/01, 8.5). A build
-deliberately answers the ordered capture list; joining that list is ordinary
-application.
+would capture, which the fields after it read, the bits, and whether it passed
+over no field. A layout with no fields to select, a width, a remainder or a
+repetition, still answers `$!.unsupported-bit-construct` when it is reduced
+alone (a32/01, 8.5). A build deliberately answers the ordered capture list;
+joining that list is ordinary application.
 
 Deferred capture closures receive a fresh object of earlier capture values and
 return a bit schema. The schema may be any layout a written capture could be
@@ -1234,15 +1246,16 @@ what it answers alone (a choice option's own options too), so it admits exactly
 the blobs its enumeration admitted, and answers the first match's captures.
 Failures follow the nested rule, with `$!.no-bit-alternative 0` when no option
 got past its opening field. Construction answers the capture list of the first
-option that builds from the object. Fields are checked before building, and an
-option missing a field does not apply, so the reason reported is the first
-refusal of an option that had every field. When no option had every field, it is
-the missing field of the first option whose literal fields (such as an opcode)
-the object does not contradict, else the first option's missing field.
-Membership, binding validation and `.#` (the option count) are unchanged, and a
-repeated choice is rebuilt from its repeated options. Inside a layout it is the
-ordinary cursor-based choice, and a one-option choice is that option. Schemas of
-blobs, or of blobs mixed with layouts, stay enumerations.
+option that builds the whole object, passing over no field at any depth, else of
+the first that builds from it. Fields are checked before building, and an option
+missing a field does not apply, so the reason reported is the first refusal, as
+the options are written, of one that had every field. When no option had every
+field, it is the missing field of the first option whose literal fields (such as
+an opcode) the object does not contradict, else the first option's missing
+field. Membership, binding validation and `.#` (the option count) are unchanged,
+and a repeated choice is rebuilt from its repeated options. Inside a layout it
+is the ordinary cursor-based choice, and a one-option choice is that option.
+Schemas of blobs, or of blobs mixed with layouts, stay enumerations.
 
 ## Context
 

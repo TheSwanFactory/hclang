@@ -186,6 +186,74 @@ describe("evaluate: `..` goes on looking", () => {
     });
   });
 
+  describe("the place, after a write", () => {
+    // A write to a member held along `.^` copies that frame into its place.
+    const chain = ".G [.who_ {. .g “G”}; .g 0; 9];" +
+      " .P_ [.n 0; .bump_ {@n (n + 1)}; .who_ {BODY}; 7]; .P_.^ G;" +
+      " .C_ [.g 0; 1]; .C_.^ P_;";
+    const holding = (body: string): string => chain.replace("BODY", body);
+
+    it("is kept by a closure that writes before it goes on", () => {
+      const program = holding("@n (n + 1); .. .who_ ()");
+      expect(lastText(program + " C_.who_ (); [C_.n, C_.g]")).toEqual(
+        "[1, “G”]",
+      );
+    });
+
+    it("is kept when the argument is what writes", () => {
+      const program = holding(".. .who_ ()");
+      expect(lastText(
+        program + " C_.who_ (C_.bump_ ()); [C_.n, C_.g]",
+      )).toEqual("[1, “G”]");
+    });
+
+    it("is kept by a closure held while the frame is written", () => {
+      const program = holding(".. .who_ ()");
+      expect(lastText(
+        program + " .m C_.who_; C_.bump_ (); (m ()).g",
+      )).toEqual("“G”");
+    });
+
+    it("is kept by an application that counts and then goes on", () => {
+      expect(lastText(
+        ".G [.apply_ {[“G”, _]}]; .P_ [.n 0; .apply_ {@n (n + _); .. .apply_ _}];" +
+          " .P_.^ G; .make {[.^ P_;]}; ([1, 2, 3] | (make ())) .n",
+      )).toEqual("6");
+    });
+
+    it("never goes back when the call shortens the chain", () => {
+      // `f_` is found two steps along, and then `C_` has one step only.
+      expect(lastText(
+        ".Q [.f_ {“Q”}; 1]; .G [.f_ {.^ Q; .. .f_ ()}]; .P_ [2]; .P_.^ G;" +
+          " .C_ [3]; .C_.^ P_; C_.f_ ()",
+      )).toEqual("$!.name-missing .f_");
+    });
+  });
+
+  describe("visibility", () => {
+    it("reaches a `_name` further along, as its bare name does", () => {
+      const next = ".P [._go {“P”}];";
+      expect(lastText(
+        next + " .C_ [.g {_go ()}; 1]; .C_.^ P; C_ .g ()",
+      )).toEqual("“P”");
+      expect(lastText(
+        next + " .C_ [._go {.. ._go ()}; .g {_go ()}; 1]; .C_.^ P; C_ .g ()",
+      )).toEqual("“P”");
+    });
+
+    it("refuses a `__name`, which belongs to the frame that holds it", () => {
+      expect(lastText(
+        ".P [.__go {“P”}]; .C_ [.g {.. .__go ()}; 1]; .C_.^ P; C_ .g ()",
+      )).toEqual("$!.is-private .go");
+    });
+
+    it("does not open a `_name` to a program outside the frame", () => {
+      expect(lastText(
+        ".P [._go {“P”}]; .C_ [1]; .C_.^ P; C_ ._go ()",
+      )).toEqual("$!.is-protected .go");
+    });
+  });
+
   describe("authority", () => {
     const next = ".A [.set_ {. .v _}; .v 0; 1];";
 

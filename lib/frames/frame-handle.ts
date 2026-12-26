@@ -1,4 +1,4 @@
-import { type EvaluationRoots, Frame } from "./frame.ts";
+import { type EvaluationRoots, Frame, placeAlong } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { guardWrite } from "./write-guard.ts";
@@ -257,6 +257,9 @@ export class FrameHandle extends Frame {
   ): Frame {
     if (value.isClosure() && !Frame.isIndexKey(key)) {
       const effect = methodEffect(key);
+      const place = owner === this
+        ? 0
+        : placeAlong(this.target, owner as Frame);
       if (effect.mutating && this.mutable) this.writeTarget();
       return new BoundMethod(
         value,
@@ -264,8 +267,7 @@ export class FrameHandle extends Frame {
         this.mutable,
         effect,
         this.readContext,
-        // Found here is found in the target, whatever a write just made it.
-        owner === this ? this.target : (owner as Frame).referent(),
+        place,
       );
     }
     return value;
@@ -310,7 +312,7 @@ export class FrameHandle extends Frame {
       this.mutable,
       effect,
       this.readContext,
-      declared.foundIn,
+      declared.place,
     ).call(argument, parameter);
     if (inquiry()?.standsIn(result)) throw new Unsettled("apply");
     return result.is.void ? this : result;

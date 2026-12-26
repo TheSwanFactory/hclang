@@ -81,18 +81,16 @@ type LookupStep<T> = {
 /** What one traversal carries: its cycle guard, and where it goes on from. */
 type LookupTrail = {
   readonly seen: Set<MetaFrame>;
-  /** The frame to pass before any frame answers, when the walk is resumed. */
-  readonly after?: MetaFrame;
-  /** Whether `after` has been passed. */
-  passed: boolean;
+  /** How many more frames the walk passes before any of them answers. */
+  passing: number;
   /** The frame that answered, once one has. */
   owner: MetaFrame;
 };
 
-/** The trail of a walk that begins at `frame` and is not resumed. */
+/** The trail of a walk that begins at `frame` and passes nothing. */
 const freshTrail = (frame: MetaFrame): LookupTrail => ({
   seen: new Set<MetaFrame>(),
-  passed: true,
+  passing: 0,
   owner: frame,
 });
 
@@ -459,13 +457,12 @@ export class MetaFrame {
   }
 
   /**
-   * The frame a lookup that starts at this frame goes on from, for a frame
-   * that stands for a place part-way along a walk (#677): no frame answers
-   * until the walk has passed that one, which is silent too. Undefined when
-   * the lookup starts at this frame itself, as every lookup but `..` does.
+   * How many frames of the walk a lookup that starts at this frame passes
+   * before any of them answers, this frame first (#677). None, unless this
+   * frame stands for a place part-way along a walk, as `..` does.
    */
-  protected lookup_resume(): MetaFrame | undefined {
-    return undefined;
+  protected lookup_passes(): number {
+    return 0;
   }
 
   /**
@@ -539,9 +536,9 @@ export class MetaFrame {
    * `Frame.globals` once after the whole scope graph. Every answer unwinds
    * through `start`, and is told which frame answered.
    *
-   * A start that names a `lookup_resume()` walks the same frames in the same
-   * order, and none answers until the walk has passed the frame it names. So
-   * the walk only goes forward: a frame it has passed is never asked again.
+   * A start with `lookup_passes()` walks the same frames in the same order,
+   * and that many are silent. So the walk only goes forward, and one that
+   * passes every frame still asks HC's own table.
    */
   private static traverse<T>(
     start: MetaFrame,
@@ -549,8 +546,8 @@ export class MetaFrame {
     key: string,
     origin: MetaFrame,
   ): T | undefined {
-    const after = start.lookup_resume();
-    if (!after) {
+    const passes = start.lookup_passes();
+    if (passes === 0) {
       const local = step.start(start, key, origin);
       if (local !== undefined) return step.unwind(start, local, key, start);
     }
@@ -558,8 +555,7 @@ export class MetaFrame {
     // Allocate traversal state only after an immediate local miss.
     const trail: LookupTrail = {
       seen: new Set<MetaFrame>([start]),
-      after,
-      passed: !after || MetaFrame.isFrame(start, after),
+      passing: Math.max(passes - 1, 0),
       owner: start,
     };
     for (const link of start.lookup_links()) {
@@ -574,9 +570,8 @@ export class MetaFrame {
     // frame that asks, which only grades visibility.
     const globals = Frame.globals;
     if (globals && !globals.is.missing && !trail.seen.has(globals)) {
-      // HC's own table comes after every frame, the one a walk resumes from
-      // included.
-      trail.passed = true;
+      // HC's own table comes after every frame, so it is never passed.
+      trail.passing = 0;
       const found = MetaFrame.walk(globals, step, key, start, trail);
       if (found !== undefined) return step.unwind(start, found, key, globals);
     }
@@ -597,7 +592,9 @@ export class MetaFrame {
     if (trail.seen.has(frame)) return undefined;
     trail.seen.add(frame);
 
-    if (MetaFrame.answers(frame, trail)) {
+    if (trail.passing > 0) {
+      trail.passing--;
+    } else {
       const local = step.visit(frame, key, origin);
       if (local !== undefined) {
         trail.owner = frame;
@@ -611,25 +608,6 @@ export class MetaFrame {
       }
     }
     return undefined;
-  }
-
-  /**
-   * Whether `frame` may answer on `trail`. On a resumed walk the frame the
-   * walk goes on from is silent however it is reached, and so is every frame
-   * before it.
-   */
-  private static answers(frame: MetaFrame, trail: LookupTrail): boolean {
-    if (trail.after === undefined) return true;
-    if (MetaFrame.isFrame(frame, trail.after)) {
-      trail.passed = true;
-      return false;
-    }
-    return trail.passed;
-  }
-
-  /** Whether `frame` is `other`, or a reference that reaches it. */
-  private static isFrame(frame: MetaFrame, other: MetaFrame): boolean {
-    return frame === other || (frame as Frame).referent() === other;
   }
 
   /**
@@ -800,6 +778,23 @@ export function* declaredChain(
 }
 
 /**
+ * How many steps along `.^` from `start` the frame `owner` is, 0 for `start`
+ * itself, or undefined when it is not on that chain.
+ *
+ * A place and not a frame, because a write copies a shared frame into the
+ * link that reaches it: the copy has the same place, and is another frame.
+ */
+export function placeAlong(start: Frame, owner: Frame): number | undefined {
+  const target = owner.referent();
+  let place = 0;
+  for (const frame of declaredChain(start)) {
+    if (frame.referent() === target) return place;
+    place++;
+  }
+  return undefined;
+}
+
+/**
  * Flags map strings to booleans.
  */
 export type Flags = { [key: string]: boolean };
@@ -812,12 +807,12 @@ export type EvaluationRoots = {
 
 /**
  * A method an aggregate declared as its application, with the key it used
- * and the frame it was found in: the aggregate, or one along its `.^`.
+ * and how many steps along the aggregate's `.^` it was found.
  */
 export type DeclaredApplication = {
   readonly key: string;
   readonly method: Frame;
-  readonly foundIn: Frame;
+  readonly place: number;
 };
 
 /**
