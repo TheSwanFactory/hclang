@@ -47,7 +47,7 @@ never as the boundary.
   resource identifier resolves against the root binding, a fresh temp directory,
   so the language enforces a ceiling inside whatever the process holds.
 - The root also overlays the bundled `hc/` files, read-only (see the root
-  CLAUDE.md). They are compiled into the program, so no file is read, no flag or
+  AGENTS.md). They are compiled into the program, so no file is read, no flag or
   root widens, and every other path stays in the temp root.
 - `--deny-run` and `--deny-ffi` are a hard floor, because `--deny-*` beats
   `--allow-*` and either authority would void every path scope above.

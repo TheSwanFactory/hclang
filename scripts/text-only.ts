@@ -2,7 +2,7 @@
  * Decide whether a change needs the full suite.
  *
  * A change is text-only when every file it touches is one nothing builds,
- * runs or type-checks: a `spec/` record, a `CLAUDE.md`, or the top-level
+ * runs or type-checks: a `spec/` record, `AGENTS.md`, a `CLAUDE.md`, or the top-level
  * `CHANGELOG.md`. Formatting still
  * applies to them, and the pre-commit hook and the CI format job check it.
  * Much other Markdown here is executed (the `doc/` marktests, and the READMEs
@@ -29,7 +29,8 @@ const DEFAULT_BASE = "origin/master";
 
 /** Whether nothing builds, runs or type-checks the file at `path`. */
 export function isTextOnly(path: string): boolean {
-  return path.startsWith("spec/") || path === "CLAUDE.md" ||
+  return path.startsWith("spec/") || path === "AGENTS.md" ||
+    path === "CLAUDE.md" ||
     path.endsWith("/CLAUDE.md") || path === "CHANGELOG.md";
 }
 
@@ -92,7 +93,7 @@ async function prePush(): Promise<number> {
     : await new Response(Deno.stdin.readable).text();
   if (pushIsTextOnly(parsePushedRefs(stdin))) {
     console.log(
-      "pre-push: only spec/, CLAUDE.md and CHANGELOG.md changed; skipping test:all",
+      "pre-push: only spec/, AGENTS.md, CLAUDE.md and CHANGELOG.md changed; skipping test:all",
     );
     return 0;
   }
