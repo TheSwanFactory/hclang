@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.87.0 2026-12-25
+
+- **The Hotel asks where it counted, and names no side.** `hc/hotel.hc` is
+  rebuilt from a name with no value: no side is ever written, and claims about
+  the turn are asked of every Floor, the four cases of the Cayley-Dickson
+  doubling among them. `hc/ladder.hc` is folded into it and removed.
+
 ## v0.83.4 2026-12-25
 
 - **A dotted operator works on a named list.** With `.xs [3, 4]`,
