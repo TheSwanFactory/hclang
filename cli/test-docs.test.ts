@@ -29,6 +29,32 @@ Deno.test("testdoc recognition requires shebang and executable expectations", ()
   expect(isTestdoc(".hc 0.6.0\n; 1\n# 1\n")).toBe(false);
   expect(hasExpectations("; 1\n# 1\n")).toBe(true);
   expect(hasExpectations("; [1,\n2]\n# [1, 2]\n")).toBe(true);
+  // A later comment is no expectation of an example that has none.
+  expect(hasExpectations("; .a 1;\n.b 2;\n# a comment\n")).toBe(false);
+  // The rest of the file is inside what never closes.
+  expect(hasExpectations("; [1,\n# 1\n; 2\n# 2\n")).toBe(false);
+});
+
+Deno.test("rejects a testdoc whose every claim is inside backticks", async () => {
+  const dir = await Deno.makeTempDir();
+  const directory = directoryUrl(dir);
+  try {
+    const file = new URL("fenced.hc", directory);
+    await Deno.writeTextFile(
+      file,
+      "#!/usr/bin/env hc\n```\n; [1,\n2]\n# 2\n```\n",
+    );
+    await expect(discoverTestdocs(directory)).rejects.toThrow(
+      "Every claim in fenced.hc is inside backticks",
+    );
+    await Deno.writeTextFile(
+      file,
+      "#!/usr/bin/env hc\n```\n; 1\n# 2\n```\n; 3\n# 3\n",
+    );
+    expect(await discoverTestdocs(directory)).toEqual(["fenced.hc"]);
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
 });
 
 Deno.test("discovers testdocs automatically, sorted, without a filename list", async () => {
@@ -160,6 +186,20 @@ Deno.test("a marktest needs a claim in an hc fence and none elsewhere", () => {
       "```hc\n; 1\n# 1\n```\n\n    ; 2\n    # 2\n",
     )
   ).toThrow("doc/indented.md:6 has a claim outside an `hc` fence");
+  expect(() =>
+    checkMarktest(
+      "lines.md",
+      "```hc\n; 1\n# 1\n```\n```css\n; [1,\n2]\n# [9]\n```\n",
+    )
+  ).toThrow("doc/lines.md:6 has a claim outside an `hc` fence");
+  // A claim of several lines is a claim, and may be the only one.
+  expect(() => checkMarktest("only.md", "```hc\n; [1,\n2]\n# [1, 2]\n```\n"))
+    .not.toThrow();
+  // An example ends with its fence, whatever the next one holds.
+  expect(() =>
+    checkMarktest("cut.md", "```hc\n; [1,\n```\n```hc\n2]\n# 1\n```")
+  )
+    .toThrow("doc/cut.md is a marktest but has no claim");
   expect(() =>
     checkMarktest("css.md", "```hc\n; 1\n# 1\n```\n```css\n; 2\n# 2\n```\n")
   ).toThrow("doc/css.md:6");

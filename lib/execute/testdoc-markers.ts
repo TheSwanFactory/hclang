@@ -19,17 +19,40 @@ export const SOURCE_PREFIX = "; ";
 export const EXPECT_PREFIX = "# ";
 
 /**
+ * Whether each line of HC source starts outside a backtick run.
+ *
+ * A backtick run is prose or foreign content, which never runs. Runs follow the
+ * lexer's rule: outside a run, an odd run of N backticks opens one, and only a
+ * run of exactly N closes it. Backticks inside strings and comments are not told
+ * apart, so this reads a file the way its literate layout is written.
+ *
+ * @param lines The lines of the source.
+ * @returns One answer for each line.
+ */
+export function codeLines(lines: readonly string[]): boolean[] {
+  const code: boolean[] = [];
+  let fence = 0;
+  for (const line of lines) {
+    code.push(fence === 0);
+    for (const run of line.match(/`+/g) ?? []) {
+      if (fence === 0) {
+        if (run.length % 2 === 1) fence = run.length;
+      } else if (run.length === fence) {
+        fence = 0;
+      }
+    }
+  }
+  return code;
+}
+
+/**
  * Counts the claims in HC source: each source directly followed by an
  * expectation line, outside any backtick run.
  *
  * Which lines go on with a source is the lexer's to say, so the caller passes
  * it. Without it every source is one line.
  *
- * A backtick run is prose or foreign content, which never runs, so a claim
- * inside one is not counted. Runs follow the lexer's rule: outside a run, an
- * odd run of N backticks opens one, and only a run of exactly N closes it.
- * Backticks inside strings and comments are not told apart, so this reads a
- * file the way its literate layout is written.
+ * A claim inside a backtick run is not counted ({@linkcode codeLines}).
  *
  * @param text The HC source, as the evaluator receives it.
  * @param open Whether each line starts inside a structure or text that an
@@ -43,18 +66,7 @@ export function countClaims(
   const lines = text.split("\n").map((line) =>
     line.endsWith("\r") ? line.slice(0, -1) : line
   );
-  const code: boolean[] = [];
-  let fence = 0;
-  for (const line of lines) {
-    code.push(fence === 0);
-    for (const run of line.match(/`+/g) ?? []) {
-      if (fence === 0) {
-        if (run.length % 2 === 1) fence = run.length;
-      } else if (run.length === fence) {
-        fence = 0;
-      }
-    }
-  }
+  const code = codeLines(lines);
   let claims = 0;
   for (let i = 0; i < lines.length; i++) {
     if (!code[i] || !lines[i].startsWith(SOURCE_PREFIX)) continue;

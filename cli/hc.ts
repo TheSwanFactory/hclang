@@ -157,6 +157,9 @@ export async function main(
     if (!complete) {
       const reason = evaluator.incompleteReason();
       console.error(`HCEval.finish.failed: ${reason}`);
+      if (test?.unclosed !== undefined) {
+        console.error(`HCTest: this claim never closes: ; ${test.unclosed}`);
+      }
     }
     return complete;
   };

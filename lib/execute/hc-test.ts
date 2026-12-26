@@ -146,6 +146,15 @@ export class HCTest extends Frame {
     return true;
   }
 
+  /**
+   * The first line of a claim whose source has not closed, if there is one. A
+   * run that ends here read the rest of the file as that source.
+   */
+  public get unclosed(): string | undefined {
+    if (!this.pending?.reading) return undefined;
+    return unquote(this.pending.source).split("\n", 1)[0];
+  }
+
   /** How many claims the lines read so far hold, each of which should run. */
   public get written(): number {
     return countClaims(this.lines.join("\n"), this.open);

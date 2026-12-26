@@ -10,6 +10,7 @@ import {
   hasCharacterContent,
 } from "../frames.ts";
 import { EvalPipe, makeSourcePipe } from "./eval-pipe.ts";
+import { ExampleReader } from "./example-reader.ts";
 import { LexPipe } from "./lex-pipe.ts";
 import { ParsePipe } from "./parse-pipe.ts";
 import { sigilizer } from "../sigilizer.ts";
@@ -33,39 +34,6 @@ class ImportProgress extends Frame {
       }
     }
     return value;
-  }
-}
-
-/**
- * Reads one testdoc example and evaluates nothing, to find the line it ends
- * on: the first that leaves no structure or text open, as when the file runs
- * as a testdoc.
- */
-class ExampleReader {
-  private readonly lexer = new LexPipe(
-    new ParsePipe(new Frame(), FrameGroup, { strictStructure: true }),
-  );
-  private receiver: Frame = this.lexer;
-  private failed = false;
-
-  /** Scans one character of a line. A line that fails to scan ends there. */
-  public scan(character: string): void {
-    if (this.failed) return;
-    this.settle(sigilizer.scan(this.receiver, FrameSymbol.for(character)));
-  }
-
-  /** Ends a line, answering whether the example ends with it. */
-  public endLine(): boolean {
-    if (this.failed) return true;
-    this.settle(this.lexer.endLine(this.receiver));
-    if (this.receiver.is.lexical !== true) this.receiver = this.lexer;
-    return this.failed ||
-      (this.receiver === this.lexer && this.lexer.level === 0);
-  }
-
-  private settle(result: Frame): void {
-    this.receiver = result;
-    this.failed = result.isFailedResult();
   }
 }
 

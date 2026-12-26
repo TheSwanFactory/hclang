@@ -2,9 +2,10 @@
  * Discovers HC testdocs by executable source/expectation pairs and executes
  * each in an independent evaluator. No maintained testdoc filename list.
  *
- * A testdoc needs the HC shebang and a `; source` with a `# expected` after
- * it. A new document with executable expectations but without the shebang
- * fails discovery rather than being silently omitted.
+ * A testdoc needs the HC shebang and a `; source`, of one line or more, with a
+ * `# expected` after it. A new document with claims but without the shebang, or
+ * with every claim inside backticks, fails discovery rather than being silently
+ * omitted.
  *
  * A marktest is any Markdown file at the top level of `doc/` (spec a22),
  * or an explicitly opted-in `*.test.md` in an immediate subfolder. Only
@@ -15,12 +16,13 @@
  */
 import { fromFileUrl } from "@std/path";
 import { visibleEnvironment } from "../lib/execute/env-visibility.ts";
-import {
-  EXPECT_PREFIX,
-  SOURCE_PREFIX,
-} from "../lib/execute/testdoc-markers.ts";
+import { hasClaim, isClaimAt } from "../lib/execute/example-reader.ts";
 import { getEval, getOptions, main } from "./hc.ts";
-import { classifyMarkdown, markdownLines } from "./runfile.ts";
+import {
+  classifyMarkdown,
+  type MarkdownLine,
+  markdownLines,
+} from "./runfile.ts";
 
 const HC_DOC_DIR: URL = new URL("../hc/", import.meta.url);
 /** Top-level Markdown and explicitly opted-in nested marktests. */
@@ -49,27 +51,41 @@ export function testdocRest(file: string): string | undefined {
     : fromFileUrl(new URL(grants, import.meta.url));
 }
 /**
- * Whether this source contains an HC source line with an expectation after it.
- * A source can go on for several lines, so the two need not be adjacent.
+ * Whether this source has a claim that would run: an HC source, of however many
+ * lines, with an expectation after it, outside any backticks.
  */
 export function hasExpectations(source: string): boolean {
-  const lines = source.split(/\r?\n/);
-  const first = lines.findIndex((line) => line.startsWith(SOURCE_PREFIX));
-  return first >= 0 &&
-    lines.slice(first).some((line) => line.startsWith(EXPECT_PREFIX));
+  return hasClaim(source.split(/\r?\n/));
+}
+
+/** Whether a source has the HC shebang. */
+function hasShebang(source: string): boolean {
+  const firstLine = source.split(/\r?\n/, 1)[0] ?? "";
+  return /^#!\/usr\/bin\/env hc(?:\s|$)/.test(firstLine);
 }
 
 /** Whether an HC source opts into the executable testdoc convention. */
 export function isTestdoc(source: string): boolean {
-  const firstLine = source.split(/\r?\n/, 1)[0] ?? "";
-  return /^#!\/usr\/bin\/env hc(?:\s|$)/.test(firstLine) &&
-    hasExpectations(source);
+  return hasShebang(source) && hasExpectations(source);
 }
 
-/** Whether line `i` starts a claim: a source line, then an expectation. */
-function isClaim(lines: readonly string[], i: number): boolean {
-  return lines[i].startsWith(SOURCE_PREFIX) &&
-    (lines[i + 1] ?? "").startsWith(EXPECT_PREFIX);
+/** Whether a source has a claim anywhere, inside backticks included. */
+function writesClaim(source: string): boolean {
+  const lines = source.split(/\r?\n/);
+  return lines.some((_, i) => isClaimAt(lines, i));
+}
+
+/**
+ * The lines from `start` on that Markdown reads as the same kind. A claim
+ * cannot go on past them: another fence is another document.
+ */
+function sameKind(
+  lines: readonly string[],
+  kinds: readonly MarkdownLine[],
+  start: number,
+): readonly string[] {
+  const end = kinds.findIndex((kind, i) => i > start && kind !== kinds[start]);
+  return lines.slice(start, end < 0 ? undefined : end);
 }
 
 /**
@@ -85,9 +101,11 @@ export function checkMarktest(name: string, source: string): void {
   const trimmed = lines.map((line) => line.trimStart());
   let claims = 0;
   lines.forEach((_, i) => {
-    if (kinds[i] === "code" && kinds[i + 1] === "code" && isClaim(lines, i)) {
+    if (kinds[i] === "code" && isClaimAt(sameKind(lines, kinds, i), 0)) {
       claims++;
-    } else if (kinds[i] === "prose" && isClaim(trimmed, i)) {
+    } else if (
+      kinds[i] === "prose" && isClaimAt(sameKind(trimmed, kinds, i), 0)
+    ) {
       throw new Error(
         `doc/${name}:${i + 1} has a claim outside an \`hc\` fence, so it ` +
           "would not run: put it in a fence tagged `hc`.",
@@ -140,7 +158,13 @@ export async function discoverTestdocs(
     const source = await Deno.readTextFile(new URL(entry.name, directory));
     if (isTestdoc(source)) {
       files.push(entry.name);
-    } else if (hasExpectations(source) && !LEGACY_EXAMPLES.has(entry.name)) {
+    } else if (writesClaim(source) && !LEGACY_EXAMPLES.has(entry.name)) {
+      if (hasShebang(source)) {
+        throw new Error(
+          `Every claim in ${entry.name} is inside backticks, which hold ` +
+            "prose in a .hc file, so none would run: take the backticks away.",
+        );
+      }
       throw new Error(
         `HC assertions in ${entry.name} are not registered: add the ` +
           "`#!/usr/bin/env hc` shebang to enable the testdoc.",
