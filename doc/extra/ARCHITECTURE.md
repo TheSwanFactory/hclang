@@ -730,28 +730,33 @@ for `x` from the next place along, and what it finds runs with the same `_^`. It
 is the same walk and not a second one, in two parts:
 
 - **Where a closure was found.** The traversal tells `lookup_result` which frame
-  answered, and every site that binds a found closure records it as the
-  `foundIn` of the `BoundMethod` and of the `ReceiverState` its call runs with.
-  That is a fact about the lookup, separate from the frame the closure runs on.
-  A closure found in the frame that was asked is found in whatever its call runs
-  on, a functional update's copy included.
-- **Where the walk goes on from.** A starting frame may answer `lookup_resume`
-  with the frame to pass first. The traversal then visits the same frames in the
-  same order, and none answers until it has passed that one. HC's own table
-  still comes last, with the starting frame as an operator's left operand. A
-  frame the walk has passed is never asked again, so a chain of `..` only moves
-  forward and cannot loop.
+  answered, and every site that binds a found closure counts how many steps
+  along `.^` that is (`placeAlong`). The count is the `place` of the
+  `BoundMethod` and of the `ReceiverState` its call runs with. It is a place and
+  not a frame, because a write to a member held along `.^` copies that frame
+  into the link that reaches it, and a functional update copies the frame that
+  was asked: the copy has the same place and is another frame. It is counted
+  when the closure is found and not when it is called, because an argument, or
+  whatever runs while a name holds the closure, may write in between.
+- **Where the walk goes on from.** A starting frame may answer `lookup_passes`
+  with a number of frames to pass. The traversal then visits the same frames in
+  the same order, and that many are silent. HC's own table still comes last,
+  with the starting frame as an operator's left operand, and it is asked even
+  when the walk has fewer frames than it was to pass. A frame the walk has
+  passed is never asked again, so a chain of `..` only moves forward and cannot
+  loop.
 
 `..` itself is a value, `FrameOnward`, and adds no kind of name. A name applied
 to it reads through `followed()`, as a path through any value does, and that
-answers a handle on the running call's frame whose lookup resumes after
-`foundIn`. The handle has the authority the call was given and no more, so a
-marked closure reached from an unmarked one answers a functional update. An
-operator asks the same handle through `declaredOperator`, so `.. + _` is
-`.. .+ _`. Whatever else is asked of `..`, and whatever would store it, gets
-`$!.name-missing ..`: it reads and calls, and binds nothing. Only the frame's
-`.^` is followed, never the scope the frame was written in, which is the rule
-for every dotted name (#400).
+answers a handle on the running call's frame whose lookup passes that place. It
+asks on behalf of that frame, so a `_name` further along answers as its bare
+name would, and a `__name` is refused. The handle has the authority the call was
+given and no more, so a marked closure reached from an unmarked one answers a
+functional update. An operator asks the same handle through `declaredOperator`,
+so `.. + _` is `.. .+ _`. Whatever else is asked of `..`, and whatever would
+store it, gets `$!.name-missing ..`: it reads and calls, and binds nothing. Only
+the frame's `.^` is followed, never the scope the frame was written in, which is
+the rule for every dotted name (#400).
 
 A run of dots was once a ladder of call parameters, `.` for this call's and `..`
 for the enclosing call's. No operator has supplied a parameter since v0.15.0, so

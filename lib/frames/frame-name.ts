@@ -115,8 +115,8 @@ export class FrameName extends FrameAtom implements ISourced {
       }
       // `..` goes on looking from the place after the one the closure was
       // found in (#677). A longer run is refused.
-      if (this.source === "." && state?.foundIn) {
-        return new FrameOnward(state, state.foundIn);
+      if (this.source === "." && state?.place !== undefined) {
+        return new FrameOnward(state, state.place);
       }
 
       return FrameNote.key(this.toString(), this);

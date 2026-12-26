@@ -17,7 +17,8 @@
   where its own closure was found, so it only moves forward. An operator may
   drop its dot, `.. + _`.
 - **`..` reads and calls, and binds nothing.** `.. .x 5` applies what `.. .x`
-  reads. A marked closure reached through `..` has the authority the running
+  reads. It reaches a `_name` further along, as a bare name does, and never a
+  `__name`. A marked closure reached through `..` has the authority the running
   call was given, and no more. By itself, or in a closure no name found in a
   frame, `..` names nothing and is `$!.name-missing ..`, as before; `...` and
   longer runs are still `$!.name-missing`.

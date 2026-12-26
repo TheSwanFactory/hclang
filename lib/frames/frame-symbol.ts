@@ -337,9 +337,9 @@ export class FrameSymbol extends FrameAtom {
     // effect and copy rules as dotted lookup through a handle.
     const onReceiver = resolved instanceof FrameLazy && receiverState &&
         context === receiver
-      ? this.receiverPathOwner(receiver, value, origin)
+      ? this.receiverPathPlace(receiver, value, origin)
       : undefined;
-    if (onReceiver) {
+    if (onReceiver !== undefined) {
       return new BoundMethod(
         resolved as FrameLazy,
         receiver as Frame,
@@ -354,9 +354,9 @@ export class FrameSymbol extends FrameAtom {
     // method answers a functional update rather than writing it.
     const onValue = resolved instanceof FrameLazy && this.is.address === true &&
         !(context instanceof FrameHandle) && context.ownsIdentity()
-      ? this.receiverPathOwner(context, value, origin)
+      ? this.receiverPathPlace(context, value, origin)
       : undefined;
-    if (onValue) {
+    if (onValue !== undefined) {
       return new BoundMethod(
         resolved as FrameLazy,
         context,
@@ -380,20 +380,20 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
-   * The frame a method was found in, the receiver or one along its `.^`, or
-   * undefined when it was found in neither.
+   * How many steps along the receiver's `.^` a method was found, or undefined
+   * when it was not found there.
    */
-  private receiverPathOwner(
+  private receiverPathPlace(
     receiver: Frame,
     value: Frame,
     origin: Frame,
-  ): Frame | undefined {
+  ): number | undefined {
     if (receiver.is.missing) return undefined;
+    let place = 0;
     for (const frame of declaredChain(receiver)) {
       const local = frame.get_here(this.data, origin);
-      if (!local.is.missing) {
-        return local === value ? frame.referent() : undefined;
-      }
+      if (!local.is.missing) return local === value ? place : undefined;
+      place++;
     }
     return undefined;
   }

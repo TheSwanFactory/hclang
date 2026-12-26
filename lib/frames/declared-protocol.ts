@@ -86,17 +86,19 @@ function methodDeclaredBy(
   return member?.value.isClass("FrameLazy") ? member : undefined;
 }
 
-/** What a frame holds under a key, and the frame that holds it. */
-type DeclaredMember = { readonly value: Frame; readonly foundIn: Frame };
+/** What a frame holds under a key, and how many steps along `.^` it is. */
+type DeclaredMember = { readonly value: Frame; readonly place: number };
 
 /** The nearest member under `key` on `receiver` or along its `.^`. */
 function memberDeclaredBy(
   receiver: FrameArray,
   key: string,
 ): DeclaredMember | undefined {
+  let place = 0;
   for (const frame of declaredChain(receiver)) {
     const value = frame.get_here(key);
-    if (!value.is.missing) return { value, foundIn: frame.referent() };
+    if (!value.is.missing) return { value, place };
+    place++;
   }
   return undefined;
 }
@@ -113,7 +115,7 @@ function boundTo(
     false,
     methodEffect(key),
     undefined,
-    member.foundIn,
+    member.place,
   );
 }
 
@@ -131,7 +133,7 @@ export function applicationDeclaredBy(
 ): DeclaredApplication | undefined {
   for (const key of APPLICATION_KEYS) {
     const member = methodDeclaredBy(receiver, key);
-    if (member) return { key, method: member.value, foundIn: member.foundIn };
+    if (member) return { key, method: member.value, place: member.place };
   }
   return undefined;
 }

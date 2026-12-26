@@ -1013,9 +1013,10 @@ it: the next frame's, or HC's own when there is no `.^`.
 ```
 
 `_^` is still `one_`, so the answer is its `1` times ten and not the `7`. Each
-`..` goes on from where its own closure was found, so it only moves forward.
-`..` reads and calls and binds nothing; by itself, or in a closure no name found
-in a frame, it names nothing and answers `$!.name-missing`.
+`..` goes on from where its own closure was found, so it only moves forward. It
+reaches a `_name` that the closure could read by its bare name, and never a
+`__name`. `..` reads and calls and binds nothing; by itself, or in a closure no
+name found in a frame, it names nothing and answers `$!.name-missing`.
 
 #### Aliases
 

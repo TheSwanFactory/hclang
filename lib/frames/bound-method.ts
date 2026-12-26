@@ -11,16 +11,16 @@ const RECEIVER_WRITE_AUTHORIZED = Symbol("receiverWriteAuthorized");
  * `receiver` is the exact read target, `mutable` controls how a bare sibling
  * method is rebound, and `lexicalContext` is the scope of the read that
  * produced the method, which supplies the call's evaluation roots but never its
- * names (#400). `foundIn` is the frame the lookup found the method in, the
- * receiver or one further along its walk, which is where `..` goes on looking
- * from (#677). The private symbol is present only when this invocation may
- * write its receiver.
+ * names (#400). `place` is how many steps along the receiver's `.^` the lookup
+ * found the method, which is where `..` goes on looking from (#677). It is a
+ * place and not a frame, since a write may put a copy of the frame there. The
+ * private symbol is present only when this invocation may write its receiver.
  */
 export type ReceiverState = {
   readonly receiver: Frame;
   readonly mutable: boolean;
   readonly lexicalContext?: Frame;
-  readonly foundIn?: Frame;
+  readonly place?: number;
   readonly [RECEIVER_WRITE_AUTHORIZED]?: true;
 };
 
@@ -28,7 +28,7 @@ const receiverState = (
   receiver: Frame,
   mutable: boolean,
   lexicalContext: Frame | undefined,
-  foundIn: Frame | undefined,
+  place: number | undefined,
   writeAuthorized: boolean,
 ): ReceiverState => {
   const state: ReceiverState = writeAuthorized
@@ -36,10 +36,10 @@ const receiverState = (
       receiver,
       mutable,
       lexicalContext,
-      foundIn,
+      place,
       [RECEIVER_WRITE_AUTHORIZED]: true,
     }
-    : { receiver, mutable, lexicalContext, foundIn };
+    : { receiver, mutable, lexicalContext, place };
   return Object.freeze(state);
 };
 
@@ -81,19 +81,10 @@ export class BoundMethod extends Frame {
     private readonly mutable: boolean,
     private readonly effect: MethodEffect,
     private readonly lexicalContext?: Frame,
-    private readonly foundIn?: Frame,
+    /** Counted when the method was found, before any write a call makes. */
+    private readonly place?: number,
   ) {
     super();
-  }
-
-  /**
-   * Where `..` goes on looking from in a call that runs on `receiver`. A
-   * method found in the receiver itself is found in whatever the call runs
-   * on, a functional update's copy included, which is not on the walk of the
-   * frame it was copied from.
-   */
-  private foundFor(receiver: Frame): Frame | undefined {
-    return this.foundIn === this.receiverTarget ? receiver : this.foundIn;
   }
 
   /**
@@ -138,7 +129,7 @@ export class BoundMethod extends Frame {
         false,
         this.effect,
         this.lexicalContext,
-        this.foundIn,
+        this.place,
       )
       : this;
   }
@@ -206,7 +197,7 @@ export class BoundMethod extends Frame {
       this.receiverTarget,
       false,
       this.lexicalContext,
-      this.foundIn,
+      this.place,
       false,
     );
   }
@@ -229,7 +220,7 @@ export class BoundMethod extends Frame {
         this.receiverTarget,
         false,
         this.lexicalContext,
-        this.foundIn,
+        this.place,
         false,
       );
     }
@@ -238,7 +229,7 @@ export class BoundMethod extends Frame {
         this.receiverTarget,
         true,
         this.lexicalContext,
-        this.foundIn,
+        this.place,
         true,
       );
     }
@@ -252,7 +243,7 @@ export class BoundMethod extends Frame {
       target,
       true,
       this.lexicalContext,
-      this.foundFor(target),
+      this.place,
       true,
     );
   }

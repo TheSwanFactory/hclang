@@ -345,7 +345,7 @@ export class FrameArray extends FrameList {
         true,
         methodEffect(declared.key),
         undefined,
-        declared.foundIn,
+        declared.place,
       );
       return applyDeclared(bound, argument, this);
     }
