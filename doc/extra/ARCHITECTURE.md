@@ -1114,18 +1114,21 @@ builds each element. Each takes what it asks for and passes over the rest
 named member is passed over as Bits pass over one. So a layout with no choice in
 it rebuilds every blob it parses: `(S | (S v)) | \0\` has the bits of `v`. A
 choice builds by its first option that has every field, each option asked as it
-answers alone. It asks first the options that name every field the object holds
-(a32/12): a build that passes over no field is the one that undoes a parse, as
-the whole match is the one that uses every bit. So a choice of sequences
-rebuilds a blob whichever option parsed it, where an earlier option that has
-those fields and fewer used to build it and drop the rest. An option that names
+answers alone. An option whose build passes over no field, at any depth, goes
+ahead of the rest (a32/12, a32/13): it is the one that undoes a parse, as the
+whole match is the one that uses every bit. So a choice of sequences rebuilds a
+blob whichever option parsed it, where an earlier option that has those fields
+and fewer used to build it and drop the rest. Only the build can say what it
+passed over, so it answers that too, and nothing predicts it. The exception is
+options that name the same fields in another order: a field is asked for by its
+name, so the first that builds answers, whichever parsed. An option that names
 no fields refuses a build alone, and so takes only a blob.
 `BitLayout.buildField` is the one owner. It answers a `BitBuild`: what a match
-would capture, which the fields after it read, and the bits. A layout with no
-fields to select, a width, a remainder or a repetition, still answers
-`$!.unsupported-bit-construct` when it is reduced alone (a32/01, 8.5). A build
-deliberately answers the ordered capture list; joining that list is ordinary
-application.
+would capture, which the fields after it read, the bits, and whether it passed
+over no field. A layout with no fields to select, a width, a remainder or a
+repetition, still answers `$!.unsupported-bit-construct` when it is reduced
+alone (a32/01, 8.5). A build deliberately answers the ordered capture list;
+joining that list is ordinary application.
 
 Deferred capture closures receive a fresh object of earlier capture values and
 return a bit schema. The schema may be any layout a written capture could be
@@ -1185,10 +1188,10 @@ what it answers alone (a choice option's own options too), so it admits exactly
 the blobs its enumeration admitted, and answers the first match's captures.
 Failures follow the nested rule, with `$!.no-bit-alternative 0` when no option
 got past its opening field. Construction answers the capture list of the first
-option that builds from the object, asking first the options that name every
-field it holds. Fields are checked before building, and an option missing a
-field does not apply, so the reason reported is the first refusal, as the
-options are written, of one that had every field. When no option had every
+option that builds the whole object, passing over no field at any depth, else of
+the first that builds from it. Fields are checked before building, and an option
+missing a field does not apply, so the reason reported is the first refusal, as
+the options are written, of one that had every field. When no option had every
 field, it is the missing field of the first option whose literal fields (such as
 an opcode) the object does not contradict, else the first option's missing
 field. Membership, binding validation and `.#` (the option count) are unchanged,

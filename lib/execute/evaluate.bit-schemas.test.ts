@@ -450,6 +450,10 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
   describe("a choice builds by an option that names every field it is given (a32/12)", () => {
     const OPTIONS = ".A <[.a <4@Bit>;]>; .B <[.a <4@Bit>; .b <4@Bit>;]>; " +
       ".C <[.c <12@Bit>;]>; .W <[.a <8@Bit>;]>; ";
+    const NESTED = OPTIONS + ".X <[.h <4@Bit>; .t <A>;]>; " +
+      ".Y <[.h <4@Bit>; .t <B>;]>; .P <[.a <3@Bit>;]>; " +
+      ".R <[.a <3@Bit>; .b <1@Bit>;]>; .V <[.a <8@Bit>; .b <4@Bit>;]>; " +
+      ".Q <[.a <4@Bit>; .b <4@Bit>; .c <4@Bit>;]>; ";
 
     it("so it rebuilds what a later, wider option parsed", () => {
       expectRows([
@@ -480,18 +484,52 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
       ], OPTIONS);
     });
 
+    it("at every depth, so a field lost inside a field counts too (a32/13)", () => {
+      expectRows([
+        // Both options name `.h` and `.t`, and `X` passes over `.b` in `.t`.
+        ["<X, Y> 0x123", "[.h 0b0001; .t [.a 0b0010; .b 0b0011;];]"],
+        ["<X, Y> | (<X, Y> 0x123)", "[0b0001, [0b0010, 0b0011]]"],
+        ["(<X, Y> | (<X, Y> 0x123)) | \\0\\", "0b000100100011"],
+        ["<X, Y> | [.h 0x1; .t [.a 0x2; .b 0x3;];]", "[0x1, [0x2, 0x3]]"],
+        // The elements of a repetition do the same.
+        [
+          "<<[.t <[P]>;]>, <[.t <[R]>;]>> | " +
+          "(<<[.t <[P]>;]>, <[.t <[R]>;]>> 0x12)",
+          "[[[0b000, 0b1], [0b001, 0b0]]]",
+        ],
+        // A list that names a member passes over it, and the later one builds.
+        [
+          "<<[.t <[P]>;]>, <[.t <[.n <4@Bit>;]>;]>> | [.t [.n 0x5;];]",
+          "[[0x5]]",
+        ],
+        // No option builds the whole object, so the order written decides.
+        ["<X, Y> | [.h 0x1; .t [.a 0x2; .z 0x3;];]", "[0x1, [0x2]]"],
+        ["<A, X, Y> | [.a 0x1; .h 0x2; .t [.a 0x3; .z 0x4;];]", "[0x1]"],
+      ], NESTED);
+    });
+
+    it("and not by a nested choice whose wider option does not build (a32/13)", () => {
+      expectRows([
+        // `Q` names both fields and lacks `.c`; `V` refuses the width of `.a`.
+        ["<<A, Q>, B> 0x12", "[.a 0b0001; .b 0b0010;]"],
+        ["<<A, Q>, B> | (<<A, Q>, B> 0x12)", "[0b0001, 0b0010]"],
+        ["<A, Q, B> | (<A, Q, B> 0x12)", "[0b0001, 0b0010]"],
+        ["<<A, V>, B> | (<<A, V>, B> 0x12)", "[0b0001, 0b0010]"],
+      ], NESTED);
+    });
+
     it("and otherwise by its first option that has every field, as it did", () => {
       expectRows([
         // No option names `.zz`, so none is asked ahead of another.
         ["<A, B> | [.a 0x1; .b 0x2; .zz 0x3;]", "[0x1]"],
-        // `B` is asked first and refuses the width, and `A` builds.
+        // `B` refuses the width, and `A` builds.
         ["<A, B> | [.a 0x1; .b 0x123;]", "[0x1]"],
         // Two options that name the same field: the first that takes it.
         ["<A, W> | (<A, W> 0x12)", "[0b00010010]"],
         // A choice of one option is that option, which passes over `.b`.
         ["<A> | [.a 0x1; .b 0x2;]", "[0x1]"],
         ["A | [.a 0x1; .b 0x2;]", "[0x1]"],
-        // An option that names no fields names every field of a list.
+        // An option that names no fields refuses to build an object.
         ["<<4@Bit>, B> | [.a 0x1; .b 0x2;]", "[0x1, 0x2]"],
         ["<<4@Bit>, B> | [0x1]", "$!.unsupported-bit-construct <4@Bit>"],
       ], OPTIONS);
@@ -501,7 +539,7 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
       expectRows([
         ["<A, B> | [.b 0x2;]", "$!.property-missing .a"],
         ["<A, B> | []", "$!.property-missing .a"],
-        // Both refuse the width. `Q` is asked first, and `A` is written first.
+        // Both refuse the width, and the first one written gives the reason.
         ["<A, Q> | [.a 0x123; .b 0x2;]", "$!.unconsumed-bits .a 8"],
         ["<Q, A> | [.a 0x123; .b 0x2;]", "$!.unconsumed-bits .a 4"],
       ], OPTIONS + ".Q <[.a <8@Bit>; .b <4@Bit>;]>; ");
