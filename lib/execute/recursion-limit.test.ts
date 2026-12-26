@@ -77,78 +77,111 @@ const nested = (depth: number, open = "[", close = "]"): string =>
   open.repeat(depth) + "1" + close.repeat(depth);
 
 /**
- * The answer of the first depth in `candidates` whose `attempt` overflowed
- * the host stack.
+ * Double the depth through `candidates` until `attempt` overflows the host
+ * stack, and return once an answer is `limited`.
  *
- * A check reads that answer itself, rather than calling again at that depth or
- * at twice it. How much stack one call takes can change between calls, once
- * the engine compiles the path, so a depth that overflowed before can succeed
- * later, and twice it is not always past the new limit (#684).
+ * Before that, every answer must be one `fits` allows: the value the call
+ * gives when it does not overflow, or, for a source nest, the nest with the
+ * limit in place of what printing it could not reach. Anything else fails at
+ * once, naming the depth and the answer.
+ *
+ * Each answer is read once, from the call that gave it, rather than by calling
+ * again at that depth or at twice it. How much stack one call takes can change
+ * between calls, once the engine compiles the path, so a depth that overflowed
+ * before can succeed later, and twice it is not always past the new limit
+ * (#684).
  */
-const firstOverflow = async <T>(
+const overflows = async <T>(
   attempt: (depth: number) => T | Promise<T>,
-  overflowed: (answer: T) => boolean,
+  fits: (answer: T, depth: number) => boolean,
+  limited: (answer: T) => boolean,
   candidates: readonly number[] = depths,
-): Promise<T> => {
+): Promise<void> => {
   for (const depth of candidates) {
     const answer = await attempt(depth);
-    if (overflowed(answer)) return answer;
+    if (limited(answer)) return;
+    if (!fits(answer, depth)) {
+      throw new Error(
+        `depth ${depth} answered neither its value nor the limit: ${
+          String(answer)
+        }`,
+      );
+    }
   }
   throw new Error("host stack did not overflow");
 };
 
 const depths = [1024, 2048, 4096, 8192, 16384, 32768, 65536];
 
+const isLimit = (answer: string): boolean => answer === "$!.recursion-limit";
+
+/**
+ * A source nest can be built, and overflow only when it is printed. The
+ * printed answer is then the nest with `$!.recursion-limit` where the printer
+ * stopped, such as `[$!.recursion-limit]`, `(1, $!.recursion-limit)`, or
+ * `<$!.recursion-limit>`. That is neither the nest nor the limit the nest
+ * itself answers once building it overflows, so `fits` allows it by name.
+ */
+
 Deno.test("a nested array or group past the host stack answers $!.recursion-limit", async () => {
   expect(await run(nested(64))).toBe(`[${nested(63)}]`);
   expect(await run(nested(64, "(", ")"))).toBe("1");
-  expect(
-    await firstOverflow(
-      (n) => run(nested(n)),
-      (answer) => answer === "$!.recursion-limit",
-    ),
-  ).toBe("$!.recursion-limit");
-  expect(
-    await firstOverflow(
-      (n) => run(`(${nested(n)}) $! {$#.#}`),
-      (answer) => answer === "“recursion-limit”",
-    ),
-  ).toBe("“recursion-limit”");
+  await overflows(
+    (n) => run(nested(n)),
+    (answer, n) =>
+      answer === nested(n) ||
+      // Built, but printing it overflowed.
+      answer === "[$!.recursion-limit]",
+    isLimit,
+  );
+  await overflows(
+    (n) => run(`(${nested(n)}) $! {$#.#}`),
+    (answer, n) =>
+      answer === nested(n) ||
+      // Built, but printing it overflowed.
+      answer === "[$!.recursion-limit]",
+    (answer) => answer === "“recursion-limit”",
+  );
   // A group of several terms propagates the limit instead of keeping a nest.
-  expect(
-    await firstOverflow(
-      (n) => run(`(1, ${nested(n)})`),
-      (answer) => answer === "$!.recursion-limit",
-    ),
-  ).toBe("$!.recursion-limit");
-  expect(
-    await firstOverflow(
-      (n) => run(nested(n, "(", ")")),
-      (answer) => answer === "$!.recursion-limit",
-    ),
-  ).toBe("$!.recursion-limit");
-  expect(
-    await firstOverflow(
-      (n) => run(`(${nested(n, "(", ")")}) $! {0}`),
-      (answer) => answer === "0",
-    ),
-  ).toBe("0");
+  await overflows(
+    (n) => run(`(1, ${nested(n)})`),
+    (answer, n) =>
+      answer === `(1, ${nested(n)})` ||
+      // Built, but printing it overflowed.
+      answer === "(1, $!.recursion-limit)",
+    isLimit,
+  );
+  // A group of one term is that term, so a nested group answers `1`.
+  await overflows(
+    (n) => run(nested(n, "(", ")")),
+    (answer) => answer === "1",
+    isLimit,
+  );
+  await overflows(
+    (n) => run(`(${nested(n, "(", ")")}) $! {0}`),
+    (answer) => answer === "1",
+    (answer) => answer === "0",
+  );
 });
 
 Deno.test("a nested schema past the host stack answers $!.recursion-limit", async () => {
   expect(await run("<1>")).toBe("<1>");
-  expect(
-    await firstOverflow(
-      (n) => run(nested(n, "<", ">")),
-      (answer) => answer === "$!.recursion-limit",
-    ),
-  ).toBe("$!.recursion-limit");
-  expect(
-    await firstOverflow(
-      (n) => run(`(${nested(n, "<", ">")}) $! {$#.#}`),
-      (answer) => answer === "“recursion-limit”",
-    ),
-  ).toBe("“recursion-limit”");
+  await overflows(
+    (n) => run(nested(n, "<", ">")),
+    (answer, n) =>
+      answer === nested(n, "<", ">") ||
+      // Built, but printing it overflowed.
+      answer === "<$!.recursion-limit>",
+    isLimit,
+  );
+  await overflows(
+    (n) => run(`(${nested(n, "<", ">")}) $! {$#.#}`),
+    (answer, n) =>
+      answer === nested(n, "<", ">") ||
+      // Built, but printing it overflowed.
+      answer === "<$!.recursion-limit>",
+    (answer) => answer === "“recursion-limit”",
+  );
 });
 
 /** A unary array of `digit`, `depth` arrays deep. */
@@ -162,60 +195,41 @@ Deno.test("comparing values nested past the host stack answers $!.recursion-limi
   expect(chain(32, "1").equals(chain(32, "1"))).toBe(Frame.all);
   expect(chain(32, "1").equals(chain(32, "2"))).toBe(Frame.nil);
   const limited = (answer: Frame): boolean => answer.is.recursionLimit === true;
-  expect(
-    (await firstOverflow(
-      (n) => chain(n, "1").equals(chain(n, "1")),
-      limited,
-    )).is.recursionLimit,
-  ).toBe(true);
-  expect(
-    (await firstOverflow(
-      (n) => chain(n, "1").equals(chain(n, "2")),
-      limited,
-    )).is.recursionLimit,
-  ).toBe(true);
-  expect(
-    (await firstOverflow(
-      (n) => chain(n, "1").typeEquals(chain(n, "1")),
-      limited,
-    )).is.recursionLimit,
-  ).toBe(true);
-  expect(
-    (await firstOverflow(
-      (n) => chain(n, "1").dataEquals(chain(n, "1")),
-      limited,
-    )).is.recursionLimit,
-  ).toBe(true);
-  expect(
-    (await firstOverflow(
-      (n) => Member(chain(n, "1"), new FrameArray([chain(n, "1")])),
-      limited,
-    )).is.recursionLimit,
-  ).toBe(true);
+  const yes = (answer: Frame): boolean => answer === Frame.all;
+  const no = (answer: Frame): boolean => answer === Frame.nil;
+  await overflows((n) => chain(n, "1").equals(chain(n, "1")), yes, limited);
+  await overflows((n) => chain(n, "1").equals(chain(n, "2")), no, limited);
+  await overflows((n) => chain(n, "1").typeEquals(chain(n, "1")), yes, limited);
+  await overflows((n) => chain(n, "1").dataEquals(chain(n, "1")), yes, limited);
+  await overflows(
+    (n) => Member(chain(n, "1"), new FrameArray([chain(n, "1")])),
+    yes,
+    limited,
+  );
 });
 
 Deno.test("displaying a value nested past the host stack renders the error", async () => {
   const shallow = chain(4, "1");
   expect(shallow.renderWithinStack()).toBe(shallow.toString());
-  const overflowed = (text: string): boolean =>
-    text.includes("$!.recursion-limit");
-  expect(
-    await firstOverflow((n) => chain(n, "1").renderWithinStack(), overflowed),
-  ).toBe("[$!.recursion-limit]");
-  expect(
-    await firstOverflow((n) => {
+  await overflows(
+    (n) => chain(n, "1").renderWithinStack(),
+    (answer, n) => answer === nested(n),
+    (answer) => answer === "[$!.recursion-limit]",
+  );
+  await overflows(
+    (n) => {
       const marked = chain(n, "1");
       marked.set("tag", new FrameNumber("9"));
       return marked.renderWithinStack();
-    }, overflowed),
-  ).toContain(".tag 9");
-  expect(
-    await firstOverflow(
-      (n) =>
-        renderResults(new FrameArray([chain(n, "1"), new FrameNumber("2")])),
-      overflowed,
-    ),
-  ).toBe("[$!.recursion-limit]\n2");
+    },
+    (answer, n) => answer === `[.tag 9; ${nested(n - 1)}]`,
+    (answer) => answer === "[.tag 9; $!.recursion-limit]",
+  );
+  await overflows(
+    (n) => renderResults(new FrameArray([chain(n, "1"), new FrameNumber("2")])),
+    (answer, n) => answer === `${nested(n)}\n2`,
+    (answer) => answer === "[$!.recursion-limit]\n2",
+  );
 });
 
 /** The answer of one source unit, without rendering the terms before it. */
@@ -251,18 +265,19 @@ Deno.test("a declared-parent chain past the host stack answers $!.recursion-limi
   };
   expect(parentChain(64).get("nope").is.missing).toBe(true);
   const parentDepths = [...depths, 131072];
-  expect(
-    (await firstOverflow(
-      (n) => parentChain(n).get("nope"),
-      (answer) => answer.is.recursionLimit === true,
-      parentDepths,
-    )).toString(),
-  ).toBe("$!.recursion-limit");
-  expect(
-    (await firstOverflow(
-      (n) => parentChain(n).resolve("nope")?.value,
-      (answer) => answer?.is.recursionLimit === true,
-      parentDepths,
-    ))?.toString(),
-  ).toBe("$!.recursion-limit");
+  const limited = (answer: Frame | undefined): boolean =>
+    answer?.is.recursionLimit === true;
+  await overflows(
+    (n) => parentChain(n).get("nope"),
+    (answer) => answer.is.missing === true,
+    limited,
+    parentDepths,
+  );
+  // `resolve` answers nothing when the name is missing.
+  await overflows(
+    (n) => parentChain(n).resolve("nope")?.value,
+    (answer) => answer === undefined,
+    limited,
+    parentDepths,
+  );
 });
