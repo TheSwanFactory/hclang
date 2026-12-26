@@ -5,13 +5,35 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.85.0 2026-12-26
+## v0.86.0 2026-12-26
 
 - **`xs |& f` keeps the elements that pass a test.** `[1, 2, 3, 4] |& {_ .> 2}`
   is `[3, 4]`. An element that is a list or Bits stays whole, where
   `xs &| {(test) ? {_}}` takes it apart. `xs |& {-(test)}` keeps the others, and
   `(xs |& {test}).#` counts. Only nil is false, as it is to `?`, and an error
   from a test takes the element's place. `|&` was `$!.name-missing`.
+
+## v0.85.0 2026-12-26
+
+- **`..` goes on looking.** Inside a closure that a name found, `.. .x` looks
+  for `x` from the next place along, and what it finds runs with the same `_^`.
+  The walk is the one every dotted name takes: the frame that is asked, then
+  along its `.^`, then HC's own table. So a frame that holds its own `.+` or
+  `.&` can reach the one that would have answered without it:
+  `.C [.+ {.. .+ _}; 1]; (C + 5) & {_}` is `[1, 5]`, where `_^ + _` asks the
+  frame itself and is `$!.recursion-limit`. In a chain each `..` goes on from
+  where its own closure was found, so it only moves forward. An operator may
+  drop its dot, `.. + _`.
+- **`..` reads and calls, and binds nothing.** `.. .x 5` applies what `.. .x`
+  reads. It reaches a `_name` further along, as a bare name does, and never a
+  `__name`. A marked closure reached through `..` has the authority the running
+  call was given, and no more. By itself, or in a closure no name found in a
+  frame, `..` names nothing and is `$!.name-missing ..`, as before; `...` and
+  longer runs are still `$!.name-missing`.
+- **A run of dots no longer reads a call parameter.** No operator has supplied
+  one since v0.15.0, so no program could reach that reading. Only a host that
+  built a call with a parameter by hand sees a change: `.` there is now
+  `$!.name-missing .`.
 
 ## v0.84.0 2026-12-25
 

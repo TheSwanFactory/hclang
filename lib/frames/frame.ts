@@ -71,9 +71,28 @@ type LookupStep<T> = {
   start(frame: MetaFrame, key: string, origin: MetaFrame): T | undefined;
   /** A linked frame's own answer for `key`, or undefined when it has none. */
   visit(frame: MetaFrame, key: string, origin: MetaFrame): T | undefined;
-  /** What `frame` answers for `found`, found at `frame` or below it. */
-  unwind(frame: MetaFrame, found: T, key: string): T;
+  /**
+   * What `frame` answers for `found`, which `owner` answered: `frame` itself,
+   * or a frame below it.
+   */
+  unwind(frame: MetaFrame, found: T, key: string, owner: MetaFrame): T;
 };
+
+/** What one traversal carries: its cycle guard, and where it goes on from. */
+type LookupTrail = {
+  readonly seen: Set<MetaFrame>;
+  /** How many more frames the walk passes before any of them answers. */
+  passing: number;
+  /** The frame that answered, once one has. */
+  owner: MetaFrame;
+};
+
+/** The trail of a walk that begins at `frame` and passes nothing. */
+const freshTrail = (frame: MetaFrame): LookupTrail => ({
+  seen: new Set<MetaFrame>(),
+  passing: 0,
+  owner: frame,
+});
 
 /**
  * MetaFrame is the parent class of Frame, providing methods for managing metadata.
@@ -191,7 +210,7 @@ export class MetaFrame {
       MetaFrame.VALUE_STEP,
       key,
       origin,
-      new Set<MetaFrame>(),
+      freshTrail(frame),
     ) ?? Frame.missing;
   }
 
@@ -215,7 +234,7 @@ export class MetaFrame {
       MetaFrame.BINDING_STEP,
       key,
       origin,
-      new Set<MetaFrame>(),
+      freshTrail(frame),
     );
   }
 
@@ -346,7 +365,7 @@ export class MetaFrame {
       MetaFrame.OWNER_STEP,
       key,
       origin,
-      new Set<MetaFrame>(),
+      freshTrail(frame),
     );
   }
 
@@ -361,7 +380,7 @@ export class MetaFrame {
       MetaFrame.SCHEMA_STEP,
       key,
       origin,
-      new Set<MetaFrame>(),
+      freshTrail(frame),
     );
   }
 
@@ -429,8 +448,21 @@ export class MetaFrame {
    * trying the next link. The one override, `FrameHandle.lookup_result`,
    * answers a `BoundMethod` or the value.
    */
-  protected lookup_result(result: Frame, _key: string): Frame {
+  protected lookup_result(
+    result: Frame,
+    _key: string,
+    _owner: MetaFrame = this,
+  ): Frame {
     return result;
+  }
+
+  /**
+   * How many frames of the walk a lookup that starts at this frame passes
+   * before any of them answers, this frame first (#677). None, unless this
+   * frame stands for a place part-way along a walk, as `..` does.
+   */
+  protected lookup_passes(): number {
+    return 0;
   }
 
   /**
@@ -447,8 +479,8 @@ export class MetaFrame {
       if (local.is.missing) return undefined;
       return local;
     },
-    unwind(frame, found, key): Frame {
-      return frame.lookup_result(found, key);
+    unwind(frame, found, key, owner): Frame {
+      return frame.lookup_result(found, key, owner);
     },
   };
 
@@ -502,7 +534,11 @@ export class MetaFrame {
    * miss, so a local hit allocates nothing. It then walks `lookup_links()`
    * depth first, declared parents before lexical scope, and consults
    * `Frame.globals` once after the whole scope graph. Every answer unwinds
-   * through `start`.
+   * through `start`, and is told which frame answered.
+   *
+   * A start with `lookup_passes()` walks the same frames in the same order,
+   * and that many are silent. So the walk only goes forward, and one that
+   * passes every frame still asks HC's own table.
    */
   private static traverse<T>(
     start: MetaFrame,
@@ -510,23 +546,34 @@ export class MetaFrame {
     key: string,
     origin: MetaFrame,
   ): T | undefined {
-    const local = step.start(start, key, origin);
-    if (local !== undefined) return step.unwind(start, local, key);
+    const passes = start.lookup_passes();
+    if (passes === 0) {
+      const local = step.start(start, key, origin);
+      if (local !== undefined) return step.unwind(start, local, key, start);
+    }
 
     // Allocate traversal state only after an immediate local miss.
-    const seen = new Set<MetaFrame>([start]);
+    const trail: LookupTrail = {
+      seen: new Set<MetaFrame>([start]),
+      passing: Math.max(passes - 1, 0),
+      owner: start,
+    };
     for (const link of start.lookup_links()) {
-      const found = MetaFrame.walk(link, step, key, origin, seen);
-      if (found !== undefined) return step.unwind(start, found, key);
+      const found = MetaFrame.walk(link, step, key, origin, trail);
+      if (found !== undefined) {
+        return step.unwind(start, found, key, trail.owner);
+      }
     }
 
     // Globals are the final lookup tier, even when the lexical graph cycles.
     // An operator's left operand is the frame that was asked. `origin` is the
     // frame that asks, which only grades visibility.
     const globals = Frame.globals;
-    if (globals && !globals.is.missing && !seen.has(globals)) {
-      const found = MetaFrame.walk(globals, step, key, start, seen);
-      if (found !== undefined) return step.unwind(start, found, key);
+    if (globals && !globals.is.missing && !trail.seen.has(globals)) {
+      // HC's own table comes after every frame, so it is never passed.
+      trail.passing = 0;
+      const found = MetaFrame.walk(globals, step, key, start, trail);
+      if (found !== undefined) return step.unwind(start, found, key, globals);
     }
     return undefined;
   }
@@ -540,16 +587,25 @@ export class MetaFrame {
     step: LookupStep<T>,
     key: string,
     origin: MetaFrame,
-    seen: Set<MetaFrame>,
+    trail: LookupTrail,
   ): T | undefined {
-    if (seen.has(frame)) return undefined;
-    seen.add(frame);
+    if (trail.seen.has(frame)) return undefined;
+    trail.seen.add(frame);
 
-    const local = step.visit(frame, key, origin);
-    if (local !== undefined) return step.unwind(frame, local, key);
+    if (trail.passing > 0) {
+      trail.passing--;
+    } else {
+      const local = step.visit(frame, key, origin);
+      if (local !== undefined) {
+        trail.owner = frame;
+        return step.unwind(frame, local, key, frame);
+      }
+    }
     for (const link of frame.lookup_links()) {
-      const found = MetaFrame.walk(link, step, key, origin, seen);
-      if (found !== undefined) return step.unwind(frame, found, key);
+      const found = MetaFrame.walk(link, step, key, origin, trail);
+      if (found !== undefined) {
+        return step.unwind(frame, found, key, trail.owner);
+      }
     }
     return undefined;
   }
@@ -722,6 +778,23 @@ export function* declaredChain(
 }
 
 /**
+ * How many steps along `.^` from `start` the frame `owner` is, 0 for `start`
+ * itself, or undefined when it is not on that chain.
+ *
+ * A place and not a frame, because a write copies a shared frame into the
+ * link that reaches it: the copy has the same place, and is another frame.
+ */
+export function placeAlong(start: Frame, owner: Frame): number | undefined {
+  const target = owner.referent();
+  let place = 0;
+  for (const frame of declaredChain(start)) {
+    if (frame.referent() === target) return place;
+    place++;
+  }
+  return undefined;
+}
+
+/**
  * Flags map strings to booleans.
  */
 export type Flags = { [key: string]: boolean };
@@ -732,10 +805,14 @@ export type EvaluationRoots = {
   hostNamespace: Frame;
 };
 
-/** A method an aggregate declared as its application, with the key it used. */
+/**
+ * A method an aggregate declared as its application, with the key it used
+ * and how many steps along the aggregate's `.^` it was found.
+ */
 export type DeclaredApplication = {
   readonly key: string;
   readonly method: Frame;
+  readonly place: number;
 };
 
 /**
@@ -1504,7 +1581,7 @@ export class Frame extends MetaFrame {
         ? frame.lookup_own(key, origin)
         : frame.lookup_here(key, origin);
       if (!local.is.missing) {
-        return this.lookup_result(local, key);
+        return this.lookup_result(local, key, frame);
       }
     }
     return Frame.missing;
@@ -1691,6 +1768,20 @@ export class Frame extends MetaFrame {
    */
   public collect(value: Frame, context: Frame = Frame.nil): Frame {
     return this.apply(value, context);
+  }
+
+  /**
+   * What answers the operator `key` with this frame as its left operand,
+   * before HC's own table is asked, or undefined when nothing does.
+   *
+   * A frame that stands for another answers as that one does, and only an
+   * aggregate holds an operator of its own. See `FrameArray.declaredOperator`.
+   *
+   * @ignore
+   */
+  public declaredOperator(key: string): Frame | undefined {
+    const referent = this.referent();
+    return referent === this ? undefined : referent.declaredOperator(key);
   }
 
   /**
