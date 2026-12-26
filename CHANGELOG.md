@@ -5,6 +5,12 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.88.2 2026-12-26
+
+- **Shannon's Hotel** now uses a tree of reference choices to explain why
+  the noticing turn is unique. Two bit-clearing identities replace the seven
+  proof moves in `hc/hotel.hc`. The multiplication law is unchanged.
+
 ## v0.88.1 2026-12-26
 
 - **The bundled `hc/` files filter with `|&`** (#655). "Keep unless" is written

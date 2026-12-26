@@ -670,100 +670,95 @@ the three things above, for every three Rooms. `split` does not.
 ; [agrees (noticing .0), agrees (noticing .1), agrees split]
 # [0, 0, 32]
 ```
-**The only one on every Floor, by symbols.** Trying every turn stops at
-Floor 2, but the reason does not. It never asks which Rooms it has, only for
-the new step and some older Rooms. So write Rooms in symbols: `0b110` is `x`
-with `y`, and `0b001` is `e`, the new step. What holds for the symbols holds
-for any older Rooms put in their place, on any Floor.
+**A tree of reference choices.** On one Floor, go from each Room to its
+parent by clearing its newest set bit. For example, `101` goes to `100`
+and then home. Every nonzero Room has one parent, so we can choose the
+reference at each child once, starting at home.
 
-Take two turns that notice, and ask where they can differ. By Heredity they
-agree on two older Rooms, once they agree a Floor below. Noticing fixes
-how each regrouping with `e` comes out, for Rooms that hold `e` too, so over the four meetings it
-compares, `meetings-of`, the differences cancel. If three of them are known
-not to differ, neither does the fourth. A meeting is named by the kinds of
-its two Rooms.
+Compare two noticing turns. Write Z for the XOR of their answers after
+exchanges. Leave home and single steps alone. For each newest step e and
+older Room x, exchange at the child e +^ x if the two turns still disagree
+on [e, x]. This settles that meeting without disturbing an earlier one.
+On Floor 2 the only child to consider is 11, with parent 10 and step 01.
+```
+.align-two {.law _; .edge [0b01, 0b10];
+  ((law edge) = (cayley edge)) ? {law} : {exchanged [law, 0b11]}
+};
+; noticing & {same-turn [align-two _, cayley]}
+# [<>, <>]
+; same-turn [align-two split, cayley]
+# ()
+```
+**The only one on every Floor, by symbols.** Let x and y stand for any
+older Rooms, and e for the newest step. The tree gives Z(e,x) = 0.
+Exchange gives Z(x,e) = 0 directly for every older x by `with-one`.
+The square gives Z(e,e) = 0.
+
+Each regrouping that both turns notice alike gives four meetings whose
+differences XOR to zero. Cancel repeated meetings. Exchanging at a Room
+preserves the equation because each Room involved occurs an even number
+of times among the inputs and destinations.
 ```
 .x 0b100;
 .y 0b010;
 .e 0b001;
-.kind {.r _; (0b1 ~ (r +& 0b110)) ? {(0b1 ~ (r +& e)) ? {“both”} : {“old”}} : {
-  (0b1 ~ r) ? {“new”} : {“home”}
-}};
-; [0b000, e, x, x +^ e] & {kind _}
-# [“home”, “new”, “old”, “both”]
 .Cancel {[.left []; .apply_ {
   .m _; .l left;
   @left ((m ~ l) ? {l |& {-(_ = m)}} : {l + [m]});
 }]};
 .meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
 .regrouped {((_ &| {meetings-of _}) | (Cancel ())).left};
-; regrouped [[e, x, y]]
-# [[0b100, 0b010], [0b001, 0b110], [0b101, 0b010], [0b001, 0b100]]
-```
-Exchanging the ways round at a Room changes nothing here: every meeting it
-touches is touched twice. So the two turns may first be made to agree on each
-meeting of `e` with an older Room.
-```
 ; (((meetings-of [x, y, e]) &| (.a, .b)^{[a, b, a +^ b]}) | (Cancel ())).left
 # []
 ```
-Regrouping with `e` third follows from the other two. Over all three, each
-meeting that is left has `e` in it and comes with its exchange, and noticing
-fixes order there.
+Regrouping with e third follows from the first two and exchange. The
+remaining meetings come in exchanged pairs with e.
 ```
 ; regrouped [[e, x, y], [x, e, y], [x, y, e]]
 # [[0b001, 0b110], [0b001, 0b100], [0b001, 0b010], [0b100, 0b001], [0b010, 0b001], [0b110, 0b001]]
 ```
-Now the proof. Each move gives some meetings, any that are already settled
-by other means, and the kind it settles. `Prove` takes a move only when
-that kind is all that is left unknown, and otherwise refuses it.
+Finish the row of e. In (e,e,y) the tree, home and the square leave
+just Z(e,e +^ y), so that too is zero. Omit the square and it stays
+undetermined.
+```
+.row-given [[e, y], [e +^ e, y]];
+.row-left ((regrouped [[e, e, y]]) |& {-(_ ~ row-given)});
+; row-left
+# [[0b001, 0b011], [0b001, 0b001]]
+; (row-left |& {-(_ = [e, e])}) = [[e, e +^ y]]
+# <>
+```
+Now Z(e,u) = 0 for any u, whether it took the newest step or stayed.
+Clear that step from either input.
 
-The second move is the recursion. An older Room is a last step `y` on a
-Room `x` with fewer steps. Exchange settles `y` with `e`, because `e` with
-`y` is known, and `x` with `e` was settled one step sooner.
+- Regroup (e,x,u). Removing the row of e leaves Z(x,u) = Z(e +^ x,u).
+- Add (x,e,u) to that equation. Removing the row and Z(x,e) leaves
+  Z(x,u) = Z(x,e +^ u).
+
+Here are both identities, with u first y and then e +^ y. Without
+exchange, the second still has the extra meeting [x,e].
 ```
-.unknown (.known, .meets, .given)^{
-  ((meets |& {-(_ ~ given)}) & {_ & {kind _}}) |& {-((“home” ~ _) : (_ ~ known))}
-};
-.Prove {[.known _; .refused []; .apply_ (.meets, .given, .goal)^{
-  .k known; .r refused;
-  ((unknown [k, meets, given]) = [goal]) ? {@known (k + [goal])} : {@refused (r + [goal])};
-}]};
-.start [[“old”, “old”], [“new”, “old”]];
-.first-move (.x, .y)^{[[regrouped [[e, x, y]], [], [“both”, “old”]]]};
-.recursion [[regrouped [[x, e, y], [x, y, e]], [[x, e], [y, e]], [“old”, “new”]]];
-.square [[[[e, e]], [], [“new”, “new”]]];
-.moves (.x, .y)^{[
-  [regrouped [[x, e, y]], [], [“old”, “both”]],
-  [regrouped [[x, e, e]], [], [“both”, “new”]],
-  [regrouped [[e, x, e]], [], [“new”, “both”]],
-  [regrouped [[e, x, e +^ y]], [], [“both”, “both”]]
-]};
-.proof (((first-move [x, y]) + recursion + square + (moves [x, y])) | (Prove start));
-; [proof.known.#, proof.refused]
-# [9, []]
-; unknown [start, [[e, y], [y, e]], []]
-# [[“old”, “new”]]
+.off-row {_ |& {-((_ .0) = e)}};
+.clear-left {.u _; off-row (regrouped [[e, x, u]])};
+.before-exchange {.u _; off-row (regrouped [[e, x, u], [x, e, u]])};
+.clear-right {(before-exchange _) |& {-(_ = [x, e])}};
+; [y, e +^ y] & {.u _; (clear-left u) = [[x, u], [e +^ x, u]]}
+# [<>, <>]
+; [y, e +^ y] & {.u _; (clear-right u) = [[x, u], [x, e +^ u]]}
+# [<>, <>]
+; before-exchange y
+# [[0b100, 0b010], [0b100, 0b011], [0b100, 0b001]]
 ```
-Two Rooms away from home meet in nine kinds of ways, and all nine are
-settled. So the two turns are one, on every Floor. The moves also hold
-when `x` and `y` are the same Room, once the recursion is done.
-```
-; (((first-move [x, x]) + square + (moves [x, x])) | (Prove (start + [[“old”, “new”]]))).refused
-# []
-```
-Each condition is needed. Leave out the square, or the recursion that
-exchange allows, and the proof stops.
-```
-; (((first-move [x, y]) + recursion + (moves [x, y])) | (Prove start)).refused
-# [[“both”, “new”], [“new”, “both”], [“both”, “both”]]
-; (((first-move [x, y]) + square + (moves [x, y])) | (Prove start)).refused
-# [[“old”, “both”], [“both”, “new”], [“new”, “both”], [“both”, “both”]]
-```
-What is not checked by HC is the reading: that symbols stand for any Rooms,
-that two turns alike in the three things differ only by exchanges, and that what passes from each Floor to the next holds on them all.
-Shtuka 010.14a has the proof in prose.
-https://app.quilt.bio/b/protology/packages/math/shtuka/tree/42f214fcee02aae3cd7af45588117acd7d1c5e6a8af8f37a19c9ff673320c143/issues/010-stress-testing-final-results/010.14a-HCL-what-selects-Cayley-Dickson.md
+Clear the left bit first, so the left Room is older when we clear
+the right bit. Heredity then carries the pair down one Floor. At home
+the difference is zero. Thus the tree exchanges make the turns agree
+on every pair.
+
+HC checks the cancellations above. Reading the symbols as arbitrary
+Rooms, making the reference choices along the tree and inducting over
+Floors are mathematical arguments. The direct question about a law
+with no value above remains open.
+https://nightly.quilttest.com/b/protology/packages/math/state/latest/issues/004-operational-geometry/004.03-ChatGPT-a-tree-for-the-only-turn.md
 
 ## 8. Climb the ladder
 
