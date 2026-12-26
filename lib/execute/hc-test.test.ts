@@ -55,6 +55,59 @@ describe("HCTest", () => {
     expect(result.toString()).toContain("$+.test-pass ““abc” ?“123””;");
   });
 
+  describe("a source of several lines (#688)", () => {
+    /** Runs a testdoc, answering its tally and the notes it emitted. */
+    function run(source: string): [number, number, string] {
+      for (const line of source.split("\n")) hc_eval.call(line);
+      hc_eval.finish();
+      return [test.n.pass, test.n.fail, out.toString()];
+    }
+
+    it("runs when its first line ends in a semicolon", () => {
+      const [pass, fail, notes] = run("; {.a _;\n  a\n} 5\n# 1");
+      expect([pass, fail]).toEqual([0, 1]);
+      expect(notes).toContain("““{.a _;\n  a\n} 5” ?“1” !“5””");
+      expect(test.written).toEqual(1);
+    });
+
+    it("is recorded whole, with its comments and empty lines", () => {
+      const [pass, fail, notes] = run("; [1,\n# note\n\n  2]\n# [1, 2]");
+      expect([pass, fail]).toEqual([1, 0]);
+      expect(notes).toContain("““[1,\n# note\n\n  2]” ?“[1, 2]””");
+      expect(test.written).toEqual(1);
+    });
+
+    it("goes on through text and schemas as through brackets", () => {
+      const [pass, fail] = run(
+        "; “a\nb”.#\n# 3\n; <1,\n2>\n# <1, 2>\n; [1,\n; 2]\n# [1, 2]",
+      );
+      expect([pass, fail]).toEqual([3, 0]);
+      expect(test.written).toEqual(3);
+    });
+
+    it("is a statement when its last line ends in a semicolon", () => {
+      const [pass, fail] = run(
+        "; .f {\n  _ + 1; # note\n  _\n}; # another\n; f 3\n# 3",
+      );
+      expect([pass, fail]).toEqual([1, 0]);
+      expect(test.written).toEqual(1);
+    });
+
+    it("ends where its structure closes, so code after it is not its own", () => {
+      const [pass, fail, notes] = run(
+        "; .q 3;\n.f {\n  _ + 1\n};\n; f q\n# 4\n; 5\n.g {\n  _\n};\n; 6\n# 6",
+      );
+      expect([pass, fail]).toEqual([2, 1]);
+      expect(notes).toContain("““5” ?<missing> !missing expectation”");
+      expect(test.written).toEqual(2);
+    });
+
+    it("is not written as a claim when an empty line parts it from `# `", () => {
+      run("; 1\n\n# 1");
+      expect(test.written).toEqual(0);
+    });
+  });
+
   it("does not execute terminal characters inside expectation comments", () => {
     hc_eval.call("; “Hello, Quine!”");
     hc_eval.call("# “Hello, Quine!”");

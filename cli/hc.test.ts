@@ -479,6 +479,37 @@ describe("main", () => {
     }
   };
 
+  it("runs a claim written over several lines (#688)", async () => {
+    const wrong = await runTestdoc("; {.a _;\n  a\n} 5\n# 1\n");
+    expect(wrong.status).toEqual(1);
+    const right = await runTestdoc("; {.a _;\n  a\n} 5\n# 5\n");
+    expect(right.status).toEqual(0);
+    expect(right.summary).toContain('"total":1,"pass":1');
+  });
+
+  it("names a claim that never closes", async () => {
+    const originalError = console.error;
+    const diagnostics: string[] = [];
+    console.error = (...args: unknown[]) => diagnostics.push(args.join(" "));
+    try {
+      const claim = await runTestdoc("; 1\n# 1\n; [2, 3\n# [2, 3]\n; 4\n# 5\n");
+      expect(claim.status).toEqual(1);
+      expect(diagnostics).toEqual([
+        "HCEval.finish.failed: $!.parse-unclosed-structure 1",
+        "HCTest: this claim never closes: ; [2, 3",
+      ]);
+      // Code that is no claim is not called one.
+      diagnostics.length = 0;
+      const code = await runTestdoc("; 1\n# 1\n.x [1,\n");
+      expect(code.status).toEqual(1);
+      expect(diagnostics).toEqual([
+        "HCEval.finish.failed: $!.parse-unclosed-structure 1",
+      ]);
+    } finally {
+      console.error = originalError;
+    }
+  });
+
   it("fails a testdoc whose written claim does not run", async () => {
     const originalError = console.error;
     const diagnostics: string[] = [];

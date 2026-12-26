@@ -276,11 +276,15 @@ describe("isStackOverflow", () => {
       [
         new RangeError("Maximum call stack size exceeded"),
         internal,
+        new SyntaxError(
+          "Invalid regular expression: /^<-(?!\\d)/: Stack overflow",
+        ),
+        new SyntaxError("Invalid regular expression: /(/: Unterminated group"),
         new RangeError("count must not be negative: -1"),
         otherInternal,
         new Error("call stack"),
         "call stack",
       ].map(isStackOverflow),
-    ).toEqual([true, true, false, false, false, false]);
+    ).toEqual([true, true, true, false, false, false, false, false]);
   });
 });

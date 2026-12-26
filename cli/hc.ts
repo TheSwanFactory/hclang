@@ -2,7 +2,6 @@ import { visibleEnvironment } from "../lib/execute/env-visibility.ts";
 import { HCEval, make_context } from "../lib/execute/hc-eval.ts";
 import { HCLog } from "./hc-log.ts";
 import { HCTest } from "../lib/execute/hc-test.ts";
-import { countClaims } from "../lib/execute/testdoc-markers.ts";
 import { parseArgs } from "@std/cli/parse-args";
 import { isMarkdown, runfile } from "./runfile.ts";
 import { Prompt } from "./prompt.ts";
@@ -140,8 +139,6 @@ export async function main(
   let lexicalComplete = true;
   let runtimeFailed = false;
   let test: HCTest | undefined;
-  /** The source a testdoc run reads, to count the claims written in it. */
-  let written = "";
   let interactive = false;
 
   if (options.verbose) {
@@ -160,13 +157,15 @@ export async function main(
     if (!complete) {
       const reason = evaluator.incompleteReason();
       console.error(`HCEval.finish.failed: ${reason}`);
+      if (test?.unclosed !== undefined) {
+        console.error(`HCTest: this claim never closes: ; ${test.unclosed}`);
+      }
     }
     return complete;
   };
 
   if (options.evaluate) {
     sourceStarted = true;
-    written += options.evaluate.toString() + "\n";
     hcEval.call(options.evaluate.toString());
     evaluated = true;
     lexicalComplete = finishSource(hcEval);
@@ -182,13 +181,7 @@ export async function main(
     if (sourceStarted) hcEval = hcEval.nextSourceUnit();
     sourceStarted = true;
     if (test) test.failOnErrors = isMarkdown(file);
-    const reader = hcEval;
-    evaluated = await runfile({
-      call: (line: string, endOfLine = true): void => {
-        written += endOfLine ? line + "\n" : line;
-        reader.call(line, endOfLine);
-      },
-    }, file);
+    evaluated = await runfile(hcEval, file);
     lexicalComplete = finishSource(hcEval);
   }
 
@@ -209,7 +202,7 @@ export async function main(
 
   if (test && lexicalComplete) {
     test.finish();
-    const claims = countClaims(written);
+    const claims = test.written;
     if (!interactive && test.n.total !== claims) {
       console.error(
         `HCTest: ${claims} claim${claims === 1 ? " is" : "s are"} written ` +
