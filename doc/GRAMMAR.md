@@ -259,8 +259,16 @@ All mathematical operators can use optional `.` prefix:
   (007.27c). `Denum` and `RotorRouter` declare their own `/`, which
   redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
-The dotted spellings dispatch exactly as the bare ones, on every receiver
-(`xs .* 2` is `xs * 2`). Nil is a receiver too: `() .+ 1` is `() + 1`.
+A dotted operator is a name, found as any name is: in the left operand, then
+along its `.^`, and then in HC's own table. So `xs .& f` is `xs & f`, unless
+`xs` finds a `.&` first. Nil is a receiver too: `() .+ 1` is `() + 1`.
+
+```hc
+; .xs [3, 4]; [xs .& {_ + 1}, xs .| “”, xs .= [3, 4]]
+# [[4, 5], “34”, <>]
+; .Last [.< {999};]; .o_ [1]; .o_.^ Last; [o_ .< 5, [1] .= [1]]
+# [999, <>]
+```
 
 **What a count is.** Where an operator wants a count, to repeat, to deal, to
 move a key or to declare a size, any integer that is not negative is one,

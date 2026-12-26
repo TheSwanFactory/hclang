@@ -712,7 +712,8 @@ frame's own elements under an index key: elements belong to the frame that holds
 them, so a lookup along `.^` finds names but never elements (spec a28/10h). A
 revisit is a miss for that branch rather than an error or recursive overflow,
 and `Frame.globals` is consulted once as the final tier after the non-global
-graph is exhausted.
+graph is exhausted. An operator found there takes the frame the lookup started
+at as its left operand, and not `origin`, which only grades visibility.
 
 Specialized frames customize the template through protected hooks instead of
 recursing through public `get`: `lookup_here` supplies computed local values,

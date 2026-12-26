@@ -825,16 +825,6 @@ export class FrameSymbol extends FrameAtom {
       const ranked = Frame.diaphoric?.(context.referent());
       if (ranked !== undefined) return ranked;
     }
-    // A dotted arithmetic operator is the operator itself: `xs ./ 3` is
-    // `xs / 3` (GRAMMAR "Mathematical Operators"). Resolved as a name, it
-    // missed a named aggregate and was found in the scope the name was read
-    // in, so `xs .* 2` answered for that scope (007.27).
-    if (
-      this.is.address === true &&
-      FrameSymbol.DOTTED_OPERATORS.includes(this.data)
-    ) {
-      return new FrameOperator(this.data).called_by(context);
-    }
     // An address applied by a receiver reads that member, `o .x`. A pending
     // declaration takes the name itself instead (above), and so does text
     // with no such member (#429), which is all text but a document's `.body`:
@@ -900,20 +890,6 @@ export class FrameSymbol extends FrameAtom {
       !globalOperation(this.data, Frame.nil).is.missing;
     return known ? this.called_by(Frame.nil) : undefined;
   }
-
-  /**
-   * The arithmetic operators a dot may prefix and still mean the operator,
-   * `.+ .- .* ./ .%% .**`. They dispatch as the bare operator does: the left
-   * operand's declared method, then the global operation.
-   */
-  public static readonly DOTTED_OPERATORS: readonly string[] = [
-    "+",
-    "-",
-    "*",
-    "/",
-    "%%",
-    "**",
-  ];
 
   /** Whether a spelling is an ordinary name rather than an operator or key. */
   public static isIdentifier(spelling: string): boolean {

@@ -17,6 +17,17 @@
   `[0x1, 0x2]` where it was `[0x1]`. When no option names every field, the
   choice builds as it did, by its first option that has every field.
 
+## v0.83.4 2026-12-25
+
+- **A dotted operator works on a named list.** With `.xs [3, 4]`,
+  `xs .& {_ + 1}` answered `[]` where `xs & {_ + 1}` is `[4, 5]`, because the
+  operator ran on the scope `xs` was written in and not on `xs`. So
+  `xs .= [3, 4]` was nil, and `xs .| f`, `xs .~ T` and the rest were wrong with
+  no error. A closure's argument had the same fault.
+- **`.%%` and `.**` that a frame holds are used**, as its `.<` or `.~` already
+  was: `.o [.%% {99}; 1]; o .%% 5` is `99`.
+- **`(-) .- 1` is an error**, where it was `1`. `(-) - 1` is still `1`.
+
 ## v0.83.3 2026-12-25
 
 The REST transport (spec a32/02, step 7). Nothing an HC program reads from a
