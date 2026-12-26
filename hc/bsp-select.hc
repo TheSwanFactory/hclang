@@ -164,7 +164,7 @@ it was.
   ((unknown.#) = 1) ? {Solver (put [t, (unknown .0), (((q .1) + set) %% 2)])}};]};
 .deduced ((eqs | (Solver anchored)) .t);
 .count {.a _; .v (a .0); .s (a .1); ((v &| {_}) |& {_ = s}).#};
-.differ ((range N) &| {.x _; (range N) &| {.y _; -((at [deduced, x, y]) = (at [w, x, y])) ? {[[x, y]]}}});
+.differ (((range N) &|& (range N)) |& (.x, .y)^{-((at [deduced, x, y]) = (at [w, x, y]))});
 ```
 The anchors fix 11 cells, leaving 214 of the 225 nonzero cells unknown. One
 pass forces all 214, none remains unknown, and the deduced table is the

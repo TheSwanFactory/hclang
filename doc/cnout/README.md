@@ -2,7 +2,7 @@
 
 A research workspace for a prospective paper on the counted construction behind
 Euler's identity. The scientific record remains in
-[Figure Issue 017](https://app.quilt.bio/b/protology/packages/occurrence/figure/latest/issues/017-stepsponential-conjecture/README.md).
+[Figure Issue 024](https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/latest/issues/024-stepsponential-and-recount/README.md).
 This directory collects reproducible computational evidence and working paper
 materials, without asserting that the White Whale has been resolved.
 

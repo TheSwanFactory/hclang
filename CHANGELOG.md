@@ -13,6 +13,12 @@
   where it was `2`. The checks in `linear.hc`, `ratio.hc`, `denum.hc` and
   `statistics.hc` now answer an error their test meets, where they passed.
 
+## v0.88.3 2026-12-26
+
+- **Shannon's Hotel** now uses a tree of reference choices to explain why the
+  noticing turn is unique. Two bit-clearing identities replace the seven proof
+  moves in `hc/hotel.hc`. The multiplication law is unchanged.
+
 ## v0.88.2 2026-12-26
 
 - **A testdoc claim can take several lines** (#688). It goes on until its
