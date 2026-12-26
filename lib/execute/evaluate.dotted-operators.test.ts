@@ -153,6 +153,10 @@ describe("execute: a bare operator is the dotted one (#674)", () => {
       .toEqual("[[2, 3, 4], 4, 1]");
     // It prints as it touched, so what is printed reads back the same.
     expect(last(".f {5 .-3+2}; f")).toEqual("{ 5 .-3+2 }");
+    // After an operator that waits, what touches is the value it waits for,
+    // and a dotted sign there is the sign: nothing is declared.
+    expect(last("[(2 *) -3+2, (2 *) .-3+2, (1 +) .+2, (1 +) .&2]"))
+      .toEqual("[-2, -2, 3, $!.operator-operand-missing &]");
     // With no value on its left it is a name, and declares.
     expect(last(".q [.+{7}; 1]; q + 1")).toEqual("7");
     expect(last(".y -3+2; .z .-3+2; [y, z]")).toEqual("[-1, 5]");

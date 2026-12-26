@@ -157,6 +157,10 @@ export class FrameName extends FrameAtom implements ISourced {
     return FrameSymbol.namesOperatorAfter(left, this.source);
   }
 
+  public override spelledBare(): Frame {
+    return this.operatesOn(Frame.nil) ? new FrameOperator(this.source) : this;
+  }
+
   public override string_prefix(): string {
     return FrameName.NAME_BEGIN;
   }

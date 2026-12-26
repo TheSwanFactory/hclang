@@ -267,7 +267,7 @@ export class FrameExpr extends FrameList {
         }
       }
 
-      let value = item.in(resumedScope(item, scope));
+      let value = awaitedBy(sum, item).in(resumedScope(item, scope));
       if (isCatcher(terms[at + 1])) refuseOpenCatch(value);
       while (value.is.error === true && isCatcher(terms[at + 1])) {
         value = FrameExpr.handle(value, terms[++at] as FrameExpr, scope);
@@ -661,6 +661,19 @@ function writtenTerms(tight: Frame): Frame[] {
       resumeAt(term.copy(), resumption.scope, resumption.site)
     )
     : tight.asArray();
+}
+
+/**
+ * A term as the value on its left waits for it. After an operator that waits,
+ * terms that touch and begin with a dotted operator are read as the bare
+ * spelling is, so `(2 *) .-3+2` is `(2 *) -3+2`, and the name is not declared
+ * (#674). After a name that waits, a dotted name is a name.
+ */
+function awaitedBy(left: Frame, term: Frame): Frame {
+  if (!left.awaitsValue() || !startsWithOperator(term, left)) return term;
+  const [first, ...rest] = writtenTerms(term);
+  const bare = first.spelledBare();
+  return bare === first ? term : new FrameExpr([bare, ...rest]);
 }
 
 /** A body whose first term is applied to `start`, as a fold applies it. */

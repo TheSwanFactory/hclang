@@ -35,8 +35,9 @@ differently, and a Denum's rank is written `.*%`.
   `(1 +) & 2` is, where it was `[0]`. `(-) .- 1` is `1` again.
 - **A dotted operator takes what touches its right side, as the bare one does.**
   With `.xs [1, 2, 3]`, `xs .&{_ + 1}` is `[2, 3, 4]`, where it was
-  `[1, 2, 3, { _ + 1 }]`, and `5 .-3` is `2`, where it was `15`. With no value
-  on its left the name still declares: `.+{…}`.
+  `[1, 2, 3, { _ + 1 }]`, and `5 .-3` is `2`, where it was `15`. `(2 *) .-3+2`
+  is `-2`, as `(2 *) -3+2` is, where it was `10`. With no value on its left the
+  name still declares: `.+{…}`.
 - **The comparator has a dotted spelling.** `5 .?:` is `<>`, as `5 ?:` is, where
   it was `$!.name-missing`.
 - **A claim reads both spellings.** After `.a <?:>`, `{(a .= a)} ?:` is `<>`,

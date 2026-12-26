@@ -1347,6 +1347,16 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * This term as the bare operator of its spelling: a name spelled as an
+   * operator answers that operator, and every other term itself (#674).
+   *
+   * @ignore
+   */
+  public spelledBare(): Frame {
+    return this;
+  }
+
+  /**
    * Records the scope an operation was written in, on the fresh value an
    * operator answered for it. Only a fold reads it, to resume a walk there
    * (spec a17); anything else is unchanged.
