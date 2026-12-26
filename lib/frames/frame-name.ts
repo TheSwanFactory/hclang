@@ -115,6 +115,11 @@ export class FrameName extends FrameAtom implements ISourced {
       if (this.source === "" && scope.receiverState) {
         return FrameSymbol.receiverName(scope.receiverState, scope);
       }
+      // `..` goes on looking from the next place along (#677).
+      if (this.source === "." && scope.receiverState) {
+        // TODO: start the name walk after the frame the closure was found in.
+        return Frame.error("$!.not-implemented ..");
+      }
 
       return FrameNote.key(this.toString(), this);
     }
