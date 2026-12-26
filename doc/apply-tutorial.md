@@ -337,10 +337,10 @@ it with the minus too
 # [2, 4]
 ```
 
-A test that fails has said neither, so which elements belong is not known. The
-answer is its error, and not a list with the error in it, so a broken test is
-never counted as one that passed. A type is not a test: it refuses what is
-outside it. Ask with `~`
+A test that errors has said neither yes nor no, so which elements belong is not
+known. The answer is its error, and not a list with the error in it, so a broken
+test is never counted as one that passed. A type is not a test: it refuses what
+is outside it. Ask with `~`
 
 ```hc
 ; [1, “a”, 3] |& {_ .> 2}

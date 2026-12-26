@@ -114,9 +114,9 @@ export const SpliceElements = (
 /**
  * `|&` keeps each element its test does not deny, whole and in order (#655).
  *
- * It is `xs &| {(f _) ? {[_]}}` while no test fails: only nil drops an element,
- * as only nil is false to `?`. A test that fails has said neither, so which
- * elements belong is not known, and its error is the whole answer. A list that
+ * It is `xs &| {(f _) ? {[_]}}` while no test errors: only nil drops an element,
+ * as only nil is false to `?`. A test that errors has said neither yes nor no, so
+ * which elements belong is not known, and its error is the whole answer. A list that
  * held the error would count it as kept. It only shortens, so it has no budget
  * to pass.
  */

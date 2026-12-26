@@ -1327,12 +1327,15 @@ is kept is how many passed:
 ```
 
 A test that errors has said neither yes nor no, so which elements belong is not
-known. `|&` then answers the error, where `&` and `&|` would list it. So a
-broken test is never counted as one that passed:
+known. `|&` then answers the error, where `&` and `&|` would list it. So the
+Count of what `|&` answers never takes a broken test for one that passed. Inside
+`&|` the error is listed once for each time the filter ran, and is counted:
 
 ```hc
 ; ([1, 2, “a”] |& {_ .> 1}) .#
 # $!.numeric-domain...
+; ([1, 2] &| {[1, 2, “a”] |& {_ .> 1}}) .#
+# 2
 ```
 
 Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of

@@ -31,8 +31,8 @@ When the types of the names do not say, HC does not guess. It answers
 **Counted.** What cannot be asked yet is counted, on the first few Floors.
 `xs |& {test}` keeps what passes a test, and minus turns a test round. So
 `fails` counts what does not hold, and should answer 0. A broken test says
-neither, so there is no count, and `fails` answers its error. A count is an
-observation, not a proof.
+neither yes nor no, so there is no count, and `fails` answers its error. A
+count is an observation, not a proof.
 ```
 .fails (.xs, .test)^{(xs |& {-(test _)}).#};
 ; [fails [[1, 2], {_ = _}], fails [[1, 2], {_ = 1}], fails [[1, 2], {nosuch _}]]

@@ -50,6 +50,8 @@ describe("evaluate: `xs |& f` keeps the elements `f` does not deny (#655)", () =
       ["([1, 2, 3] |& {nosuch _}) .#", "$!.name-missing .nosuch"],
       ["(([1, 2] |& {nosuch _}) .#) = 2", "$!.name-missing .nosuch"],
       ["(([1, 2] |& {-(nosuch _)}) .#) = 0", "$!.name-missing .nosuch"],
+      // Inside `&|` the error is listed, once for each time the filter ran.
+      ["([1, 2, 3] &| {.x _; [1, 2, 3] |& {nosuch _}}) .#", "3"],
       // An element that is an error fails its test, and passes one that never
       // looks at it.
       ["[1, nosuch] |& {_ ~ T}", "$!.name-missing .nosuch"],
