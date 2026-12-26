@@ -910,7 +910,7 @@ number of children
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
 arithmetic acts on the loads only in HC; `fourth-hash.ts` recognizes a Denum by
 type alone: an array whose `.^` is the shipped `Denum`, with Counts as elements
-and no rank or a Count rank under `~`. Members such an array adds or overrides
+and no rank or a Count rank under `*%`. Members such an array adds or overrides
 are its own, and `.###` answers a copy of it. Anything else takes the derived
 path. A router answers the Denum of its routed children's Sizes in routing
 order: of rank r when it has 2 ** r channels, since that Denum's address rule is

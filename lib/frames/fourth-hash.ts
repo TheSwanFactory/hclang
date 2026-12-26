@@ -150,7 +150,7 @@ function denumClassFrame(): Frame | undefined {
 /**
  * The intrinsic Denum path (007.25e, spec a21/23, #623). A Denum is a child of
  * the shipped class: an array whose declared parent is that class, whose
- * children are all Counts, and which states no rank or a Count rank under `~`;
+ * children are all Counts, and which states no rank or a Count rank under `*%`;
  * the class supplies rank zero. That is the whole type. Any member the child
  * adds or overrides is the child's own, and is honoured like any child's: a
  * Denum that declares its own `.##` answers it. The answer is a copy, so an

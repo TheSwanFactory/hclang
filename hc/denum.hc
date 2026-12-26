@@ -172,13 +172,15 @@ loads floored at one, not the structural Size of the stored zeros.
 ```
 `Denum x` answers the array `x` as a child of the class. Its type is an array
 of Counts, which may state a Count rank `.*%`; the class supplies rank zero.
-Anything else of that type is a Denum, at any rank. The child is a fresh copy
-of the children and the rank, so the caller's array is not written.
+Anything else of that type is a Denum, at any rank. The rank is read as a
+child of the class reads it, so an array that states none has the class's rank
+zero. The child is a fresh copy of the children, and of a rank above zero, so
+the caller's array is not written.
 ```
 .Denum {.a _; (is-denum a) ? {a} : {(is-array a) ? {
-  .w (a & {_}); .t (a .*%) $!{()};
+  .w (a & {_}); .c_ a; .c_.^ denum-class; .t (c_ .*%);
   (all-counts w) ? {
-    .d_ ((is-count t) ? {w | [.*% t;]} : {w | []}); .d_.^ denum-class; d_
+    .d_ (((is-count t) ? {t .> 0}) ? {w | [.*% t;]} : {w | []}); .d_.^ denum-class; d_
   } : {$!!.invalid-denum}
   } : {$!!.invalid-denum}}};
 ```
@@ -204,6 +206,8 @@ Count or anything that is not an array, is refused.
 # [$!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum]
 ; [(Denum [.*% 6; 3]).*%, ((Denum [.*% 6; 3]).####).#]
 # [6, 32]
+; [(Denum [3, 1]).*%, (Denum [.*% 0; 3, 1]).*%, (Denum [3, 1]) = (Denum [.*% 0; 3, 1])]
+# [0, 0, <>]
 ; .a [.*% 1; 3, 1]; .d (Denum a);
 ; [d = a, (d .^) == denum-class, (a .^) == denum-class]
 # [<>, <>, ()]
