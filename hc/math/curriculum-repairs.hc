@@ -284,7 +284,7 @@ independence criterion operate on exact counted events.
   Divide [probability [xs, {.x _; (p x) ? {q x} : {()}}], probability [xs, q]]};
 ; .bars (frequencies [[0, 1, 0, 2, 1, 0], [0, 1, 2, 3]]);
 ; [bars & signed, bars & {(signed _) “*”}]
-# [[3, 2, 1, 0], [“***”, “**”, “*”, ()]]
+# [[3, 2, 1, 0], [“***”, “**”, “*”, “”]]
 ; .coin (Denum [0, 1]); .space (coin &|& coin);
 ; .p {(_ .0) = 0}; .q {(_ .1) = 0};
 ; [Value (probability [space, p]), Value (conditional [space, p, q]), independent [space, p, q], independent [space, p, p]]
