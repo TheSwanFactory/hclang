@@ -1090,7 +1090,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 5. **Context matters**: The same character can mean different things:
    - `.name` = property setter
    - `2.+` = a name applied to a number
-6. **Operators are properties**: Math operators are just syntactic sugar for
+6. **Operators are properties**: The dot may be left out of an operator. Math operators are just syntactic sugar for
    property access
 7. **Whitespace is significant**: Newlines act as separators and affect
    precedence

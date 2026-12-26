@@ -62,7 +62,7 @@ describe("execute: a dotted operator is the operator", () => {
 
   it("but a member the receiver declares wins", () => {
     expect(last(".o [.< {99}; 1]; o .< 5")).toEqual("99");
-    expect(last(".o [.~ {99}; 1]; [o ~ 5, o .~ 5]")).toEqual("[(), 99]");
+    expect(last(".o [.~ {99}; 1]; [o ~ 5, o .~ 5]")).toEqual("[99, 99]");
     expect(last(".o [.%% {99}; 1]; o .%% 5")).toEqual("99");
     expect(last(".P [.< {99};]; .o_ [1]; .o_.^ P; o_ .< 5")).toEqual("99");
   });

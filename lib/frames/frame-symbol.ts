@@ -1210,7 +1210,7 @@ export class FrameOperator extends FrameSymbol {
     // The comparator takes one value, so it answers the same for the value on
     // its left as for one on its right.
     if (this.operator === FrameOperator.COMPARATOR) return context.asContrast();
-    // An operator resolves against its left operand and the global table only,
+    // A bare operator takes the same walk a dotted one does: the left operand, then along its .^, then HC's own table (#674). An operator resolves against its left operand and the global table only,
     // never the lexical scope the operand was read from (015.02). A class may
     // answer an operator on its own instances by declaring a method under the
     // operator's name, found on the operand and its declared parents, the chain
@@ -1219,9 +1219,13 @@ export class FrameOperator extends FrameSymbol {
     // recurring into the class that is running, which a lexical walk would do
     // for a load read back from the receiver.
     const left = context.referent();
+    // Look for a declared operator of any spelling on the left operand or its
+    // declared parents, the same walk a dotted operator takes (#674).
     if (left instanceof FrameArray) {
-      const declared = left.declaredOperator(this.data);
-      if (declared) return declared;
+      const method = left.get(this.data);
+      if (!method.is.missing && method.isClass("FrameLazy")) {
+        return new BoundMethod(method as FrameLazy, left, false, methodEffect(this.data));
+      }
     }
     const resolved = globalOperation(this.data, context);
     const value = resolved.is.missing
