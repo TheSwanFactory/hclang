@@ -32,6 +32,6 @@ the program selects one by what it reads:
 So `.0` hides a failed cleanup after good work. A program that must know reads
 the whole list.
 
-The form this page's guide first showed bound the list to a name, ran the
-cleanup as a statement, and read the name back. There a failed cleanup replaced
-A, so the guide now shows the list alone. Flute found this in review of #691.
+The form the guide first showed bound the list to a name, ran the cleanup as a
+statement, and read the name back. There a failed cleanup replaced A, so the
+guide now shows the list alone. Flute found this in review of #691.
