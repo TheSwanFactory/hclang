@@ -70,11 +70,12 @@ never reaches the graph: the pipe emits its one term bare, or several abutting
 terms, as `o.x` in `f o.x`, as one tight `FrameExpr` that evaluates before its
 neighbour applies.
 
-A tight expression that begins with an operator, as `-3+2` in `5 -3+2`, depends
-on what is on its left when it runs (`spec/a30`, 07g). After a value its terms
-stand where it stood, so they go on from that value. After a frame that
-`awaitsValue`, such as a name being bound, it evaluates alone and is that value.
-The parser cannot decide this, since only evaluation knows which one is there.
+A tight expression that begins with an operator, as `-3+2` in `5 -3+2`, or with
+its dotted name, as `.-3+2` (#674), depends on what is on its left when it runs
+(`spec/a30`, 07g). After a value its terms stand where it stood, so they go on
+from that value. After a frame that `awaitsValue`, such as a name being bound,
+it evaluates alone and is that value. The parser cannot decide this, since only
+evaluation knows which one is there.
 
 ### Host bindings
 
@@ -607,7 +608,10 @@ that the global operator table holds, unless the left is a name that waits for
 its value, where a dotted name is a path or the name an alias holds. Before this
 `<>`, a waiting operator and a closure each took a dotted operator as an
 argument, and answered differently from the bare spelling. `.^` is not asked
-this way: it reads the next frame, and the bare `^` writes it.
+this way: it reads the next frame, and the bare `^` writes it. The parser and
+the fold ask the source name the same question, so terms that touch a dotted
+operator are its operand as they are a bare one's, and the comparator, which the
+table does not hold, answers it by its spelling.
 
 The second place is `operatorDeclaredBy`, which finds what a left operand holds
 under an operator's name, in the operand or along its `.^`. It once knew only

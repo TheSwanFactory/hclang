@@ -245,10 +245,10 @@ export class FrameExpr extends FrameList {
       if (sum.isError()) continue;
 
       // Terms that touch and begin with an operator go on from the value on
-      // their left, as a fold does, so `5 -3+2` reads as `5 - 3 + 2`. While
-      // the left still waits, they are the value it waits for, and `.y -3+2`
-      // binds `-1` (spec a30/07g).
-      if (index > 0 && !sum.awaitsValue() && startsWithOperator(item)) {
+      // their left, as a fold does, so `5 -3+2` reads as `5 - 3 + 2`, and
+      // `5 .-3+2` the same (#674). While the left still waits, they are the
+      // value it waits for, and `.y -3+2` binds `-1` (spec a30/07g).
+      if (index > 0 && !sum.awaitsValue() && startsWithOperator(item, sum)) {
         terms = [
           ...terms.slice(0, at),
           ...writtenTerms(item),

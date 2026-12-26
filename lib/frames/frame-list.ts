@@ -7,9 +7,16 @@ import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { isRuntimeClass } from "./runtime-class.ts";
 
-/** Whether terms that touch begin with an operator, as `-3+2` does. */
-export const startsWithOperator = (term: Frame): boolean =>
-  term.isPlainExpression() && term.asArray()[0]?.is.operator === true;
+/**
+ * Whether terms that touch begin with an operator that takes `left`, as
+ * `-3+2` does, and `.-3+2` too (#674). After a name that waits for its value
+ * a dotted name is a name, and so are the terms that touch it.
+ */
+export const startsWithOperator = (
+  term: Frame,
+  left: Frame = Frame.nil,
+): boolean =>
+  term.isPlainExpression() && term.asArray()[0]?.operatesOn(left) === true;
 
 /**
  * A term of a source statement, as it was written: a tight expression, terms

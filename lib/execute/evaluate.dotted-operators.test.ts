@@ -136,6 +136,32 @@ describe("execute: a bare operator is the dotted one (#674)", () => {
     expect(last(along)).toEqual("[10, 10]");
   });
 
+  it("written tight against its right side, as the bare one is", () => {
+    const names = ".xs [1, 2, 3]; .o [.n 4;]; ";
+    const pairs = [
+      ["xs &{_ + 1}", "xs .&{_ + 1}"],
+      ["xs |“”", "xs .|“”"],
+      ["xs =[1, 2, 3]", "xs .=[1, 2, 3]"],
+      ["5 -3", "5 .-3"],
+      ["5 -3+2", "5 .-3+2"],
+      ["5 -o.n", "5 .-o.n"],
+    ];
+    for (const [bare, dotted] of pairs) {
+      expect(last(`${names}[${dotted}]`)).toEqual(last(`${names}[${bare}]`));
+    }
+    expect(last(names + "[xs .&{_ + 1}, 5 .-3+2, 5 .-o.n]"))
+      .toEqual("[[2, 3, 4], 4, 1]");
+    // It prints as it touched, so what is printed reads back the same.
+    expect(last(".f {5 .-3+2}; f")).toEqual("{ 5 .-3+2 }");
+    // With no value on its left it is a name, and declares.
+    expect(last(".q [.+{7}; 1]; q + 1")).toEqual("7");
+    expect(last(".y -3+2; .z .-3+2; [y, z]")).toEqual("[-1, 5]");
+  });
+
+  it("and the comparator has a dotted spelling", () => {
+    expect(last("[5 ?:, 5 .?:, () ?:, () .?:]")).toEqual("[<>, <>, (), ()]");
+  });
+
   it("so a Denum keeps its rank under a name that is no operator", () => {
     const denum = ".D ([].###.^); .d ([.^ D; .*% 1; 3, 1].###); ";
     expect(last(denum + "[d .*%, d ~ ([].<>), d .~ ([].<>)]"))

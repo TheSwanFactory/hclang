@@ -833,6 +833,10 @@ export class FrameSymbol extends FrameAtom {
     ) {
       return new PendingSign(context, new FrameOperator(this.data));
     }
+    // The comparator takes one value, the one on its left (spec a31/05).
+    if (this.is.address === true && FrameOperator.takesOne(this.data)) {
+      return context.asContrast();
+    }
     // A size operator answers for the receiver itself rather than looking a
     // name up, so the scope a value was read from never answers for it (#411).
     const sizeKey = this.sizeOperatorKey();
@@ -914,10 +918,21 @@ export class FrameSymbol extends FrameAtom {
    * name an alias holds, `@plus .+`.
    */
   public override operatesOn(left: Frame): boolean {
+    return this.is.address === true &&
+      FrameSymbol.namesOperatorAfter(left, this.data);
+  }
+
+  /**
+   * Whether the name spelled `.spelling`, written after `left`, is the
+   * operator of that spelling. The source name asks this before it is read,
+   * and the name it reads as asks it again.
+   */
+  public static namesOperatorAfter(left: Frame, spelling: string): boolean {
     const named = left.isSymbol() && left.is.address === true &&
       left.awaitsValue();
-    return !named && this.is.address === true && !this.readsNextFrame() &&
-      !globalOperation(this.data, Frame.nil).is.missing;
+    return !named && spelling !== FrameSymbol.NEXT_FRAME &&
+      (FrameOperator.takesOne(spelling) ||
+        !globalOperation(spelling, Frame.nil).is.missing);
   }
 
   /**
@@ -925,8 +940,11 @@ export class FrameSymbol extends FrameAtom {
    * so this one name is not the operator of its spelling.
    */
   private readsNextFrame(): boolean {
-    return this.is.address === true && this.data === "^";
+    return this.is.address === true && this.data === FrameSymbol.NEXT_FRAME;
   }
+
+  /** The spelling of `.^`. */
+  private static readonly NEXT_FRAME = "^";
 
   /** Whether a spelling is an ordinary name rather than an operator or key. */
   public static isIdentifier(spelling: string): boolean {
@@ -1154,6 +1172,11 @@ export class FrameOperator extends FrameSymbol {
   };
 
   public readonly operator: string;
+
+  /** Whether this spelling is the comparator, which takes one value. */
+  public static takesOne(spelling: string): boolean {
+    return spelling === FrameOperator.COMPARATOR;
+  }
 
   /** Whether an operator of this spelling has a prefix meaning, as `-` has. */
   public static hasPrefix(spelling: string): boolean {

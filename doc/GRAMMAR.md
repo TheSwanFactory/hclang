@@ -261,10 +261,11 @@ All mathematical operators can use optional `.` prefix:
 
 A dotted operator is a name, found as any name is: in the left operand, then
 along its `.^`, and then in HC's own table. The bare spelling is that name with
-the dot left out, so `xs & f` is `xs .& f`, whatever `xs` is. A closure that
-`xs` holds as `.&`, or finds along its `.^`, answers either spelling, and a
-value held there is read by either. Nil is a receiver too: `() .+ 1` is
-`() + 1`.
+the dot left out, so `xs & f` is `xs .& f`. A closure that `xs` holds as `.&`,
+or finds along its `.^`, answers either spelling, and a value held there is read
+by either. Nil is a receiver too: `() .+ 1` is `() + 1`. After a value, either
+spelling takes what touches its right side as its operand, so `5 .-3+2` is
+`5 -3+2`, and the comparator is written `5 ?:` or `5 .?:`.
 
 A closure that was found that way goes on looking with `..`: `.. .x` looks for
 `x` from the next place along, and what it finds runs with the same `_^`. So a
@@ -285,6 +286,8 @@ frame's own `.+` reaches the `+` that would have answered without it, where
 # [999, 999]
 ; .Held [.~ 2; 1]; [Held ~ 5, Held .~ 5]
 # [10, 10]
+; [[3, 4] .&{_ + 1}, 5 .-3+2, 5 .?:]
+# [[4, 5], 4, <>]
 ; [<> = 2, <> .= 2, (1 +) - 2, (1 +) .- 2]
 # [(), (), -1, -1]
 ```

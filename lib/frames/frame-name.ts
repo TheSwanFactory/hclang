@@ -149,6 +149,14 @@ export class FrameName extends FrameAtom implements ISourced {
     return this.data.setter(scope.writeTarget, scope);
   }
 
+  /**
+   * A name spelled as an operator is that operator after a value, as the
+   * name it reads as is (#674), so terms that touch it are its operand.
+   */
+  public override operatesOn(left: Frame): boolean {
+    return FrameSymbol.namesOperatorAfter(left, this.source);
+  }
+
   public override string_prefix(): string {
     return FrameName.NAME_BEGIN;
   }

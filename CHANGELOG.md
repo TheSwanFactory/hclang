@@ -14,7 +14,9 @@ differently, and a Denum's rank is written `.*%`.
 
 - **A Denum's rank is `.*%`, where it was `.~`.** Write `Denum [.*% 1; 3, 1]`
   and read `d .*%`. `~` asks membership, and a Denum asks it of itself, so its
-  rank could not stay under that name. `.*%` is no operator's name.
+  rank could not stay under that name. `.*%` is no operator's name. A Denum
+  still written `[.~ 1; 3, 1]` has rank zero, with no error, since `.~` is now a
+  field like any other.
 - **A Denum's rank must be a Count.** `Denum [.*% “x”; 3, 1]` is
   `$!!.invalid-denum`, as a child that is not a Count is. The rank was dropped
   and a rank-zero Denum answered. An array that states no rank still has rank
@@ -31,6 +33,12 @@ differently, and a Denum's rank is written `.*%`.
 - **A dotted operator after `<>`, a closure or a waiting operator is the
   operator.** `<> .= 2` is nil, where it was `<>`. `(1 +) .& 2` is the error
   `(1 +) & 2` is, where it was `[0]`. `(-) .- 1` is `1` again.
+- **A dotted operator takes what touches its right side, as the bare one does.**
+  With `.xs [1, 2, 3]`, `xs .&{_ + 1}` is `[2, 3, 4]`, where it was
+  `[1, 2, 3, { _ + 1 }]`, and `5 .-3` is `2`, where it was `15`. With no value
+  on its left the name still declares: `.+{…}`.
+- **The comparator has a dotted spelling.** `5 .?:` is `<>`, as `5 ?:` is, where
+  it was `$!.name-missing`.
 - **A claim reads both spellings.** After `.a <?:>`, `{(a .= a)} ?:` is `<>`,
   where it was `$!.unsettled`.
 - **Not changed.** After a name that waits, a dotted name is still a name:
