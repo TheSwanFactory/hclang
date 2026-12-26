@@ -608,8 +608,7 @@ only `+ - * /`, and now takes any spelling, as the dotted name's lookup always
 did. It still passes over a value that is not a closure, as
 `applicationDeclaredBy` and the others do, so such a value is read by the dotted
 name and leaves the bare operator to the table. A Denum's rank, `.~`, relies on
-that: `d ~ T` stays a membership test. Whether a held value should answer the
-bare operator too is not settled, and #674 carries the question.
+that: `d ~ T` stays a membership test.
 
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
