@@ -52,7 +52,7 @@ They are words too, so a program can read what they say without a value.
 ```
 They also settle a claim about a name with no value. A claim is a closure,
 asked with `?:`. It is `<>` when always so, `()` when never so, and an error
-when they do not say. `hc/ladder.hc` asks harder ones.
+when they do not say. `hc/hotel.hc` asks harder ones.
 ```
 ; .p <?:>; [{p = -(-p)} ?:, {p = -p} ?:]
 # [<>, ()]

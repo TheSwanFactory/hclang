@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.88.0 2026-12-26
+
+- **The Hotel asks where it counted, and names no side.** `hc/hotel.hc` is
+  rebuilt from a name with no value: no side is ever written, and claims about
+  the turn are asked of every Floor, the four cases of the Cayley-Dickson
+  doubling among them. `hc/ladder.hc` is folded into it and removed.
+
 ## v0.87.1 2026-12-26
 
 - **`..` goes on looking for a size too.** A frame that holds its own `.#` or
