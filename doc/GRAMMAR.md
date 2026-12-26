@@ -385,6 +385,7 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 - **Map**: `&` applies each element and keeps the answers apart
 - **Reduce**: `|` applies each element to the answer before it
 - **Splice**: `&|` maps, then splices each answer's elements into one array
+- **Keep**: `|&` keeps each element, whole, for which the answer is not nil
 - **Tuples**: `&&` and `||` map and reduce `[key, value]` tuples
 - **Cart**: `&|&` pairs every immediate element of the left with every one of
   the right, keeping nested elements whole
@@ -393,6 +394,8 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
   counts, in the order it visits them
 
 ```hc
+; [1, 2, 3, 4] |& {_ .> 2}
+# [3, 4]
 ; [1, [2, 3]] &|& [4]
 # [[1, 4], [[2, 3], 4]]
 ; [1, 2] |&| [3, 4, 5]
@@ -1037,7 +1040,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 - Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
 - Logic: `!`, `?`, `:`, and `x ?:` for `x` as a contrast, `<>` or `()`
-- Functional: `&`, `|`, `&|`, `&&`, `||`
+- Functional: `&`, `|`, `&|`, `|&`, `&&`, `||`
 
 ### Identifiers by Category
 

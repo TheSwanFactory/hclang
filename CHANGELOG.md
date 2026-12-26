@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.86.0 2026-12-26
+## v0.87.0 2026-12-26
 
 A bare operator is the dotted name with the dot left out (#674). `xs & f` and
 `xs .& f` now answer the same on every left operand. A program that holds
@@ -36,6 +36,14 @@ differently, and a Denum's rank is written `.*%`.
 - **Not changed.** After a name that waits, a dotted name is still a name:
   `.o_ .~ {…}` is a path and `@same .=` holds the name. `.^` still reads the
   frame that `^` writes.
+
+## v0.86.0 2026-12-26
+
+- **`xs |& f` keeps the elements that pass a test.** `[1, 2, 3, 4] |& {_ .> 2}`
+  is `[3, 4]`. An element that is a list or Bits stays whole, where
+  `xs &| {(test) ? {_}}` takes it apart. `xs |& {-(test)}` keeps the others, and
+  `(xs |& {test}).#` counts. Only nil is false, as it is to `?`, and an error
+  from a test takes the element's place. `|&` was `$!.name-missing`.
 
 ## v0.85.0 2026-12-26
 
