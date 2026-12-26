@@ -503,9 +503,11 @@ Floor up by staying with the start, and `newer` by leaving it. So `e` is
 ; ((.r Strip)^{with-one [cayley, r]}) ?:
 # <>
 ```
-So `cayley` never turns at home. It notices `e` by itself, and with one older Room exactly when that
-Room is not home. Two older Rooms on one Floor are one list of pairs. They
-stop diverging when either is home, or when they are the same.
+So `cayley` never turns at home. It notices `e` by itself, and with one older
+Room exactly when that Room is not home. Two older Rooms on one Floor are one
+list of pairs. With `e`, they do not diverge when either is home, or when they
+are the same. Taking the new step in one of them, or in both, does not change
+that. So each regrouping is asked in four `ways`.
 ```
 .lefts {_ & {_ .0}};
 .rights {_ & {_ .1}};
@@ -514,18 +516,28 @@ stop diverging when either is home, or when they are the same.
   ((law [x, y]) +^ (law [between [x, y], z])) = ((law [y, z]) +^ (law [x, between [y, z]]))
 };
 .close {.ps _; .h (home ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
-.with-first (.law, .ps)^{(alike [law, newer (home ps), older (lefts ps), older (rights ps)]) = (close ps)};
-.with-second (.law, .ps)^{(alike [law, older (lefts ps), newer (home ps), older (rights ps)]) = (close ps)};
-.with-third (.law, .ps)^{(alike [law, older (lefts ps), older (rights ps), newer (home ps)]) = (close ps)};
-; ((.xs Strip, .ys Strip)^{with-first [cayley, xs |&| ys]}) ?:
-# <>
-; ((.xs Strip, .ys Strip)^{with-second [cayley, xs |&| ys]}) ?:
-# <>
+.ways ([older, newer] &|& [older, newer]);
+.with-first (.law, .ps)^{(ways & (.f, .g)^{alike [law, newer (home ps), f (lefts ps), g (rights ps)]}) = (ways & {close ps})};
+.with-second (.law, .ps)^{(ways & (.f, .g)^{alike [law, f (lefts ps), newer (home ps), g (rights ps)]}) = (ways & {close ps})};
+.with-third (.law, .ps)^{(ways & (.f, .g)^{alike [law, f (lefts ps), g (rights ps), newer (home ps)]}) = (ways & {close ps})};
 ; ((.xs Strip, .ys Strip)^{with-third [cayley, xs |&| ys]}) ?:
 # <>
 ```
+The type below asks the other two.
+
 **So Cayley-Dickson notices exactly when Rooms diverge, on every Floor.** No
 Floor was tried.
+
+And a new Floor leaves the older ones alone. When neither Room has left the
+start at the newest return, the turn is the one they had before it. This is
+Heredity. What was noticed stays noticed.
+```
+.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [older p, older q]) = (law [p, q])
+};
+; ((.xs Strip, .ys Strip)^{heredity [cayley, xs |&| ys]}) ?:
+# <>
+```
 
 By itself, Clifford's turn always notices and `still` never does. Neither
 passes the rest. It is not settled, because it is so of some Rooms and not
@@ -539,41 +551,64 @@ of others.
 # [<>, <>, <>, ()]
 ```
 **Noticing, as a type.** The laws of a type can be the claims themselves.
-Asking whether a turn is a member then asks about every Floor.
+Asking whether a turn is a member then asks about every Floor. It is enough to
+ask of `e` first and second, since the third then follows, as shown below.
 ```
 .Notices <.?+ [
   {.law _; ((.r Strip)^{with-home [law, r]}) ?:},
   {.law _; ((.r Strip)^{alone [law, r]}) ?:},
   {.law _; ((.r Strip)^{with-one [law, r]}) ?:},
+  {.law _; ((.xs Strip, .ys Strip)^{heredity [law, xs |&| ys]}) ?:},
   {.law _; ((.xs Strip, .ys Strip)^{with-first [law, xs |&| ys]}) ?:},
-  {.law _; ((.xs Strip, .ys Strip)^{with-second [law, xs |&| ys]}) ?:},
-  {.law _; ((.xs Strip, .ys Strip)^{with-third [law, xs |&| ys]}) ?:}
+  {.law _; ((.xs Strip, .ys Strip)^{with-second [law, xs |&| ys]}) ?:}
 ];>;
 ; “” ([still, cayley, marked] & {_ ~ Notices})
 # “[(), <>, ()]”
 ```
-**Why home is asked.** Leave that out, and another turn gets in. `split`
-passes the other five, on every Floor. But it turns at home, and a Room that
-meets itself does not come back as it does under `cayley`.
+**What the type must ask.** Three things are easy to leave out, and each time
+another turn gets in. Each of these passes all the rest, and is not `cayley`,
+even after exchanges.
+
+`split` turns at home.
 ```
-.Last {[.bit 0b0; .apply_ {@bit _;}]};
-.last {(_ | (Last ())).bit};
-.if-same (.x, .y)^{((x & {_}) = (y & {_})) ? {0b1} : {0b0}};
-.split (.x, .y)^{
-  .newest ((last x) +& (last y));
-  .homes (((if-same [x, home x]) +^ (if-same [y, home y])) +^ (if-same [x, y]));
-  ((cayley [x, y]) +^ newest) +^ homes
-};
-; [((.r Strip)^{alone [split, r]}) ?:, ((.r Strip)^{with-one [split, r]}) ?:]
-# [<>, <>]
-; ((.xs Strip, .ys Strip)^{with-first [split, xs |&| ys]}) ?:
+.Shared {[.turns 0b1; .apply_ (.i, .j)^{@turns (turns +^ (i +& j));}]};
+.split (.x, .y)^{(cayley [x, y]) +^ ((x |&| y) | (Shared ())).turns};
+; ((.xs Strip, .ys Strip)^{[heredity [split, xs |&| ys], with-first [split, xs |&| ys]]}) ?:
 # <>
-; ((.r Strip)^{with-home [split, r]}) ?:
-# ()
-; [cayley, split] & {.law _; pack (floor2 & {law [_, _]})}
-# [0b0111, 0b1101]
-; “” ([split] & {_ ~ Notices})
-# “[()]”
+; [((.r Strip)^{alone [split, r]}) ?:, ((.r Strip)^{with-one [split, r]}) ?:, ((.r Strip)^{with-home [split, r]}) ?:]
+# [<>, <>, ()]
+```
+`shifted` forgets what it noticed, so it lacks Heredity.
+```
+.Shifted {[.left 0b0; .right 0b0; .turns 0b0; .apply_ (.i, .j)^{.p left; .q right;
+  @turns (p +& q); @left (p +| i); @right (q +| j);
+}]};
+.shifted (.x, .y)^{(cayley [x, y]) +^ ((x |&| y) | (Shifted ())).turns};
+; [((.r Strip)^{with-home [shifted, r]}) ?:, ((.r Strip)^{alone [shifted, r]}) ?:, ((.r Strip)^{with-one [shifted, r]}) ?:]
+# [<>, <>, <>]
+; ((.xs Strip, .ys Strip)^{with-first [shifted, xs |&| ys]}) ?:
+# <>
+; ((.xs Strip, .ys Strip)^{heredity [shifted, xs |&| ys]}) ?:
+# $!.unsettled...
+```
+`crossed` goes wrong only when both Rooms take the new step at once. With older
+Rooms alone, nothing shows.
+```
+.Crossed {[.seen 0b0; .turns 0b0; .apply_ (.i, .j)^{.s seen; .t turns; .both (i +& j);
+  @turns ((t +& -both) +^ (both +& s)); @seen (s +| i);
+}]};
+.crossed (.x, .y)^{(cayley [x, y]) +^ ((x |&| y) | (Crossed ())).turns};
+; ((.xs Strip, .ys Strip)^{heredity [crossed, xs |&| ys]}) ?:
+# <>
+.older-first (.law, .ps)^{(alike [law, newer (home ps), older (lefts ps), older (rights ps)]) = (close ps)};
+; ((.xs Strip, .ys Strip)^{older-first [crossed, xs |&| ys]}) ?:
+# <>
+; ((.xs Strip, .ys Strip)^{with-first [crossed, xs |&| ys]}) ?:
+# $!.unsettled...
+; [cayley, split, shifted, crossed] & {.law _; pack (floor2 & {law [_, _]})}
+# [0b0111, 0b1110, 0b0100, 0b0110]
+; “” ([split, shifted, crossed] & {_ ~ Notices})
+# “[(), (), ()]”
 ```
 **The only one.** Exchange the two ways round at a Room, away from home, and a
 turn still notices just what it did. So a turn is only told up to that. Three
@@ -654,8 +689,9 @@ the new step and some older Rooms. So write Rooms in symbols: `0b110` is `x`
 with `y`, and `0b001` is `e`, the new step. What holds for the symbols holds
 for any older Rooms put in their place, on any Floor.
 
-Take two turns that notice, and ask where they can differ. Noticing fixes
-how each regrouping with `e` comes out, so over the four meetings it
+Take two turns that notice, and ask where they can differ. By Heredity they
+agree on two older Rooms, once they agree a Floor below. Noticing fixes
+how each regrouping with `e` comes out, for Rooms that hold `e` too, so over the four meetings it
 compares, `meetings-of`, the differences cancel. If three of them are known
 not to differ, neither does the fourth. A meeting is named by the kinds of
 its two Rooms.
@@ -683,6 +719,13 @@ meeting of `e` with an older Room.
 ```
 ; (((meetings-of [x, y, e]) &| (.a, .b)^{[a, b, a +^ b]}) | (Cancel ())).left
 # []
+```
+Regrouping with `e` third follows from the other two. Over all three, each
+meeting that is left has `e` in it and comes with its exchange, and noticing
+fixes order there.
+```
+; regrouped [[e, x, y], [x, e, y], [x, y, e]]
+# [[0b001, 0b110], [0b001, 0b100], [0b001, 0b010], [0b100, 0b001], [0b010, 0b001], [0b110, 0b001]]
 ```
 Now the proof. Each move gives some meetings, any that are already settled
 by other means, and the kind it settles. `Prove` takes a move only when
@@ -848,20 +891,14 @@ solved in Python, not HC.
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/05487351d0ae8405801d1d95f2820413a09d1d256f6205f855cb0087979e93ec/issues/010-stress-testing-final-results/010.12-HCL-the-Hotel-in-native-HC.md
 
 **What every Floor keeps.** Presence: every step away leaves a mark. Only
-home, met with itself, comes back the same way round. Heredity: a new Floor
-leaves the older ones alone. When neither Room has left the start at the
-newest return, the turn is the one they had before it.
+home, met with itself, comes back the same way round. And Heredity, from
+step 7.
 ```
 ; ((.r Strip)^{((cayley [r, r]) = 0b0) = ((r & {_}) = (home r))}) ?:
 # <>
-.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  (law [older p, older q]) = (law [p, q])
-};
-; ((.xs Strip, .ys Strip)^{heredity [cayley, xs |&| ys]}) ?:
-# <>
 ```
 Figure 017.13a gives Presence, Heredity and the two facts about grouping
-as reasons to choose this law. Noticing asks less, and gets them.
+as reasons to choose this law. Noticing asks for Heredity, and gets the rest.
 https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb49bec62d4e04712c9136e6e43e870ec48d0873f0b4eb4c4de4c/issues/017-symbolic-figure-observations/017.13a-Hilary-why-the-ordered-Twist-is-faithful.md
 
 **The ladder is the Cayley-Dickson doubling.** Take any two Rooms `p` and
