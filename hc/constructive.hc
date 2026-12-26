@@ -35,7 +35,7 @@ F <- './hc/refinement.hc';
 .Equal R.Equal;
 .Less R.Less;
 .is-count {_ ~ (0.<>)};
-.tally {Denum [.~ 1; _, 0]};
+.tally {Denum [.*% 1; _, 0]};
 .Crossed {.w _; ((w .2) .> (w .0)) ? {(w .3) .>= (w .1)}};
 .product-from {.a _; .n (a .0); .mode (a .1); .j (a .2); .w (a .3); .base (a .4); .factor (a .5); .previous (a .6);
   .done ((mode = 0) ? {(j = n) ? {1} : {0}} : {(Crossed w) ? {1} : {0}});
@@ -48,8 +48,8 @@ F <- './hc/refinement.hc';
   (is-count n) ? {
     (n .>= 2) ? {
       (((mode = 0) ? {1} : {(mode = 1) ? {1} : {0}}) = 1) ? {
-        .unit (Denum [.~ 2; 1, 0, 0, 0]);
-        product-from [n, mode, 0, unit, tally 1, Denum [.~ 2; n, 1, 0, 0], unit]
+        .unit (Denum [.*% 2; 1, 0, 0, 0]);
+        product-from [n, mode, 0, unit, tally 1, Denum [.*% 2; n, 1, 0, 0], unit]
       } : {$!!.invalid-stop}
     } : {$!!.invalid-resolution}
   } : {$!!.invalid-resolution}};

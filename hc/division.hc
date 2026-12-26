@@ -215,9 +215,9 @@ the canonical zero-load empty ordinary array.
 ; [r0.#, r2.#, r2.channels]
 # [0, 2, [[5], [2]]]
 ; “” r0.###
-# “Denum [.~ 1;]”
+# “Denum [.*% 1;]”
 ; “” r2.###
-# “Denum [.~ 1; 5, 2]”
+# “Denum [.*% 1; 5, 2]”
 ; (r2.###) & {_}
 # [5, 2]
 ; (r2 / 3).channels
@@ -237,8 +237,8 @@ loads and `*` is their left-major tensor. The signed-XOR Star is ranked
 # “Denum [0, 0, 0, 1]”
 ; ((Denum [0, 1]) * (Denum [0, 1])) & {_}
 # [0, 0, 0, 1]
-; “” ((Denum [.~ 1; 0, 1]) * (Denum [.~ 1; 0, 1]))
-# “Denum [.~ 1; 1, 0]”
+; “” ((Denum [.*% 1; 0, 1]) * (Denum [.*% 1; 0, 1]))
+# “Denum [.*% 1; 1, 0]”
 ```
 ## Importing
 

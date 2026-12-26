@@ -943,7 +943,7 @@ KD <- './hc/denum.hc';
 .slots3 (newest slots2);
 .slots4 (newest slots3);
 .loads (.slots, .xs)^{(slots & {tally [xs, [_, 0b0]]}) + (slots & {tally [xs, [_, 0b1]]})};
-.denum (.slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.~ ((slots .0).# + 1);])};
+.denum (.slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.*% ((slots .0).# + 1);])};
 .receives (.law, .slots, .xs, .ys)^{
   (KD.loads-of ((denum [slots, xs]) * (denum [slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };

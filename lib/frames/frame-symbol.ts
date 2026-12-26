@@ -819,11 +819,23 @@ export class FrameSymbol extends FrameAtom {
     // The explicit parent is a read in receiver position, whatever kind of
     // frame it is, so a path through it writes nothing. Declaration paths
     // were handled above; an ordinary unparented value answers nil.
-    if (this.is.address === true && this.data === "^") {
+    if (this.readsNextFrame()) {
       const receiver = context.referent();
       return receiver.hasDeclaredParent()
         ? new FrameHandle(receiver.parent.referent(), false)
         : Frame.nil;
+    }
+    // A sign is unary while its left side waits for a value, written with a
+    // dot or without one (spec a30/07). A name that waits was a path, above.
+    if (
+      this.is.address === true && FrameOperator.hasPrefix(this.data) &&
+      context.awaitsValue()
+    ) {
+      return new PendingSign(context, new FrameOperator(this.data));
+    }
+    // The comparator takes one value, the one on its left (spec a31/05).
+    if (this.is.address === true && FrameOperator.takesOne(this.data)) {
+      return context.asContrast();
     }
     // A size operator answers for the receiver itself rather than looking a
     // name up, so the scope a value was read from never answers for it (#411).
@@ -898,6 +910,41 @@ export class FrameSymbol extends FrameAtom {
       !globalOperation(this.data, Frame.nil).is.missing;
     return known ? this.called_by(Frame.nil) : undefined;
   }
+
+  /**
+   * A name spelled as an operation of HC's own table is that operator, `.&`,
+   * so it takes the value on its left as the bare spelling does (#674). After
+   * a name that waits for its value it is a name: a path, `.o .+ {…}`, or the
+   * name an alias holds, `@plus .+`.
+   */
+  public override operatesOn(left: Frame): boolean {
+    return this.is.address === true &&
+      FrameSymbol.namesOperatorAfter(left, this.data);
+  }
+
+  /**
+   * Whether the name spelled `.spelling`, written after `left`, is the
+   * operator of that spelling. The source name asks this before it is read,
+   * and the name it reads as asks it again.
+   */
+  public static namesOperatorAfter(left: Frame, spelling: string): boolean {
+    const named = left.isSymbol() && left.is.address === true &&
+      left.awaitsValue();
+    return !named && spelling !== FrameSymbol.NEXT_FRAME &&
+      (FrameOperator.takesOne(spelling) ||
+        !globalOperation(spelling, Frame.nil).is.missing);
+  }
+
+  /**
+   * Whether this is `.^`, which reads the next frame. The bare `^` writes it,
+   * so this one name is not the operator of its spelling.
+   */
+  private readsNextFrame(): boolean {
+    return this.is.address === true && this.data === FrameSymbol.NEXT_FRAME;
+  }
+
+  /** The spelling of `.^`. */
+  private static readonly NEXT_FRAME = "^";
 
   /** Whether a spelling is an ordinary name rather than an operator or key. */
   public static isIdentifier(spelling: string): boolean {
@@ -1126,6 +1173,16 @@ export class FrameOperator extends FrameSymbol {
 
   public readonly operator: string;
 
+  /** Whether this spelling is the comparator, which takes one value. */
+  public static takesOne(spelling: string): boolean {
+    return spelling === FrameOperator.COMPARATOR;
+  }
+
+  /** Whether an operator of this spelling has a prefix meaning, as `-` has. */
+  public static hasPrefix(spelling: string): boolean {
+    return FrameOperator.PREFIXES.includes(spelling);
+  }
+
   constructor(source: string, meta: Context = NilContext) {
     super(source, meta);
     this.operator = source;
@@ -1165,6 +1222,10 @@ export class FrameOperator extends FrameSymbol {
       return argument.asContrast();
     }
     return Frame.error(`$!.operator-operand-missing ${this.operator}`);
+  }
+
+  public override operatesOn(_left: Frame): boolean {
+    return true;
   }
 
   /** An operator that opens an expression waits for the value it applies to. */
@@ -1210,22 +1271,19 @@ export class FrameOperator extends FrameSymbol {
   public override called_by(context: Frame): Frame {
     // A sign is unary while its left side waits for a value, whatever the
     // spacing, and binary once there is one (spec a30/07).
-    if (
-      FrameOperator.PREFIXES.includes(this.operator) && context.awaitsValue()
-    ) {
+    if (FrameOperator.hasPrefix(this.operator) && context.awaitsValue()) {
       return new PendingSign(context, this);
     }
     // The comparator takes one value, so it answers the same for the value on
     // its left as for one on its right.
     if (this.operator === FrameOperator.COMPARATOR) return context.asContrast();
-    // An operator resolves against its left operand and the global table only,
-    // never the lexical scope the operand was read from (015.02). A class may
-    // answer an operator on its own instances by declaring a method under the
-    // operator's name, found on the operand and its declared parents, the chain
-    // its other methods come from. Resolving nothing else keeps an operator
-    // written inside a method body meaning the global operation rather than
-    // recurring into the class that is running, which a lexical walk would do
-    // for a load read back from the receiver.
+    // A bare operator is the dotted name with the dot left out (#674), so
+    // what the left operand holds under the operator's name answers it,
+    // whichever operator it is. It is found in the operand and along its
+    // `.^`, and never in the scope the operand was read from, so an operator
+    // written in a closure's body does not find the frame that is running by
+    // way of a load read back from it (015.02). `..` as the left operand goes
+    // on looking the same way (#677). Otherwise HC's own table answers.
     const declared = context.declaredOperator(this.data);
     if (declared) return declared;
     const resolved = globalOperation(this.data, context);

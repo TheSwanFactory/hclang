@@ -75,17 +75,17 @@ Routing stores whole Frames in round-robin order without flattening.
 Third hash is raw Denum; its elements retain the channel load magnitudes.
 ```
 ; “” r0.###
-# “Denum [.~ 1;]”
+# “Denum [.*% 1;]”
 ; “” r1.###
-# “Denum [.~ 1; 5]”
+# “Denum [.*% 1; 5]”
 ; “” r2.###
-# “Denum [.~ 1; 5, 6]”
+# “Denum [.*% 1; 5, 6]”
 ; (r2.###) & {_}
 # [5, 6]
 ; [r1.### & {_}, r2.### & {_}, r3.### & {_}]
 # [[5], [5, 6], [5, 6, 7]]
-; [r1.###.~, r1.###.#, r3.###.#, “” r3.###]
-# [1, 1, 3, “Denum [.~ 1; 5, 6, 7]”]
+; [r1.###.*%, r1.###.#, r3.###.#, “” r3.###]
+# [1, 1, 3, “Denum [.*% 1; 5, 6, 7]”]
 ; [((r3 9).###) = ((r3.###) 9), ((r0 9).###) = ((r0.###) 9)]
 # [<>, <>]
 ; “” (RotorRouter [[1], [2], [3]]).###

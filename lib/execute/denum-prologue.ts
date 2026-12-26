@@ -84,7 +84,7 @@ export function denumClass(): Frame {
 }
 
 /**
- * Constructs a Denum with the HC class: `Denum [.~ rank; loads…]`, or
+ * Constructs a Denum with the HC class: `Denum [.*% rank; loads…]`, or
  * `Denum [loads…]` when no rank is given. Every number of children is the
  * same class (007.27, 007.40), and a Denum stores no Count (#623).
  *
@@ -101,7 +101,7 @@ export function constructDenum(
     return constructor;
   }
   const state = new FrameArray([...loads]);
-  if (rank !== undefined) state.set("~", rank);
+  if (rank !== undefined) state.set("*%", rank);
   return FrameExpr.answeredValue(constructor.call(state)).referent();
 }
 

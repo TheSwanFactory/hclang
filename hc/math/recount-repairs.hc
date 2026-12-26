@@ -10,7 +10,7 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 Q <- './hc/quantity.hc';
-.tally {Denum [.~ 1; _, 0]};
+.tally {Denum [.*% 1; _, 0]};
 .signed {.d _; (d .0) - (d .1)};
 .group {.a _; .n (a .0); .k (a .1); .shares ((Denum [(signed n).#]) / k);
   .q (shares (.0 + ((k - 1).#))); .used ((tally q) * (tally k));
@@ -74,12 +74,12 @@ a square. Read its two signed coordinates as rank-one Denums. Derive orthogonali
 equal nonzero squared lengths, under the declared planar dot-product
 observer. No supplied degree value is used as proof.
 ```
-.x-state {.v _; Denum [.~ 1; v .0, v .2]};
-.y-state {.v _; Denum [.~ 1; v .1, v .3]};
+.x-state {.v _; Denum [.*% 1; v .0, v .2]};
+.y-state {.v _; Denum [.*% 1; v .1, v .3]};
 .dot {.a _; .u (a .0); .v (a .1);
   signed (((x-state u) * (x-state v)) + ((y-state u) * (y-state v)))};
-; .edge (Denum [.~ 2; 3, 4, 0, 0]);
-; .quarter (Denum [.~ 2; 0, 1, 0, 0]);
+; .edge (Denum [.*% 2; 3, 4, 0, 0]);
+; .quarter (Denum [.*% 2; 0, 1, 0, 0]);
 ; .b (edge * quarter);
 ; .c (b * quarter);
 ; .d (c * quarter);

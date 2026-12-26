@@ -271,13 +271,13 @@ export class FrameArray extends FrameList {
   }
 
   /**
-   * The method this aggregate declares for the operator `key`, bound to it as
-   * the left operand, or undefined when it declares none (015.02,
-   * `operatorDeclaredBy`).
+   * What this aggregate holds under the operator `key`: a closure bound to it
+   * as the left operand, or the value it holds there, or undefined when it
+   * holds nothing (015.02, #674, `operatorDeclaredBy`).
    *
    * @ignore
    */
-  public override declaredOperator(key: string): BoundMethod | undefined {
+  public override declaredOperator(key: string): Frame | undefined {
     return operatorDeclaredBy(this, key);
   }
 
