@@ -9,6 +9,7 @@ import { FrameList } from "../frames/frame-list.ts";
 import { FrameResource } from "../frames/frame-resource.ts";
 import { FrameScoped } from "../frames/frame-expr.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
+import { inquiry, Unsettled } from "../frames/inquiry.ts";
 import { foldAtoms } from "../frames/reread.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import { weightedLeaves } from "../frames/weighted-path.ts";
@@ -108,6 +109,35 @@ export const SpliceElements = (
     for (const operand of operands) spliced.push(operand);
   }
   return new FrameArray(spliced);
+};
+
+/**
+ * `|&` keeps each element its test does not deny, whole and in order (#655).
+ *
+ * It is `xs &| {(f _) ? {[_]}}` for every `xs`: only nil drops an element, as
+ * only nil is false to `?`. A test that fails has said neither, so its error
+ * takes the element's place and is counted. It only shortens, so it has no
+ * budget to pass.
+ */
+export const KeepElements = (
+  source: Frame,
+  receiver: Frame,
+  receiverState?: ReceiverState,
+): FrameArray => {
+  const kept: Frame[] = [];
+  for (const value of source.elements()) {
+    const answer = receiver.collectingCopy().call(
+      value,
+      Frame.nil,
+      receiverState,
+    );
+    // What stands for a value may be nil or not, so a claim that turns on it is
+    // not settled (spec a31/08), as `?` would leave it.
+    if (inquiry()?.standsIn(answer)) throw new Unsettled("|&");
+    if (answer.isError()) kept.push(answer);
+    else if (answer.referent() !== Frame.nil) kept.push(value);
+  }
+  return new FrameArray(kept);
 };
 
 /**

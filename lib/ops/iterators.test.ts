@@ -4,6 +4,7 @@ import { describe, it } from "@std/testing/bdd";
 import * as frame from "../frames.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import {
+  KeepElements,
   MapElements,
   MapMembers,
   ReduceElements,
@@ -104,6 +105,57 @@ describe("iterators", () => {
 
       expect(SpliceElements(ints(1, 2), new Nothing()).toString())
         .toEqual("[]");
+    });
+  });
+
+  describe("|& keeps the elements its test does not deny (#655)", () => {
+    /** A test that answers what `rule` says of each element. */
+    class Test extends frame.Frame {
+      constructor(private readonly rule: (value: frame.Frame) => frame.Frame) {
+        super();
+      }
+
+      public override collectingCopy(): this {
+        return this;
+      }
+
+      public override call(value: frame.Frame): frame.Frame {
+        return this.rule(value);
+      }
+    }
+
+    it("shares each one it keeps, whole, in a fresh array", () => {
+      const inner = ints(2, 3);
+      const source = new frame.FrameArray([ints(1), inner, ints()]);
+      const result = KeepElements(
+        source,
+        new Test((value) => value === inner ? value : frame.Frame.nil),
+      );
+
+      expect(result.toString()).toEqual("[[2, 3]]");
+      expect(result.at(0).referent()).toBe(inner);
+      expect(source.toString()).toEqual("[[1], [2, 3], []]");
+    });
+
+    it("puts an error in the place of the element it was asked of", () => {
+      const failed = frame.Frame.error("$!.oops");
+      const result = KeepElements(ints(1, 2), new Test(() => failed));
+
+      expect(result.toString()).toEqual("[$!.oops, $!.oops]");
+    });
+
+    it("tests by a fresh copy of an aggregate receiver per element", () => {
+      const receiver = ints(0);
+
+      expect(KeepElements(ints(1, 2), receiver).toString()).toEqual("[1, 2]");
+      expect(receiver.toString()).toEqual("[0]");
+    });
+
+    it("has no budget, since it only shortens", () => {
+      const long = new frame.FrameString("a".repeat(1_000_001));
+
+      expect(KeepElements(long, new Test((value) => value)).size())
+        .toEqual(1_000_001);
     });
   });
 

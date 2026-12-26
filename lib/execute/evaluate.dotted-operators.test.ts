@@ -8,7 +8,7 @@ const last = (program: string): string =>
 
 /** Every operator that has a bare spelling and an entry in the same table. */
 const BARE = [
-  ..."+ - * / %% ** & && &&& &| &|& |&| | || ||| +& +| +^".split(" "),
+  ..."+ - * / %% ** & && &&& &| &|& |& |&| | || ||| +& +| +^".split(" "),
   ..."= == === ~ ~~ ~~~ ? :".split(" "),
 ];
 

@@ -5,6 +5,14 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.86.0 2026-12-26
+
+- **`xs |& f` keeps the elements that pass a test.** `[1, 2, 3, 4] |& {_ .> 2}`
+  is `[3, 4]`. An element that is a list or Bits stays whole, where
+  `xs &| {(test) ? {_}}` takes it apart. `xs |& {-(test)}` keeps the others, and
+  `(xs |& {test}).#` counts. Only nil is false, as it is to `?`, and an error
+  from a test takes the element's place. `|&` was `$!.name-missing`.
+
 ## v0.85.0 2026-12-26
 
 - **`..` goes on looking.** Inside a closure that a name found, `.. .x` looks
