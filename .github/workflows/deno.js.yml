@@ -62,7 +62,7 @@ jobs:
         run: bash scripts/ci-format.sh
 
   # Whether the change touches only files nothing executes: spec/ records and
-  # CLAUDE.md files (scripts/text-only.ts). The format job has already checked
+  # AGENTS.md files (scripts/text-only.ts). The format job has already checked
   # them, so the build job is skipped. A manual dispatch, a first push and
   # anything git cannot compare run in full.
   scope:
