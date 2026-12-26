@@ -337,16 +337,16 @@ it with the minus too
 # [2, 4]
 ```
 
-A test that fails has said neither yes nor no, so its error takes the place of
-the element, where you can see it. It is counted too, so a count is only as good
-as its test. A type is not a test, because it refuses what is outside it. Ask
-with `~`
+A test that fails has said neither, so which elements belong is not known. The
+answer is its error, and not a list with the error in it, so a broken test is
+never counted as one that passed. A type is not a test: it refuses what is
+outside it. Ask with `~`
 
 ```hc
 ; [1, “a”, 3] |& {_ .> 2}
-# [$!.numeric-domain > “a” 2, 3]
+# $!.numeric-domain > “a” 2
 ; .Small <1, 2>; [1, 5] |& Small
-# [1, $!.type-error <1, 2> 5]
+# $!.type-error <1, 2> 5
 ; [1, 5] |& {_ ~ Small}
 # [1]
 ```
