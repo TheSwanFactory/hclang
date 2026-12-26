@@ -7,8 +7,9 @@ where an error is used, the `$!` catch operator of
 [Catching Errors](../doc/GRAMMAR.md#catching-errors) teaches it. This page
 designs a handler declared on a scope, which is deferred until a program needs
 one ([`11`](a13-error-handle/11-recovery-semantics.md) §7). The same section
-defers a "finally". None is needed: a list holds a failure while the cleanup
-runs, as Catching Errors shows.\
+defers a "finally". None is needed
+([`15`](a13-error-handle/15-no-finally-a-list-does-it.md)): a list holds a
+failure while the cleanup runs, as Catching Errors shows.\
 **Merged:** as a design record after v0.26.0. It was written against v0.16.0
 (`41b032a`) and is merged as it stood, so its statements about the interpreter
 describe that version: paths under `cli/hc/` are now under `hc/`, and later
