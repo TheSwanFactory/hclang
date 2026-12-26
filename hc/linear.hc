@@ -80,7 +80,7 @@ F <- './hc/refinement.hc';
 .MatrixOK {.m _; (VectorOK m) ? {
   (VectorOK (m .0)) ? {
     .width ((m .0).#);
-    (((m &| {.row _; ((VectorOK row) ? {(row.# = width)}) ? {[1]} : {[]}}).#) = m.#)
+    (((m |& {.row _; (VectorOK row) ? {(row.# = width)}}).#) = m.#)
   }
 }};
 .Matrix {_ & Vector};

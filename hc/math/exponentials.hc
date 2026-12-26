@@ -110,7 +110,7 @@ arguments whose product remains in that domain.
 ```
 .IntegerLog {.a _; .base (a .0); .target (a .1);
   ((Less [Whole 1,base]) ? {A.Positive target}) ? {
-    [0,1,2,3,4,5,6,7,8] &| {.k _; (Equal [A.Pow [base,k],target]) ? {[k]} : {[]}}
+    [0,1,2,3,4,5,6,7,8] |& {Equal [A.Pow [base,_],target]}
   } : {$!!.log-domain}};
 ; [IntegerLog [Whole 2,Whole 32],IntegerLog [Whole 3,Whole 27],IntegerLog [Whole 2,Whole 6],IntegerLog [Whole 2,Whole 1]]
 # [[5], [3], [], [0]]

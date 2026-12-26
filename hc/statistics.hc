@@ -33,7 +33,7 @@ A <- './hc/analysis.hc';
 .valid-rows {.rows _;
   (is-array rows) ? {
     ((rows.# .> 0) ? {(rows.# .<= 32)}) ? {
-      (((rows &| {(valid-row _) ? {[1]} : {[]}}).#) = rows.#)
+      (((rows |& {valid-row _}).#) = rows.#)
     } : {()}
   } : {()}};
 .Weight {.rows _; (valid-rows rows) ? {
@@ -204,7 +204,7 @@ use strictly greater. The median averages these two states.
   (i = xs.#) ? {best} : {
     .x (xs (.0 + i)); maximum-from [xs, i + 1, (Less [best, x]) ? {x} : {best}]
   }};
-.active {.rows _; rows &| {.row _; ((row .1) .> 0) ? {[row .0]} : {[]}}};
+.active {.rows _; rows &| {.row _; ((row .1) .> 0) ? {[row .0]}}};
 .cumulative-from {.a _; .rows (a .0); .candidate (a .1); .i (a .2); .acc (a .3);
   (i = rows.#) ? {acc} : {
     .row (rows (.0 + i));
@@ -214,11 +214,11 @@ use strictly greater. The median averages these two states.
   }};
 .CumulativeWeight {.a _; cumulative-from [a .0, a .1, 0, Whole 0]};
 .median-candidates {.a _; .rows (a .0); .n (a .1); .xs (a .2); .strict (a .3);
-  xs &| {.x _;
+  xs |& {.x _;
     .cum (CumulativeWeight [rows, x]);
     .twice (Multiply [Whole 2, cum]);
     .good ((strict = 1) ? {(Less [n, twice]) ? {1} : {0}} : {(A.Nonnegative (Subtract [twice, n])) ? {1} : {0}});
-    (good = 1) ? {[x]} : {[]}
+    good = 1
   }};
 .Summary {.rows _; .n (Weight rows); .xs (active rows);
   .lo (minimum-from [xs, 1, xs .0]); .hi (maximum-from [xs, 1, xs .0]);

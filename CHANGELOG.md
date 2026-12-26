@@ -5,6 +5,12 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.88.1 2026-12-26
+
+- **The bundled `hc/` files filter with `|&`** (#655). "Keep unless" is written
+  with a minus, and a count of matches is the size of what was kept. No answer
+  changes.
+
 ## v0.88.0 2026-12-26
 
 - **The Hotel asks where it counted, and names no side.** `hc/hotel.hc` is

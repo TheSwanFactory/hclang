@@ -16,7 +16,7 @@ Denums <- './hc/denum.hc';
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
 .valid-parts {.a _; (is-array a) ? {
-  (a.# = 4) ? {((a &| {(is-count _) ? {[1]} : {[]}}).#) = 4} : {()}
+  (a.# = 4) ? {((a |& {is-count _}).#) = 4} : {()}
 } : {()}};
 .Ratio {.a _; (valid-parts a) ? {
   ((a .2) = (a .3)) ? {$!!.ratio-zero-denominator} : {

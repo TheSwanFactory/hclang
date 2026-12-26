@@ -212,7 +212,7 @@ than reporting smaller angles as reflex interior angles.
     }
   }};
 .CyclicRays {.r _; (r.# .>= 2) ? {
-  (((r &| {.v _; (nonzero v) ? {[]} : {[1]}}).#) = 0) ? {cycle-check [r,0,0]} : {$!!.zero-ray}
+  (((r |& {-(nonzero _)}).#) = 0) ? {cycle-check [r,0,0]} : {$!!.zero-ray}
 } : {$!!.ray-count}};
 .around {.r _; .valid (CyclicRays r); valid ? {around-from [r,0,7]}};
 ; .r (around [axis,Plane [1,1,0,0],Plane [0,1,0,0]]);

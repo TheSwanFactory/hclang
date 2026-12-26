@@ -76,9 +76,9 @@ checks below read the sedenion law and its corners.
 .routed {.l _; .d (l.#); (range d) &| {.x _; .row (l (.0 + x)); (range d) &| {.y _;
   .p (row (.0 + y)); .loads (p .1); .k (xor [x, y]);
   .one (((p .0) = 1) ? {(((loads (.0 + k)) + (loads (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
-  (one = 1) ? {[]} : {[[x, y]]}}}};
+  -(one = 1) ? {[[x, y]]}}}};
 .corner {.w _; .d (w.#); .c (block [w16, d]);
-  ((range d) &| {.x _; (range d) &| {.y _; ((at [w, x, y]) = (at [c, x, y])) ? {[]} : {[1]}}}).#};
+  ((range d) &| {.x _; (range d) |& {.y _; -((at [w, x, y]) = (at [c, x, y]))}}).#};
 ; (laws + [l16]) & {(routed _).#}
 # [0, 0, 0, 0]
 ; lows & {corner _}
@@ -103,7 +103,7 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
     .diag ((x = y) ? {((at [w, x, x]) = (nu x)) ? {0} : {1}} : {0});
     .dnu ((((nu x) + (nu y)) + (nu (xor [x, y]))) %% 2);
     .tr ((((at [w, y, x]) + (at [w, x, y])) + dnu) %% 2);
-    ((diag + tr) = 0) ? {[]} : {[[x, y]]}}}};
+    -((diag + tr) = 0) ? {[[x, y]]}}}};
 ; (lawful 16).#
 # 0
 ```
@@ -142,7 +142,7 @@ disagreeing triples: with the reveal, and without it.
     .reveal (((s .>= n) ? {1} : {0}) * (((J (.0 + sl)) (.0 + xl)) (.0 + yl)));
     .gap (((kat [x, y, s]) + (kat [xl, yl, sl])) %% 2);
     [[((gap + reveal) %% 2), gap]]}}});
-  [(gaps &| {.g _; ((g .0) = 1) ? {[1]} : {[]}}).#, (gaps &| {.g _; ((g .1) = 1) ? {[1]} : {[]}}).#]};
+  [(gaps |& {(_ .0) = 1}).#, (gaps |& {(_ .1) = 1}).#]};
 ```
 With the reveal, the doubling from the octonions to the sedenions satisfies
 K∘CD = S∘K on all 4096 triples. Without it, the comparison fails exactly where
@@ -167,13 +167,13 @@ lists them, and the sedenion squares `sq16` are listed once.
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/016-cayley-dickson-space-elevator/theorems/T02-first-sedenion-crack.md
 ```
 .squares {.n _;
-  (range n) &| {.s _; (s = 0) ? {[]} : {
+  (range n) &| {.s _; -(s = 0) ? {
     (range n) &| {.x _; (x .< (xor [x, s])) ? {
       (range n) &| {.y _; .keep ((y .< (xor [y, s])) ? {(x = y) ? {0} : {1}} : {0});
-        (keep = 1) ? {[[s, x, y, kat [x, y, s]]]} : {[]}}} : {[]}}}}};
-.positive {.sq _; sq &| {.q _; ((q .3) = 0) ? {[q]} : {[]}}};
+        (keep = 1) ? {[[s, x, y, kat [x, y, s]]]}}}}}}};
+.positive {.sq _; sq |& {(_ .3) = 0}};
 .census {.sq _; .pos (positive sq);
-  [sq.#, pos.#, (pos &| {.q _; ((q .1) .< (q .2)) ? {[q]} : {[]}}).#]};
+  [sq.#, pos.#, (pos |& {(_ .1) .< (_ .2)}).#]};
 .sq16 (squares 16);
 ```
 The complex numbers, quaternions and octonions have no positive square. The
@@ -194,7 +194,7 @@ Every positive square crosses the two octonion halves with a basis below it,
 and every square whose lower data is a basis is positive:
 ```
 .basis {.q _; ((q .0) .>= 8) ? {indep [((q .0) %% 8), (q .1), (q .2)]} : {0}};
-; [((positive sq16) &| {.q _; ((basis q) = 1) ? {[q]} : {[]}}).#, (sq16 &| {.q _; ((basis q) = 1) ? {[q]} : {[]}}).#]
+; [((positive sq16) |& {(basis _) = 1}).#, (sq16 |& {(basis _) = 1}).#]
 # [168, 168]
 ```
 ## T03: a two-term zero divisor
@@ -212,7 +212,7 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
 .zero-divisor {.zx (KD.Denum ((pair [32, 1, 10]) | [.*% 5;])); .zy (KD.Denum ((pair [32, 4, 31]) | [.*% 5;]));
   .zxy ((zx * zy) & {_});
   [((zxy &| {_ [1]}).#), (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
-    ((p + m) = 0) ? {[]} : {[[k, p, m]]}}]};
+    -((p + m) = 0) ? {[[k, p, m]]}}]};
 ; zero-divisor ()
 # [4, [[5, 1, 1], [14, 1, 1]]]
 ```
@@ -242,10 +242,10 @@ across both sheets. `bare` is the completed relation on the disguised points,
 The helpers `index`, `has`, `without`, `meet` and `image` handle finite lists
 of points and compare them only by equality.
 ```
-.index {.a _; .x (a .0); .l (a .1); ((range (l.#)) &| {.k _; ((l (.0 + k)) = x) ? {[k]} : {[]}}) .0};
-.has {.a _; .x (a .0); ((a .1) &| {.y _; (y = x) ? {[1]} : {[]}}).#};
-.without {.a _; .b (a .1); (a .0) &| {.x _; ((has [x, b]) = 0) ? {[x]} : {[]}}};
-.meet {.a _; .X (a .0); .l (a .1); X &| {.x _; ((l &| {.r _; ((has [x, r]) = 0) ? {[1]} : {[]}}).#) = 0 ? {[x]} : {[]}}};
+.index {.a _; .x (a .0); .l (a .1); ((range (l.#)) |& {(l (.0 + _)) = x}) .0};
+.has {.a _; .x (a .0); ((a .1) |& {_ = x}).#};
+.without {.a _; .b (a .1); (a .0) |& {(has [_, b]) = 0}};
+.meet {.a _; .X (a .0); .l (a .1); X |& {.x _; ((l |& {(has [x, _]) = 0}).#) = 0}};
 .image {.a _; (a .2) (.0 + (index [(a .0), (a .1)]))};
 .pi ((range 32) & {.x _; ((13 * x) + 7) %% 32});
 .unpi ((range 32) & {.y _; index [y, pi]});
@@ -275,11 +275,11 @@ H(a, z, s) ⊕ H(z, b, s) ⊕ H(z, z, s) vanishes for every b. `radicals [h, z]`
 reads each row of H against the zero row directly, without building B.
 ```
 .zeros {.h _; .X (range (h.#));
-  X &| {.s _; .hs (h (.0 + s)); ((X &| {.a _; (((hs (.0 + a)) (.0 + a)) = 1) ? {[1]} : {[]}}).# = 0) ? {[s]} : {[]}}};
+  X |& {.s _; .hs (h (.0 + s)); (X |& {.a _; ((hs (.0 + a)) (.0 + a)) = 1}).# = 0}};
 .radicals {.a _; .h (a .0); .z (a .1); .X (range (h.#));
   h & {.hs _; .zrow (hs (.0 + z)); .zz (zrow (.0 + z));
-    X &| {.p _; .row (hs (.0 + p)); .c (((row (.0 + z)) + zz) %% 2);
-      ((X &| {.q _; ((((row (.0 + q)) + (zrow (.0 + q))) + c) %% 2 = 0) ? {[]} : {[1]}}).# = 0) ? {[p]} : {[]}}}};
+    X |& {.p _; .row (hs (.0 + p)); .c (((row (.0 + z)) + zz) %% 2);
+      (X |& {.q _; -((((row (.0 + q)) + (zrow (.0 + q))) + c) %% 2 = 0)}).# = 0}}};
 .h bare;
 .X (range (h.#));
 .H {.a _; ((h (.0 + (a .2))) (.0 + (a .0))) (.0 + (a .1))};
@@ -299,12 +299,12 @@ v_j is the flat point in T_j ∖ T_{j+1}, and **the core** U is the zero with th
 flat points outside T₄. `atomsets` keeps every candidate, so uniqueness is
 checked.
 ```
-.A (X &| {.s _; (s = z) ? {[]} : {(((R (.0 + s)).#) = (X.#)) ? {[s]} : {[]}}});
+.A (X |& {.s _; -(s = z) ? {((R (.0 + s)).#) = (X.#)}});
 .nonflat (without [X, [z] + A]);
 .defect {.s _; (without [A, R (.0 + s)]).#};
 .n (((A.#) - 7).#);
-.flag (((range n) & {.i _; meet [X, nonflat &| {.s _; ((defect s) = (i + 6)) ? {[R (.0 + s)]} : {[]}}]}) + [[z]]);
-.atomsets ((range n) & {.i _; (without [flag (.0 + i), flag (.0 + (i + 1))]) &| {.x _; ((has [x, A]) = 1) ? {[x]} : {[]}}});
+.flag (((range n) & {.i _; meet [X, nonflat &| {.s _; ((defect s) = (i + 6)) ? {[R (.0 + s)]}}]}) + [[z]]);
+.atomsets ((range n) & {.i _; (without [flag (.0 + i), flag (.0 + (i + 1))]) |& {(has [_, A]) = 1}});
 .atoms (atomsets & {_ .0});
 .U ([z] + (without [A, flag .0]));
 ; [n, flag, atomsets, U]
@@ -322,11 +322,11 @@ pairing, and the top floor is the last rung's floor with its image.
 ```
 .rung {.a _; .floor (a .0); .i (a .1); .t (flag (.0 + i));
   floor & {.r _; (r = z) ? {[atoms (.0 + i)]} : {
-    nonflat &| {.s _; .rs (R (.0 + s));
+    nonflat |& {.s _; .rs (R (.0 + s));
       .outside ((without [t, rs]).#);
-      .meets (rs &| {.x _; ((has [x, floor]) = 1) ? {[x]} : {[]}});
+      .meets (rs |& {(has [_, floor]) = 1});
       .two (((meets.#) = 2) ? {(has [z, meets]) + (has [r, meets])} : {0});
-      ((outside = 0) ? {(two = 2) ? {[s]} : {[]}} : {[]})}}}};
+      (outside = 0) ? {two = 2}}}}};
 .climb {.a _; .floor (a .0); .i (a .1);
   (i = n) ? {[]} : {.c (rung [floor, i]); .tau (c & {_ .0});
     [[floor, c, tau]] + (climb [floor + tau, (i + 1)])}};
@@ -339,9 +339,9 @@ points share an image: each rung is a bijection onto a disjoint sheet. The top
 floor is every point.
 ```
 .faults {.rg _; .floor (rg .0); .tau (rg .2);
-  [((rg .1) &| {.c _; ((c.#) = 1) ? {[]} : {[c]}}).#,
-   (tau &| {.t _; ((has [t, floor]) = 0) ? {[]} : {[t]}}).#,
-   ((range (tau.#)) &| {.k _; ((index [(tau (.0 + k)), tau]) = k) ? {[]} : {[k]}}).#]};
+  [((rg .1) |& {-((_.#) = 1)}).#,
+   (tau |& {-((has [_, floor]) = 0)}).#,
+   ((range (tau.#)) |& {-((index [(tau (.0 + _)), tau]) = _)}).#]};
 ; [rungs & {faults _}, (without [X, top]).#, top.#]
 # [[[0, 0, 0], [0, 0, 0]], 0, 32]
 ```
@@ -360,7 +360,7 @@ reads the Fano table and every point's peeled form, each computed once.
 ```
 .fano {.a _; .x (a .0); .y (a .1); .t1 ((rungs .0) .2);
   (x = z) ? {[y]} : {(y = z) ? {[x]} : {(x = y) ? {[z]} : {
-    (without [U, [z, x, y]]) &| {.w _; (((H [x, y, w]) + (H [x, y, image [w, U, t1]])) %% 2 = 0) ? {[w]} : {[]}}}}}};
+    (without [U, [z, x, y]]) |& {.w _; ((H [x, y, w]) + (H [x, y, image [w, U, t1]])) %% 2 = 0}}}}};
 .fanot (U & {.x _; U & {.y _; fano [x, y]}});
 .coresum (fanot & {.row _; row & {.c _; index [(c .0), U]}});
 .down {.a _; .p (a .0); .i (a .1);
@@ -373,7 +373,7 @@ reads the Fano table and every point's peeled form, each computed once.
 .labelled ((range (X.#)) & {.k _; index [k, keys]});
 .plus {.a _; .p (info (.0 + (a .0))); .q (info (.0 + (a .1)));
   labelled (.0 + (((coresum (.0 + (p .0))) (.0 + (q .0))) + (8 * (xor [(p .1), (q .1)]))))};
-; (fanot &| {.row _; row &| {.c _; ((c.#) = 1) ? {[]} : {[c]}}}).#
+; (fanot &| {.row _; row |& {-((_.#) = 1)}}).#
 # 0
 ```
 ## Shell residuals
@@ -394,7 +394,7 @@ the shell modulus is q = 0.
   (zs = 0) ? {(x = y) ? {0} : {(x = s) ? {0} : {(y = s) ? {0} : {((plus [x, y]) = s) ? {0} : {1}}}}} : {0}};
 .residual {.i _; .rg (rungs (.0 + i)); .F (rg .0); .tau (rg .2);
   (without [F, [z]]) &| {.s _; .ts (image [s, F, tau]);
-    F &| {.x _; F &| {.y _; ((((H [x, y, ts]) + (H [x, y, s])) + (rank3 [x, y, s])) %% 2 = 0) ? {[]} : {[[x, y, s]]}}}}};
+    F &| {.x _; F &| {.y _; -((((H [x, y, ts]) + (H [x, y, s])) + (rank3 [x, y, s])) %% 2 = 0) ? {[[x, y, s]]}}}}};
 ; (range n) & {(residual _).#}
 # [0, 0]
 ```
@@ -408,9 +408,9 @@ whose peeled form differs, and `missum` the pairs, all 1024 of them, whose sum
 does.
 ```
 .model {.p _; unpi (.0 + p)};
-.misplaced (X &| {.p _; .m (model p); .c (info (.0 + p));
-  ((((model (U (.0 + (c .0)))) = (m %% 8)) ? {((c .1) = (((m - (m %% 8)) / 8).#)) ? {0} : {1}} : {1}) = 0) ? {[]} : {[p]}});
-.missum (X &| {.x _; X &| {.y _; ((model (plus [x, y])) = (xor [model x, model y])) ? {[]} : {[[x, y]]}}});
+.misplaced (X |& {.p _; .m (model p); .c (info (.0 + p));
+  -(((model (U (.0 + (c .0)))) = (m %% 8)) ? {(c .1) = (((m - (m %% 8)) / 8).#)})});
+.missum (X &| {.x _; X &| {.y _; -((model (plus [x, y])) = (xor [model x, model y])) ? {[[x, y]]}}});
 ; [model z, atoms & {model _}, misplaced, missum]
 # [0, [8, 16], [], []]
 ```
@@ -420,7 +420,7 @@ width 16. `floor` lists the triples that disagree.
 ```
 .k8 (curvature (lows .2));
 .floor (U &| {.s _; U &| {.x _; U &| {.y _;
-  ((H [x, y, s]) = (((k8 (.0 + (model s))) (.0 + (model x))) (.0 + (model y)))) ? {[]} : {[[x, y, s]]}}}});
+  -((H [x, y, s]) = (((k8 (.0 + (model s))) (.0 + (model x))) (.0 + (model y)))) ? {[[x, y, s]]}}}});
 ; floor.#
 # 0
 ```
@@ -447,8 +447,8 @@ the first crack.
 .on {.a _; .g (a .0); .x (a .1);
   (xor [xor [(((x %% 2) = 1) ? {g .0} : {0}), ((((half x) %% 2) = 1) ? {g .1} : {0})], ((x .>= 4) ? {g .2} : {0})]).#};
 .linear {.g _; (range 16) & {.x _; .c (x %% 8); (xor [on [g, c], ((x - c).#)]).#}};
-.breaks {.phi _; .P (range 16); (P &| {.s _; .fs (phi (.0 + s)); P &| {.a _; .fa (phi (.0 + a)); P &| {.b _;
-  ((kat [a, b, s]) = (kat [fa, phi (.0 + b), fs])) ? {[]} : {[1]}}}}).#};
+.breaks {.phi _; .P (range 16); (P &| {.s _; .fs (phi (.0 + s)); P &| {.a _; .fa (phi (.0 + a)); P |& {.b _;
+  -((kat [a, b, s]) = (kat [fa, phi (.0 + b), fs]))}}}).#};
 .key {.t _; ((64 * (t .0)) + (8 * (t .1))) + (t .2)};
 .generate {.gens _;
   .grow {.a _; .seen (a .0); .front (a .1);
@@ -456,7 +456,7 @@ the first crack.
       .cands (front &| {.f _; gens & {.g _; f & {.x _; on [g, x]}}});
       .ck (cands & {key _}); .sk (seen & {key _});
       .fresh ((range (cands.#)) &| {.k _; .kc (ck (.0 + k));
-        ((has [kc, sk]) = 0) ? {((index [kc, ck]) = k) ? {[cands (.0 + k)]} : {[]}} : {[]}});
+        ((has [kc, sk]) = 0) ? {((index [kc, ck]) = k) ? {[cands (.0 + k)]}}});
       grow [seen + fresh, fresh]}};
   grow [[[1, 2, 4]], [[1, 2, 4]]]};
 ; [breaks (linear [2, 4, 3]), breaks (linear [1, 2, 5]), (generate [[2, 4, 3], [1, 2, 5]]).#]

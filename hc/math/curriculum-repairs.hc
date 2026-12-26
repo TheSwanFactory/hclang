@@ -382,7 +382,7 @@ spellings, and explicitly restrict the range to 1 through 3999.
   }}}}};
 .same-symbols {.a _; .x (a .0); .y (a .1);
   ((x.#) = (y.#)) ? {
-    (((x |&| y) &| {.p _; ((p .0) = (p .1)) ? {[]} : {[1]}}).#) = 0
+    (((x |&| y) |& {-((_ .0) = (_ .1))}).#) = 0
   }};
 .oriented tally;
 .decode-from {.a _; .xs (a .0); .i (a .1); .sum (a .2);
@@ -396,7 +396,7 @@ spellings, and explicitly restrict the range to 1 through 3999.
     .r (minus [v, w]);
     ((r .0) .< (r .1)) ? {encode-from [v, i + 1]} : {(row .1) + (encode-from [r, i])}}};
 .roman {.xs _; .weights (xs & symbol-value);
-  (((weights &| {(_ = 0) ? {[1]} : {[]}}).#) = 0) ? {
+  (((weights |& {_ = 0}).#) = 0) ? {
     .sum (decode-from [weights, 0, oriented 0]); .v (signed sum);
     (v .> 0) ? {(v .<= 3999) ? {
       (same-symbols [encode-from [sum, 0], xs]) ? {v} : {$!!.invalid-roman}
