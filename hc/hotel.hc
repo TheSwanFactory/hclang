@@ -30,13 +30,13 @@ When the types of the names do not say, HC does not guess. It answers
 
 **Counted.** What cannot be asked yet is counted, on the first few Floors.
 `xs |& {test}` keeps what passes a test, and minus turns a test round. So
-`fails` counts what does not hold, and should answer 0. A broken test answers
-an error, which is kept, and so it is counted as a failure. A count is an
-observation, not a proof.
+`fails` counts what does not hold, and should answer 0. A broken test says
+neither yes nor no, so there is no count, and `fails` answers its error. A
+count is an observation, not a proof.
 ```
 .fails (.xs, .test)^{(xs |& {-(test _)}).#};
 ; [fails [[1, 2], {_ = _}], fails [[1, 2], {_ = 1}], fails [[1, 2], {nosuch _}]]
-# [0, 1, 2]
+# [0, 1, $!.name-missing .nosuch]
 ```
 ## 1. Begin with a name
 
@@ -1082,11 +1082,12 @@ older turns, and Heredity must catch it.
 ; floors & {disturbed [drifting, _]}
 # [0, 6, 30]
 ```
-**A turn that only errors.** `broken` must fail everywhere.
+**A turn that only errors.** `broken` must pass nowhere. Two of the checks
+answer its error, and undo counts a failure for every pair.
 ```
 .broken (.p, .q)^{undefined-name p};
 ; [exceptions [broken, floor2], disturbed [broken, floor2], failures [broken, steps, floor2]]
-# [16, 16, 16]
+# [$!.name-missing .undefined-name, $!.name-missing .undefined-name, 16]
 ```
 **None of them is a member.** The type of step 7 refuses every turn in this
 section, the one that only errors among them.

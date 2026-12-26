@@ -114,16 +114,17 @@ export const SpliceElements = (
 /**
  * `|&` keeps each element its test does not deny, whole and in order (#655).
  *
- * It is `xs &| {(f _) ? {[_]}}` for every `xs`: only nil drops an element, as
- * only nil is false to `?`. A test that fails has said neither, so its error
- * takes the element's place and is counted. It only shortens, so it has no
- * budget to pass.
+ * It is `xs &| {(f _) ? {[_]}}` while no test errors: only nil drops an element,
+ * as only nil is false to `?`. A test that errors has said neither yes nor no, so
+ * which elements belong is not known, and its error is the whole answer. A list that
+ * held the error would count it as kept. It only shortens, so it has no budget
+ * to pass.
  */
 export const KeepElements = (
   source: Frame,
   receiver: Frame,
   receiverState?: ReceiverState,
-): FrameArray => {
+): Frame => {
   const kept: Frame[] = [];
   for (const value of source.elements()) {
     const answer = receiver.collectingCopy().call(
@@ -134,8 +135,8 @@ export const KeepElements = (
     // What stands for a value may be nil or not, so a claim that turns on it is
     // not settled (spec a31/08), as `?` would leave it.
     if (inquiry()?.standsIn(answer)) throw new Unsettled("|&");
-    if (answer.isError()) kept.push(answer);
-    else if (answer.referent() !== Frame.nil) kept.push(value);
+    if (answer.isError()) return answer;
+    if (answer.referent() !== Frame.nil) kept.push(value);
   }
   return new FrameArray(kept);
 };
