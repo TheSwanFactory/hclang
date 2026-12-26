@@ -1,5 +1,5 @@
 {
-  "version": "0.83.4",
+  "version": "0.84.0",
   "nodeModulesDir": "manual",
   "bin": {
     "hc": "scripts/hc"
