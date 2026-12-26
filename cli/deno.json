@@ -1,5 +1,5 @@
 {
-  "version": "0.83.4",
+  "version": "0.87.0",
   "description": "Homoiconic C command-line interface and REPL",
   "entry": "./hc.ts",
   "bin": {

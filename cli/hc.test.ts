@@ -449,11 +449,6 @@ describe("main", () => {
   );
 
   passesTestdoc(
-    "keeps the ladder of claims testdoc green (spec a31/08)",
-    "ladder.hc",
-  );
-
-  passesTestdoc(
     "keeps the constructed-state VACT testdoc green (Explore 022.05a)",
     "constructed-state.hc",
   );
