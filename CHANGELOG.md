@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.84.0 2026-12-26
+## v0.85.0 2026-12-26
 
 - **`..` goes on looking.** Inside a closure that a name found, `.. .x` looks
   for `x` from the next place along, and what it finds runs with the same `_^`.
