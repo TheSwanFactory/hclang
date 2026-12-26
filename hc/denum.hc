@@ -12,7 +12,7 @@ The third hash answers a raw Denum (Shtuka 002.11).
 
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
-.all-counts {((_ &| {(is-count _) ? [1]}).#) = (_.#)};
+.all-counts {((_ |& {is-count _}).#) = (_.#)};
 ```
 `spread` deals a Size as evenly as it can over `ways` loads, the larger loads
 first. `-` and `/` answer an Integer and a load is a Count, so `.##` turns the
@@ -68,8 +68,8 @@ over 2 ** r slots.
   (cs.# = 0) ? {n [0]} : {(n = 1) ? {[(cs & {_ .1}).##]} : {
     .h ((n / 2).#);
     .mid (lo + h);
-    .below (cs &| {.c _; ((c .0) .< mid) ? {[c]} : {[]}});
-    .above (cs &| {.c _; ((c .0) .< mid) ? {[]} : {[c]}});
+    .below (cs |& {(_ .0) .< mid});
+    .above (cs |& {-((_ .0) .< mid)});
     (gather [below, lo, h]) + (gather [above, mid, h])}}};
 .bsp_slots {.a _; .l (a .0); .r (a .1);
   .ml (pow2 (l.#)); .mr (pow2 (r.#));

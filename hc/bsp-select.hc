@@ -109,24 +109,24 @@ independent] for each Floor.
 .kind {.a _; .h (a .0); .x (a .1); .y (a .2); .z (a .3);
   ((indep [x, y, z]) = 0) ? {1} : {((indep [(x %% h), (y %% h), (z %% h)]) = 0) ? {2} : {0}}};
 .cells {.a _; .x (a .0); .y (a .1); .z (a .2);
-  [[y, z], [(xor [x, y]), z], [x, (xor [y, z])], [x, y]] &| {.c _; (((nz (c .0)) * (nz (c .1))) = 1) ? {[c]} : {[]}}};
+  [[y, z], [(xor [x, y]), z], [x, (xor [y, z])], [x, y]] |& {.c _; ((nz (c .0)) * (nz (c .1))) = 1}};
 .equations {.M _; .h (half M); .X (range M);
-  .squares (X &| {.x _; (x = 0) ? {[]} : {[[[[x, x]], 1, M, 0]]}});
-  .triples (X &| {.x _; X &| {.y _; X &| {.z _; .k (kind [h, x, y, z]); (k = 0) ? {[]} : {[[(cells [x, y, z]), (k - 1), M, k]]}}}});
+  .squares (X &| {.x _; -(x = 0) ? {[[[[x, x]], 1, M, 0]]}});
+  .triples (X &| {.x _; X &| {.y _; X &| {.z _; .k (kind [h, x, y, z]); -(k = 0) ? {[[(cells [x, y, z]), (k - 1), M, k]]}}}});
   squares + triples};
 .eqs ([2, 4, 8, 16] &| {equations _});
 .broken {.v _; eqs &| {.q _;
-  .ones (((q .0) &| {.c _; ((at [v, (c .0), (c .1)]) = 1) ? {[1]} : {[]}}).#);
-  (((ones + (q .1)) %% 2) = 0) ? {[]} : {[[(q .2), (q .3)]]}}};
+  .ones (((q .0) |& {.c _; (at [v, (c .0), (c .1)]) = 1}).#);
+  -(((ones + (q .1)) %% 2) = 0) ? {[[(q .2), (q .3)]]}}};
 .tally {.v _; .b (broken v);
-  [2, 4, 8, 16] & {.M _; [0, 1, 2] & {.k _; (b &| {.p _; (p = [M, k]) ? {[1]} : {[]}}).#}}};
+  [2, 4, 8, 16] & {.M _; [0, 1, 2] & {.k _; (b |& {_ = [M, k]}).#}}};
 ```
 On the sedenion Floor there are 15 Square equations, 1576 dependent triples
 and 1176 newly independent ones. The Denum's law satisfies every equation on
 every Floor:
 ```
-.sedenion (eqs &| {.q _; ((q .2) = 16) ? {[q]} : {[]}});
-; [0, 1, 2] & {.k _; (sedenion &| {.q _; ((q .3) = k) ? {[q]} : {[]}}).#}
+.sedenion (eqs |& {(_ .2) = 16});
+; [0, 1, 2] & {.k _; (sedenion |& {(_ .3) = k}).#}
 # [15, 1576, 1176]
 ; tally w
 # [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
@@ -159,12 +159,12 @@ it was.
 .put {.a _; .x ((a .1) .0); .y ((a .1) .1); .s (a .2);
   (a .0) && {.r _; ((r .0) = (.0 + x)) ? {(r .1) && {.p _; ((p .0) = (.0 + y)) ? {s} : {p .1}}} : {r .1}}};
 .Solver {[.t _; .apply {.q _; .cs (q .0);
-  .unknown (cs &| {.c _; ((at [t, (c .0), (c .1)]) = 2) ? {[c]} : {[]}});
-  .set ((cs &| {.c _; ((at [t, (c .0), (c .1)]) = 1) ? {[1]} : {[]}}).#);
+  .unknown (cs |& {.c _; (at [t, (c .0), (c .1)]) = 2});
+  .set ((cs |& {.c _; (at [t, (c .0), (c .1)]) = 1}).#);
   ((unknown.#) = 1) ? {Solver (put [t, (unknown .0), (((q .1) + set) %% 2)])}};]};
 .deduced ((eqs | (Solver anchored)) .t);
-.count {.a _; .v (a .0); .s (a .1); ((v &| {_}) &| {.c _; (c = s) ? {[c]} : {[]}}).#};
-.differ ((range N) &| {.x _; (range N) &| {.y _; ((at [deduced, x, y]) = (at [w, x, y])) ? {[]} : {[[x, y]]}}});
+.count {.a _; .v (a .0); .s (a .1); ((v &| {_}) |& {_ = s}).#};
+.differ ((range N) &| {.x _; (range N) &| {.y _; -((at [deduced, x, y]) = (at [w, x, y])) ? {[[x, y]]}}});
 ```
 The anchors fix 11 cells, leaving 214 of the 225 nonzero cells unknown. One
 pass forces all 214, none remains unknown, and the deduced table is the
@@ -177,7 +177,7 @@ As a control, the same single pass without the newly-independent equations
 leaves 144 cells unknown, so the deduction is not automatic. The witnesses
 below show that the freedom left without births is real.
 ```
-.nobirths (eqs &| {.q _; ((q .3) = 2) ? {[]} : {[q]}});
+.nobirths (eqs |& {-((_ .3) = 2)});
 ; count [((nobirths | (Solver anchored)) .t), 2]
 # 144
 ```
@@ -229,7 +229,7 @@ its lifts. The octonion Floor now misses Contrast on 96 newly independent
 triples.
 ```
 .lifted [[2, 5], [2, 7], [2, 13], [2, 15], [5, 2], [5, 7], [5, 10], [5, 15], [7, 2], [7, 5], [7, 10], [7, 13], [10, 5], [10, 7], [10, 13], [10, 15], [13, 2], [13, 7], [13, 10], [13, 15], [15, 2], [15, 5], [15, 10], [15, 13]];
-.nohered (flip [w, {.p _; (lifted &| {.c _; (c = p) ? {[1]} : {[]}}).#}]);
+.nohered (flip [w, {.p _; (lifted |& {_ = p}).#}]);
 ; tally nohered
 # [[0, 0, 0], [0, 0, 0], [0, 0, 96], [0, 0, 0]]
 ```

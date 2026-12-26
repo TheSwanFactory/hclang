@@ -33,7 +33,7 @@ R <- './hc/ratio.hc';
 .Add {.a _; add-from [a .0,a .1,0,max [(a .0).#,(a .1).#]]};
 .Negate {_ & R.Negate};
 .Subtract {.a _; Add [a .0,Negate (a .1)]};
-.is-zero {_ &| {.v _; (R.Equal [v,Whole 0]) ? {[]} : {[1]}}};
+.is-zero {_ |& {-(R.Equal [_,Whole 0])}};
 .Equal {.a _; ((is-zero (Subtract a)).#) = 0};
 .convolve {.a _; .p (a .0); .q (a .1); .k (a .2); .i (a .3); .sum (a .4);
   (i .> k) ? {sum} : {

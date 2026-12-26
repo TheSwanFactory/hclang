@@ -51,13 +51,13 @@ operator must not treat a valid nil (non-congruence) as an invalid triangle.
   ((G.Zero (G.Norm2 sum)) ? {((G.Zero (G.Cross [xs .0,xs .1])) ? {0} : {1}) = 1})
 }};
 .same-lengths {.a _; .x (a .0); .y (a .1);
-  (((x |&| y) &| {.p _; (Equal p) ? {[]} : {[1]}}).#) = 0};
+  (((x |&| y) |& {-(Equal _)}).#) = 0};
 .valid-pair {.a _; (triangle-ok (a .0)) ? {triangle-ok (a .1)}};
 .Congruent {.a _; .x (a .0); .y (a .1);
   .invalid (((valid-pair a) ? {1} : {0}) = 0);
   invalid ? {$!!.invalid-triangle} : {
     .l (edge-lengths x); .r (edge-lengths y); .u (r .0); .v (r .1); .w (r .2);
-    (([[u,v,w],[u,w,v],[v,u,w],[v,w,u],[w,u,v],[w,v,u]] &| {.p _; (same-lengths [l,p]) ? {[1]} : {[]}}).#) .> 0
+    (([[u,v,w],[u,w,v],[v,u,w],[v,w,u],[w,u,v],[w,v,u]] |& {same-lengths [l,_]}).#) .> 0
   }};
 
 ; .t [G.Plane [3,0,0,0], G.Plane [0,4,3,0], G.Plane [0,0,0,4]];
@@ -189,7 +189,7 @@ simplicity or exclude self-intersections.
 .PerimeterTo {.a _; .edges (a .0); .tol (a .1); .n (edges.#);
   (n .>= 3) ? {
     (G.Zero (G.Norm2 (perimeter-sum [edges,0,G.Plane [0,0,0,0]]))) ? {
-      (((edges &| {.v _; (G.Zero (G.Norm2 v)) ? {[1]} : {[]}}).#) = 0) ? {
+      (((edges |& {G.Zero (G.Norm2 _)}).#) = 0) ? {
         (Less [Whole 0,tol]) ? {perimeter-from [edges,0,Divide [tol,Whole n],F.Interval [Whole 0,Whole 0]]} : {$!!.invalid-tolerance}
       } : {$!!.zero-edge}
     } : {$!!.open-polygon}
@@ -230,8 +230,8 @@ midpoints of the two reflected pairs lie on the axis of symmetry.
 # [[[2, 3], [-2, 3], [-3, -4], [3, -4]], 0, 0]
 
 .in-shape {.a _; .p (a .0); .xs (a .1);
-  ((xs &| {.q _; (same-point [p,q]) ? {[1]} : {[]}}).#) .> 0};
-.SymmetricVertical {.xs _; .miss (xs &| {.p _; .q [R.Negate (p .0),p .1]; (in-shape [q,xs]) ? {[]} : {[1]}});
+  ((xs |& {same-point [p,_]}).#) .> 0};
+.SymmetricVertical {.xs _; .miss (xs |& {.p _; .q [R.Negate (p .0),p .1]; -(in-shape [q,xs])});
   (miss.# = 0)};
 ; .a [[R.Negate (Whole 2),Whole 0],[Whole 2,Whole 0],[Whole 0,Whole 3]];
 ; [SymmetricVertical a,SymmetricVertical [a .0,a .2]]
@@ -254,9 +254,9 @@ edges and check squared lengths and orthogonality.
 .SimilarTriangles {.a _; .x (a .0); .y (a .1);
   ((((valid-pair a) ? {1} : {0}) = 0)) ? {$!!.invalid-triangle} : {
     .l (edge-lengths x); .r (edge-lengths y); .u (r .0); .v (r .1); .w (r .2);
-    (([[u,v,w],[u,w,v],[v,u,w],[v,w,u],[w,u,v],[w,v,u]] &| {.p _;
+    (([[u,v,w],[u,w,v],[v,u,w],[v,w,u],[w,u,v],[w,v,u]] |& {.p _;
       .k (Divide [p .0,l .0]); .scaled (l & {.s _; Multiply [k,s]});
-      (same-lengths [scaled,p]) ? {[1]} : {[]}}).#) .> 0
+      same-lengths [scaled,p]}).#) .> 0
   }};
 ; .t [G.Plane [3,0,0,0],G.Plane [0,4,3,0],G.Plane [0,0,0,4]];
 ; .larger (t & {.v _; G.Compose [v,G.Plane [2,0,0,0]]});

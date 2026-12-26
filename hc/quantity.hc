@@ -39,7 +39,7 @@ R <- './hc/ratio.hc';
 .TemperatureDifference (Dimensions [0,0,0,0,1]);
 .SameDimension {.a _; .x (a .0); .y (a .1);
   ((x.# = 5) ? {(y.# = 5)}) ? {
-    (((x |&| y) &| {.p _; (R.Equal p) ? {[]} : {[1]}}).#) = 0
+    (((x |&| y) |& {-(R.Equal _)}).#) = 0
   }};
 .failed-at {.a _; .p (a .0); .i (a .1);
   (((p (.0 + i)) $!{“$failed”}) = “$failed”) ? {0} : {1}};

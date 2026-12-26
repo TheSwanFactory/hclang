@@ -1126,9 +1126,9 @@ occurs in a host is ordinary iteration:
 ```hc
 .host [1, 2, 3];
 .requested [1, 3];
-; (requested &| {.f _; (f ~~~ host) ? {[]} : {[f]}}) = []
+; (requested |& {-(_ ~~~ host)}) = []
 # <>
-; ([1, 4] &| {.f _; (f ~~~ host) ? {[]} : {[f]}}) = []
+; ([1, 4] |& {-(_ ~~~ host)}) = []
 # ()
 ```
 
