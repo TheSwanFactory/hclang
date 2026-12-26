@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.83.2 2026-12-25
+## v0.83.4 2026-12-25
 
 - **A dotted operator works on a named list.** With `.xs [3, 4]`,
   `xs .& {_ + 1}` answered `[]` where `xs & {_ + 1}` is `[4, 5]`, because the
@@ -15,6 +15,41 @@
 - **`.%%` and `.**` that a frame holds are used**, as its `.<` or `.~` already
   was: `.o [.%% {99}; 1]; o .%% 5` is `99`.
 - **`(-) .- 1` is an error**, where it was `1`. `(-) - 1` is still `1`.
+
+## v0.83.3 2026-12-25
+
+The REST transport (spec a32/02, step 7). Nothing an HC program reads from a
+trusted API changes; each item changes what a misbehaving server, a failed
+credential or a faulty config answers.
+
+- **A released header redacts a credential as it is sent.** A server that echoed
+  `Authorization` into an allowlisted header showed a `basic` credential in
+  base64, and one that echoed `Cookie` showed each cookie it had set. Both are
+  `[redacted]`: a `basic` credential in base64 as well as written, and each
+  cookie the jar holds as its `name=value` pair. That covers a cookie the same
+  response replaces or clears, and a secret that starts with another is redacted
+  whole. A cookie's value echoed without its name is still released, and so is a
+  cookie's pair in `location`, `content-location` and `link`, where it reads as
+  a query's pair does and a program follows the address.
+- **A request refused before it is sent spends no request.** A grant of three
+  requests whose token could not be renewed was spent by three refusals, and
+  answered `$!.resource-budget requests` from then on. A request is now counted
+  when it is sent, as a redirect hop already was, so a refused renewal, a spent
+  deadline or a malformed effect spends none.
+- **A live root sends only what its worker decided.** `LiveTransport.send`, the
+  request a caller built itself, answers `resource-unbound` on every worker; it
+  sent on one started without options. `RestAuthority.prepare` no longer counts
+  a request, and `prepareHop` is `spend`, which counts a first request too.
+- **A worker whose definitions name a missing parent fails at once,** with "REST
+  worker startup failed", and not after ten seconds.
+- **A child grant's `path` that is not text is refused by name,**
+  `REST attenuation path is invalid`, and not by a host `TypeError`.
+- **Evidence inside the root binding leaves nothing behind.** It was refused
+  after its directory had been made there. An evidence file that is a link to a
+  file the root holds is refused too; it was accepted. So is a link to a place
+  in the root where nothing is yet, which a write that makes the file would
+  follow, and one that leads there only once a missing directory is made: the
+  path is resolved one step at a time, as a host finds a file.
 
 ## v0.83.1 2026-12-25
 
