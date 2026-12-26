@@ -1224,7 +1224,12 @@ export class FrameOperator extends FrameSymbol {
     if (left instanceof FrameArray) {
       const method = left.get(this.data);
       if (!method.is.missing && method.isClass("FrameLazy")) {
-        return new BoundMethod(method as FrameLazy, left, false, methodEffect(this.data));
+        return new BoundMethod(
+          method as FrameLazy,
+          left,
+          false,
+          methodEffect(this.data),
+        );
       }
     }
     const resolved = globalOperation(this.data, context);
