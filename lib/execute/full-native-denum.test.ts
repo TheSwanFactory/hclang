@@ -41,7 +41,7 @@ const ranked = (loads: readonly bigint[], phase = 0n): Frame => {
     ...Array.from({ length: Number(phase) }, () => 0n),
   ];
   return FrameExpr.answeredValue(
-    evaluateRanked("$$.D ($$.l | [.~ $$.r;])", {
+    evaluateRanked("$$.D ($$.l | [.*% $$.r;])", {
       r: new FrameCount(rank),
       l: new FrameArray(children.map((w) => new FrameCount(w))),
     }).at(-1),

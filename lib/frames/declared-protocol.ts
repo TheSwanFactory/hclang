@@ -16,7 +16,8 @@ import type { FrameLazy } from "./frame-lazy.ts";
  *
  * - `apply`, or `apply_` when it writes the receiver, for the application
  *   (#375);
- * - an operator's own spelling, `+` or `~`, for that operator (015.02, #674);
+ * - an operator's own spelling, `+` or `~`, for that operator (015.02, #674),
+ *   where a value that is not a closure is read, as the dotted name reads it;
  * - `toText` for the readable text (#398);
  * - `#` or `##` for the Count or Size observation (011.20).
  *
@@ -121,22 +122,25 @@ export function applicationDeclaredBy(
 }
 
 /**
- * The method `receiver` declares for the operator `key`, bound to it as the
- * left operand, or undefined when it declares none (015.02).
+ * What `receiver` holds under the operator `key`, or undefined when it holds
+ * nothing there (015.02, #674). A bare operator is the dotted name with the
+ * dot left out, so it answers what the name answers: a closure runs with
+ * `receiver` as the left operand, and any other value is read.
  *
- * Found on the aggregate or its declared parents, the same class chain its
- * other methods come from, and never in the scope around it, so an operator
- * written inside a method body keeps its ordinary meaning rather than
- * recurring into the class that is running. The method runs immutably, like a
- * declared observation: a deposit answers a fresh instance, as a functional
- * update does, and leaves the left operand unchanged.
+ * Found in the aggregate or along its `.^`, where its other names are found,
+ * and never in the scope around it, so an operator written in a closure's
+ * body keeps its ordinary meaning rather than recurring into the frame that
+ * is running. A closure runs immutably, like a declared observation: a
+ * deposit answers a fresh frame, as a functional update does, and leaves the
+ * left operand unchanged.
  */
 export function operatorDeclaredBy(
   receiver: FrameArray,
   key: string,
-): BoundMethod | undefined {
-  const member = methodDeclaredBy(receiver, key);
-  return member && boundTo(receiver, key, member);
+): Frame | undefined {
+  const member = memberDeclaredBy(receiver, key);
+  if (!member?.value.isClass("FrameLazy")) return member?.value;
+  return boundTo(receiver, key, member);
 }
 
 /**

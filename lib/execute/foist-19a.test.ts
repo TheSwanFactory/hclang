@@ -67,7 +67,7 @@ Deno.test("a Denum is an array of its loads under its class (spec a21/21)", () =
   // Denum states its rank under `~` (#623).
   expect(read("[3, 1].###").toString()).toEqual("[3, 1]");
   // A hand-written child of the class is a Denum too.
-  expect(last(".D ([].###.^); .x ([.^ D; .~ 1; 3, 1].###); [x.~, x & {_}]"))
+  expect(last(".D ([].###.^); .x ([.^ D; .*% 1; 3, 1].###); [x.*%, x & {_}]"))
     .toEqual("[1, [3, 1]]");
   // Unary minus has no special Denum meaning, even through a name: only a
   // number has a sign, so it is refused (a30/05).

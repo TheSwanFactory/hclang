@@ -129,10 +129,17 @@ describe("execute: a bare operator is the dotted one (#674)", () => {
     expect(last(".~ {99}; .o [1]; [o ~ 3, 5 ~ 3]")).toEqual("[(), ()]");
   });
 
-  it("while a value that is no closure is read, and does not answer", () => {
-    const ranked = ".d [.~ 2; 3, 1]; ";
-    expect(last(ranked + "[d .~, d ~ ([].<>)]")).toEqual("[2, <>]");
-    expect(last(".d [.+ 2; 3, 1]; d + 5")).toEqual("[.+ 2; 3, 1, 5]");
+  it("and a value that is no closure is read by either spelling", () => {
+    expect(last(".d [.~ 2; 3, 1]; [d .~ 5, d ~ 5]")).toEqual("[10, 10]");
+    expect(last(".d [.+ 2; 3, 1]; [d .+ 5, d + 5]")).toEqual("[10, 10]");
+    const along = ".P [.~ 2;]; .o_ [1]; .o_.^ P; [o_ .~ 5, o_ ~ 5]";
+    expect(last(along)).toEqual("[10, 10]");
+  });
+
+  it("so a Denum keeps its rank under a name that is no operator", () => {
+    const denum = ".D ([].###.^); .d ([.^ D; .*% 1; 3, 1].###); ";
+    expect(last(denum + "[d .*%, d ~ ([].<>), d .~ ([].<>)]"))
+      .toEqual("[1, <>, <>]");
   });
 
   it("and a closure that writes its own operator bare finds itself", () => {

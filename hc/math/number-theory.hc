@@ -12,7 +12,7 @@ Denums <- './hc/denum.hc';
 R <- './hc/ratio.hc';
 V <- './hc/refinable.hc';
 F <- './hc/refinement.hc';
-.tally {Denum [.~ 1; _, 0]};
+.tally {Denum [.*% 1; _, 0]};
 .amount {.t _; (t.####) .0};
 .power {.a _; .base (a .0); .n (a .1);
   (n = 0) ? {tally 1} : {base * (power [base, ((n - 1).#)])}};

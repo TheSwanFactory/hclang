@@ -21,7 +21,7 @@ R <- './hc/ratio.hc';
 .Value R.Value;
 .tally {Denum [_]};
 .fraction {.d _; (d .0) / (d .1)};
-.signed-tally {Denum [.~ 1; _, 0]};
+.signed-tally {Denum [.*% 1; _, 0]};
 .amount {.t _; (t.####) .0};
 .times {.a _; (signed-tally (a .0)) * (signed-tally (a .1))};
 .cross {.a _; .p (a .0); .q (a .1);

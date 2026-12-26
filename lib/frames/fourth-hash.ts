@@ -168,7 +168,7 @@ function recognizeDenum(source: Frame): DenumState | undefined {
   if (!parent || host.parent.typeEquals(parent) !== Frame.all) {
     return undefined;
   }
-  const statedRank = host.get_here("~");
+  const statedRank = host.get_here("*%");
   const rank = statedRank.is.missing
     ? new FrameCount(0n)
     : exactCount(statedRank);

@@ -602,13 +602,13 @@ its value, where a dotted name is a path or the name an alias holds. Before this
 argument, and answered differently from the bare spelling. `.^` is not asked
 this way: it reads the next frame, and the bare `^` writes it.
 
-The second place is `operatorDeclaredBy`, which finds the closure a left operand
-holds under an operator's name, in the operand or along its `.^`. It once knew
-only `+ - * /`, and now takes any spelling, as the dotted name's lookup always
-did. It still passes over a value that is not a closure, as
-`applicationDeclaredBy` and the others do, so such a value is read by the dotted
-name and leaves the bare operator to the table. A Denum's rank, `.~`, relies on
-that: `d ~ T` stays a membership test.
+The second place is `operatorDeclaredBy`, which finds what a left operand holds
+under an operator's name, in the operand or along its `.^`. It once knew only
+`+ - * /` and only a closure, and now takes any spelling and whatever is held,
+as the dotted name's lookup always did: a closure runs with the operand as `_^`,
+and any other value is read. So a name that is an operator's cannot hold
+anything else. A Denum kept its rank in `.~` and asked `d ~ T` of itself, and
+its rank is now `.*%`, which is no operator's name.
 
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
@@ -903,9 +903,9 @@ built from each element's Size. Declared Size supplies a terminal weight. Raw
 Denumeration is native; `.##*`, `.##^` and `.####` are no longer native
 observers. A constructed Denum has the `Denum` of `hc/denum.hc` as its `.^`: an
 array of Counts, its loads, that may state a rank,
-`[.^ denum-class; .~ r; w0,
-…]`, and stores no Count, so its Count is its number
-of children
+`[.^ denum-class; .*% r; w0,
+…]`, and stores no Count, so its Count is its
+number of children
 ([`a21/23`](../../spec/a21-hc-ergonomics/23-Claude-denum-child-of-its-class.md)).
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
 arithmetic acts on the loads only in HC; `fourth-hash.ts` recognizes a Denum by

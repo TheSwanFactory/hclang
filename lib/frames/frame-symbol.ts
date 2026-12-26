@@ -1254,8 +1254,8 @@ export class FrameOperator extends FrameSymbol {
     // The comparator takes one value, so it answers the same for the value on
     // its left as for one on its right.
     if (this.operator === FrameOperator.COMPARATOR) return context.asContrast();
-    // A bare operator is the dotted name with the dot left out (#674), so a
-    // closure the left operand holds under the operator's name answers it,
+    // A bare operator is the dotted name with the dot left out (#674), so
+    // what the left operand holds under the operator's name answers it,
     // whichever operator it is. It is found in the operand and along its
     // `.^`, and never in the scope the operand was read from, so an operator
     // written in a closure's body does not find the frame that is running by

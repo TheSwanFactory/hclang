@@ -28,7 +28,7 @@ V <- './hc/refinable.hc';
 .Pow A.Pow;
 .Square A.Square;
 .is-count {_ ~ (0.<>)};
-.tally {Denum [.~ 1; _, 0]};
+.tally {Denum [.*% 1; _, 0]};
 .signed {(_.####) .0};
 .fraction {.a _; Ratio [a .0, 0, a .1, 0]};
 .group {.a _; .n (a .0); .k (a .1);

@@ -203,7 +203,7 @@ complete at a colon with or without intervening space.
   Counts, its loads, whose Count is the number of them. An ordinary Frame
   supplies the Size of each immediate child as the loads, unnormalized, so
   `[3, 1].###` is `Denum [3, 1]`, of Count 2. A Denum may state a rank,
-  `Denum [.~ 1; 3, 1]`, and then its loads wrap onto 2 ** rank addresses. `[]`
+  `Denum [.*% 1; 3, 1]`, and then its loads wrap onto 2 ** rank addresses. `[]`
   and `<>` read as the empty Denum `Denum []`, and `()`, with no Count, answers
   nil. A `Denum` itself is recognized intrinsically and answers a fresh equal
   Denum. Arithmetic completes loads only when needed. An empty array and the
@@ -262,8 +262,9 @@ All mathematical operators can use optional `.` prefix:
 A dotted operator is a name, found as any name is: in the left operand, then
 along its `.^`, and then in HC's own table. The bare spelling is that name with
 the dot left out, so `xs & f` is `xs .& f`, whatever `xs` is. A closure that
-`xs` holds as `.&`, or finds along its `.^`, answers either spelling. Nil is a
-receiver too: `() .+ 1` is `() + 1`.
+`xs` holds as `.&`, or finds along its `.^`, answers either spelling, and a
+value held there is read by either. Nil is a receiver too: `() .+ 1` is
+`() + 1`.
 
 A closure that was found that way goes on looking with `..`: `.. .x` looks for
 `x` from the next place along, and what it finds runs with the same `_^`. So a
@@ -282,25 +283,23 @@ frame's own `.+` reaches the `+` that would have answered without it, where
 # [999, <>]
 ; .Thing [.~ {999}; 1]; [Thing ~ 5, Thing .~ 5]
 # [999, 999]
+; .Held [.~ 2; 1]; [Held ~ 5, Held .~ 5]
+# [10, 10]
 ; [<> = 2, <> .= 2, (1 +) - 2, (1 +) .- 2]
 # [(), (), -1, -1]
 ```
 
-The two spellings part in three places:
+The two spellings part in two places:
 
 - After a name that waits for its value, a dotted name is a name. `.o_ .~ {…}`
   is a path that binds `~` in `o_`, and `@same .=` holds the name. A bare
   operator there takes the name as its left operand, or is a sign: `.a = 2`
   compares, and `.a -2` binds `-2`.
 - `.^` reads the next frame, which `^` writes.
-- A value that is not a closure, held under an operator's name, is read by the
-  dotted name and does not answer the bare operator. A Denum's rank is one.
 
 ```hc
 ; .o_ [1]; .o_ .~ {99}; @same .=; [o_ ~ 5, 3 same 3, .a = 2]
 # [99, <>, ()]
-; .d [.~ 2; 3, 1]; [d .~, d ~ ([].<>)]
-# [2, <>]
 ```
 
 **What a count is.** Where an operator wants a count, to repeat, to deal, to

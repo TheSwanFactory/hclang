@@ -17,10 +17,10 @@ Denums <- './hc/denum.hc';
 .is-count {_ ~ (0.<>)};
 .is-array {_ ~ ([].<>)};
 .Plane {.a _; (is-array a) ? {
-  (a.# = 4) ? {Denum (a | [.~ 2;])} : {$!!.invalid-plane}
+  (a.# = 4) ? {Denum (a | [.*% 2;])} : {$!!.invalid-plane}
 } : {$!!.invalid-plane}};
-.X {.v _; Denum [.~ 1; v .0, v .2]};
-.Y {.v _; Denum [.~ 1; v .1, v .3]};
+.X {.v _; Denum [.*% 1; v .0, v .2]};
+.Y {.v _; Denum [.*% 1; v .1, v .3]};
 .Signed {.d _; (d .0) - (d .1)};
 .Coordinates {.v _; [Signed (X v), Signed (Y v)]};
 .Compose {.a _; (a .0) * (a .1)};
@@ -38,7 +38,7 @@ Denums <- './hc/denum.hc';
 .ScaledRotation {.a _; .u (a .0); .s (a .1);
   (is-count s) ? {
     (s .> 0) ? {
-      .t (Denum [.~ 1; s, 0]);
+      .t (Denum [.*% 1; s, 0]);
       (Zero ((Norm2 u) + (Denums.opposite (t * t)))) ? {[u, s]} : {$!!.not-unit-rotation}
     } : {$!!.not-unit-rotation}
   } : {$!!.not-unit-rotation}};
@@ -64,7 +64,7 @@ Denums <- './hc/denum.hc';
 ; .v (Plane [2, 1, 0, 0]);
 ; .r (ScaledRotation [u, 5]);
 ; .out (RotateScaled [v, r]);
-; .s (Denum [.~ 1; out .1, 0]);
+; .s (Denum [.*% 1; out .1, 0]);
 ; [Coordinates (out .0), out .1, Zero ((Norm2 (out .0)) + (Denums.opposite ((Norm2 v) * (s * s))))]
 # [[2, 11], 5, <>]
 ; ScaledRotation [Plane [1, 1, 0, 0], 2]

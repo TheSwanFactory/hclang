@@ -25,7 +25,7 @@ A <- './hc/analysis.hc';
 F <- './hc/refinement.hc';
 V <- './hc/refinable.hc';
 .is-count {_ ~ (0.<>)};
-.tally {Denum [.~ 1; _, 0]};
+.tally {Denum [.*% 1; _, 0]};
 .signed {(_.####) .0};
 .times {.a _; (a .0) * (a .1)};
 .minus {.a _; (a .0) + (Denums.opposite (a .1))};

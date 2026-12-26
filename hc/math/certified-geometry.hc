@@ -139,7 +139,7 @@ requested-precision circumference is instead 2r times the counted
 opposition-stop PiTo enclosure, with the input tolerance divided by 2r.
 ```
 .circle-points [Plane [5, 0, 0, 0], Plane [3, 4, 0, 0], Plane [0, 5, 0, 0]];
-.tally {.n _; Denum [.~ 1; n, 0]};
+.tally {.n _; Denum [.*% 1; n, 0]};
 .as-ratio {.d _; R.Pack [d, tally 1]};
 .chord-target {.a _; .u (a .0); .v (a .1); as-ratio (G.Norm2 (minus [v, u]))};
 .root-bracket {.target _;

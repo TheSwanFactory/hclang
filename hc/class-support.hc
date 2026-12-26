@@ -375,11 +375,12 @@ the built-in answers for it.`
 ; 5 ~ (0.<>)
 # <>
 
-`Only a closure answers an operator. A value held under an operator's name is
-read by the dotted name, and the bare operator keeps its built-in meaning.`
+`Whatever a frame holds under an operator's name answers that operator. A value
+that is not a closure is read, so either spelling answers what the value
+answers when it is applied.`
 ; .Ranked [.~ 2; 3, 1];
-; [Ranked .~, Ranked ~ ([].<>)]
-# [2, <>]
+; [Ranked .~ 5, Ranked ~ 5]
+# [10, 10]
 
 `A named arithmetic spelling, 2 .+ 2, is ordinary application and not the binary
 operator, so it is unchanged.`

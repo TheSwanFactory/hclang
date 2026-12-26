@@ -5,18 +5,25 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.86.0 2026-12-25
+## v0.86.0 2026-12-26
 
 A bare operator is the dotted name with the dot left out (#674). `xs & f` and
-`xs .& f` now answer the same on every left operand. A program that holds a
-closure under an operator's name other than `+ - * /` answers differently.
+`xs .& f` now answer the same on every left operand. A program that holds
+anything under an operator's name other than a closure under `+ - * /` answers
+differently, and a Denum's rank is written `.*%`.
 
+- **A Denum's rank is `.*%`, where it was `.~`.** Write `Denum [.*% 1; 3, 1]`
+  and read `d .*%`. `~` asks membership, and a Denum asks it of itself, so its
+  rank could not stay under that name. `.*%` is no operator's name.
+- **A value a frame holds under an operator's name answers the bare operator
+  too.** It is read, as the dotted name reads it. With `.Held [.~ 2; 1]`,
+  `Held ~ 5` is `10`, as `Held .~ 5` is, where it was nil.
 - **A closure a frame holds under any operator's name answers the bare
   operator.** Only `.+ .- .* ./` did. With `.Thing [.~ {999}; 1]`, `Thing ~ 5`
   is `999`, where it was nil. One found along `.^` answers too.
 - **A closure that writes its own operator on `_^` now finds itself.**
   `.o [.~ {_^ ~ _}; 1]; o ~ 1` is `$!.recursion-limit`, as it always was for
-  `+`. `..` (#601) will reach HC's own operator.
+  `+`. Write `.. .~ _` to reach HC's own operator (v0.85.0).
 - **A dotted operator after `<>`, a closure or a waiting operator is the
   operator.** `<> .= 2` is nil, where it was `<>`. `(1 +) .& 2` is the error
   `(1 +) & 2` is, where it was `[0]`. `(-) .- 1` is `1` again.
@@ -24,9 +31,7 @@ closure under an operator's name other than `+ - * /` answers differently.
   where it was `$!.unsettled`.
 - **Not changed.** After a name that waits, a dotted name is still a name:
   `.o_ .~ {…}` is a path and `@same .=` holds the name. `.^` still reads the
-  frame that `^` writes. A value that is not a closure, held under an operator's
-  name, is still read by the dotted name only: a Denum's `.~` is its rank, and
-  `d ~ T` is still a membership test.
+  frame that `^` writes.
 
 ## v0.85.0 2026-12-26
 

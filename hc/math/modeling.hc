@@ -12,7 +12,7 @@ by adding the observation's opposite and reading the signed value.
 ```
 Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
-.tally {Denum [.~ 1; _, 0]};
+.tally {Denum [.*% 1; _, 0]};
 .signed {(_.####) .0};
 .minus {.a _; (a .0) + (Denums.opposite (a .1))};
 .distance {.a _; (tally (a .0)) * (tally (a .1))};
