@@ -676,17 +676,38 @@ and then home. Every nonzero Room has one parent, so we can choose the
 reference at each child once, starting at home.
 
 Compare two noticing turns. Write Z for the XOR of their answers after
-exchanges. Leave home and single steps alone. For each newest step e and
-older Room x, exchange at the child e +^ x if the two turns still disagree
-on [e, x]. This settles that meeting without disturbing an earlier one.
-On Floor 2 the only child to consider is 11, with parent 10 and step 01.
+exchanges. Leave home and single steps alone. Visit the steps e in
+order, oldest first. For each nonzero older Room x, exchange at the child
+e +^ x if the turns disagree on [e, x]. This child is the destination of
+just that tree edge. It can occur as a parent only at a newer step, so
+the exchange leaves every earlier tree edge settled.
+
+On Floor 2 the only such child is 11, with parent 10 and step 01.
 ```
-.align-two {.law _; .edge [0b01, 0b10];
-  ((law edge) = (cayley edge)) ? {law} : {exchanged [law, 0b11]}
-};
+.Align {[.held [_]; .apply_ (.new, .old)^{
+  .now (held .0);
+  @held [((now [new, old]) = (cayley [new, old])) ? {now} : {exchanged [now, new +^ old]}];
+}]};
+.aligned (.law, .edges)^{(edges | (Align law)).held .0};
+.align-two {aligned [_, [[0b01, 0b10]]]};
 ; noticing & {same-turn [align-two _, cayley]}
 # [<>, <>]
 ; same-turn [align-two split, cayley]
+# ()
+```
+On Floor 3, exchange at 110 and 101. Walking the four edges in order
+restores the whole table. Neither `split` nor `crossed` can be repaired
+this way. Reverse the walk and even the first example fails. Changing
+110 last disturbs the meeting [001, 110] we already visited.
+```
+.tree-edges [[0b010, 0b100], [0b001, 0b010], [0b001, 0b100], [0b001, 0b110]];
+.same-on-three (.f, .g)^{(fails [(floor3 &|& floor3), {(f _) = (g _)}]) = 0};
+.twisted (exchanged [exchanged [cayley, 0b110], 0b101]);
+; [twisted, aligned [twisted, tree-edges]] & {same-on-three [_, cayley]}
+# [(), <>]
+; [split, crossed] & {same-on-three [aligned [_, tree-edges], cayley]}
+# [(), ()]
+; same-on-three [aligned [twisted, [tree-edges .3, tree-edges .2, tree-edges .1, tree-edges .0]], cayley]
 # ()
 ```
 **The only one on every Floor, by symbols.** Let x and y stand for any
@@ -754,11 +775,17 @@ the right bit. Heredity then carries the pair down one Floor. At home
 the difference is zero. Thus the tree exchanges make the turns agree
 on every pair.
 
-HC checks the cancellations above. Reading the symbols as arbitrary
-Rooms, making the reference choices along the tree and inducting over
-Floors are mathematical arguments. The direct question about a law
-with no value above remains open.
-https://nightly.quilttest.com/b/protology/packages/math/state/latest/issues/004-operational-geometry/004.03-ChatGPT-a-tree-for-the-only-turn.md
+HC checks each cancellation. The reader checks that the steps follow
+in this order, with each premise established before it is used. The
+general tree construction, substitution of arbitrary Rooms and induction
+over Floors also belong to the argument. The direct question about a
+law with no value above remains open.
+
+Shtuka 010.14a gives the original uniqueness proof.
+https://app.quilt.bio/b/protology/packages/math/shtuka/tree/42f214fcee02aae3cd7af45588117acd7d1c5e6a8af8f37a19c9ff673320c143/issues/010-stress-testing-final-results/010.14a-HCL-what-selects-Cayley-Dickson.md
+
+State 004.03 organizes the reference choices as a tree.
+https://app.quilt.bio/b/protology/packages/math/state/tree/f11966ecdeb793743c419dce799d7153b44f5bd5e9f1e4fbb3a0dae9716c35d9/issues/004-operational-geometry/004.03-ChatGPT-a-tree-for-the-only-turn.md
 
 ## 8. Climb the ladder
 
