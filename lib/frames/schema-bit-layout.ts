@@ -30,9 +30,13 @@ export type BitStep = { evidence: Frame; end: number } | Frame;
 /**
  * One layout's answer to a build: what a match would capture there, which the
  * fields after it read, and the bits it is built into, a list at every depth
- * with no names. An error is the refusal.
+ * with no names. `whole` is whether it passed over no field the object holds,
+ * at any depth, which only the build can say (spec a32/13). An error is the
+ * refusal.
  */
-export type BitBuild = { evidence: Frame; bits: Frame } | Frame;
+export type BitBuild =
+  | { evidence: Frame; bits: Frame; whole: boolean }
+  | Frame;
 
 /**
  * A bit layout that can match at a cursor inside a larger blob, so it can be
@@ -86,7 +90,11 @@ export abstract class BitLayout {
   public buildField(part: Frame, label: string, scope: CaptureScope): BitBuild {
     const result = this.matchWhole(part, label, scope);
     return result.matched
-      ? { evidence: result.evidence, bits: bitsAlone(result.evidence) }
+      ? {
+        evidence: result.evidence,
+        bits: bitsAlone(result.evidence),
+        whole: true,
+      }
       : result.error;
   }
 
@@ -460,8 +468,8 @@ export class AlternativeBitLayout extends BitLayout {
   }
 
   /**
-   * An object is built by the first option that builds it, as alone, so an
-   * option that names no fields takes only a blob (spec a32/09).
+   * An object is built as a choice alone builds it, each option asked as
+   * alone, so an option that names no fields takes only a blob (spec a32/09).
    */
   public override buildField(
     part: Frame,
@@ -487,8 +495,9 @@ export class AlternativeBitLayout extends BitLayout {
  * an option's opening field, else `$!.no-bit-alternative 0`. Applied, it asks
  * each option what the option answers alone, so a width in a choice builds a
  * blob from a number as the width does (spec a32/01, 8.4). Construction
- * answers the capture list of the first option that builds from the object.
- * Nested in a layout, it is the ordinary cursor-based choice.
+ * answers the capture list of the first option that builds the whole object,
+ * else of the first that builds from it (spec a32/12 and a32/13). Nested in a
+ * layout, it is the ordinary cursor-based choice.
  */
 export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   public readonly terminal: boolean;
@@ -562,14 +571,20 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
   }
 
   /**
+   * The first option, as they are written, whose build passes over no field
+   * `value` holds at any depth, else the first that builds `value`. A build
+   * that passes over no field is the one that undoes a parse, as the whole
+   * match is the one that uses every bit (spec a32/12 and a32/13).
+   *
    * An option missing one of its fields does not apply and is not built, so
    * the reason is the first refusal of an option that had every field; when
    * no option had every field, it is the missing field of the first option
    * whose literal fields the object does not contradict.
    */
   public override build(value: Frame, scope: CaptureScope): BitBuild {
-    const refusals: Frame[] = [];
     const missing: (Frame | undefined)[] = [];
+    let refusal: Frame | undefined;
+    let chosen: { built: BitBuild; trial: CaptureScope } | undefined;
     for (const option of this.choice.layouts()) {
       const absent = option.missingField(value);
       missing.push(absent);
@@ -577,19 +592,21 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
       const trial = new Map(scope);
       const built = option.build(value, trial);
       if (built instanceof Frame) {
-        refusals.push(built);
+        refusal ??= built;
         continue;
       }
-      for (const [name, part] of trial) scope.set(name, part);
-      return built;
+      if (built.whole || !chosen) chosen = { built, trial };
+      if (built.whole) break;
     }
-    return refusals[0] ?? this.preferredMissing(missing, value);
+    if (!chosen) return refusal ?? this.preferredMissing(missing, value);
+    for (const [name, part] of chosen.trial) scope.set(name, part);
+    return chosen.built;
   }
 
   /**
-   * An object is built by the first option that builds it, as alone. Alone an
-   * option that names no fields refuses a build, so in a choice such an
-   * option, a repetition among them, takes only a blob (spec a32/09).
+   * An object is built by the option that builds it alone. Alone an option
+   * that names no fields refuses a build, so in a choice such an option, a
+   * repetition among them, takes only a blob (spec a32/09).
    */
   public override buildField(
     part: Frame,
@@ -701,6 +718,7 @@ export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
     if (!part.collects()) return super.buildField(part, label, scope);
     const evidence: Frame[] = [];
     const bits: Frame[] = [];
+    let whole = part.meta_length() === 0;
     for (const element of part.elements()) {
       const built = this.element.buildField(
         element.referent(),
@@ -710,8 +728,13 @@ export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
       if (built instanceof Frame) return built;
       evidence.push(built.evidence);
       bits.push(built.bits);
+      whole &&= built.whole;
     }
-    return { evidence: new FrameArray(evidence), bits: new FrameArray(bits) };
+    return {
+      evidence: new FrameArray(evidence),
+      bits: new FrameArray(bits),
+      whole,
+    };
   }
 
   public format(): string {
@@ -789,6 +812,8 @@ export class BitSequenceSchemaMatcher extends BitLayout
   public override build(value: Frame, scope: CaptureScope): BitBuild {
     const evidence = new FrameArray([]);
     const bits: Frame[] = [];
+    const names = new Set(this.captures.map((capture) => capture.name));
+    let whole = value.meta_keys().every((name) => names.has(name));
     for (const capture of this.captures) {
       const binding = value.resolve_here(capture.name, Frame.nil);
       if (!binding) return Frame.error(`$!.property-missing .${capture.name}`);
@@ -799,8 +824,9 @@ export class BitSequenceSchemaMatcher extends BitLayout
       evidence.set(capture.name, built.evidence);
       scope.set(capture.name, built.evidence);
       bits.push(built.bits);
+      whole &&= built.whole;
     }
-    return { evidence, bits: new FrameArray(bits) };
+    return { evidence, bits: new FrameArray(bits), whole };
   }
 
   /** An object is built by this layout's own rule, as when it stands alone. */

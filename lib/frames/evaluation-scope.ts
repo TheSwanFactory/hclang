@@ -571,11 +571,6 @@ export class EvaluationScope {
     return this.argumentAt(level)?.readOnly();
   }
 
-  /** Resolves `.`, `..`, ... through exact enclosing call parameters. */
-  public parameterAt(level: number): Frame | undefined {
-    return this.outward(level - 1)?.parameter;
-  }
-
   /**
    * Resolves one enclosing lexical declaration target per level.
    *

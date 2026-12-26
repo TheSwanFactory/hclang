@@ -383,30 +383,15 @@ describe("evaluate: closures with arguments", () => {
       }
     });
 
-    it("reads exact enclosing parameter levels through repeated dots", () => {
-      // Iteration no longer fills the parameter slot, so an explicit call
-      // parameter is what drives the ladder.
-      const own = new frame.FrameLazy([new frame.FrameName("")]);
-      const enclosing = new frame.FrameLazy([
-        new frame.FrameExpr([
-          new frame.FrameLazy([new frame.FrameName(".")]),
-          new frame.FrameGroup([]),
-        ]),
-      ]);
-      const exactMiss = new frame.FrameLazy([
-        new frame.FrameExpr([
-          new frame.FrameLazy([new frame.FrameName("")]),
-          new frame.FrameGroup([]),
-        ]),
-      ]);
+    it("reads no call parameter through a run of dots (#601)", () => {
+      // No operator has supplied a parameter since v0.15.0, so a run of dots
+      // is a name of its own and never a level of enclosing parameters.
       const parameter = frame.FrameInt.for("7");
-
-      expect(own.in([]).call(frame.Frame.nil, parameter).toString())
-        .toEqual("7");
-      expect(enclosing.in([]).call(frame.Frame.nil, parameter).toString())
-        .toEqual("7");
-      expect(exactMiss.in([]).call(frame.Frame.nil, parameter).toString())
-        .toContain("$!.name-missing");
+      for (const dots of ["", ".", ".."]) {
+        const closure = new frame.FrameLazy([new frame.FrameName(dots)]);
+        expect(closure.in([]).call(frame.Frame.nil, parameter).toString())
+          .toEqual(`$!.name-missing .${dots}`);
+      }
     });
 
     it("reports missing dot reads instead of a setter or `this`", () => {

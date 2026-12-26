@@ -70,11 +70,12 @@ never reaches the graph: the pipe emits its one term bare, or several abutting
 terms, as `o.x` in `f o.x`, as one tight `FrameExpr` that evaluates before its
 neighbour applies.
 
-A tight expression that begins with an operator, as `-3+2` in `5 -3+2`, depends
-on what is on its left when it runs (`spec/a30`, 07g). After a value its terms
-stand where it stood, so they go on from that value. After a frame that
-`awaitsValue`, such as a name being bound, it evaluates alone and is that value.
-The parser cannot decide this, since only evaluation knows which one is there.
+A tight expression that begins with an operator, as `-3+2` in `5 -3+2`, or with
+its dotted name, as `.-3+2` (#674), depends on what is on its left when it runs
+(`spec/a30`, 07g). After a value its terms stand where it stood, so they go on
+from that value. After a frame that `awaitsValue`, such as a name being bound,
+it evaluates alone and is that value. The parser cannot decide this, since only
+evaluation knows which one is there.
 
 ### Host bindings
 
@@ -93,11 +94,18 @@ a rule of its own. An aggregate supplies any other rule by declaring `apply`
 either one widens the stream from values to `[key, value]` tuples, over the
 visible properties in declaration order and then the elements by index. A third
 operator, `&|`, maps and then splices each answer's elements into one fresh
-array, so it concatenates and, with a conditional, filters (#421). Integer
-repetition `n x` is likewise decided by x: `3 “ab”` joins three copies,
-`3 [1, 2]` concatenates the elements into a fresh aggregate of the same kind
-with its properties once (v0.22.0), and a closure, or an aggregate that declares
-`apply`, is applied repeatedly.
+array, so it concatenates and, with a conditional, filters (#421). The filter
+that keeps its elements is a fourth, `|&`: `xs |& f` is `xs &| {(f _) ? {[_]}}`
+for every `xs`, and all else follows from that (#655). Only nil drops an
+element, by the rule of `?`; an element stays whole; and a test that fails has
+said neither yes nor no, so its error stands in the element's place. There is no
+operator for "keep unless" or for counting, since `-` turns a test round and
+`.#` counts what is kept. Inside a claim, a test whose answer turns on a name
+with no value leaves the claim unsettled, as `?` does. Integer repetition `n x`
+is likewise decided by x: `3 “ab”` joins three copies, `3 [1, 2]` concatenates
+the elements into a fresh aggregate of the same kind with its properties once
+(v0.22.0), and a closure, or an aggregate that declares `apply`, is applied
+repeatedly.
 
 A resource pushes characters, so what a read answers is decided downstream by
 composition rather than declared by the source. `doc/apply-tutorial.md` teaches
@@ -592,6 +600,27 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 `.+ {…}` in an aggregate still declares. `.!` is not in the table: only nil and
 `<>` answer it, each by itself.
 
+A bare operator is the dotted name with the dot left out (#674), and two places
+keep the spellings one. The term fold asks each term `operatesOn` the value on
+its left, and hands a term that does to its own `called_by`, so the left operand
+never takes it as an argument. A bare operator always does, and so does a name
+that the global operator table holds, unless the left is a name that waits for
+its value, where a dotted name is a path or the name an alias holds. Before this
+`<>`, a waiting operator and a closure each took a dotted operator as an
+argument, and answered differently from the bare spelling. `.^` is not asked
+this way: it reads the next frame, and the bare `^` writes it. The parser and
+the fold ask the source name the same question, so terms that touch a dotted
+operator are its operand as they are a bare one's, and the comparator, which the
+table does not hold, answers it by its spelling.
+
+The second place is `operatorDeclaredBy`, which finds what a left operand holds
+under an operator's name, in the operand or along its `.^`. It once knew only
+`+ - * /` and only a closure, and now takes any spelling and whatever is held,
+as the dotted name's lookup always did: a closure runs with the operand as `_^`,
+and any other value is read. So a name that is an operator's cannot hold
+anything else. A Denum kept its rank in `.~` and asked `d ~ T` of itself, and
+its rank is now `.*%`, which is no operator's name.
+
 An element key has a position (v0.63.0,
 [`a21/07`](../../spec/a21-hc-ergonomics/07-Claude-key-arithmetic.md)).
 `FrameSymbol.elementPosition` is the one place that says whether a symbol is an
@@ -723,6 +752,46 @@ transforms a successful value, such as binding a closure to its handle target.
 Keeping traversal and cycle state in `MetaFrame.get` prevents a specialization
 from accidentally resetting the guard.
 
+### Looking Further
+
+`..` goes on looking (#677). Inside a closure that a name found, `.. .x` looks
+for `x` from the next place along, and what it finds runs with the same `_^`. It
+is the same walk and not a second one, in two parts:
+
+- **Where a closure was found.** The traversal tells `lookup_result` which frame
+  answered, and every site that binds a found closure counts how many steps
+  along `.^` that is (`placeAlong`). The count is the `place` of the
+  `BoundMethod` and of the `ReceiverState` its call runs with. It is a place and
+  not a frame, because a write to a member held along `.^` copies that frame
+  into the link that reaches it, and a functional update copies the frame that
+  was asked: the copy has the same place and is another frame. It is counted
+  when the closure is found and not when it is called, because an argument, or
+  whatever runs while a name holds the closure, may write in between.
+- **Where the walk goes on from.** A starting frame may answer `lookup_passes`
+  with a number of frames to pass. The traversal then visits the same frames in
+  the same order, and that many are silent. HC's own table still comes last,
+  with the starting frame as an operator's left operand, and it is asked even
+  when the walk has fewer frames than it was to pass. A frame the walk has
+  passed is never asked again, so a chain of `..` only moves forward and cannot
+  loop.
+
+`..` itself is a value, `FrameOnward`, and adds no kind of name. A name applied
+to it reads through `followed()`, as a path through any value does, and that
+answers a handle on the running call's frame whose lookup passes that place. It
+asks on behalf of that frame, so a `_name` further along answers as its bare
+name would, and a `__name` is refused. The handle has the authority the call was
+given and no more, so a marked closure reached from an unmarked one answers a
+functional update. An operator asks the same handle through `declaredOperator`,
+so `.. + _` is `.. .+ _`. Whatever else is asked of `..`, and whatever would
+store it, gets `$!.name-missing ..`: it reads and calls, and binds nothing. Only
+the frame's `.^` is followed, never the scope the frame was written in, which is
+the rule for every dotted name (#400).
+
+A run of dots was once a ladder of call parameters, `.` for this call's and `..`
+for the enclosing call's. No operator has supplied a parameter since v0.15.0, so
+no program could reach it, and it is gone: `.` and `..` are the two names above,
+and a longer run is `$!.name-missing`.
+
 ## Effect Marker
 
 One spelling rule covers the whole effect axis: a trailing underscore on a key
@@ -850,14 +919,14 @@ built from each element's Size. Declared Size supplies a terminal weight. Raw
 Denumeration is native; `.##*`, `.##^` and `.####` are no longer native
 observers. A constructed Denum has the `Denum` of `hc/denum.hc` as its `.^`: an
 array of Counts, its loads, that may state a rank,
-`[.^ denum-class; .~ r; w0,
-…]`, and stores no Count, so its Count is its number
-of children
+`[.^ denum-class; .*% r; w0,
+…]`, and stores no Count, so its Count is its
+number of children
 ([`a21/23`](../../spec/a21-hc-ergonomics/23-Claude-denum-child-of-its-class.md)).
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
 arithmetic acts on the loads only in HC; `fourth-hash.ts` recognizes a Denum by
 type alone: an array whose `.^` is the shipped `Denum`, with Counts as elements
-and no rank or a Count rank under `~`. Members such an array adds or overrides
+and no rank or a Count rank under `*%`. Members such an array adds or overrides
 are its own, and `.###` answers a copy of it. Anything else takes the derived
 path. A router answers the Denum of its routed children's Sizes in routing
 order: of rank r when it has 2 ** r channels, since that Denum's address rule is
@@ -1114,14 +1183,21 @@ builds each element. Each takes what it asks for and passes over the rest
 named member is passed over as Bits pass over one. So a layout with no choice in
 it rebuilds every blob it parses: `(S | (S v)) | \0\` has the bits of `v`. A
 choice builds by its first option that has every field, each option asked as it
-answers alone, so it rebuilds a blob when that option is the one that parsed it;
-an option that names no fields refuses a build alone, and so takes only a blob.
+answers alone. An option whose build passes over no field, at any depth, goes
+ahead of the rest (a32/12, a32/13): it is the one that undoes a parse, as the
+whole match is the one that uses every bit. So a choice of sequences rebuilds a
+blob whichever option parsed it, where an earlier option that has those fields
+and fewer used to build it and drop the rest. Only the build can say what it
+passed over, so it answers that too, and nothing predicts it. The exception is
+options that name the same fields in another order: a field is asked for by its
+name, so the first that builds answers, whichever parsed. An option that names
+no fields refuses a build alone, and so takes only a blob.
 `BitLayout.buildField` is the one owner. It answers a `BitBuild`: what a match
-would capture, which the fields after it read, and the bits. A layout with no
-fields to select, a width, a remainder or a repetition, still answers
-`$!.unsupported-bit-construct` when it is reduced alone (a32/01, 8.5). A build
-deliberately answers the ordered capture list; joining that list is ordinary
-application.
+would capture, which the fields after it read, the bits, and whether it passed
+over no field. A layout with no fields to select, a width, a remainder or a
+repetition, still answers `$!.unsupported-bit-construct` when it is reduced
+alone (a32/01, 8.5). A build deliberately answers the ordered capture list;
+joining that list is ordinary application.
 
 Deferred capture closures receive a fresh object of earlier capture values and
 return a bit schema. The schema may be any layout a written capture could be
@@ -1181,15 +1257,16 @@ what it answers alone (a choice option's own options too), so it admits exactly
 the blobs its enumeration admitted, and answers the first match's captures.
 Failures follow the nested rule, with `$!.no-bit-alternative 0` when no option
 got past its opening field. Construction answers the capture list of the first
-option that builds from the object. Fields are checked before building, and an
-option missing a field does not apply, so the reason reported is the first
-refusal of an option that had every field. When no option had every field, it is
-the missing field of the first option whose literal fields (such as an opcode)
-the object does not contradict, else the first option's missing field.
-Membership, binding validation and `.#` (the option count) are unchanged, and a
-repeated choice is rebuilt from its repeated options. Inside a layout it is the
-ordinary cursor-based choice, and a one-option choice is that option. Schemas of
-blobs, or of blobs mixed with layouts, stay enumerations.
+option that builds the whole object, passing over no field at any depth, else of
+the first that builds from it. Fields are checked before building, and an option
+missing a field does not apply, so the reason reported is the first refusal, as
+the options are written, of one that had every field. When no option had every
+field, it is the missing field of the first option whose literal fields (such as
+an opcode) the object does not contradict, else the first option's missing
+field. Membership, binding validation and `.#` (the option count) are unchanged,
+and a repeated choice is rebuilt from its repeated options. Inside a layout it
+is the ordinary cursor-based choice, and a one-option choice is that option.
+Schemas of blobs, or of blobs mixed with layouts, stay enumerations.
 
 ## Context
 

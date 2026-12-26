@@ -9,14 +9,15 @@ import type { FrameLazy } from "./frame-lazy.ts";
  * The declared protocol: the methods a user class declares to decide how its
  * instances behave where an aggregate otherwise has a fixed rule.
  *
- * An aggregate collects when applied, leaves an arithmetic operator to the
+ * An aggregate collects when applied, leaves an operator to the
  * global operation, contributes its spelling to text, and observes its
  * elements. A class replaces one of these rules by declaring a method under
  * the rule's key:
  *
  * - `apply`, or `apply_` when it writes the receiver, for the application
  *   (#375);
- * - `+`, `-`, `*` or `/` for that operator (015.02);
+ * - an operator's own spelling, `+` or `~`, for that operator (015.02, #674),
+ *   where a value that is not a closure is read, as the dotted name reads it;
  * - `toText` for the readable text (#398);
  * - `#` or `##` for the Count or Size observation (011.20).
  *
@@ -29,22 +30,6 @@ import type { FrameLazy } from "./frame-lazy.ts";
 
 /** The keys an aggregate declares its own application under, mutating first. */
 const APPLICATION_KEYS = ["apply_", "apply"] as const;
-
-/**
- * The binary operators a class may declare.
- *
- * These are the ordinary binary arithmetic spellings. A class declares one
- * as a method under the operator's own name, `+`, `-`, `*` or `/`, the way
- * it declares `apply`, `#` or `toText`. The method takes the right operand
- * and answers the operation's result, so the class decides what the operator
- * means on its instances without any special case in the evaluator.
- */
-const OPERATOR_KEYS: readonly string[] = [
-  "+",
-  "-",
-  "*",
-  "/",
-];
 
 /** The key an aggregate declares its readable text under (#398). */
 const TEXT_KEY = "toText";
@@ -81,14 +66,42 @@ let observationDepth = 0;
 function methodDeclaredBy(
   receiver: FrameArray,
   key: string,
-): Frame | undefined {
+): DeclaredMember | undefined {
+  const member = memberDeclaredBy(receiver, key);
+  return member?.value.isClass("FrameLazy") ? member : undefined;
+}
+
+/** What a frame holds under a key, and how many steps along `.^` it is. */
+type DeclaredMember = { readonly value: Frame; readonly place: number };
+
+/** The nearest member under `key` on `receiver` or along its `.^`. */
+function memberDeclaredBy(
+  receiver: FrameArray,
+  key: string,
+): DeclaredMember | undefined {
+  let place = 0;
   for (const frame of declaredChain(receiver)) {
-    const local = frame.get_here(key);
-    if (!local.is.missing) {
-      return local.isClass("FrameLazy") ? local : undefined;
-    }
+    const value = frame.get_here(key);
+    if (!value.is.missing) return { value, place };
+    place++;
   }
   return undefined;
+}
+
+/** `member`, a method, bound to `receiver` without authority to write it. */
+function boundTo(
+  receiver: FrameArray,
+  key: string,
+  member: DeclaredMember,
+): BoundMethod {
+  return new BoundMethod(
+    member.value as FrameLazy,
+    receiver,
+    false,
+    methodEffect(key),
+    undefined,
+    member.place,
+  );
 }
 
 /**
@@ -104,36 +117,32 @@ export function applicationDeclaredBy(
   receiver: FrameArray,
 ): DeclaredApplication | undefined {
   for (const key of APPLICATION_KEYS) {
-    const method = methodDeclaredBy(receiver, key);
-    if (method) return { key, method };
+    const member = methodDeclaredBy(receiver, key);
+    if (member) return { key, method: member.value, place: member.place };
   }
   return undefined;
 }
 
 /**
- * The method `receiver` declares for the operator `key`, bound to it as the
- * left operand, or undefined when it declares none (015.02).
+ * What `receiver` holds under the operator `key`, or undefined when it holds
+ * nothing there (015.02, #674). A bare operator is the dotted name with the
+ * dot left out, so it answers what the name answers: a closure runs with
+ * `receiver` as the left operand, and any other value is read.
  *
- * Found on the aggregate or its declared parents, the same class chain its
- * other methods come from, and never in the scope around it, so an operator
- * written inside a method body keeps its ordinary meaning rather than
- * recurring into the class that is running. The method runs immutably, like a
- * declared observation: a deposit answers a fresh instance, as a functional
- * update does, and leaves the left operand unchanged.
+ * Found in the aggregate or along its `.^`, where its other names are found,
+ * and never in the scope around it, so an operator written in a closure's
+ * body keeps its ordinary meaning rather than recurring into the frame that
+ * is running. A closure runs immutably, like a declared observation: a
+ * deposit answers a fresh frame, as a functional update does, and leaves the
+ * left operand unchanged.
  */
 export function operatorDeclaredBy(
   receiver: FrameArray,
   key: string,
-): BoundMethod | undefined {
-  if (!OPERATOR_KEYS.includes(key)) return undefined;
-  const method = methodDeclaredBy(receiver, key);
-  if (!method) return undefined;
-  return new BoundMethod(
-    method as FrameLazy,
-    receiver,
-    false,
-    methodEffect(key),
-  );
+): Frame | undefined {
+  const member = memberDeclaredBy(receiver, key);
+  if (!member?.value.isClass("FrameLazy")) return member?.value;
+  return boundTo(receiver, key, member);
 }
 
 /**
@@ -148,14 +157,8 @@ export function operatorDeclaredBy(
  * back.
  */
 export function textDeclaredBy(receiver: FrameArray): Frame | undefined {
-  const method = methodDeclaredBy(receiver, TEXT_KEY);
-  if (!method) return undefined;
-  return new BoundMethod(
-    method as FrameLazy,
-    receiver,
-    false,
-    methodEffect(TEXT_KEY),
-  ).call(Frame.nil);
+  const member = methodDeclaredBy(receiver, TEXT_KEY);
+  return member && boundTo(receiver, TEXT_KEY, member).call(Frame.nil);
 }
 
 /**
@@ -187,14 +190,13 @@ export function observationDeclaredBy(
   key: string,
 ): Frame | undefined {
   if (!OBSERVATION_KEYS.includes(key)) return undefined;
-  const declared = observationMember(receiver, key);
+  const declared = memberDeclaredBy(receiver, key);
   if (!declared) return undefined;
   // A member holding a value is the answer itself (spec a21/20). What a
   // member holds does not decide whether it is found.
-  if (!declared.isClass("FrameLazy")) {
-    return countOrRefusal(declared.referent(), key);
+  if (!declared.value.isClass("FrameLazy")) {
+    return countOrRefusal(declared.value.referent(), key);
   }
-  const method = declared;
   const active = observing.get(receiver) ?? new Set<string>();
   if (active.has(key)) return Frame.error(`$!.cyclic-observation .${key}`);
   if (observationDepth >= OBSERVATION_DEPTH_LIMIT) {
@@ -205,30 +207,13 @@ export function observationDeclaredBy(
   observationDepth++;
   let answer: Frame;
   try {
-    answer = new BoundMethod(
-      method as FrameLazy,
-      receiver,
-      false,
-      methodEffect(key),
-    ).call(Frame.nil).referent();
+    answer = boundTo(receiver, key, declared).call(Frame.nil).referent();
   } finally {
     observationDepth--;
     active.delete(key);
     if (active.size === 0) observing.delete(receiver);
   }
   return countOrRefusal(answer, key);
-}
-
-/** The member `receiver` or a declared parent holds under a size key. */
-function observationMember(
-  receiver: FrameArray,
-  key: string,
-): Frame | undefined {
-  for (const frame of declaredChain(receiver)) {
-    const local = frame.get_here(key);
-    if (!local.is.missing) return local;
-  }
-  return undefined;
 }
 
 /**

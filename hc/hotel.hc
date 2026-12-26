@@ -29,11 +29,12 @@ When the types of the names do not say, HC does not guess. It answers
 `$!.unsettled`.
 
 **Counted.** What cannot be asked yet is counted, on the first few Floors.
-`fails` counts what does not hold, and so should answer 0. A broken test
-answers an error, and is counted as a failure. A count is an observation,
-not a proof.
+`xs |& {test}` keeps what passes a test, and minus turns a test round. So
+`fails` counts what does not hold, and should answer 0. A broken test answers
+an error, which is kept, and so it is counted as a failure. A count is an
+observation, not a proof.
 ```
-.fails (.xs, .test)^{(xs &| {(-(test _)) ? {[1]}}).#};
+.fails (.xs, .test)^{(xs |& {-(test _)}).#};
 ; [fails [[1, 2], {_ = _}], fails [[1, 2], {_ = 1}], fails [[1, 2], {nosuch _}]]
 # [0, 1, 2]
 ```
@@ -191,8 +192,8 @@ one of `n` bits, and `pack` writes a list of bits as one.
 distinct points compare to a third, and any two of the three compare to
 the other.
 ```
-.points (floor3 &| {(0b1 ~ _) ? {[_]}});
-.pairs ((points &|& points) &| (.x, .y)^{(0b1 ~ (x +^ y)) ? {[[x, y]]}});
+.points (floor3 |& {0b1 ~ _});
+.pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
 ; [points.#, pairs.#]
 # [7, 42]
 ; fails [pairs, (.x, .y)^{((x +^ y) ~ points) ? {(x +^ (x +^ y)) = y}}]
@@ -201,12 +202,12 @@ the other.
 A line is its three points, in Floor order. There are seven, with three
 through every point, and any two distinct lines share exactly one.
 ```
-.line (.x, .y)^{points &| {(_ ~ [x, y, x +^ y]) ? {[_]}}};
-.lines (pairs &| {.p _; .l (line p); ((l .0) = (p .0)) ? {((l .1) = (p .1)) ? {[l]}}});
-.shared (.l, .m)^{(l &| {(_ ~ m) ? {[_]}}).#};
+.line (.x, .y)^{points |& {_ ~ [x, y, x +^ y]}};
+.lines ((pairs |& {.l (line _); [l .0, l .1] = _}) & {line _});
+.shared (.l, .m)^{(l |& {_ ~ m}).#};
 ; [lines.#, lines .0]
 # [7, [0b001, 0b010, 0b011]]
-; points & {.x _; (lines &| {(x ~ _) ? {[_]}}).#}
+; points & {.x _; (lines |& {x ~ _}).#}
 # [3, 3, 3, 3, 3, 3, 3]
 ; fails [(lines &|& lines), {((_ .0) = (_ .1)) ? {(shared _) = 3} : {(shared _) = 1}}]
 # 0
@@ -277,7 +278,7 @@ These are the integers. HC's own numbers appear only to check the reading.
 ```
 .size {.x _; (x = []) ? {0} : {1 + (size (x .1))}};
 .value {.v (settle _); (v = []) ? {0} : {((v .0) = 0b0) ? {size v} : {-(size v)}}};
-.tally (.xs, .x)^{(xs &| {(_ = x) ? {[1]}}).#};
+.tally (.xs, .x)^{(xs |& {_ = x}).#};
 .sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
 .excess {.s (sides _); (s .0) - (s .1)};
 ; fails [strips, {(value _) = (excess _)}]
@@ -309,7 +310,7 @@ comparing, and its opposite, which only exchanges the names.
 .keeps-nothing {.rule _; (fails [Bit, {.b _;
   ((settle (([0b0, 0b1] &|& [b]) & rule)) = []) ? {(settle (([b] &|& [0b0, 0b1]) & rule)) = []}
 }]) = 0};
-; [tables.#, tables &| {(keeps-nothing (rule-of _)) ? {[_]}}]
+; [tables.#, tables |& {keeps-nothing (rule-of _)}]
 # [16, [[[[0b0, 0b1], 0b1], 0b0], [[[0b1, 0b0], 0b0], 0b1]]]
 ```
 Over every pair of strips, comparing passes and so does its opposite. As
@@ -329,11 +330,11 @@ one bit apart are the edges of a cube, each counted from both ends, and
 each edge changes the shadow by two.
 ```
 .shadow {excess (_ & {_})};
-.census {.s (_ & {shadow _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] &| {.c (tally [s, _]); (c ?:) ? {[c]}}};
+.census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ ?:}};
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
-.edges ((floor3 &|& floor3) &| (.x, .y)^{((tally [x +^ y, 0b1]) = 1) ? {[[x, y]]}});
-.steps-by {.k _; (edges &| (.x, .y)^{(((shadow x) - (shadow y)) ~ [k, -k]) ? {[1]}}).#};
+.edges ((floor3 &|& floor3) |& (.x, .y)^{(tally [x +^ y, 0b1]) = 1});
+.steps-by {.k _; (edges |& (.x, .y)^{((shadow x) - (shadow y)) ~ [k, -k]}).#};
 ; [edges.#, steps-by 2, steps-by 1]
 # [24, 24, 0]
 ```
@@ -568,14 +569,14 @@ On Floor 2 a turn answers nine pairs of Rooms that are not home, so there
 are 512 turns: one for each choice of pairs that come back turned. Try them
 all, whether or not they are folds. Each Floor has its own newest step.
 ```
-.away (floor2 &| {(0b1 ~ _) ? {[_]}});
+.away (floor2 |& {0b1 ~ _});
 .Choose {[.made [[]]; .apply_ {.pair _; .old made; @made (old + (old & {_ + [pair]}));}]};
 .choices (((away &|& away) | (Choose ())).made);
 .turn-by {.chosen _; {(_ ~ chosen) ? {0b1} : {0b0}}};
 .notices {.law _;
   ((missed [law, 0b10, [0b00, 0b10]]) = 0) ? {(missed [law, 0b01, floor2]) = 0}
 };
-.noticing (choices &| {.law (turn-by _); (notices law) ? {[law]}});
+.noticing ((choices & {turn-by _}) |& {notices _});
 ; [choices.#, noticing.#]
 # [512, 2]
 ```
@@ -589,14 +590,14 @@ either becomes the other. One of them is `cayley`.
 }};
 ; fails [away, {same-turn [exchanged [noticing .0, _], noticing .1]}]
 # 0
-; (noticing &| {(same-turn [_, cayley]) ? {[1]}}).#
+; (noticing |& {same-turn [_, cayley]}).#
 # 1
 ```
 **The only one on every Floor, by symbols.** Trying every turn stops at
 Floor 2, but the reason does not. It never asks which Rooms it has, only for
-the new step and some older Rooms. So write Rooms in symbols: `0b110` is `x` with `y`, and
-`0b001` is `e`, the new step. What holds for the symbols holds for any
-older Rooms put in their place, on any Floor.
+the new step and some older Rooms. So write Rooms in symbols: `0b110` is `x`
+with `y`, and `0b001` is `e`, the new step. What holds for the symbols holds
+for any older Rooms put in their place, on any Floor.
 
 Take two turns that notice, and ask where they can differ. Noticing fixes
 how each regrouping with `e` comes out, so over the four meetings it
@@ -614,7 +615,7 @@ its two Rooms.
 # [“home”, “new”, “old”, “both”]
 .Cancel {[.left []; .apply_ {
   .m _; .l left;
-  @left ((m ~ l) ? {l &| {(-(_ = m)) ? {[_]}}} : {l + [m]});
+  @left ((m ~ l) ? {l |& {-(_ = m)}} : {l + [m]});
 }]};
 .meetings-of (.a, .b, .c)^{[[b, c], [a, b +^ c], [a +^ b, c], [a, b]]};
 .regrouped {((_ &| {meetings-of _}) | (Cancel ())).left};
@@ -636,9 +637,9 @@ The second move is the recursion. An older Room is a last step `y` on a
 Room `x` with fewer steps. Exchange settles `y` with `e`, because `e` with
 `y` is known, and `x` with `e` was settled one step sooner.
 ```
-.unknown (.known, .meets, .given)^{(meets &| {.m _;
-  (-(“home” ~ (m & {kind _}))) ? {(-(m ~ given)) ? {[m & {kind _}]}}
-}) &| {(-(_ ~ known)) ? {[_]}}};
+.unknown (.known, .meets, .given)^{
+  ((meets |& {-(_ ~ given)}) & {_ & {kind _}}) |& {-((“home” ~ _) : (_ ~ known))}
+};
 .Prove {[.known _; .refused []; .apply_ (.meets, .given, .goal)^{
   .k known; .r refused;
   ((unknown [k, meets, given]) = [goal]) ? {@known (k + [goal])} : {@refused (r + [goal])};
@@ -764,8 +765,9 @@ Floor 3 the answer is always yes.
 };
 .steps {_ & {[stay _]}};
 .at (.xs, .i)^{xs (.0 + i)};
-.forks {.fl _; (fl.# &|& (fl.#)) &| {.p _;
-  ((p .0) .< (p .1)) ? {[[stay (at [fl, p .0]), stay (at [fl, p .1])]]}}};
+.forks {.fl _; ((fl.# &|& (fl.#)) |& (.i, .j)^{i .< j}) & (.i, .j)^{
+  [stay (at [fl, i]), stay (at [fl, j])]
+}};
 .failures (.law, .strips, .fl)^{fails [((strips fl) &|& fl), {undone [law, _ .0, stay (_ .1)]}]};
 ; floors & {failures [cayley, forks, _]}
 # [0, 0, 0]
@@ -908,12 +910,11 @@ and come back the same way round, which breaks Presence. `disturbed` counts
 the pairs whose turn a new Floor changes, which breaks Heredity. `exceptions`
 is from step 8.
 ```
-.unmoved (.law, .fl)^{fl &| {((law [_, _]) = 0b0) ? {[_]}}};
+.unmoved (.law, .fl)^{fl |& {(law [_, _]) = 0b0}};
 .disturbed (.law, .fl)^{fails [(fl &|& fl), (.p, .q)^{(law [p 0b0, q 0b0]) = (law [p, q])}]};
 ; floors & {[unmoved [cayley, _], disturbed [cayley, _]]}
 # [[[0b0], 0], [[0b00], 0], [[0b000], 0]]
 ```
-
 **Clifford.** `marked` is Clifford's law: turn once each time a newer
 `0b1` in the left Room passes an older one in the right and, if
 marked, once more where both have one. `unmarked` leaves the mark out.
@@ -921,10 +922,10 @@ Count the passes directly instead. Zipped with its own length, a Room
 gives each bit its distance from the newest.
 ```
 .unmarked (.p, .q)^{turn [never, odd, 0b0, p, q]};
-.placed {(_ |&| (_.#)) &| {((_ .0) ?:) ? {[_ .1]}}};
+.placed {((_ |&| (_.#)) |& {(_ .0) ?:}) & {_ .1}};
 .parity {((_ %% 2) = 1) ? {0b1} : {0b0}};
-.passes (.p, .q)^{((placed p) &|& (placed q)) &| (.a, .b)^{(a .< b) ? {[1]}}};
-.meets (.p, .q)^{((placed p) &|& (placed q)) &| (.a, .b)^{(a = b) ? {[1]}}};
+.passes (.p, .q)^{((placed p) &|& (placed q)) |& (.a, .b)^{a .< b}};
+.meets (.p, .q)^{((placed p) &|& (placed q)) |& (.a, .b)^{a = b}};
 ; fails [(floor4 &|& floor4), {(unmarked _) = (parity ((passes _).#))}]
 # 0
 ; fails [(floor4 &|& floor4), {(marked _) = (parity (((passes _) + (meets _)).#))}]
@@ -1005,7 +1006,9 @@ law can be read from what Merge keeps.
 .span (.p, .q)^{(0b1 ~ p) ? {(0b1 ~ q) ? {(p = q) ? {2} : {4}} : {2}} : {(0b1 ~ q) ? {2} : {1}}};
 .merge (.p, .q)^{
   .all (span [p, q]);
-  ((p.# + 1) & {p.# - _}) &| {.k _; ((span [keep [k, p], keep [k, q]]) = all) ? {[[k, keep [k, p], keep [k, q]]]}} .0
+  .kept {[keep [_, p], keep [_, q]]};
+  .k ((((p.# + 1) & {p.# - _}) |& {(span (kept _)) = all}) .0);
+  [k] + (kept k)
 };
 ; [merge [0b01010, 0b10001], merge [0b01010, 0b10101]]
 # [[2, 0b00010, 0b00001], [2, 0b00010, 0b00001]]
@@ -1026,7 +1029,7 @@ KD <- './hc/denum.hc';
 .slots3 (newest slots2);
 .slots4 (newest slots3);
 .loads (.slots, .xs)^{(slots & {tally [xs, [_, 0b0]]}) + (slots & {tally [xs, [_, 0b1]]})};
-.denum (.slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.~ ((slots .0).# + 1);])};
+.denum (.slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.*% ((slots .0).# + 1);])};
 .receives (.law, .slots, .xs, .ys)^{
   (KD.loads-of ((denum [slots, xs]) * (denum [slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };

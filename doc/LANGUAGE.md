@@ -673,6 +673,15 @@ be omitted on non-alphanumeric properties (operators), for syntactic sugar.
 # 4
 ```
 
+So a frame that holds a closure under an operator's name answers that operator,
+written either way. The closure runs with the frame as `_^` and the right
+operand as `_`.
+
+```hc
+; .Loud [.& {[_^ .0, _]}; “hey”]; [Loud & 2, Loud .& 2]
+# [[“hey”, 2], [“hey”, 2]]
+```
+
 This is why HC looks like a Plist with expressions. And our hypothesis is that
 this is all you need to do programming.
 
@@ -997,6 +1006,27 @@ To read the frame, use `_^` or a bare member name. In any other closure `.`
 names nothing and answers `$!.name-missing`; what it should mean there is open
 in [#601](https://github.com/TheSwanFactory/hclang/issues/601).
 
+#### Looking Further `..`
+
+`..` goes on looking. Inside a closure that a name found, `.. .x` looks for `x`
+from the next place along, and what it finds runs with the same `_^`. So a frame
+that holds its own `.+` can still reach the `+` that would have answered without
+it: the next frame's, or HC's own when there is no `.^`.
+
+```hc
+.tens [.+ {(_^ .0) * 10}; 7];
+.one_ [.+ {.. .+ _}; 1];
+.one_.^ tens;
+; one_ + 5
+# 10
+```
+
+`_^` is still `one_`, so the answer is its `1` times ten and not the `7`. Each
+`..` goes on from where its own closure was found, so it only moves forward. It
+reaches a `_name` that the closure could read by its bare name, and never a
+`__name`. `..` reads and calls and binds nothing; by itself, or in a closure no
+name found in a frame, it names nothing and answers `$!.name-missing`.
+
 #### Aliases
 
 `@name` is an alias: a name that refers to the `name` defined earlier, and can
@@ -1172,7 +1202,7 @@ without descending into their candidate graphs.
 `.###` answers the raw Denum of the host, with each immediate child's
 **complete** Size as a load. A Denum stores no Count; its Count is its number of
 loads. The loads are never padded by observation. A ranked Denum,
-`Denum [.~ r; …]`, wraps its loads onto 2 ** r addresses, and ranks never
+`Denum [.*% r; …]`, wraps its loads onto 2 ** r addresses, and ranks never
 convert implicitly. The canonical empty Denum, like an ordinary empty Frame, has
 Count 0 and unit terminal Size 1. Denum Size is the numerical load total floored
 at one. See [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A
@@ -1267,11 +1297,24 @@ the frame):
 ```
 
 `&|` maps and then splices each answer's elements into one fresh array, so it
-concatenates and, with a conditional, filters:
+concatenates:
 
 ```hc
 ; [1, 2, 3] &| { [_, _] }
 # [1, 1, 2, 2, 3, 3]
+```
+
+`|&` filters. It keeps each element for which the test does not answer nil, and
+keeps it whole. A minus before the test keeps the others, and the Count of what
+is kept is how many passed:
+
+```hc
+; [1, 2, 3, 4] |& {_ .> 2}
+# [3, 4]
+; [1, 2, 3, 4] |& {-(_ .> 2)}
+# [1, 2]
+; ([1, 2, 3, 4] |& {_ .> 1}) .#
+# 3
 ```
 
 Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of

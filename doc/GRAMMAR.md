@@ -203,7 +203,7 @@ complete at a colon with or without intervening space.
   Counts, its loads, whose Count is the number of them. An ordinary Frame
   supplies the Size of each immediate child as the loads, unnormalized, so
   `[3, 1].###` is `Denum [3, 1]`, of Count 2. A Denum may state a rank,
-  `Denum [.~ 1; 3, 1]`, and then its loads wrap onto 2 ** rank addresses. `[]`
+  `Denum [.*% 1; 3, 1]`, and then its loads wrap onto 2 ** rank addresses. `[]`
   and `<>` read as the empty Denum `Denum []`, and `()`, with no Count, answers
   nil. A `Denum` itself is recognized intrinsically and answers a fresh equal
   Denum. Arithmetic completes loads only when needed. An empty array and the
@@ -260,14 +260,49 @@ All mathematical operators can use optional `.` prefix:
   redistributes into n channels (`doc/extra/FRAME-DENUM.md`).
 
 A dotted operator is a name, found as any name is: in the left operand, then
-along its `.^`, and then in HC's own table. So `xs .& f` is `xs & f`, unless
-`xs` finds a `.&` first. Nil is a receiver too: `() .+ 1` is `() + 1`.
+along its `.^`, and then in HC's own table. The bare spelling is that name with
+the dot left out, so `xs & f` is `xs .& f`. A closure that `xs` holds as `.&`,
+or finds along its `.^`, answers either spelling, and a value held there is read
+by either. Nil is a receiver too: `() .+ 1` is `() + 1`. After a value, either
+spelling takes what touches its right side as its operand, so `5 .-3+2` is
+`5 -3+2`, and the comparator is written `5 ?:` or `5 .?:`.
+
+A closure that was found that way goes on looking with `..`: `.. .x` looks for
+`x` from the next place along, and what it finds runs with the same `_^`. So a
+frame's own `.+` reaches the `+` that would have answered without it, where
+`_^ + _` asks the frame itself and never ends.
+
+```hc
+; .more [.+ {.. .+ _}; 1]; (more + 5) & {_}
+# [1, 5]
+```
 
 ```hc
 ; .xs [3, 4]; [xs .& {_ + 1}, xs .| “”, xs .= [3, 4]]
 # [[4, 5], “34”, <>]
 ; .Last [.< {999};]; .o_ [1]; .o_.^ Last; [o_ .< 5, [1] .= [1]]
 # [999, <>]
+; .Thing [.~ {999}; 1]; [Thing ~ 5, Thing .~ 5]
+# [999, 999]
+; .Held [.~ 2; 1]; [Held ~ 5, Held .~ 5]
+# [10, 10]
+; [[3, 4] .&{_ + 1}, 5 .-3+2, 5 .?:]
+# [[4, 5], 4, <>]
+; [<> = 2, <> .= 2, (1 +) - 2, (1 +) .- 2]
+# [(), (), -1, -1]
+```
+
+The two spellings part in two places:
+
+- After a name that waits for its value, a dotted name is a name. `.o_ .~ {…}`
+  is a path that binds `~` in `o_`, and `@same .=` holds the name. A bare
+  operator there takes the name as its left operand, or is a sign: `.a = 2`
+  compares, and `.a -2` binds `-2`.
+- `.^` reads the next frame, which `^` writes.
+
+```hc
+; .o_ [1]; .o_ .~ {99}; @same .=; [o_ ~ 5, 3 same 3, .a = 2]
+# [99, <>, ()]
 ```
 
 **What a count is.** Where an operator wants a count, to repeat, to deal, to
@@ -353,6 +388,7 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 - **Map**: `&` applies each element and keeps the answers apart
 - **Reduce**: `|` applies each element to the answer before it
 - **Splice**: `&|` maps, then splices each answer's elements into one array
+- **Keep**: `|&` keeps each element, whole, for which the answer is not nil
 - **Tuples**: `&&` and `||` map and reduce `[key, value]` tuples
 - **Cart**: `&|&` pairs every immediate element of the left with every one of
   the right, keeping nested elements whole
@@ -361,6 +397,8 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
   counts, in the order it visits them
 
 ```hc
+; [1, 2, 3, 4] |& {_ .> 2}
+# [3, 4]
 ; [1, [2, 3]] &|& [4]
 # [[1, 4], [[2, 3], 4]]
 ; [1, 2] |&| [3, 4, 5]
@@ -1005,7 +1043,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 - Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
 - Logic: `!`, `?`, `:`, and `x ?:` for `x` as a contrast, `<>` or `()`
-- Functional: `&`, `|`, `&|`, `&&`, `||`
+- Functional: `&`, `|`, `&|`, `|&`, `&&`, `||`
 
 ### Identifiers by Category
 

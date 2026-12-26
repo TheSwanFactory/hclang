@@ -13,7 +13,7 @@ Denums <- './hc/denum.hc';
 .Denum Denums.Denum;
 R <- './hc/ratio.hc';
 .tally {Denum [_]};
-.lift {.d _; ((d .~) = 0) ? {Denum [.~ 1; Denums.load_sum (d & {_}), 0]} : {d}};
+.lift {.d _; ((d .*%) = 0) ? {Denum [.*% 1; Denums.load_sum (d & {_}), 0]} : {d}};
 .plus {.a _; (lift (a .0)) + (lift (a .1))};
 .times {.a _; (lift (a .0)) * (lift (a .1))};
 .minus {.a _; (lift (a .0)) + (Denums.opposite (lift (a .1)))};
@@ -46,8 +46,8 @@ positive surplus.
 
 Check that restoring the removed amount recovers the original represented value.
 ```
-; .a (Denum [.~ 1; 9, 0]);
-; .b (Denum [.~ 1; 4, 0]);
+; .a (Denum [.*% 1; 9, 0]);
+; .b (Denum [.*% 1; 4, 0]);
 ; (signed (plus [minus [a, b], b])) = (signed a)
 # <>
 
@@ -109,9 +109,9 @@ Distribute a scalar multiplier across two Denum tallies.
 Recover a missing addend from the total. For two unknowns, use their total and
 their difference.
 ```
-; .total (Denum [.~ 1; 11, 0]);
-; .known (Denum [.~ 1; 4, 0]);
-; .gap (Denum [.~ 1; 3, 0]);
+; .total (Denum [.*% 1; 11, 0]);
+; .known (Denum [.*% 1; 4, 0]);
+; .gap (Denum [.*% 1; 3, 0]);
 ; .twice-left (tally ((signed (plus [total, gap])).#));
 ; .twice-right (tally ((signed (minus [total, gap])).#));
 ; [signed (minus [total, known]), (group [twice-left, 2] .0), (group [twice-right, 2] .0), (group [tally 12, 3] .0)]

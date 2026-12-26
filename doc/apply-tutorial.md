@@ -167,6 +167,7 @@ tuple, so a step knows which address it is looking at.
 - `|` reduces values, `||` reduces tuples
 - `&` maps values, `&&` maps tuples
 - `&|` maps values and splices the answers into one array
+- `|&` keeps the values that pass a test
 
 ## `|` reduces elements
 
@@ -288,13 +289,81 @@ streams nothing (spec a28/11).
 `&|` maps as `&` does, then splices the answers into one array: each answer
 contributes the elements `&` would hand out: an aggregate its elements, a text
 its characters, and a plain value itself. A nil answer contributes nothing, so a
-conditional filters
+conditional can leave an element out as it builds something from the others
 
 ```hc
 ; [[1], [2, 3]] &| {_}
 # [1, 2, 3]
-; [1, 2, 3, 4] &| {(_ = 2) ? {_}}
-# [2]
+; [1, 2, 3, 4] &| {(_ .> 2) ? {_ * 10}}
+# [30, 40]
+```
+
+## `|&` keeps what passes
+
+`|&` applies a test to each element, and keeps the element itself when the
+answer is not nil. The element stays whole, where `&|` would take a list or Bits
+apart. The Count of what is kept is how many passed
+
+```hc
+; [1, 2, 3, 4] |& {_ .> 2}
+# [3, 4]
+; [[1, 2], [], [3]] |& {(_ .#) .> 0}
+# [[1, 2], [3]]
+; ([1, 2, 3, 4] |& {_ .> 1}) .#
+# 3
+```
+
+A minus turns a test round, since `-<>` is `()` and `-()` is `<>`. Group what it
+turns: `-_ = 2` asks whether `-_` is 2
+
+```hc
+; [1, 2, 3] |& {-(_ = 2)}
+# [1, 3]
+; [1, 2, 3] |& {-_ = 2}
+# []
+```
+
+A test should answer `<>` or `()`, as a comparison and `~` do. Only nil is false
+here, as it is to `?`, so a test that answers `0` keeps the element. `x ?:`
+makes `<>` or `()` of any value, and takes `0` and an empty value for `()`. Use
+it with the minus too
+
+```hc
+; [1, 2, 3, 4] |& {_ %% 2}
+# [1, 2, 3, 4]
+; [1, 2, 3, 4] |& {(_ %% 2) ?:}
+# [1, 3]
+; [1, 2, 3, 4] |& {-((_ %% 2) ?:)}
+# [2, 4]
+```
+
+A test that fails has said neither yes nor no, so its error takes the place of
+the element, where you can see it. It is counted too, so a count is only as good
+as its test. A type is not a test, because it refuses what is outside it. Ask
+with `~`
+
+```hc
+; [1, “a”, 3] |& {_ .> 2}
+# [$!.numeric-domain > “a” 2, 3]
+; .Small <1, 2>; [1, 5] |& Small
+# [1, $!.type-error <1, 2> 5]
+; [1, 5] |& {_ ~ Small}
+# [1]
+```
+
+## Naming the halves of a pair
+
+`&|&` pairs every element with every other, and `|&|` pairs them by position.
+Give what comes next a signature, and it names the two halves, which reads
+better than `_ .0` and `_ .1`
+
+```hc
+; ([1, 2] &|& [3, 4]) & (.x, .y)^{x * y}
+# [3, 4, 6, 8]
+; ([1, 2, 3] |&| [3, 2, 1]) & (.x, .y)^{x - y}
+# [-2, 0, 2]
+; ([1, 2, 3] |&| [3, 2, 1]) |& (.x, .y)^{x .> y}
+# [[3, 1]]
 ```
 
 ## Doubling takes tuples

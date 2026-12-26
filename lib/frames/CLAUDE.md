@@ -25,9 +25,11 @@ rather than answering the question again somewhere else.
   ([Next Frame](../../doc/extra/ARCHITECTURE.md#next-frame)).
 - **Lookup traversal:** the private `MetaFrame.traverse`, with `walk`, owns the
   traversal and its cycle guard; `get` and `resolve` go through it. A
-  specialization customizes `lookup_here`, `lookup_start`, `lookup_links` or
-  `lookup_result`. It never recurses through the public `get`; never copy the
-  traversal.
+  specialization customizes `lookup_here`, `lookup_start`, `lookup_links`,
+  `lookup_result` or `lookup_passes`. It never recurses through the public
+  `get`; never copy the traversal. A new site that binds a found closure counts
+  the place it was found at, or `..` names nothing inside it
+  ([Looking Further](../../doc/extra/ARCHITECTURE.md#looking-further)).
 - **Closure signatures:** `ClosureSignature` in `closure-signature.ts` decides
   which names a `^` signature declares and how a call's argument supplies them.
   A closure's signature is its `.^`: `FrameLazy` reads one from it at each call
@@ -36,7 +38,9 @@ rather than answering the question again somewhere else.
   `FrameSymbol.called_by` decides by dispatch what one applied to the other
   does: bind, select, path or call. Never decide it in `FrameExpr`'s term fold
   or from how a term was written, and add no further kind of name
-  ([Walking a Closure](../../doc/extra/ARCHITECTURE.md#walking-a-closure)).
+  ([Walking a Closure](../../doc/extra/ARCHITECTURE.md#walking-a-closure)). The
+  fold asks a term only whether it `operatesOn` the value on its left, which a
+  bare operator and its dotted name answer alike (#674).
 - **Invariants:** `invariants.ts` is the only code that reads `.?+` and `.?-`. A
   new way to use an object as a schema asks `brokenInvariant`
   ([Invariants](../../spec/a31-comparator/06-Claude-invariants.md)).

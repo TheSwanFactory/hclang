@@ -1,4 +1,4 @@
-import { type EvaluationRoots, Frame } from "./frame.ts";
+import { type EvaluationRoots, Frame, placeAlong } from "./frame.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { BoundMethod } from "./bound-method.ts";
 import { guardWrite } from "./write-guard.ts";
@@ -250,9 +250,16 @@ export class FrameHandle extends Frame {
    * so it answers as itself, as it does when read from a literal or by
    * iteration: `xs.0 === C` holds for `.xs [C]`.
    */
-  protected override lookup_result(value: Frame, key: string): Frame {
+  protected override lookup_result(
+    value: Frame,
+    key: string,
+    owner: MetaFrame = this,
+  ): Frame {
     if (value.isClosure() && !Frame.isIndexKey(key)) {
       const effect = methodEffect(key);
+      const place = owner === this
+        ? 0
+        : placeAlong(this.target, owner as Frame);
       if (effect.mutating && this.mutable) this.writeTarget();
       return new BoundMethod(
         value,
@@ -260,6 +267,7 @@ export class FrameHandle extends Frame {
         this.mutable,
         effect,
         this.readContext,
+        place,
       );
     }
     return value;
@@ -304,6 +312,7 @@ export class FrameHandle extends Frame {
       this.mutable,
       effect,
       this.readContext,
+      declared.place,
     ).call(argument, parameter);
     if (inquiry()?.standsIn(result)) throw new Unsettled("apply");
     return result.is.void ? this : result;
