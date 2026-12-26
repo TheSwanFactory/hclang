@@ -787,12 +787,17 @@ store it, gets `$!.name-missing ..`: it reads and calls, and binds nothing. Only
 the frame's `.^` is followed, never the scope the frame was written in, which is
 the rule for every dotted name (#400).
 
-A size operator never goes through the name walk (#411), so `..` hands the same
-place to `sizeFor`, and `observationDeclaredBy` looks for a declared size from
-there (#685). With none further along, the frame's own native count or size
-answers. The guard against a size that reads itself is kept by key and place: a
-`.#` further along is another observation, and one that asks `_^ .#` comes back
-to a place that is running and is still `$!.cyclic-observation`.
+A size is looked for the same way, and then HC's own rule answers (#685). A size
+operator asked of a frame never goes through the name walk (#411): `sizeFor`
+answers both who declares the size and what the native rule is. `..` needs the
+two apart, so it reads `.#` as any name, and with none further along asks
+`ownSizeFor`, the native rule past whatever the frame declares. The guard
+against a size that reads itself needs no change. A `.#` further along that asks
+`_^ .#` comes back to the frame, which is being observed, and is
+`$!.cyclic-observation`. A loop that never asks the frame itself is
+`$!.recursion-limit`, as one through any name is. A step of `..` is not a nested
+observation and does not count toward `OBSERVATION_DEPTH_LIMIT`, since it only
+moves forward along `.^`.
 
 A run of dots was once a ladder of call parameters, `.` for this call's and `..`
 for the enclosing call's. No operator has supplied a parameter since v0.15.0, so

@@ -44,11 +44,7 @@ const OBSERVATION_KEYS: readonly string[] = [
   Frame.kLEAVES,
 ];
 
-/**
- * Declared observations in progress, so one that reads itself fails. Each is
- * the key and the place it was found at: one further along that `..` reached
- * is another observation, and goes on from its own place (#685).
- */
+/** Declared observations in progress, so one that reads itself fails. */
 const observing = new Map<FrameArray, Set<string>>();
 
 /**
@@ -78,21 +74,15 @@ function methodDeclaredBy(
 /** What a frame holds under a key, and how many steps along `.^` it is. */
 type DeclaredMember = { readonly value: Frame; readonly place: number };
 
-/**
- * The nearest member under `key` on `receiver` or along its `.^`, from the
- * place `from` on.
- */
+/** The nearest member under `key` on `receiver` or along its `.^`. */
 function memberDeclaredBy(
   receiver: FrameArray,
   key: string,
-  from = 0,
 ): DeclaredMember | undefined {
   let place = 0;
   for (const frame of declaredChain(receiver)) {
-    if (place >= from) {
-      const value = frame.get_here(key);
-      if (!value.is.missing) return { value, place };
-    }
+    const value = frame.get_here(key);
+    if (!value.is.missing) return { value, place };
     place++;
   }
   return undefined;
@@ -193,16 +183,14 @@ export function textDeclaredBy(receiver: FrameArray): Frame | undefined {
  *
  * @param receiver The aggregate observed.
  * @param key A size operator.
- * @param from The place along `.^` to look from, past which `..` goes on.
  * @returns The declared answer, or undefined when none is declared.
  */
 export function observationDeclaredBy(
   receiver: FrameArray,
   key: string,
-  from = 0,
 ): Frame | undefined {
   if (!OBSERVATION_KEYS.includes(key)) return undefined;
-  const declared = memberDeclaredBy(receiver, key, from);
+  const declared = memberDeclaredBy(receiver, key);
   if (!declared) return undefined;
   // A member holding a value is the answer itself (spec a21/20). What a
   // member holds does not decide whether it is found.
@@ -210,12 +198,11 @@ export function observationDeclaredBy(
     return countOrRefusal(declared.value.referent(), key);
   }
   const active = observing.get(receiver) ?? new Set<string>();
-  const running = `${key} ${declared.place}`;
-  if (active.has(running)) return Frame.error(`$!.cyclic-observation .${key}`);
+  if (active.has(key)) return Frame.error(`$!.cyclic-observation .${key}`);
   if (observationDepth >= OBSERVATION_DEPTH_LIMIT) {
     return Frame.error(`$!.observation-depth .${key}`);
   }
-  active.add(running);
+  active.add(key);
   observing.set(receiver, active);
   observationDepth++;
   let answer: Frame;
@@ -223,7 +210,7 @@ export function observationDeclaredBy(
     answer = boundTo(receiver, key, declared).call(Frame.nil).referent();
   } finally {
     observationDepth--;
-    active.delete(running);
+    active.delete(key);
     if (active.size === 0) observing.delete(receiver);
   }
   return countOrRefusal(answer, key);
@@ -232,15 +219,17 @@ export function observationDeclaredBy(
 /**
  * A declared observation's answer, which must be a count. Its value decides
  * whether it is one, and it is answered as a Count whatever rung declared it,
- * so `.# {3 - 1}` declares what `.# {2}` does (spec a32/01, 2.1).
+ * so `.# {3 - 1}` declares what `.# {2}` does (spec a32/01, 2.1). A Count of
+ * zero is valid, and a Size of zero is one: a present frame has at least that.
  */
-function countOrRefusal(answer: Frame, key: string): Frame {
+export function countOrRefusal(answer: Frame, key: string): Frame {
   const failure = answer.observationError();
   if (failure) return failure;
   const count = answer.countValue();
-  return count === undefined
-    ? Frame.error(`$!.declared-observation .${key}`)
-    : Frame.count(count);
+  if (count === undefined) {
+    return Frame.error(`$!.declared-observation .${key}`);
+  }
+  return Frame.count(key === Frame.kLEAVES && count === 0n ? 1n : count);
 }
 
 /**

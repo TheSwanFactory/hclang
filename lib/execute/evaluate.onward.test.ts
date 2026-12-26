@@ -176,6 +176,41 @@ describe("evaluate: `..` goes on looking", () => {
       )).toEqual("[2, 3, [1, 2]]");
     });
 
+    it("answers a chain deeper than observations may nest", () => {
+      const depth = 40;
+      const frames = Array.from(
+        { length: depth },
+        (_, i) => `.C${i + 1} [.^ C${i}; .# {(.. .#) + 1}; 1, 2];`,
+      );
+      expect(lastText(
+        `.C0 [.# {(.. .#) + 1}; 1, 2]; ${frames.join(" ")} C${depth}.#`,
+      )).toEqual(String(2 + depth + 1));
+    });
+
+    it("answers a Size of zero as one, and a Count of zero as zero", () => {
+      const program = ".A [.# 0; .## 0]; .C [.^ A; .f {[.. .#, .. .##]}; 5];";
+      expect(lastText(program + " C .f ()")).toEqual("[0, 1]");
+    });
+
+    it("refuses what is no count, as a declared size does", () => {
+      const refused = "$!.declared-observation .#";
+      expect(lastText(
+        ".A [.# “x”]; .C [.^ A; .# {.. .#}; 1]; C.#",
+      )).toEqual(refused);
+      // A closure of another frame is a value here, and not a size to run.
+      const held = ".B [.m {4}]; .A [.# B.m];";
+      expect(lastText(held + " A.#")).toEqual(refused);
+      expect(lastText(held + " .C [.^ A; .# {.. .#}; 1]; C.#")).toEqual(
+        refused,
+      );
+    });
+
+    it("ends a loop that never asks the frame itself", () => {
+      expect(lastText(
+        ".A [.# {_^ .f ()}]; .C [.^ A; .f {.. .#}; 1]; C .f ()",
+      )).toEqual("$!.recursion-limit");
+    });
+
     it("still refuses a size that reads itself", () => {
       const cyclic = "$!.cyclic-observation .#";
       expect(lastText(".C [.# {(_^ .#) + 1}; 1, 2]; C.#")).toEqual(cyclic);

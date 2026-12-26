@@ -244,7 +244,7 @@ export class FrameList extends Frame {
    * Immediate count is unchanged; Size and the raw Denum's loads share native
    * child sizes.
    */
-  public override sizeFor(key: string, from = 0): Frame {
+  public override sizeFor(key: string): Frame {
     const failure = this.observationError();
     if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
     if (key === Frame.kCOUNT) {
@@ -253,7 +253,7 @@ export class FrameList extends Frame {
         ? elements
         : new FrameCount(BigInt(elements.length));
     }
-    return super.sizeFor(key, from);
+    return super.sizeFor(key);
   }
 
   /**
@@ -261,19 +261,26 @@ export class FrameList extends Frame {
    * callers, `nativeSize` and the weighted-path walk, have already refused an
    * observation error.
    */
-  public override nativeSizeShape(_from = 0): bigint | Frame[] | Frame {
+  public override nativeSizeShape(): bigint | Frame[] | Frame {
     const elements = this.sizeElements();
     return elements instanceof Frame || elements.length > 0 ? elements : 1n;
   }
 
-  /** Empty aggregates retain one terminal; shared descendants count per occurrence. */
-  public override nativeSize(path: Set<Frame>, from = 0): bigint | Frame {
+  /**
+   * Empty aggregates retain one terminal; shared descendants count per
+   * occurrence. `shapeOf` reads this list's own step of the walk; every list
+   * below it reads its `nativeSizeShape`.
+   */
+  public override nativeSize(
+    path: Set<Frame>,
+    shapeOf: () => bigint | Frame[] | Frame = () => this.nativeSizeShape(),
+  ): bigint | Frame {
     const failure = this.observationError();
     if (failure) return failure;
     if (path.has(this)) return Frame.error("$!.cyclic-aggregate .##");
     path.add(this);
     try {
-      const shape = this.nativeSizeShape(from);
+      const shape = shapeOf();
       if (!Array.isArray(shape)) return shape;
       let size = 0n;
       for (const element of shape) {

@@ -1,6 +1,7 @@
 import { Frame, placeAlong } from "./frame.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameNote } from "./frame-note.ts";
+import { countOrRefusal } from "./declared-protocol.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
@@ -59,9 +60,19 @@ class OnwardHandle extends FrameHandle {
     );
   }
 
-  /** A size the next frames declare, or else the frame's own (#685). */
+  /**
+   * A size is looked for as any name is, and then HC's own rule answers. What
+   * is found runs when it is a closure of this frame. Anything else is a value,
+   * another frame's closure included, as a declared size takes it.
+   */
   public override sizeFor(key: string): Frame {
-    return this.state.receiver.referent().sizeFor(key, this.place + 1);
+    const receiver = this.state.receiver;
+    const found = this.get(key);
+    if (found.is.missing) return receiver.referent().ownSizeFor(key);
+    const runs = found instanceof BoundMethod &&
+      found.receiverFrame() === receiver;
+    const answer = runs ? found.call(Frame.nil) : found;
+    return countOrRefusal(answer.referent(), key);
   }
 
   /** An operator is looked for as any name is, HC's own table included. */
@@ -75,9 +86,9 @@ class OnwardHandle extends FrameHandle {
  * What `..` answers in a closure that a name found.
  *
  * A name applied to it, `.. .x`, is looked for from the next place along, and
- * an operator or a size is looked for the same way. By itself it names nothing: it is
- * the name `..`, as `.` is the name `.`, and anything else that is asked of
- * it, or that stores it, gets the `$!.name-missing ..` that `..` answers
+ * an operator or a size is looked for the same way. By itself it names nothing:
+ * it is the name `..`, as `.` is the name `.`, and anything else that is asked
+ * of it, or that stores it, gets the `$!.name-missing ..` that `..` answers
  * anywhere else.
  */
 export class FrameOnward extends Frame {
