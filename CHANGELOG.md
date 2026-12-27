@@ -26,6 +26,8 @@
   first line ended in `;` was skipped, and the run still passed. A wrong claim
   written that way now fails, and one that never closes is named. Importing a
   testdoc skips the whole claim.
+- **A stack overflow while compiling a regular expression answers
+  `$!.recursion-limit`** (#684), and no longer the host's error text.
 
 ## v0.88.1 2026-12-26
 
