@@ -1,6 +1,15 @@
 import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
-import { allTextOnly, isTextOnly, parsePushedRefs } from "./text-only.ts";
+import {
+  allTextOnly,
+  isTextOnly,
+  parsePushedRefs,
+  skipReason,
+} from "./text-only.ts";
+
+const ZERO = "0".repeat(40);
+const DELETION = `(delete) ${ZERO} refs/heads/gone ${"3".repeat(40)}`;
+const COMMIT = `refs/heads/a ${"1".repeat(40)} refs/heads/a ${"2".repeat(40)}`;
 
 describe("text-only changes", () => {
   it("counts spec records, AGENTS.md files and the CHANGELOG as text", () => {
@@ -29,17 +38,46 @@ describe("text-only changes", () => {
   });
 
   it("reads the refs a pre-push hook is handed, leaving out deletions", () => {
-    const zero = "0".repeat(40);
     const stdin = [
-      `refs/heads/a ${"1".repeat(40)} refs/heads/a ${"2".repeat(40)}`,
-      `(delete) ${zero} refs/heads/b ${"3".repeat(40)}`,
-      `refs/heads/c ${"4".repeat(40)} refs/heads/c ${zero}`,
+      COMMIT,
+      DELETION,
+      `refs/heads/c ${"4".repeat(40)} refs/heads/c ${ZERO}`,
       "",
     ].join("\n");
     expect(parsePushedRefs(stdin)).toEqual([
       { localSha: "1".repeat(40), remoteSha: "2".repeat(40) },
-      { localSha: "4".repeat(40), remoteSha: zero },
+      { localSha: "4".repeat(40), remoteSha: ZERO },
     ]);
-    expect(parsePushedRefs("")).toEqual([]);
+  });
+
+  it("tells a push that only deletes from one it cannot read", () => {
+    expect(parsePushedRefs(DELETION)).toEqual([]);
+    expect(parsePushedRefs("")).toBeUndefined();
+    expect(parsePushedRefs("\n")).toBeUndefined();
+    expect(parsePushedRefs(`${DELETION}\nnot a ref`)).toBeUndefined();
+  });
+
+  it("skips the suite for a push that only deletes", () => {
+    const unasked = () => {
+      throw new Error("a deletion has no files to ask for");
+    };
+    expect(skipReason(DELETION, unasked)).toContain("deletes");
+    expect(skipReason(`${DELETION}\n${DELETION}\n`, unasked))
+      .toContain("deletes");
+  });
+
+  it("judges a deletion pushed with a commit by the commit", () => {
+    const both = `${DELETION}\n${COMMIT}\n`;
+    expect(skipReason(both, () => ["AGENTS.md"])).toContain("AGENTS.md");
+    expect(skipReason(both, () => ["AGENTS.md", "lib/mod.ts"]))
+      .toBeUndefined();
+  });
+
+  it("runs the suite on any doubt", () => {
+    const text = () => ["AGENTS.md"];
+    expect(skipReason("", text)).toBeUndefined();
+    expect(skipReason(`${COMMIT}\nnot a ref`, text)).toBeUndefined();
+    expect(skipReason(COMMIT, () => undefined)).toBeUndefined();
+    expect(skipReason(COMMIT, () => [])).toBeUndefined();
   });
 });

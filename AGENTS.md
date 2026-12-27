@@ -35,7 +35,8 @@ staged still refuses the commit, and a file fixed after `git add` but not
 re-staged passes while its staged copy stays unformatted. Stage what you fix;
 CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`,
 unless every file the push changes is under `spec/`, is an `AGENTS.md`, or is
-`CHANGELOG.md`, which nothing executes; CI's `build` job skips the same way
+`CHANGELOG.md`, which nothing executes, or the push only deletes branches or
+tags; CI's `build` job skips text-only changes the same way
 (`scripts/text-only.ts`). Formatting is still checked for them. Rerun
 `deno task setup` after changing `deno-hooks.yml`, since the installed hook is
 generated from it. The top-level `exclude` in `deno.json` lists `.agents/` and

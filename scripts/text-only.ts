@@ -9,12 +9,14 @@
  * text-only.
  *
  * Any doubt answers "run it": no commits to compare, a commit this clone does
- * not have, or a git failure.
+ * not have, or a git failure. A push that only deletes refs leaves no doubt: it
+ * pushes no commit, so there is nothing to test.
  *
  * Usage:
  *
  * - `text-only.ts --pre-push` reads the refs git hands a pre-push hook on
- *   stdin, and runs `deno task test:all` unless what they push is text-only.
+ *   stdin, and runs `deno task test:all` unless what they push is text-only
+ *   or they only delete refs.
  * - `text-only.ts <base> <head>` exits 0 when `base...head` is text-only and
  *   1 otherwise, for CI.
  *
@@ -47,11 +49,16 @@ export interface PushedRef {
 /**
  * The refs a pre-push hook was handed, one per line:
  * `<local ref> <local sha> <remote ref> <remote sha>`. A deleted ref, whose
- * local sha is all zeros, pushes nothing and is left out.
+ * local sha is all zeros, pushes nothing and is left out, so an empty answer
+ * means the push only deletes. Answers undefined when no line was handed over,
+ * or when one is not in that form.
  */
-export function parsePushedRefs(stdin: string): PushedRef[] {
-  return stdin.split("\n").map((line) => line.trim().split(/\s+/))
-    .filter((fields) => fields.length === 4 && !ZERO_SHA.test(fields[1]))
+export function parsePushedRefs(stdin: string): PushedRef[] | undefined {
+  const lines = stdin.split("\n").map((line) => line.trim()).filter(Boolean)
+    .map((line) => line.split(/\s+/));
+  if (lines.length === 0) return undefined;
+  if (lines.some((fields) => fields.length !== 4)) return undefined;
+  return lines.filter((fields) => !ZERO_SHA.test(fields[1]))
     .map((fields) => ({ localSha: fields[1], remoteSha: fields[3] }));
 }
 
@@ -70,30 +77,41 @@ function changedFiles(base: string, head: string): string[] | undefined {
 }
 
 /**
- * Whether everything `refs` push is text-only. A new branch is measured from
- * where it left the default branch.
+ * The files one ref's push changes, or undefined when git cannot say. A new
+ * branch is measured from where it left the default branch.
  */
-function pushIsTextOnly(refs: readonly PushedRef[]): boolean {
-  if (refs.length === 0) return false;
-  return refs.every(({ localSha, remoteSha }) => {
-    const base = ZERO_SHA.test(remoteSha)
-      ? git("merge-base", DEFAULT_BASE, localSha)
-      : remoteSha;
-    if (base === undefined) return false;
-    const files = changedFiles(base, localSha);
-    return files !== undefined && allTextOnly(files);
-  });
+function pushedFiles({ localSha, remoteSha }: PushedRef): string[] | undefined {
+  const base = ZERO_SHA.test(remoteSha)
+    ? git("merge-base", DEFAULT_BASE, localSha)
+    : remoteSha;
+  return base === undefined ? undefined : changedFiles(base, localSha);
 }
 
-/** The pre-push hook: skip the suite for a text-only push, else run it. */
+/**
+ * Why the push described by a pre-push hook's `stdin` needs no suite, or
+ * undefined when it needs one. `filesOf` answers the files a ref's push changes.
+ */
+export function skipReason(
+  stdin: string,
+  filesOf: (ref: PushedRef) => string[] | undefined = pushedFiles,
+): string | undefined {
+  const refs = parsePushedRefs(stdin);
+  if (refs === undefined) return undefined;
+  if (refs.length === 0) return "this push only deletes refs";
+  const textOnly = refs.every((ref) => allTextOnly(filesOf(ref) ?? []));
+  return textOnly
+    ? "only spec/, AGENTS.md and CHANGELOG.md changed"
+    : undefined;
+}
+
+/** The pre-push hook: skip the suite when nothing needs it, else run it. */
 async function prePush(): Promise<number> {
   const stdin = Deno.stdin.isTerminal()
     ? ""
     : await new Response(Deno.stdin.readable).text();
-  if (pushIsTextOnly(parsePushedRefs(stdin))) {
-    console.log(
-      "pre-push: only spec/, AGENTS.md and CHANGELOG.md changed; skipping test:all",
-    );
+  const reason = skipReason(stdin);
+  if (reason !== undefined) {
+    console.log(`pre-push: ${reason}; skipping test:all`);
     return 0;
   }
   const suite = new Deno.Command("deno", {
