@@ -137,11 +137,16 @@ describe("iterators", () => {
       expect(source.toString()).toEqual("[[1], [2, 3], []]");
     });
 
-    it("puts an error in the place of the element it was asked of", () => {
+    it("answers the first error of its test, and asks no further", () => {
       const failed = frame.Frame.error("$!.oops");
-      const result = KeepElements(ints(1, 2), new Test(() => failed));
+      let asked = 0;
+      const test = new Test(() => {
+        asked++;
+        return failed;
+      });
 
-      expect(result.toString()).toEqual("[$!.oops, $!.oops]");
+      expect(KeepElements(ints(1, 2), test)).toBe(failed);
+      expect(asked).toEqual(1);
     });
 
     it("tests by a fresh copy of an aggregate receiver per element", () => {
@@ -154,8 +159,9 @@ describe("iterators", () => {
     it("has no budget, since it only shortens", () => {
       const long = new frame.FrameString("a".repeat(1_000_001));
 
-      expect(KeepElements(long, new Test((value) => value)).size())
-        .toEqual(1_000_001);
+      const kept = KeepElements(long, new Test((value) => value));
+
+      expect(kept.elements().length).toEqual(1_000_001);
     });
   });
 

@@ -43,15 +43,23 @@ describe("evaluate: `xs |& f` keeps the elements `f` does not deny (#655)", () =
     ]);
   });
 
-  it("with an error in the place of the element it was asked of", () => {
+  it("or answers the first error of a test, which said neither", () => {
     expectRows([
-      [
-        "[1, “a”, 3] |& {_ .> 2}",
-        "[$!.numeric-domain > “a” 2, 3]",
-      ],
-      ["([1, 2, 3] |& {nosuch _}) .#", "3"],
+      ["[1, “a”, 3] |& {_ .> 2}", "$!.numeric-domain > “a” 2"],
+      // So a broken test has no count, and "every" and "none" both say so.
+      ["([1, 2, 3] |& {nosuch _}) .#", "$!.name-missing .nosuch"],
+      ["(([1, 2] |& {nosuch _}) .#) = 2", "$!.name-missing .nosuch"],
+      ["(([1, 2] |& {-(nosuch _)}) .#) = 0", "$!.name-missing .nosuch"],
+      // Inside `&|` the error is listed, once for each time the filter ran.
+      ["([1, 2, 3] &| {.x _; [1, 2, 3] |& {nosuch _}}) .#", "3"],
+      // An element that is an error fails its test, and passes one that never
+      // looks at it.
+      ["[1, nosuch] |& {_ ~ T}", "$!.name-missing .nosuch"],
+      ["[1, nosuch] |& {<>}", "[1, $!.name-missing .nosuch]"],
+      // Nothing is asked of an empty list.
+      ["[] |& {nosuch _}", "[]"],
       // A type is not a test: it refuses what is outside it.
-      ["[1, 5] |& T", "[1, $!.type-error <1, 2> 5]"],
+      ["[1, 5] |& T", "$!.type-error <1, 2> 5"],
       ["[1, 5] |& {_ ~ T}", "[1]"],
     ], ".T <1, 2>; ");
   });
@@ -80,9 +88,12 @@ describe("evaluate: `xs |& f` keeps the elements `f` does not deny (#655)", () =
     for (const source of sources) {
       for (const test of tests) {
         const kept = answer(`${source} |& ${test}`);
-        const spelled = answer(
+        const list = answerOfLast(
           `.keep (.xs, .f)^{xs &| {(f _) ? {[_]}}}; keep [${source}, ${test}]`,
         );
+        // `&|` lists an error where `|&` answers the first.
+        const failed = list.elements().find((each) => each.isError());
+        const spelled = (failed ?? list).toString();
         expect([source, test, kept]).toEqual([source, test, spelled]);
       }
     }

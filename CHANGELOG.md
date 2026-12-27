@@ -5,6 +5,30 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.89.0 2026-12-26
+
+- **If a test errors, `|&` answers that error** (#655), where it answered a list
+  with the error in place of the element. So a broken test is never counted as
+  one that passed: `([1, 2] |& {nosuch _}).#` is `$!.name-missing .nosuch`,
+  where it was `2`. The checks in `linear.hc`, `ratio.hc`, `denum.hc` and
+  `statistics.hc` now answer an error their test meets, where they passed.
+
+## v0.88.3 2026-12-26
+
+- **Shannon's Hotel** now uses a tree of reference choices to explain why the
+  noticing turn is unique. Two bit-clearing identities replace the seven proof
+  moves in `hc/hotel.hc`. The multiplication law is unchanged.
+
+## v0.88.2 2026-12-26
+
+- **A testdoc claim can take several lines** (#688). It goes on until its
+  brackets and text close, and its report shows all of it. Before, one whose
+  first line ended in `;` was skipped, and the run still passed. A wrong claim
+  written that way now fails, and one that never closes is named. Importing a
+  testdoc skips the whole claim.
+- **A stack overflow while compiling a regular expression answers
+  `$!.recursion-limit`** (#684), and no longer the host's error text.
+
 ## v0.88.1 2026-12-26
 
 - **The bundled `hc/` files filter with `|&`** (#655). "Keep unless" is written

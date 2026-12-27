@@ -653,8 +653,8 @@ form has succeeded, so a failed import binds nothing.
   same bytes everywhere, writing to it answers `$!.resource-read-only`, and a
   path under `hc/` that ships no file is `$!.resource-absent`.
 - **Testdoc examples are skipped.** An imported testdoc runs only its code: its
-  example lines, the ones beginning `;` outside prose, are skipped, so its
-  claims count when the file is run directly and never in the importer.
+  examples, each beginning with `;` outside prose, are skipped, so its claims
+  count when the file is run directly and never in the importer.
 
 ## Expressions
 
@@ -804,6 +804,16 @@ right of `~` and inside `<…>`: a value is admitted when it matches what the
 schema lists, if it lists anything, every `.?+` holds of it, and no `.?-` does.
 A test that answers an error admits nothing. `~~` and `~~~` compare elements and
 check no Invariant.
+
+Not everything is a schema in both places. A list is one after `~`, and inside
+`<…>` it is a value to equal. A test is one only inside `<…>`:
+
+```hc
+; .few [.?- 7; 1, 7]; [1 ~ few, 7 ~ few, 1 ~ <few>, few ~ <few>]
+# [<>, (), (), <>]
+; .positive {_ .> 0}; [5 ~ <positive>, -5 ~ <positive>, 5 ~ positive]
+# [<>, (), ()]
+```
 
 A law may be about several values at once, and then it is a closure with a
 signature: `.?+ (.a, .b)^{(a - b) = (b - a)}`. One value is admitted when the
@@ -1325,6 +1335,18 @@ is kept is how many passed:
 # [1, 2]
 ; ([1, 2, 3, 4] |& {_ .> 1}) .#
 # 3
+```
+
+A test that errors has said neither yes nor no, so which elements belong is not
+known. `|&` then answers the error, where `&` and `&|` would list it. So the
+Count of what `|&` answers never takes a broken test for one that passed. Inside
+`&|` the error is listed once for each time the filter ran, and is counted:
+
+```hc
+; ([1, 2, “a”] |& {_ .> 1}) .#
+# $!.numeric-domain...
+; ([1, 2] &| {[1, 2, “a”] |& {_ .> 1}}) .#
+# 2
 ```
 
 Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of

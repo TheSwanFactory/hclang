@@ -20,3 +20,12 @@ Deno.test("countClaims skips claims inside a backtick run", () => {
   // A claim whose expectation would start inside a run is not a claim.
   expect(countClaims("; 1 ```\n# 1\n```\n")).toEqual(0);
 });
+
+Deno.test("countClaims follows a source over the lines that start open", () => {
+  const text = "; [1,\n# note\n2]\n# [1, 2]\n; 3\n# 3\n; [4,\n5]\n; 6\n";
+  const open = [false, true, true, false, false, false, false, true, false];
+  expect(countClaims(text, open)).toEqual(2);
+  // A source line that itself starts open is one line, as without `open`.
+  expect(countClaims(".x [\n; 1\n# 1\n]", [false, true, true, true]))
+    .toEqual(1);
+});
