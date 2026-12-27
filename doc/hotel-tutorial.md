@@ -83,30 +83,23 @@ and `$!.unsettled` when it cannot tell. It never guesses. An answer of `<>` is a
 proof: it covers every case at once. Step 1 has the first one.
 
 **Counted.** HC cannot yet settle every claim that way. For the rest, we try
-every case of a small size and count the ones that fail. Nothing built in does
-that, so we define a function for it. `fails` is an ordinary name, and
-`hc/hotel.hc` chose it. It takes a list, `xs`, and a `test`.
+every case of a small size and count the ones that fail.
 
 ```hc
-.fails (.xs, .test)^{
-  .failed (xs |& {-(test _)});
-  failed.#
-};
-; fails [[1, 2, 3, 4], {_ .< 3}]
+.failing (.test)^{{-(test _)}};
+; [1, 2, 3, 4] |& failing{_ .< 3}
+# [3, 4]
+; [1, 2, 3, 4] |& failing{_ .< 3} .#
 # 2
 ```
 
-Read it a line at a time. The first line names the function and its two inputs.
-The second is a filter: it keeps the members that do _not_ pass, since the minus
-turns the test round, and calls them `failed`. The third counts them, and that
-count is the answer. `hc/hotel.hc` writes the same function on one line.
-
-Two of those four numbers are not less than 3, so two fail. A test that breaks
-also counts as a failure. Here the test uses a name that does not exist, and
-both members fail.
+`failing` turns a test round with a minus. So the filter keeps the members that
+do not pass, and `.#` counts them. Two of those four numbers are not less than
+3, so two fail. A test that breaks is kept as its error, and so it is counted
+too.
 
 ```hc
-; fails [[1, 2], {nosuch _}]
+; [1, 2] |& failing{nosuch _} .#
 # 2
 ```
 
@@ -381,9 +374,9 @@ them, with no failures.
 .cases (strips &|& strips);
 ; cases.#
 # 225
-; fails [cases, (.xs, .ys)^{(value (xs + ys)) = ((value xs) + (value ys))}]
+; cases |& failing((.xs, .ys)^{(value (xs + ys)) = ((value xs) + (value ys))}) .#
 # 0
-; fails [cases, (.xs, .ys)^{(value (multiply [xs, ys])) = ((value xs) * (value ys))}]
+; cases |& failing((.xs, .ys)^{(value (multiply [xs, ys])) = ((value xs) * (value ys))}) .#
 # 0
 ```
 
@@ -446,7 +439,7 @@ opposites cancel there. It is like collecting like terms.
 .about {_ & {turned _}};
 .level (.xs, .ys)^{
   .all (xs + (about ys));
-  (fails [all, {(tally [all, _]) = (tally [all, turned _])}]) = 0
+  (all |& failing{(tally [all, _]) = (tally [all, turned _])} .#) = 0
 };
 ; [level [[[0b01, 0b0], [0b01, 0b1]], []], level [[[0b01, 0b0], [0b10, 0b1]], []]]
 # [<>, ()]
@@ -460,7 +453,7 @@ order. `orders` counts the pairs of Rooms where the order makes a difference, on
 Floors 1, 2 and 3.
 
 ```hc
-.orders (.law, .fl)^{fails [(fl &|& fl), (.p, .q)^{(law [p, q]) = (law [q, p])}]};
+.orders (.law, .fl)^{(fl &|& fl) |& failing((.p, .q)^{(law [p, q]) = (law [q, p])}) .#};
 ; floors & {orders [still, _]}
 # [0, 0, 0]
 ```
@@ -639,7 +632,7 @@ the other, depending on which two meet first. These are the **octonions**.
 .regroup (.law, .x, .y, .z)^{
   (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
 };
-.groups (.law, .fl)^{fails [((fl &|& fl) &|& fl), {regroup [law, _ .0 .0, _ .0 .1, _ .1]}]};
+.groups (.law, .fl)^{((fl &|& fl) &|& fl) |& failing{regroup [law, _ .0 .0, _ .0 .1, _ .1]} .#};
 ; [groups [cayley, floor2], groups [cayley, floor3]]
 # [0, 168]
 ```
@@ -716,7 +709,7 @@ a Room has left home an odd number of times.
 .never (.i, .j)^{0b0};
 .odd (.x, .y)^{x +^ y};
 .marked (.x, .y)^{turn [never, odd, 0b1, x, y]};
-; floors & {fails [(_ &|& _), {(marked _) = (cayley _)}]}
+; floors & {(_ &|& _) |& failing{(marked _) = (cayley _)} .#}
 # [0, 0, 16]
 ; [groups [marked, floor3], groups [cayley, floor3]]
 # [0, 168]
