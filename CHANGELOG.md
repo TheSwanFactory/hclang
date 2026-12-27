@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.89.1 2026-12-26
+
+- **`hc/hotel.hc` counts failures as a pipeline.** A count reads left to right,
+  as `xs |& failing{test} .#`: `failing` turns a test round, `|&` keeps what
+  does not pass, and `.#` counts it. No answer changes.
+- **Removed:** `fails` in `hc/hotel.hc`. Where a program wrote
+  `fails [xs, test]`, write `xs |& failing{test} .#`.
+- **`doc/hotel-tutorial.md` is new.** It walks the eight steps of `hc/hotel.hc`
+  for a reader with school algebra, and its examples run under `test:doc`.
+
 ## v0.89.0 2026-12-26
 
 - **If a test errors, `|&` answers that error** (#655), where it answered a list
