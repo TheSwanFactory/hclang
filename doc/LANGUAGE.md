@@ -839,7 +839,8 @@ always so when it holds of the empty list and passes to one more element,
 whatever that is. `(xs & {_}) + [x]` is such a list with a known last element. A
 type that lists its values, as `<0b0, 0b1>` does, holds nothing else, so a name
 of it is one of them. [`hc/hotel.hc`](../hc/hotel.hc) shows what can be asked,
-of a name and of a list with no length.
+of a name and of a list with no length, and
+[the Hotel tutorial](hotel-tutorial.md) walks through that file slowly.
 
 Some things are known of a name or a list whatever its type says. A name is of
 the type it was declared with, so `{s ~ Sized} ?:` is `<>` for `.s Sized`, even
