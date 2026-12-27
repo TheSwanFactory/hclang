@@ -31,28 +31,44 @@ You can read the examples with these few spellings.
   `(.a, .b)^{a - b}` is a function that names its two inputs.
 - `<>` means yes, and `()` means no.
 - `x ~ T` asks whether `x` is in `T`, or is of the kind `T`.
-- `test ? {this} : {that}` chooses `this` when the test is yes, else `that`.
+- `test ? this : that` answers `this` when the test is yes, else `that`. Put a
+  branch in braces, `{this}`, when it should run only if it is chosen.
 
-Four operators work on whole lists. Here they are on ordinary numbers.
+Four operators work on whole lists. HC spells them with signs and not with
+words, so each line below ends with a comment that gives the name programmers
+use. Here they are on ordinary numbers.
 
 ```hc
-; [1, 2, 3] & {_ * 2}
+; [1, 2, 3] & {_ * 2} # map
 # [2, 4, 6]
-; [1, 2, 3] |& {_ .< 3}
+; [1, 2, 3] |& {_ .< 3} # filter
 # [1, 2]
-; [1, 2] &|& [3, 4]
+; [1, 2] &|& [3, 4] # cartesian product
 # [[1, 3], [1, 4], [2, 3], [2, 4]]
-; [1, 2] |&| [3, 4]
+; [1, 2] |&| [3, 4] # zip
 # [[1, 3], [2, 4]]
 ```
 
-So `&` does something to each member, and `|&` keeps the members that pass a
-test. `&|&` pairs everything on the left with everything on the right. `|&|`
-pairs them off side by side, like the two halves of a zip.
+So a **map**, `&`, does something to each member, and a **filter**, `|&`, keeps
+the members that pass a test. A **Cartesian product**, `&|&`, pairs everything
+on the left with everything on the right. A **zip**, `|&|`, pairs them off side
+by side, like the two halves of a zip.
 
-Two more turn up inside definitions. `&|` works like `&`, and then joins the
-answers into one list. `xs | thing` feeds the members of `xs` to `thing` one at
-a time, and `thing` keeps a running result.
+Two more turn up inside definitions.
+
+```hc
+; [1, 2] &| {[_, _ * 10]} # flat map
+# [1, 10, 2, 20]
+; [0b0, 0b1, 0b1] | \0\ # fold
+# 0b011
+```
+
+A **flat map**, `&|`, works like a map, and then joins the answers into one
+list. A **fold**, `xs | thing`, feeds the members of `xs` to `thing` one at a
+time, and `thing` keeps a running result. Here the running result is a row of
+bits, which starts empty as `\0\` and takes in one bit at a time.
+
+The rest of this page uses those six names.
 
 ## Two ways of knowing
 
@@ -174,7 +190,8 @@ Floor 2 has four, and each Floor has twice as many as the one below.
 
 Compare two Rooms side by side, and write one bit for each place: same, or
 different. That row of bits is the **Xorridor** between them. The name is a pun
-on "XOR", the programmers' name for what `+^` does.
+on "XOR", the programmers' name for what `+^` does. In HC it is a zip of the two
+Rooms, and then a map that compares each pair.
 
 ```hc
 .xorridor (.p, .q)^{(p |&| q) & (.a, .b)^{a - b}};
@@ -251,7 +268,8 @@ smallest geometry of its kind. Nobody drew it. It fell out of comparing Rooms.
 
 A **strip** is a list of bits. Add two strips by joining them end to end.
 Multiply two strips the way you multiply two sums in algebra: every member of
-one meets every member of the other. When two bits meet, compare them.
+one meets every member of the other. When two bits meet, compare them. So
+`multiply` is a Cartesian product, and then a map that compares each pair.
 
 ```hc
 .Bit <.^ <?:>; 0b0, 0b1>;
@@ -281,7 +299,7 @@ whole numbers, with their adding and their multiplying.
 
 **The second way: let opposites cancel.** Go along the strip. Each bit cancels
 an opposite bit if one is being held, and otherwise it is held. `settle` does
-that, and what is left is what the strip comes to.
+that with a fold, and what is left is what the strip comes to.
 
 ```hc
 .Hold {[.held []; .apply_ {
@@ -456,9 +474,10 @@ bit. A `0b1` means that Room leaves home at this place.
 - Both leave: switch to the exchanged answer, turn if the right Room had already
   left home, and then turn once more.
 
-Here is how `hc/hotel.hc` spells that. `Walk` carries four bits as it goes: the
-answer, the answer with the Rooms exchanged, and for each Room whether it has
-left home yet. You can skip the spelling and trust the four cases above.
+Here is how `hc/hotel.hc` spells that: `turn` is a fold over the zip of the two
+Rooms. `Walk` carries four bits as it goes: the answer, the answer with the
+Rooms exchanged, and for each Room whether it has left home yet. You can skip
+the spelling and trust the four cases above.
 
 ```hc
 .step (.swapped, .here, .there, .right, .i, .j, .mark)^{
@@ -483,7 +502,7 @@ That is the whole law on Floor 2, as a table. Each row is a left Room, and each
 column a right Room, in the order `0b00`, `0b01`, `0b10`, `0b11`. The first row
 and the first column are home, and they never turn.
 
-**Asked on every Floor.** The law is a walk along a list, so a claim about it
+**Asked on every Floor.** The law is a fold along a list, so a claim about it
 can be settled the way a row of dominoes falls. Show it for the empty list. Show
 that if it holds for a list, it holds for that list with one more member. Then
 it holds for every list, however long. This is called induction, and HC does it
