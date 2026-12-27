@@ -95,13 +95,7 @@ every case of a small size and count the ones that fail.
 
 `failing` turns a test round with a minus. So the filter keeps the members that
 do not pass, and `.#` counts them. Two of those four numbers are not less than
-3, so two fail. A test that breaks says neither yes nor no, so there is no
-count, and the answer is its error.
-
-```hc
-; [1, 2] |& failing{nosuch _} .#
-# $!.name-missing .nosuch
-```
+3, so two fail.
 
 A count of 0 tells you that nothing went wrong where you looked. It is evidence,
 as an experiment is, and it is not a proof. `hc/hotel.hc` always says which kind
