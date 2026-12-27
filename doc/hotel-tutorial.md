@@ -74,25 +74,45 @@ The rest of this page uses those six names.
 
 There are two kinds of check in the Hotel, and the difference matters.
 
-**Asked.** You can ask HC about a name that has no value yet. `{claim} ?:` asks
-whether the claim is true of _every_ value the name could have. HC answers `<>`
-for always, `()` for never, and `$!.unsettled` when it cannot tell. It never
-guesses. An answer of `<>` is a proof: it covers every case at once.
+**Asked.** Some facts can be proved with symbols. In algebra you can show that
+`(x + 1)(x - 1)` is always `x * x - 1` without trying a single number. HC can do
+the same, and it is built in. `?:` is HC's comparator. Write a claim in braces
+about a name that has no value yet, and `{claim} ?:` asks whether it is true of
+_every_ value the name could have. HC answers `<>` for always, `()` for never,
+and `$!.unsettled` when it cannot tell. It never guesses. An answer of `<>` is a
+proof: it covers every case at once. Step 1 has the first one.
 
-**Counted.** Some things cannot be asked yet. Those are tried on every case of a
-small size, and the failures are counted. `fails` does the counting, and the
-count should be 0.
+**Counted.** HC cannot yet settle every claim that way. For the rest, we try
+every case of a small size and count the ones that fail. Nothing built in does
+that, so we define a function for it. `fails` is an ordinary name, and
+`hc/hotel.hc` chose it. It takes a list, `xs`, and a `test`.
 
 ```hc
-.fails (.xs, .test)^{(xs |& {-(test _)}).#};
+.fails (.xs, .test)^{
+  .failed (xs |& {-(test _)});
+  failed.#
+};
 ; fails [[1, 2, 3, 4], {_ .< 3}]
 # 2
 ```
 
-Two of those four numbers are not less than 3, so two fail. A count of 0 tells
-you that nothing went wrong where you looked. It is evidence, as an experiment
-is, and it is not a proof. `hc/hotel.hc` always says which kind of check it is
-making, and so does this page.
+Read it a line at a time. The first line names the function and its two inputs.
+The second is a filter: it keeps the members that do _not_ pass, since the minus
+turns the test round, and calls them `failed`. The third counts them, and that
+count is the answer. `hc/hotel.hc` writes the same function on one line.
+
+Two of those four numbers are not less than 3, so two fail. A test that breaks
+also counts as a failure. Here the test uses a name that does not exist, and
+both members fail.
+
+```hc
+; fails [[1, 2], {nosuch _}]
+# 2
+```
+
+A count of 0 tells you that nothing went wrong where you looked. It is evidence,
+as an experiment is, and it is not a proof. `hc/hotel.hc` always says which kind
+of check it is making, and so does this page.
 
 ## 1. Begin with a name
 
