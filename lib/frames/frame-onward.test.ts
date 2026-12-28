@@ -57,7 +57,6 @@ describe("FrameOnward", () => {
       const answer of [
         onward.apply(FrameInt.for("5"), Frame.nil),
         onward.forBinding(),
-        onward.asContrast(),
       ]
     ) {
       expect(answer.toString()).toEqual("$!.name-missing ..");

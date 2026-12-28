@@ -3,12 +3,11 @@ import { describe, it } from "@std/testing/bdd";
 import { answerOfLast } from "../test-helpers.test.ts";
 
 const OPEN = "$!.unsettled";
-const GIVEN = `.Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;
-.a Two; .b Two; .xs Pairs;`;
+const GIVEN = `.Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;`;
 
-/** What a claim about the names of `GIVEN` answers. */
+/** What a claim about two bits and a list of them answers. */
 const said = (claim: string): string =>
-  answerOfLast(`${GIVEN} {${claim}} ?:`).toString();
+  answerOfLast(`${GIVEN} {${claim}} ?~ (.a Two, .b Two, .xs Pairs)`).toString();
 
 /** Each claim, and what it answers. */
 const asked = (rows: [string, string][]): void => {
@@ -50,7 +49,7 @@ describe("claim: what stands for a value says what it is", () => {
       ["(((xs & {_}) + [0b1]) + [0b0]) = ((xs & {_}) + [0b1, 0b0])", "<>"],
       ["(((xs & {_}) + [0b1]) + [0b0]) = ((xs & {_}) + [0b0, 0b1])", "()"],
       [
-        "((((xs & {_}) + [0b1]) |&| ((xs & {-_}) + [0b0])) & (.x, .y)^{x +^ y}) = ((xs & {0b1}) + [0b1])",
+        "((((xs & {_}) + [0b1]) |&| ((xs & {_.!}) + [0b0])) & (.x, .y)^{x +^ y}) = ((xs & {0b1}) + [0b1])",
         "<>",
       ],
     ]);

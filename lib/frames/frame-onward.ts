@@ -129,11 +129,6 @@ export class FrameOnward extends Frame {
     return this.onward.sizeFor(key);
   }
 
-  /** `?:` asks what `..` is, and not what it reads. */
-  public override asContrast(): Frame {
-    return FrameOnward.unnamed(this);
-  }
-
   public override followed(): Frame {
     return this.onward;
   }

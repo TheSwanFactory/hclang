@@ -88,65 +88,78 @@ describe("evaluate: declared types (State 002.10a)", () => {
     });
   });
 
-  describe("the comparator ?: (spec a31)", () => {
-    it("makes <?:> the type of what has an opposite that is not itself", () => {
-      expect(answer("[1, -1, 2.5, 0] & {_ ~ <?:>}")).toBe("[<>, <>, <>, ()]");
-      expect(answer("[0b0, 0b1, 0b0110, \\0\\] & {_ ~ <?:>}"))
-        .toBe("[<>, <>, <>, ()]");
-      expect(answer("[<>, (), “a”, []] & {_ ~ <?:>}"))
-        .toBe("[<>, <>, (), ()]");
+  describe("what a constructor makes (spec a31/18)", () => {
+    const COIN = ".Coin (.mark <<>, []>)^{[.^ Coin; " +
+      ".! {Coin ((mark = <>) ? [] : <>)}; mark]}; " +
+      ".heads (Coin <>); .tails (Coin []);";
+
+    it("is of <^C>, and nothing else is", () => {
+      expect(answer(`${COIN} [heads, tails, heads.!] & {_ ~ <^Coin>}`))
+        .toBe("[<>, <>, <>]");
+      expect(
+        answer(`${COIN} [[.^ heads;], [<>], 7, <>, (), Coin] & {_ ~ <^Coin>}`),
+      )
+        .toBe("[(), (), (), (), (), ()]");
     });
 
-    it("declares a name whose Invariants can be read (a31/06)", () => {
-      expect(answer(".a <?:>; [a.<^>.?+, a.<^>.?-]"))
-        .toBe("[{ _ = -(- _) }, { _ = -_ }]");
-      expect(answer("[?:.?+ 7, ?:.?- 7, ?:.?- 0]")).toBe("[<>, (), <>]");
-      expect(answer("?:.?+ & {_}")).toBe("[_, =, (- (- _))]");
-      expect(answer("?:.nope")).toMatch(/^\$!\.name-missing/);
-      expect(answer("+.?+")).toMatch(/^\$!\.name-missing/);
+    it("is told by its parent alone, however it answers", () => {
+      expect(
+        answer(`${COIN} .fake [.^ Coin; .! {42}; 9]; [fake ~ <^Coin>, fake.!]`),
+      )
+        .toBe("[<>, 42]");
     });
 
-    it("answers a value as a contrast, on either side of it (a31/05)", () => {
-      const there = "[7, -3, 0.5, 1 / 3, 0.5.m, 0b1, “a”, [0], [()], {5}, <>]";
-      const nothing = "[0, 0.0, 0 / 5, 0.0.m, \\0\\, “”, [], {}, ()]";
-      const all = `[${Array(11).fill("<>").join(", ")}]`;
-      const nil = `[${Array(9).fill("()").join(", ")}]`;
-      for (const as of ["{_ ?:}", "{?: _}"]) {
-        expect(answer(`${there} & ${as}`)).toBe(all);
-        expect(answer(`${nothing} & ${as}`)).toBe(nil);
+    it("may be asked for by a signature, by name or in place", () => {
+      const given = `${COIN} .Side <^Coin>; .f (.s Side)^{s .0}; ` +
+        ".g (.s <^Coin>)^{s .0};";
+      expect(answer(`${given} [f heads, g heads]`)).toBe("[<>, <>]");
+      for (const call of ["f 7", "g 7", "f [.^ tails;]"]) {
+        expect(answer(`${given} ${call}`)).toMatch(/^\$!/);
       }
     });
 
-    it("reads a named value and a failure as any operator does", () => {
-      expect(answer(".x []; [x ?:, ?: x]")).toBe("[(), ()]");
-      // No bit set is nothing, as zero is (a31/07).
-      expect(answer("[0b0, 0b1, 0b00, 0b010, 0x00] & {_ ?:}"))
-        .toBe("[(), <>, (), <>, ()]");
-      expect(answer("[0b0, 0b1] & {(-_ ?:) = -(_ ?:)}")).toBe("[<>, <>]");
-      expect(answer("{?:} | ()")).toBe("()");
-      expect(answer("1 = 2 ?:")).toBe("()");
-      expect(answer("(1 / 0) ?:")).toMatch(/^\$!\.division-by-zero/);
-      expect(answer("?: nosuch")).toMatch(/^\$!\.name-missing/);
+    it("is written with a constructor after the sign", () => {
+      expect(answer(".C {[.^ C;]}; ((^ C) .is-frame) : 1")).not.toBe("");
+      expect(answer(".C {5}; <^C>")).toBe("<^ { 5 }>");
+      expect(answer("<^nosuch>")).toMatch(/\$!\.name-missing/);
+    });
+  });
+
+  describe("a list of any length (spec a31/18)", () => {
+    const BITS = ".Bit <0b0, 0b1>; .Strip <[Bit]>;";
+
+    it("has elements that are each of the one schema", () => {
+      expect(answer(`${BITS} [[], [0b0], [0b1, 0b0, 0b1]] & {_ ~ Strip}`))
+        .toBe("[<>, <>, <>]");
+      expect(answer(`${BITS} [[0b0, 7], [[0b0]], 7, “”, (), <>] & {_ ~ Strip}`))
+        .toBe("[(), (), (), (), (), ()]");
     });
 
-    it("converts what a name is bound to, and checks it in a type", () => {
-      expect(answer(".x ?: 7; x")).toBe("<>");
-      expect(answer(".x ?: 0; x")).toBe("()");
-      expect(answer(".x <?:> 7; x")).toBe("7");
+    it("may be of lists, of a test, or of what a constructor makes", () => {
+      expect(answer(`${BITS} [[], [[0b0], []], [7]] & {_ ~ <[Strip]>}`))
+        .toBe("[<>, <>, ()]");
+      expect(answer("[[], [6, 7], [6, 5]] & {_ ~ <[{_ .> 5}]>}"))
+        .toBe("[<>, <>, ()]");
+      expect(answer(".C {[.^ C; _]}; [[C 1, C 2], [C 1, 2]] & {_ ~ <[^C]>}"))
+        .toBe("[<>, ()]");
     });
 
-    it("declares its name, as a named type does (a31/04)", () => {
-      expect(answer(".a <?:>; a")).toBe("$!.name-unset .a");
-      expect(answer(".a (<?:>); a")).toBe("$!.name-unset .a");
-      expect(answer(".a <?:>; .a (); [a, -a]")).toBe("[(), <>]");
-      expect(answer(".a <?:>; .a 0b0; [a, -a]")).toBe("[0b0, 0b1]");
-      expect(answer(".a <?:>; .a 0")).toMatch(/^\$!\.type-error \.a/);
-      expect(answer(".Bit <0b0, 0b1>; Bit")).toBe("<0b0, 0b1>");
+    it("is still a value when what it holds is one", () => {
+      expect(answer("[[1], [1, 1], []] & {_ ~ <[1]>}")).toBe("[<>, (), ()]");
+      expect(answer("[[], [1]] & {_ ~ <[]>}")).toBe("[<>, ()]");
+      expect(answer("[[<>], [<>, <>]] & {_ ~ <[<>]>}")).toBe("[<>, ()]");
     });
 
-    it("leaves other operators as themselves", () => {
-      expect(answer("<+> & {_}")).toBe("[+]");
-      expect(answer("(++)")).toBe("++");
+    it("prints as it is written, and still matches repeated Bits", () => {
+      expect(answer(`${BITS} Strip`)).toBe("<[<0b0, 0b1>]>");
+      expect(answer(`${BITS} [0b0101 ~ Strip, 0b1 ~ Strip]`)).toBe("[<>, <>]");
     });
+  });
+
+  it("has no comparator type or operator (spec a31/18)", () => {
+    expect(answer("5 ?:")).toBe("$!.name-missing .?:");
+    expect(answer("() ?: 7")).toBe("$!.name-missing .?:");
+    // `?` and `:` are still "then" and "or else".
+    expect(answer("[() : 7, 5 ? 7 : 8, () ? 7 : 8]")).toBe("[7, 7, 8]");
   });
 });

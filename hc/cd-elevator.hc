@@ -76,9 +76,9 @@ checks below read the sedenion law and its corners.
 .routed {.l _; .d (l.#); (range d) &| {.x _; .row (l (.0 + x)); (range d) &| {.y _;
   .p (row (.0 + y)); .loads (p .1); .k (xor [x, y]);
   .one (((p .0) = 1) ? {(((loads (.0 + k)) + (loads (.0 + (k + d)))) = 1) ? {1} : {0}} : {0});
-  -(one = 1) ? {[[x, y]]}}}};
+  (one = 1).! ? {[[x, y]]}}}};
 .corner {.w _; .d (w.#); .c (block [w16, d]);
-  (((range d) &|& (range d)) |& (.x, .y)^{-((at [w, x, y]) = (at [c, x, y]))}).#};
+  (((range d) &|& (range d)) |& (.x, .y)^{((at [w, x, y]) = (at [c, x, y])).!}).#};
 ; (laws + [l16]) & {(routed _).#}
 # [0, 0, 0, 0]
 ; lows & {corner _}
@@ -103,7 +103,7 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
     .diag ((x = y) ? {((at [w, x, x]) = (nu x)) ? {0} : {1}} : {0});
     .dnu ((((nu x) + (nu y)) + (nu (xor [x, y]))) %% 2);
     .tr ((((at [w, y, x]) + (at [w, x, y])) + dnu) %% 2);
-    -((diag + tr) = 0) ? {[[x, y]]}}}};
+    ((diag + tr) = 0).! ? {[[x, y]]}}}};
 ; (lawful 16).#
 # 0
 ```
@@ -167,7 +167,7 @@ lists them, and the sedenion squares `sq16` are listed once.
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/016-cayley-dickson-space-elevator/theorems/T02-first-sedenion-crack.md
 ```
 .squares {.n _;
-  (range n) &| {.s _; -(s = 0) ? {
+  (range n) &| {.s _; (s = 0).! ? {
     (range n) &| {.x _; (x .< (xor [x, s])) ? {
       (range n) &| {.y _; .keep ((y .< (xor [y, s])) ? {(x = y) ? {0} : {1}} : {0});
         (keep = 1) ? {[[s, x, y, kat [x, y, s]]]}}}}}}};
@@ -212,7 +212,7 @@ https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues
 .zero-divisor {.zx (KD.Denum ((pair [32, 1, 10]) | [.*% 5;])); .zy (KD.Denum ((pair [32, 4, 31]) | [.*% 5;]));
   .zxy ((zx * zy) & {_});
   [((zxy &| {_ [1]}).#), (range 16) &| {.k _; .p (zxy (.0 + k)); .m (zxy (.0 + (k + 16)));
-    -((p + m) = 0) ? {[[k, p, m]]}}]};
+    ((p + m) = 0).! ? {[[k, p, m]]}}]};
 ; zero-divisor ()
 # [4, [[5, 1, 1], [14, 1, 1]]]
 ```
@@ -243,8 +243,8 @@ The helpers `index`, `without`, `meet` and `image` handle finite lists of
 points and compare them only by equality. `x ~ l` asks whether `x` is in `l`.
 ```
 .index {.a _; .x (a .0); .l (a .1); ((range (l.#)) |& {(l (.0 + _)) = x}) .0};
-.without {.a _; .b (a .1); (a .0) |& {-(_ ~ b)}};
-.meet {.a _; .X (a .0); .l (a .1); X |& {.x _; ((l |& {-(x ~ _)}).#) = 0}};
+.without {.a _; .b (a .1); (a .0) |& {(_ ~ b).!}};
+.meet {.a _; .X (a .0); .l (a .1); X |& {.x _; ((l |& {(x ~ _).!}).#) = 0}};
 .image {.a _; (a .2) (.0 + (index [(a .0), (a .1)]))};
 .pi ((range 32) & {.x _; ((13 * x) + 7) %% 32});
 .unpi ((range 32) & {.y _; index [y, pi]});
@@ -278,7 +278,7 @@ reads each row of H against the zero row directly, without building B.
 .radicals {.a _; .h (a .0); .z (a .1); .X (range (h.#));
   h & {.hs _; .zrow (hs (.0 + z)); .zz (zrow (.0 + z));
     X |& {.p _; .row (hs (.0 + p)); .c (((row (.0 + z)) + zz) %% 2);
-      (X |& {.q _; -((((row (.0 + q)) + (zrow (.0 + q))) + c) %% 2 = 0)}).# = 0}}};
+      (X |& {.q _; ((((row (.0 + q)) + (zrow (.0 + q))) + c) %% 2 = 0).!}).# = 0}}};
 .h bare;
 .X (range (h.#));
 .H {.a _; ((h (.0 + (a .2))) (.0 + (a .0))) (.0 + (a .1))};
@@ -298,7 +298,7 @@ v_j is the flat point in T_j ∖ T_{j+1}, and **the core** U is the zero with th
 flat points outside T₄. `atomsets` keeps every candidate, so uniqueness is
 checked.
 ```
-.A (X |& {.s _; -(s = z) ? {((R (.0 + s)).#) = (X.#)}});
+.A (X |& {.s _; (s = z).! ? {((R (.0 + s)).#) = (X.#)}});
 .nonflat (without [X, [z] + A]);
 .defect {.s _; (without [A, R (.0 + s)]).#};
 .n (((A.#) - 7).#);
@@ -337,9 +337,9 @@ points share an image: each rung is a bijection onto a disjoint sheet. The top
 floor is every point.
 ```
 .faults {.rg _; .floor (rg .0); .tau (rg .2);
-  [((rg .1) |& {-((_.#) = 1)}).#,
+  [((rg .1) |& {((_.#) = 1).!}).#,
    (tau |& {_ ~ floor}).#,
-   ((range (tau.#)) |& {-((index [(tau (.0 + _)), tau]) = _)}).#]};
+   ((range (tau.#)) |& {((index [(tau (.0 + _)), tau]) = _).!}).#]};
 ; [rungs & {faults _}, (without [X, top]).#, top.#]
 # [[[0, 0, 0], [0, 0, 0]], 0, 32]
 ```
@@ -371,7 +371,7 @@ reads the Fano table and every point's peeled form, each computed once.
 .labelled ((range (X.#)) & {.k _; index [k, keys]});
 .plus {.a _; .p (info (.0 + (a .0))); .q (info (.0 + (a .1)));
   labelled (.0 + (((coresum (.0 + (p .0))) (.0 + (q .0))) + (8 * (xor [(p .1), (q .1)]))))};
-; (fanot &| {.row _; row |& {-((_.#) = 1)}}).#
+; (fanot &| {.row _; row |& {((_.#) = 1).!}}).#
 # 0
 ```
 ## Shell residuals
@@ -392,7 +392,7 @@ the shell modulus is q = 0.
   (zs = 0) ? {(x = y) ? {0} : {(x = s) ? {0} : {(y = s) ? {0} : {((plus [x, y]) = s) ? {0} : {1}}}}} : {0}};
 .residual {.i _; .rg (rungs (.0 + i)); .F (rg .0); .tau (rg .2);
   (without [F, [z]]) &| {.s _; .ts (image [s, F, tau]);
-    F &| {.x _; F &| {.y _; -((((H [x, y, ts]) + (H [x, y, s])) + (rank3 [x, y, s])) %% 2 = 0) ? {[[x, y, s]]}}}}};
+    F &| {.x _; F &| {.y _; ((((H [x, y, ts]) + (H [x, y, s])) + (rank3 [x, y, s])) %% 2 = 0).! ? {[[x, y, s]]}}}}};
 ; (range n) & {(residual _).#}
 # [0, 0]
 ```
@@ -407,8 +407,8 @@ does.
 ```
 .model {.p _; unpi (.0 + p)};
 .misplaced (X |& {.p _; .m (model p); .c (info (.0 + p));
-  -(((model (U (.0 + (c .0)))) = (m %% 8)) ? {(c .1) = (((m - (m %% 8)) / 8).#)})});
-.missum ((X &|& X) |& (.x, .y)^{-((model (plus [x, y])) = (xor [model x, model y]))});
+  (((model (U (.0 + (c .0)))) = (m %% 8)) ? {(c .1) = (((m - (m %% 8)) / 8).#)}).!});
+.missum ((X &|& X) |& (.x, .y)^{((model (plus [x, y])) = (xor [model x, model y])).!});
 ; [model z, atoms & {model _}, misplaced, missum]
 # [0, [8, 16], [], []]
 ```
@@ -418,7 +418,7 @@ width 16. `floor` lists the triples that disagree.
 ```
 .k8 (curvature (lows .2));
 .floor (U &| {.s _; U &| {.x _; U &| {.y _;
-  -((H [x, y, s]) = (((k8 (.0 + (model s))) (.0 + (model x))) (.0 + (model y)))) ? {[[x, y, s]]}}}});
+  ((H [x, y, s]) = (((k8 (.0 + (model s))) (.0 + (model x))) (.0 + (model y)))).! ? {[[x, y, s]]}}}});
 ; floor.#
 # 0
 ```
@@ -446,7 +446,7 @@ the first crack.
   (xor [xor [(((x %% 2) = 1) ? {g .0} : {0}), ((((half x) %% 2) = 1) ? {g .1} : {0})], ((x .>= 4) ? {g .2} : {0})]).#};
 .linear {.g _; (range 16) & {.x _; .c (x %% 8); (xor [on [g, c], ((x - c).#)]).#}};
 .breaks {.phi _; .P (range 16); (P &| {.s _; .fs (phi (.0 + s)); P &| {.a _; .fa (phi (.0 + a)); P |& {.b _;
-  -((kat [a, b, s]) = (kat [fa, phi (.0 + b), fs]))}}}).#};
+  ((kat [a, b, s]) = (kat [fa, phi (.0 + b), fs])).!}}}).#};
 .key {.t _; ((64 * (t .0)) + (8 * (t .1))) + (t .2)};
 .generate {.gens _;
   .grow {.a _; .seen (a .0); .front (a .1);
@@ -454,7 +454,7 @@ the first crack.
       .cands (front &| {.f _; gens & {.g _; f & {.x _; on [g, x]}}});
       .ck (cands & {key _}); .sk (seen & {key _});
       .fresh ((range (cands.#)) &| {.k _; .kc (ck (.0 + k));
-        -(kc ~ sk) ? {((index [kc, ck]) = k) ? {[cands (.0 + k)]}}});
+        (kc ~ sk).! ? {((index [kc, ck]) = k) ? {[cands (.0 + k)]}}});
       grow [seen + fresh, fresh]}};
   grow [[[1, 2, 4]], [[1, 2, 4]]]};
 ; [breaks (linear [2, 4, 3]), breaks (linear [1, 2, 5]), (generate [[2, 4, 3], [1, 2, 5]]).#]

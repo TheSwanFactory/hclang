@@ -162,8 +162,9 @@ describe("execute: a bare operator is the dotted one (#674)", () => {
     expect(last(".y -3+2; .z .-3+2; [y, z]")).toEqual("[-1, 5]");
   });
 
-  it("and the comparator has a dotted spelling", () => {
-    expect(last("[5 ?:, 5 .?:, () ?:, () .?:]")).toEqual("[<>, <>, (), ()]");
+  it("and the judge has a dotted spelling", () => {
+    expect(last("[{1 = 1} ?~ (), {1 = 1} .?~ (), {1 = 2} .?~ ()]"))
+      .toEqual("[<>, <>, ()]");
   });
 
   it("so a Denum keeps its rank under a name that is no operator", () => {
@@ -179,8 +180,8 @@ describe("execute: a bare operator is the dotted one (#674)", () => {
   });
 
   it("in a claim as outside one", () => {
-    expect(last(".a <?:>; {(a .= a)} ?:")).toEqual("<>");
-    expect(last(".a <?:>; {(a = a)} ?:")).toEqual("<>");
+    expect(last("{(a .= a)} ?~ (.a <0b0, 0b1>)")).toEqual("<>");
+    expect(last("{(a = a)} ?~ (.a <0b0, 0b1>)")).toEqual("<>");
   });
 
   it("except after a name that waits, which takes a dotted name", () => {

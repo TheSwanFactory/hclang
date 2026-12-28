@@ -2,7 +2,6 @@ import { Frame, propagatedRecursionLimit } from "./frame.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
-import { FrameOperator } from "./frame-symbol.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
 import { compileBitChoice, isBitChoice } from "./schema-bit-matcher.ts";
 import {
@@ -30,22 +29,6 @@ import { subjectOf } from "./error-subject.ts";
 export class FrameSchema extends FrameList implements FrameMatcher {
   public override isSchema(): this is FrameSchema {
     return true;
-  }
-
-  /**
-   * Whether this is a name for a type and not a type written out: `<?:>` holds
-   * one symbol, which already names its type (spec a31/04).
-   */
-  public namesType(): boolean {
-    return this.namedType() !== undefined;
-  }
-
-  /** The symbol that names the type, when that is all this holds. */
-  private namedType(): FrameOperator | undefined {
-    const only = this.data.length === 1
-      ? unwrapSchemaSyntax(this.data[0])
-      : undefined;
-    return only instanceof FrameOperator && only.namesType() ? only : undefined;
   }
 
   public static readonly BEGIN_SCHEMA = "<";
@@ -81,13 +64,10 @@ export class FrameSchema extends FrameList implements FrameMatcher {
    * so matching stays read-only, as BitScheme requires (#536).
    *
    * What the terms declare lands on the schema they build, as in `[…]`, so its
-   * Invariants can be read back from it (spec a31/06). A schema that only names
-   * a type is that type.
+   * Invariants can be read back from it (spec a31/06).
    */
   public override in(input: EvaluationInput = []): Frame {
     try {
-      const named = this.namedType()?.asTypeTerm();
-      if (named?.isSchema()) return named;
       const scope = EvaluationScope.from(input);
       const matcher = compileSchemaMatcher(this.data, scope);
       if (matcher instanceof Frame) return matcher;

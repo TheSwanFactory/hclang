@@ -1,11 +1,17 @@
 /**
- * Asking a claim: `{a = -(-a)} ?:` (spec a31/08).
+ * Asking a claim: `{a = a.!.!} ?~ (.a Bit)` (spec a31/18).
  *
- * A claim is a closure. Asking it runs its body as a call does, except that a
- * name with a type and no value stands for anything of its type, and so does
- * each name of its signature. An operator given such a stand-in builds a term.
- * The body therefore unfolds every definition it uses, because it calls them.
- * What it answers is settled from the Invariants of the types in it.
+ * A claim is a closure. Asking it runs its body as a call does, except that
+ * each name in the list after `?~` stands for anything of its type. An operator
+ * given such a stand-in builds a term. The body therefore unfolds every
+ * definition it uses, because it calls them. What it answers is settled from
+ * what the types in it say.
+ *
+ * A name of type `<^C>` is what `C` answers when its own arguments stand for
+ * anything. It is an object like any other that `C` makes, with stand-ins in
+ * it, so its operators run as they are written. A name of type `<[T]>` is a
+ * list with no length, and any one of its elements is what a name of type `T`
+ * is.
  *
  * What a stand-in is asked that has no rule here is not settled. Nothing falls
  * through to the rule for ordinary values, which would answer for the stand-in
@@ -18,17 +24,19 @@
  * @module
  */
 import { Frame } from "./frame.ts";
-import type { MetaFrame } from "./meta-frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameBits } from "./frame-bits.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
+import { FrameListType } from "./frame-list-type.ts";
+import { FrameParentType } from "./frame-parent-type.ts";
 import { FrameSchema } from "./frame-schema.ts";
 import { FrameOperator } from "./frame-symbol.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { isFrameMatcher } from "./frame-match.ts";
 import { declaresInvariants, invariantsOf } from "./invariants.ts";
 import {
+  admits,
   callSchemaPredicate,
   EnumerationSchemaMatcher,
   openNamesOf,
@@ -45,6 +53,9 @@ import {
 import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
 import { Induction, type OpenFold } from "./claim-induction.ts";
+import { ClosureSignature } from "./closure-signature.ts";
+import { subjectOf } from "./error-subject.ts";
+import { RepetitionBitLayout } from "./schema-bit-layout.ts";
 import { isPlainList, isPlainValue, ObjectState } from "./claim-state.ts";
 import {
   type Inquiry,
@@ -123,20 +134,25 @@ class StandIn extends Frame {
     return term === this.term ? this : this.asked.standIn(term);
   }
 
-  public override asContrast(): Frame {
-    return isAnswer(this.term)
-      ? this
-      : this.asked.standIn(this.asked.terms.of("?:", this.term));
+  public override opposite(): Frame {
+    return this.asked.standIn(this.asked.terms.of("!", this.term));
   }
 
-  /** Nil applied to a value answers the value; a member has no rule. */
+  /** Whether this may be an object, whose own operators answer for it. */
+  public mayBeMade(): boolean {
+    return false;
+  }
+
+  /** Nil applied to a value answers the value; a member but `.!` has no rule. */
   public override call(argument: Frame): Frame {
+    if (argument.isSymbol() && argument.asksReceiver()) {
+      return argument.called_by(this);
+    }
     return argument === Frame.nil ? this : this.refuse("a member");
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {
     if (context instanceof FrameOperator) {
-      if (context.operator === "?:") return this.asContrast();
       if (context.operator === "-") {
         return this.asked.standIn(this.asked.terms.of("neg", this.term));
       }
@@ -223,7 +239,7 @@ class StandInLonger extends StandIn {
       asked.terms.of(
         "longer",
         list.term,
-        asked.termOf(new FrameArray([...last])),
+        asked.wholeTerm(new FrameArray([...last])),
       ),
       asked,
     );
@@ -255,6 +271,9 @@ type Opened = { readonly source: Term; readonly element: Frame };
  */
 type Listed = { readonly list: StandInList; readonly last?: readonly Frame[] };
 
+/** The element of a list, made again at another depth and side of a cart. */
+type Remade = (depth: number, side: string) => Frame;
+
 /** What `&`, `|&|` or `&|&` answers: any one of its elements, and their source. */
 class StandInList extends StandIn {
   constructor(
@@ -262,9 +281,11 @@ class StandInList extends StandIn {
     private readonly depth: number,
     public readonly source: Term,
     private readonly element: Frame,
+    /** Makes the element again at another depth, for one that is an object. */
+    private readonly remade: Remade,
   ) {
     super(
-      asked.terms.of(`each:${depth}`, source, asked.termOf(element)),
+      asked.terms.of(`each:${depth}`, source, asked.wholeTerm(element)),
       asked,
     );
   }
@@ -274,9 +295,13 @@ class StandInList extends StandIn {
   }
 
   public override opened(depth: number, side = ""): Opened {
+    const { asked, element } = this;
+    const stays = depth === this.depth && side === "";
     return {
       source: this.source,
-      element: this.asked.moved(this.element, this.depth, depth, side),
+      element: !stays && asked.isMade(element)
+        ? this.remade(depth, side)
+        : asked.moved(element, this.depth, depth, side),
     };
   }
 
@@ -287,6 +312,7 @@ class StandInList extends StandIn {
       this.depth + to - from,
       source,
       this.asked.moved(this.element, from, to, side),
+      (depth, inner) => this.remade(depth, inner),
     );
   }
 }
@@ -303,11 +329,20 @@ class StandInChoice extends StandIn {
       asked.terms.of(
         "choice",
         question,
-        asked.termOf(whenYes),
-        asked.termOf(whenNo),
+        asked.wholeTerm(whenYes),
+        asked.wholeTerm(whenNo),
       ),
       asked,
     );
+  }
+
+  public override mayBeMade(): boolean {
+    return [this.whenYes, this.whenNo].some((way) => this.asked.isMade(way));
+  }
+
+  /** Both ways, for a question that is asked of each. */
+  public ways(): readonly Frame[] {
+    return [this.whenYes, this.whenNo];
   }
 
   /** Each way is taken, though only one of them happens, so neither writes. */
@@ -345,7 +380,10 @@ class Asked implements Inquiry, Knowledge {
   public readonly yes = this.terms.value("<>", Frame.all);
   public readonly no = this.terms.value("()", Frame.nil);
   private readonly solver = new ClaimSolver(this);
-  private readonly names = new WeakMap<MetaFrame, Map<string, Frame>>();
+  /** The kinds of object met so far, told apart by what no name decides. */
+  private readonly shapes: { slots: readonly Slot[]; term: Term }[] = [];
+  /** The objects being read as terms, outermost first. */
+  private readonly within = new Set<Frame>();
   private readonly types: { type: Frame; term: Term }[] = [];
   private readonly laws = new Map<Term, Law[]>();
   /** The types with a law that could not be read. */
@@ -362,24 +400,19 @@ class Asked implements Inquiry, Knowledge {
   /** Runs `claim` on stand-ins and settles what it answers. */
   public answer(claim: Frame): Frame {
     const answer = withInquiry(this, () => {
-      const said = callSchemaPredicate(claim, this.argumentFor(claim));
-      // An error as a contrast is `<>`, and an error claims nothing.
-      return said.isError() ? said : said.asContrast();
+      return callSchemaPredicate(claim, this.argumentFor(claim)).referent();
     });
-    if (!(answer instanceof StandIn)) return answer;
+    if (!(answer instanceof StandIn)) {
+      return answer.isError() || answer === Frame.all || answer === Frame.nil
+        ? answer
+        : Frame.error(`$!.type-error <<>, ()> ${subjectOf(answer)}`);
+    }
+    if (!isAnswer(answer.term)) throw new Unsettled("neither yes nor no");
     const settled = this.solver.settle(answer.term, new Set()) ??
       new Induction(this, this.solver, this.folds, this.readableTypes())
         .settle(answer.term);
     if (settled === undefined) throw new Unsettled("the claim");
     return settled ? Frame.all : Frame.nil;
-  }
-
-  public standsFor(owner: MetaFrame, name: string, schema: Frame): Frame {
-    const known = this.names.get(owner) ?? new Map<string, Frame>();
-    this.names.set(owner, known);
-    const stand = known.get(name) ?? this.nameOf(schema);
-    known.set(name, stand);
-    return stand;
   }
 
   public standIn(term: Term): StandIn {
@@ -397,11 +430,41 @@ class Asked implements Inquiry, Knowledge {
   public admits(type: Frame, value: Frame): boolean | undefined {
     const held = value.referent();
     if (!this.isOpen(held)) return undefined;
-    const asked = this.membership(held, type.referent());
+    const plain = plainType(type);
+    if (plain instanceof FrameParentType || plain instanceof FrameListType) {
+      return held instanceof StandIn
+        ? this.admitsParts(plain, held)
+        : undefined;
+    }
+    const asked = this.membership(held, plain);
     if (asked === this.yes) return true;
     const settled = this.solver.settle(asked, freeElements(asked));
     if (settled === undefined) throw new Unsettled("a type");
     return settled;
+  }
+
+  /**
+   * Whether a stand-in has the parent, or the elements, that `type` asks for.
+   * One of two values does when both do. A list does when any one element does,
+   * and when one may not, it still does if it holds nothing.
+   */
+  private admitsParts(
+    type: FrameParentType | FrameListType,
+    value: StandIn,
+  ): boolean {
+    if (value instanceof StandInChoice) {
+      const [yes, no] = value.ways().map((way) => type.match(way).matched);
+      if (yes === no) return yes;
+      throw new Unsettled("a type");
+    }
+    const list = value.asList();
+    if (!list) throw new Unsettled("a type");
+    if (type instanceof FrameParentType) return false;
+    const elements = [list.list.opened(this.depth).element, ...list.last ?? []];
+    if (
+      elements.every((each) => admits(type.element, each, type).admitted)
+    ) return true;
+    throw new Unsettled("a type");
   }
 
   /**
@@ -438,7 +501,15 @@ class Asked implements Inquiry, Knowledge {
       const same = this.sameLength(left, right);
       if (same) return same;
     }
-    if (key === "=" || PURE.has(key)) {
+    const made = this.isMade(left) || this.isMade(right);
+    if (key === "=" && !this.mayBeMade(left) && !this.mayBeMade(right)) {
+      return this.standIn(
+        this.equal(this.wholeTerm(left), this.wholeTerm(right)),
+      );
+    }
+    // An object's own operators answered before this was asked, so one that
+    // reaches here has none of this spelling.
+    if (PURE.has(key) && !made) {
       return this.standIn(
         this.terms.of(key, this.termOf(left), this.termOf(right)),
       );
@@ -493,6 +564,104 @@ class Asked implements Inquiry, Knowledge {
       : this.typeTerm(value);
   }
 
+  /** Whether `frame` is an object, or is one of several that may be. */
+  public isMade(frame: Frame): boolean {
+    const value = frame.referent();
+    return this.mayBeMade(value) ||
+      (value instanceof FrameArray && !isPlainList(value)) ||
+      (isPlainList(value) &&
+        value.elements().some((each) => this.isMade(each)));
+  }
+
+  private mayBeMade(value: Frame): boolean {
+    return value instanceof StandIn && value.mayBeMade();
+  }
+
+  /**
+   * `frame` as a term that only `=` is asked of. An object is a list of what
+   * may differ between two of its kind, after a value that tells its kind apart
+   * from every other. No operator is run on it.
+   */
+  public wholeTerm(frame: Frame): Term {
+    const value = frame.referent();
+    if (!this.isMade(value) || !(value instanceof FrameArray)) {
+      return this.termOf(value);
+    }
+    if (this.within.has(value)) throw new Unsettled("what holds itself");
+    this.within.add(value);
+    try {
+      return this.partsTerm(value);
+    } finally {
+      this.within.delete(value);
+    }
+  }
+
+  private partsTerm(value: FrameArray): Term {
+    // A parent is not compared, so without members it is the list it holds.
+    if (value.visibleKeys().length === 0) {
+      return this.terms.of(
+        "list",
+        ...value.elements().map((each) => this.wholeTerm(each)),
+      );
+    }
+    const slots: Slot[] = [
+      ...value.visibleKeys().map((key) => ({ key, held: value.get_here(key) })),
+      ...value.elements().map((held) => ({ key: "", held })),
+    ].map(({ key, held }) => {
+      const member = held.referent();
+      return isTermable(member) ? { key } : { key, fixed: member };
+    });
+    const parts = [
+      ...value.visibleKeys().map((key) => value.get_here(key)),
+      ...value.elements(),
+    ].map((held) => held.referent()).filter(isTermable);
+    return this.terms.of(
+      "list",
+      this.shapeOf(slots),
+      ...parts.map((part) => this.wholeTerm(part)),
+    );
+  }
+
+  /** The value that stands for every object with these slots. */
+  private shapeOf(slots: readonly Slot[]): Term {
+    const known = this.shapes.find((each) =>
+      each.slots.length === slots.length &&
+      each.slots.every(({ key, fixed }, at) => {
+        const other = slots[at];
+        return key === other.key &&
+          (fixed && other.fixed
+            ? this.same(fixed, other.fixed)
+            : fixed === other.fixed);
+      })
+    );
+    if (known) return known.term;
+    const term = this.terms.value(`shape ${this.shapes.length}`, new Shape());
+    this.shapes.push({ slots, term });
+    return term;
+  }
+
+  /**
+   * The question whether two terms are `=`. Two lists are when they are as long
+   * and equal at each place, which is asked of each place.
+   */
+  public equal(left: Term, right: Term): Term {
+    if (left === right) return this.yes;
+    if (left.op !== "list" || right.op !== "list") {
+      return left.value && right.value
+        ? this.same(left.value, right.value) ? this.yes : this.no
+        : this.terms.of("=", left, right);
+    }
+    if (left.parts.length !== right.parts.length) return this.no;
+    return left.parts.reduceRight((rest, part, at) => {
+      const same = this.equal(part, right.parts[at]);
+      if (same === this.no || rest === this.no) return this.no;
+      if (same === this.yes) return rest;
+      return rest === this.yes
+        ? same
+        : this.terms.of("choice", same, rest, this.no);
+    }, this.yes);
+  }
+
   /** `frame` with its elements moved from one depth to another. */
   public moved(frame: Frame, from: number, to: number, side: string): Frame {
     if (from === to && side === "") return frame;
@@ -533,7 +702,9 @@ class Asked implements Inquiry, Knowledge {
     if (schemaPredicateOf(left)) return undefined;
     const answer = withInquiry(undefined, () => {
       if (op === "neg") return new FrameOperator("-").call(left);
-      if (op === "?:") return left.asContrast();
+      if (op === "!") {
+        return left.opposite() ?? Frame.error("$!.name-missing .!");
+      }
       if (op === "fold") return operation("|", left, right);
       return operation(op, left, right);
     });
@@ -567,8 +738,12 @@ class Asked implements Inquiry, Knowledge {
 
   public listedBy(type: Term): readonly Term[] {
     const schema = type.value!;
+    // Each is given as a value, and `[]` is a list to `termOf`.
     return this.listsValues(schema)
-      ? schema.asArray().map((value) => this.termOf(value))
+      ? schema.asArray().map((value) => {
+        const term = this.termOf(value);
+        return term.value ? term : this.compute("list", [])!;
+      })
       : [];
   }
 
@@ -657,25 +832,117 @@ class Asked implements Inquiry, Knowledge {
     };
   }
 
-  /** A stand-in for each name `claim` must be given, or for `_`. */
-  private namesOf(claim: Frame, type?: Term): StandIn[] {
-    const open = openNamesOf(claim);
+  /** A stand-in for each name a law must be given, or for `_`. */
+  private namesOf(law: Frame, type: Term): StandIn[] {
+    const open = openNamesOf(law);
     if (open.length === 0) return [this.standIn(this.terms.name(type))];
     return open.map(({ schema }) =>
-      schema ? this.nameOf(schema) : this.standIn(this.terms.name(type))
+      this.standIn(
+        this.terms.name(schema ? this.typeTerm(plainType(schema)) : type),
+      )
     );
-  }
-
-  private argumentFor(claim: Frame): Frame {
-    return this.argumentOf(this.namesOf(claim));
   }
 
   private argumentOf(names: readonly Frame[]): Frame {
     return names.length === 1 ? names[0] : new FrameArray([...names]);
   }
 
-  private nameOf(schema: Frame): StandIn {
-    return this.standIn(this.terms.name(this.typeTerm(schema.referent())));
+  /** What `claim` is called on: a stand-in for each name it must be given. */
+  private argumentFor(claim: Frame): Frame {
+    return this.argumentFrom(claim, (type) => this.terms.name(type));
+  }
+
+  /**
+   * An argument for `closure`, with a stand-in for each name. An object that
+   * has a member of a lone name's own spelling is given by name, or the member
+   * would be taken for it.
+   *
+   * @param termFor Makes the term for any one value of a type.
+   */
+  private argumentFrom(closure: Frame, termFor: TermFor): Frame {
+    const open = openNamesOf(closure);
+    if (open.length === 0) return this.standIn(termFor());
+    const names = open.map(({ schema }) => this.valueOf(schema, termFor));
+    const [{ key }] = open;
+    return names.length === 1 && names[0] instanceof FrameArray &&
+        !names[0].getOwn(key).is.missing
+      ? new FrameArray([], { [key]: names[0] })
+      : this.argumentOf(names);
+  }
+
+  /** What a name of type `schema` stands for. */
+  private valueOf(schema: Frame | undefined, termFor: TermFor): Frame {
+    if (!schema) return this.standIn(termFor());
+    const type = plainType(schema);
+    if (type instanceof FrameParentType) return this.madeBy(type, termFor);
+    if (type instanceof FrameListType) return this.listOfAny(type.element);
+    return this.standIn(termFor(this.typeTerm(type)));
+  }
+
+  /**
+   * What the constructor of `type` answers for arguments that stand for
+   * anything, so that a claim is about what it makes and not about whatever
+   * else names it as a parent.
+   */
+  private madeBy(type: FrameParentType, termFor: TermFor): Frame {
+    const maker = schemaPredicateOf(type.maker);
+    if (!maker) throw new Unsettled("what makes a value");
+    if (hasDefaults(maker)) {
+      throw new Unsettled("every argument of a constructor");
+    }
+    const made = onlyWritingWhatItMakes(() =>
+      callSchemaPredicate(maker, this.argumentFrom(maker, termFor))
+    );
+    if (this.standsIn(made) || !type.match(made).matched) {
+      throw new Unsettled("what a constructor answers");
+    }
+    return made;
+  }
+
+  /**
+   * A list with no length, whose every element `type` admits. What an element
+   * is made from is drawn from lists of its own, in step.
+   */
+  private listOfAny(type: Frame): Frame {
+    if (!isFrameMatcher(type)) throw new Unsettled("a list of what passes");
+    if (plainType(type) instanceof FrameListType) {
+      throw new Unsettled("a list of lists");
+    }
+    const sources: Term[] = [];
+    const at = (depth: number, side: string): Frame => {
+      let drawn = 0;
+      return this.valueOf(type, (each) => {
+        const source = sources[drawn++] ??= this.terms.name(
+          each && this.listTypeTerm(each),
+        );
+        return this.terms.of(`elem:${depth}${side}`, source);
+      });
+    };
+    const element = at(0, "");
+    const source = sources.reduce((left, right) => this.terms.zip(left, right));
+    return new StandInList(this, 0, source, element, at);
+  }
+
+  /** The type of a list of `type`, whose one law is about any element of it. */
+  private listTypeTerm(type: Term): Term {
+    const term = this.terms.value(
+      `list of ${type.id}`,
+      new FrameListType(type.value!),
+    );
+    if (this.laws.has(term)) return term;
+    this.laws.set(term, []);
+    try {
+      const name = this.terms.name(term);
+      const element = this.terms.of("elem:0", name);
+      const typed = this.terms.of("~", element, this.readable(type));
+      const each = (body: Term): Term => this.terms.of("each:0", name, body);
+      const body = this.terms.of("=", each(typed), each(this.yes));
+      this.laws.set(term, [{ names: [name], body, always: true }]);
+    } catch (error) {
+      if (!(error instanceof Unsettled)) throw error;
+      this.unread.add(term);
+    }
+    return term;
   }
 
   /**
@@ -706,8 +973,11 @@ class Asked implements Inquiry, Knowledge {
     const listed = schema instanceof FrameSchema
       ? schema.compiledMatcher() instanceof EnumerationSchemaMatcher
       : schema instanceof FrameArray;
-    return listed &&
-      schema.asArray().every((term) => isPlainValue(term.referent()));
+    return listed && schema.asArray().every((term) => {
+      const value = term.referent();
+      return isPlainValue(value) ||
+        (isPlainList(value) && value.elements().length === 0);
+    });
   }
 
   private holdsStandIn(value: Frame, within: Set<Frame>): boolean {
@@ -743,7 +1013,12 @@ class Asked implements Inquiry, Knowledge {
   private member(value: Frame, type: Frame): Frame {
     if (type === Frame.all || type === Frame.nil) return type;
     if (this.isOpen(type)) throw new Unsettled("~");
-    const asked = this.membership(value, type);
+    const plain = plainType(type);
+    if (plain instanceof FrameParentType || plain instanceof FrameListType) {
+      return plain.match(value).matched ? Frame.all : Frame.nil;
+    }
+    if (this.isMade(value)) throw new Unsettled("the type of an object");
+    const asked = this.membership(value, plain);
     return asked === this.yes ? Frame.all : this.standIn(asked);
   }
 
@@ -767,20 +1042,23 @@ class Asked implements Inquiry, Knowledge {
         : first;
     }
     const depth = this.depth;
-    const { source, element } = list.opened(depth);
-    this.depth++;
-    let answer: Frame;
-    try {
-      // It is run as often as there are elements, and here once.
-      answer = onlyWritingWhatItMakes(() =>
-        receiver.collectingCopy().call(element, Frame.nil, receiverState)
-      );
-    } finally {
-      this.depth = depth;
-    }
+    const at = (inner: number, side: string): Frame => {
+      const outer = this.depth;
+      const { element } = list.opened(inner, side);
+      this.depth = inner + 1;
+      try {
+        // It is run as often as there are elements, and here once.
+        return onlyWritingWhatItMakes(() =>
+          receiver.collectingCopy().call(element, Frame.nil, receiverState)
+        );
+      } finally {
+        this.depth = outer;
+      }
+    };
+    const answer = at(depth, "");
     return answer.isError()
       ? answer
-      : new StandInList(this, depth, source, answer);
+      : new StandInList(this, depth, list.opened(depth).source, answer, at);
   }
 
   private pair(key: string, left: Frame, right: Frame): Frame | undefined {
@@ -795,8 +1073,14 @@ class Asked implements Inquiry, Knowledge {
       const longer = this.pairLonger(left, right);
       if (longer) return longer;
     }
-    const one = left.opened(this.depth, crossed ? "L" : "");
-    const other = right.opened(this.depth, crossed ? "R" : "");
+    const at = (depth: number, side: string): Opened[] => [
+      left.opened(depth, side + (crossed ? "L" : "")),
+      right.opened(depth, side + (crossed ? "R" : "")),
+    ];
+    const pairOf = (ends: Opened[]): Frame =>
+      new FrameArray(ends.map(({ element }) => element));
+    const ends = at(this.depth, "");
+    const [one, other] = ends;
     const isCart = (term: Term): boolean =>
       [...subterms(term)].some(({ op }) => op === "cart");
     // Zipped, two carts go through their lists at different paces.
@@ -810,7 +1094,8 @@ class Asked implements Inquiry, Knowledge {
       crossed
         ? this.terms.of("cart", one.source, other.source)
         : this.terms.zip(one.source, other.source),
-      new FrameArray([one.element, other.element]),
+      pairOf(ends),
+      (depth, side) => pairOf(at(depth, side)),
     );
   }
 
@@ -840,10 +1125,9 @@ class Asked implements Inquiry, Knowledge {
     return this.choice(
       terms.of("=", one.list.term, other.list.term),
       this.standIn(
-        terms.of(
-          "=",
-          this.termOf(known(one.last)),
-          this.termOf(known(other.last)),
+        this.equal(
+          this.wholeTerm(known(one.last)),
+          this.wholeTerm(known(other.last)),
         ),
       ),
       Frame.nil,
@@ -943,6 +1227,46 @@ class Asked implements Inquiry, Knowledge {
   }
 }
 
+/** Makes the term for any one value of a type, or of any type. */
+type TermFor = (type?: Term) => Term;
+
+/** A member or an element of an object: what it holds, when that is code. */
+type Slot = { readonly key: string; readonly fixed?: Frame };
+
+/** Stands for a kind of object in a term, and is `=` only to itself. */
+class Shape extends Frame {
+  public override equals(other: Frame): Frame {
+    return other.referent() === this ? Frame.all : Frame.nil;
+  }
+}
+
+/** Whether a member can be a part of a term, and so differ between objects. */
+const isTermable = (value: Frame): boolean =>
+  value instanceof StandIn || value instanceof FrameArray ||
+  isPlainValue(value);
+
+/**
+ * The type a schema is. One that lists a single type and states nothing else is
+ * that type, so `<<0b0, 0b1>>` is `<0b0, 0b1>`. A repeated bit layout is the
+ * type of the list, and a name of it stands for a list and not for Bits.
+ */
+function plainType(schema: Frame): Frame {
+  const type = schema.referent();
+  if (!(type instanceof FrameSchema) || declaresInvariants(type)) return type;
+  const matcher = type.compiledMatcher();
+  if (matcher instanceof RepetitionBitLayout) return matcher.listed;
+  if (!(matcher instanceof EnumerationSchemaMatcher)) return type;
+  const terms = type.asArray();
+  const only = terms[0]?.referent();
+  return terms.length === 1 && isFrameMatcher(only) ? plainType(only) : type;
+}
+
+/** Whether a call of `maker` may leave out an argument it has a default for. */
+function hasDefaults(maker: Frame): boolean {
+  const closure = maker instanceof BoundMethod ? maker.methodBody() : maker;
+  return closure instanceof FrameLazy && closure.hasDefaults();
+}
+
 /** Whether two frames are one type, read twice. */
 function sameType(left: Frame, right: Frame): boolean {
   if (left === right) return true;
@@ -959,18 +1283,41 @@ function sameType(left: Frame, right: Frame): boolean {
 }
 
 /**
- * What a claim is: `<>` when it is always so, `()` when it is never so, the
- * error it answered, or `$!.unsettled` and the claim.
+ * What `claim ?~ names` answers: `<>` when it is always so, `()` when it is
+ * never so, the error it answered, or `$!.unsettled` and the claim.
  */
-function ask(claim: Frame): Frame {
+function ask(claim: Frame, names: Frame): Frame {
   // A claim asked inside a claim would be about the outer one's stand-ins.
   if (inquiry()) throw new Unsettled("a claim in a claim");
+  const failed = [claim, names].find((side) => side.isError());
+  if (failed) return failed;
+  const closure = schemaPredicateOf(claim);
+  if (!closure) return Frame.error(`$!.claim-missing ${subjectOf(claim)}`);
+  const signed = withNames(closure, names);
+  if (signed.isError()) return signed;
   try {
-    return new Asked().answer(claim);
+    return new Asked().answer(signed);
   } catch (error) {
     if (!(error instanceof Unsettled)) throw error;
-    return Frame.error(`$!.unsettled ${claimText(claim)}`);
+    return Frame.error(`$!.unsettled ${claimText(closure)}`);
   }
+}
+
+/** `claim` about `names`, which are its signature and the only one it has. */
+function withNames(claim: Frame, names: Frame): Frame {
+  if (names.referent() === Frame.nil) {
+    return openNamesOf(claim).length === 0
+      ? claim
+      : Frame.error("$!.claim-names-missing ()");
+  }
+  const twice = ClosureSignature.duplicateName(names);
+  if (twice !== undefined) {
+    return Frame.error(`$!.duplicate-argument-name .${twice}`);
+  }
+  if (!ClosureSignature.from(names)) {
+    return Frame.error(`$!.claim-names-missing ${subjectOf(names)}`);
+  }
+  return (claim as FrameLazy | BoundMethod).withSignature(names);
 }
 
 /** A claim as it was written. */
@@ -978,4 +1325,3 @@ const claimText = (claim: Frame): string =>
   (claim instanceof BoundMethod ? claim.methodBody() : claim).toString();
 
 FrameLazy.ask = ask;
-BoundMethod.ask = ask;

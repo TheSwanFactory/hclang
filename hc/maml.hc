@@ -13,7 +13,7 @@ are HC.
 .is-string {_ ~ (“”.<>)};
 
 .join-rendered {.parts _;
-  .bad (parts |& {-(is-string _)});
+  .bad (parts |& {(is-string _).!});
   (bad.# = 0) ? {parts | “”} : {bad .0}};
 
 .escape-char {.c (“” _);

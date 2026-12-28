@@ -168,11 +168,6 @@ export class FrameBits extends FrameAtom {
     }
   }
 
-  /** No bit set is nothing, as zero is: `0b0 ?:` is `()` (spec a31/07). */
-  public override asContrast(): Frame {
-    return this.value === 0n ? Frame.nil : Frame.all;
-  }
-
   /** The Bits with no bits, spelled `\0\`. They have no pieces, so no grain. */
   public static empty(): FrameBits {
     return new FrameBits(0n, 0, 8);
@@ -267,9 +262,6 @@ export class FrameBits extends FrameAtom {
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {
-    if ("operator" in context && context.operator === "-") {
-      return this.complement();
-    }
     return context instanceof FrameBits
       ? context.join(this)
       : super.called_by(context, parameter);
@@ -314,16 +306,15 @@ export class FrameBits extends FrameAtom {
   }
 
   /**
-   * Every bit exchanged, width and grain kept: what `-` answers in front of
-   * Bits, and what `+^ 0b1` answers after them (spec a31/03). The empty Bits
-   * is its own complement.
+   * Every bit exchanged, width and grain kept: what `.!` answers, and what
+   * `+^ 0b1` answers too (spec a31/18). The empty Bits is its own complement.
    */
   public complement(): FrameBits {
     const ones = (1n << BigInt(this.width)) - 1n;
     return new FrameBits(this.value ^ ones, this.width, this.grain);
   }
 
-  /** `.!` after Bits answers what `-` answers in front of them. */
+  /** The opposite of Bits is their complement. */
   public override opposite(): Frame {
     return this.complement();
   }

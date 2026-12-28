@@ -935,20 +935,8 @@ export class Frame extends MetaFrame {
       return Frame.isBooleanNegation(argument) ? Frame.nil : this;
     }
 
-    /** `<>` lists no terms, but it is already the answer for what is there. */
-    override asContrast(): Frame {
-      return this;
-    }
-
     override opposite(): Frame {
       return Frame.nil;
-    }
-
-    /** `<>` is one side of a Contrast, so `-<>` is the other (spec a31/04). */
-    override called_by(context: Frame, parameter: Frame): Frame {
-      return "operator" in context && context.operator === "-"
-        ? Frame.nil
-        : super.called_by(context, parameter);
     }
   })();
 
@@ -1308,18 +1296,6 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * This frame as a contrast, which is what `?:` answers: nil when nothing is
-   * there, and `<>` otherwise (spec a31/05). A value whose Count is zero holds
-   * nothing. A number answers by its value instead, since `0.5` counts as 0.
-   */
-  public asContrast(): Frame {
-    const count = this.referent().sizeFor(Frame.kCOUNT);
-    return this.is.void || Frame.count(0n).equals(count) === Frame.all
-      ? Frame.nil
-      : Frame.all;
-  }
-
-  /**
    * The other side of this frame, which is what `.!` answers, or undefined when
    * it has none. Nil's is `<>` and `<>`'s is nil, Bits exchange every bit, and
    * an aggregate answers the member `!` it declares.
@@ -1333,8 +1309,8 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * What this frame is as a term of a type: itself, except an operator whose
-   * spelling names a type's test, as `?:` does in `<?:>` (spec a31).
+   * What this frame is as a term of a type: itself, except a list that holds
+   * one type, which is the type of a list of any length (spec a31/18).
    */
   public asTypeTerm(): Frame {
     return this;

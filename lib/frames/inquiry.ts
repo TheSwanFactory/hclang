@@ -1,8 +1,8 @@
 /**
  * Asking a claim without calling it on a value (spec a31/08).
  *
- * While a claim is asked, a name that has a type and no value stands for
- * anything of its type. This module holds the one inquiry that may be under
+ * While a claim is asked, each name in its `?~` list stands for anything of its
+ * type. This module holds the one inquiry that may be under
  * way, so the evaluator's modules can ask it without importing it, as they ask
  * the write guard. `claim.ts` conducts it.
  *
@@ -11,14 +11,11 @@
  * @module
  */
 import type { Frame } from "./frame.ts";
-import type { MetaFrame } from "./meta-frame.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import { RefusedWrite, withWriteGuard, WriteGuard } from "./write-guard.ts";
 
 /** What the evaluator asks of a claim under way. */
 export interface Inquiry {
-  /** What stands for the name `owner` declares with `schema` and no value. */
-  standsFor(owner: MetaFrame, name: string, schema: Frame): Frame;
   /**
    * What the operator `key` answers when either side holds something that
    * stands for a value, or undefined when neither does.
@@ -30,8 +27,9 @@ export interface Inquiry {
     receiverState?: ReceiverState,
   ): Frame | undefined;
   /**
-   * Whether `type` admits `value`, or undefined when `value` holds nothing
-   * that stands for another.
+   * Whether `type` admits `value`, or undefined when that is asked as it is of
+   * any value: `value` holds nothing that stands for another, or `type` asks
+   * only of its parent or its elements.
    */
   admits(type: Frame, value: Frame): boolean | undefined;
   /** Whether `value` holds something that stands for a value. */

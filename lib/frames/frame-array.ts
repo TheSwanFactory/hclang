@@ -10,6 +10,9 @@ import { FrameExpr } from "./frame-expr.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import type { FrameLazy } from "./frame-lazy.ts";
 import { FrameList } from "./frame-list.ts";
+import { FrameListType } from "./frame-list-type.ts";
+import { isFrameMatcher } from "./frame-match.ts";
+import { schemaPredicateOf } from "./schema-matcher.ts";
 import { NilContext } from "./context.ts";
 import type { EvaluationInput } from "./evaluation-scope.ts";
 import type { SigilStart } from "../scan.ts";
@@ -290,6 +293,20 @@ export class FrameArray extends FrameList {
    */
   public override opposite(): Frame | undefined {
     return oppositeDeclaredBy(this);
+  }
+
+  /**
+   * In a type, a list that holds one type or one test is the type of a list of
+   * any length, `<[T]>` (spec a31/18). Any other list is the value it is.
+   */
+  public override asTypeTerm(): Frame {
+    if (this.meta_length() > 0 || this.hasDeclaredParent()) return this;
+    const elements = this.elements();
+    if (elements.length !== 1) return this;
+    const element = elements[0].referent();
+    return isFrameMatcher(element) || schemaPredicateOf(element)
+      ? new FrameListType(element)
+      : this;
   }
 
   /**

@@ -16,6 +16,7 @@ import { FrameArray } from "./frame-array.ts";
 import { FrameBits } from "./frame-bits.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { FrameList } from "./frame-list.ts";
+import { FrameListType } from "./frame-list-type.ts";
 import { FrameName } from "./frame-name.ts";
 import { FrameNote } from "./frame-note.ts";
 import { FrameNumeric } from "./frame-numeric.ts";
@@ -82,9 +83,12 @@ export function compileBitSchemaMatcher(
         return new RemainderBitSchemaMatcher();
       }
       if (entries.length === 1 && !isNamedCapture(entries[0])) {
-        const element = repeatedLayout(entries[0], input);
+        const type = evaluated(entries[0], input).referent();
+        const element = repeatedLayout(entries[0], type);
         if (element instanceof Frame) return element;
-        if (element !== undefined) return new RepetitionBitLayout(element);
+        if (element !== undefined) {
+          return new RepetitionBitLayout(element, new FrameListType(type));
+        }
       }
       const sequence = compileBitSequence(entries, input);
       if (sequence) return sequence;
@@ -125,18 +129,16 @@ function compileWidth(
 
 /**
  * The layout `<[element]>` repeats, an error that refuses the repetition, or
- * undefined when the element denotes no layout and the schema keeps its
- * enumeration meaning. A layout written in place that is refused where it is
+ * undefined when the element, whose value is `value`, denotes no layout and the
+ * schema keeps its enumeration meaning. A layout written in place that is refused where it is
  * written, such as `<0@Bit>`, refuses the repetition that holds it.
  */
 function repeatedLayout(
   entry: Frame,
-  input?: EvaluationInput,
+  value: Frame,
 ): BitLayout | Frame | undefined {
-  const term = unwrapSchemaSyntax(entry);
-  const value = evaluated(term, input);
-  if (value.is.error) return isSchemaFrame(term) ? value : undefined;
-  return layoutOfSchema(value.referent());
+  if (!value.is.error) return layoutOfSchema(value);
+  return isSchemaFrame(unwrapSchemaSyntax(entry)) ? value : undefined;
 }
 
 /**

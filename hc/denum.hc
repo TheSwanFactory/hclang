@@ -69,7 +69,7 @@ over 2 ** r slots.
     .h ((n / 2).#);
     .mid (lo + h);
     .below (cs |& {(_ .0) .< mid});
-    .above (cs |& {-((_ .0) .< mid)});
+    .above (cs |& {((_ .0) .< mid).!});
     (gather [below, lo, h]) + (gather [above, mid, h])}}};
 .bsp_slots {.a _; .l (a .0); .r (a .1);
   .ml (pow2 (l.#)); .mr (pow2 (r.#));

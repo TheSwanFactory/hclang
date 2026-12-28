@@ -39,7 +39,7 @@ export class ClaimSolver {
    */
   public settle(claim: Term, elements: ReadonlySet<Term>): boolean | undefined {
     const always = this.follows(claim, [], elements);
-    const opposite = this.known.terms.of("neg", claim);
+    const opposite = this.known.terms.of("!", claim);
     const never = this.follows(opposite, [], elements);
     // Both are so when nothing has the types, and then there is no answer.
     return always === never ? undefined : always;
@@ -150,7 +150,7 @@ export class ClaimSolver {
           ...elements,
           ...this.known.terms.drawn(left.parts[0], tagOf(left)!),
         ]);
-        const same = this.known.terms.of("=", left.parts[1], right.parts[1]);
+        const same = this.known.equal(left.parts[1], right.parts[1]);
         if (this.holds(same, assumed, chosen)) {
           graph.equate(left, right);
           return true;

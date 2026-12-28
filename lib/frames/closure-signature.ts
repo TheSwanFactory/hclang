@@ -180,6 +180,11 @@ export class ClosureSignature {
       .map(({ key, holder }) => ({ key, schema: holder.meta[`${key}.<>`] }));
   }
 
+  /** Whether any name has a default, so that a call may leave it out. */
+  public hasDefaults(): boolean {
+    return this.names.some((name) => name.fallback !== undefined);
+  }
+
   /**
    * The names this signature supplies for a call, declared in a fresh frame
    * that becomes the call's own, or the refusal that lists what the call left

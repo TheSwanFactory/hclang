@@ -41,7 +41,7 @@ therefore hyphenated (`int-lo`, `hlir-leaf`), which cannot be a unit.
 .trunc {.x _; (x - (x %% ((x.< 0) ? {0 - 1} : {1}))) / 1};
 .round {.x _; .y (x + ((x.< 0) ? {0 - (1 / 2)} : {1 / 2})); (y - (y %% ((x.< 0) ? {0 - 1} : {1}))) / 1};
 .record {.hlir-fields _; .hlir-arity ((hlir-fields && {_}).#);
-  {.v _; (((v && {_}).#) = hlir-arity) ? {(((hlir-fields && {_}) |& {.t _; .key (t .0); -((v key) ~ <(hlir-fields key)>)}).#) = 0} : {()}}};
+  {.v _; (((v && {_}).#) = hlir-arity) ? {(((hlir-fields && {_}) |& {.t _; .key (t .0); ((v key) ~ <(hlir-fields key)>).!}).#) = 0} : {()}}};
 .tensor {.hlir-shape (_ .0); .hlir-leaf (_ .1);
   (((hlir-shape.#) = 0) ? {[{.v _; v ~ <hlir-leaf>}]} : {.hlir-rows (hlir-shape .0); .hlir-inner (tensor [(hlir-shape | {[]}), hlir-leaf]);
-    [{.v _; (v ~ [].<>) ? {((v.#) = hlir-rows) ? {((v |& {-(hlir-inner _)}).#) = 0} : {()}} : {()}}]}) .0};
+    [{.v _; (v ~ [].<>) ? {((v.#) = hlir-rows) ? {((v |& {(hlir-inner _).!}).#) = 0} : {()}} : {()}}]}) .0};

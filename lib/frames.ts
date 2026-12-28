@@ -71,7 +71,6 @@ export {
   FrameCharacter,
   FrameOperator,
   FrameSymbol,
-  installNamedType,
 } from "./frames/frame-symbol.ts";
 export { FrameType } from "./frames/frame-type.ts";
 export { FrameURI } from "./frames/frame-uri.ts";

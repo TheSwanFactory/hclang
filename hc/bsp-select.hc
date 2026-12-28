@@ -111,13 +111,13 @@ independent] for each Floor.
 .cells {.a _; .x (a .0); .y (a .1); .z (a .2);
   [[y, z], [(xor [x, y]), z], [x, (xor [y, z])], [x, y]] |& {.c _; ((nz (c .0)) * (nz (c .1))) = 1}};
 .equations {.M _; .h (half M); .X (range M);
-  .squares (X &| {.x _; -(x = 0) ? {[[[[x, x]], 1, M, 0]]}});
-  .triples (X &| {.x _; X &| {.y _; X &| {.z _; .k (kind [h, x, y, z]); -(k = 0) ? {[[(cells [x, y, z]), (k - 1), M, k]]}}}});
+  .squares (X &| {.x _; (x = 0).! ? {[[[[x, x]], 1, M, 0]]}});
+  .triples (X &| {.x _; X &| {.y _; X &| {.z _; .k (kind [h, x, y, z]); (k = 0).! ? {[[(cells [x, y, z]), (k - 1), M, k]]}}}});
   squares + triples};
 .eqs ([2, 4, 8, 16] &| {equations _});
 .broken {.v _; eqs &| {.q _;
   .ones (((q .0) |& {.c _; (at [v, (c .0), (c .1)]) = 1}).#);
-  -(((ones + (q .1)) %% 2) = 0) ? {[[(q .2), (q .3)]]}}};
+  (((ones + (q .1)) %% 2) = 0).! ? {[[(q .2), (q .3)]]}}};
 .tally {.v _; .b (broken v);
   [2, 4, 8, 16] & {.M _; [0, 1, 2] & {.k _; (b |& {_ = [M, k]}).#}}};
 ```
@@ -164,7 +164,7 @@ it was.
   ((unknown.#) = 1) ? {Solver (put [t, (unknown .0), (((q .1) + set) %% 2)])}};]};
 .deduced ((eqs | (Solver anchored)) .t);
 .count {.a _; .v (a .0); .s (a .1); ((v &| {_}) |& {_ = s}).#};
-.differ (((range N) &|& (range N)) |& (.x, .y)^{-((at [deduced, x, y]) = (at [w, x, y]))});
+.differ (((range N) &|& (range N)) |& (.x, .y)^{((at [deduced, x, y]) = (at [w, x, y])).!});
 ```
 The anchors fix 11 cells, leaving 214 of the 225 nonzero cells unknown. One
 pass forces all 214, none remains unknown, and the deduced table is the
@@ -177,7 +177,7 @@ As a control, the same single pass without the newly-independent equations
 leaves 144 cells unknown, so the deduction is not automatic. The witnesses
 below show that the freedom left without births is real.
 ```
-.nobirths (eqs |& {-((_ .3) = 2)});
+.nobirths (eqs |& {((_ .3) = 2).!});
 ; count [((nobirths | (Solver anchored)) .t), 2]
 # 144
 ```

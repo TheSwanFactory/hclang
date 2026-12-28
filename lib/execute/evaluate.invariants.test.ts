@@ -5,19 +5,19 @@ import { answerOfLast } from "../test-helpers.test.ts";
 const answer = (source: string): string => answerOfLast(source).toString();
 
 /** The two Invariants of a Contrast, written out. */
-const CONTRAST = ".?+ {_ = -(-_)}; .?- {_ = -_};";
+const CONTRAST = ".?+ {_ = (_.!).!}; .?- {_ = _.!};";
 
 describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
   describe("what a schema declares", () => {
     it("is read back from the schema, and is not one of its elements", () => {
       const bit = `.Bit <${CONTRAST} 0b0, 0b1>;`;
       expect(answer(`${bit} [Bit.?+, Bit.?-]`))
-        .toBe("[{ _ = -(- _) }, { _ = -_ }]");
+        .toBe("[{ _ = ((_ .!) .!) }, { _ = (_ .!) }]");
       expect(answer(`${bit} [Bit.#, Bit & {_}]`)).toBe("[2, [0b0, 0b1]]");
     });
 
     it("prints as it was written, and reads back", () => {
-      const text = "<.?+ { _ = -(- _) }; .?- { _ = -_ }; 0b0, 0b1>";
+      const text = "<.?+ { _ = ((_ .!) .!) }; .?- { _ = (_ .!) }; 0b0, 0b1>";
       expect(answer(text)).toBe(text);
       expect(answer(`.x ${text}; x`)).toBe(text);
     });
@@ -39,7 +39,7 @@ describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
   describe("what a schema admits", () => {
     it("is what it lists, of which every Invariant holds", () => {
       expect(answer(`[7, <>, (), 0b0, 0, “a”, []] & {_ ~ <${CONTRAST}>}`))
-        .toBe("[<>, <>, <>, <>, (), (), ()]");
+        .toBe("[(), <>, <>, <>, (), (), ()]");
       expect(answer(`[0b0, 0b1, 7] & {_ ~ <${CONTRAST} 0b0, 0b1>}`))
         .toBe("[<>, <>, ()]");
       expect(answer("[0b0, 0b1] & {_ ~ <.?+ {_ = 0b0}; 0b0, 0b1>}"))
@@ -124,7 +124,7 @@ describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
   describe("a name", () => {
     it("is tested as any value is, not read from the test", () => {
       expect(answer("[.# ~ <{_ .> 5}>, .<> ~ <{_ .> 5}>]")).toBe("[(), ()]");
-      expect(answer("[.x ~ <?:>, .# ~ <?:>, .<> ~ <?:>]"))
+      expect(answer("[.x ~ <0b1>, .# ~ <0b1>, .<> ~ <0b1>]"))
         .toBe("[(), (), ()]");
       expect(answer(".is-a {_ = .a}; [.a ~ <is-a>, .b ~ <is-a>]"))
         .toBe("[<>, ()]");
