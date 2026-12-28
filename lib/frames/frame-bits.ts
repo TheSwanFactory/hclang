@@ -323,6 +323,11 @@ export class FrameBits extends FrameAtom {
     return new FrameBits(this.value ^ ones, this.width, this.grain);
   }
 
+  /** `.!` after Bits answers what `-` answers in front of them. */
+  public override opposite(): Frame {
+    return this.complement();
+  }
+
   /** Whether this is one bit, and so one side of a Contrast. */
   public isSingle(): boolean {
     return this.width === 1;

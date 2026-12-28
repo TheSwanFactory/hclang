@@ -522,8 +522,8 @@ one's.
 | `$#.#` | The reason as text, such as `“division-by-zero”`                 |
 | `$# ~` | Kind matching: `$# ~ <$!.division-by-zero, $!.numeric-range>`    |
 
-`$#.!` and `$#.#` are members of the observation; elsewhere `.!` is still
-negation and `.#` is still Count. A handler that fails answers its own error,
+`$#.!` and `$#.#` are members of the observation; elsewhere `.!` is still the
+opposite and `.#` is still Count. A handler that fails answers its own error,
 which an outer `$!` can catch. Handlers chain left to right, and each sees the
 error the previous one left:
 
@@ -1065,7 +1065,8 @@ A single name with a schema is written tight, like `.n^{…}`, because
 - Math: `+`, `-`, `*`, `/`, `%%`, `**` (`+` and `-` also have unary forms)
 - Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
-- Logic: `!`, `?`, `:`, and `x ?:` for `x` as a contrast, `<>` or `()`
+- Logic: `.!` for the opposite, `?`, `:`, and `x ?:` for `x` as a contrast, `<>`
+  or `()`
 - Functional: `&`, `|`, `&|`, `|&`, `&&`, `||`
 
 ### Identifiers by Category

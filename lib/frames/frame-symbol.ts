@@ -837,6 +837,12 @@ export class FrameSymbol extends FrameAtom {
     if (this.is.address === true && FrameOperator.takesOne(this.data)) {
       return context.asContrast();
     }
+    // So does `.!`, which answers the other side of that value. One with no
+    // other side is asked for a member of that name, below.
+    if (this.asksOpposite()) {
+      const opposite = context.opposite();
+      if (opposite) return opposite;
+    }
     // A size operator answers for the receiver itself rather than looking a
     // name up, so the scope a value was read from never answers for it (#411).
     const sizeKey = this.sizeOperatorKey();
@@ -935,6 +941,20 @@ export class FrameSymbol extends FrameAtom {
         !globalOperation(spelling, Frame.nil).is.missing);
   }
 
+  /** Whether this is `.!`, which reads the other side of the value before it. */
+  private asksOpposite(): boolean {
+    return this.is.address === true && this.data === FrameSymbol.OPPOSITE;
+  }
+
+  /**
+   * Whether this is a name nil answers for when it is a receiver, so that a
+   * statement which opens with it declares it and does not ask nil: a size
+   * operator (#411), or `.!`.
+   */
+  public asksReceiver(): boolean {
+    return this.sizeOperatorKey() !== undefined || this.asksOpposite();
+  }
+
   /**
    * Whether this is `.^`, which reads the next frame. The bare `^` writes it,
    * so this one name is not the operator of its spelling.
@@ -945,6 +965,9 @@ export class FrameSymbol extends FrameAtom {
 
   /** The spelling of `.^`. */
   private static readonly NEXT_FRAME = "^";
+
+  /** The name that reads the other side of a value, as `.!`. */
+  private static readonly OPPOSITE = "!";
 
   /** Whether a spelling is an ordinary name rather than an operator or key. */
   public static isIdentifier(spelling: string): boolean {

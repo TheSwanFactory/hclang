@@ -598,8 +598,17 @@ which answers for a size operator and for each name the global operator table
 holds, by `called_by` as for any receiver, and leaves every other name to nil's
 rule. That table is all nil can find a name in, since nil holds nothing and was
 read from no scope. A name that opens a statement meets only the accumulator, so
-`.+ {…}` in an aggregate still declares. `.!` is not in the table: only nil and
-`<>` answer it, each by itself.
+`.+ {…}` in an aggregate still declares.
+
+`.!` is not in the table. It takes one value, the one on its left, so
+`FrameSymbol.called_by` asks that value for its `opposite()`, as `?:` asks for
+its `asContrast()`. Nil, `<>` and Bits each answer their own. An aggregate
+answers the member `!` found on it or along its `.^`, run with no argument when
+it is a closure, as a declared size is. A value with none is asked for a member
+of that name, which is how an observation's `$#.!` stays its original error. A
+statement starts from nil, which is no receiver there, so `asksReceiver` keeps a
+leading `.!` an address, as it keeps a leading size (#411). Before this, nil
+answered it: `[.! {7}; 3]` declared nothing and said nothing.
 
 A bare operator is the dotted name with the dot left out (#674), and two places
 keep the spellings one. The term fold asks each term `operatesOn` the value on

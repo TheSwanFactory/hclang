@@ -19,6 +19,7 @@ import {
   applyDeclared,
   observationDeclaredBy,
   operatorDeclaredBy,
+  oppositeDeclaredBy,
   textDeclaredBy,
 } from "./declared-protocol.ts";
 
@@ -279,6 +280,16 @@ export class FrameArray extends FrameList {
    */
   public override declaredOperator(key: string): Frame | undefined {
     return operatorDeclaredBy(this, key);
+  }
+
+  /**
+   * What this aggregate answers to `.!`: the member `!` it declares, or
+   * undefined when it declares none (`oppositeDeclaredBy`).
+   *
+   * @ignore
+   */
+  public override opposite(): Frame | undefined {
+    return oppositeDeclaredBy(this);
   }
 
   /**

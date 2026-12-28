@@ -75,6 +75,13 @@ class OnwardHandle extends FrameHandle {
     return countOrRefusal(answer.referent(), key);
   }
 
+  /** `.!` is looked for as any name is, and a closure found runs at once. */
+  public override opposite(): Frame | undefined {
+    const found = this.get("!");
+    if (found.is.missing) return undefined;
+    return found instanceof BoundMethod ? found.call(Frame.nil) : found;
+  }
+
   /** An operator is looked for as any name is, HC's own table included. */
   public override declaredOperator(key: string): Frame | undefined {
     const found = this.get(key);
@@ -133,6 +140,10 @@ export class FrameOnward extends Frame {
 
   public override declaredOperator(key: string): Frame | undefined {
     return this.onward.declaredOperator(key);
+  }
+
+  public override opposite(): Frame | undefined {
+    return this.onward.opposite();
   }
 
   public override toString(): string {

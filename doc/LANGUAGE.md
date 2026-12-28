@@ -275,7 +275,8 @@ each of `<>` and `()` for the other (spec a31/03, a31/04). Bits are not numbers,
 so `-0b01` is `0b10`. Besides `?:`, no other operator has a prefix meaning, so
 one in front of a value answers `$!.operator-operand-missing` with its name, and
 so do `+` and `-` in front of anything else. An operator alone, such as `(++)`,
-is itself.
+is itself. After a value, `.!` answers the same opposite for Bits, `<>` and
+`()`, and it is the one an object can declare; see [All](#all-true).
 
 Between two numbers, `-` subtracts. Between two single bits, or two of `<>` and
 `()`, it answers their difference, which is a bit: `0b0` when they are the same
@@ -722,7 +723,22 @@ The opposite of the nil expression is the all type, or universal set:
 # <>
 ```
 
-This is also used as boolean `true`. `=` is only used for comparison, never for
+`.!` answers the other side of the value before it. Bits exchange every bit. Any
+object can say what its own is, by declaring a member of that name. It takes no
+value after it, so a closure there runs at once. A value with no other side,
+such as a number, answers `$!.name-missing .!`.
+
+```hc
+; [() .!, <> .!, (1 = 2).!, 0b01.!]
+# [<>, (), <>, 0b10]
+; .Switch .on^{[.! {Switch (on.!)}; on]};
+; .up (Switch 0b1); [up .0, up.! .0]
+# [0b1, 0b0]
+; 5 .!
+# $!.name-missing .!
+```
+
+`<>` is also used as boolean `true`. `=` is only used for comparison, never for
 assignment.
 
 ```hc

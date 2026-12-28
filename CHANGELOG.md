@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.90.0 2026-12-28
+
+- **An object can say what its opposite is**, by declaring `.!`. `x.!` runs it
+  with no argument, and it is inherited along `.^`. Before, `[.! {7}; 3]`
+  dropped the declaration without a word.
+- **`.!` answers the opposite of Bits**: `0b01.!` is `0b10`, as `-0b01` is. It
+  answered `$!.name-missing .!`. `()` and `<>` are still each other's. A lone
+  `.!` is now that name, where it was `<>`.
+
 ## v0.89.0 2026-12-26
 
 - **If a test errors, `|&` answers that error** (#655), where it answered a list

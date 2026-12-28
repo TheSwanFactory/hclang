@@ -940,6 +940,10 @@ export class Frame extends MetaFrame {
       return this;
     }
 
+    override opposite(): Frame {
+      return Frame.nil;
+    }
+
     /** `<>` is one side of a Contrast, so `-<>` is the other (spec a31/04). */
     override called_by(context: Frame, parameter: Frame): Frame {
       return "operator" in context && context.operator === "-"
@@ -1313,6 +1317,19 @@ export class Frame extends MetaFrame {
     return this.is.void || Frame.count(0n).equals(count) === Frame.all
       ? Frame.nil
       : Frame.all;
+  }
+
+  /**
+   * The other side of this frame, which is what `.!` answers, or undefined when
+   * it has none. Nil's is `<>` and `<>`'s is nil, Bits exchange every bit, and
+   * an aggregate answers the member `!` it declares.
+   *
+   * @ignore
+   */
+  public opposite(): Frame | undefined {
+    if (this.is.void) return Frame.all;
+    const referent = this.referent();
+    return referent === this ? undefined : referent.opposite();
   }
 
   /**

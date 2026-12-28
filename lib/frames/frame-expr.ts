@@ -278,8 +278,7 @@ export class FrameExpr extends FrameList {
       }
       const position = at + offset;
       if (
-        position === 0 && value.isSymbol() &&
-        value.sizeOperatorKey() !== undefined
+        position === 0 && value.isSymbol() && value.asksReceiver()
       ) {
         sum = value;
         continue;
