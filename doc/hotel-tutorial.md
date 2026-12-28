@@ -34,15 +34,17 @@ You can read the examples with these few spellings.
   difference between `x` and `y`.
 - `x +^ y` compares two bits. It answers `0b0` when they are the same and `0b1`
   when they differ. On longer rows of bits it compares place by place.
-- `[1, 2, 3]` is a list, and `xs.#` is how many things are in it. `[]` is a list
-  with nothing in it.
+- `[1, 2, 3]` is a list, and `xs.#` is how many things are in it. `xs .0` is the
+  first of them. `[]` is a list with nothing in it.
 - `{_ - 2}` is a small function. The underscore stands for whatever it is given.
-  `(.a)^{a - 2}` is a function that names its input `a`.
+  `(.a)^{a - 2}` is a function that names its input `a`. With one input you can
+  leave out the brackets: `.a^{a - 2}`.
 - `<>` means yes, and `()` means no. `x = y` asks whether two things are the
   same.
 - `<0b0, 0b1>` is a **schema**: it lists the values a name may have. `<[T]>` is
-  the schema of a list of `T`s, of any length. `.x T;` says that `x` is a `T`,
-  and does not say which one.
+  the schema of a list of `T`s, of any length. `<^F>` is the schema of whatever
+  the function `F` makes. `.x T;` says that `x` is a `T`, and does not say which
+  one.
 - `x ~ T` asks whether `x` is in `T` (a schema or a list).
 - `test ? this : that` answers `this` when the test is yes, else `that`. A
   branch in braces runs only if it is chosen.
@@ -130,8 +132,8 @@ How can HC answer for every value at once? It does not try them one after
 another. It does what you do in algebra. You know that `x + x` is `2x` without
 trying a single number, because you know what `+` means. HC knows what every
 word in a claim means, because it has the definitions: of each schema, of each
-operator, and of each function the claim uses. It reads them. Only the type was
-built, so the fact is about everything of that type.
+operator, and of each function the claim uses. It reads them. Only the schema
+was built, so the fact is about everything the schema allows.
 
 HC reads three kinds of thing on this page. Each is explained where it first
 appears: a definition that asks a question in step 1, a list of any length in
@@ -153,29 +155,41 @@ question: are these two the same? Minus asks it. In front of one side, read it
 as **flip**: `-s` is the other side, its opposite. Between two sides, read it as
 **compare**: `s - t` is a bit, `0b0` for the same and `0b1` for different.
 
-A type can say what an operator means for its own values, and that is how we
-write it down.
+To write that down, we make the coins. `Contrast` is a **constructor**: a
+function that makes a thing. Hand it a mark, and it hands back a coin that keeps
+the mark and knows what minus means.
 
 ```hc
-.Contrast <
-  .- (.s)^{(s = <>) ? [] : <>};
-  .- (.s, .t)^{(s = t) ? 0b0 : 0b1};
-  <>, []
->;
-; [-<>, -[]]
-# [[], <>]
-; [<> - <>, <> - [], [] - <>, [] - []]
+.Contrast (.mark <<>, []>)^{[
+  .- ()^{Contrast ((mark = <>) ? [] : <>)};
+  .- .t^{(mark = (t .0)) ? 0b0 : 0b1};
+  mark
+]};
+```
+
+The first line says that `mark` is `<>` or `[]`, and nothing else. The next two
+say what minus means. With nothing after it, minus makes a coin with the other
+mark. With another coin `t` after it, minus compares the two marks. The last
+line keeps the mark in the coin, so `t .0` reads the mark of `t`. That is all
+there is to know about a Contrast. Nothing else about it is stated anywhere.
+
+Make one of each.
+
+```hc
+.heads (Contrast <>); .tails (Contrast []);
+; [heads .0, tails .0]
+# [<>, []]
+; [(-heads) = tails, (-tails) = heads]
+# [<>, <>]
+; [heads - heads, heads - tails, tails - heads, tails - tails]
 # [0b0, 0b1, 0b1, 0b0]
 ```
 
-The last line of the type lists its two values. The two lines before it say what
-minus means: with one side, and with two. That is all there is to know about a
-Contrast. Nothing else about it is stated anywhere.
-
-**A name before its value.**
+**A name before its value.** `<^Contrast>` is the schema of whatever `Contrast`
+makes. So we can have a coin without saying which.
 
 ```hc
-; .a Contrast;
+; .a <^Contrast>;
 ; a
 # a
 ```
@@ -184,64 +198,58 @@ The name `a` is a Contrast. Nothing has happened yet, so it has no value, and HC
 answers with the name. A letter in algebra works the same way: `x` stays `x`
 until you know what it is.
 
-**Work that waits.** What is the opposite of `a`? It has no value, so HC cannot
-finish. It keeps what is left to do.
+**Work that waits.** A function is work that waits for a value. This one has a
+coin already, and waits for another to compare with it.
 
 ```hc
-; -a
-# -a
-; (-a) ?^ [.a <>;]
-# []
-; .b Contrast;
-; (a - b) ?^ [.a <>;]
-# <> - b
+.from-heads {heads - _};
+; from-heads tails
+# 0b1
+; [heads, tails, tails] & from-heads
+# [0b0, 0b1, 0b1]
 ```
 
-`?^` hands the waiting work a value, and the work goes on from there. Give it
-one of the two names it needs, and it hands back what is still left. The name
-`a` itself is not changed. It still has no value.
-
-**Asking.** `?^` tells you about the one value you gave. `?~` gives no value,
-and tells you about all of them.
+**Asking.** A function tells you about the one value you give it. `?~` gives no
+value, and tells you about all of them.
 
 ```hc
-; {s = -s} ?~ (.s Contrast)
+; {s = -s} ?~ (.s <^Contrast>)
 # ()
-; {s = -(-s)} ?~ (.s Contrast)
+; {s = -(-s)} ?~ (.s <^Contrast>)
 # <>
-; {s = -(-(-s))} ?~ (.s Contrast)
+; {s = -(-(-s))} ?~ (.s <^Contrast>)
 # ()
 ```
 
 Whichever side `s` is, its opposite is never `s` itself, and the opposite of its
 opposite always is. HC read what Contrast says minus means. That definition asks
-one question, so there are two ways through it. On the first, `s` is `<>`, and
-the answer is `[]`. On the second, `s` is not `<>`. The type says it must then
-be `[]`, and the answer is `<>`. Either way the opposite is not `s`, and the
-opposite of that is.
+one question about the mark, so there are two ways through it. On the first, the
+mark is `<>`, and the new coin gets `[]`. On the second, the mark is not `<>`.
+The schema says it must then be `[]`, and the new coin gets `<>`. Either way the
+opposite is not `s`, and the opposite of that is.
 
-**Which side is which?** Go back to the covered coins. Say that `<>` is heads
-and `[]` is tails. That is our own choice, and the other would do as well. What
+**Which side is which?** Go back to the covered coins. We gave `<>` to heads and
+`[]` to tails. That was our own choice, and the other would do as well. What
 does not depend on it is whether two coins match, and `s - t` answers that. So
-we can ask about sides that have no value.
+we can ask about coins that have no value.
 
 ```hc
-; {(s - s) = 0b0} ?~ (.s Contrast)
+; {(s - s) = 0b0} ?~ (.s <^Contrast>)
 # <>
-; {(s - (-s)) = 0b1} ?~ (.s Contrast)
+; {(s - (-s)) = 0b1} ?~ (.s <^Contrast>)
 # <>
-; {s = t} ?~ (.s Contrast, .t Contrast)
+; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
 # $!.unsettled { s = t }
 ```
 
-A side does not differ from itself, and it does differ from its opposite. Are
+A coin does not differ from itself, and it does differ from its opposite. Are
 `s` and `t` the same? Sometimes. That is neither always nor never, so HC settles
 nothing.
 
 Now turn both coins over.
 
 ```hc
-; {((-s) - (-t)) = (s - t)} ?~ (.s Contrast, .t Contrast)
+; {((-s) - (-t)) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
 # <>
 ```
 
@@ -258,43 +266,46 @@ because there is only one other face. If just one does, they differ. So compare
 the two answers.
 
 ```hc
-; {((h - s) +^ (h - t)) = (s - t)} ?~ (.h Contrast, .s Contrast, .t Contrast)
+; {((h - s) +^ (h - t)) = (s - t)} ?~ (.h <^Contrast>, .s <^Contrast>, .t <^Contrast>)
 # <>
 ```
 
-Minus compares two sides, and `+^` compares two differences. Each answers a bit,
+Minus compares two coins, and `+^` compares two differences. Each answers a bit,
 with `0b0` for the same.
 
 Now try a coin with a third face. If two of them both differ from home, must
 they still match each other? They need not, so this only works because there are
-exactly two sides. HC knows there are two because the type of a Contrast says
-so.
+exactly two sides. HC knows there are two because `Contrast` takes only two
+marks.
 
 ## 2. Let it happen, and keep what happens
 
-Now give `a` a value. It does not matter which, so take `<>`. Each time we come
-back to it we may flip it or leave it, and we keep a record in `kept`.
+Now give `a` a value. It does not matter which, so take `heads`. Each time we
+come back to it we may flip it or leave it, and we keep a record in `kept`.
 
 ```hc
-; .a <>; .kept [a];
+; .a heads; .kept [a];
 ; .a (-a); .kept (kept + [a]);
 ; .a (-a); .kept (kept + [a]);
 ; [a = (kept .0), kept.#]
 # [<>, 3]
-; kept
+.marks {_ & {_ .0}};
+; marks kept
 # [<>, [], <>]
 ```
+
+`marks` reads the mark of each coin in a list.
 
 By itself `a` is a coin on a table. It has been turned over twice, and it is
 back where it began. The record is different: it holds three things, and it can
 only grow. The coin forgets, and the record remembers.
 
-**A Room is what has been kept so far,** oldest first. Its type is a list of
-Contrasts. The type says nothing about how long the list is.
+**A Room is what has been kept so far,** oldest first. Its schema is a list of
+whatever `Contrast` makes. The schema says nothing about how long the list is.
 
 ```hc
-.Room <[Contrast]>;
-; [kept ~ Room, [<>, 7] ~ Room]
+.Room <[^Contrast]>;
+; [kept ~ Room, [heads, 7] ~ Room]
 # [<>, ()]
 ```
 
@@ -312,7 +323,7 @@ Rooms, and then a map that takes the difference of each pair.
 
 ```hc
 .xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t}};
-; xorridor [[<>, [], []], [<>, <>, []]]
+; xorridor [[heads, tails, tails], [heads, heads, tails]]
 # [0b0, 0b1, 0b0]
 ```
 
@@ -322,9 +333,9 @@ that to one Room, with a map.
 
 ```hc
 .opposite {_ & {-_}};
-; opposite [<>, [], []]
+; marks (opposite [heads, tails, tails])
 # [[], <>, <>]
-; xorridor [opposite [<>, [], []], opposite [<>, <>, []]]
+; xorridor [opposite [heads, tails, tails], opposite [heads, heads, tails]]
 # [0b0, 0b1, 0b0]
 ```
 
@@ -352,7 +363,9 @@ row.
 
 ```hc
 .pack {_ | \0\};
-.hhh [<>, <>, <>]; .hth [<>, [], <>]; .htt [<>, [], []];
+.hhh [heads, heads, heads];
+.hth [heads, tails, heads];
+.htt [heads, tails, tails];
 ; [pack (xorridor [hhh, hth]), pack (xorridor [hhh, htt])]
 # [0b010, 0b011]
 ; [0b010 +^ 0b011, pack (xorridor [hth, htt])]
