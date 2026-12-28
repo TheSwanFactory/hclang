@@ -840,18 +840,21 @@ It tests the parent and nothing else, so it is no contract about behaviour. It
 differs from `<C>`, which calls the closure `C` as a test.
 
 `<[T]>` is the schema of a list of any length whose every element the schema or
-test `T` admits. When `T` is a layout of Bits it also admits Bits that repeat
-it. A list of anything else is the value it was, so `<[1]>` admits `[1]`.
+test `T` admits, and which has no members and no parent of its own. When `T` is
+a layout of Bits it also admits Bits that repeat it. A list of anything else is
+the value it was, so `<[1]>` admits `[1]`.
 
 A closure can be a **claim**, and `{claim} ?~ (.s S, .t T)` judges it (spec
 a31/18). The names it is about are on the right, each with its schema. The
-answer is `<>` when the claim is always so and `()` when it is never so. When
-the definitions it uses do not say, it is `$!.unsettled` and the claim. HC does
-not guess, and never takes a claim to be so because values that were tried
-agree. A claim is about the values for which every step in it answers, so one
-that errors on some value is not made false by it. It must answer `<>` or `()`:
-anything else is `$!.type-error`. An empty closure, `{}`, hands back what it is
-given and claims nothing, so it is `$!.unsettled`.
+answer is `<>` when the claim is always so and `()` when it is never so. When it
+is so of some values and not of others, it is `$!.sometimes`, the claim, and two
+examples (spec a31/19): after `<>`, values for which it is so, and after `()`,
+values for which it is not. When HC cannot tell, it is `$!.unsettled` and the
+claim. HC does not guess, and never takes a claim to be so because values that
+were tried agree. A claim is about the values for which every step in it
+answers, so one that errors on some value is not made false by it. It must
+answer `<>` or `()`: anything else is `$!.type-error`. An empty closure, `{}`,
+hands back what it is given and claims nothing, so it is `$!.unsettled`.
 
 A name of schema `<^C>` stands for what `C` makes, whatever its arguments are,
 and not for all that passes the parent test. A name of schema `<[T]>` stands for
@@ -891,7 +894,9 @@ settled as a fold into the object is, and the name holds what it held.
 ; [{b = b.!.!} ?~ (.b Flip), {b = b.!} ?~ (.b Flip)]
 # [<>, ()]
 ; {a = b} ?~ (.a Flip, .b Flip)
-# $!.unsettled { a = b }
+# $!.sometimes { a = b } <> (.a 0b0, .b 0b0) () (.a 0b0, .b 0b1)
+; {(n + 1) = (1 + n)} ?~ (.n <0, 1>)
+# $!.unsettled { (n + 1) = (1 + n) }
 ; .Penny (.face <0b0, 0b1>)^{[.^ Penny; .! {Penny (face.!)}; face]};
 ; {p.!.! = p} ?~ (.p <^Penny>)
 # <>

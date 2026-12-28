@@ -99,11 +99,11 @@ the claim always holds, and `()` when it never does.
 ; {(s.! - t.!) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
 # <>
 ```
-When it is so for some and not for others, or HC cannot tell, nothing is
-settled. HC does not guess.
+When it is so for some and not for others, HC shows one of each. When it
+cannot tell, it answers `$!.unsettled`, and does not guess.
 ```
 ; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
-# $!.unsettled { s = t }
+# $!.sometimes { s = t } <> (.s (Contrast <>), .t (Contrast <>)) () (.s (Contrast <>), .t (Contrast []))
 ```
 A list has no length, so the answer covers every one.
 ```

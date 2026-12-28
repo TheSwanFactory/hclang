@@ -305,7 +305,16 @@ holds code, which cannot be renumbered for another depth, so it is made again.
 parts, operators on values, and the laws of each type. What stays undecided is
 taken each way: an answer is `<>` or `()`, and what has a type that lists its
 values is one of them. A way that the types refuse is passed over. Work is
-bounded, and running out answers `$!.unsettled`.
+bounded, and running out leaves the claim unsettled.
+
+**Examples.** An open case of the solver is not known to be possible, so it does
+not show that a claim fails. `claim-examples.ts` therefore calls a claim that is
+not settled on real values: those a schema lists, what `C` makes of such values
+for `<^C>`, short lists of them for `<[T]>`, and a few plain values where a
+schema lists none. The first for which it answers `<>` and the first for which
+it answers `()` make the answer `$!.sometimes` (spec a31/19). Values that agree
+show nothing, so the claim is then `$!.unsettled`. The calls are bounded, write
+nothing that was there before them, and may not use a resource or ask a claim.
 
 **What is known without asking.** Three things are known of a term by how it was
 made, and need no law. A name is of the type it was declared with, so whether it

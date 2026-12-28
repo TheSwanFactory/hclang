@@ -51,6 +51,8 @@ export class Unsettled extends Error {
 }
 
 let current: Inquiry | undefined;
+/** Whether a claim is being called on examples of it (spec a31/19). */
+let example = false;
 
 /** The inquiry under way, if there is one. */
 export function inquiry(): Inquiry | undefined {
@@ -66,6 +68,30 @@ export function withInquiry<T>(asked: Inquiry | undefined, work: () => T): T {
   } finally {
     current = outer;
   }
+}
+
+/** Whether a claim may be asked here: not inside another one. */
+export function mayAsk(): boolean {
+  return current === undefined && !example;
+}
+
+/**
+ * Runs `work`, which calls a claim on values. It is no part of an inquiry, and
+ * it may run the claim many times, so it reaches nothing outside the program.
+ */
+export function asExample<T>(work: () => T): T {
+  const outer = example;
+  example = true;
+  try {
+    return withInquiry(undefined, work);
+  } finally {
+    example = outer;
+  }
+}
+
+/** Leaves a claim unsettled where an example of it would use a resource. */
+export function guardResource(): void {
+  if (example) throw new Unsettled("a resource");
 }
 
 /**

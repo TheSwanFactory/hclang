@@ -125,9 +125,9 @@ and not which.
 ```
 
 `?~` asks whether the claim holds of those names. HC answers `<>` when it always
-holds, and `()` when it never holds. Otherwise it answers `$!.unsettled`: the
-claim holds for some values and not for others, or HC cannot tell. It never
-guesses.
+holds, and `()` when it never holds. When it holds for some values and not for
+others, HC answers `$!.sometimes`, and shows one of each. When HC cannot tell,
+it says so, with `$!.unsettled`. It never guesses.
 
 How can HC answer for every value at once? It does not try them one after
 another. It does what you do in algebra. You know that `x + x` is `2x` without
@@ -237,12 +237,13 @@ we can ask about coins without saying which way up they are.
 ; {(s - s.!) = 0b1} ?~ (.s <^Contrast>)
 # <>
 ; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
-# $!.unsettled { s = t }
+# $!.sometimes { s = t } <> (.s (Contrast <>), .t (Contrast <>)) () (.s (Contrast <>), .t (Contrast []))
 ```
 
 A coin does not differ from itself, and it does differ from its opposite. Are
-`s` and `t` the same? Sometimes. That is neither always nor never, so HC settles
-nothing.
+`s` and `t` the same? Sometimes, and HC shows both ways. After `<>` are two
+coins for which it is so: heads and heads. After `()` are two for which it is
+not: heads and tails. Each coin is written as the call that makes it.
 
 Now turn both coins over.
 

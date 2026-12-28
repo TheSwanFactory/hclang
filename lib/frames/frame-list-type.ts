@@ -12,7 +12,8 @@ import { subjectOf } from "./error-subject.ts";
 
 /**
  * `[T]` in a schema, where `T` is a schema or a test: the type of a list of any
- * length whose every element `T` admits (spec a31/18). `FrameArray.asTypeTerm`
+ * length whose every element `T` admits, and which has nothing but elements
+ * (spec a31/18, a31/19). `FrameArray.asTypeTerm`
  * makes it.
  */
 export class FrameListType extends Frame implements FrameMatcher {
@@ -33,10 +34,12 @@ export class FrameListType extends Frame implements FrameMatcher {
       Frame.error(`$!.type-error ${subjectOf(this)} ${subjectOf(value)}`);
     const list = value.referent();
     // kind test: only an array is a list of elements. Bits and text hand out
-    // pieces of themselves.
+    // pieces of themselves. One with members or a parent is an object, which
+    // is more than its elements (spec a31/19).
     if (
       open === false || !(list instanceof FrameList) ||
-      list.string_open() !== "["
+      list.string_open() !== "[" || list.meta_length() > 0 ||
+      list.hasDeclaredParent()
     ) return matchFailure(refusal());
     for (const element of list.elements()) {
       const answer = admits(this.element, element, this);

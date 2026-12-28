@@ -418,8 +418,8 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 - **Parent**: `<^C>` admits what has `C` as its immediate parent
 - **List**: `<[T]>` admits a list of any length whose elements `T` admits
 - **Claim**: `{claim} ?~ (.a T, .b T)`, a closure and the names it is about. It
-  is `<>` when always so, `()` when never so, and `$!.unsettled` when the
-  definitions do not say
+  is `<>` when always so, `()` when never so, `$!.sometimes` and two examples
+  when so of some values only, and `$!.unsettled` when HC cannot tell
 
 ## Named Error Literals
 

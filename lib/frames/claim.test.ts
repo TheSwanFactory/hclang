@@ -3,6 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 import { answerOfLast } from "../test-helpers.test.ts";
 
 const OPEN = "$!.unsettled";
+const SOME = "$!.sometimes";
 const GIVEN = `.Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;`;
 
 /** What a claim about two bits and a list of them answers. */
@@ -13,8 +14,9 @@ const said = (claim: string): string =>
 const asked = (rows: [string, string][]): void => {
   for (const [claim, expected] of rows) {
     const answer = said(claim);
-    // An unsettled claim is answered with the claim, as it prints.
-    const short = answer.startsWith(OPEN) ? OPEN : answer;
+    // Both of these go on with the claim, as it prints.
+    const short = [OPEN, SOME].find((each) => answer.startsWith(each)) ??
+      answer;
     expect([claim, short]).toEqual([claim, expected]);
   }
 };
@@ -33,14 +35,14 @@ describe("claim: what stands for a value says what it is", () => {
       ],
       // `?` is asked of each way too, and neither is nil.
       ["(((a = b) ? {a} : {b}) ? {1} : {2}) = 1", "<>"],
-      ["(((a = b) ? {1} : {2}) + 1) = 2", OPEN],
+      ["(((a = b) ? {1} : {2}) + 1) = 2", SOME],
     ]);
   });
 
   it("is no list when it stands for a name, which may hold Bits", () => {
     asked([
       ["(xs + [0b1]) = (xs + [0b1])", OPEN],
-      ["(((xs & {_}) + [0b1]) |&| xs) = []", OPEN],
+      ["(((xs & {_}) + [0b1]) |&| xs) = []", SOME],
     ]);
   });
 

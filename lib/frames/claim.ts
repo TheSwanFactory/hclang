@@ -54,12 +54,13 @@ import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
 import { Induction, type OpenFold } from "./claim-induction.ts";
 import { ClosureSignature } from "./closure-signature.ts";
+import { examplesOf } from "./claim-examples.ts";
 import { subjectOf } from "./error-subject.ts";
 import { RepetitionBitLayout } from "./schema-bit-layout.ts";
 import { isPlainList, isPlainValue, ObjectState } from "./claim-state.ts";
 import {
   type Inquiry,
-  inquiry,
+  mayAsk,
   onlyWritingWhatItMakes,
   Unsettled,
   withInquiry,
@@ -394,6 +395,8 @@ class Asked implements Inquiry, Knowledge {
   private notNil?: Term;
   /** Whether a law is being read, whose names stand for many things at once. */
   private inLaw = false;
+  /** Whether what stands for an element of a list is being made. */
+  private inElement = false;
   /** How many element-by-element calls this is inside. */
   private depth = 0;
 
@@ -932,22 +935,26 @@ class Asked implements Inquiry, Knowledge {
 
   /**
    * A list with no length, whose every element `type` admits. What an element
-   * is made from is drawn from lists of its own, in step.
+   * is made from is drawn from lists of its own, in step. A list has no such
+   * source, so neither an element nor what it is made from may be one.
    */
   private listOfAny(type: Frame): Frame {
     if (!isFrameMatcher(type)) throw new Unsettled("a list of what passes");
-    if (plainType(type) instanceof FrameListType) {
-      throw new Unsettled("a list of lists");
-    }
+    if (this.inElement) throw new Unsettled("a list of lists");
     const sources: Term[] = [];
     const at = (depth: number, side: string): Frame => {
       let drawn = 0;
-      return this.valueOf(type, (each) => {
-        const source = sources[drawn++] ??= this.terms.name(
-          each && this.listTypeTerm(each),
-        );
-        return this.terms.of(`elem:${depth}${side}`, source);
-      });
+      this.inElement = true;
+      try {
+        return this.valueOf(type, (each) => {
+          const source = sources[drawn++] ??= this.terms.name(
+            each && this.listTypeTerm(each),
+          );
+          return this.terms.of(`elem:${depth}${side}`, source);
+        });
+      } finally {
+        this.inElement = false;
+      }
     };
     const element = at(0, "");
     const source = sources.reduce((left, right) => this.terms.zip(left, right));
@@ -1315,11 +1322,12 @@ function sameType(left: Frame, right: Frame): boolean {
 
 /**
  * What `claim ?~ names` answers: `<>` when it is always so, `()` when it is
- * never so, the error it answered, or `$!.unsettled` and the claim.
+ * never so, or the error it answered. Otherwise it is `$!.sometimes`, the claim
+ * and two examples of it, or `$!.unsettled` and the claim (spec a31/19).
  */
 function ask(claim: Frame, names: Frame): Frame {
   // A claim asked inside a claim would be about the outer one's stand-ins.
-  if (inquiry()) throw new Unsettled("a claim in a claim");
+  if (!mayAsk()) throw new Unsettled("a claim in a claim");
   const failed = [claim, names].find((side) => side.isError());
   if (failed) return failed;
   const closure = schemaPredicateOf(claim);
@@ -1330,7 +1338,22 @@ function ask(claim: Frame, names: Frame): Frame {
     return new Asked().answer(signed, claimText(closure));
   } catch (error) {
     if (!(error instanceof Unsettled)) throw error;
-    return Frame.error(`$!.unsettled ${claimText(closure)}`);
+    const examples = sometimes(signed);
+    return Frame.error(
+      examples
+        ? `$!.sometimes ${claimText(closure)} ${examples}`
+        : `$!.unsettled ${claimText(closure)}`,
+    );
+  }
+}
+
+/** Two examples of `claim`, unless looking for them meets what may not run. */
+function sometimes(claim: Frame): string | undefined {
+  try {
+    return examplesOf(claim);
+  } catch (error) {
+    if (!(error instanceof Unsettled)) throw error;
+    return undefined;
   }
 }
 

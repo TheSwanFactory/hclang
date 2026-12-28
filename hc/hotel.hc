@@ -25,8 +25,10 @@ answer. There are two kinds.
 **Asked.** A claim in braces is asked with `?~`, of the names on its right.
 Each name may be given a schema, and has no value. The answer is `<>` when the claim is
 always so, and `()` when it is never so. That covers every case at once: every
-Room, however long. When the definitions do not say, HC does not guess. It
-answers `$!.unsettled`.
+Room, however long. When it is so of some and not of others, the answer is
+`$!.sometimes`, with one of each: after `<>`, names for which it is so, and
+after `()`, names for which it is not. When HC cannot tell, it does not guess.
+It answers `$!.unsettled`.
 
 **Counted.** What cannot be asked yet is counted, on the first few Floors.
 `xs |& {test}` keeps what passes a test, and `.!` turns an answer round. So
@@ -69,7 +71,7 @@ holds of every side follows from the four lines above.
 ; {(s - t) = (t - s)} ?~ (.s <^Contrast>, .t <^Contrast>)
 # <>
 ; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
-# $!.unsettled { s = t }
+# $!.sometimes { s = t } <> (.s (Contrast <>), .t (Contrast <>)) () (.s (Contrast <>), .t (Contrast []))
 ```
 **Contrast precedes orientation.** Which mark is which was our choice. What
 does not depend on it is whether two sides differ. Exchange both, and the
@@ -89,7 +91,7 @@ differ from `t`, and `t` from `u`, and that would not say whether `s` and
 ```
 .Loose (.mark <1, 2, 3>)^{[.^ Loose; .- .t^{(mark = (t .0)) ? 0b0 : 0b1}; mark]};
 ; {((k - l) +^ (l - m)) = (k - m)} ?~ (.k <^Loose>, .l <^Loose>, .m <^Loose>)
-# $!.unsettled...
+# $!.sometimes { ((k - l) +^ (l - m)) = (k - m) } <> (.k (Loose 1), .l (Loose 1), .m (Loose 1)) () (.k (Loose 1), .l (Loose 2), .m (Loose 3))
 ```
 ## 2. Let it occur, and keep what occurs
 
@@ -148,7 +150,7 @@ Exchange them in one Room only, and it is not so of every two Rooms. Every
 bit of the Xorridor turns, whichever of the two it was.
 ```
 ; {(xorridor [opposite p, q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
-# $!.unsettled...
+# $!.sometimes...
 ; {(xorridor [opposite p, q]) = ((xorridor [p, q]) & {_.!})} ?~ (.p Room, .q Room)
 # <>
 ; {(xorridor [opposite p, q]) = (xorridor [p, opposite q])} ?~ (.p Room, .q Room)
@@ -389,7 +391,7 @@ A law that always turns does not agree.
 ```
 .turning (.p, .q)^{0b1};
 ; {(times [turning, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))} ?~ (.xs Strip, .ys Strip)
-# $!.unsettled...
+# $!.sometimes...
 ```
 `level` is then the diaphoric reading. That is counted.
 ```
@@ -533,13 +535,13 @@ Heredity. What was noticed stays noticed.
 ```
 
 By itself, Clifford's turn always notices and `still` never does. Neither
-passes the rest. It is not settled, because it is so of some Rooms and not
-of others.
+passes the rest. It is so of some Rooms and not of others, and the answer
+shows a Room of each kind.
 ```
 ; [{alone [marked, r]} ?~ (.r Strip), {alone [still, r]} ?~ (.r Strip)]
 # [<>, ()]
 ; {with-one [marked, r]} ?~ (.r Strip)
-# $!.unsettled...
+# $!.sometimes { with-one [marked, r] } <> (.r []) () (.r [0b1, 0b1])
 ; [[0b0], [0b1], [0b0, 0b1], [0b1, 0b1]] & {with-one [marked, _]}
 # [<>, <>, <>, ()]
 ```
@@ -582,7 +584,7 @@ even after exchanges.
 ; {with-first [shifted, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
 # <>
 ; {heredity [shifted, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
-# $!.unsettled...
+# $!.sometimes { heredity [shifted, xs |&| ys] } <> (.xs [], .ys []) () (.xs [0b1], .ys [0b1])
 ```
 `crossed` goes wrong only when both Rooms take the new step at once. With older
 Rooms alone, nothing shows.
@@ -597,7 +599,7 @@ Rooms alone, nothing shows.
 ; {older-first [crossed, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
 # <>
 ; {with-first [crossed, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
-# $!.unsettled...
+# $!.sometimes...
 ; [cayley, split, shifted, crossed] & {.law _; pack (floor2 & {law [_, _]})}
 # [0b0111, 0b1110, 0b0100, 0b0110]
 ; “” ([split, shifted, crossed] & {_ ~ Notices})
@@ -936,7 +938,7 @@ Room that has left home.
 Clifford's turn never exchanges the Rooms, so it does not have the second.
 ```
 ; {second-leaves [marked, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
-# $!.unsettled...
+# $!.sometimes...
 ```
 What is left is to read those cases as the doubling. This part is an
 argument, and HC does not check it. Fix a Floor n, and read a strip as one

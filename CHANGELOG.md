@@ -16,8 +16,11 @@
 - **Breaking: minus in front of Bits, `()` or `<>`** is
   `$!.operator-operand-missing -`. Write `x.!` where a program wrote `-x`.
 - **`{claim} ?~ (.s T)` asks whether a claim always holds** of names with those
-  schemas. It answers `<>`, `()`, or `$!.unsettled`. A claim that answers
-  neither `<>` nor `()` is `$!.type-error <<>, ()>`.
+  schemas. It answers `<>` for always and `()` for never. When the claim holds
+  of some values only, it answers `$!.sometimes` and shows one of each, as in
+  `$!.sometimes { x = 0b0 } <> (.x 0b0) () (.x 0b1)`. When HC cannot tell, it
+  answers `$!.unsettled`. A claim that answers neither `<>` nor `()` is
+  `$!.type-error <<>, ()>`.
 - **Breaking: `?:` is gone**, with the type `<?:>` and `?:.?+`. It is now
   `$!.name-missing .?:`. Write `{claim} ?~ (.a T)` for `.a T; {claim} ?:`, and
   say what you meant for `x ?:`, as in `bit = 0b1`.
@@ -25,7 +28,8 @@
   constructor that writes `.^ C` in its body can be asked for by name. It tests
   the parent, and says nothing about behaviour.
 - **`<[T]>` is the schema of a list of any length** whose every element `T`
-  admits. Before, it admitted only Bits, and only where `T` was a bit layout.
+  admits. A list with members or a parent of its own is not one. Before, it
+  admitted only Bits, and only where `T` was a bit layout.
 - **`hc/hotel.hc` and `hc/contrast.hc` build Contrast as a constructor**, from
   the marks `<>` and `[]`. No law about it is written down: every claim rests on
   what the constructor does.
