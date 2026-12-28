@@ -10,9 +10,27 @@
 - **An object can say what its opposite is**, by declaring `.!`. `x.!` runs it
   with no argument, and it is inherited along `.^`. Before, `[.! {7}; 3]`
   dropped the declaration without a word.
-- **`.!` answers the opposite of Bits**: `0b01.!` is `0b10`, as `-0b01` is. It
-  answered `$!.name-missing .!`. `()` and `<>` are still each other's. A lone
-  `.!` is now that name, where it was `<>`.
+- **`.!` is the opposite, and minus is for numbers.** `0b01.!` is `0b10`, and
+  `()` and `<>` are still each other's. It answered `$!.name-missing .!` on
+  Bits. A lone `.!` is now that name, where it was `<>`.
+- **Breaking: minus in front of Bits, `()` or `<>`** is
+  `$!.operator-operand-missing -`. Write `x.!` where a program wrote `-x`.
+- **`{claim} ?~ (.s T)` asks whether a claim always holds** of names with those
+  schemas. It answers `<>`, `()`, or `$!.unsettled`. A claim that answers
+  neither `<>` nor `()` is `$!.type-error <<>, ()>`.
+- **Breaking: `?:` is gone**, with the type `<?:>` and `?:.?+`. It is now
+  `$!.name-missing .?:`. Write `{claim} ?~ (.a T)` for `.a T; {claim} ?:`, and
+  say what you meant for `x ?:`, as in `bit = 0b1`.
+- **`<^C>` is the schema of what has `C` as its immediate parent**, so a
+  constructor that writes `.^ C` in its body can be asked for by name. It tests
+  the parent, and says nothing about behaviour.
+- **`<[T]>` is the schema of a list of any length** whose every element `T`
+  admits. Before, it admitted only Bits, and only where `T` was a bit layout.
+- **`hc/hotel.hc` and `hc/contrast.hc` build Contrast as a constructor**, from
+  the marks `<>` and `[]`. No law about it is written down: every claim rests on
+  what the constructor does.
+- **`doc/hotel-tutorial.md`** follows them, and flips with `.!`.
+
 ## v0.89.1 2026-12-26
 
 - **`hc/hotel.hc` counts failures as a pipeline.** A count reads left to right,

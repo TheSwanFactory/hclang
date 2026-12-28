@@ -252,18 +252,7 @@ modules, which install the constructors; the first construction of each
 evaluates its file once per process through `evaluateSourceText`, the import
 front end with example lines dropped, in an isolated namespace with no host
 bindings and no root, and keeps the result, failure included. So neither file's
-own code may import anything. The comparator `?:` is a third such file,
-`hc/contrast.hc`, read the same way by `contrast-prologue.ts` (spec a31). It is
-a type and not a closure: `installNamedType` installs it, `Frame.asTypeTerm`
-puts it in place of the spelling when a type is built, so `<?:>` is that type,
-and the operator answers for the members the type declares, so `?:.?+` reads
-one. Outside a type `?:` converts through `Frame.asContrast`, which each value
-answers for itself: by its Count, except that a number compares with zero, since
-`0.5` counts as 0.
-
-A type that already has a name declares the name before it, and a type written
-out defines it. `FrameSchema.namesType` says which a written `<…>` is: `<?:>`
-holds only a symbol that names its type, so `.a <?:>;` declares (spec a31/04).
+own code may import anything.
 
 **Invariants** (spec a31/06, `lib/frames/invariants.ts`) are two ordinary
 properties, `.?+` and `.?-`, that any object may hold. `FrameSchema.match` and
@@ -276,26 +265,40 @@ that declares one is not used as a field, because a layout has no place to check
 it. A test is called with `FrameLazy.test`, which binds a name as a value, where
 applying a name to a closure reads the closure. A law with several names is
 called with the one value for each. A law may name its own type, as in
-`.?+ {-_ ~ Side}`, so `brokenInvariant` does not ask again what is being asked.
+`.?+ {_.! ~ Side}`, so `brokenInvariant` does not ask again what is being asked.
 
 ### Claims
 
-`{…} ?:` asks a closure as a claim (spec a31/08). There is no second evaluator.
-`claim.ts` runs the body with the ordinary one, on **stand-ins**: frames that
-stand for any value of a type. An `Inquiry` (`inquiry.ts`) is in force while it
-runs, and the evaluator asks it at three places: where a name with a type and no
-value would answer `$!.name-unset`, where an operator is applied
-(`FrameCurry.call`), and where a type matches. Definitions unfold because they
-are called.
+`{…} ?~ (names)` judges a claim (spec a31/18). `?~` is an ordinary operator in
+the global table. The names become the signature of a copy of the closure, as
+`^` would make them, and `claim.ts` calls it. There is no second evaluator: the
+ordinary one runs the body, on **stand-ins**, frames that stand for any value of
+a type. An `Inquiry` (`inquiry.ts`) is in force while it runs, and the evaluator
+asks it at two places: where an operator is applied (`FrameCurry.call`), and
+where a type matches. Definitions unfold because they are called.
 
 An operator given a stand-in builds a **term** (`claim-term.ts`). A stand-in
 overrides every way of asking a frame about itself, and throws `Unsettled` for
 what has no rule. The exception matters: an error frame could be caught by `$!`
 in the claim, or taken for an answer, and either would be a guess.
 
+**What a constructor makes.** `<^C>` is a `FrameParentType`, which compares the
+value's immediate parent with `C`. It cannot say how such a value behaves, since
+anything may name a parent. So a name of that type is not a stand-in. It is what
+`C` answers when called on stand-ins for its own arguments, an ordinary object
+whose operators run as they are written. A claim is then about all that `C`
+makes. If that call answers anything whose parent is not `C`, or `C` has an
+argument with a default, the claim is not settled. Two objects are compared as
+`=` compares them, part by part (`wholeTerm`): what is code is told apart by a
+value of its own, and the rest are parts of a term.
+
 **Lists.** `p & f` runs `f` once, on a stand-in for any one element of `p`. The
 term records where the elements come from: `p`, a zip or a cart. Two of these
-are `=` when their bodies are, for one element taken as given.
+are `=` when their bodies are, for one element taken as given. A name of type
+`<[T]>` is such a list from the start, a `FrameListType` saying what `T` is. Its
+elements are drawn from a source for each name in one of them, so a list of what
+`C` makes is a list of `C`'s arguments, mapped. An element that is an object
+holds code, which cannot be renumbered for another depth, so it is made again.
 
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
 `()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
@@ -601,14 +604,14 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 `.+ {…}` in an aggregate still declares.
 
 `.!` is not in the table. It takes one value, the one on its left, so
-`FrameSymbol.called_by` asks that value for its `opposite()`, as `?:` asks for
-its `asContrast()`. Nil, `<>` and Bits each answer their own. An aggregate
-answers the member `!` found on it or along its `.^`, run with no argument when
-it is a closure, as a declared size is. A value with none is asked for a member
-of that name, which is how an observation's `$#.!` stays its original error. A
-statement starts from nil, which is no receiver there, so `asksReceiver` keeps a
-leading `.!` an address, as it keeps a leading size (#411). Before this, nil
-answered it: `[.! {7}; 3]` declared nothing and said nothing.
+`FrameSymbol.called_by` asks that value for its `opposite()`. Nil, `<>` and Bits
+each answer their own. An aggregate answers the member `!` found on it or along
+its `.^`, run with no argument when it is a closure, as a declared size is. A
+value with none is asked for a member of that name, which is how an
+observation's `$#.!` stays its original error. A statement starts from nil,
+which is no receiver there, so `asksReceiver` keeps a leading `.!` an address,
+as it keeps a leading size (#411). Before this, nil answered it: `[.! {7}; 3]`
+declared nothing and said nothing.
 
 A bare operator is the dotted name with the dot left out (#674), and two places
 keep the spellings one. The term fold asks each term `operatesOn` the value on
@@ -620,8 +623,7 @@ its value, where a dotted name is a path or the name an alias holds. Before this
 argument, and answered differently from the bare spelling. `.^` is not asked
 this way: it reads the next frame, and the bare `^` writes it. The parser and
 the fold ask the source name the same question, so terms that touch a dotted
-operator are its operand as they are a bare one's, and the comparator, which the
-table does not hold, answers it by its spelling.
+operator are its operand as they are a bare one's.
 
 The second place is `operatorDeclaredBy`, which finds what a left operand holds
 under an operator's name, in the operand or along its `.^`. It once knew only

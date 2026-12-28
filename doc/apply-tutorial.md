@@ -313,27 +313,24 @@ apart. The Count of what is kept is how many passed
 # 3
 ```
 
-A minus turns a test round, since `-<>` is `()` and `-()` is `<>`. Group what it
-turns: `-_ = 2` asks whether `-_` is 2
+`.!` turns a test round, since `<>.!` is `()` and `().!` is `<>`. Group what it
+turns: `_ = 2.!` would ask for the opposite of 2, and a number has none
 
 ```hc
-; [1, 2, 3] |& {-(_ = 2)}
+; [1, 2, 3] |& {(_ = 2).!}
 # [1, 3]
-; [1, 2, 3] |& {-_ = 2}
-# []
 ```
 
 A test should answer `<>` or `()`, as a comparison and `~` do. Only nil is false
-here, as it is to `?`, so a test that answers `0` keeps the element. `x ?:`
-makes `<>` or `()` of any value, and takes `0` and an empty value for `()`. Use
-it with the minus too
+here, as it is to `?`, so a test that answers `0` keeps the element. Ask a
+question of the number
 
 ```hc
 ; [1, 2, 3, 4] |& {_ %% 2}
 # [1, 2, 3, 4]
-; [1, 2, 3, 4] |& {(_ %% 2) ?:}
+; [1, 2, 3, 4] |& {(_ %% 2) = 1}
 # [1, 3]
-; [1, 2, 3, 4] |& {-((_ %% 2) ?:)}
+; [1, 2, 3, 4] |& {((_ %% 2) = 1).!}
 # [2, 4]
 ```
 

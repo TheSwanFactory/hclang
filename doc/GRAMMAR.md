@@ -70,20 +70,20 @@ expressed through:
   validated and no spelling is canonicalized: `9.8.frobnicate` is well formed,
   and `9.8.m.s-1`, `9.8.s-1.m`, and `9.8.m2` are three distinct quantities.
 
-Unary `+` applies to numbers, and unary `-` to numbers, Bits, `<>` and `()`; any
-other operator in front of a value answers `$!.operator-operand-missing`. A sign
-is unary at the start of an expression, after an operator, and after a name
-being bound; after a value it is binary, however it is spaced, so `1 -7` is
-`-6`. Binary arithmetic promotes through count, integer, decimal, rational, and
-inexact ranks; division is exact unless its divisor is a decimal or inexact
-number. Counts stay counts under `+`, `*`, `%%`, and a nonnegative integral
-`**`, while unary `-` and binary `-` answer an integer whatever the sign, and
-division answers a rational, or an integer when the quotient is whole. `%%`
-accepts any exact rung (count, integer, decimal, rational), promoted like `+`;
-the remainder takes the divisor's sign, so `(0 - 7) %% 2` is `1` and `3.14 %% 1`
-is `0.14`, and an inexact number is refused. Sequences and typed numbers reject
-arithmetic, ordering, signs, and repetition; a typed number refuses even a
-same-unit operand.
+Unary `+` and `-` apply to numbers, and unary `^` answers the test for a parent,
+as in `<^C>`; any other operator in front of a value answers
+`$!.operator-operand-missing`. A sign is unary at the start of an expression,
+after an operator, and after a name being bound; after a value it is binary,
+however it is spaced, so `1 -7` is `-6`. Binary arithmetic promotes through
+count, integer, decimal, rational, and inexact ranks; division is exact unless
+its divisor is a decimal or inexact number. Counts stay counts under `+`, `*`,
+`%%`, and a nonnegative integral `**`, while unary `-` and binary `-` answer an
+integer whatever the sign, and division answers a rational, or an integer when
+the quotient is whole. `%%` accepts any exact rung (count, integer, decimal,
+rational), promoted like `+`; the remainder takes the divisor's sign, so
+`(0 - 7) %% 2` is `1` and `3.14 %% 1` is `0.14`, and an inexact number is
+refused. Sequences and typed numbers reject arithmetic, ordering, signs, and
+repetition; a typed number refuses even a same-unit operand.
 
 #### Time Types
 
@@ -265,7 +265,7 @@ the dot left out, so `xs & f` is `xs .& f`. A closure that `xs` holds as `.&`,
 or finds along its `.^`, answers either spelling, and a value held there is read
 by either. Nil is a receiver too: `() .+ 1` is `() + 1`. After a value, either
 spelling takes what touches its right side as its operand, so `5 .-3+2` is
-`5 -3+2`, and the comparator is written `5 ?:` or `5 .?:`.
+`5 -3+2`.
 
 A closure that was found that way goes on looking with `..`: `.. .x` looks for
 `x` from the next place along, and what it finds runs with the same `_^`. So a
@@ -286,8 +286,8 @@ frame's own `.+` reaches the `+` that would have answered without it, where
 # [999, 999]
 ; .Held [.~ 2; 1]; [Held ~ 5, Held .~ 5]
 # [10, 10]
-; [[3, 4] .&{_ + 1}, 5 .-3+2, 5 .?:]
-# [[4, 5], 4, <>]
+; [[3, 4] .&{_ + 1}, 5 .-3+2]
+# [[4, 5], 4]
 ; [<> = 2, <> .= 2, (1 +) - 2, (1 +) .- 2]
 # [(), (), -1, -1]
 ```
@@ -415,9 +415,11 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 - **Invariants**: `.?+` holds what is always so of everything an object admits,
   and `.?-` what is never so, `<.?- {_ = 0};>`. They are ordinary names, so
   `7 ?-1` reads `?-`, and the conditional is written `7 ? -1`
-- **Claim**: a closure asked as a contrast, `{a = -(-a)} ?:`. It is `<>` when
-  always so, `()` when never so, and `$!.unsettled` when the types do not say.
-  Group a closure that has a signature: `((.a <?:>)^{a = -(-a)}) ?:`
+- **Parent**: `<^C>` admits what has `C` as its immediate parent
+- **List**: `<[T]>` admits a list of any length whose elements `T` admits
+- **Claim**: `{claim} ?~ (.a T, .b T)`, a closure and the names it is about. It
+  is `<>` when always so, `()` when never so, and `$!.unsettled` when the
+  definitions do not say
 
 ## Named Error Literals
 
@@ -1065,8 +1067,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 - Math: `+`, `-`, `*`, `/`, `%%`, `**` (`+` and `-` also have unary forms)
 - Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
-- Logic: `.!` for the opposite, `?`, `:`, and `x ?:` for `x` as a contrast, `<>`
-  or `()`
+- Logic: `.!` for the opposite, `?`, `:`, and `{claim} ?~ (names)`
 - Functional: `&`, `|`, `&|`, `|&`, `&&`, `||`
 
 ### Identifiers by Category

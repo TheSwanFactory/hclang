@@ -21,17 +21,18 @@ you will recognise it on Floor 1. If you have not, you will meet it there.
 Every example here is real. A line that begins with `;` is something you can
 type into HC, and the line after it, which begins with `#`, is what HC answers.
 A line that begins with a dot and ends with `;` gives a name to something, and
-answers nothing. The definitions are copied from `hc/hotel.hc`, with the same
-names, so you can move to that file when you are ready. Some of the examples are
-new, and were chosen to be small.
+answers nothing. The definitions have the names they have in `hc/hotel.hc`, so
+you can move to that file when you are ready. Some of the examples are new, and
+were chosen to be small.
 
 ## Just enough HC
 
 You can read the examples with these few spellings.
 
 - `0b0` and `0b1` are the two **bits**. `0b011` is three bits in a row.
-- `-x` is the opposite of `x`. For a bit, `-0b0` is `0b1`. `x - y` is the
-  difference between `x` and `y`.
+- `x.!` is the opposite of `x`. For a bit, `0b0.!` is `0b1`. `x - y` is the
+  difference between `x` and `y`. For numbers, minus is what you know from
+  school.
 - `x +^ y` compares two bits. It answers `0b0` when they are the same and `0b1`
   when they differ. On longer rows of bits it compares place by place.
 - `[1, 2, 3]` is a list, and `xs.#` is how many things are in it. `xs .0` is the
@@ -43,8 +44,7 @@ You can read the examples with these few spellings.
   same.
 - `<0b0, 0b1>` is a **schema**: it lists the values a name may have. `<[T]>` is
   the schema of a list of `T`s, of any length. `<^F>` is the schema of whatever
-  the function `F` makes. `.x T;` says that `x` is a `T`, and does not say which
-  one.
+  the function `F` makes.
 - `x ~ T` asks whether `x` is in `T` (a schema or a list).
 - `test ? this : that` answers `this` when the test is yes, else `that`. A
   branch in braces runs only if it is chosen.
@@ -114,9 +114,9 @@ numbers are not less than 3, so two fail.
 A count of 0 is a fact about the cases in the list. It says nothing about any
 other case.
 
-**Asked.** Build less: a name with a schema and no value. Write a claim in
-braces. After it write `?~`, and then the names the claim is about, each with
-its schema.
+**Asked.** Build less. Write a claim in braces. After it write `?~`, and then
+the names the claim is about, each with its schema. Say what each name may be,
+and not which.
 
 ```hc
 ; {(x +^ x) = 0b0} ?~ (.x <0b0, 0b1>)
@@ -137,7 +137,7 @@ was built, so the fact is about everything the schema allows.
 
 HC reads three kinds of thing on this page. Each is explained where it first
 appears: a definition that asks a question in step 1, a list of any length in
-step 3, and a definition that uses itself in step 7.
+step 3, and a fold over such a list in step 7.
 
 `hc/hotel.hc` always says which kind of check it is making, and so does this
 page.
@@ -151,27 +151,29 @@ as yes, and `[]`, the list with nothing in it. They will do. `()` would not: it
 means that nothing is there, so a function handed `()` has been handed nothing.
 
 **Opposite and difference.** Everything we do with a Contrast comes from one
-question: are these two the same? Minus asks it. In front of one side, read it
-as **flip**: `-s` is the other side, its opposite. Between two sides, read it as
-**compare**: `s - t` is a bit, `0b0` for the same and `0b1` for different.
+question: are these two the same? `s.!` is the **opposite** of `s`, which is the
+other side. `s - t` is the **difference** between two sides. It is a bit, `0b0`
+for the same and `0b1` for different.
 
 To write that down, we make the coins. `Contrast` is a **constructor**: a
 function that makes a thing. Hand it a mark, and it hands back a coin that keeps
-the mark and knows what minus means.
+the mark and knows both of those.
 
 ```hc
 .Contrast (.mark <<>, []>)^{[
-  .- ()^{Contrast ((mark = <>) ? [] : <>)};
+  .^ Contrast;
+  .! {Contrast ((mark = <>) ? [] : <>)};
   .- .t^{(mark = (t .0)) ? 0b0 : 0b1};
   mark
 ]};
 ```
 
-The first line says that `mark` is `<>` or `[]`, and nothing else. The next two
-say what minus means. With nothing after it, minus makes a coin with the other
-mark. With another coin `t` after it, minus compares the two marks. The last
-line keeps the mark in the coin, so `t .0` reads the mark of `t`. That is all
-there is to know about a Contrast. Nothing else about it is stated anywhere.
+The first line says that `mark` is `<>` or `[]`, and nothing else. The second
+says who made the coin. The third is the opposite: a coin with the other mark.
+The fourth is the difference: it compares its own mark with the mark of another
+coin, `t`. The last keeps the mark in the coin, so `t .0` reads the mark of `t`.
+That is all there is to know about a Contrast. Nothing else about it is stated
+anywhere.
 
 Make one of each.
 
@@ -179,24 +181,19 @@ Make one of each.
 .heads (Contrast <>); .tails (Contrast []);
 ; [heads .0, tails .0]
 # [<>, []]
-; [(-heads) = tails, (-tails) = heads]
+; [heads.! = tails, tails.! = heads]
 # [<>, <>]
 ; [heads - heads, heads - tails, tails - heads, tails - tails]
 # [0b0, 0b1, 0b1, 0b0]
 ```
 
-**A name before its value.** `<^Contrast>` is the schema of whatever `Contrast`
-makes. So we can have a coin without saying which.
+`<^Contrast>` is the schema of whatever `Contrast` makes. It reads the line that
+says who made the coin.
 
 ```hc
-; .a <^Contrast>;
-; a
-# a
+; [heads, tails.!, 7] & {_ ~ <^Contrast>}
+# [<>, <>, ()]
 ```
-
-The name `a` is a Contrast. Nothing has happened yet, so it has no value, and HC
-answers with the name. A letter in algebra works the same way: `x` stays `x`
-until you know what it is.
 
 **Work that waits.** A function is work that waits for a value. This one has a
 coin already, and waits for another to compare with it.
@@ -213,30 +210,30 @@ coin already, and waits for another to compare with it.
 value, and tells you about all of them.
 
 ```hc
-; {s = -s} ?~ (.s <^Contrast>)
+; {s = s.!} ?~ (.s <^Contrast>)
 # ()
-; {s = -(-s)} ?~ (.s <^Contrast>)
+; {s = s.!.!} ?~ (.s <^Contrast>)
 # <>
-; {s = -(-(-s))} ?~ (.s <^Contrast>)
+; {s = s.!.!.!} ?~ (.s <^Contrast>)
 # ()
 ```
 
 Whichever side `s` is, its opposite is never `s` itself, and the opposite of its
-opposite always is. HC read what Contrast says minus means. That definition asks
-one question about the mark, so there are two ways through it. On the first, the
-mark is `<>`, and the new coin gets `[]`. On the second, the mark is not `<>`.
-The schema says it must then be `[]`, and the new coin gets `<>`. Either way the
-opposite is not `s`, and the opposite of that is.
+opposite always is. HC read what Contrast says an opposite is. That definition
+asks one question about the mark, so there are two ways through it. On the
+first, the mark is `<>`, and the new coin gets `[]`. On the second, the mark is
+not `<>`. The schema says it must then be `[]`, and the new coin gets `<>`.
+Either way the opposite is not `s`, and the opposite of that is.
 
 **Which side is which?** Go back to the covered coins. We gave `<>` to heads and
 `[]` to tails. That was our own choice, and the other would do as well. What
 does not depend on it is whether two coins match, and `s - t` answers that. So
-we can ask about coins that have no value.
+we can ask about coins without saying which way up they are.
 
 ```hc
 ; {(s - s) = 0b0} ?~ (.s <^Contrast>)
 # <>
-; {(s - (-s)) = 0b1} ?~ (.s <^Contrast>)
+; {(s - s.!) = 0b1} ?~ (.s <^Contrast>)
 # <>
 ; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
 # $!.unsettled { s = t }
@@ -249,7 +246,7 @@ nothing.
 Now turn both coins over.
 
 ```hc
-; {((-s) - (-t)) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
+; {(s.! - t.!) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
 # <>
 ```
 
@@ -285,8 +282,8 @@ come back to it we may flip it or leave it, and we keep a record in `kept`.
 
 ```hc
 ; .a heads; .kept [a];
-; .a (-a); .kept (kept + [a]);
-; .a (-a); .kept (kept + [a]);
+; .a (a.!); .kept (kept + [a]);
+; .a (a.!); .kept (kept + [a]);
 ; [a = (kept .0), kept.#]
 # [<>, 3]
 .marks {_ & {_ .0}};
@@ -332,7 +329,7 @@ everywhere, in both Rooms, as if you had turned every coin over. `opposite` does
 that to one Room, with a map.
 
 ```hc
-.opposite {_ & {-_}};
+.opposite {_ & {_.!}};
 ; marks (opposite [heads, tails, tails])
 # [[], <>, <>]
 ; xorridor [opposite [heads, tails, tails], opposite [heads, heads, tails]]
@@ -427,14 +424,14 @@ Turn every bit over in both strips, and the product is the same as before. That
 is asked, of any two strips.
 
 ```hc
-; {(multiply [xs & {-_}, ys & {-_}]) = (multiply [xs, ys])} ?~ (.xs Strip, .ys Strip)
+; {(multiply [xs & {_.!}, ys & {_.!}]) = (multiply [xs, ys])} ?~ (.xs Strip, .ys Strip)
 # <>
 ```
 
-In step 1 HC read what Contrast says minus means. A bit is not a Contrast. Its
-minus is HC's own, and so is `+^`. HC knows its own operators on bits as you
-know your times tables, so there is no definition to read here. Turning two bits
-over never changes whether they match.
+In step 1 HC read what Contrast says an opposite is. A bit is not a Contrast.
+Its opposite is HC's own, and so is `+^`. HC knows its own operators on bits as
+you know your times tables, so there is no definition to read here. Turning two
+bits over never changes whether they match.
 
 ## 5. Read a strip in two ways
 
@@ -450,7 +447,7 @@ that with a fold, and what is left is what the strip comes to.
 ```hc
 .Hold {[.held []; .apply_ {
   .b _; .h held;
-  @held ((h = []) ? [b, h] : {((h .0) = -b) ? (h .1) : [b, h]});
+  @held ((h = []) ? [b, h] : {((h .0) = b.!) ? (h .1) : [b, h]});
 }]};
 .settle {(_ | (Hold ())).held};
 ; [settle [0b0, 0b0, 0b1], settle [0b1, 0b1]]
@@ -506,7 +503,7 @@ other does not, so their two answers cancel as well. In short: turn over one of
 two bits, and their comparison turns over.
 
 ```hc
-; {((-b) +^ c) = (-(b +^ c))} ?~ (.b Bit, .c Bit)
+; {(b.! +^ c) = (b +^ c).!} ?~ (.b Bit, .c Bit)
 # <>
 ```
 
@@ -569,7 +566,7 @@ many times something appears in a list.
 
 ```hc
 .tally (.xs, .x)^{(xs |& {_ = x}).#};
-.turned (.room, .side)^{[room, -side]};
+.turned (.room, .side)^{[room, side.!]};
 .about {_ & {turned _}};
 .level (.xs, .ys)^{
   .all (xs + (about ys));
@@ -632,28 +629,36 @@ turn. The order mattered.
 Here it is in HC. The law is named after Arthur Cayley, whom you will meet again
 in step 8.
 
+You started at the newest bit and worked back. HC starts at the oldest and works
+forward, with a fold. It has not seen the later bits, so it does not know which
+row will be on top. So it keeps two answers as it goes: `turns`, for the rows as
+they are, and `swapped`, for the rows the other way round. It also keeps whether
+each row has left home yet.
+
 ```hc
-.Pile {[.held []; .apply_ {@held [_, held];}]};
-.pile {(_ | (Pile ())).held};
-.away {.r _; (r = []) ? 0b0 : {(r .0) +| (away (r .1))}};
-.sign (.p, .q)^{(p = []) ? 0b0 : {
-  .i (p .0); .j (q .0); .x (p .1); .y (q .1);
-  (i +& (j +^ (away y))) +^ (sign ((j = 0b1) ? [y, x] : [x, y]))
-}};
-.cayley (.x, .y)^{sign [pile x, pile y]};
+.Walk {[
+  .turns 0b0; .swapped 0b0; .left-away 0b0; .right-away 0b0;
+  .apply_ (.i, .j)^{
+    .t turns; .s swapped; .l left-away; .r right-away;
+    @turns ((i +& (j +^ r)) +^ ((j = 0b1) ? s : t));
+    @swapped ((j +& (i +^ l)) +^ ((i = 0b1) ? t : s));
+    @left-away (l +| i);
+    @right-away (r +| j)
+  }
+]};
+.cayley (.x, .y)^{((x |&| y) | (Walk ())).turns};
 ; [cayley [0b10, 0b01], cayley [0b01, 0b10]]
 # [0b0, 0b1]
 ```
 
-`pile` tucks the bits of a row inside each other, as in step 5, with the last
-bit outermost. So `p .0` is the bit you cover, and `p .1` is what is still
-showing. `away` is `0b1` when any bit showing is `0b1`. `+|` answers `0b1` when
-either bit is, and `+&` when both are.
+The zip hands over one bit from each row, `i` from the upper and `j` from the
+lower. `+|` answers `0b1` when either bit is, and `+&` when both are.
 
-The last line of `sign` is all four cases. There is a turn only when the upper
-bit `i` is `0b1`, and then only if the lower row is away, or the other way about
-when `j` is `0b1` too. After that `j` says whether to swap, and `sign` does the
-same to rows one bit shorter.
+The line for `turns` is all four cases. There is a turn only when the upper bit
+`i` is `0b1`, and then only if the lower row is away, or the other way about
+when `j` is `0b1` too. After that `j` says whether the rows below were swapped,
+and so which of the two older answers to go on from. The line for `swapped` is
+the same, with the two rows exchanged.
 
 ```hc
 ; floor2 & {.x _; floor2 & {cayley [x, _]}}
@@ -664,11 +669,11 @@ The table above is the whole law on Floor 2. Each row is a left Room, and each
 column a right Room, in the order `0b00`, `0b01`, `0b10`, `0b11`. The first row
 and the first column are home, and they never turn.
 
-**Asked on every Floor.** The law does the same thing to rows one bit shorter,
-so a claim about it can be settled the way a row of dominoes falls. Show it for
-empty rows. Show that if it holds for a row, it holds for that row with one more
-bit. Then it holds for every row, however long. This is called induction, and it
-is how HC reads a definition that uses itself.
+**Asked on every Floor.** The law does the same thing at every bit, so a claim
+about it can be settled the way a row of dominoes falls. Show it for empty rows.
+Show that if it holds for a row, it holds for that row with one more bit. Then
+it holds for every row, however long. This is called induction, and it is how HC
+reads a fold over a list of any length.
 
 ```hc
 .home {_ & {0b0}};
@@ -681,9 +686,9 @@ is how HC reads a definition that uses itself.
 # ()
 ```
 
-Here `r` is a Strip, so it is a Room with no value and no length, and the answer
-is about every Floor at once. No Floor was tried. With `cayley`, the newest step
-met with itself always comes home turned. With `still` it never does.
+Here `r` is any Strip, so it is a Room of any length, and the answer is about
+every Floor at once. No Floor was tried. With `cayley`, the newest step met with
+itself always comes home turned. With `still` it never does.
 
 Heredity is asked the same way. `older` takes a Room one Floor up without
 leaving home at the new place.
@@ -906,11 +911,15 @@ family of number systems. It never swaps the rows. And it does not ask whether
 the lower row shows any `0b1`, but whether it shows an odd number of them.
 
 ```hc
-.odd {.r _; (r = []) ? 0b0 : {(r .0) +^ (odd (r .1))}};
-.clifford (.p, .q)^{(p = []) ? 0b0 : {
-  ((p .0) +& ((q .0) +^ (odd (q .1)))) +^ (clifford [p .1, q .1])
-}};
-.marked (.x, .y)^{clifford [pile x, pile y]};
+.Clifford {[
+  .turns 0b0; .right-odd 0b0;
+  .apply_ (.i, .j)^{
+    .t turns; .r right-odd;
+    @turns ((i +& (j +^ r)) +^ t);
+    @right-odd (r +^ j)
+  }
+]};
+.marked (.x, .y)^{((x |&| y) | (Clifford ())).turns};
 ; floors & {(_ &|& _) |& failing{(marked _) = (cayley _)} .#}
 # [0, 0, 16]
 ; [groups [marked, floor3], groups [cayley, floor3]]
