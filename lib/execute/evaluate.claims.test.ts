@@ -59,7 +59,35 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["7", "$!.type-error <<>, ()> 7"],
         ["[]", "$!.type-error <<>, ()> []"],
         ["0b0", "$!.type-error <<>, ()> 0b0"],
-        ["[a]", OPEN],
+      ]);
+      // What stands for several values has no text, so the claim is named.
+      const never: [string, string][] = [
+        ["s", ".s <0>"],
+        ["s", ".s <0, 1>"],
+        ["[s]", ".s <0, 1>"],
+        ["s & {_}", ".s <[<0b0, 0b1>]>"],
+        ["(s = 0) ? {1} : {2}", ".s <0, 1>"],
+        ["(s = 0) ? {[s]} : {7}", ".s <0, 1>"],
+      ];
+      for (const [claim, names] of never) {
+        expect([claim, answer(`{${claim}} ?~ (${names})`)]).toEqual([
+          claim,
+          expect.stringMatching(/^\$!\.type-error <<>, \(\)> \{ /),
+        ]);
+      }
+      expect(answer(".C {[.^ C; _]}; {s} ?~ (.s <^C>)"))
+        .toBe("$!.type-error <<>, ()> { s }");
+    });
+
+    it("is unsettled when what it answers may be yes or no", () => {
+      asked(FLIP, ".a, .b Flip, .c <0, <>>, .d <<>, ()>", [
+        ["a", OPEN],
+        ["b", OPEN],
+        ["c", OPEN],
+        ["d", OPEN],
+        ["(d = <>) ? {7} : {d}", OPEN],
+        // No rule says what a sum of two names is.
+        ["c + 1", OPEN],
       ]);
     });
 

@@ -850,7 +850,8 @@ the definitions it uses do not say, it is `$!.unsettled` and the claim. HC does
 not guess, and never takes a claim to be so because values that were tried
 agree. A claim is about the values for which every step in it answers, so one
 that errors on some value is not made false by it. It must answer `<>` or `()`:
-anything else is `$!.type-error`. An empty closure claims nothing, and is `()`.
+anything else is `$!.type-error`. An empty closure, `{}`, hands back what it is
+given and claims nothing, so it is `$!.unsettled`.
 
 A name of schema `<^C>` stands for what `C` makes, whatever its arguments are,
 and not for all that passes the parent test. A name of schema `<[T]>` stands for

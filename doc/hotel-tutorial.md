@@ -93,26 +93,27 @@ vacted is Verified As Constructively True: somebody built the thing, and the
 answer was read off it.
 
 There is no second set of rules to learn. HC runs its own operators on what was
-built. **The fact is as wide as what was built,** and that gives two kinds of
-check.
+built. **The fact is as wide as what was built,** and that gives two ways to
+vact.
 
 **Counted.** Build a list of cases, run a test on each, and count the ones that
 fail.
 
 ```hc
-.failing (.test)^{{(test _) = ()}};
+.failing (.test)^{{(test _).!}};
 ; [1, 2, 3, 4] |& failing{_ .< 3}
 # [3, 4]
 ; [1, 2, 3, 4] |& failing{_ .< 3} .#
 # 2
 ```
 
-`failing` turns a test round: it says yes where the test said no. So the filter
-keeps the members that do not pass, and `.#` counts them. Two of those four
-numbers are not less than 3, so two fail.
+`failing` turns a test round. `.!` is the opposite, so it says yes where the
+test said no. The filter keeps the members that do not pass, and `.#` counts
+them. Two of those four numbers are not less than 3, so two fail.
 
 A count of 0 is a fact about the cases in the list. It says nothing about any
-other case.
+other case. A test that says neither yes nor no has no opposite, so the answer
+is an error and not a count.
 
 **Asked.** Build less. Write a claim in braces. After it write `?~`, and then
 the names the claim is about, each with its schema. Say what each name may be,
@@ -133,7 +134,7 @@ another. It does what you do in algebra. You know that `x + x` is `2x` without
 trying a single number, because you know what `+` means. HC knows what every
 word in a claim means, because it has the definitions: of each schema, of each
 operator, and of each function the claim uses. It reads them. Only the schema
-was built, so the fact is about everything the schema allows.
+was built, so what has been vacted is about everything the schema allows.
 
 HC reads three kinds of thing on this page. Each is explained where it first
 appears: a definition that asks a question in step 1, a list of any length in

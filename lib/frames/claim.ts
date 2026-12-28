@@ -397,22 +397,53 @@ class Asked implements Inquiry, Knowledge {
   /** How many element-by-element calls this is inside. */
   private depth = 0;
 
-  /** Runs `claim` on stand-ins and settles what it answers. */
-  public answer(claim: Frame): Frame {
+  /**
+   * Runs `claim` on stand-ins and settles what it answers.
+   *
+   * @param claim The claim, with the names it is about as its signature.
+   * @param written The claim as it was written, for an error that names it.
+   */
+  public answer(claim: Frame, written: string): Frame {
     const answer = withInquiry(this, () => {
       return callSchemaPredicate(claim, this.argumentFor(claim)).referent();
     });
-    if (!(answer instanceof StandIn)) {
-      return answer.isError() || answer === Frame.all || answer === Frame.nil
-        ? answer
-        : Frame.error(`$!.type-error <<>, ()> ${subjectOf(answer)}`);
+    if (answer.isError() || answer === Frame.all || answer === Frame.nil) {
+      return answer;
     }
-    if (!isAnswer(answer.term)) throw new Unsettled("neither yes nor no");
+    if (this.neverAnswers(answer)) {
+      // What stands for several values has no text, so the claim is named.
+      const subject = this.isOpen(answer) ? written : subjectOf(answer);
+      return Frame.error(`$!.type-error <<>, ()> ${subject}`);
+    }
+    if (!(answer instanceof StandIn) || !isAnswer(answer.term)) {
+      throw new Unsettled("neither yes nor no");
+    }
     const settled = this.solver.settle(answer.term, new Set()) ??
       new Induction(this, this.solver, this.folds, this.readableTypes())
         .settle(answer.term);
     if (settled === undefined) throw new Unsettled("the claim");
     return settled ? Frame.all : Frame.nil;
+  }
+
+  /**
+   * Whether `answer` is neither `<>` nor `()`, whatever the names stand for. A
+   * list and an object never are. A value that may be one is not known to be.
+   */
+  private neverAnswers(answer: Frame): boolean {
+    if (answer instanceof StandInChoice) {
+      return answer.ways().every((way) => this.neverAnswers(way.referent()));
+    }
+    if (!(answer instanceof StandIn)) {
+      return !answer.isError() && answer !== Frame.all && answer !== Frame.nil;
+    }
+    if (answer.asList()) return true;
+    return !isAnswer(answer.term) &&
+      [this.yes, this.no].every((side) =>
+        this.solver.settle(
+          this.terms.of("=", answer.term, side),
+          new Set(),
+        ) === false
+      );
   }
 
   public standIn(term: Term): StandIn {
@@ -1296,7 +1327,7 @@ function ask(claim: Frame, names: Frame): Frame {
   const signed = withNames(closure, names);
   if (signed.isError()) return signed;
   try {
-    return new Asked().answer(signed);
+    return new Asked().answer(signed, claimText(closure));
   } catch (error) {
     if (!(error instanceof Unsettled)) throw error;
     return Frame.error(`$!.unsettled ${claimText(closure)}`);

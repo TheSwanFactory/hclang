@@ -23,7 +23,7 @@ A line that begins with `;` is a claim, and the line after it is its
 answer. There are two kinds.
 
 **Asked.** A claim in braces is asked with `?~`, of the names on its right.
-Each name is given a schema and no value. The answer is `<>` when the claim is
+Each name may be given a schema, and has no value. The answer is `<>` when the claim is
 always so, and `()` when it is never so. That covers every case at once: every
 Room, however long. When the definitions do not say, HC does not guess. It
 answers `$!.unsettled`.

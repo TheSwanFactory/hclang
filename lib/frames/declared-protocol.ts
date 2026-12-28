@@ -35,7 +35,7 @@ const APPLICATION_KEYS = ["apply_", "apply"] as const;
 const TEXT_KEY = "toText";
 
 /** The member that says what an aggregate answers to `.!`. */
-const OPPOSITE_KEY = "!";
+export const OPPOSITE_KEY = "!";
 
 /**
  * The size operators an aggregate may declare its own answer to (011.20):
@@ -155,7 +155,11 @@ export function operatorDeclaredBy(
  * declared size does, and any other value is read.
  */
 export function oppositeDeclaredBy(receiver: FrameArray): Frame | undefined {
-  const declared = operatorDeclaredBy(receiver, OPPOSITE_KEY);
+  return oppositeFrom(operatorDeclaredBy(receiver, OPPOSITE_KEY));
+}
+
+/** What `.!` answers when `declared` is what was found under `!`. */
+export function oppositeFrom(declared: Frame | undefined): Frame | undefined {
   return declared instanceof BoundMethod ? declared.call(Frame.nil) : declared;
 }
 
