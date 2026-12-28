@@ -51,7 +51,7 @@ operator must not treat a valid nil (non-congruence) as an invalid triangle.
   ((G.Zero (G.Norm2 sum)) ? {((G.Zero (G.Cross [xs .0,xs .1])) ? {0} : {1}) = 1})
 }};
 .same-lengths {.a _; .x (a .0); .y (a .1);
-  (((x |&| y) |& {-(Equal _)}).#) = 0};
+  (((x |&| y) |& {(Equal _).!}).#) = 0};
 .valid-pair {.a _; (triangle-ok (a .0)) ? {triangle-ok (a .1)}};
 .Congruent {.a _; .x (a .0); .y (a .1);
   .invalid (((valid-pair a) ? {1} : {0}) = 0);
@@ -231,7 +231,7 @@ midpoints of the two reflected pairs lie on the axis of symmetry.
 
 .in-shape {.a _; .p (a .0); .xs (a .1);
   ((xs |& {same-point [p,_]}).#) .> 0};
-.SymmetricVertical {.xs _; .miss (xs |& {.p _; .q [R.Negate (p .0),p .1]; -(in-shape [q,xs])});
+.SymmetricVertical {.xs _; .miss (xs |& {.p _; .q [R.Negate (p .0),p .1]; (in-shape [q,xs]).!});
   (miss.# = 0)};
 ; .a [[R.Negate (Whole 2),Whole 0],[Whole 2,Whole 0],[Whole 0,Whole 3]];
 ; [SymmetricVertical a,SymmetricVertical [a .0,a .2]]

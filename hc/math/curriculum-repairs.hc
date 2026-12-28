@@ -382,7 +382,7 @@ spellings, and explicitly restrict the range to 1 through 3999.
   }}}}};
 .same-symbols {.a _; .x (a .0); .y (a .1);
   ((x.#) = (y.#)) ? {
-    (((x |&| y) |& {-((_ .0) = (_ .1))}).#) = 0
+    (((x |&| y) |& {((_ .0) = (_ .1)).!}).#) = 0
   }};
 .oriented tally;
 .decode-from {.a _; .xs (a .0); .i (a .1); .sum (a .2);
