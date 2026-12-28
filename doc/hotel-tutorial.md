@@ -1,7 +1,14 @@
 # Shannon's Hotel, one step at a time
 
-[`hc/hotel.hc`](../hc/hotel.hc) builds several number systems out of one
-question that has two answers. It puts no numbers in. The whole numbers come
+Two coins lie covered on a table. A friend peeks under both, and tells you only
+whether they match. Then both coins are turned over, still covered. **Does your
+friend's answer change?**
+
+It does not. If they matched, they still match. If they differed, they still
+differ. You can forget which face is heads, and keep the answer.
+
+[`hc/hotel.hc`](../hc/hotel.hc) starts from that one question, and builds
+several number systems out of it. It puts no numbers in. The whole numbers come
 out, then the negative numbers, then the complex numbers, and then two stranger
 systems called the quaternions and the octonions.
 
@@ -17,7 +24,7 @@ A line that begins with a dot and ends with `;` gives a name to something, and
 answers nothing. The definitions are copied from `hc/hotel.hc`, with the same
 names, so you can move to that file when you are ready. Two types are spelled
 more simply here, and the last section says how. Some of the examples are new,
-and were chosen to be small.
+and were chosen to be small, and step 7 has a few definitions of its own.
 
 ## Just enough HC
 
@@ -142,12 +149,12 @@ opposite always is. That is a proof, and you can check it by hand, since there
 are only two cases. The minus is the one you met above: `-0b0` is `0b1`, and
 `-0b1` is `0b0`.
 
-**Which side is which?** Think of two magnets with the paint rubbed off. You
-cannot tell which end is north. Calling the sides `0b0` and `0b1` is like
-putting a dab of paint on one end, and which end we painted was our own choice.
-What does not depend on the paint is whether two ends match: they push apart, or
-they pull together. Minus between two sides answers that with a bit: `0b0` for
-the same, and `0b1` for different. Here it is on all four pairs.
+**Which side is which?** Go back to the covered coins. Say that `0b0` is heads
+and `0b1` is tails. That is our own choice, and the other would do as well. What
+does not depend on it is whether two coins match. Minus between two sides
+answers that with a bit: `0b0` for the same, and `0b1` for different. So minus
+has two uses. In front of one side, read it as **flip**. Between two sides, read
+it as **compare**. Here it is on all four pairs.
 
 ```hc
 ; [0b0 - 0b0, 0b0 - 0b1, 0b1 - 0b0, 0b1 - 0b1]
@@ -158,7 +165,7 @@ That table is everything minus does between two sides. So we can ask about sides
 that have no value.
 
 ```hc
-; .s Side; .t Side; .u Side;
+; .s Side; .t Side; .h Side;
 ; {(s - s) = 0b0} ?:
 # <>
 ; {(s - -s) = 0b1} ?:
@@ -171,22 +178,27 @@ A side does not differ from itself, and it does differ from its opposite. Are
 `s` and `t` the same? Sometimes. That is neither always nor never, so HC settles
 nothing.
 
-Now repaint the magnets: turn both sides over.
+Now turn both coins over.
 
 ```hc
 ; {(-s - -t) = (s - t)} ?:
 # <>
 ```
 
-The difference is unchanged. The paint was our choice, and the difference never
+The difference is unchanged. That is the puzzle this page began with, and HC has
+answered it. Which face to call heads was our choice, and the difference never
 depended on it. That is why the Hotel is built from differences.
 
-**Differences add up.** If you know how `s` compares with `t`, and how `t`
-compares with `u`, you know how `s` compares with `u`. Just compare the two
-bits.
+**Compare through a third coin.** Put one coin on the table and call it `h`, for
+home. You are told whether `s` matches it, and whether `t` does. Do `s` and `t`
+match each other? Work it out before reading on.
+
+If both match home, they match each other. If neither does, they match too,
+because there is only one other face. If just one does, they differ. So compare
+the two answers.
 
 ```hc
-; {((s - t) +^ (t - u)) = (s - u)} ?:
+; {((h - s) +^ (h - t)) = (s - t)} ?:
 # <>
 ```
 
@@ -194,9 +206,9 @@ Three names with two sides each make eight cases, and it holds in all eight. On
 single bits, minus and `+^` do the same thing. The Hotel writes minus between
 two sides and `+^` between two differences, so the sign says which is meant.
 
-This only works because there are two sides. With three, as in rock, paper,
-scissors, `s` could differ from `t` and `t` from `u`, and you still would not
-know whether `s` and `u` are the same.
+Now try a coin with a third face. If two of them both differ from home, must
+they still match each other? They need not, so this only works because there are
+exactly two sides.
 
 ## 2. Let it happen, and keep what happens
 
@@ -213,9 +225,9 @@ back to it we may flip it or leave it, and we keep a record in `kept`.
 # [0b0, 0b1, 0b0]
 ```
 
-By itself `a` is a light switch. It has been flipped twice, and it is back where
-it began. The record is different: it holds three things, and it can only grow.
-The switch forgets, and the record remembers.
+By itself `a` is a coin on a table. It has been turned over twice, and it is
+back where it began. The record is different: it holds three things, and it can
+only grow. The coin forgets, and the record remembers.
 
 **A Room is what has been kept so far,** oldest first. Its type is a test, kept
 under `.?+`, and a list passes when every member is a Side. The spelling uses
@@ -247,8 +259,7 @@ Rooms, and then a map that compares each pair.
 ```
 
 Those two Rooms differ in the middle place only. Now swap the two sides
-everywhere, in both Rooms, as if you had repainted the magnets the other way
-round.
+everywhere, in both Rooms, as if you had turned every coin over.
 
 ```hc
 ; xorridor [[0b1, 0b0, 0b0], [0b1, 0b1, 0b0]]
@@ -270,13 +281,29 @@ to. A Xorridor is made one place at a time, so HC looks at one place and lets it
 stand for any place, as a letter in algebra stands for any number. At that place
 each Room holds `0b0` or `0b1`. That makes four cases, and HC runs all four.
 
-So a Room, as we wrote it, depends on which side we painted. A Xorridor does
-not: it is the same row of bits whichever choice we made.
+So a Room, as we wrote it, depends on which face we called heads. A Xorridor
+does not: it is the same row of bits whichever choice we made.
 
-**Pick a start.** Choose any Room and call it home. Every other Room can then be
-described by its Xorridor from home. Home's own Xorridor is all `0b0`, because
-it does not differ from itself anywhere. From here on, "a Room" is short for its
-Xorridor from home, written as bits with the oldest first.
+**Pick a home.** Choose any Room and call it home. Every other Room then has an
+**address**, which is its Xorridor from home. Take the Room with three heads as
+home, and find the addresses of two others. `pack` writes a list of bits as one
+row.
+
+```hc
+.pack {_ | \0\};
+.hhh [0b0, 0b0, 0b0]; .hth [0b0, 0b1, 0b0]; .htt [0b0, 0b1, 0b1];
+; [pack (xorridor [hhh, hth]), pack (xorridor [hhh, htt])]
+# [0b010, 0b011]
+; [0b010 +^ 0b011, pack (xorridor [hth, htt])]
+# [0b001, 0b001]
+```
+
+The last line compares the two addresses, and then the two Rooms themselves. The
+answers agree. At each place, that is the third coin of step 1.
+
+Home's own address is all `0b0`, because it does not differ from itself
+anywhere. From here on, "a Room" is short for its address, written as a row of
+bits with the oldest first. Add a bit at the end, and you are one Floor up.
 
 ```hc
 .next {[_ 0b0, _ 0b1]};
@@ -286,7 +313,6 @@ Xorridor from home, written as bits with the oldest first.
 .floor3 (floor2 &| {next _});
 .floor4 (floor3 &| {next _});
 .floors [floor1, floor2, floor3];
-.pack {_ | \0\};
 ; floor2
 # [0b00, 0b01, 0b10, 0b11]
 ; [floor0, floor1, floor2, floor3, floor4] & {_.#}
@@ -296,47 +322,36 @@ Xorridor from home, written as bits with the oldest first.
 `\0\` is a row of no bits at all, which is the one Room of Floor 0. `next` takes
 a Room to the two above it.
 
-**A surprise on Floor 3.** Leave home out, and Floor 3 has seven Rooms. Call
-them points. Compare any two and you get a third. Call those three a line.
-
-```hc
-.points (floor3 |& {0b1 ~ _});
-.pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
-.line (.x, .y)^{points |& {_ ~ [x, y, x +^ y]}};
-.lines ((pairs |& {.l (line _); [l .0, l .1] = _}) & {line _});
-; [points.#, lines.#]
-# [7, 7]
-; lines .0
-# [0b001, 0b010, 0b011]
-; points & {.x _; (lines |& {x ~ _}).#}
-# [3, 3, 3, 3, 3, 3, 3]
-```
-
-There are seven points and seven lines. Every line has three points, and every
-point is on three lines. Mathematicians call this the Fano plane, and it is the
-smallest geometry of its kind. Nobody drew it. It fell out of comparing Rooms.
-
 ## 4. Collect differences into strips
 
-A **strip** is a list of bits, and its type is the same kind of test as a
-Room's. Add two strips by joining them end to end. Multiply two strips the way
-you multiply two sums in algebra: every member of one meets every member of the
-other. When two bits meet, compare them. So `multiply` is a Cartesian product,
-and then a map that compares each pair.
+A Room's address has one bit for each step. A **strip** is a list of bits that
+can be as long as you like. Its type is the same kind of test as a Room's. Here
+are two strips, put together in three ways.
 
 ```hc
 .Bit <0b0, 0b1>;
 .Strip <.?+ {(_ & {_ ~ Bit}) = (_ & {<>})};>;
 .multiply (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y}};
-; [0b0, 0b1] + [0b1]
-# [0b0, 0b1, 0b1]
-; multiply [[0b0, 0b1], [0b1, 0b1, 0b0]]
-# [0b1, 0b1, 0b0, 0b0, 0b0, 0b1]
+; [0b0, 0b1] + [0b1, 0b1] # join
+# [0b0, 0b1, 0b1, 0b1]
+; ([0b0, 0b1] |&| [0b1, 0b1]) & (.x, .y)^{x +^ y} # matching places
+# [0b1, 0b0]
+; multiply [[0b0, 0b1], [0b1, 0b1]] # every pair
+# [0b1, 0b1, 0b0, 0b0]
 ```
 
-A strip of two times a strip of three is a strip of six. Turn every bit over in
-both strips, and the product is the same as before. That is asked, of any two
-strips.
+- **Join** them end to end. This is how strips add.
+- **Compare matching places.** This is the zip of step 3, and it is how Rooms
+  are compared.
+- **Compare every pair.** Each bit of one meets each bit of the other, the way
+  you multiply two sums in algebra. This is how strips multiply. It is a
+  Cartesian product, and then a map.
+
+If everyone on one team shakes hands with everyone on the other, which of the
+three counts the handshakes?
+
+Turn every bit over in both strips, and the product is the same as before. That
+is asked, of any two strips.
 
 ```hc
 ; .xs Strip; .ys Strip;
@@ -346,8 +361,9 @@ strips.
 
 ## 5. Read a strip in two ways
 
-**The first way: count.** A strip of two joined to a strip of three has five
-members, and their product has six. Counting the members of strips gives you the
+**The first way: count.** Join a strip of two to a strip of three, and there are
+five members. Multiply them, and there are six, as two players shaking hands
+with three make six handshakes. Counting the members of strips gives you the
 whole numbers, with their adding and their multiplying.
 
 **The second way: let opposites cancel.** Go along the strip. Each bit cancels
@@ -396,18 +412,30 @@ choice would tell the same story.
 Three and minus five make minus two.
 
 **Why minus times minus is plus.** You were probably told this as a rule. Here
-it is not a rule. Multiplying compares, and two bits that are both `0b1` are the
-same as each other.
+it is not a rule. Multiplying compares. Let two `0b1`s meet three `0b1`s. That
+is six pairs, and in every pair the two bits match. So the product is six
+`0b0`s, which is plus six.
 
 ```hc
 ; [value (multiply [[0b1, 0b1], [0b1, 0b1, 0b1]]), value (multiply [[0b0, 0b0], [0b1, 0b1, 0b1]])]
 # [6, -6]
 ```
 
-Minus two times minus three is six, and two times minus three is minus six. That
-was two examples. Here is a count over every pair of strips up to three bits
-long, 225 pairs in all. Joining adds the values, and multiplying multiplies
-them, with no failures.
+Minus two times minus three is six, and two times minus three is minus six.
+
+**Why you may cancel first.** Suppose a strip holds a `0b0` and a `0b1`, which
+cancel. Let both of them meet one bit of the other strip. One matches it and the
+other does not, so their two answers cancel as well. In short: turn over one of
+two bits, and their comparison turns over.
+
+```hc
+; .b Bit; .c Bit;
+; {((-b) +^ c) = (-(b +^ c))} ?:
+# <>
+```
+
+Here is a count over every pair of strips up to three bits long, 225 pairs in
+all. Joining adds the values, and multiplying multiplies them, with no failures.
 
 ```hc
 .strips ([[]] + ((floor1 + floor2 + floor3) & {_ & {_}}));
@@ -424,24 +452,6 @@ Why compare, and not some other rule? `hc/hotel.hc` tries all 16 possible rules
 for two bits. Only comparing, and its mirror image, let a step out and back
 count for nothing inside a product.
 
-**Shadows.** A Room is a row of bits, so it can be read as a strip too. Call the
-value it comes to its shadow. On each Floor, count how many Rooms cast each
-shadow.
-
-```hc
-.tally (.xs, .x)^{(xs |& {_ = x}).#};
-.sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
-.excess {.s (sides _); (s .0) - (s .1)};
-.shadow {excess (_ & {_})};
-.census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ ?:}};
-; floor3 & {shadow _}
-# [3, 1, 1, -1, 1, -1, -1, -3]
-; [floor0, floor1, floor2, floor3, floor4] & {census _}
-# [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
-```
-
-That is Pascal's triangle, one row for each Floor.
-
 ## 6. Give each difference its Room
 
 So far a strip holds bits and nothing else. Now let each bit remember the Room
@@ -451,10 +461,16 @@ round it arrives. A strip is now a list of histories.
 A term in algebra, such as `-3x`, has a sign and a letter. A history is like
 that. The Room is the letter, and the bit is the sign.
 
-When two histories meet, their Rooms are compared and so are their bits. There
-is one thing more. The meeting may **turn**: flip the bit once more, depending
-on which two Rooms met. A **law** says when. The simplest law, `still`, never
-turns.
+When two histories meet, compare their Rooms, and compare their bits. If that
+were all, what would happen when a history meets itself? It would come home with
+the bit `0b0`, always. So every square would be plus one. And the order of two
+histories could never matter, because comparing gives the same answer either way
+round.
+
+Can a square be minus one? It can if we allow one thing more. The meeting may
+**turn**: flip the bit once more, depending on which two Rooms met. When it does
+is ours to choose, and a **law** is one such choice. The simplest law, `still`,
+never turns.
 
 ```hc
 .stay {[_, 0b0]};
@@ -472,9 +488,11 @@ compare to `0b1`. `times` is `multiply` again: every history in one strip meets
 every history in the other.
 
 Two strips are `level` when they come to the same thing at every Room, once
-opposites cancel there. It is like collecting like terms.
+opposites cancel there. It is like collecting like terms. `tally` counts how
+many times something appears in a list.
 
 ```hc
+.tally (.xs, .x)^{(xs |& {_ = x}).#};
 .turned (.room, .side)^{[room, -side]};
 .about {_ & {turned _}};
 .level (.xs, .ys)^{
@@ -516,21 +534,55 @@ newest step `e`: the Room that differs from home at the newest place only.
 In short, the turn should notice exactly when Rooms go different ways, and at no
 other time.
 
-**The law.** Walk along the two Rooms together, oldest place first, and carry an
-answer that starts at `0b0`. At each place, look at the left bit and the right
-bit. A `0b1` means that Room leaves home at this place.
+**The law, by hand.** You can find the turn with a fingertip. Write the left
+Room above the right one. Look at the last bit of each row, and then cover both.
+In what is still showing, a row is **home** if every bit is `0b0`. A row with
+nothing showing counts as home. Now do one of four things.
 
-- Neither leaves: keep the answer.
-- Only the right one leaves: switch to the answer you would have with the two
-  Rooms exchanged.
-- Only the left one leaves: turn, if the right Room had already left home.
-- Both leave: switch to the exchanged answer, turn if the right Room had already
-  left home, and then turn once more.
+- Neither covered bit is `0b1`: do nothing.
+- Only the lower one is: swap the two rows.
+- Only the upper one is: turn, if the lower row is away from home.
+- Both are: turn, if the lower row is home, and then swap the rows.
 
-Here is how `hc/hotel.hc` spells that: `turn` is a fold over the zip of the two
-Rooms. `Walk` carries four bits as it goes: the answer, the answer with the
-Rooms exchanged, and for each Room whether it has left home yet. You can skip
-the spelling and trust the four cases above.
+Repeat with what is showing until nothing is left. A swap affects only what you
+do next.
+
+Try `0b10` with `0b01`. The last bits are `0b0` and `0b1`, so swap. That leaves
+`0b0` above `0b1`, so swap again. No turns. Now try them the other way round,
+`0b01` with `0b10`. The last bits are `0b1` and `0b0`, and the lower row still
+shows a `0b1`, so turn. That leaves `0b0` above `0b1`, which is only a swap. One
+turn. The order mattered.
+
+Here it is in HC. `hc/hotel.hc` does not have these five definitions. They are
+for this page.
+
+```hc
+.Pile {[.held []; .apply_ {@held [_, held];}]};
+.pile {(_ | (Pile ())).held};
+.away {.r _; (r = []) ? {0b0} : {(r .0) +| (away (r .1))}};
+.sign (.p, .q)^{(p = []) ? {0b0} : {
+  .i (p .0); .j (q .0); .x (p .1); .y (q .1);
+  (i +& (j +^ (away y))) +^ ((j = 0b1) ? {sign [y, x]} : {sign [x, y]})
+}};
+.by-hand (.x, .y)^{sign [pile x, pile y]};
+; [by-hand [0b10, 0b01], by-hand [0b01, 0b10]]
+# [0b0, 0b1]
+```
+
+`pile` tucks the bits of a row inside each other, as in step 5, with the last
+bit outermost. So `p .0` is the bit you cover, and `p .1` is what is still
+showing. `away` is `0b1` when any bit showing is `0b1`. `+|` answers `0b1` when
+either bit is, and `+&` when both are.
+
+The last line of `sign` is all four cases. There is a turn only when the upper
+bit `i` is `0b1`, and then only if the lower row is away, or the other way about
+when `j` is `0b1` too. After that `j` says whether to swap, and `sign` does the
+same to rows one bit shorter.
+
+**The law, in one pass.** `hc/hotel.hc` starts from the oldest place, because a
+fold does. From that end you cannot know yet whether the rows will be swapped,
+so `Walk` carries both answers as it goes, one for each order. It also carries,
+for each Room, whether it has left home yet. You can skip the spelling.
 
 ```hc
 .step (.swapped, .here, .there, .right, .i, .j, .mark)^{
@@ -551,7 +603,15 @@ the spelling and trust the four cases above.
 # [[0b0, 0b0, 0b0, 0b0], [0b0, 0b1, 0b1, 0b0], [0b0, 0b0, 0b1, 0b1], [0b0, 0b1, 0b0, 0b1]]
 ```
 
-That is the whole law on Floor 2, as a table. Each row is a left Room, and each
+The two ways agree on every pair of Rooms from Floor 0 to Floor 4, 341 pairs in
+all.
+
+```hc
+; [floor0, floor1, floor2, floor3, floor4] & {(_ &|& _) |& failing{(by-hand _) = (cayley _)} .#}
+# [0, 0, 0, 0, 0]
+```
+
+The table above is the whole law on Floor 2. Each row is a left Room, and each
 column a right Room, in the order `0b00`, `0b01`, `0b10`, `0b11`. The first row
 and the first column are home, and they never turn.
 
@@ -608,13 +668,14 @@ things.
 
 ## 8. Climb the ladder
 
-With the law chosen, each Floor is a rung. Floors 1, 2 and 3 each show one new
-thing. Floor 4 takes one away.
+With the law chosen, each Floor is a rung, and each rung has a question. Try to
+answer it before you read on.
 
-**Floor 0: the integers.** There is one Room, and nothing to turn on. This is
-step 5 again.
+**Floor 0: with only home, what can you count?** Each history is a plus or a
+minus, and there is nothing to turn on. This is step 5 again: the integers.
 
-**Floor 1: a step away, taken twice, comes home turned around.**
+**Floor 1: can a square be negative?** By hand, `0b1` with `0b1` is the fourth
+case. Nothing is left showing, so the lower row is home. Turn.
 
 ```hc
 ; times [cayley, [stay 0b1], [stay 0b1]]
@@ -623,19 +684,21 @@ step 5 again.
 
 Room `0b1` times Room `0b1` is home, with the bit flipped. Call home 1, and call
 Room `0b1` by the letter `i`. Then that line says `i` times `i` is -1. No
-integer does that. Floor 1 is the complex numbers with whole-number parts.
+integer does that. Now you can write numbers like `3 + 2i`, with three at home
+and two in Room `0b1`. Floor 1 is the complex numbers with whole-number parts.
 
-**Floor 2: order matters.** Give the three Rooms away from home the names `i`
-for `0b10`, `j` for `0b01` and `k` for `0b11`.
+**Floor 2: can you swap the factors?** Give the three Rooms away from home the
+names `i` for `0b10`, `j` for `0b01` and `k` for `0b11`.
 
 ```hc
 ; [meet [cayley, stay 0b10, stay 0b01], meet [cayley, stay 0b01, stay 0b10]]
 # [[0b11, 0b0], [0b11, 0b1]]
 ```
 
-So `i` times `j` is `k`, and `j` times `i` is minus `k`. These are the
-**quaternions**, which William Rowan Hamilton found in 1843. They are used today
-to turn things in three dimensions, in games and in spacecraft.
+You did both of these by hand in step 7. `i` times `j` is `k`, and `j` times `i`
+is minus `k`. These are the **quaternions**, which William Rowan Hamilton found
+in 1843. They are used today to turn things in three dimensions, in games and in
+spacecraft.
 
 Two Rooms meet alike in either order exactly when one of them is home, or they
 are the same Room. That is asked, of every Floor. Then the pairs where order
@@ -655,8 +718,9 @@ matters are counted, on Floors 1, 2 and 3.
 Floor 2 has three Rooms away from home. Each can be paired with two others, and
 three times two is 6. Floor 3 has seven, and seven times six is 42.
 
-**Floor 3: grouping matters.** In school, `(2 * 3) * 4` and `2 * (3 * 4)` are
-the same, and you stop writing the brackets. On Floor 3 you have to keep them.
+**Floor 3: can you move the brackets?** In school, `(2 * 3) * 4` and
+`2 * (3 * 4)` are the same, and you stop writing the brackets. On Floor 3 you
+have to keep them.
 
 ```hc
 ; meet [cayley, (meet [cayley, stay 0b100, stay 0b010]), stay 0b001]
@@ -666,8 +730,10 @@ the same, and you stop writing the brackets. On Floor 3 you have to keep them.
 ```
 
 The same three Rooms in the same order come to Room `0b111` one way round, or
-the other, depending on which two meet first. These are the **octonions**.
-`groups` counts the triples of Rooms where grouping matters.
+the other, depending on which two meet first. Do the second one by hand: `0b100`
+with `0b011`. The last bits say swap, and that leaves `0b01` above `0b10`. That
+is `j` times `i`, the pair that turned. These are the **octonions**. `groups`
+counts the triples of Rooms where grouping matters.
 
 ```hc
 .regroup (.law, .x, .y, .z)^{
@@ -678,15 +744,12 @@ the other, depending on which two meet first. These are the **octonions**.
 # [0, 168]
 ```
 
-There are none on Floor 2, and 168 on Floor 3. Remember the seven points and
-seven lines of step 3. Pick a first point, in 7 ways. Pick a different second
-point, in 6 ways. The third must be off the line through those two, and 4 points
-are. Seven times six times four is 168. Those are exactly the triples where
-grouping matters: three points that do not lie on one line.
+There are none on Floor 2, and 168 on Floor 3. The first side trip below finds
+out where 168 comes from.
 
-**Floor 4: undo ends.** On every Floor so far, multiplying could be undone, the
-way dividing undoes multiplying. In particular, two things that are not nothing
-never multiplied to nothing. On Floor 4 they can.
+**Floor 4: can two things that are not nothing multiply to nothing?** On every
+Floor so far they never do, and so multiplying can be undone, the way dividing
+undoes it. On Floor 4 they can, and undoing ends.
 
 ```hc
 .first [stay 0b1000, stay 0b0101];
@@ -717,7 +780,9 @@ Here is the whole ladder.
 Arthur Cayley and Leonard Dickson. A number on one Floor is a pair of numbers
 from the Floor below, and one formula says how pairs multiply:
 
-    (a, b)(c, d) = (ac - d*b, da + bc*)
+```text
+(a, b)(c, d) = (ac - d*b, da + bc*)
+```
 
 The star flips the sign of every part that has left home. On Floor 0 nothing has
 left home, so the star does nothing there, and on Floor 1 the formula is the
@@ -734,6 +799,52 @@ Floor. The comparison with the formula is counted, through Floor 4. The step
 from the four cases to the formula, on every Floor, is an argument written out
 in the file, and HC does not check it.
 
+## Two side trips
+
+`hc/hotel.hc` makes these on the way, in steps 3 and 5.
+
+**Seven points and seven lines.** Leave home out, and Floor 3 has seven Rooms.
+Call them points. Compare any two and you get a third. Call those three a line.
+
+```hc
+.points (floor3 |& {0b1 ~ _});
+.pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
+.line (.x, .y)^{points |& {_ ~ [x, y, x +^ y]}};
+.lines ((pairs |& {.l (line _); [l .0, l .1] = _}) & {line _});
+; [points.#, lines.#]
+# [7, 7]
+; lines .0
+# [0b001, 0b010, 0b011]
+; points & {.x _; (lines |& {x ~ _}).#}
+# [3, 3, 3, 3, 3, 3, 3]
+```
+
+There are seven points and seven lines. Every line has three points, and every
+point is on three lines. Mathematicians call this the Fano plane, and it is the
+smallest geometry of its kind. Nobody drew it. It fell out of comparing Rooms.
+
+Now for the 168. Pick a first point, in 7 ways. Pick a different second point,
+in 6 ways. The third must be off the line through those two, and 4 points are.
+Seven times six times four is 168. Those are exactly the triples where grouping
+matters: three points that do not lie on one line.
+
+**Shadows.** A Room is a row of bits, so it can be read as a strip too. Call the
+value it comes to its shadow. On each Floor, count how many Rooms cast each
+shadow.
+
+```hc
+.sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
+.excess {.s (sides _); (s .0) - (s .1)};
+.shadow {excess (_ & {_})};
+.census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ ?:}};
+; floor3 & {shadow _}
+# [3, 1, 1, -1, 1, -1, -1, -3]
+; [floor0, floor1, floor2, floor3, floor4] & {census _}
+# [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+```
+
+That is Pascal's triangle, one row for each Floor.
+
 ## Checking the checks
 
 A test that cannot fail tells you nothing. In a science experiment you run a
@@ -743,8 +854,8 @@ way, and each must be caught.
 
 You have seen one already. `still` never turns, and `alone` answered `()` for
 it. Here is another. `marked` is Clifford's law, which belongs to a different
-family of number systems. It never exchanges the Rooms, and it remembers whether
-a Room has left home an odd number of times.
+family of number systems. It never swaps the rows. And it does not ask whether
+the lower row shows any `0b1`, but whether it shows an odd number of them.
 
 ```hc
 .never (.i, .j)^{0b0};
