@@ -30,12 +30,12 @@ When the types of the names do not say, HC does not guess. It answers
 
 **Counted.** What cannot be asked yet is counted, on the first few Floors.
 `xs |& {test}` keeps what passes a test, and minus turns a test round. So
-`fails` counts what does not hold, and should answer 0. A broken test says
-neither yes nor no, so there is no count, and `fails` answers its error. A
-count is an observation, not a proof.
+`failing{test}` keeps what does not hold, and its count should be 0. A broken
+test says neither yes nor no, so there is no count, and the answer is its
+error. A count is an observation, not a proof.
 ```
-.fails (.xs, .test)^{(xs |& {-(test _)}).#};
-; [fails [[1, 2], {_ = _}], fails [[1, 2], {_ = 1}], fails [[1, 2], {nosuch _}]]
+.failing (.test)^{{-(test _)}};
+; [[1, 2] |& failing{_ = _} .#, [1, 2] |& failing{_ = 1} .#, [1, 2] |& failing{nosuch _} .#]
 # [0, 1, $!.name-missing .nosuch]
 ```
 ## 1. Begin with a name
@@ -93,7 +93,7 @@ them, so here they are seen on every pair of two things that could be the
 sides. Any two opposites will do, as long as they are not mixed.
 ```
 .lawful (.a, .b)^{((a - b) = ((a = b) ? 0b0 : 0b1)) ? {(a = -b) = -(a = b)}};
-; [[<>, ()], [0b0, 0b1]] & {fails [(_ &|& _), lawful]}
+; [[<>, ()], [0b0, 0b1]] & {(_ &|& _) |& failing(lawful) .#}
 # [0, 0]
 ; [<>, (), 0b0, 0b1, 0b01, 1, 0] & {_ ~ Side}
 # [<>, <>, <>, <>, (), (), ()]
@@ -201,7 +201,7 @@ the other.
 .pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
 ; [points.#, pairs.#]
 # [7, 42]
-; fails [pairs, (.x, .y)^{((x +^ y) ~ points) ? {(x +^ (x +^ y)) = y}}]
+; pairs |& failing((.x, .y)^{((x +^ y) ~ points) ? {(x +^ (x +^ y)) = y}}) .#
 # 0
 ```
 A line is its three points, in Floor order. There are seven, with three
@@ -214,7 +214,7 @@ through every point, and any two distinct lines share exactly one.
 # [7, [0b001, 0b010, 0b011]]
 ; points & {.x _; (lines |& {x ~ _}).#}
 # [3, 3, 3, 3, 3, 3, 3]
-; fails [(lines &|& lines), {((_ .0) = (_ .1)) ? {(shared _) = 3} : {(shared _) = 1}}]
+; (lines &|& lines) |& failing{((_ .0) = (_ .1)) ? {(shared _) = 3} : {(shared _) = 1}} .#
 # 0
 ```
 ## 4. Collect differences into strips
@@ -247,7 +247,7 @@ all of the next step, are counted. `strips` is every strip of up to three.
 .cases (strips &|& strips);
 ; [strips.#, cases.#]
 # [15, 225]
-; fails [cases, (.xs, .ys)^{(xs + ys) ~ Strip}]
+; cases |& failing((.xs, .ys)^{(xs + ys) ~ Strip}) .#
 # 0
 ```
 ## 5. Read a strip in two ways
@@ -256,9 +256,9 @@ all of the next step, are counted. `strips` is every strip of up to three.
 multiply them, and nothing added to something ever comes to nothing.
 These are the whole numbers.
 ```
-; fails [cases, (.xs, .ys)^{[(xs + ys).#, (multiply [xs, ys]).#] = [xs.# + (ys.#), xs.# * (ys.#)]}]
+; cases |& failing((.xs, .ys)^{[(xs + ys).#, (multiply [xs, ys]).#] = [xs.# + (ys.#), xs.# * (ys.#)]}) .#
 # 0
-; fails [cases, (.xs, .ys)^{((xs + ys) = []) = ([xs, ys] = [[], []])}]
+; cases |& failing((.xs, .ys)^{((xs + ys) = []) = ([xs, ys] = [[], []])}) .#
 # 0
 ```
 **Diaphorically,** let opposites cancel. Pair off: a bit cancels its
@@ -286,13 +286,13 @@ These are the integers. HC's own numbers appear only to check the reading.
 .tally (.xs, .x)^{(xs |& {_ = x}).#};
 .sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
 .excess {.s (sides _); (s .0) - (s .1)};
-; fails [strips, {(value _) = (excess _)}]
+; strips |& failing{(value _) = (excess _)} .#
 # 0
-; fails [cases, (.xs, .ys)^{((settle xs) = (settle ys)) = ((excess xs) = (excess ys))}]
+; cases |& failing((.xs, .ys)^{((settle xs) = (settle ys)) = ((excess xs) = (excess ys))}) .#
 # 0
-; fails [cases, (.xs, .ys)^{(value (xs + ys)) = ((excess xs) + (excess ys))}]
+; cases |& failing((.xs, .ys)^{(value (xs + ys)) = ((excess xs) + (excess ys))}) .#
 # 0
-; fails [cases, (.xs, .ys)^{(value (multiply [xs, ys])) = ((excess xs) * (excess ys))}]
+; cases |& failing((.xs, .ys)^{(value (multiply [xs, ys])) = ((excess xs) * (excess ys))}) .#
 # 0
 ```
 **One pair, two readings.** Both come from how many bits there are of each
@@ -300,7 +300,7 @@ kind. The natural reading is the total, and the diaphoric one is the
 difference. A product has the pair that the four kinds of meeting give.
 ```
 .counted (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
-; fails [cases, (.xs, .ys)^{(sides (multiply [xs, ys])) = (counted [sides xs, sides ys])}]
+; cases |& failing((.xs, .ys)^{(sides (multiply [xs, ys])) = (counted [sides xs, sides ys])}) .#
 # 0
 ```
 **Why multiply by comparing.** Going out and back must not matter to a
@@ -312,18 +312,18 @@ comparing, and its opposite, which only exchanges the names.
 .rule-of {.t _; (.x, .y)^{
   (x = 0b0) ? {(y = 0b0) ? {t .0 .0 .0} : {t .0 .0 .1}} : {(y = 0b0) ? {t .0 .1} : {t .1}}
 }};
-.keeps-nothing {.rule _; (fails [Bit, {.b _;
+.keeps-nothing {.rule _; (Bit |& failing{.b _;
   ((settle (([0b0, 0b1] &|& [b]) & rule)) = []) ? {(settle (([b] &|& [0b0, 0b1]) & rule)) = []}
-}]) = 0};
+} .#) = 0};
 ; [tables.#, tables |& {keeps-nothing (rule-of _)}]
 # [16, [[[[0b0, 0b1], 0b1], 0b0], [[[0b1, 0b0], 0b0], 0b1]]]
 ```
 Over every pair of strips, comparing passes and so does its opposite. As
 a control, a rule that ignores the left side fails.
 ```
-.unsettled (.rule)^{fails [cases, (.x, .y)^{
+.unsettled (.rule)^{cases |& failing((.x, .y)^{
   (settle ((x &|& y) & rule)) = (settle (((x + [0b0, 0b1]) &|& y) & rule))
-}]};
+}) .#};
 ; [unsettled (.x, .y)^{x +^ y}, unsettled (.x, .y)^{-(x +^ y)}]
 # [0, 0]
 ; unsettled (.x, .y)^{y}
@@ -374,7 +374,7 @@ one way round cancel those the other way round. Nothing is deleted.
 .about {_ & {turned _}};
 .level (.xs, .ys)^{
   .all (xs + (about ys));
-  (fails [all, {(tally [all, _]) = (tally [all, turned _])}]) = 0
+  (all |& failing{(tally [all, _]) = (tally [all, turned _])} .#) = 0
 };
 .one [\0\, 0b0];
 .minus [\0\, 0b1];
@@ -399,7 +399,7 @@ A law that always turns does not agree.
 ```
 `level` is then the diaphoric reading. That is counted.
 ```
-; fails [cases, (.xs, .ys)^{(level [at-home xs, at-home ys]) = ((settle xs) = (settle ys))}]
+; cases |& failing((.xs, .ys)^{(level [at-home xs, at-home ys]) = ((settle xs) = (settle ys))}) .#
 # 0
 ```
 **Without a turn, the Rooms add nothing new.** Two histories can meet in
@@ -409,8 +409,8 @@ the times that makes a difference. With `still` it never does.
 .regroup (.law, .x, .y, .z)^{
   (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
 };
-.orders (.law, .fl)^{fails [(fl &|& fl), (.p, .q)^{(law [p, q]) = (law [q, p])}]};
-.groups (.law, .fl)^{fails [((fl &|& fl) &|& fl), {regroup [law, _ .0 .0, _ .0 .1, _ .1]}]};
+.orders (.law, .fl)^{(fl &|& fl) |& failing((.p, .q)^{(law [p, q]) = (law [q, p])}) .#};
+.groups (.law, .fl)^{((fl &|& fl) &|& fl) |& failing{regroup [law, _ .0 .0, _ .0 .1, _ .1]} .#};
 ; floors & {[orders [still, _], groups [still, _]]}
 # [[0, 0], [0, 0], [0, 0]]
 ```
@@ -632,7 +632,7 @@ So this part is counted on one Floor, and then argued. The laws are the same
 six. `counted-on` counts where they fail, for every two Rooms of a Floor. They
 add the new step themselves, so from Floor 1 they reach Floor 2.
 ```
-.counted-on (.law, .fl)^{fails [(laws &|& (fl &|& fl)), {.says (_ .0); says [law, (_ .1 .0) |&| (_ .1 .1)]}]};
+.counted-on (.law, .fl)^{(laws &|& (fl &|& fl)) |& failing{.says (_ .0); says [law, (_ .1 .0) |&| (_ .1 .1)]} .#};
 ; [cayley, still, marked, split, shifted, crossed] & {.law _; [floor0, floor1, floor2] & {counted-on [law, _]}}
 # [[0, 0, 0], [1, 6, 40], [0, 0, 16], [1, 4, 16], [0, 1, 5], [0, 4, 22]]
 ```
@@ -654,19 +654,19 @@ The two are one turn. Exchange the two ways round at any one Room, and
 either becomes the other. One of them is `cayley`, and both agree with it on
 the three things above, for every three Rooms. `split` does not.
 ```
-.same-turn (.f, .g)^{(fails [(floor2 &|& floor2), {(f _) = (g _)}]) = 0};
+.same-turn (.f, .g)^{((floor2 &|& floor2) |& failing{(f _) = (g _)} .#) = 0};
 .side (.r, .x)^{(x = r) ? {0b1} : {0b0}};
 .exchanged (.law, .r)^{(.x, .y)^{
   (((law [x, y]) +^ (side [r, x])) +^ (side [r, y])) +^ (side [r, x +^ y])
 }};
-; fails [away, {same-turn [exchanged [noticing .0, _], noticing .1]}]
+; away |& failing{same-turn [exchanged [noticing .0, _], noticing .1]} .#
 # 0
 ; (noticing |& {same-turn [_, cayley]}).#
 # 1
 .triples ((floor2 &|& floor2) &|& floor2);
-.agrees (.law)^{fails [triples, {
+.agrees (.law)^{triples |& failing{
   (marks-of [law, _ .0 .0, _ .0 .1, _ .1]) = (marks-of [cayley, _ .0 .0, _ .0 .1, _ .1])
-}]};
+} .#};
 ; [agrees (noticing .0), agrees (noticing .1), agrees split]
 # [0, 0, 32]
 ```
@@ -701,7 +701,7 @@ this way. Reverse the walk and even the first example fails. Changing
 110 last disturbs the meeting [001, 110] we already visited.
 ```
 .tree-edges [[0b010, 0b100], [0b001, 0b010], [0b001, 0b100], [0b001, 0b110]];
-.same-on-three (.f, .g)^{(fails [(floor3 &|& floor3), {(f _) = (g _)}]) = 0};
+.same-on-three (.f, .g)^{((floor3 &|& floor3) |& failing{(f _) = (g _)} .#) = 0};
 .twisted (exchanged [exchanged [cayley, 0b110], 0b101]);
 ; [twisted, aligned [twisted, tree-edges]] & {same-on-three [_, cayley]}
 # [(), <>]
@@ -843,11 +843,11 @@ are the 7 * 6 * 4 that diverge, and grouping holds exactly for the others.
 ```
 ; floors & {groups [cayley, _]}
 # [0, 0, 168]
-.diverge {(fails [_, {0b1 ~ _}]) = 0};
+.diverge {(_ |& failing{0b1 ~ _} .#) = 0};
 .quiet (.same, .rooms)^{same = -(diverge rooms)};
 .three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
 .timely (.p, .q, .r)^{quiet [regroup [cayley, p, q, r], three [p, q, r]]};
-; fails [((floor3 &|& floor3) &|& floor3), {timely [_ .0 .0, _ .0 .1, _ .1]}]
+; ((floor3 &|& floor3) &|& floor3) |& failing{timely [_ .0 .0, _ .0 .1, _ .1]} .#
 # 0
 ```
 The turn notices, and does not remember. Grouping shows when three Rooms
@@ -879,7 +879,7 @@ Floor 3 the answer is always yes.
 .forks {.fl _; ((fl.# &|& (fl.#)) |& (.i, .j)^{i .< j}) & (.i, .j)^{
   [stay (at [fl, i]), stay (at [fl, j])]
 }};
-.failures (.law, .strips, .fl)^{fails [((strips fl) &|& fl), {undone [law, _ .0, stay (_ .1)]}]};
+.failures (.law, .strips, .fl)^{((strips fl) &|& fl) |& failing{undone [law, _ .0, stay (_ .1)]} .#};
 ; floors & {failures [cayley, forks, _]}
 # [0, 0, 0]
 ; floors & {failures [cayley, steps, _]}
@@ -1005,7 +1005,7 @@ zeros.
   .signed (((law [p, q]) = 0b0) ? {unit} : {neg [n, unit]});
   (mul [n, (place p), (place q)]) = signed
 };
-.exceptions (.law, .fl)^{fails [(fl &|& fl), {agree [law, _ .0, _ .1]}]};
+.exceptions (.law, .fl)^{(fl &|& fl) |& failing{agree [law, _ .0, _ .1]} .#};
 ; [floor1, floor2, floor3, floor4] & {exceptions [cayley, _]}
 # [0, 0, 0, 0]
 ```
@@ -1018,7 +1018,7 @@ the pairs whose turn a new Floor changes, which breaks Heredity. `exceptions`
 is from step 8.
 ```
 .unmoved (.law, .fl)^{fl |& {(law [_, _]) = 0b0}};
-.disturbed (.law, .fl)^{fails [(fl &|& fl), (.p, .q)^{(law [p 0b0, q 0b0]) = (law [p, q])}]};
+.disturbed (.law, .fl)^{(fl &|& fl) |& failing((.p, .q)^{(law [p 0b0, q 0b0]) = (law [p, q])}) .#};
 ; floors & {[unmoved [cayley, _], disturbed [cayley, _]]}
 # [[[0b0], 0], [[0b00], 0], [[0b000], 0]]
 ```
@@ -1033,9 +1033,9 @@ gives each bit its distance from the newest.
 .parity {((_ %% 2) = 1) ? {0b1} : {0b0}};
 .passes (.p, .q)^{((placed p) &|& (placed q)) |& (.a, .b)^{a .< b}};
 .meets (.p, .q)^{((placed p) &|& (placed q)) |& (.a, .b)^{a = b}};
-; fails [(floor4 &|& floor4), {(unmarked _) = (parity ((passes _).#))}]
+; (floor4 &|& floor4) |& failing{(unmarked _) = (parity ((passes _).#))} .#
 # 0
-; fails [(floor4 &|& floor4), {(marked _) = (parity (((passes _) + (meets _)).#))}]
+; (floor4 &|& floor4) |& failing{(marked _) = (parity (((passes _) + (meets _)).#))} .#
 # 0
 ```
 With every bit marked, Clifford and Cayley-Dickson are one law through
@@ -1044,7 +1044,7 @@ on these Floors, and both lose undo sooner: `marked` on Floor 3 and
 `unmarked` on Floor 1. Presence says where. Each fails first on the Floor
 where a Room other than home comes back the same way round.
 ```
-; floors & {fails [(_ &|& _), {(marked _) = (cayley _)}]}
+; floors & {(_ &|& _) |& failing{(marked _) = (cayley _)} .#}
 # [0, 0, 16]
 ; floors & {[groups [marked, _], groups [unmarked, _]]}
 # [[0, 0], [0, 0], [0, 0]]
@@ -1100,7 +1100,7 @@ Rooms on one Floor the zip loses nothing. Their newest bits alone are not enough
 pairs differ only in the third.
 ```
 .unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
-; fails [(floor4 &|& floor4), {(unzip (_ .0 |&| (_ .1))) = _}]
+; (floor4 &|& floor4) |& failing{(unzip (_ .0 |&| (_ .1))) = _} .#
 # 0
 ; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101]]
 # [0b1, 0b0]
@@ -1141,7 +1141,7 @@ KD <- './hc/denum.hc';
 .receives (.law, .slots, .xs, .ys)^{
   (KD.loads-of ((denum [slots, xs]) * (denum [slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };
-.refused (.law, .slots)^{fails [(slots &|& slots), {receives [law, slots, [stay (_ .0)], [stay (_ .1)]]}]};
+.refused (.law, .slots)^{(slots &|& slots) |& failing{receives [law, slots, [stay (_ .0)], [stay (_ .1)]]} .#};
 ; [slots1, slots2, slots3, slots4] & {refused [cayley, _]}
 # [0, 0, 0, 0]
 ; [slots1, slots2, slots3, slots4] & {refused [astray, _]}
