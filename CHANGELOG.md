@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.90.1 2026-12-28
+
+- **`hc/hotel.hc` finds a plane on Floor 1.** Meeting one step north is a
+  quarter turn. A walk that meets its mirror image gives its squared length, as
+  in Pythagoras' theorem, and two walks at right angles give 0. It is the plane
+  of whole-number points.
+- **`doc/hotel-tutorial.md` tells the story first.** It opens on what two coins
+  can build, and on the question of an absolute shtuka. Each sign is explained
+  where it first appears, and the reference is in appendices.
+
 ## v0.90.0 2026-12-28
 
 - **An object can say what its opposite is**, by declaring `.!`. `x.!` runs it

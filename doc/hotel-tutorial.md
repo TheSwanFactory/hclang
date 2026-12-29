@@ -1,4 +1,6 @@
-# Shannon's Hotel: an absolute shtuka from two coins?
+# Shannon's Hotel
+
+## Is all of mathematics a shadow of constructive states?
 
 Take two coins. Never ask which side is heads. Ask only whether they match.
 
@@ -538,8 +540,8 @@ three east and four north. Then multiply the whole walk by `i`.
 
 ```hc
 .east (stay 0b0); .north (stay 0b1);
-.place (.xs, .r)^{value ((xs |& {(_ .0) = r}) & {_ .1})};
-.point {[place [_, 0b0], place [_, 0b1]]};
+.part (.xs, .r)^{value ((xs |& {(_ .0) = r}) & {_ .1})};
+.point {[part [_, 0b0], part [_, 0b1]]};
 .walk [east, east, east, north, north, north, north];
 ; point walk
 # [3, 4]
@@ -580,7 +582,7 @@ Let two different walks meet in the same way, and keep the east part. Call it
 `across`. It tells you whether they are at right angles.
 
 ```hc
-.across (.xs, .ys)^{place [times [cayley, xs, mirror ys], 0b0]};
+.across (.xs, .ys)^{part [times [cayley, xs, mirror ys], 0b0]};
 .squared {across [_, _]};
 ; [across [walk, walk], across [walk, times [cayley, [north], walk]]]
 # [25, 0]
@@ -784,8 +786,9 @@ The
 takes the shadows further, and says where the question came from.
 
 This page follows [`hc/hotel.hc`](../hc/hotel.hc), which tells the same story
-tersely, in the same eight steps and with the same names. The plane on Floor 1
-is told only here. The file holds several things this page only mentions:
+tersely, in the same eight steps and with the same names. It writes `cayley` in
+a longer way, to compare it with other laws, and HC says the two are the same
+for Rooms of any length. The file holds several things this page only mentions:
 
 - a trial of all 16 possible rules for two bits, which picks out comparing, in
   step 5,

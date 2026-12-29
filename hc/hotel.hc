@@ -463,6 +463,22 @@ bits were `0b1`. It is Clifford's law.
 ; floor2 & {.x _; pack (floor2 & {cayley [x, _]})}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
+With its settings written in, `cayley` is a shorter fold. The Hotel tutorial
+uses that one, and the two agree however long the Rooms are.
+```
+.Direct {[
+  .turns 0b0; .swapped 0b0; .left-away 0b0; .right-away 0b0;
+  .apply_ (.i, .j)^{
+    .t turns; .s swapped; .l left-away; .r right-away;
+    @turns ((i +& (j +^ r)) +^ ((j = 0b1) ? s : t));
+    @swapped ((j +& (i +^ l)) +^ ((i = 0b1) ? t : s));
+    @left-away (l +| i);
+    @right-away (r +| j)
+  }
+]};
+; {(cayley [xs, ys]) = ((xs |&| ys) | (Direct ())).turns} ?~ (.xs Strip, .ys Strip)
+# <>
+```
 **No side is named.** A turn takes two Rooms, each told from the start, so it
 is a law about three. Exchange the two sides in all three, and the turn is
 unchanged, however long they are.
@@ -821,6 +837,61 @@ step away, and its four steps are the same four.
 ; four [{meet [cayley, _, stay 0b1]}, stay 0b0]
 # [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
 ```
+**Floor 1 is a plane.** Read home as a step east, and the step away as a step
+north. A strip is a walk, and `point` says where it ends: one integer for each
+Room. No Room was chosen for its centre, which is the walk that comes to
+nothing. Meeting one step north is a quarter turn.
+```
+.east (stay 0b0); .north (stay 0b1);
+.part (.xs, .r)^{value ((xs |& {(_ .0) = r}) & {_ .1})};
+.point {[part [_, 0b0], part [_, 0b1]]};
+.walk [east, east, east, north, north, north, north];
+; [point walk, point (times [cayley, [north], walk])]
+# [[3, 4], [-4, 3]]
+```
+**Which way is north is our choice too.** `mirror` exchanges north and south.
+Twice is as it was. It respects meeting: there are four single steps, and
+each two of them meet alike before it and after. Strips meet one step at a
+time, so what holds of every two steps holds of every two walks.
+```
+.mirror {_ & (.r, .s)^{[r, s +^ r]}};
+.moves [east, north, turned east, turned north];
+; {(mirror (mirror (rs |&| ss))) = (rs |&| ss)} ?~ (.rs Strip, .ss Strip)
+# <>
+; (moves &|& moves) |& failing((.h, .k)^{(mirror (times [cayley, [h], [k]])) = (times [cayley, mirror [h], mirror [k]])}) .#
+# 0
+```
+**A length must not depend on that choice.** A walk that meets itself does. A
+walk that meets its mirror image does not, and has no north part. What is
+left is the sum of two squares, which is Pythagoras' theorem.
+```
+.measure {times [cayley, _, mirror _]};
+; [walk, mirror walk] & {point (times [cayley, _, _])}
+# [[-7, 24], [-7, -24]]
+; [walk, mirror walk] & {point (measure _)}
+# [[25, 0], [25, 0]]
+```
+Let two walks meet that way, and the east part says how far they agree. It is
+0 for a right angle. A quarter turn of both changes nothing, and lengths
+multiply. These are counted, on every walk of up to two steps.
+```
+.across (.xs, .ys)^{part [times [cayley, xs, mirror ys], 0b0]};
+.squared {across [_, _]};
+; [across [walk, walk], across [walk, times [cayley, [north], walk]]]
+# [25, 0]
+.walks ([[]] + (moves & {[_]}) + (moves &|& moves));
+; walks |& failing{.at (point _); (point (measure _)) = [(at .0 * (at .0)) + (at .1 * (at .1)), 0]} .#
+# 0
+; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, [north], xs], times [cayley, [north], ys]]) = (across [xs, ys])}) .#
+# 0
+; [(walks &|& walks).#, (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#]
+# [441, 0]
+```
+This is the plane of whole-number points. The points between them, and turns
+other than quarter turns, are not here. Shtuka 15 gives the argument that
+picks this mirror.
+https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/15-conjugation-and-objective-magnitude.md
+
 **Floor 2: order.** Two Rooms on one Floor meet alike in either order
 exactly when one of them is home, or they are the same. That is so on every
 Floor, and Floor 2 is the first with two others. The count is of the ordered
