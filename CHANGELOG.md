@@ -5,19 +5,21 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.91.1 2026-12-28
+## v0.91.1 2026-12-29
 
-- **The Floors of `hc/hotel.hc` start at Root.** Floor 0 is Root, the empty
-  list. Floor 1 has one Room, Floor 2 a pair, which gives the integers, and
-  Floor 3 four, which gives the complex numbers. Every Floor number is higher
-  than before: by one for a list of Rooms, and by two for a number system.
-  `floor0` is now `[]`, and the lists that were `floor0` to `floor4` are
-  `floor1` to `floor5`. A program that imports them must be renumbered.
-  `doc/hotel-tutorial.md` and `hc/bsp-select.hc` use the same numbers.
-- **`hc/hotel.hc` finds a plane on Floor 3.** Meeting one step north is a
-  quarter turn. A walk that meets its mirror image gives its squared length, as
-  in Pythagoras' theorem, and two walks at right angles give 0. It is the plane
-  of whole-number points.
+- **`hc/hotel.hc` tells a Floor from a rank.** A Floor holds Rooms: Floor `k` is
+  the Rooms of `k` bits, and Root is the one Room of Floor 0. A rank is a kind
+  of number: how many bits each entry of a number has. Rank 0 is the whole
+  numbers, rank 1 the integers and rank 2 the complex numbers, which the file
+  used to head "Floor 0" and "Floor 1". Zero is the empty strip, at every rank.
+  No list is renamed, and nothing a program imports has changed.
+- **`hc/hotel.hc` multiplies in three stages:** pair, compose and flatten. The
+  product of two Xorridors is a Xorridor, and their Floors multiply.
+- **`hc/hotel.hc` finds a plane at rank 2.** Meeting one step north is a quarter
+  turn. Which of two entries is `i` is asserted, and the mirror is the other
+  assertion. One reading that does not depend on it is the sum of two squares,
+  as in Pythagoras' theorem, and two walks at right angles give 0. It is the
+  plane of whole-number points.
 - **`doc/hotel-tutorial.md` is rewritten.** It opens on what the question "same
   or different?" builds, and on the question of an absolute shtuka. It states
   each definition and result directly, with the usual mathematical names and no

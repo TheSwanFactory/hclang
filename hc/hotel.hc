@@ -125,22 +125,21 @@ list.
 ; [root ~ Room, root.#]
 # [<>, 0]
 ```
-Root has one Room above it: the name occurs, and either side tells the same
-story. Every Room after that has two above it, since the next return can keep
-the side or change it. That is a States Tree, and its levels are the Floors of
-the Hotel. Floor 0 is Root. Floor 1 is the one Room that has occurred and not
-returned. Floor 2 is a pair, Floor 3 has four, and each Floor has twice as
-many as the one below. There is no second Contrast: each return is to the same
-one.
+Every Room has two above it: the name occurs or returns, and what is kept
+next is one side or the other. That is a States Tree, and its levels are the
+Floors of the Hotel. **Floor `k` is the Rooms that have kept `k` sides,** and
+there are `2^k` of them. Floor 0 is Root alone. Floor 1 has two Rooms, Floor 2
+has four, and each Floor has twice as many as the one below. There is no
+second Contrast: each return is to the same one.
 ```
 .above {[_ + [heads], _ + [tails]]};
-.rooms1 [[heads]];
+.rooms0 [root];
+.rooms1 (rooms0 &| {above _});
 .rooms2 (rooms1 &| {above _});
 .rooms3 (rooms2 &| {above _});
-.rooms4 (rooms3 &| {above _});
-; [[root], rooms1, rooms2, rooms3, rooms4] & {_.#}
-# [1, 1, 2, 4, 8]
-; (rooms1 + rooms2 + rooms3 + rooms4) |& failing{_ ~ Room} .#
+; [rooms0, rooms1, rooms2, rooms3] & {_.#}
+# [1, 2, 4, 8]
+; (rooms0 + rooms1 + rooms2 + rooms3) |& failing{_ ~ Room} .#
 # 0
 ```
 
@@ -156,11 +155,12 @@ someone who does not know which mark is which, and a Room cannot.
 ; {(xorridor [p, q]) = (xorridor [q, p])} ?~ (.p Room, .q Room)
 # <>
 ```
-Root is alone on Floor 0, and so is the Room of Floor 1. Each has one
-Xorridor, to itself, where nothing differs. Root's is empty.
+Root is alone on Floor 0. It has one Xorridor, to itself, where nothing
+differs. That is the Identity, and Root's is empty. Floor 1 is the first with
+a Xorridor where something does.
 ```
-; [xorridor [root, root], xorridor [[heads], [heads]]]
-# [[], [0b0]]
+; [xorridor [root, root], xorridor [[heads], [heads]], xorridor [[heads], [tails]]]
+# [[], [0b0], [0b1]]
 ```
 **It does not depend on which side is which.** Exchange the two sides
 everywhere, and the Xorridor is unchanged. So it is if they are exchanged at
@@ -201,54 +201,37 @@ comparison of theirs.
 ; {(through [r, p, q]) = (direct [r, p, q])} ?~ (.r Room, .p Room, .q Room)
 # <>
 ```
-**Every Room began alike.** The name occurred once before it returned, so
-two Rooms of one Floor never differ at the first side. That bit of their
-Xorridor is always `0b0`, and says nothing. `from` leaves it out. What is left
-is one bit for each return.
-```
-.Rest {[.begun []; .rest []; .apply_ {.x _; .b begun; .r rest;
-  @rest ((b = []) ? {r} : {r + [x]});
-  @begun [x];
-}]};
-.rest {(_ | (Rest ())).rest};
-.from (.start, .p)^{rest (xorridor [start, p])};
-; (rooms3 &|& rooms3) + (rooms4 &|& rooms4) |& failing((.p, .q)^{(xorridor [p, q]) = ([0b0] + (from [p, q]))}) .#
-# 0
-```
-**From here on there is a start,** and "a Room" is short for what `from`
-says of it there. It is written as Bits, oldest return first, and `pack`
-writes a list of bits as one. A Room of Floor `n` has `n - 1` returns, so
-Floor `n` has every Room of `n - 1` bits. The one Room of Floor 1 has none,
-and is written `\0\`. Floor 0 is Root itself: it has no first side, so
-nothing is told of it, and `floor0` is the empty list.
+**From here on there is a start,** and "a Room" is short for its Xorridor
+from there. It is written as Bits, oldest first, and `pack` writes a list of
+bits as one. A Room of Floor `k` has kept `k` sides, so Floor `k` has every
+row of `k` bits. Root is its own start, and its row is the empty one, `\0\`.
 ```
 .next {[_ 0b0, _ 0b1]};
-.floor0 root;
-.floor1 [\0\];
+.floor0 [\0\];
+.floor1 (floor0 &| {next _});
 .floor2 (floor1 &| {next _});
 .floor3 (floor2 &| {next _});
 .floor4 (floor3 &| {next _});
-.floor5 (floor4 &| {next _});
-.floors [floor2, floor3, floor4];
+.floors [floor1, floor2, floor3];
 .pack {_ | \0\};
-; floor3
+; floor2
 # [0b00, 0b01, 0b10, 0b11]
-; [floor0, floor1, floor2, floor3, floor4, floor5] & {_.#}
-# [0, 1, 2, 4, 8, 16]
+; [floor0, floor1, floor2, floor3, floor4] & {_.#}
+# [1, 2, 4, 8, 16]
 ```
 Those are the Rooms of step 2, told from the first Room of each Floor. From
 another start they come in another order, and are the same Rooms.
 ```
-; ([rooms1, rooms2, rooms3, rooms4] & {.rs _; rs & {pack (from [rs .0, _])}}) = [floor1, floor2, floor3, floor4]
+; ([rooms0, rooms1, rooms2, rooms3] & {.rs _; rs & {pack (xorridor [rs .0, _])}}) = [floor0, floor1, floor2, floor3]
 # <>
-; rooms3 & {pack (from [rooms3 .3, _])}
+; rooms2 & {pack (xorridor [rooms2 .3, _])}
 # [0b11, 0b10, 0b01, 0b00]
 ```
-**The Fano plane.** Floor 4 has eight Rooms, and seven of them are away from
+**The Fano plane.** Floor 3 has eight Rooms, and seven of them are away from
 home. Those seven Xorridors are points. Two distinct points compare to a
 third, and any two of the three compare to the other.
 ```
-.points (floor4 |& {0b1 ~ _});
+.points (floor3 |& {0b1 ~ _});
 .pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
 ; [points.#, pairs.#]
 # [7, 42]
@@ -270,19 +253,39 @@ through every point, and any two distinct lines share exactly one.
 ```
 ## 4. Collect differences into strips
 
-A strip is a list of single differences, each `0b0` or `0b1`. Each is a Room
-of Floor 2: one return, which kept the side or changed it. Add two strips
-by joining them, with `+`. Multiply them by comparing every difference in one
-with every difference in the other.
+A strip is a list of single differences, each `0b0` or `0b1`. That is a
+Xorridor, whatever two Rooms it is between, and its length is its Floor.
 ```
 .Bit <0b0, 0b1>;
 .Strip <[Bit]>;
+; {(xorridor [p, q]) ~ Strip} ?~ (.p Room, .q Room)
+# <>
+```
+Add two strips by joining them, with `+`. Multiply them in three stages.
+**Pair:** every difference in one meets every difference in the other, in a
+row for each difference of the first. **Compose:** each pair is compared.
+**Flatten:** the rows are read in order into one strip.
+```
+.rows (.xs, .ys)^{xs & {.x _; ys & {[x, _]}}};
+.compose {_ & {_ & (.x, .y)^{x +^ y}}};
+.flatten {_ &| {_}};
+; rows [[0b0, 0b1], [0b1, 0b1, 0b0]]
+# [[[0b0, 0b1], [0b0, 0b1], [0b0, 0b0]], [[0b1, 0b1], [0b1, 0b1], [0b1, 0b0]]]
+; compose (rows [[0b0, 0b1], [0b1, 0b1, 0b0]])
+# [[0b1, 0b1, 0b0], [0b0, 0b0, 0b1]]
+; flatten (compose (rows [[0b0, 0b1], [0b1, 0b1, 0b0]]))
+# [0b1, 0b1, 0b0, 0b0, 0b0, 0b1]
+```
+`multiply` is the three at once, since `&|&` answers the pairs in that
+order. The rows are a rectangle of encounters, and the rest of the Hotel
+counts them.
+```
 .multiply (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y}};
 ; [[0b0, 0b1] + [0b1], multiply [[0b0, 0b1], [0b1, 0b1, 0b0]]]
 # [[0b0, 0b1, 0b1], [0b1, 0b1, 0b0, 0b0, 0b0, 0b1]]
 ```
-A product of strips is a strip, whatever the two are. Turn either one about,
-and the product is turned about. Turn both, and it is as it was.
+**A product of Xorridors is a Xorridor,** whatever the two are. Turn either
+one about, and the product is turned about. Turn both, and it is as it was.
 ```
 ; {(multiply [xs, ys]) ~ Strip} ?~ (.xs Strip, .ys Strip)
 # <>
@@ -291,16 +294,29 @@ and the product is turned about. Turn both, and it is as it was.
 ; {(multiply [xs & {_.!}, ys & {_.!}]) = (multiply [xs, ys])} ?~ (.xs Strip, .ys Strip)
 # <>
 ```
-HC does not yet settle what joins two strips of any length. So sums, and
-all of the next step, are counted. `strips` is every strip of up to three.
+HC does not yet settle what joins two strips of any length, or that the three
+stages come to `multiply`. So those, and all of the next step, are counted.
+`strips` is every Xorridor of Floors 0 to 3.
 ```
-.strips ([[]] + ((floor2 + floor3 + floor4) & {_ & {_}}));
+.strips ((floor0 + floor1 + floor2 + floor3) & {_ & {_}});
 .cases (strips &|& strips);
 ; [strips.#, cases.#]
 # [15, 225]
 ; cases |& failing((.xs, .ys)^{(xs + ys) ~ Strip}) .#
 # 0
+; cases |& failing((.xs, .ys)^{(flatten (compose (rows [xs, ys]))) = (multiply [xs, ys])}) .#
+# 0
 ```
+**The Floors multiply.** Xorridors of Floors `k` and `l` have a sum on Floor
+`k + l` and a product on Floor `k * l`. Here are the products of Floors 1 and
+2, and of Floor 2 with itself.
+```
+; [[floor1, floor2, floor2], [floor2, floor2, floor4]] & (.a, .b, .c)^{(a &|& b) |& failing{(pack (multiply [(_ .0) & {_}, (_ .1) & {_}])) ~ c} .#}
+# [0, 0]
+```
+The white paper multiplies in these three stages, in its section 4.
+https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md
+
 ## 5. Read a strip in two ways
 
 **Naturally,** count every member. Sums add the counts and products
@@ -346,17 +362,49 @@ These are the integers. HC's own numbers appear only to check the reading.
 ; cases |& failing((.xs, .ys)^{(value (multiply [xs, ys])) = ((excess xs) * (excess ys))}) .#
 # 0
 ```
-**The first three Floors.** Floor 0 is Root, and holds nothing to list.
-Floor 1 has one Room, which has no opposite. A strip of it can only be
-counted, and that gives the whole numbers. Floor 2 has a pair. A strip of
-them is a strip of bits, and gives the integers.
+**Two sizes.** A number is a strip of entries. Its length is how many
+entries it has, and its **rank** is how many bits each entry has. The natural
+reading counts the length. The rank says what kind of number it is, and
+multiplying does not change it. The entries a number of rank `r` can have are
+the Xorridors of Floor `r`.
+
+Above, an entry is one bit, and the numbers of rank 1 are the integers. At
+rank 0 an entry has no bits. There is one such entry, `\0\`, which is Root's
+own row. A strip of it can only be counted, and that gives the whole numbers.
+The strip with no entries is zero, at every rank. It is `[]`, and so it is
+Root.
 ```
-; [[\0\, \0\] + [\0\], ([\0\, \0\] + [\0\]).#, ([\0\, \0\] &|& [\0\, \0\, \0\]).#]
-# [[\0\, \0\, \0\], 3, 6]
+; [[\0\, \0\] + [\0\], ([\0\, \0\] + [\0\]).#, multiply [[\0\, \0\], [\0\, \0\, \0\]]]
+# [[\0\, \0\, \0\], 3, [\0\, \0\, \0\, \0\, \0\, \0\]]
+; [[].#, [\0\].#, multiply [[], [0b0, 0b1]], multiply [[0b0, 0b1], []]]
+# [0, 1, [], []]
+```
+**The natural reading is the step down to rank 0.** `bare` keeps every entry
+and drops its bits. It respects sums and products.
+```
+.bare {_ & {\0\}};
+; cases |& failing((.xs, .ys)^{[bare (xs + ys), bare (multiply [xs, ys])] = [(bare xs) + (bare ys), multiply [bare xs, bare ys]]}) .#
+# 0
+```
+**The whole numbers fix the sign.** They come back up into rank 1 as the
+strips of one kind of bit, and the product says which kind. Strips of `0b0`
+multiply to a strip of `0b0`. Strips of `0b1` do not multiply to a strip of
+`0b1`. So `0b0` is the bit of the whole numbers, and `0b1` is the negative.
+Nothing was chosen.
+```
+; {(multiply [xs & {0b0}, ys & {0b0}]) = ((multiply [xs, ys]) & {0b0})} ?~ (.xs Strip, .ys Strip)
+# <>
+; {(multiply [xs & {0b1}, ys & {0b1}]) = ((multiply [xs, ys]) & {0b0})} ?~ (.xs Strip, .ys Strip)
+# <>
 ```
 **One pair, two readings.** Both come from how many bits there are of each
 kind. The natural reading is the total, and the diaphoric one is the
-difference. A product has the pair that the four kinds of meeting give.
+difference. Say one strip has `p` of `0b0` and `m` of `0b1`, and the other
+has `q` and `n`. Their encounters fall into four blocks, of `pq`, `pn`, `mq`
+and `mn`. The first and last compare to `0b0`, and the middle two to `0b1`.
+So the product reads `(p + m)(q + n)` naturally and `(p - m)(q - n)`
+diaphorically: each reading of a product is the product of the readings.
+`counted` is that bookkeeping.
 ```
 .counted (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
 ; cases |& failing((.xs, .ys)^{(sides (multiply [xs, ys])) = (counted [sides xs, sides ys])}) .#
@@ -389,15 +437,15 @@ a control, a rule that ignores the left side fails.
 # 180
 ```
 **Shadows.** Read a Room's own bits as a strip, and its shadow is an
-integer. Each Floor from 1 up casts a row of Pascal's triangle. On Floor 4,
-Rooms one bit apart are the edges of a cube, each counted from both ends, and
-each edge changes the shadow by two.
+integer. Each Floor casts a row of Pascal's triangle: Floor `k`, the row of
+`k + 1` numbers. On Floor 3, Rooms one bit apart are the edges of a cube,
+each counted from both ends, and each edge changes the shadow by two.
 ```
 .shadow {excess (_ & {_})};
 .census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
-; [floor1, floor2, floor3, floor4, floor5] & {census _}
+; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
-.edges ((floor4 &|& floor4) |& (.x, .y)^{(tally [x +^ y, 0b1]) = 1});
+.edges ((floor3 &|& floor3) |& (.x, .y)^{(tally [x +^ y, 0b1]) = 1});
 .steps-by {.k _; (edges |& (.x, .y)^{((shadow x) - (shadow y)) ~ [k, -k]}).#};
 ; [edges.#, steps-by 2, steps-by 1]
 # [24, 24, 0]
@@ -410,24 +458,23 @@ cast different ones once each is compared with the same third Room.
 ```
 ## 6. Give each difference its Room
 
-So far a strip holds bare bits, and a bare bit is a Room of Floor 2. Now let
-it go on returning. Its first return is still its bit. The returns after it
-say where it went, and they are written like a Room of the Floor below. A
-history writes the two apart: a Room and a bit, where it is and which way
-round it arrives. A strip is a list of histories. Strips still join with `+`,
-and still meet by pairing every history of one with every history of the
-other.
+So far an entry is a bare bit, and the numbers are of rank 1. Now let an
+entry be a longer row: a Xorridor of Floor `r`. Its first bit is still its
+bit. The bits after it say where it went, and they are a Room of Floor
+`r - 1`. A history writes the two apart: a Room and a bit, where it is and
+which way round it arrives. A strip is a list of histories. Strips still join
+with `+`, and still meet by pairing every history of one with every history
+of the other.
 
-`as-room` puts the bit back in front. The histories at the Rooms of one Floor
-are then the Rooms of the next, each once. So a strip of histories at the
-Rooms of Floor `n - 1` is a strip of Rooms of Floor `n`. Call it a number of
-Floor `n`.
+`as-room` puts the bit back in front. The histories at the Rooms of Floor
+`r - 1` are then the Xorridors of Floor `r`, each once. So a strip of
+histories at the Rooms of Floor `r - 1` is a number of rank `r`.
 ```
 .as-room (.r, .s)^{pack ([s] + (r & {_}))};
 .histories {_ &|& [0b0, 0b1]};
 ; [as-room [\0\, 0b1], as-room [0b1, 0b0], as-room [0b01, 0b1]]
 # [0b1, 0b01, 0b101]
-; ([floor1, floor2, floor3, floor4] & {.fl _; ([0b0, 0b1] &|& fl) & {as-room [_ .1, _ .0]}}) = [floor2, floor3, floor4, floor5]
+; ([floor0, floor1, floor2, floor3] & {.fl _; ([0b0, 0b1] &|& fl) & {as-room [_ .1, _ .0]}}) = [floor1, floor2, floor3, floor4]
 # <>
 ```
 
@@ -444,7 +491,7 @@ answers that bit. `still` is the law that never turns.
 ```
 Without a turn, two histories meet in the Xorridor of the Rooms they are.
 ```
-; [floor1, floor2, floor3] & {.hs (histories _); (hs &|& hs) |& failing((.h, .k)^{(as-room (meet [still, h, k])) = ((as-room h) +^ (as-room k))}) .#}
+; [floor0, floor1, floor2] & {.hs (histories _); (hs &|& hs) |& failing((.h, .k)^{(as-room (meet [still, h, k])) = ((as-room h) +^ (as-room k))}) .#}
 # [0, 0, 0]
 ```
 `level` reads two strips as the same when, at every Room, the histories
@@ -464,8 +511,8 @@ one way round cancel those the other way round. Nothing is deleted.
 ; [(strip [2, 1]).#, level [(strip [2, 1]), [one]], level [(times [still, (strip [2, 0]), (strip [0, 3])]), (strip [0, 6])]]
 # [3, <>, <>]
 ```
-**With nowhere to go, this is step 4.** Put each bare bit at the one Room of
-Floor 1. Meeting is then multiplying, of any two strips.
+**With nowhere to go, this is step 4.** Put each bare bit at Root, the one
+Room of Floor 0. Meeting is then multiplying, of any two strips.
 ```
 .at-home {_ & {[\0\, _]}};
 ; {(times [still, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))} ?~ (.xs Strip, .ys Strip)
@@ -544,7 +591,7 @@ bits were `0b1`. It is Clifford's law.
 .never (.i, .j)^{0b0};
 .odd (.x, .y)^{x +^ y};
 .marked (.x, .y)^{turn [never, odd, 0b1, x, y]};
-; floor3 & {.x _; pack (floor3 & {cayley [x, _]})}
+; floor2 & {.x _; pack (floor2 & {cayley [x, _]})}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
 With its settings written in, `cayley` is a shorter fold. The Hotel tutorial
@@ -700,13 +747,15 @@ Rooms alone, nothing shows.
 # <>
 ; {with-first [crossed, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
 # $!.sometimes...
-; [cayley, split, shifted, crossed] & {.law _; pack (floor3 & {law [_, _]})}
+; [cayley, split, shifted, crossed] & {.law _; pack (floor2 & {law [_, _]})}
 # [0b0111, 0b1110, 0b0100, 0b0110]
 ; “” ([split, shifted, crossed] & {_ ~ Notices})
 # “[(), (), ()]”
 ```
 **The only one.** Exchange the two ways round at a Room, away from home, and a
-turn still notices just what it did. So a turn is only told up to that. Three
+turn still notices just what it did. So a turn is only told up to that: which
+way round is written `0b0` at such a Room is asserted, as step 8 says of
+north. Three
 things about it no such exchange can change: whether a Room that meets itself
 comes back turned, whether order matters to two Rooms, and whether grouping
 matters to three. Two turns that agree on all three are one turn, after some
@@ -726,23 +775,23 @@ So this is the claim that no other turn notices: any turn that does agrees with
 ```
 So this part is counted on one Floor, and then argued. The laws are the same
 six. `counted-on` counts where they fail, for every two Rooms of a Floor. They
-add the new step themselves, so from Floor 2 they reach Floor 3.
+add the new step themselves, so from Floor 1 they reach Floor 2.
 ```
 .counted-on (.law, .fl)^{(laws &|& (fl &|& fl)) |& failing{.says (_ .0); says [law, (_ .1 .0) |&| (_ .1 .1)]} .#};
-; [cayley, still, marked, split, shifted, crossed] & {.law _; [floor1, floor2, floor3] & {counted-on [law, _]}}
+; [cayley, still, marked, split, shifted, crossed] & {.law _; [floor0, floor1, floor2] & {counted-on [law, _]}}
 # [[0, 0, 0], [1, 6, 40], [0, 0, 16], [1, 4, 16], [0, 1, 5], [0, 4, 22]]
 ```
-On Floor 3 a turn answers nine pairs of Rooms, if it never turns at home. So
+On Floor 2 a turn answers nine pairs of Rooms, if it never turns at home. So
 there are 512 turns: one for each choice of pairs that come back turned. Try
 them all, whether or not they are folds. A Room of an older Floor is read as
-the same Room on Floor 3, which is Heredity.
+the same Room on Floor 2, which is Heredity.
 ```
-.away (floor3 |& {0b1 ~ _});
+.away (floor2 |& {0b1 ~ _});
 .Choose {[.made [[]]; .apply_ {.pair _; .old made; @made (old + (old & {_ + [pair]}));}]};
 .choices (((away &|& away) | (Choose ())).made);
-.on-three {pack ((((_ & {_}) + [0b0, 0b0]) |&| floor2) & {_ .0})};
-.turn-by {.chosen _; (.x, .y)^{([on-three x, on-three y] ~ chosen) ? {0b1} : {0b0}}};
-.noticing (((choices & {turn-by _}) |& {(counted-on [_, floor1]) = 0}) |& {(counted-on [_, floor2]) = 0});
+.on-two {pack ((((_ & {_}) + [0b0, 0b0]) |&| floor1) & {_ .0})};
+.turn-by {.chosen _; (.x, .y)^{([on-two x, on-two y] ~ chosen) ? {0b1} : {0b0}}};
+.noticing (((choices & {turn-by _}) |& {(counted-on [_, floor0]) = 0}) |& {(counted-on [_, floor1]) = 0});
 ; [choices.#, noticing.#]
 # [512, 2]
 ```
@@ -750,7 +799,7 @@ The two are one turn. Exchange the two ways round at any one Room, and
 either becomes the other. One of them is `cayley`, and both agree with it on
 the three things above, for every three Rooms. `split` does not.
 ```
-.same-turn (.f, .g)^{((floor3 &|& floor3) |& failing{(f _) = (g _)} .#) = 0};
+.same-turn (.f, .g)^{((floor2 &|& floor2) |& failing{(f _) = (g _)} .#) = 0};
 .side (.r, .x)^{(x = r) ? {0b1} : {0b0}};
 .exchanged (.law, .r)^{(.x, .y)^{
   (((law [x, y]) +^ (side [r, x])) +^ (side [r, y])) +^ (side [r, x +^ y])
@@ -759,7 +808,7 @@ the three things above, for every three Rooms. `split` does not.
 # 0
 ; (noticing |& {same-turn [_, cayley]}).#
 # 1
-.triples ((floor3 &|& floor3) &|& floor3);
+.triples ((floor2 &|& floor2) &|& floor2);
 .agrees (.law)^{triples |& failing{
   (marks-of [law, _ .0 .0, _ .0 .1, _ .1]) = (marks-of [cayley, _ .0 .0, _ .0 .1, _ .1])
 } .#};
@@ -778,32 +827,32 @@ e +^ x if the turns disagree on [e, x]. This child is the destination of
 just that tree edge. It can occur as a parent only at a newer step, so
 the exchange leaves every earlier tree edge settled.
 
-On Floor 3 the only such child is 11, with parent 10 and step 01.
+On Floor 2 the only such child is 11, with parent 10 and step 01.
 ```
 .Align {[.held [_]; .apply_ (.new, .old)^{
   .now (held .0);
   @held [((now [new, old]) = (cayley [new, old])) ? {now} : {exchanged [now, new +^ old]}];
 }]};
 .aligned (.law, .edges)^{(edges | (Align law)).held .0};
-.align-three {aligned [_, [[0b01, 0b10]]]};
-; noticing & {same-turn [align-three _, cayley]}
+.align-two {aligned [_, [[0b01, 0b10]]]};
+; noticing & {same-turn [align-two _, cayley]}
 # [<>, <>]
-; same-turn [align-three split, cayley]
+; same-turn [align-two split, cayley]
 # ()
 ```
-On Floor 4, exchange at 110 and 101. Walking the four edges in order
+On Floor 3, exchange at 110 and 101. Walking the four edges in order
 restores the whole table. Neither `split` nor `crossed` can be repaired
 this way. Reverse the walk and even the first example fails. Changing
 110 last disturbs the meeting [001, 110] we already visited.
 ```
 .tree-edges [[0b010, 0b100], [0b001, 0b010], [0b001, 0b100], [0b001, 0b110]];
-.same-on-four (.f, .g)^{((floor4 &|& floor4) |& failing{(f _) = (g _)} .#) = 0};
+.same-on-three (.f, .g)^{((floor3 &|& floor3) |& failing{(f _) = (g _)} .#) = 0};
 .twisted (exchanged [exchanged [cayley, 0b110], 0b101]);
-; [twisted, aligned [twisted, tree-edges]] & {same-on-four [_, cayley]}
+; [twisted, aligned [twisted, tree-edges]] & {same-on-three [_, cayley]}
 # [(), <>]
-; [split, crossed] & {same-on-four [aligned [_, tree-edges], cayley]}
+; [split, crossed] & {same-on-three [aligned [_, tree-edges], cayley]}
 # [(), ()]
-; same-on-four [aligned [twisted, [tree-edges .3, tree-edges .2, tree-edges .1, tree-edges .0]], cayley]
+; same-on-three [aligned [twisted, [tree-edges .3, tree-edges .2, tree-edges .1, tree-edges .0]], cayley]
 # ()
 ```
 **The only one on every Floor, by symbols.** Let x and y stand for any
@@ -885,32 +934,33 @@ https://app.quilt.bio/b/protology/packages/math/state/tree/f11966ecdeb793743c419
 
 ## 8. Climb the ladder
 
-With the turn chosen, each Floor from 2 up is a rung: its numbers are the
+With the turn chosen, each rank from 1 up is a rung: its numbers are the
 strips of histories at the Rooms of the Floor below. Each rung shows one new
-thing, and Floor 6 takes one away. Below them, Floor 0 is Root, and Floor 1
-can only count.
+thing, and rank 5 takes one away. Below them, rank 0 can only count, and zero
+is the empty strip at every rank.
 
-Whatever the Floor, a turn changes the first return of the Room that two
+Whatever the rank, a turn changes the first bit of the Xorridor that two
 histories meet in, and nothing after it.
 ```
-; [floor1, floor2, floor3, floor4] & {.hs (histories _); (hs &|& hs) |& failing((.h, .k)^{
+; [floor0, floor1, floor2, floor3] & {.hs (histories _); (hs &|& hs) |& failing((.h, .k)^{
   (as-room (meet [cayley, h, k])) = (((as-room h) +^ (as-room k)) +^ (as-room [(h .0) +^ (h .0), cayley [h .0, k .0]]))
 }) .#}
 # [0, 0, 0, 0]
 ```
-**Floor 2: the integers.** Its histories are at the one Room of Floor 1.
+**Rank 1: the integers.** Its histories are at Root, the one Room of Floor 0.
 There is nothing to turn on, so meeting is the multiplying of step 4, and two
-sides meet in their Xorridor.
+sides meet in their Xorridor. Which way round is negative was fixed in step
+5, by the whole numbers.
 ```
 ; {(times [cayley, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))} ?~ (.xs Strip, .ys Strip)
 # <>
 ; {(meet [cayley, [\0\, p], [\0\, q]]) = [\0\, p +^ q]} ?~ (.p Bit, .q Bit)
 # <>
 ```
-**Floor 3: a step away, taken twice, comes home turned around.** Its
-histories are at the two Rooms of Floor 2. As a Room of Floor 3 the step away
-is `0b01`. Twice, it is `0b10`: the Room that changed at its first return,
-and went nowhere after.
+**Rank 2: a step away, taken twice, comes home turned around.** Its
+histories are at the two Rooms of Floor 1. As a Xorridor of Floor 2 the step
+away is `0b01`. Twice, it is `0b10`: the one that differs at its first place,
+and nowhere after.
 ```
 ; times [cayley, [stay 0b1], [stay 0b1]]
 # [[0b0, 0b1]]
@@ -939,9 +989,9 @@ step away, and its four steps are the same four.
 ; four [{meet [cayley, _, stay 0b1]}, stay 0b0]
 # [[0b0, 0b0], [0b1, 0b0], [0b0, 0b1], [0b1, 0b1], [0b0, 0b0]]
 ```
-**Floor 3 is a plane.** Read home as a step east, and the step away as a step
+**Rank 2 is a plane.** Read home as a step east, and the step away as a step
 north. A strip is a walk, and `point` says where it ends: one integer for each
-Room of Floor 2. No Room was chosen for its centre, which is the walk that
+Room of Floor 1. No Room was chosen for its centre, which is the walk that
 comes to nothing. Meeting one step north is a quarter turn.
 ```
 .east (stay 0b0); .north (stay 0b1);
@@ -951,39 +1001,74 @@ comes to nothing. Meeting one step north is a quarter turn.
 ; [point walk, point (times [cayley, [north], walk])]
 # [[3, 4], [-4, 3]]
 ```
-**Which way is north is our choice too.** `mirror` exchanges north and south.
-Twice is as it was. It respects meeting: there are four single steps, the
-four Rooms of Floor 3, and each two of them meet alike before it and after.
-Strips meet one step at a time, so what holds of every two steps holds of
-every two walks.
+**North is asserted.** At home the way round is fixed, as it was at rank 1.
+At the Room away from home nothing fixes it. Two histories are there. Each is
+the other turned about, and they meet themselves alike: at home, turned
+around. No whole number is at that Room to tell them apart.
+```
+.moves [east, north, turned east, turned north];
+; [times [cayley, [north], [north]], times [cayley, [turned north], [turned north]], times [cayley, [turned east], [north]]]
+# [[[0b0, 0b1]], [[0b0, 0b1]], [[0b1, 0b1]]]
+```
+We called the one written `0b0` north. That was asserted, and not found.
+`mirror` is the other assertion: it turns a history about wherever its Room is
+not home. Twice is as it was. It respects meeting: there are four single
+steps, the four Xorridors of Floor 2, and each two of them meet alike before
+it and after. Strips meet one step at a time, so what holds of every two
+steps holds of every two walks. `flip-home` turns a history about at home
+instead, where the way round was fixed, and no two steps meet alike.
 ```
 .mirror {_ & (.r, .s)^{[r, s +^ r]}};
-.moves [east, north, turned east, turned north];
+.flip-home {_ & (.r, .s)^{[r, s +^ r.!]}};
+.breaks (.f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [cayley, f [h], f [k]])}) .#};
 ; {(mirror (mirror (rs |&| ss))) = (rs |&| ss)} ?~ (.rs Strip, .ss Strip)
 # <>
-; (moves &|& moves) |& failing((.h, .k)^{(mirror (times [cayley, [h], [k]])) = (times [cayley, mirror [h], mirror [k]])}) .#
-# 0
+; [breaks [mirror, moves], breaks [flip-home, moves]]
+# [0, 16]
 ```
-**A length must not depend on that choice.** A walk that meets itself does. A
-walk that meets its mirror image does not, and has no north part. What is
-left is the sum of two squares, which is Pythagoras' theorem.
+**What the assertion does not reach.** What is read off a walk must be the
+same whichever history we called north. A walk can meet a copy of itself as
+it is, which is `own`, or with the copy mirrored, which is `measure`. Each
+product has a natural reading and a diaphoric one. Of those four, the mirror
+changes one.
 ```
+.own {times [cayley, _, _]};
 .measure {times [cayley, _, mirror _]};
-; [walk, mirror walk] & {point (times [cayley, _, _])}
-# [[-7, 24], [-7, -24]]
-; [walk, mirror walk] & {point (measure _)}
-# [[25, 0], [25, 0]]
+; [walk, mirror walk] & {[(own _).#, point (own _)]}
+# [[49, [-7, 24]], [49, [-7, -24]]]
+; [walk, mirror walk] & {[(measure _).#, point (measure _)]}
+# [[49, [25, 0]], [49, [25, 0]]]
 ```
-Let two walks meet that way, and the east part says how far they agree. It is
-0 for a right angle. A quarter turn of both changes nothing, and lengths
-multiply. These are counted, on every walk of up to two steps.
+The walk has 7 steps, 3 east and 4 north, so either product is a square of 7
+by 7 encounters. With the copy mirrored they fall into four blocks. East with
+east is 9, and north with mirrored north is 16, and both land at home. The
+other two are 12 each, and land away from home, one each way round. Those
+cancel. What is left is 25, which is 9 + 16: **the sum of two squares, which
+is Pythagoras' theorem.** It was not looked for. It is one of the three
+readings that the mirror leaves alone.
+```
+; [moves & {tally [measure walk, _]}, moves & {tally [own walk, _]}]
+# [[25, 12, 0, 12], [9, 24, 16, 0]]
+```
+Without the mirror the two blocks of 12 land the same way round and do not
+cancel, and the 16 land at home turned around.
+
+Let two walks meet as `measure` does, and the east part says how far they
+agree. It is 0 for a right angle. A quarter turn of both changes nothing, and
+the reading of a product is the product of the readings. These are counted,
+on every walk of up to two steps. So is the natural reading, which is the
+square of the length.
 ```
 .across (.xs, .ys)^{part [times [cayley, xs, mirror ys], 0b0]};
 .squared {across [_, _]};
 ; [across [walk, walk], across [walk, times [cayley, [north], walk]]]
 # [25, 0]
 .walks ([[]] + (moves & {[_]}) + (moves &|& moves));
+; [walks.#, walks |& failing{(point (own _)) = (point (own (mirror _)))} .#, walks |& failing{(point (measure _)) = (point (measure (mirror _)))} .#]
+# [21, 8, 0]
 ; walks |& failing{.at (point _); (point (measure _)) = [(at .0 * (at .0)) + (at .1 * (at .1)), 0]} .#
+# 0
+; walks |& failing{(measure _).# = (_.# * (_.#))} .#
 # 0
 ; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, [north], xs], times [cayley, [north], ys]]) = (across [xs, ys])}) .#
 # 0
@@ -991,15 +1076,18 @@ multiply. These are counted, on every walk of up to two steps.
 # [441, 0]
 ```
 This is the plane of whole-number points. The points between them, and turns
-other than quarter turns, are not here. Shtuka 15 gives the argument that
-picks this mirror.
+other than quarter turns, are not here. The Fixed Theorem says that what is
+observed must not depend on what was asserted, and that it filters readings
+and does not choose among them. Shtuka 15 has the algebra for every number
+of rank 2.
+https://app.quilt.bio/b/protology/packages/occurrence/fixed/tree/latest/01-the-fixed-theorem.md
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/15-conjugation-and-objective-magnitude.md
 
-**Floor 4: order.** Two Rooms on one Floor meet alike in either order
+**Rank 3: order.** Two Rooms on one Floor meet alike in either order
 exactly when one of them is home, or they are the same. That is so on every
-Floor, and Floor 3 is the first with two others. So order first shows among
-the numbers of Floor 4. The count is of the ordered pairs of Rooms that show
-it, on Floors 2, 3 and 4.
+Floor, and Floor 2 is the first with two others. So order first shows among
+the numbers of rank 3. The count is of the ordered pairs of Rooms that show
+it, on Floors 1, 2 and 3.
 ```
 .order (.law, .ps)^{.p (lefts ps); .q (rights ps);
   ((law [p, q]) = (law [q, p])) = (close ps)
@@ -1009,8 +1097,31 @@ it, on Floors 2, 3 and 4.
 ; floors & {orders [cayley, _]}
 # [0, 6, 42]
 ```
-**Floor 5: grouping.** These count the ordered triples of Rooms that show it,
-on Floors 2, 3 and 4. They are the 7 * 6 * 4 that diverge on Floor 4, and
+**Rank 3 asserts again.** Floor 2 has three Rooms away from home, and at
+each one which history is written `0b0` is asserted. `flip-in` changes that
+at the Rooms it is given, and `breaks` counts the pairs of the eight
+histories that no longer meet alike. A change at one Room breaks 24 pairs.
+It is the exchange of step 7, and gives the other turn that notices. A
+change at two Rooms breaks none: with the turn held as it is, two of the
+three are free, and the third is where those two meet. A change at all three
+is the mirror. It breaks none either, once the two histories are exchanged.
+At rank 2 the order did not matter, so that did not show.
+```
+.entries {.fl _; (fl & {stay _}) + (fl & {turned (stay _)})};
+.flip-in (.rs)^{{_ & (.x, .s)^{[x, (x ~ rs) ? {s.!} : {s}]}}};
+.breaks-back (.f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [cayley, f [k], f [h]])}) .#};
+.es3 (entries floor2);
+; [(entries floor1) = moves, es3.#]
+# [<>, 8]
+; [[0b01], [0b10], [0b11]] & {breaks [flip-in _, es3]}
+# [24, 24, 24]
+; [[0b01, 0b10], [0b01, 0b11], [0b10, 0b11]] & {breaks [flip-in _, es3]}
+# [0, 0, 0]
+; [breaks [flip-in [0b01, 0b10, 0b11], es3], breaks-back [flip-in [0b01, 0b10, 0b11], es3], breaks [flip-in [0b00], es3]]
+# [24, 0, 40]
+```
+**Rank 4: grouping.** These count the ordered triples of Rooms that show it,
+on Floors 1, 2 and 3. They are the 7 * 6 * 4 that diverge on Floor 3, and
 grouping holds exactly for the others.
 ```
 ; floors & {groups [cayley, _]}
@@ -1019,7 +1130,7 @@ grouping holds exactly for the others.
 .quiet (.same, .rooms)^{same = (diverge rooms).!};
 .three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
 .timely (.p, .q, .r)^{quiet [regroup [cayley, p, q, r], three [p, q, r]]};
-; ((floor4 &|& floor4) &|& floor4) |& failing{timely [_ .0 .0, _ .0 .1, _ .1]} .#
+; ((floor3 &|& floor3) &|& floor3) |& failing{timely [_ .0 .0, _ .0 .1, _ .1]} .#
 # 0
 ```
 The turn notices, and does not remember. Grouping shows when three Rooms
@@ -1032,11 +1143,11 @@ grouping showed.
 ; regroup [cayley, 0b100, 0b010, 0b001]
 # ()
 ```
-**Floor 6: undo ends.** The return of a history is whatever brings it
+**Rank 5: undo ends.** The return of a history is whatever brings it
 home. Undo asks: meet a history with a strip, then with the strip's
 return. Is that one copy of the history for each member of the strip? It
 is asked from both sides, for strips whose Rooms are all distinct. Through
-Floor 5 the answer is always yes.
+rank 4 the answer is always yes.
 ```
 .back (.law, .xs)^{xs & {[_ .0, (_ .1) +^ (law [_ .0, _ .0])]}};
 .undone (.law, .xs, .h)^{
@@ -1057,22 +1168,22 @@ Floor 5 the answer is always yes.
 ; floors & {failures [cayley, steps, _]}
 # [0, 0, 0]
 ```
-On Floor 6 a single history can still be undone. But two strips, neither
+At rank 5 a single history can still be undone. But two strips, neither
 one empty, can meet and leave nothing.
 ```
 .first [stay 0b1000, stay 0b0101];
 .second [stay 0b1010, stay 0b0111];
 ; [level [(times [cayley, first, second]), []], undone [cayley, first, second .0]]
 # [<>, ()]
-; failures [cayley, steps, floor5]
+; failures [cayley, steps, floor4]
 # 0
 ```
 Undo was the earlier way to choose this law. Of the 4,096 rules that
 treat every Floor alike, only this one and its mirror image keep undo
-through Floor 5. No sign law of any kind keeps it on Floor 6. Both results
-are in Shtuka 010.12, which counts its Floors from the integers and so
-calls these 3 and 4. The first is a search in HC, and the second was solved
-in Python, not HC.
+through rank 4. No sign law of any kind keeps it at rank 5. Both results
+are in Shtuka 010.12, which names a rank by the Floor of its Rooms and so
+calls these Floors 3 and 4. The first is a search in HC, and the second was
+solved in Python, not HC.
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/05487351d0ae8405801d1d95f2820413a09d1d256f6205f855cb0087979e93ec/issues/010-stress-testing-final-results/010.12-HCL-the-Hotel-in-native-HC.md
 
 **What every Floor keeps.** Presence: every step away leaves a mark. Only
@@ -1146,18 +1257,18 @@ leave it, so
 A Room that ends by leaving has left home, so (a, b)* = (a*, -b). These are
 the Cayley-Dickson product and conjugation.
 
-*All Floors.* Floor 1 has one Room, no turn, and * changes nothing, so the
-strips at it are the integers of step 5, the numbers of Floor 2. Each Floor
-doubles the one below. Hence the numbers of Floor n, read by `level`, are
-the integers after n - 2 Cayley-Dickson doublings, for every n from 2 up.
+*All ranks.* Floor 0 has one Room, no turn, and * changes nothing, so the
+strips at it are the integers of step 5, the numbers of rank 1. Each rank
+doubles the one below. Hence the numbers of rank r, read by `level`, are
+the integers after r - 1 Cayley-Dickson doublings, for every r from 1 up.
 
 The argument uses finite counting and the distributive law. Figure 017.13
 proved the same result for the earlier typed Hotel.
 
 As an independent check, here is the doubling again, written on nested
-pairs of ordinary integers. It shares nothing with the fold. `n` is how
-many returns a Room has, which is one less than its Floor, and 0 stands for
-any pair of zeros.
+pairs of ordinary integers. It shares nothing with the fold. `n` is the
+Floor of a Room, which is how many bits it has, and 0 stands for any pair of
+zeros.
 ```
 .pair (.p, .q)^{(p = 0) ? {(q = 0) ? {0} : {[p, q]}} : {[p, q]}};
 .neg (.n, .p)^{(p = 0) ? {0} : {(n = 0) ? {-p} : {[(neg [n - 1, p .0]), (neg [n - 1, p .1])]}}};
@@ -1179,7 +1290,7 @@ any pair of zeros.
   (mul [n, (place p), (place q)]) = signed
 };
 .exceptions (.law, .fl)^{(fl &|& fl) |& failing{agree [law, _ .0, _ .1]} .#};
-; [floor2, floor3, floor4, floor5] & {exceptions [cayley, _]}
+; [floor1, floor2, floor3, floor4] & {exceptions [cayley, _]}
 # [0, 0, 0, 0]
 ```
 ## Checking the checks: other turns
@@ -1206,17 +1317,17 @@ gives each bit its distance from the newest.
 .parity {((_ %% 2) = 1) ? {0b1} : {0b0}};
 .passes (.p, .q)^{((placed p) &|& (placed q)) |& (.a, .b)^{a .< b}};
 .meets (.p, .q)^{((placed p) &|& (placed q)) |& (.a, .b)^{a = b}};
-; (floor5 &|& floor5) |& failing{(unmarked _) = (parity ((passes _).#))} .#
+; (floor4 &|& floor4) |& failing{(unmarked _) = (parity ((passes _).#))} .#
 # 0
-; (floor5 &|& floor5) |& failing{(marked _) = (parity (((passes _) + (meets _)).#))} .#
+; (floor4 &|& floor4) |& failing{(marked _) = (parity (((passes _) + (meets _)).#))} .#
 # 0
 ```
 With every bit marked, Clifford and Cayley-Dickson are one law on the Rooms
-of Floors 2 and 3, and part on Floor 4. Neither reading of Clifford shows
+of Floors 1 and 2, and part on Floor 3. Neither reading of Clifford shows
 grouping on these Floors, and both lose undo sooner: `marked` among the
-numbers of Floor 5, and `unmarked` among those of Floor 3. Presence says
+numbers of rank 4, and `unmarked` among those of rank 2. Presence says
 where. Each fails first where a Room other than home comes back the same
-way round: on Floor 4 for `marked`, and on Floor 2 for `unmarked`.
+way round: on Floor 3 for `marked`, and on Floor 1 for `unmarked`.
 ```
 ; floors & {(_ &|& _) |& failing{(marked _) = (cayley _)} .#}
 # [0, 0, 16]
@@ -1224,17 +1335,17 @@ way round: on Floor 4 for `marked`, and on Floor 2 for `unmarked`.
 # [[0, 0], [0, 0], [0, 0]]
 ; floors & {failures [marked, forks, _]}
 # [0, 0, 32]
-; [unmoved [marked, floor3], unmoved [marked, floor4]]
+; [unmoved [marked, floor2], unmoved [marked, floor3]]
 # [[0b00], [0b000, 0b111]]
-; [failures [unmarked, forks, floor2], unmoved [unmarked, floor2]]
+; [failures [unmarked, forks, floor1], unmoved [unmarked, floor1]]
 # [2, [0b0, 0b1]]
 ```
 **The two settings change together.** Change only one, and even a single
-history can no longer be undone among the numbers of Floor 5.
+history can no longer be undone among the numbers of rank 4.
 ```
 .only-swap (.p, .q)^{turn [at-right, odd, 0b1, p, q]};
 .only-any (.p, .q)^{turn [never, any, 0b1, p, q]};
-; [cayley, marked, only-swap, only-any] & {failures [_, steps, floor4]}
+; [cayley, marked, only-swap, only-any] & {failures [_, steps, floor3]}
 # [0, 0, 12, 12]
 ```
 **A missing exchange.** `astray` swaps only when both bits are `0b1`,
@@ -1242,9 +1353,9 @@ so it lacks the exchange in da. The checks must catch it.
 ```
 .at-both (.i, .j)^{i +& j};
 .astray (.p, .q)^{turn [at-both, any, 0b1, p, q]};
-; [floor2, floor3, floor4, floor5] & {exceptions [astray, _]}
+; [floor1, floor2, floor3, floor4] & {exceptions [astray, _]}
 # [0, 0, 6, 54]
-; [failures [astray, steps, floor4], failures [astray, forks, floor4]]
+; [failures [astray, steps, floor3], failures [astray, forks, floor3]]
 # [12, 108]
 ```
 **A turn that drifts.** `drifting` also swaps when both bits are `0b0`,
@@ -1260,7 +1371,7 @@ older turns, and Heredity must catch it.
 answer its error, and undo counts a failure for every pair.
 ```
 .broken (.p, .q)^{undefined-name p};
-; [exceptions [broken, floor3], disturbed [broken, floor3], failures [broken, steps, floor3]]
+; [exceptions [broken, floor2], disturbed [broken, floor2], failures [broken, steps, floor2]]
 # [$!.name-missing .undefined-name, $!.name-missing .undefined-name, 16]
 ```
 **None of them is a member.** The type of step 7 refuses every turn in this
@@ -1274,7 +1385,7 @@ Rooms on one Floor the zip loses nothing. Their newest bits alone are not enough
 pairs differ only in the third.
 ```
 .unzip {[pack (_ & {_ .0}), pack (_ & {_ .1})]};
-; (floor5 &|& floor5) |& failing{(unzip (_ .0 |&| (_ .1))) = _} .#
+; (floor4 &|& floor4) |& failing{(unzip (_ .0 |&| (_ .1))) = _} .#
 # 0
 ; [cayley [0b01010, 0b10001], cayley [0b01010, 0b10101]]
 # [0b1, 0b0]
@@ -1302,24 +1413,25 @@ law can be read from what Merge keeps.
 HC's ranked Denum multiplies by its own code. Give each history one unit
 at its Room and side, newest bit most significant, and the raw loads of
 the Denum product match the strip product for every pair of Rooms. A Denum
-of rank r has one load for each Room of Floor r + 1, so the Floor is one
-more than the rank.
+of rank r has one load for each Xorridor of Floor r, which is one for each
+entry a number of rank r can have. So the two ranks are the same, and
+`slots1` to `slots4` are named by them.
 ```
 KD <- './hc/denum.hc';
 .newest {(Bit &|& _) & {(_ .1) (_ .0)}};
-.slots2 (newest floor1);
+.slots1 (newest floor0);
+.slots2 (newest slots1);
 .slots3 (newest slots2);
 .slots4 (newest slots3);
-.slots5 (newest slots4);
 .loads (.slots, .xs)^{(slots & {tally [xs, [_, 0b0]]}) + (slots & {tally [xs, [_, 0b1]]})};
 .denum (.slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.*% ((slots .0).# + 1);])};
 .receives (.law, .slots, .xs, .ys)^{
   (KD.loads-of ((denum [slots, xs]) * (denum [slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };
 .refused (.law, .slots)^{(slots &|& slots) |& failing{receives [law, slots, [stay (_ .0)], [stay (_ .1)]]} .#};
-; [slots2, slots3, slots4, slots5] & {refused [cayley, _]}
+; [slots1, slots2, slots3, slots4] & {refused [cayley, _]}
 # [0, 0, 0, 0]
-; [slots2, slots3, slots4, slots5] & {refused [astray, _]}
+; [slots1, slots2, slots3, slots4] & {refused [astray, _]}
 # [0, 0, 6, 54]
-; [loads [floor1, times [cayley, (strip [3, 1]), (strip [1, 2])]], receives [cayley, floor1, (strip [3, 1]), (strip [1, 2])]]
+; [loads [floor0, times [cayley, (strip [3, 1]), (strip [1, 2])]], receives [cayley, floor0, (strip [3, 1]), (strip [1, 2])]]
 # [[5, 7], <>]
