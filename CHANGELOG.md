@@ -7,7 +7,14 @@
 
 ## v0.90.1 2026-12-28
 
-- **`hc/hotel.hc` finds a plane on Floor 1.** Meeting one step north is a
+- **The Floors of `hc/hotel.hc` start at Root.** Floor 0 is Root, the empty
+  list. Floor 1 has one Room, Floor 2 a pair, which gives the integers, and
+  Floor 3 four, which gives the complex numbers. Every Floor number is higher
+  than before: by one for a list of Rooms, and by two for a number system.
+  `floor0` is now `[]`, and the lists that were `floor0` to `floor4` are
+  `floor1` to `floor5`. A program that imports them must be renumbered.
+  `doc/hotel-tutorial.md` still has the old numbers.
+- **`hc/hotel.hc` finds a plane on Floor 3.** Meeting one step north is a
   quarter turn. A walk that meets its mirror image gives its squared length, as
   in Pythagoras' theorem, and two walks at right angles give 0. It is the plane
   of whole-number points.
