@@ -259,7 +259,7 @@
         },
         {
           "name": "constant.numeric.integer.hexadecimal.hclang",
-          "match": "\\b0[xX][0-9A-Fa-f]+\\b",
+          "match": "\\b0x[0-9A-Fa-f]+\\b",
           "comment": "Hexadecimal: 0xDEADBEEF"
         },
         {

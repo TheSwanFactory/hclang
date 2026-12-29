@@ -9,6 +9,10 @@ this file.
 
 - Highlight `0c`, the quaternary spelling of Bits, as a number (#705).
 
+### Changed
+
+- `0X5` is no longer highlighted as a number, since the lexer refuses it (#705).
+
 ## [0.2.8] - 2026-11-09
 
 ### Changed

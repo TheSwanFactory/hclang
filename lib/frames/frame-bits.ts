@@ -59,20 +59,19 @@ const digitsOf = (value: bigint, width: number, digitBits: number): string =>
     ? ""
     : value.toString(2 ** digitBits).padStart(width / digitBits, "0");
 
+/** Each quaternary digit as its two bits. */
+const QUATERNARY_BITS: readonly string[] = ["00", "01", "10", "11"];
+
 /**
- * The number that digits of `digitBits` bits each spell, as `digitsOf` writes
- * it. `BigInt` reads only the bases JavaScript spells, and base 4 is not one,
- * so each digit is read as its bits.
+ * The number a digit literal spells. `BigInt` reads every base JavaScript
+ * spells, far faster than its digits can be read one by one. Base 4 is the one
+ * it does not, so that is written as its bits first.
  */
-const valueOfDigits = (digits: string, digitBits: number): bigint =>
+const valueOfLiteral = (lexeme: string, grain: Grain): bigint =>
   BigInt(
-    `0b${
-      Array.from(
-        digits,
-        (digit) =>
-          parseInt(digit, 2 ** digitBits).toString(2).padStart(digitBits, "0"),
-      ).join("")
-    }`,
+    grain === 2
+      ? `0b${lexeme.slice(2).replace(/./g, (digit) => QUATERNARY_BITS[+digit])}`
+      : lexeme,
   );
 
 /**
@@ -155,10 +154,9 @@ export class FrameBits extends FrameAtom {
   /** The value a digit literal such as `0x5f` spells, leading zeros kept. */
   public static fromLiteral(lexeme: string): FrameBits {
     const { grain } = DIGIT_GRAINS[lexeme[1]];
-    const digits = lexeme.slice(2);
     return new FrameBits(
-      valueOfDigits(digits, grain),
-      digits.length * grain,
+      valueOfLiteral(lexeme, grain),
+      (lexeme.length - 2) * grain,
       grain,
     );
   }
