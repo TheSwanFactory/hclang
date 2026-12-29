@@ -152,12 +152,25 @@ coins, and it may be any length.
 `x ~ T` asks whether `x` is a `T`. The diary is a Room. A list with a 7 in it is
 not, because `Contrast` never made a 7.
 
-Tomorrow the coin will show one side or the other. So every Room has two Rooms
-above it, one for each thing that could happen next. Those have two each, and so
-on up. This is the Hotel, and its levels are the **Floors**. It is named after
-Claude Shannon, who showed that all information can be measured in bits. Floor 0
-has one Room, an empty diary. Floor 1 has two Rooms, Floor 2 has four, and each
-Floor has twice as many as the one below.
+Before the coin is on the table, the diary is empty. That Room is **Root**.
+
+```hc
+.root [];
+; [root ~ Room, root.#]
+# [<>, 0]
+```
+
+Put the coin down, and the diary has one entry. Which face is up? Nobody can
+say, and it does not matter: turn over every coin in the story, and it is the
+same story. So Root has one Room above it. On every evening after that, the coin
+is left alone or turned over, so every other Room has two Rooms above it, and
+those have two each.
+
+This is the Hotel, and its levels are the **Floors**. It is named after Claude
+Shannon, who showed that all information can be measured in bits. Floor 0 is
+Root. Floor 1 has the one Room where the coin has just been put down. Floor 2
+has a pair of Rooms, Floor 3 has four, and each Floor has twice as many as the
+one below.
 
 ## 3. Find your way around
 
@@ -193,17 +206,37 @@ visit. It is the coin trick, played once for each evening.
 So a diary depends on which face we called heads, and a Xorridor does not. **The
 Hotel is built from its Xorridors.**
 
-**Pick a home.** Choose any Room and call it home. Every other Room now has an
-**address**, which is its Xorridor from home. Let home be three heads.
+**Pick a home.** Choose any Room and call it home. Compare every other Room on
+its Floor with it. Let home be three heads.
 
 ```hc
-.pack {_ | \0\};
 .hhh [heads, heads, heads];
 .hth [heads, tails, heads];
 .htt [heads, tails, tails];
-; [pack (xorridor [hhh, hth]), pack (xorridor [hhh, htt])]
-# [0b010, 0b011]
+; [xorridor [hhh, hth], xorridor [hhh, htt]]
+# [[0b0, 0b1, 0b0], [0b0, 0b1, 0b1]]
 ```
+
+Both answers begin with `0b0`, and on one Floor they always will. Every diary
+there began the same way, with the coin being put down. So the first bit says
+nothing. Leave it out, and what is left is the Room's **address**: one bit for
+each evening after the first.
+
+```hc
+.Rest {[.begun []; .rest []; .apply_ {.x _; .b begun; .r rest;
+  @rest ((b = []) ? {r} : {r + [x]});
+  @begun [x];
+}]};
+.rest {(_ | (Rest ())).rest};
+.from (.start, .p)^{rest (xorridor [start, p])};
+.pack {_ | \0\};
+; [pack (from [hhh, hth]), pack (from [hhh, htt])]
+# [0b10, 0b11]
+```
+
+`rest` answers a list without the first thing in it, and `from` is the address
+of a Room, seen from home. You need not read `Rest` yet. It works like `Hold`,
+which step 5 explains.
 
 `pack` only makes the answer shorter to write. It takes a list of bits and
 pushes them together into one row. `\0\` is an empty row, and `|` feeds the list
@@ -213,28 +246,31 @@ How far apart are those two Rooms? You can compare their addresses, or walk the
 Xorridor between them.
 
 ```hc
-; [0b010 +^ 0b011, pack (xorridor [hth, htt])]
-# [0b001, 0b001]
+; [0b10 +^ 0b11, pack (from [hth, htt])]
+# [0b01, 0b01]
 ```
 
 The answers agree. On each evening, that is the third coin of step 1.
 
 From here on we can throw the diaries away. **A Room is its address,** a row of
 bits. Home is all `0b0`, since it does not differ from itself. To go up a Floor,
-add a bit at the end.
+add a bit at the end. So a Room on Floor 3 has two bits, and the one Room on
+Floor 1 has none, which is written `\0\`. Root has no address at all, because it
+has no first coin to compare with. `floor0` is Root itself, the empty list.
 
 ```hc
 .next {[_ 0b0, _ 0b1]};
-.floor0 [\0\];
-.floor1 (floor0 &| {next _});
+.floor0 root;
+.floor1 [\0\];
 .floor2 (floor1 &| {next _});
 .floor3 (floor2 &| {next _});
 .floor4 (floor3 &| {next _});
-.floors [floor1, floor2, floor3];
-; floor2
+.floor5 (floor4 &| {next _});
+.floors [floor2, floor3, floor4];
+; floor3
 # [0b00, 0b01, 0b10, 0b11]
-; [floor0, floor1, floor2, floor3, floor4] & {_.#}
-# [1, 2, 4, 8, 16]
+; [floor0, floor1, floor2, floor3, floor4, floor5] & {_.#}
+# [0, 1, 2, 4, 8, 16]
 ```
 
 `next` answers the two Rooms above a Room: hand a row a bit, and it goes on the
@@ -243,9 +279,10 @@ list. The Hotel is open.
 
 ## 4. Change who meets whom
 
-Bits can be collected as well as compared. Call a list of bits a **strip**. It
-can be as long as you like. Take two strips, and put them together in three
-ways.
+A bit is a Room of Floor 2: the coin was put down, and on the one evening since
+it was left alone, `0b0`, or turned over, `0b1`. Bits can be collected as well
+as compared. Call a list of bits a **strip**. It can be as long as you like.
+Take two strips, and put them together in three ways.
 
 ```hc
 .Bit <0b0, 0b1>;
@@ -283,11 +320,13 @@ which. Turn over every bit in both strips, and the product is the same.
 **Count a strip.** Join a strip of two to a strip of three, and there are five
 bits. Multiply them, and there are six, as two players meeting three make six
 handshakes. There are the whole numbers, with adding and multiplying. Nobody put
-them in.
+them in. Counting is all that Floor 1 can do, since its one Room has nothing to
+cancel against.
 
-**Now let opposites cancel.** Read `0b0` as a step forward and `0b1` as a step
-back. Walk along the strip. Whenever a step undoes one you are still holding,
-drop them both. `settle` does this, and answers what is left in your hand.
+**Now let opposites cancel.** Floor 2 has a pair of Rooms, and they are
+opposites. Read `0b0` as a step forward and `0b1` as a step back. Walk along the
+strip. Whenever a step undoes one you are still holding, drop them both.
+`settle` does this, and answers what is left in your hand.
 
 ```hc
 .Hold {[.held []; .apply_ {
@@ -355,11 +394,11 @@ So strips should add and multiply just as the integers do. Let us try it on
 every pair of strips up to three bits long, and count the failures. `|&` is a
 **filter**: it keeps the members of a list that pass a test. `failing` turns the
 test round, so what it keeps is what went wrong. `strips` is every Room on
-Floors 1 to 3, read as a strip, and the empty strip as well. That is 15.
+Floors 2 to 4, read as a strip, and the empty strip as well. That is 15.
 
 ```hc
 .failing (.test)^{{(test _).!}};
-.strips ([[]] + ((floor1 + floor2 + floor3) & {_ & {_}}));
+.strips ([[]] + ((floor2 + floor3 + floor4) & {_ & {_}}));
 .cases (strips &|& strips);
 ; cases.#
 # 225
@@ -375,10 +414,24 @@ no others. The answers from `?~` were about every case at once.
 
 ## 6. Put a name on the luggage
 
-So far a step is forward or back, and we have forgotten where in the Hotel it
-came from. Put a label on it. A **history** is a Room, and a bit that says which
-way round it arrives. It is like `-3x` in algebra, which has a letter and a
-sign. The Room is the letter, and the bit is the sign.
+So far a step is forward or back, and that is a Room of Floor 2. A Room upstairs
+has more evenings in its diary. Keep its first evening as the step, forward or
+back. Read the later evenings as where in the Hotel it went. They are written
+like a Room of the Floor below.
+
+A **history** holds the two apart: a Room, and a bit that says which way round
+it arrives. It is like `-3x` in algebra, which has a letter and a sign. The Room
+is the letter, and the bit is the sign. `as-room` puts the bit back in front,
+and shows the Room that a history is.
+
+```hc
+.as-room (.r, .s)^{pack ([s] + (r & {_}))};
+; [as-room [\0\, 0b1], as-room [0b1, 0b0], as-room [0b01, 0b1]]
+# [0b1, 0b01, 0b101]
+```
+
+So the histories at the Rooms of one Floor are the Rooms of the next Floor up. A
+strip of them is a **number** of that Floor.
 
 When two histories meet, compare their Rooms and compare their bits. If that
 were all, what would happen when a history meets itself? It would come home with
@@ -426,7 +479,7 @@ together with the other turned about, and checks that every history there has as
 many opposites as copies.
 
 With `still`, nothing upstairs is any different from downstairs. Count the pairs
-of Rooms on Floors 1, 2 and 3 where the order makes a difference.
+of Rooms on Floors 2, 3 and 4 where the order makes a difference.
 
 ```hc
 .orders (.law, .fl)^{(fl &|& fl) |& failing((.p, .q)^{(law [p, q]) = (law [q, p])}) .#};
@@ -514,14 +567,18 @@ does.
 
 ## 8. Climb the ladder
 
-Now go up. Each Floor has a question at the top of the stairs. Try to answer it
-before you read on.
+Now go up. The numbers of a Floor are strips of histories, at the Rooms of the
+Floor below. Floor 0 is Root, and Floor 1 can only count. From Floor 2, each
+Floor has a question at the top of the stairs. Try to answer it before you read
+on.
 
-**Floor 0: with only home, what can you count?** Each history is a plus or a
-minus, and there is nothing to turn on. These are the integers of step 5.
+**Floor 2: with only home, what can you count?** Its histories are at the one
+Room of Floor 1. Each is a plus or a minus, and there is nothing to turn on.
+These are the integers of step 5.
 
-**Floor 1: can a square be negative?** Do `0b1` with `0b1` by hand. It is the
-fourth case. Nothing is left showing, so the lower row is home. Turn.
+**Floor 3: can a square be negative?** Its histories are at the two Rooms of
+Floor 2. Do `0b1` with `0b1` by hand. It is the fourth case. Nothing is left
+showing, so the lower row is home. Turn.
 
 ```hc
 ; times [cayley, [stay 0b1], [stay 0b1]]
@@ -531,11 +588,16 @@ fourth case. Nothing is left showing, so the lower row is home. Turn.
 Room `0b1` times itself is home, with the bit flipped. Call home 1, and call
 Room `0b1` by the letter `i`. Then that line says `i` times `i` is -1. No
 integer does that. Now you can write numbers like `3 + 2i`, with three at home
-and two in Room `0b1`. Floor 1 is the **complex numbers** with whole-number
-parts.
+and two in Room `0b1`. Floor 3 is the **complex numbers** with whole-number
+parts. It has four Rooms, and they are 1, `i`, -1 and -`i`.
+
+```hc
+; [stay 0b0, stay 0b1, turned (stay 0b0), turned (stay 0b1)] & {as-room _}
+# [0b00, 0b01, 0b10, 0b11]
+```
 
 **And now there is a plane.** Let home be a step east, and let `i` be a step
-north. A strip on Floor 1 is then a walk, and `point` says where it ends. Go
+north. A number of Floor 3 is then a walk, and `point` says where it ends. Go
 three east and four north. Then multiply the whole walk by `i`.
 
 ```hc
@@ -608,8 +670,9 @@ that comes to nothing. It has lengths and right angles, and multiplying turns
 and stretches it. So far it is a grid: you can stand only at whole-number
 points, and the space between them is still to be earned.
 
-**Floor 2: can you swap the factors?** Three Rooms here are away from home. Call
-them `i` for `0b10`, `j` for `0b01` and `k` for `0b11`.
+**Floor 4: can you swap the factors?** Its histories are at the four Rooms of
+Floor 3, and three of those are away from home. Call them `i` for `0b10`, `j`
+for `0b01` and `k` for `0b11`.
 
 ```hc
 ; [meet [cayley, stay 0b10, stay 0b01], meet [cayley, stay 0b01, stay 0b10]]
@@ -621,7 +684,7 @@ minus `k`. These are the **quaternions**, which William Rowan Hamilton found in
 1843. They are used today to turn things in three dimensions, in games and in
 spacecraft.
 
-Count again the pairs where order matters, on Floors 1, 2 and 3.
+Count again the pairs of Rooms where order matters, on Floors 2, 3 and 4.
 
 ```hc
 ; floors & {orders [cayley, _]}
@@ -629,12 +692,13 @@ Count again the pairs where order matters, on Floors 1, 2 and 3.
 ```
 
 Order matters exactly when the two Rooms are different and neither is home.
-Floor 2 has three Rooms away from home. Each can be paired with two others, and
-three times two is 6. Floor 3 has seven, and seven times six is 42.
+Floor 3 has three Rooms away from home. Each can be paired with two others, and
+three times two is 6. Floor 4 has seven, and seven times six is 42.
 
-**Floor 3: can you move the brackets?** In school, `(2 * 3) * 4` and
-`2 * (3 * 4)` are the same, and you stop writing the brackets. On Floor 3 you
-have to keep them.
+**Floor 5: can you move the brackets?** In school, `(2 * 3) * 4` and
+`2 * (3 * 4)` are the same, and you stop writing the brackets. Among the numbers
+of Floor 5 you have to keep them. Its histories are at the eight Rooms of
+Floor 4.
 
 ```hc
 ; meet [cayley, (meet [cayley, stay 0b100, stay 0b010]), stay 0b001]
@@ -654,13 +718,14 @@ the other, depending on which two meet first. Do the last meeting by hand:
   (meet [law, (meet [law, stay x, stay y]), stay z]) = (meet [law, stay x, (meet [law, stay y, stay z])])
 };
 .groups (.law, .fl)^{((fl &|& fl) &|& fl) |& failing{regroup [law, _ .0 .0, _ .0 .1, _ .1]} .#};
-; [groups [cayley, floor2], groups [cayley, floor3]]
+; [groups [cayley, floor3], groups [cayley, floor4]]
 # [0, 168]
 ```
 
-There are none on Floor 2, and 168 on Floor 3. Remember that number.
+There are none among the Rooms of Floor 3, and 168 among those of Floor 4.
+Remember that number.
 
-**Floor 4: can two things that are not zero multiply to zero?** On every Floor
+**Floor 6: can two things that are not zero multiply to zero?** On every Floor
 so far they never do. That is why you can undo a multiplication by dividing.
 
 ```hc
@@ -675,22 +740,24 @@ so far they never do. That is why you can undo a multiplication by dividing.
 Each strip has two histories in two different Rooms, so neither comes to zero.
 But their product has two histories in Room `0b0010` and two in Room `0b1111`,
 and each pair cancels. In school, if `x * y` is 0 then `x` or `y` is 0, and that
-is how you solve equations by factoring. On Floor 4, among the **sedenions**, it
+is how you solve equations by factoring. On Floor 6, among the **sedenions**, it
 is no longer so.
 
 Look back down the stairs.
 
 | Floor | Rooms | Usual name                    | What it shows                |
 | ----- | ----- | ----------------------------- | ---------------------------- |
-| 0     | 1     | integers                      | where the counting starts    |
-| 1     | 2     | complex numbers (whole parts) | a square can be -1: a plane  |
-| 2     | 4     | quaternions                   | order matters                |
-| 3     | 8     | octonions                     | brackets matter              |
-| 4     | 16    | sedenions                     | multiplying cannot be undone |
+| 0     | Root  |                               | nothing has happened yet     |
+| 1     | 1     | whole numbers                 | counting                     |
+| 2     | 2     | integers                      | opposites cancel             |
+| 3     | 4     | complex numbers (whole parts) | a square can be -1: a plane  |
+| 4     | 8     | quaternions                   | order matters                |
+| 5     | 16    | octonions                     | brackets matter              |
+| 6     | 32    | sedenions                     | multiplying cannot be undone |
 
 Mathematicians climb this ladder too. Theirs is named after Arthur Cayley and
 Leonard Dickson. A number on one Floor is a pair of numbers from the Floor
-below, and one formula says how pairs multiply:
+below, and from Floor 3 up one formula says how pairs multiply:
 
 ```text
 (a, b)(c, d) = (ac - d*b, da + bc*)
@@ -702,11 +769,11 @@ and we reached it from two covered coins.
 
 ## Two side trips
 
-**Where does 168 come from?** Leave home out, and Floor 3 has seven Rooms. Call
+**Where does 168 come from?** Leave home out, and Floor 4 has seven Rooms. Call
 them points. Compare any two and you get a third. Call those three a line.
 
 ```hc
-.points (floor3 |& {0b1 ~ _});
+.points (floor4 |& {0b1 ~ _});
 .pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
 .line (.x, .y)^{points |& {_ ~ [x, y, x +^ y]}};
 .lines ((pairs |& {.l (line _); [l .0, l .1] = _}) & {line _});
@@ -740,19 +807,19 @@ many Rooms cast each shadow.
 .excess {.s (sides _); (s .0) - (s .1)};
 .shadow {excess (_ & {_})};
 .census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
-; floor3 & {shadow _}
+; floor4 & {shadow _}
 # [3, 1, 1, -1, 1, -1, -1, -3]
-; [floor0, floor1, floor2, floor3, floor4] & {census _}
+; [floor1, floor2, floor3, floor4, floor5] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
 ```
 
-That is Pascal's triangle, one row for each Floor.
+That is Pascal's triangle, one row for each Floor from 1 up.
 
 ## So, is it a shtuka?
 
 Look at what you have built. You began with whether two coins match, and that is
 not a number. The Rooms came next, and the Xorridors between them. The Fano
-plane was there on Floor 3 as soon as you compared Rooms. The integers came from
+plane was there on Floor 4 as soon as you compared Rooms. The integers came from
 reading strips, and they are only one way to read them. Then came a plane, and
 the ruler for it was the one thing that did not care which way was north.
 
@@ -923,12 +990,12 @@ is `0b1` too. After that `j` says whether the rows below were swapped, and so
 which of the two older answers to go on from. The line for `swapped` is the
 same, with the two rows exchanged.
 
-Here is the whole law on Floor 2. Each row is a left Room, and each column a
+Here is the whole law on Floor 3. Each row is a left Room, and each column a
 right Room, in the order `0b00`, `0b01`, `0b10`, `0b11`. The first row and the
 first column are home, and they never turn.
 
 ```hc
-; floor2 & {.x _; floor2 & {cayley [x, _]}}
+; floor3 & {.x _; floor3 & {cayley [x, _]}}
 # [[0b0, 0b0, 0b0, 0b0], [0b0, 0b1, 0b1, 0b0], [0b0, 0b0, 0b1, 0b1], [0b0, 0b1, 0b0, 0b1]]
 ```
 
@@ -964,7 +1031,7 @@ things.
 
 1. It writes three other laws. Each one gets in when a test is left out or made
    weaker. So the list cannot be shortened.
-2. It tries every one of the 512 laws on Floor 2 that are quiet at home. Two
+2. It tries every one of the 512 laws on Floor 3 that are quiet at home. Two
    pass. They are one law told two ways: exchange the two ways round at any one
    Room, and either becomes the other.
 3. It argues, with symbols in place of Rooms, that the same holds on every
@@ -973,7 +1040,7 @@ things.
 
 **Is it the usual ladder?** The four cases of the law are asked, of every Floor.
 The comparison with the Cayley-Dickson formula is counted, on every pair of
-Rooms through Floor 4. The step from the four cases to the formula, on every
+Rooms through Floor 5. The step from the four cases to the formula, on every
 Floor, is an argument written out in the file, and HC does not check it.
 
 ## Appendix D: checking the checks
@@ -1000,10 +1067,10 @@ the lower row shows any `0b1`, but whether it shows an odd number of them.
 .marked (.x, .y)^{((x |&| y) | (Clifford ())).turns};
 ; floors & {(_ &|& _) |& failing{(marked _) = (cayley _)} .#}
 # [0, 0, 16]
-; [groups [marked, floor3], groups [cayley, floor3]]
+; [groups [marked, floor4], groups [cayley, floor4]]
 # [0, 168]
 ```
 
-The two laws are the same on Floors 1 and 2, and they part on Floor 3.
+The two laws are the same on Floors 2 and 3, and they part on Floor 4.
 Clifford's law never shows grouping there. If the checks could not tell these
 two apart, they would not be worth much.

@@ -6,14 +6,20 @@ Explore 024.34 asks why the Denum Elevator uses this particular sign law. Up to
 a change of reference, it finds that the Cayley–Dickson law (BSP, Bitwise
 Skew-Parity) is the only sign law that satisfies four conditions on every
 Floor. That entry checks the answer by linear algebra over 𝔽₂ in Python. This
-testdoc checks it in HC, on the sign law the shipped ranked Denum product `*` computes, for
-every Floor the Denum reaches (up to Floor 4, the sedenions):
+testdoc checks it in HC, on the sign law the shipped ranked Denum product `*`
+computes, for every Floor the Denum reaches, up to the sedenions:
 https://app.quilt.bio/b/protology/packages/occurrence/explore/tree/latest/issues/024-denum-elevator/024.34-HCL-Opus55-What-selects-BSP.md
 
 ## The setting
 
-A Room on Floor n is an n-bit label, with the oldest Refinement as the lowest
-bit. Rooms combine by XOR, and Zero is the label 0. A sign law, or Twist,
+Floors are numbered as in `hc/hotel.hc`. Floor 0 is Root, and a Room on Floor
+n is a label of n - 1 bits, with the oldest Refinement as the lowest bit. A
+sign law among the Rooms of one Floor multiplies the numbers of the next. So
+the 8 Rooms of Floor 4 carry the octonions, and are called the octonion Floor
+below. The 16 Rooms of Floor 5 carry the sedenions, and are the sedenion Floor.
+Explore 024.34 numbers a Floor by its bits, which is one lower.
+
+Rooms combine by XOR, and Zero is the label 0. A sign law, or Twist,
 gives one bit w(a, b) for each ordered pair: 0 when e_a e_b lands on
 +e_{a⊕b}, and 1 when it lands on -e_{a⊕b}. A Twist answers 0 whenever either
 Room is Zero.
@@ -242,6 +248,7 @@ needed: drop any one, and a different law satisfies the other three.
 024.34 reads the conditions as principles. Every Room is noticed alike.
 Grouping leaves no trace without divergence, and is always observable at a new
 divergence. Adding a Refinement never rewrites the law among older Rooms. The
-Python check there continues to Floor 7. This testdoc covers Floors 1–4, the
-Floors the Denum reaches, and proves nothing about higher Floors.
+Python check there continues to Rooms of seven bits, which are on Floor 8.
+This testdoc covers Floors 2 to 5, the Floors the Denum reaches, and says
+nothing about higher Floors.
 ```
