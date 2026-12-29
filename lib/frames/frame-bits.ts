@@ -15,11 +15,11 @@ import {
 } from "../scan.ts";
 
 /**
- * The width in bits of one piece. Each has a spelling: `0b`, `0o`, `0x` and
- * `\n\…`. The set is closed under greatest common divisor, so every join has
- * one too.
+ * The width in bits of one piece. Each has a spelling: `0b`, `0c`, `0o`, `0x`
+ * and `\n\…`. The set is closed under greatest common divisor, so every join
+ * has one too.
  */
-export type Grain = 1 | 3 | 4 | 8;
+export type Grain = 1 | 2 | 3 | 4 | 8;
 
 /** What a bitwise operator does to two unsigned numbers of the same width. */
 export type BitOperation = (left: bigint, right: bigint) => bigint;
@@ -28,6 +28,7 @@ export type BitOperation = (left: bigint, right: bigint) => bigint;
 const DIGIT_GRAINS: Readonly<Record<string, { grain: Grain; digit: RegExp }>> =
   {
     b: { grain: 1, digit: /[01]/ },
+    c: { grain: 2, digit: /[0-3]/ },
     o: { grain: 3, digit: /[0-7]/ },
     x: { grain: 4, digit: /[0-9a-fA-F]/ },
   };
@@ -35,6 +36,7 @@ const DIGIT_GRAINS: Readonly<Record<string, { grain: Grain; digit: RegExp }>> =
 /** The prefix a value of each digit grain prints with. */
 const DIGIT_PREFIX: Readonly<Record<Exclude<Grain, 8>, string>> = {
   1: "0b",
+  2: "0c",
   3: "0o",
   4: "0x",
 };
@@ -42,6 +44,7 @@ const DIGIT_PREFIX: Readonly<Record<Exclude<Grain, 8>, string>> = {
 /** What `valueType()` answers: the class together with a grain (a29/02 §3). */
 const GRAIN_TYPES: Readonly<Record<Grain, object>> = {
   1: Object.freeze({ grain: 1 }),
+  2: Object.freeze({ grain: 2 }),
   3: Object.freeze({ grain: 3 }),
   4: Object.freeze({ grain: 4 }),
   8: Object.freeze({ grain: 8 }),
@@ -55,6 +58,21 @@ const digitsOf = (value: bigint, width: number, digitBits: number): string =>
   width === 0
     ? ""
     : value.toString(2 ** digitBits).padStart(width / digitBits, "0");
+
+/** Each quaternary digit as its two bits. */
+const QUATERNARY_BITS: readonly string[] = ["00", "01", "10", "11"];
+
+/**
+ * The number a digit literal spells. `BigInt` reads every base JavaScript
+ * spells, far faster than its digits can be read one by one. Base 4 is the one
+ * it does not, so that is written as its bits first.
+ */
+const valueOfLiteral = (lexeme: string, grain: Grain): bigint =>
+  BigInt(
+    grain === 2
+      ? `0b${lexeme.slice(2).replace(/./g, (digit) => QUATERNARY_BITS[+digit])}`
+      : lexeme,
+  );
 
 /**
  * The bytes a text gives, one for each character as the byte spelling `\1\a`
@@ -81,11 +99,11 @@ export class FrameBits extends FrameAtom {
   ] as const satisfies readonly SigilStart[];
 
   /**
-   * Base sigils reserved for grains no constructor builds yet: `0t` (base 32)
-   * and `0s` (base 64). They are lexical errors, where they used to lex and
-   * then crash the interpreter on `BigInt`.
+   * What a leading zero reserves: any letter right after it names a base, so
+   * one that spells no grain is a lexical error. Read as zero times a name, as
+   * it once was, a mistyped base such as `0B1` could answer `0`.
    */
-  public static readonly UNBUILT_PREFIXES: readonly string[] = ["t", "s"];
+  private static readonly BASE_LETTER = /^\p{L}$/u;
 
   /** The digit spellings; `FrameBytePayload.SYNTAX` reads the byte spelling. */
   public static readonly SYNTAX: AtomSyntax = {
@@ -98,14 +116,11 @@ export class FrameBits extends FrameAtom {
       const lexeme = `${FrameBits.BITS_START}${source}`;
       // The leading zero admits a base sigil or a decimal digit.
       if (source === "") {
-        if (FrameBits.UNBUILT_PREFIXES.includes(char)) {
+        const isBase = Object.hasOwn(DIGIT_GRAINS, char);
+        if (!isBase && FrameBits.BASE_LETTER.test(char)) {
           return lexFailure("blob-base", `${lexeme}${char}`);
         }
-        return includeOrReserve(
-          char,
-          char in DIGIT_GRAINS || /\d/.test(char),
-          lexeme,
-        );
+        return includeOrReserve(char, isBase || /\d/.test(char), lexeme);
       }
 
       const digit = DIGIT_GRAINS[source[0]]?.digit ?? /\d/;
@@ -139,7 +154,11 @@ export class FrameBits extends FrameAtom {
   /** The value a digit literal such as `0x5f` spells, leading zeros kept. */
   public static fromLiteral(lexeme: string): FrameBits {
     const { grain } = DIGIT_GRAINS[lexeme[1]];
-    return new FrameBits(BigInt(lexeme), (lexeme.length - 2) * grain, grain);
+    return new FrameBits(
+      valueOfLiteral(lexeme, grain),
+      (lexeme.length - 2) * grain,
+      grain,
+    );
   }
 
   /** The value of grain eight that holds `bytes`, each from 0 to 255. */
