@@ -35,6 +35,8 @@ The simplest Identifiers are Literals, e.g.:
 # 12345
 ; 0b101 # Binary
 # 0b101
+; 0c13 # Quaternary
+# 0c13
 ; 0xdeadbeef # Hexadecimal
 # 0xdeadbeef
 ```
@@ -300,14 +302,16 @@ blobs without converting integers:
 ```
 
 Binary data acts as an array of pieces, and the base it is written in is the
-_grain_, the width of one piece (spec a29). `0b` hands out bits, `0o` three bits,
-`0x` nibbles and `\n\…` bytes, first piece first, including leading zeros. `.#`
-counts pieces and `.##` counts bits:
+_grain_, the width of one piece (spec a29). `0b` hands out bits, `0c` two bits,
+`0o` three bits, `0x` nibbles and `\n\…` bytes, first piece first, including
+leading zeros. `.#` counts pieces and `.##` counts bits:
 ```
 ; 0b00101 | []
 # [0b0, 0b0, 0b1, 0b0, 0b1]
 ; [0x5f & {_}, \2\Hi & {_}, 0x5f .1]
 # [[0x5, 0xf], [\1\H, \1\i], 0xf]
+; [0c0132 & {_}, 0c0132.#, 0c0132.##]
+# [[0c0, 0c1, 0c3, 0c2], 4, 8]
 ; [0x5f.#, 0x5f.##, \2\Hi.#, \2\Hi.##]
 # [2, 8, 2, 16]
 ```

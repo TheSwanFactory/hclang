@@ -115,11 +115,12 @@ Reading the current instant is a grant rather than a literal. It is spelled
 ### BLOBs (Binary Large Objects)
 
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
-- **Binary, octal and hex**: `0b101`, `0o755`, `0xDEADBEEF`. `0t` and `0s` are
-  reserved for base-32 and base-64 blobs, which are not implemented, so either
-  is a lexical error, as is a sigil with no digit after it (`0x`)
-- **Grain**: the pieces `&` hands out are bytes, bits, three bits and nibbles
-  respectively, each written as the whole is
+- **Binary, quaternary, octal and hex**: `0b101`, `0c13`, `0o755`, `0xDEADBEEF`.
+  `0t` and `0s` are reserved for base-32 and base-64 blobs, which are not
+  implemented, so either is a lexical error, as is a sigil with no digit after
+  it (`0x`)
+- **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits and
+  nibbles respectively, each written as the whole is
 
 ### Resources
 

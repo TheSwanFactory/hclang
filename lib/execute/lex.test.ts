@@ -613,7 +613,7 @@ describe("Lex", () => {
   });
 
   it("keeps explicitly prefixed zero source as blobs", () => {
-    for (const source of ["0b101", "0o17", "0xff"]) {
+    for (const source of ["0b101", "0c13", "0o17", "0xff"]) {
       const atoms = lexAtoms(`${source} `);
 
       expect(atoms).toHaveLength(1);
@@ -623,7 +623,13 @@ describe("Lex", () => {
   });
 
   it("routes zero source identically across chunk boundaries", () => {
-    for (const [source, printed] of [["0123", "123"], ["0b101", "0b101"]]) {
+    for (
+      const [source, printed] of [
+        ["0123", "123"],
+        ["0b101", "0b101"],
+        ["0c13", "0c13"],
+      ]
+    ) {
       for (let split = 1; split < source.length; split++) {
         expect(
           lexChunkedAtoms([source.slice(0, split), source.slice(split)]).map(

@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.92.0 2026-12-29
+
+- **`0c` spells Bits of grain 2**, with the digits `0` to `3`. It is quaternary,
+  so `0c13` is `0b0111` with `=`, and hands out `0c1` and `0c3`. Joins and
+  bitwise operators whose common grain is 2 now print this way, as `0x5 0c3` is
+  `0c113`. Before, `0c13` was read as `0` and then the name `c13` (#705).
+
 ## v0.91.0 2026-12-28
 
 - **Breaking: a malformed schema is never created.** It answers an error

@@ -15,11 +15,11 @@ import {
 } from "../scan.ts";
 
 /**
- * The width in bits of one piece. Each has a spelling: `0b`, `0o`, `0x` and
- * `\n\…`. The set is closed under greatest common divisor, so every join has
- * one too.
+ * The width in bits of one piece. Each has a spelling: `0b`, `0c`, `0o`, `0x`
+ * and `\n\…`. The set is closed under greatest common divisor, so every join
+ * has one too.
  */
-export type Grain = 1 | 3 | 4 | 8;
+export type Grain = 1 | 2 | 3 | 4 | 8;
 
 /** What a bitwise operator does to two unsigned numbers of the same width. */
 export type BitOperation = (left: bigint, right: bigint) => bigint;
@@ -28,6 +28,7 @@ export type BitOperation = (left: bigint, right: bigint) => bigint;
 const DIGIT_GRAINS: Readonly<Record<string, { grain: Grain; digit: RegExp }>> =
   {
     b: { grain: 1, digit: /[01]/ },
+    c: { grain: 2, digit: /[0-3]/ },
     o: { grain: 3, digit: /[0-7]/ },
     x: { grain: 4, digit: /[0-9a-fA-F]/ },
   };
@@ -35,6 +36,7 @@ const DIGIT_GRAINS: Readonly<Record<string, { grain: Grain; digit: RegExp }>> =
 /** The prefix a value of each digit grain prints with. */
 const DIGIT_PREFIX: Readonly<Record<Exclude<Grain, 8>, string>> = {
   1: "0b",
+  2: "0c",
   3: "0o",
   4: "0x",
 };
@@ -42,6 +44,7 @@ const DIGIT_PREFIX: Readonly<Record<Exclude<Grain, 8>, string>> = {
 /** What `valueType()` answers: the class together with a grain (a29/02 §3). */
 const GRAIN_TYPES: Readonly<Record<Grain, object>> = {
   1: Object.freeze({ grain: 1 }),
+  2: Object.freeze({ grain: 2 }),
   3: Object.freeze({ grain: 3 }),
   4: Object.freeze({ grain: 4 }),
   8: Object.freeze({ grain: 8 }),
@@ -55,6 +58,22 @@ const digitsOf = (value: bigint, width: number, digitBits: number): string =>
   width === 0
     ? ""
     : value.toString(2 ** digitBits).padStart(width / digitBits, "0");
+
+/**
+ * The number that digits of `digitBits` bits each spell, as `digitsOf` writes
+ * it. `BigInt` reads only the bases JavaScript spells, and base 4 is not one,
+ * so each digit is read as its bits.
+ */
+const valueOfDigits = (digits: string, digitBits: number): bigint =>
+  BigInt(
+    `0b${
+      Array.from(
+        digits,
+        (digit) =>
+          parseInt(digit, 2 ** digitBits).toString(2).padStart(digitBits, "0"),
+      ).join("")
+    }`,
+  );
 
 /**
  * The bytes a text gives, one for each character as the byte spelling `\1\a`
@@ -139,7 +158,12 @@ export class FrameBits extends FrameAtom {
   /** The value a digit literal such as `0x5f` spells, leading zeros kept. */
   public static fromLiteral(lexeme: string): FrameBits {
     const { grain } = DIGIT_GRAINS[lexeme[1]];
-    return new FrameBits(BigInt(lexeme), (lexeme.length - 2) * grain, grain);
+    const digits = lexeme.slice(2);
+    return new FrameBits(
+      valueOfDigits(digits, grain),
+      digits.length * grain,
+      grain,
+    );
   }
 
   /** The value of grain eight that holds `bytes`, each from 0 to 255. */

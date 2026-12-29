@@ -3,6 +3,12 @@
 All notable changes to the Homoiconic C VS Code extension will be documented in
 this file.
 
+## [Unreleased]
+
+### Added
+
+- Highlight `0c`, the quaternary spelling of Bits, as a number (#705).
+
 ## [0.2.8] - 2026-11-09
 
 ### Changed

@@ -32,7 +32,7 @@ describe("FrameBits syntax", () => {
   });
 
   it("refuses a base sigil with no digit after it", () => {
-    for (const sigil of ["b", "o", "x"]) {
+    for (const sigil of ["b", "c", "o", "x"]) {
       expect(scan(" ", sigil)).toEqual({
         disposition: ScanDisposition.Error,
         message: `$!.lex-blob-digit 0${sigil}`,
@@ -53,6 +53,7 @@ describe("FrameBits syntax", () => {
   it("scans digits according to the selected base", () => {
     const cases = [
       ["b10", "1", "2"],
+      ["c13", "3", "4"],
       ["o7", "7", "8"],
       ["xF", "a", "G"],
     ];
@@ -71,8 +72,17 @@ describe("FrameBits syntax", () => {
 
 describe("FrameBits", () => {
   it("prints every grain as it is written, leading zeros included", () => {
-    for (const lexeme of ["0b00001", "0b0000", "0o017", "0x00abc", "0xdead"]) {
-      expect(bits(lexeme).toString()).toEqual(lexeme);
+    for (
+      const lexeme of [
+        "0b00001",
+        "0b0000",
+        "0c0013",
+        "0o017",
+        "0x00abc",
+        "0xDEAD",
+      ]
+    ) {
+      expect(bits(lexeme).toString()).toEqual(lexeme.toLowerCase());
     }
     expect(bytes("Hi").toString()).toEqual("\\2\\Hi");
     expect(bytes("\u0000\u00ff").toString()).toEqual("\\2\\\u0000\u00ff");
@@ -88,6 +98,7 @@ describe("FrameBits", () => {
   it("acts as an array of pieces of its own grain (a29/02 §2)", () => {
     const cases: [FrameBits, string[], string][] = [
       [bits("0b101"), ["0b1", "0b0", "0b1"], "3"],
+      [bits("0c13"), ["0c1", "0c3"], "4"],
       [bits("0o17"), ["0o1", "0o7"], "6"],
       [bits("0x5f"), ["0x5", "0xf"], "8"],
       [bytes("Hi"), ["\\1\\H", "\\1\\i"], "16"],
@@ -122,6 +133,7 @@ describe("FrameBits", () => {
     const holds = (left: Frame, right: Frame) =>
       left.equals(right) === Frame.all;
     expect(holds(bits("0x5"), bits("0b0101"))).toBe(true);
+    expect(holds(bits("0c13"), bits("0b0111"))).toBe(true);
     expect(holds(bits("0b01001000"), bytes("H"))).toBe(true);
     expect(holds(bits("0b01"), bits("0b1"))).toBe(false);
     // Five bits used to print, and so to compare, as the eight of `0x0b`.
@@ -136,6 +148,8 @@ describe("FrameBits", () => {
       left.typeEquals(right) === Frame.all;
     expect(holds(bits("0x5"), bits("0x5"))).toBe(true);
     expect(holds(bits("0x5"), bits("0b0101"))).toBe(false);
+    expect(holds(bits("0c13"), bits("0c13"))).toBe(true);
+    expect(holds(bits("0c13"), bits("0x7"))).toBe(false);
     expect(holds(bits("0x5f").at(0), bits("0x5"))).toBe(true);
   });
 
@@ -147,6 +161,11 @@ describe("FrameBits", () => {
       [bytes("H"), bits("0x5"), "0x485"],
       [bits("0o7"), bits("0xf"), "0b1111111"],
       [bits("0o7"), bits("0o1"), "0o71"],
+      [bits("0c1"), bits("0c3"), "0c13"],
+      [bits("0c1"), bits("0xf"), "0c133"],
+      [bytes("H"), bits("0c1"), "0c10201"],
+      [bits("0c1"), bits("0o7"), "0b01111"],
+      [bits("0c1"), bits("0b1"), "0b011"],
       [bytes("H"), bytes("i"), "\\2\\Hi"],
       [bytes(""), bytes("i"), "\\1\\i"],
     ];

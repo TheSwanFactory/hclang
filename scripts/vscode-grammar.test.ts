@@ -52,6 +52,22 @@ const anchorMatches = (source: string): AnchorMatch[] =>
 const invalidMatches = (source: string): AnchorMatch[] =>
   matchesFor(invalidRules, source);
 
+Deno.test("each base's digits are one number, and no other digit is (#705)", () => {
+  const first = (source: string): string | undefined =>
+    grammar.repository.numbers.patterns.map((rule) => ({
+      rule,
+      match: new RegExp(rule.match).exec(source),
+    })).find(({ match }) => match?.[0] === source)?.rule.name;
+  const integer = "constant.numeric.integer";
+  expect(first("0b101")).toEqual(`${integer}.binary.hclang`);
+  expect(first("0c0123")).toEqual(`${integer}.quaternary.hclang`);
+  expect(first("0o17")).toEqual(`${integer}.octal.hclang`);
+  expect(first("0x5f")).toEqual(`${integer}.hexadecimal.hclang`);
+  for (const source of ["0c4", "0c14", "0c"]) {
+    expect(first(source)).toBeUndefined();
+  }
+});
+
 Deno.test("named error highlighting stops before surrounding source (#467)", () => {
   const patterns = grammar.repository.identifiers.patterns;
   const literal = patterns.find((rule) =>
