@@ -1,6 +1,16 @@
-# Shannon's Hotel, one step at a time
+# Shannon's Hotel: an absolute shtuka from two coins?
 
-Two coins lie covered on a table. A friend peeks under both, and tells you only
+What if the whole numbers are only a shadow? Then something must be casting it.
+
+Mathematicians have a name for the thing they are hunting: an **absolute
+shtuka**. _Shtuka_ is Russian for "thing", or "gadget". In the 1970s Vladimir
+Drinfeld found shtukas behind some close cousins of the whole numbers, and they
+turned out to hold deep secrets about them. An absolute one would do the same
+for the whole numbers themselves. There is no agreed definition of one yet.
+
+**We think you are about to build one, out of two coins.**
+
+Lay the coins on a table, covered. A friend peeks under both, and tells you only
 whether they match. Then both coins are turned over, still covered. **Does your
 friend's answer change?**
 
@@ -8,10 +18,14 @@ It does not. If they matched, they still match. If they differed, they still
 differ. You can forget which face is heads, and keep the answer.
 
 That is the only idea you need. From it we will build a hotel, one Floor at a
-time, and find numbers living there that nobody put in. First come the whole
-numbers, then the negatives. One Floor up, a square is negative. Above that, the
-order in which you multiply starts to matter, and then the brackets do. On Floor
-4, two things that are not zero multiply to zero.
+time. No numbers go in. The whole numbers come out, and then the negatives. One
+Floor up, a square is negative. Above that, the order in which you multiply
+starts to matter, and then the brackets do. On Floor 4, two things that are not
+zero multiply to zero.
+
+Everything in the boxes on this page has been run. That the Hotel is the thing
+the mathematicians are hunting is our claim, and it is not settled.
+[When you have built it](#so-is-it-a-shtuka), you can weigh it yourself.
 
 You need school algebra and no programming. The boxes hold a language called HC,
 which does the building. In a box, a line that begins with `;` asks something,
@@ -134,9 +148,10 @@ not, because `Contrast` never made a 7.
 
 Tomorrow the coin will show one side or the other. So every Room has two Rooms
 above it, one for each thing that could happen next. Those have two each, and so
-on up. This is the Hotel, and its levels are the **Floors**. Floor 0 has one
-Room, an empty diary. Floor 1 has two Rooms, Floor 2 has four, and each Floor
-has twice as many as the one below.
+on up. This is the Hotel, and its levels are the **Floors**. It is named after
+Claude Shannon, who showed that all information can be measured in bits. Floor 0
+has one Room, an empty diary. Floor 1 has two Rooms, Floor 2 has four, and each
+Floor has twice as many as the one below.
 
 ## 3. Find your way around
 
@@ -653,7 +668,41 @@ many Rooms cast each shadow.
 
 That is Pascal's triangle, one row for each Floor.
 
+## So, is it a shtuka?
+
+Look at what you have built. You began with whether two coins match, and that is
+not a number. The Rooms came next, and the Xorridors between them. The Fano
+plane was there on Floor 3 as soon as you compared Rooms. The integers came from
+reading strips, and they are only one way to read them.
+
+And reading loses something. Here are two different Rooms that cast the same
+shadow. Compare each of them with Room `0b100`, and look at the shadows again.
+
+```hc
+; [shadow 0b010, shadow 0b100]
+# [1, 1]
+; [shadow (0b010 +^ 0b100), shadow (0b100 +^ 0b100)]
+# [-1, 3]
+```
+
+The number 1 cannot tell those Rooms apart. The Hotel can. **The integers are
+the shadow. The Hotel is the structure.**
+
+That is why we think this is an absolute shtuka: a thing that comes before the
+whole numbers, and casts them. It is our best guess, and this page does not
+settle it. Mathematicians will ask for more. Drinfeld's shtukas come with a
+special twist, called **Frobenius**, that belongs to a prime number. A shtuka is
+nearly the same as its own twisted copy, and differs from it only at a few
+chosen places. Nobody has yet found that twist in the Hotel, or matched the
+Hotel to it for every prime.
+
+If you know how, or know why it cannot be done, please tell us.
+
 ## Where to go next
+
+The
+[white paper](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md)
+takes the shadows further, and says where the question came from.
 
 This page follows [`hc/hotel.hc`](../hc/hotel.hc), which tells the same story
 tersely, in the same eight steps and with the same names. It also holds several
