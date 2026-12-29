@@ -40,63 +40,56 @@ The same bits read at another grain are another number. `0b0010` is `3 - 1` at
 grain 1. At grain 2 its entries are (ID, ID) and (CON, ID), which is `1 - 1`. So
 a join of two grains has no one grain that reads as the sum.
 
-A **cast** reads a Xorridor of rank `r` as a Diaphoric Number of a higher rank
-`s`. Each entry is counted with ID for the `s - r` axis bits that it lacks. The
-Xorridor is not changed. Only the slot of each count is.
+A **cast** writes a Xorridor of rank `r` at a higher rank `s`. Each entry is
+followed by ID for the `s - r` axis bits that it lacks. The cast is a new
+Xorridor of the larger grain. The one it was made from is not changed.
 
-| Rank 1     | Cast to rank 2      |
-| ---------- | ------------------- |
-| `p` at ID  | `A = p` at ID, ID   |
-| `m` at CON | `C = m` at CON, ID  |
-|            | `B = 0` and `D = 0` |
+| Rank 1     | Cast to rank 2 |
+| ---------- | -------------- |
+| `p` of ID  | `p` of ID, ID  |
+| `m` of CON | `m` of CON, ID |
 
 ```hc
 .pad (.e, .k)^{(k = 0) ? {e} : {pad [e + 0b0, k - 1]}};
-.cast (.x, .floor)^{
-  .k (((floor .0).##) - ((x .0).##));
-  .entries (x & {pad [_, k]});
-  floor & {tally [entries, _]}
-};
-; [cast [0b0010, floor1], cast [0b0010, floor2], cast [0b0010, floor3]]
-# [[3, 1], [3, 0, 1, 0], [3, 0, 0, 0, 1, 0, 0, 0]]
-; (cast [0o1757, floor3]) = (diaphoric [0o1757, floor3])
-# <>
+.cast (.x, .k)^{pack (x & {pad [_, k]})};
+; [cast [0b0010, 1], cast [0b0010, 2]]
+# [0b00001000, 0b000000100000]
+; [(cast [0b0010, 2]) = 0o0040, diaphoric [0b0010, floor1], diaphoric [0o0040, floor3]]
+# [<>, [3, 1], [3, 0, 0, 0, 1, 0, 0, 0]]
 ```
 
-`pad` writes the entry that is counted. It does not write the Xorridor again.
+`cast [x, k]` adds `k` bits to every entry. The cast of `0b0010` to rank 3 has
+the bits of `0o0040`.
 
 - **Nothing is lost.** Every count is kept, and the new slots hold 0.
-- **A cast to the same rank changes nothing.** That is the second line.
 - **The new bits come last.** That agrees with the Hotel files, where a new
   Floor adds its bit at the end of a Room.
+- **HC prints a cast at grain 1,** because it cannot yet write bits again at
+  another grain (a29/02, section 4). `=` compares the bits whatever the grain.
 
 ## 4. The rule
 
-**To add two Diaphoric Numbers, cast the one of lower rank to the higher rank,
-and add the counts.** The sum has the higher rank.
+**To add two Diaphoric Numbers, cast the one of lower rank to the larger grain,
+and join.** The sum is a Xorridor of the larger grain, and its counts are the
+sums of the counts.
 
 ```hc
-.add (.x, .y, .floor)^{sum [cast [x, floor], cast [y, floor]]};
-; add [0b0010, 0o1757, floor3]
-# [3, 1, 0, 0, 1, 1, 0, 2]
-; (add [0b0010, 0b11, floor2]) = (cast [0b0010 + 0b11, floor2])
+; [0o0040 + 0o1757, diaphoric [0o0040 + 0o1757, floor3]]
+# [0o00401757, [3, 1, 0, 0, 1, 1, 0, 2]]
+; (diaphoric [0o0040 + 0o1757, floor3]) = (sum [diaphoric [0o0040, floor3], diaphoric [0o1757, floor3]])
 # <>
 ```
 
-The first line adds `3 - 1` of rank 1 to the number of rank 3 in record 11. The
-second says that casting a join of one grain is adding the casts.
+That adds `3 - 1` of rank 1 to the number of rank 3 in record 11.
 
 **It works, for these reasons.**
 
-- **The order does not matter,** and neither does the grouping of three, because
-  the counts are added slot by slot.
+- **After the cast it is the rule of section 2:** one grain, and a join.
+- **The order and the grouping do not change the counts,** though they change
+  the Xorridor.
 - **Casting in two steps is casting in one.** Both put ID in every bit that was
-  lacking.
-- **Within one rank it is the rule of section 2.**
-
-**The Xorridor of a sum.** The two parts are kept, each with its own grain. The
-sum is their two readings, cast and added. No single grain reads the plain join
-as the sum.
+  lacking. This one is not run: HC would need the cast at grain 2, and it prints
+  at grain 1.
 
 **`hc/denum.hc` does not do this yet.** A Denum refuses to add a Denum of
 another rank, with `$!!.denum-rank-domain`.
