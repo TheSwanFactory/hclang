@@ -820,6 +820,33 @@ schema lists, if it lists anything, every `.?+` holds of it, and no `.?-` does.
 A test that answers an error admits nothing. `~~` and `~~~` compare elements and
 check no Invariant.
 
+The nearest declaration of `.?+` or `.?-` is the one used, so a child that
+declares its own replaces its parent's. A law in a list may itself be a list of
+laws, so a child can add to its parent's laws by writing
+`.?- [(Odd.?-), {_ = 99}]` (spec a31/21). A schema keeps the types it was built
+with, as any binding shares a value: a law written later on the name `F_` is not
+in `<F_>`. A test reads the name each time, so `<{_ ~ F_}>` asks what `F_` says
+then:
+
+```hc
+; .Odd [.?- {(_ %% 2) = 0};]; .D <.^ Odd; .?- [(Odd.?-), {_ = 99}]; 1, 2, 99>; [1, 2, 99] & {_ ~ D}
+# [<>, (), ()]
+; .F_ <0b0, 0b1>; .Kept <F_>; .Asked <{_ ~ F_}>; .F_.?- 0b1; [0b1 ~ Kept, 0b1 ~ Asked]
+# [<>, ()]
+```
+
+A valid schema can contain error notes: `<$!.name-missing>` matches errors of
+that kind. A malformed schema is never created, and answers an error instead. It
+is malformed when a part of it fails as it is created. The body of a closure
+does not run then, so `<{_ = nope}>` is a schema:
+
+```hc
+; nope $!{$# ~ <$!.name-missing>}
+# <>
+; 0 ~ <.?- nope; 0, 1>
+# $!.name-missing .nope
+```
+
 Not everything is a schema in both places. A list is one after `~`, and inside
 `<…>` it is a value to equal. A test is one only inside `<…>`:
 
@@ -837,8 +864,7 @@ law holds with that value for each name.
 `<^C>` is the schema of what has `C` as its immediate parent, `.^` (spec
 a31/18). A constructor that writes `.^ C` in what it makes is told apart by it.
 It tests the parent and nothing else, so it is no contract about behaviour. It
-differs from `<C>`, which calls the closure `C` as a test. When `C` is an error,
-as a misspelled name is, that error is the answer and no schema is made.
+differs from `<C>`, which calls the closure `C` as a test.
 
 `<[T]>` is the schema of a list of any length whose every element the schema or
 test `T` admits, and which has no members and no parent of its own. When `T` is

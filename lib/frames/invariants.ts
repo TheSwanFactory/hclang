@@ -3,7 +3,8 @@
  *
  * Any object declares them as two properties. `.?+` holds what is always so,
  * and `.?-` what is never so. Each is one law or a list of laws, and a law is
- * whatever can stand in a schema: a test, a type, or a value to equal.
+ * whatever can stand in a schema: a test, a type, or a value to equal. In a
+ * list, a law may itself be a list of laws.
  *
  * They are checked wherever the object is used as a schema, which is on the
  * right of `~` and inside `<…>`, after what it lists has matched. An object
@@ -33,14 +34,26 @@ function lawsOf(holder: Frame, key: string): readonly Frame[] {
   for (const frame of declaredChain(holder)) {
     const held = frame.resolve_here(key, holder)?.value.referent();
     if (held === undefined) continue;
-    // kind test: a list states several laws; a test or a type is one, though
-    // both are lists of words.
-    return held instanceof FrameList && !isFrameMatcher(held) &&
-        schemaPredicateOf(held) === undefined
-      ? held.elements()
-      : [held];
+    return lawsIn(held);
   }
   return [];
+}
+
+/**
+ * The laws `held` states. A law of a list may be a list of laws, so a child
+ * adds to its parent's with `[(Odd.?-), {…}]`, however many those are (spec
+ * a31/21).
+ */
+function lawsIn(held: Frame): readonly Frame[] {
+  // kind test: a list states several laws; a test or a type is one, though
+  // both are lists of words.
+  return held instanceof FrameList && !isFrameMatcher(held) &&
+      schemaPredicateOf(held) === undefined
+    ? held.elements().flatMap((law) => {
+      const inner = law.referent();
+      return inner instanceof FrameList ? lawsIn(inner) : [law];
+    })
+    : [held];
 }
 
 /** The laws `holder` states: what is always so, and what is never so. */
