@@ -5,29 +5,22 @@
 Start with something that has two states. Never ask which state it is in. Ask
 only whether two of them are in the same state or in different states.
 
-**That question is enough to build the whole numbers.** It then gives the
-integers, with the reason that a negative times a negative is positive. It gives
-a square root of -1, and with it a plane that has right angles and Pythagoras'
-theorem. Above that come three more number systems:
-
-- the quaternions, where `ab` and `ba` can differ,
-- the octonions, where `(ab)c` and `a(bc)` can differ,
-- the sedenions, where two numbers that are not zero can multiply to zero.
-
-No number is assumed at the start, and no length.
+**That question, and lists to keep the answers in, are enough to build the whole
+numbers.** It then gives the integers, with the reason that a negative times a
+negative is positive. It gives a square root of -1, and with it a plane that has
+right angles and Pythagoras' theorem. Above that come number systems where `ab`
+and `ba` can differ, then where `(ab)c` and `a(bc)` can differ, and then where
+two numbers that are not zero can multiply to zero. No number is assumed at the
+start, and no length.
 
 So numbers may not be where mathematics begins. They may be a **shadow**: what
-is left of a larger structure when part of it is forgotten. Mathematicians have
-a name for a structure that would lie beneath the whole numbers in this way: an
-**absolute shtuka**. _Shtuka_ is Russian for "thing". In the 1970s Vladimir
-Drinfeld defined shtukas for number systems that behave much like the whole
-numbers, such as polynomials with coefficients in a finite field. An absolute
-shtuka would do the same for the whole numbers themselves.
+is left of a larger structure when part of it is forgotten. Mathematicians call
+a structure that would lie beneath the whole numbers in this way an **absolute
+shtuka**. _Shtuka_ is Russian for "thing".
 
 **We think the structure on this page is one. You are about to build it.** It is
-called Shannon's Hotel, after Claude Shannon, who showed that information can be
-measured in bits. Its parts are called Rooms, Floors and Xorridors, and each is
-defined where it first appears.
+called Shannon's Hotel. Its parts are called Rooms, Floors and Xorridors, and
+each is defined where it first appears.
 
 The whole construction rests on one fact. Change the state of both things, and
 the answer to "same or different?" does not change. So the answer does not
@@ -49,6 +42,9 @@ A **Contrast** is a thing with two states. It can answer two questions: what its
 other state is, and whether it is in the same state as another Contrast. A coin
 is an example, so the two Contrasts are named `heads` and `tails`.
 
+The first box below defines them, and the second uses them. Look at the second
+first.
+
 ```hc
 .Contrast (.mark <<>, []>)^{[
   .^ Contrast;
@@ -59,9 +55,20 @@ is an example, so the two Contrasts are named `heads` and `tails`.
 .heads (Contrast <>); .tails (Contrast []);
 ```
 
-A dot gives a name to something, so this box makes three names. `Contrast` makes
-Contrasts: give it a mark, and it answers a Contrast with that mark. Here is
-what it says, line by line.
+```hc
+; [heads - tails, heads.! - tails.!]
+# [0b1, 0b1]
+```
+
+Square brackets make a list, so the second box asks two things at once.
+`heads - tails` is the difference of the two Contrasts. It is `0b1`, because
+they are in different states. `heads.!` is the opposite of `heads`, so the
+second answer is the difference of the two opposites. The two differences are
+equal. That is the fact the construction rests on, for one pair.
+
+Now the definition. A dot gives a name to something, so the first box makes
+three names. `Contrast` makes Contrasts: give it a mark, and it answers a
+Contrast with that mark. Here is what it says, line by line.
 
 - **The mark is one of two things.** The outer angle brackets list what is
   allowed: `<>` or `[]`. Any two marks would do, and these are the plainest HC
@@ -74,17 +81,7 @@ what it says, line by line.
   marks are the same, and `0b1` if they are not. Those are the two **bits**.
 - **The mark itself** is kept inside, where `t .0` can find it.
 
-Here is the fact that the construction rests on, for one pair. Square brackets
-make a list, so this asks two things at once: the difference of `heads` and
-`tails`, and the difference of their opposites.
-
-```hc
-; [heads - tails, heads.! - tails.!]
-# [0b1, 0b1]
-```
-
-The two differences are equal. That was one pair. The next box asks about every
-pair at once.
+The second box was about one pair. The next box asks about every pair at once.
 
 ```hc
 ; {(s.! - t.!) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
@@ -175,16 +172,17 @@ The empty list is a Room too, with nothing recorded yet. It is called **Root**.
 **Floor `n` is the set of Rooms with `n` entries.** Floor 0 holds Root alone.
 
 Floor 1 holds one Room, and not two. Its one entry could be either state. But
-step 3 shows that nothing built here can tell a Room from the same Room with
-every entry replaced by its opposite. So those two are counted as one Room, and
-we write the one that begins with `heads`.
+step 3 shows that exchanging the two states in every Room at once changes no
+comparison. So we may choose the state that every Room begins with, and we
+choose `heads`.
 
 Each later entry is either the same as the entry before it or different. So
 every Room above Root has two Rooms on the next Floor that begin with it. Floor
 2 has a pair of Rooms, Floor 3 has four, and from Floor 1 up, Floor `n` has
 `2^(n-1)`.
 
-The Rooms on all the Floors together are the Hotel.
+The Rooms on all the Floors together are the Hotel. It is named after Claude
+Shannon, who showed that information can be measured in bits.
 
 ## 3. Compare Rooms
 
@@ -214,11 +212,17 @@ in the inner braces, each Contrast in it.
 ```
 
 The Xorridor does not change. That is so of every two Rooms, of any length. It
-is the fact of step 1, used once at each place.
+is the fact of step 1, used once at each place. Both Rooms must be changed.
+Change one of them only, and the Xorridor changes at every place.
+
+```hc
+; xorridor [[heads, tails, heads], opposite [heads, tails, heads]]
+# [0b1, 0b1, 0b1]
+```
 
 So a Room depends on which state we called `heads`, and a Xorridor does not.
-**The Hotel is built from its Xorridors.** This is why step 2 counted a Room and
-its opposite as one.
+**The Hotel is built from its Xorridors.** This is why step 2 could choose the
+first state.
 
 **Addresses.** Choose one Room on a Floor and call it **home**. Take the
 Xorridor from home to each Room on that Floor. Here home is `hhh`.
@@ -519,11 +523,11 @@ differs from home at the last place only. These are the requirements.
 - **Home never turns.** A product with home on either side has no turn, so home
   acts as the number 1.
 - **`e` times `e` turns.** So the square of `e` is -1.
-- **With one other Room, the order matters.** The products of `e` and a Room `r`
-  in the two orders differ by a turn, unless `r` is home.
-- **With two other Rooms, the grouping matters.** Which two are multiplied first
-  changes the product, unless one of the three Rooms is home, or two of them are
-  the same, or one is the XOR of the other two.
+- **With `e` and one other Room, the order matters.** The products of `e` and a
+  Room `r` in the two orders differ by a turn, unless `r` is home.
+- **With `e` and two other Rooms, the grouping matters.** Which two are
+  multiplied first changes the product, unless one of the three Rooms is home,
+  or two of them are the same, or one is the XOR of the other two.
 - **The older Floors are left alone.** Adding a Floor does not change the turns
   between Rooms that were already there.
 
@@ -549,8 +553,8 @@ Now try the other order, `0b01` with `0b10`. The last bits are `0b1` and `0b0`,
 and the lower row is left as `0b1`, which is not home, so turn. That leaves
 `0b0` above `0b1`, which is only a swap. There is one turn.
 
-**The two orders give different answers.** Nothing built before this step
-depended on order.
+**The two orders give different answers.** No product before this step depended
+on order.
 
 Here is the same law in HC. It is named after Arthur Cayley, for a reason given
 at the end of step 8.
@@ -597,13 +601,16 @@ below. Floor 0 is Root, and the numbers of Floor 1 only count. From Floor 2 up,
 each Floor answers one question about multiplication. Try to answer each before
 you read on.
 
-**Floor 2: what can be built with home alone?** Its histories are at the one
-Room of Floor 1, which is home. Each is +1 or -1, and home never turns. These
-are the integers of step 5.
+### Floor 2: what can be built with home alone?
 
-**Floor 3: can a square be negative?** Its histories are at the two Rooms of
-Floor 2. Apply the law to `0b1` with `0b1`. Both last bits are `0b1`, and the
-lower row has no bits left, so it is home. Turn.
+Its histories are at the one Room of Floor 1, which is home. Each is +1 or -1,
+and home never turns. These are the integers of step 5.
+
+### Floor 3: can a square be negative?
+
+Its histories are at the two Rooms of Floor 2. Apply the law to `0b1` with
+`0b1`. Both last bits are `0b1`, and the lower row has no bits left, so it is
+home. Turn.
 
 ```hc
 ; times [cayley, [stay 0b1], [stay 0b1]]
@@ -622,10 +629,11 @@ and they are 1, `i`, -1 and `-i`.
 # [0b00, 0b01, 0b10, 0b11]
 ```
 
-**Floor 3 is a plane.** Plot `a + bi` at the point `(a, b)`. In the next box
-`east` is 1 and `north` is `i`. `walk` is `3 + 4i`, written as three of one and
-four of the other, and `point` reads off the two coordinates. The last line
-multiplies `3 + 4i` by `i`.
+### Floor 3 is a plane
+
+Plot `a + bi` at the point `(a, b)`. In the next box `east` is 1 and `north` is
+`i`. `walk` is `3 + 4i`, written as three of one and four of the other, and
+`point` reads off the two coordinates. The last line multiplies `3 + 4i` by `i`.
 
 ```hc
 .east (stay 0b0); .north (stay 0b1);
@@ -643,14 +651,26 @@ first one rotated by a quarter turn about `(0, 0)`. So multiplying by `i` is a
 rotation by 90 degrees. Doing it twice is a rotation by 180 degrees, which sends
 every point to its negative. That is `i * i = -1` as geometry.
 
-**Length.** No length has been defined, but we know one thing it must satisfy.
-The Hotel does not say which of `i` and `-i` is which. Exchanging them is the
-exchange of the two states in step 1, so a length must not change under it.
-`mirror` makes that exchange: it sends `a + bi` to `a - bi`, which is called the
-**conjugate**. First try the square of a number as its length.
+**Which is `i`?** Exchange `i` and `-i`, and leave 1 and -1 alone. `mirror` does
+that: it sends `a + bi` to `a - bi`, which is called the **conjugate**. The
+conjugate of a product is the product of the conjugates. The next box counts
+that for every two of the four Rooms of Floor 3, which are listed in `moves`. A
+product of two numbers is made one pair of Rooms at a time, so what holds of
+every two Rooms holds of every two numbers.
 
 ```hc
 .mirror {_ & (.r, .s)^{[r, s +^ r]}};
+.moves [east, north, turned east, turned north];
+; (moves &|& moves) |& failing((.h, .k)^{(mirror (times [cayley, [h], [k]])) = (times [cayley, mirror [h], mirror [k]])}) .#
+# 0
+```
+
+So nothing we can add or multiply says which of the two is `i`.
+
+**Length.** No length has been defined, but a length must not depend on a choice
+that nothing can settle. First try the square of a number as its length.
+
+```hc
 ; [point (times [cayley, walk, walk]), point (times [cayley, mirror walk, mirror walk])]
 # [[-7, 24], [-7, -24]]
 ```
@@ -666,10 +686,10 @@ its own conjugate.
 ```
 
 The two agree, and the `i` part is 0. What is left is 25, which is
-`3 * 3 + 4 * 4`. In general `(a + bi)(a - bi)` is `a * a + b * b`. That is
-**Pythagoras' theorem**: the point `(3, 4)` is at distance 5 from `(0, 0)`, and
-25 is the square of that distance. The theorem was not assumed. It is what a
-product gives when the answer may not depend on the choice between `i` and `-i`.
+`3 * 3 + 4 * 4`. In general `(a + bi)(a - bi)` is `a * a + b * b`, the sum of
+squares in **Pythagoras' theorem**. We did not assume it. We asked for a product
+that does not depend on the choice, and we take this one as the square of the
+length. Then `(3, 4)` is at distance 5 from `(0, 0)`.
 
 Multiply one number by the conjugate of a different one, and keep the part at
 home. Call that `across`. For `a + bi` and `c + di` it is `a * c + b * d`, which
@@ -686,27 +706,34 @@ two points are at right angles.
 `3 + 4i` with itself gives 25, its squared length. With its quarter turn it
 gives 0, a right angle.
 
-Is the squared length of a product the product of the squared lengths? The next
-box tries every pair from a list of 21 numbers: zero, the four Rooms, and every
-sum of two Rooms.
+Two counts support that choice of length. The first is that a quarter turn of
+both numbers leaves `across` as it was, so rotating changes no length and no
+right angle. The second is that the squared length of a product is the product
+of the squared lengths. `walks` holds 21 strips to try them on: the empty strip,
+the four Rooms, and every strip of two Rooms. They come to 13 different numbers.
 
 ```hc
-.moves [east, north, turned east, turned north];
 .walks ([[]] + (moves & {[_]}) + (moves &|& moves));
 ; (walks &|& walks).#
 # 441
+; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, [north], xs], times [cayley, [north], ys]]) = (across [xs, ys])}) .#
+# 0
 ; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
 # 0
 ```
 
-It is, in all 441 pairs. Compare this plane with step 3. There, any Room could
-be home, and one had to be chosen. This plane has a centre that was not chosen:
-the number 0. It has lengths and right angles, and multiplying by a number
-rotates and scales it. So far it holds only the points with integer coordinates.
+Both hold in all 441 pairs. Compare this plane with step 3. There, any Room
+could be home, and one had to be chosen. This plane has a centre that was not
+chosen: the number 0. It has lengths and right angles, and multiplying by a
+number rotates and scales it. So far it holds only the points with integer
+coordinates.
 
-**Floor 4: does the order of the factors matter?** Its histories are at the four
-Rooms of Floor 3, and three of those are not home. Write `i` for `0b10`, `j` for
-`0b01` and `k` for `0b11`.
+### Floor 4: does the order of the factors matter?
+
+Its histories are at the four Rooms of Floor 3, and three of those are not home.
+Write `i` for `0b10`, `j` for `0b01` and `k` for `0b11`. The `i` of Floor 3 was
+Room `0b1`. It gains a `0b0` at the end, since it does not differ from home at
+the new place. The new Room, the `e` of step 7, is `j`.
 
 ```hc
 ; [meet [cayley, stay 0b10, stay 0b01], meet [cayley, stay 0b01, stay 0b10]]
@@ -719,8 +746,9 @@ These are the two products worked out in step 7. `i * j` is `k`, and `j * i` is
 which William Rowan Hamilton found in 1843. They are used to compute rotations
 in three dimensions.
 
-Count again the pairs of Rooms for which the order matters, on Floors 2, 3 and
-4.
+Count again the pairs of Rooms for which the order matters, on Floors 2 to 4.
+The numbers of a Floor use the Rooms of the Floor below, so these are the counts
+for the numbers of Floors 3, 4 and 5.
 
 ```hc
 ; floors & {orders [cayley, _]}
@@ -731,10 +759,12 @@ The order matters exactly when the two Rooms are different and neither is home.
 Floor 3 has three Rooms that are not home. Each can be paired with two others,
 and `3 * 2` is 6. Floor 4 has seven, and `7 * 6` is 42.
 
-**Floor 5: does the grouping matter?** For the numbers you know, `(2 * 3) * 4`
-and `2 * (3 * 4)` are equal, so the brackets can be left out. A multiplication
-like that is called **associative**. The multiplication of Floor 5 is not. Its
-histories are at the eight Rooms of Floor 4.
+### Floor 5: does the grouping matter?
+
+For the numbers you know, `(2 * 3) * 4` and `2 * (3 * 4)` are equal, so the
+brackets can be left out. A multiplication like that is called **associative**.
+The multiplication of Floor 5 is not. Its histories are at the eight Rooms of
+Floor 4.
 
 ```hc
 ; meet [cayley, (meet [cayley, stay 0b100, stay 0b010]), stay 0b001]
@@ -759,12 +789,14 @@ grouping matters.
 # [0, 168]
 ```
 
-There are none among the Rooms of Floor 3, and 168 among those of Floor 4.
-[The next section](#two-more-facts) says where 168 comes from.
+There are none among the Rooms of Floor 3, so the numbers of Floor 4 are
+associative. There are 168 among the Rooms of Floor 4, for the numbers of
+Floor 5. [The next section](#two-more-facts) says where 168 comes from.
 
-**Floor 6: can two numbers that are not zero multiply to zero?** On every Floor
-so far they cannot. That is what lets you cancel a factor from both sides of an
-equation.
+### Floor 6: can a product be zero when neither factor is?
+
+On every Floor so far they cannot. That is what lets you cancel a factor from
+both sides of an equation.
 
 ```hc
 .first [stay 0b1000, stay 0b0101];
@@ -782,7 +814,7 @@ the product is zero. Such numbers are called **zero divisors**. In school, if
 `x * y` is 0 then `x` or `y` is 0, and that is how you solve an equation by
 factoring. Among the numbers of Floor 6, the **sedenions**, that step fails.
 
-Here are the Floors together.
+### The Floors together
 
 | Floor | Rooms | Usual name                         | What is new               |
 | ----- | ----- | ---------------------------------- | ------------------------- |
@@ -865,7 +897,7 @@ Here is what was built, in order. The start was whether two Contrasts are in the
 same state, and that is not a number. The Rooms came next, and the Xorridors
 between them. The Fano plane was on Floor 4 as soon as addresses were compared.
 The integers came from reading strips, and the value is only one way to read
-them. Then came a plane, and its length was the one product that does not depend
+them. Then came a plane, and its length came from a product that does not depend
 on the choice between `i` and `-i`.
 
 Reading a Room as a number loses something. Here are two different Rooms with
@@ -884,11 +916,16 @@ shadow of the Hotel.**
 
 That is why we think this is an absolute shtuka: a structure that comes before
 the whole numbers and gives them. It is our best guess, and this page does not
-settle it. Mathematicians will ask for more. Drinfeld's shtukas come with a map
-called **Frobenius**, which belongs to a prime number. A shtuka is nearly the
-same as its own image under that map, and differs from it only at a few chosen
-places. Nobody has yet found that map in the Hotel, or matched the Hotel to it
-for every prime.
+settle it.
+
+Mathematicians will ask for more. The word comes from Vladimir Drinfeld, who in
+the 1970s defined shtukas for number systems that behave much like the whole
+numbers, such as polynomials with coefficients in a finite field. An absolute
+shtuka would do the same for the whole numbers themselves. Drinfeld's shtukas
+come with a map called **Frobenius**, which belongs to a prime number. A shtuka
+is nearly the same as its own image under that map, and differs from it only at
+a few chosen places. Nobody has yet found that map in the Hotel, or matched the
+Hotel to it for every prime.
 
 If you know how, or know why it cannot be done, please tell us.
 
@@ -909,8 +946,9 @@ for Rooms of any length. The file holds several things this page only mentions:
 - more wrong laws, and what catches each, in "Checking the checks".
 
 Run it yourself with `deno task hc hc/hotel.hc -t`. It takes about a minute. It
-prints a line for each claim and a summary at the end, and every claim should
-pass.
+prints a line for each claim and a summary at the end, and it should report no
+failures. One claim is marked unimplemented: HC cannot settle it yet. The rest
+should pass.
 
 The appendices below are for looking things up. The steps above do not need
 them.
