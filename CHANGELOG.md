@@ -5,6 +5,23 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.94.0 2026-12-29
+
+- **`Denum` reads Bits at their grain.** The rank is the grain, and each load
+  counts the pieces that spell its address: `Denum 0c0113` is
+  `Denum [.*% 2; 1, 2, 0, 1]`, and `Denum 0b0010` is `Denum [.*% 1; 3, 1]`.
+  Before, Bits answered `$!!.invalid-denum`.
+- **Breaking: two Denums of different positive ranks combine at the higher
+  rank.** `+` and `*` cast the lower one first, where they answered
+  `$!!.denum-rank-domain`. `cast [d, s]` of `hc/denum.hc` does the cast alone:
+  `cast [Denum [.*% 1; 3, 1], 2]` is `Denum [.*% 2; 3, 0, 1, 0]`. A cast to a
+  lower rank refuses, and rank zero still refuses a ranked Denum.
+- **Breaking: a ranked Denum has a conjugate.** `.conjugate ()` exchanges the
+  two ends of every axis but the first, where it answered
+  `$!!.denum-rank-domain`. `(Denum [.*% 2; 3, 4, 0, 0]).conjugate ()` is
+  `Denum [.*% 2; 3, 0, 0, 4]`, and their product reads `[25, 0]` with `.####`.
+  At rank zero it still refuses.
+
 ## v0.93.0 2026-12-29
 
 - **A value applied to a type is cast to it.** The answer is the value of that

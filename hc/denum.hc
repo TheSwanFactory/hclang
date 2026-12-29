@@ -8,6 +8,11 @@ children, and its phase, that Count modulo the period, is where the next
 Apply lands (#623, F-023). A computed result has no Apply history, so it is
 written as one load per address.
 The third hash answers a raw Denum (Shtuka 002.11).
+
+A Denum is unresolved: it keeps every load. `Denum` also reads a Xorridor, a
+row of bits, at its grain. `cast` reads a ranked Denum at a higher rank, and
+`+` and `*` cast before they combine two positive ranks. `.conjugate ()`
+exchanges the two ends of every axis but the first (spec a33/11 to 11e).
 ```
 
 .is-count {_ ~ (0.<>)};
@@ -135,6 +140,46 @@ A rank-zero tally has no antipodes and refuses.
 .opposite {.d _; (is-denum d) ? {opposite-of [(loads-of d), (d .*%)]} : {$!!.invalid-denum}};
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (([] + x) & {_.##}) | (natural (d & {_}))};
+```
+A **cast** reads a ranked Denum at a higher rank (spec a33/11a). An entry of
+rank r is r bits: the first says which end, and the rest say which axis. The
+cast gives each entry ID for the axis bits it lacks, and those come last. So the
+load at address i moves to address i times `2 ** (s - r)`, and every other
+address holds 0. No load is lost. A cast to a lower rank would have to drop
+loads, and rank zero has no ends, so both refuse.
+```
+.cast-loads {.a _; .w (a .0); .k (a .1); w &| {[_] + (((k - 1).#) [0])}};
+.lifted {.a _; .d (a .0); .s (a .1);
+  ranked [s, cast-loads [(loads-of d), (2 ** (s - (d .*%)))]]};
+.cast {.a _; .d (a .0); .s (a .1);
+  (is-denum d) ? {
+    ((is-count s) ? {((d .*%) .> 0) ? {s .>= (d .*%)}}) ? {lifted [d, s]} : {$!!.denum-rank-domain}
+  } : {$!!.invalid-denum}};
+.higher {.a _; ((a .0) .>= (a .1)) ? {a .0} : {a .1}};
+```
+The **conjugate** of a ranked Denum exchanges the two ends of every later axis
+(spec a33/11b). The first axis, whose axis bits are all ID, is left alone. So
+the loads at addresses 0 and half the width stay, and every other load changes
+places with the one half the width away. At rank one there is no later axis.
+```
+.conjugate-of {.a _; .w (a .0); .t (a .1);
+  .n (2 ** t); .h ((n / 2).#);
+  .cs ((active [w, h]) & {.q _;
+    [(q .0) + (h * (((q .1) + (((q .0) = 0) ? {0} : {1})) %% 2)), q .2]});
+  ranked [t, gather [cs, 0, n]]};
+```
+A **Xorridor** is a row of bits, and its grain is the width of one entry (spec
+a33/11). Its Denum has that grain as its rank, and counts the entries of each
+kind: the load at an address is the number of entries whose bits spell it.
+```
+.grain-of {.x _;
+  (x ~ (0b0.<>)) ? {1} : {(x ~ (0c0.<>)) ? {2} : {(x ~ (0o0.<>)) ? {3} : {
+    (x ~ (0x0.<>)) ? {4} : {(x ~ (\0\.<>)) ? {8} : {0}}}}}};
+.entry-address {.e _;
+  .acc [.n 0; .apply_ {@n ((2 * (_^ .n)) + ((_ = 0b1) ? {1} : {0}))};];
+  half (((e + 0b0) | acc) .n)};
+.read-bits {.a _; .x (a .0); .g (a .1);
+  ranked [g, gather [(x & {[(entry-address _), 1]}), 0, (2 ** g)]]};
 
 ```
 The class supplies rank zero. Represented Size is the numerical sum of the
@@ -154,15 +199,20 @@ loads floored at one, not the structural Size of the stored zeros.
       (t = 0) ? {(is-array refusal) ? {natural (spread [size, ways])} : {refusal}} : {$!!.denum-rank-domain}};
     # Natural arithmetic on raw-shadow-shaped Denum pairs.
     .+ {.x _; .d _^; (is-denum x) ? {
-      ((d .*%) = (x .*%)) ? {((d .*%) = 0) ? {occurrence_add [d, x]} : {ranked_add [d, x]}} : {$!!.denum-rank-domain}
+      ((d .*%) = (x .*%)) ? {((d .*%) = 0) ? {occurrence_add [d, x]} : {ranked_add [d, x]}} : {
+        # Two positive ranks: cast the lower to the higher, then merge.
+        .s (higher [(d .*%), (x .*%)]);
+        (((d .*%) * (x .*%)) = 0) ? {$!!.denum-rank-domain} : {ranked_add [(lifted [d, s]), (lifted [x, s])]}}
     } : {((d .*%) = 0) ? {mixed_flop [d, x]} : {$!!.denum-rank-domain}}};
     .* {.x _; .d _^; (is-denum x) ? {
-      ((d .*%) = (x .*%)) ? {((d .*%) = 0) ? {occurrence_multiply [d, x]} : {ranked_star [d, x]}} : {$!!.denum-rank-domain}
+      ((d .*%) = (x .*%)) ? {((d .*%) = 0) ? {occurrence_multiply [d, x]} : {ranked_star [d, x]}} : {
+        .s (higher [(d .*%), (x .*%)]);
+        (((d .*%) * (x .*%)) = 0) ? {$!!.denum-rank-domain} : {ranked_star [(lifted [d, s]), (lifted [x, s])]}}
     } : {$!!.occurrence-product-domain}};
     .- {.x _; .d _^; ((d .*%) = 0) ? {
       (is-denum x) ? {$!!.occurrence-denum-domain} : {(d & {_}) - x}
     } : {$!!.denum-rank-domain}};
-    .conjugate {.d _^; ((d .*%) = 0) ? {$!!.occurrence-denum-domain} : {$!!.denum-rank-domain}};
+    .conjugate {.d _^; ((d .*%) = 0) ? {$!!.occurrence-denum-domain} : {conjugate-of [(loads-of d), (d .*%)]}};
     # The text is the constructor applied to the Denum as written, its
     # children and, when ranked, its rank, as a plain array.
     .toText {.d _^; .t (d .*%);
@@ -177,12 +227,12 @@ child of the class reads it, so an array that states none has the class's rank
 zero. The child is a fresh copy of the children, and of a rank above zero, so
 the caller's array is not written.
 ```
-.Denum {.a _; (is-denum a) ? {a} : {(is-array a) ? {
+.Denum {.a _; .g (grain-of a); (g .> 0) ? {read-bits [a, g]} : {(is-denum a) ? {a} : {(is-array a) ? {
   .w (a & {_}); .c_ a; .c_.^ denum-class; .t (c_ .*%);
   ((all-counts w) ? {is-count t}) ? {
     .d_ ((t .> 0) ? {w | [.*% t;]} : {w | []}); .d_.^ denum-class; d_
   } : {$!!.invalid-denum}
-  } : {$!!.invalid-denum}}};
+  } : {$!!.invalid-denum}}}};
 ```
 
 ## Construction and Apply
@@ -322,7 +372,7 @@ product, so the totals carry what a phase law would.
 # 72
 ; “” ((a * b) 1)
 # “Denum [.*% 1; 31, 41, 1]”
-; a + (Denum [.*% 2; ])
+; a + (Denum [3, 1])
 # $!!.denum-rank-domain
 ```
 
@@ -355,6 +405,141 @@ no separate CD helper; subtraction adds the opposite.
 # $!!.invalid-denum
 ; (Denum [.*% 1; 3, 1]) - (Denum [.*% 1; 1, 2])
 # $!!.denum-rank-domain
+```
+
+## Reading a Xorridor
+
+A Xorridor is a row of bits, and `Denum` reads it at its grain. The rank is the
+grain, and the load at each address is the number of entries that spell it. One
+row of bits has a different Denum at each grain.
+
+```
+; “” (Denum 0b001111101111)
+# “Denum [.*% 1; 3, 9]”
+; “” (Denum 0o1757)
+# “Denum [.*% 3; 0, 1, 0, 0, 0, 1, 0, 2]”
+; 0b001111101111 = 0o1757
+# <>
+; “” (Denum 0c0113)
+# “Denum [.*% 2; 1, 2, 0, 1]”
+```
+
+A Denum is unresolved: it keeps every load, and nothing is subtracted. It has
+two readings (spec a33/11e). The Natural reading is the number of entries,
+which is the load total. The Diaphoric reading cancels the two ends of each
+axis.
+
+```
+; [0c0113 .#, (Denum 0c0113).##, (Denum 0c0113).####]
+# [4, 4, [1, 1]]
+; [(Denum 0b01).##, (Denum 0b01).####]
+# [2, [0]]
+```
+
+## The cast
+
+`cast [d, s]` reads a ranked Denum at the higher rank s. The load at address i
+moves to address i times `2 ** (s - r)`, so no load is lost and the Natural
+reading is unchanged. Casting in two steps is casting in one.
+
+```
+; “” (cast [Denum [.*% 1; 3, 1], 2])
+# “Denum [.*% 2; 3, 0, 1, 0]”
+; “” (cast [Denum 0b0010, 3])
+# “Denum [.*% 3; 3, 0, 0, 0, 1, 0, 0, 0]”
+; (cast [cast [Denum 0b0010, 2], 3]) = (cast [Denum 0b0010, 3])
+# <>
+; [(Denum 0b0010).##, (cast [Denum 0b0010, 3]).##, (cast [Denum 0b0010, 3]).####]
+# [4, 4, [2, 0, 0, 0]]
+; [cast [Denum 0c13, 1], cast [Denum [3, 1], 2], cast [[3, 1], 2]]
+# [$!!.denum-rank-domain, $!!.denum-rank-domain, $!!.invalid-denum]
+```
+
+Two Denums of different positive ranks are combined at the higher rank: `+` and
+`*` cast the lower one first (spec a33/11a). Rank zero has no ends, so it still
+refuses a ranked Denum.
+
+```
+; “” ((Denum 0b0010) + (Denum 0o1757))
+# “Denum [.*% 3; 3, 1, 0, 0, 1, 1, 0, 2]”
+; ((Denum 0b0010) + (Denum 0o1757)) = ((Denum 0o1757) + (Denum 0b0010))
+# <>
+; “” ((Denum 0b0010) * (Denum 0c0113))
+# “Denum [.*% 2; 3, 7, 1, 5]”
+; (Denum [3, 1]) * (Denum 0b01)
+# $!!.denum-rank-domain
+```
+
+## The conjugate
+
+`.conjugate ()` exchanges the two ends of every axis but the first. At rank one
+it changes nothing. A Denum times its conjugate reads, diaphorically, as the sum
+of the squares of its parts, on the first axis (spec a33/11b).
+
+```
+; .z (Denum [.*% 2; 3, 4, 0, 0]);
+; “” (z.conjugate ())
+# “Denum [.*% 2; 3, 0, 0, 4]”
+; “” (z * (z.conjugate ()))
+# “Denum [.*% 2; 25, 12, 0, 12]”
+; [(z * (z.conjugate ())).##, (z * (z.conjugate ())).####]
+# [49, [25, 0]]
+; ((z.conjugate ()).conjugate ()) = z
+# <>
+; “” ((Denum [.*% 1; 3, 1]).conjugate ())
+# “Denum [.*% 1; 3, 1]”
+; .q (Denum [.*% 3; 1, 2, 3, 4]);
+; (q * (q.conjugate ())).####
+# [30, 0, 0, 0]
+```
+
+## The sign rule keeps HICI
+
+The product's signs keep four constraints (spec a33/11c), shown here on the
+units of ranks 3 and 4. `unit [t, i]` has one load, at address i.
+
+```
+; .unit {.a _; ranked [(a .0), (((a .1) [0]) + [1])]};
+; .upto {.n _; (n = 0) ? {[]} : {(upto ((n - 1).#)) + [(n - 1).#]}};
+; .same {.a _; (loads-of (a .0)) = (loads-of (a .1))};
+; .units3 ((upto 8) &|& (upto 8)); .units4 ((upto 16) &|& (upto 16));
+```
+
+**Heredity.** A cast keeps its signs: casting a product is the product of the
+casts.
+
+```
+; (units3 |& {.a _; (same [cast [(unit [3, a .0]) * (unit [3, a .1]), 4], (cast [unit [3, a .0], 4]) * (cast [unit [3, a .1], 4])]).!}).#
+# 0
+```
+
+**Identity.** The unit at address 0 changes nothing, on either side.
+
+```
+; ((upto 16) |& {.x (unit [4, _]); .i (unit [4, 0]); ((same [i * x, x]) ? {same [x * i, x]}).!}).#
+# 0
+```
+
+**Conjugation.** Every unit times its conjugate is the unit at address 0.
+
+```
+; ((upto 16) |& {.x (unit [4, _]); (same [x * (x.conjugate ()), unit [4, 0]]).!}).#
+# 0
+```
+
+**Independence.** The newest axis is the one that the last bit adds, at address
+1. With it first, the grouping of three matters exactly when the three are
+independent: none is on the first axis, no two are on one axis, and none is on
+the axis of the product of the other two.
+
+```
+; .e (unit [4, 1]);
+; .free {.a _; .x ((a .0) %% 8); .y ((a .1) %% 8); (([x, y, xor [x, y]] |& {(_ = 0) : (_ = 1)}).#) = 0};
+; .alike {.a _; .x (unit [4, a .0]); .y (unit [4, a .1]); same [e * (x * y), (e * x) * y]};
+; (units4 |& {((alike _) = ((free _).!)).!}).#
+# 0
+; (units4 |& {free _}).#
+# 96
 ```
 
 ## Division

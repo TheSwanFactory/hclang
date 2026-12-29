@@ -17,6 +17,16 @@ The HC class in [denum.hc](../../hc/denum.hc) implements the
 - .#### on a positive-rank Denum reads the first half of its loads minus the
   second half, component by component.
 
+## Reading a Xorridor
+
+`Denum` also reads Bits at their grain
+([a33/11](../../spec/a33-shannons-hotel/11-Ternary-a-diaphoric-number-is-a-reading.md)).
+The rank is the grain, and the load at an address is the number of pieces that
+spell it: `Denum 0c0113` is `Denum [.*% 2; 1, 2, 0, 1]`. The same bits at
+another grain have another Denum. A Denum is unresolved. Its Natural reading is
+`.##`, the number of entries, and its Diaphoric reading is `.####`, with the two
+ends of each axis cancelled.
+
 ## Receiving state
 
 A Denum is a child of its class (#623, F-023): `Denum x` answers the array x,
@@ -43,10 +53,22 @@ At equal positive rank + merges corresponding loads and * routes numerical
 products through the existing BSP kernel. A result has no Apply history, so it
 is written as one load per address, at phase zero; the operands' phases do not
 reach it. A sum's load total is the sum of the totals and a product's the
-product, which is what the retired 002.11 phase laws recorded. Mixed ranks
-refuse, even at zero. Rank conversion is excluded.
+product, which is what the retired 002.11 phase laws recorded.
 
-Subtraction and conjugation need a rank and refuse at rank zero; division is
+Two different positive ranks combine at the higher one: `+` and `*` cast the
+lower Denum first. `cast [d, s]` reads a ranked Denum at the higher rank s. An
+entry of rank r is r bits, the first for the end and the rest for the axis, and
+the cast gives it ID for the axis bits it lacks. So the load at address i moves
+to address i times 2 ** (s - r), and no load is lost. A cast to a lower rank
+refuses, and so does a cast from rank zero. Rank zero has no ends, so it refuses
+a ranked Denum in `+` and `*`. This replaces the 002.11 rule that rank
+conversion is excluded
+([a33/11a](../../spec/a33-shannons-hotel/11a-Ternary-adding-casts-to-the-larger-grain.md)).
+
+`.conjugate ()` on a positive rank exchanges the two ends of every axis but the
+first: the loads at addresses 0 and N / 2 stay, and every other load changes
+places with the one N / 2 away. At rank one it changes nothing, and at rank zero
+it refuses. Subtraction refuses on Denums; add the `opposite`. Division is
 rank-zero only and deals the total Size into n loads, refusing at a positive
 rank. No new public named arithmetic operator is introduced. Cart and Zip still
 pair immediate children. Weighted leaf enumeration uses the Size terminal plane,
