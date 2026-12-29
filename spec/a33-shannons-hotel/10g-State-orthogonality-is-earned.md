@@ -51,7 +51,7 @@ across is 0, and the squared length of the sum is 50.
 ## 3. Disposition for PR 704
 
 The existing
-[tutorial, Step 8](https://github.com/TheSwanFactory/hclang/blob/72898f8f9b90c6b7f618c43221f7b99b5a979ff5/doc/hotel-tutorial.md#rank-2-the-plane)
+[tutorial, Step 8](https://github.com/TheSwanFactory/hclang/blob/72898f8f9b90c6b7f618c43221f7b99b5a979ff5/doc/hotel-tutorial.md#rank-2-is-a-plane)
 already takes this approach, as documented in 10a §4. Retain the definition and
 the identity in the rewrite, replacing “home” by Identity and distinguishing the
 resolved observation from the unresolved Diaphoric Number as in
