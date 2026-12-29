@@ -294,6 +294,14 @@ one about, and the product is turned about. Turn both, and it is as it was.
 ; {(multiply [xs & {_.!}, ys & {_.!}]) = (multiply [xs, ys])} ?~ (.xs Strip, .ys Strip)
 # <>
 ```
+So the two bits are not alike here, as the two sides were in step 3. There,
+sides go in and bits come out, and the sides can be exchanged alone. Here
+bits go in and bits come out. Turn both strips about, and the product is the
+same one, and not that one turned about. Step 5 uses this.
+```
+; {((multiply [xs, ys]) & {_.!}) = (multiply [xs & {_.!}, ys & {_.!}])} ?~ (.xs Strip, .ys Strip)
+# $!.sometimes...
+```
 HC does not yet settle what joins two strips of any length, or that the three
 stages come to `multiply`. So those, and all of the next step, are counted.
 `strips` is every Xorridor of Floors 0 to 3.
@@ -371,8 +379,8 @@ the Xorridors of Floor `r`.
 Above, an entry is one bit, and the numbers of rank 1 are the integers. At
 rank 0 an entry has no bits. There is one such entry, `\0\`, which is Root's
 own row. A strip of it can only be counted, and that gives the whole numbers.
-The strip with no entries is zero, at every rank. It is `[]`, and so it is
-Root.
+The shortest strip for zero has no entries, at every rank. It is `[]`, and so
+it is Root.
 ```
 ; [[\0\, \0\] + [\0\], ([\0\, \0\] + [\0\]).#, multiply [[\0\, \0\], [\0\, \0\, \0\]]]
 # [[\0\, \0\, \0\], 3, [\0\, \0\, \0\, \0\, \0\, \0\]]
@@ -753,9 +761,9 @@ Rooms alone, nothing shows.
 # “[(), (), ()]”
 ```
 **The only one.** Exchange the two ways round at a Room, away from home, and a
-turn still notices just what it did. So a turn is only told up to that: which
-way round is written `0b0` at such a Room is asserted, as step 8 says of
-north. Three
+turn still notices just what it did. So a turn is only told up to that. Step
+8 counts the exchanges that leave this turn as it is. Those are the
+assertions that are still free. Three
 things about it no such exchange can change: whether a Room that meets itself
 comes back turned, whether order matters to two Rooms, and whether grouping
 matters to three. Two turns that agree on all three are one turn, after some
@@ -936,8 +944,8 @@ https://app.quilt.bio/b/protology/packages/math/state/tree/f11966ecdeb793743c419
 
 With the turn chosen, each rank from 1 up is a rung: its numbers are the
 strips of histories at the Rooms of the Floor below. Each rung shows one new
-thing, and rank 5 takes one away. Below them, rank 0 can only count, and zero
-is the empty strip at every rank.
+thing, and rank 5 takes one away. Below them, rank 0 can only count. At every
+rank the shortest strip for zero is the empty one.
 
 Whatever the rank, a turn changes the first bit of the Xorridor that two
 histories meet in, and nothing after it.
@@ -1029,8 +1037,9 @@ instead, where the way round was fixed, and no two steps meet alike.
 **What the assertion does not reach.** What is read off a walk must be the
 same whichever history we called north. A walk can meet a copy of itself as
 it is, which is `own`, or with the copy mirrored, which is `measure`. Each
-product has a natural reading and a diaphoric one. Of those four, the mirror
-changes one.
+product has a natural reading and a diaphoric one. The mirror does one thing
+to a walk: it turns about its part away from home. So it leaves alone every
+count, and every part at home.
 ```
 .own {times [cayley, _, _]};
 .measure {times [cayley, _, mirror _]};
@@ -1039,13 +1048,16 @@ changes one.
 ; [walk, mirror walk] & {[(measure _).#, point (measure _)]}
 # [[49, [25, 0]], [49, [25, 0]]]
 ```
+Of the first product only the part at home is left alone: -7, which is
+9 - 16. The second has no part away from home, and is left alone whole.
+
 The walk has 7 steps, 3 east and 4 north, so either product is a square of 7
 by 7 encounters. With the copy mirrored they fall into four blocks. East with
 east is 9, and north with mirrored north is 16, and both land at home. The
 other two are 12 each, and land away from home, one each way round. Those
 cancel. What is left is 25, which is 9 + 16: **the sum of two squares, which
-is Pythagoras' theorem.** It was not looked for. It is one of the three
-readings that the mirror leaves alone.
+is Pythagoras' theorem.** It was not looked for. It is the one product that
+the mirror leaves alone whole.
 ```
 ; [moves & {tally [measure walk, _]}, moves & {tally [own walk, _]}]
 # [[25, 12, 0, 12], [9, 24, 16, 0]]
@@ -1064,8 +1076,8 @@ square of the length.
 ; [across [walk, walk], across [walk, times [cayley, [north], walk]]]
 # [25, 0]
 .walks ([[]] + (moves & {[_]}) + (moves &|& moves));
-; [walks.#, walks |& failing{(point (own _)) = (point (own (mirror _)))} .#, walks |& failing{(point (measure _)) = (point (measure (mirror _)))} .#]
-# [21, 8, 0]
+; [walks.#, walks |& failing{(point (own _)) = (point (own (mirror _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (mirror _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (mirror _)))} .#]
+# [21, 8, 0, 0]
 ; walks |& failing{.at (point _); (point (measure _)) = [(at .0 * (at .0)) + (at .1 * (at .1)), 0]} .#
 # 0
 ; walks |& failing{(measure _).# = (_.# * (_.#))} .#
@@ -1097,15 +1109,17 @@ it, on Floors 1, 2 and 3.
 ; floors & {orders [cayley, _]}
 # [0, 6, 42]
 ```
-**Rank 3 asserts again.** Floor 2 has three Rooms away from home, and at
-each one which history is written `0b0` is asserted. `flip-in` changes that
-at the Rooms it is given, and `breaks` counts the pairs of the eight
-histories that no longer meet alike. A change at one Room breaks 24 pairs.
-It is the exchange of step 7, and gives the other turn that notices. A
-change at two Rooms breaks none: with the turn held as it is, two of the
-three are free, and the third is where those two meet. A change at all three
-is the mirror. It breaks none either, once the two histories are exchanged.
-At rank 2 the order did not matter, so that did not show.
+**One new assertion at each rank.** From rank 2 up, a rank asserts one thing:
+which history at its newest step is written `0b0`. At rank 3 that step is
+`0b01`. The Room `0b11` is where the two steps meet, so its way round
+follows, and is not asserted.
+
+`flip-in` changes the way round at the Rooms it is given, and `breaks` counts
+the pairs of the eight histories that no longer meet alike. A change at one
+Room breaks 24 pairs. It is the exchange of step 7, and on Floor 2 it gives
+the other of the two turns that notice. To make the other assertion at a
+step, change every Room that took that step. That is two Rooms, and it
+breaks none.
 ```
 .entries {.fl _; (fl & {stay _}) + (fl & {turned (stay _)})};
 .flip-in (.rs)^{{_ & (.x, .s)^{[x, (x ~ rs) ? {s.!} : {s}]}}};
@@ -1115,10 +1129,29 @@ At rank 2 the order did not matter, so that did not show.
 # [<>, 8]
 ; [[0b01], [0b10], [0b11]] & {breaks [flip-in _, es3]}
 # [24, 24, 24]
-; [[0b01, 0b10], [0b01, 0b11], [0b10, 0b11]] & {breaks [flip-in _, es3]}
-# [0, 0, 0]
-; [breaks [flip-in [0b01, 0b10, 0b11], es3], breaks-back [flip-in [0b01, 0b10, 0b11], es3], breaks [flip-in [0b00], es3]]
-# [24, 0, 40]
+; [breaks [flip-in [0b01, 0b11], es3], breaks [flip-in [0b10, 0b11], es3], breaks [flip-in [0b00], es3]]
+# [0, 0, 40]
+```
+There are 8 ways to change the way round away from home. Four leave every
+pair meeting alike: change nothing, or change two Rooms. The other four do
+so once the two histories are exchanged, and the mirror is one of them. At
+rank 2 the order did not matter, so the two kinds were the same two.
+```
+.changes ((away | (Choose ())).made);
+.keeping (changes |& {(breaks [flip-in _, es3]) = 0});
+; [changes.#, keeping, (changes |& {(breaks-back [flip-in _, es3]) = 0}).#]
+# [8, [[], [0b01, 0b10], [0b01, 0b11], [0b10, 0b11]], 4]
+; [breaks [flip-in [0b01, 0b10, 0b11], es3], breaks-back [flip-in [0b01, 0b10, 0b11], es3]]
+# [24, 0]
+```
+A change keeps every pair when the way round it gives to a Room where two
+Rooms meet is the two it gives to them, compared. So it is settled by the
+single steps, and rank `r` has `r - 1` of those. At rank 4 that leaves 8 of
+the 128 changes, and the seven that change something are the lines of the
+Fano plane: change the four points that are not on the line.
+```
+; lines & {.l _; breaks [flip-in (points |& {(_ ~ l).!}), entries floor3]}
+# [0, 0, 0, 0, 0, 0, 0]
 ```
 **Rank 4: grouping.** These count the ordered triples of Rooms that show it,
 on Floors 1, 2 and 3. They are the 7 * 6 * 4 that diverge on Floor 3, and

@@ -5,12 +5,12 @@
 Start with something that has two states. Never ask which state it is in. Ask
 only whether two of them are in the same state or in different states.
 
-**That question, and lists to keep the answers in, are enough to build the whole
-numbers.** It then gives the integers, with the reason that a negative times a
-negative is positive. It gives a square root of -1, and with it a plane that has
-right angles and Pythagoras' theorem. Above that come number systems where `ab`
-and `ba` can differ, then where `(ab)c` and `a(bc)` can differ, and then where
-two numbers that are not zero can multiply to zero. No number is assumed at the
+**That question, asked again and again, is enough to build the whole numbers.**
+It then gives the integers, with the reason that a negative times a negative is
+positive. It gives a square root of -1, and with it a plane that has right
+angles and Pythagoras' theorem. Above that come number systems where `ab` and
+`ba` can differ, then where `(ab)c` and `a(bc)` can differ, and then where two
+numbers that are not zero can multiply to zero. No number is assumed at the
 start, and no length.
 
 So numbers may not be where mathematics begins. They may be a **shadow**: what
@@ -339,14 +339,16 @@ Floors `k` and `l` give Floor `k * l`.
 # <>
 ```
 
-Like the Xorridor between two Rooms, the product does not depend on which bit is
-which. Replace every bit in both strips by its opposite, and the product is the
-same.
+Replace every bit in both strips by its opposite, and the product is the same.
 
 ```hc
 ; {(multiply [xs & {_.!}, ys & {_.!}]) = (multiply [xs, ys])} ?~ (.xs Strip, .ys Strip)
 # <>
 ```
+
+The product is the same. It is not replaced by its opposite. So the two bits are
+not alike here, as the two states were in step 3. There, states went in and bits
+came out. Here bits go in and bits come out. Step 5 uses that.
 
 ## 5. Read a strip as a number
 
@@ -379,48 +381,35 @@ product of `0b1`s. So the strips of `0b0` multiply as the whole numbers do, and
 the strips of `0b1` cannot. Read `0b0` as +1. Then `0b1` is -1. We did not
 choose that. The whole numbers fixed it.
 
-**Let opposites cancel.** `settle` reads a strip from left to right and keeps a
-stack. It puts each bit on top of the stack, unless the bit is the opposite of
-the one on top. Then it removes that one, and the two have cancelled.
+**Let opposites cancel.** Match each `0b0` in a strip with a `0b1`, until one
+kind runs out. What is left unmatched is the **value** of the strip: the number
+of `0b0`s minus the number of `0b1`s. Nothing is taken out of the strip. The
+matched bits are still in it, and only this reading leaves them out.
 
 ```hc
-.Hold {[.held []; .apply_ {
-  .b _; .h held;
-  @held ((h = []) ? [b, h] : {((h .0) = b.!) ? (h .1) : [b, h]});
-}]};
-.settle {(_ | (Hold ())).held};
-; [settle [0b0, 0b0, 0b1], settle [0b1, 0b1]]
-# [[0b0, []], [0b1, [0b1, []]]]
-```
-
-`Hold ()` is a new stack, and it starts empty. `.apply_` says what to do with
-each bit `b` that the fold feeds in, and `@held` changes the stack. A stack is
-written as a pair: the top bit, and the stack beneath it. So the first strip
-leaves one `0b0`, and the second leaves two `0b1`s.
-
-A strip can settle to nothing without being the empty strip.
-
-```hc
-; [(settle [0b0, 0b1]) = [], [0b0, 0b1] = []]
-# [<>, ()]
-```
-
-So a strip holds more than what it settles to. Two different strips can settle
-to the same thing, and the Hotel keeps them apart.
-
-What a strip settles to is an **integer**. `value` writes it in the usual way:
-it counts the bits that are left, and puts a minus in front if they are `0b1`.
-
-```hc
-.size {.x _; (x = []) ? 0 : {1 + (size (x .1))}};
-.value {.v (settle _); (v = []) ? 0 : {((v .0) = 0b0) ? (size v) : (-(size v))}};
-; [value [0b0, 0b0, 0b0], value [0b1, 0b1], value [0b0, 0b1, 0b0, 0b1, 0b1]]
-# [3, -2, -1]
+.tally (.xs, .x)^{(xs |& {_ = x}).#};
+.sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
+.value {.s (sides _); (s .0) - (s .1)};
+; [sides [0b0, 0b0, 0b1], value [0b0, 0b0, 0b1], value [0b1, 0b1]]
+# [[2, 1], 1, -2]
 ; value ([0b0, 0b0, 0b0] + [0b1, 0b1, 0b1, 0b1, 0b1])
 # -2
 ```
 
-The last line joins the strips for 3 and -5, and the value is -2.
+`|&` is a **filter**: it keeps the members of a list that pass a test. So
+`tally` counts how often something appears in a list, `sides` counts the bits of
+each kind, and `value` is their difference. The last line joins the strips for 3
+and -5, and the value is -2. These values are the **integers**.
+
+A strip can have the value 0 without being the empty strip.
+
+```hc
+; [value [0b0, 0b1], [0b0, 0b1] = []]
+# [0, ()]
+```
+
+So a strip holds more than its value. Two different strips can have the same
+value, and the Hotel keeps them apart.
 
 **Why is a negative times a negative positive?** `multiply` takes the XOR of
 every encounter. Two equal bits give `0b0`, which is +1, and two unequal bits
@@ -449,19 +438,15 @@ four blocks.
 
 So each reading of a product is the product of the readings. That is algebra,
 and it holds of every two strips. Here it is for `p = 2`, `m = 1`, `q = 1` and
-`n = 2`. `sides` counts the bits of each kind.
+`n = 2`.
 
 ```hc
-.tally (.xs, .x)^{(xs |& {_ = x}).#};
-.sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
 ; sides (multiply [[0b0, 0b0, 0b1], [0b0, 0b1, 0b1]])
 # [4, 5]
 ```
 
-`|&` is a **filter**: it keeps the members of a list that pass a test. So
-`tally` counts how often something appears in a list. The product has
-`2 * 1 + 1 * 2` bits `0b0` and `2 * 2 + 1 * 1` bits `0b1`. Its count is 9, which
-is `3 * 3`, and its value is -1, which is `1 * -1`.
+The product has `2 * 1 + 1 * 2` bits `0b0` and `2 * 2 + 1 * 1` bits `0b1`. Its
+count is 9, which is `3 * 3`, and its value is -1, which is `1 * -1`.
 
 HC can also try many pairs. The next box takes every pair of strips up to three
 bits long, and counts the failures. `failing` reverses a test, so the filter
@@ -499,8 +484,8 @@ are the whole numbers. At rank 1 an entry is one bit. There are two, and the
 numbers are the integers. In general the entries a number of rank `r` can have
 are the addresses of Floor `r`.
 
-**Zero** is the strip with no entries, at every rank. It is the empty list, and
-so it is Root. The number one, at rank 0, is a single empty row.
+The shortest strip for **zero** has no entries, at every rank. It is the empty
+list, and so it is Root. The number one, at rank 0, is a single empty row.
 
 ```hc
 ; [[].#, [\0\].#, multiply [[], [0b0, 0b1]]]
@@ -626,8 +611,8 @@ Now try the other order, `0b01` with `0b10`. The last bits are `0b1` and `0b0`,
 and the lower row is left as `0b1`, which is not home, so turn. That leaves
 `0b0` above `0b1`, which is only a swap. There is one turn.
 
-**The two orders give different answers.** No product before this step depended
-on order.
+**The two orders give different answers.** Before this step, the value of a
+product never depended on the order.
 
 Here is the same law in HC. It is named after Arthur Cayley, for a reason given
 at the end of step 8.
@@ -648,9 +633,11 @@ at the end of step 8.
 # [0b0, 0b1]
 ```
 
-You need not follow every line. It is a fold, like `settle`, that goes along
-both rows at once and answers `0b1` for a turn. It gives the two answers found
-above. [Appendix C](#appendix-c-more-about-the-law) reads it line by line.
+You need not follow every line. It is a fold, like `pack`, that goes along both
+rows at once and answers `0b1` for a turn. `.apply_` says what to do with each
+pair of bits that the fold feeds in, and `@` changes what is kept from one pair
+to the next. It gives the two answers found above.
+[Appendix C](#appendix-c-more-about-the-law) reads it line by line.
 
 Does `e` times `e` turn on every Floor? Take any Room `r`. Replace every bit by
 `0b0` and put a `0b1` on the end. That is `e`, one Floor up.
@@ -783,13 +770,15 @@ step 5. Do the same starting from the conjugate.
 # [[49, [25, 0]], [49, [25, 0]]]
 ```
 
-| Product            | Count | Opposites cancelled | Does the mirror change it? |
-| ------------------ | ----- | ------------------- | -------------------------- |
-| with itself        | 49    | `-7 + 24i`          | the second reading, yes    |
-| with its conjugate | 49    | 25                  | no                         |
+| Product            | Count | Opposites cancelled | What the mirror leaves alone |
+| ------------------ | ----- | ------------------- | ---------------------------- |
+| with itself        | 49    | `-7 + 24i`          | 49, and the part at home, -7 |
+| with its conjugate | 49    | 25                  | all of it                    |
 
-Three of the four readings do not depend on the assertion. Look at the last one:
-**25 is `3 * 3 + 4 * 4`.**
+The mirror does one thing to a number: it changes the sign of its part at `i`.
+So it leaves every count alone, and every part at home. In the first product
+only the part at home survives: -7, which is `9 - 16`. The second product has no
+part at `i`. It survives whole, and **it is 25, which is `3 * 3 + 4 * 4`.**
 
 Here is where it comes from. `3 + 4i` has 7 entries, so the product is a square
 of 7 by 7 encounters, as in step 4. `tally` counts them by where they land: at
@@ -813,8 +802,8 @@ cancel. What is left is 9 + 16. In symbols, `(a + bi)(a - bi)` is
 `a * a + b * b`.
 
 **That is the sum of two squares in Pythagoras' theorem.** We did not look for
-it. We asserted `i`, asked which readings do not depend on that, and this is
-what one of them is. The other one is 49, the square of 7.
+it. We asserted `i`, asked what does not depend on that, and this is the one
+product that survives whole. Another thing that survives is 49, the square of 7.
 
 Without the mirror, the same 49 encounters land differently.
 
@@ -842,34 +831,13 @@ two points are at right angles.
 ```
 
 `3 + 4i` with itself gives 25. With its quarter turn it gives 0, a right angle.
+["Three more facts"](#three-more-facts) counts three more things about this
+plane.
 
-Three more things can be noticed. `walks` holds 21 strips to try them on: the
-empty strip, the four entries, and every strip of two entries. They come to 13
-different numbers.
-
-- The square of a number changes under the mirror for 8 of the 21. The product
-  with the conjugate changes for none.
-- A quarter turn of both numbers leaves `across` as it was. So rotating changes
-  no length and no right angle.
-- The squared length of a product is the product of the squared lengths.
-
-```hc
-.walks ([[]] + (moves & {[_]}) + (moves &|& moves));
-; [walks.#, walks |& failing{(point (own _)) = (point (own (mirror _)))} .#, walks |& failing{(point (measure _)) = (point (measure (mirror _)))} .#]
-# [21, 8, 0]
-; (walks &|& walks).#
-# 441
-; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, [north], xs], times [cayley, [north], ys]]) = (across [xs, ys])}) .#
-# 0
-; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
-# 0
-```
-
-The last two hold in all 441 pairs. Compare this plane with step 3. There, any
-Room could be home, and one had to be chosen. This plane has a centre that was
-not chosen: the number 0. It has lengths and right angles, and multiplying by a
-number rotates and scales it. So far it holds only the points with integer
-coordinates.
+Compare this plane with step 3. There, any Room could be home, and one had to be
+chosen. This plane has a centre that was not chosen: the number 0. It has
+lengths and right angles, and multiplying by a number rotates and scales it. So
+far it holds only the points with integer coordinates.
 
 ### Rank 3: does the order of the factors matter?
 
@@ -877,7 +845,8 @@ Its histories are at the four Rooms of Floor 2, and three of those are not home.
 Write `i` for `0b10`, `j` for `0b01` and `k` for `0b11`. The `i` of rank 2 was
 Room `0b1`. It gains a `0b0` at the end, since it does not differ from home at
 the new place. The new Room, the `e` of step 7, is `j`. Its sign is a new
-assertion, as the sign of `i` was.
+assertion, as the sign of `i` was. The sign of `k` is not asserted: `k` is
+`i * j`.
 
 ```hc
 ; [meet [cayley, stay 0b10, stay 0b01], meet [cayley, stay 0b01, stay 0b10]]
@@ -935,7 +904,7 @@ grouping matters.
 
 There are none among the Rooms of Floor 2, so the numbers of rank 3 are
 associative. There are 168 among the Rooms of Floor 3, for the numbers of
-rank 4. [The next section](#two-more-facts) says where 168 comes from.
+rank 4. [The next section](#three-more-facts) says where 168 comes from.
 
 ### Rank 5: can a product be zero when neither factor is?
 
@@ -969,8 +938,8 @@ factoring. Among the numbers of rank 5, the **sedenions**, that step fails.
 | 4    | 16               | octonions                          | not associative           |
 | 5    | 32               | sedenions                          | zero divisors             |
 
-The possible entries at rank `r` are the addresses of Floor `r`. Zero is the
-empty strip, at every rank.
+The possible entries at rank `r` are the addresses of Floor `r`. The shortest
+strip for zero is the empty one, at every rank.
 
 This sequence is known. It is the **Cayley-Dickson construction**, named after
 Arthur Cayley and Leonard Dickson. There, a number of one rank is a pair of
@@ -985,7 +954,7 @@ The star is the conjugate: it flips the sign of every part that is not at home.
 The four terms of the formula are the four cases of the law in step 7. So the
 Hotel reaches the same numbers, starting from "same or different?".
 
-## Two more facts
+## Three more facts
 
 **Where does 168 come from?** Leave home out, and Floor 3 has seven Rooms. Call
 them points. The XOR of two different points is a third point. Call those three
@@ -1018,13 +987,10 @@ points that do not lie on one line.
 
 **The shadow of a Room.** The address of a Room is a row of bits, so it can be
 read as a strip, and it has a value. Call that value the **shadow** of the Room.
-It is the number of `0b0`s in the address minus the number of `0b1`s, and
-`sides` from step 5 counts each. `census` counts, for one Floor, how many Rooms
-have each shadow.
+`census` counts, for one Floor, how many Rooms have each shadow.
 
 ```hc
-.excess {.s (sides _); (s .0) - (s .1)};
-.shadow {excess (_ & {_})};
+.shadow {value (_ & {_})};
 .census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
 ; floor3 & {shadow _}
 # [3, 1, 1, -1, 1, -1, -1, -3]
@@ -1035,6 +1001,30 @@ have each shadow.
 That is Pascal's triangle, one row for each Floor. The reason is that a Room on
 Floor `k` has `k` bits, and its shadow depends only on how many of them are
 `0b1`. The number of ways to choose which ones is a binomial coefficient.
+
+**More about the plane.** Three more things can be noticed about the plane of
+step 8. `walks` holds 21 strips to try them on: the empty strip, the four
+entries, and every strip of two entries. They come to 13 different numbers.
+
+- The square of a number changes under the mirror for 8 of the 21, and its part
+  at home changes for none. The product with the conjugate changes for none.
+- A quarter turn of both numbers leaves `across` as it was. So rotating changes
+  no length and no right angle.
+- The squared length of a product is the product of the squared lengths.
+
+```hc
+.walks ([[]] + (moves & {[_]}) + (moves &|& moves));
+; [walks.#, walks |& failing{(point (own _)) = (point (own (mirror _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (mirror _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (mirror _)))} .#]
+# [21, 8, 0, 0]
+; (walks &|& walks).#
+# 441
+; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, [north], xs], times [cayley, [north], ys]]) = (across [xs, ys])}) .#
+# 0
+; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
+# 0
+```
+
+The last two hold in all 441 pairs.
 
 ## So, is it a shtuka?
 
@@ -1086,6 +1076,7 @@ tersely, in the same eight steps and with the same names. It writes `cayley` in
 a longer way, to compare it with other laws, and HC says the two are the same
 for Rooms of any length. The file holds several things this page only mentions:
 
+- a way to cancel opposites one at a time that uses no number, in step 5,
 - a trial of all 16 possible rules for two bits, which picks out XOR, in step 5,
 - the case that `cayley` is the only law that meets the requirements, in step 7,
 - the Cayley-Dickson formula written out on pairs of integers, in step 8,

@@ -11,8 +11,9 @@
   the Rooms of `k` bits, and Root is the one Room of Floor 0. A rank is a kind
   of number: how many bits each entry of a number has. Rank 0 is the whole
   numbers, rank 1 the integers and rank 2 the complex numbers, which the file
-  used to head "Floor 0" and "Floor 1". Zero is the empty strip, at every rank.
-  No list is renamed, and nothing a program imports has changed.
+  used to head "Floor 0" and "Floor 1". The shortest strip for zero is the empty
+  one, at every rank. No list is renamed, and nothing a program imports has
+  changed.
 - **`hc/hotel.hc` multiplies in three stages:** pair, compose and flatten. The
   product of two Xorridors is a Xorridor, and their Floors multiply.
 - **`hc/hotel.hc` finds a plane at rank 2.** Meeting one step north is a quarter
