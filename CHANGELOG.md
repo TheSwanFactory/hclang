@@ -26,7 +26,8 @@
   say what you meant for `x ?:`, as in `bit = 0b1`.
 - **`<^C>` is the schema of what has `C` as its immediate parent**, so a
   constructor that writes `.^ C` in its body can be asked for by name. It tests
-  the parent, and says nothing about behaviour.
+  the parent, and says nothing about behaviour. When `C` is an error, as a
+  misspelled name is, so is the schema.
 - **`<[T]>` is the schema of a list of any length** whose every element `T`
   admits. A list with members or a parent of its own is not one. Before, it
   admitted only Bits, and only where `T` was a bit layout.

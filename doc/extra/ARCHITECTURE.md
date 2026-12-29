@@ -315,6 +315,9 @@ schema lists none. The first for which it answers `<>` and the first for which
 it answers `()` make the answer `$!.sometimes` (spec a31/19). Values that agree
 show nothing, so the claim is then `$!.unsettled`. The calls are bounded, write
 nothing that was there before them, and may not use a resource or ask a claim.
+When a step of `&` errors for any one element, the claim is not settled, since a
+call answers a list with that error in it. If every call that was tried then
+errors, the first of those errors is the answer (spec a31/20).
 
 **What is known without asking.** Three things are known of a term by how it was
 made, and need no law. A name is of the type it was declared with, so whether it

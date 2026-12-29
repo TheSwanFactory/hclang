@@ -57,8 +57,10 @@ describe("claim: what stands for a value says what it is", () => {
     ]);
   });
 
-  it("answers the error of a body run on a longer list", () => {
-    expect(said("(((xs & {_}) + [0b1]) & {1 / 0}) = 1"))
-      .toMatch(/^\$!\.division-by-zero/);
+  it("answers the error of an element only when no call answers", () => {
+    const failing = "((xs & {_}) + [0b1]) & {1 / 0}";
+    // A call answers `()`: a list that holds an error is not 1.
+    expect(said(`(${failing}) = 1`)).toMatch(/^\$!\.unsettled/);
+    expect(said(`(${failing}) + (1 / 0)`)).toMatch(/^\$!\.division-by-zero/);
   });
 });

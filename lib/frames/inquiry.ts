@@ -50,6 +50,17 @@ export class Unsettled extends Error {
   }
 }
 
+/**
+ * What is done to each element of a list errors. A call answers a list with
+ * that error in it, and `[]` for no elements, so the error is no answer to the
+ * claim. It says which mistake to name if no example of the claim answers.
+ */
+export class ElementFailed extends Unsettled {
+  constructor() {
+    super("an element that errors");
+  }
+}
+
 let current: Inquiry | undefined;
 /** Whether a claim is being called on examples of it (spec a31/19). */
 let example = false;

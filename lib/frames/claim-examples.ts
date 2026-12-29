@@ -51,29 +51,42 @@ const ANYTHING = (): readonly Frame[] => [
   FrameBits.fromLiteral("0b1"),
 ];
 
+/** What the calls of a claim showed. */
+export interface Examples {
+  /** `<> (.s 1) () (.s 2)`: one for which it is so, and one for which not. */
+  readonly both?: string;
+  /** The first error a call answered, when none answered `<>` or `()`. */
+  readonly failure?: Frame;
+}
+
 /**
- * Two examples of `claim`, as `<> (.s 1) () (.s 2)`: first one for which it is
- * so. Undefined when both were not found.
+ * Looks for two examples of `claim`.
  *
  * @param claim The claim, with the names it is about as its signature.
  */
-export function examplesOf(claim: Frame): string | undefined {
+export function examplesOf(claim: Frame): Examples {
   return asExample(() => {
     const names = openNamesOf(claim);
     const found = new Map<Frame, string>();
+    let failure: Frame | undefined;
     let calls = 0;
     for (const given of drawn(names)) {
-      if (calls++ === MAX_CALLS) return undefined;
+      if (calls++ === MAX_CALLS) break;
       const answer = callSchemaPredicate(claim, argumentOf(names, given))
         .referent();
       // An error says neither, and nothing else is an answer to a claim.
-      if (answer !== Frame.all && answer !== Frame.nil) continue;
+      if (answer !== Frame.all && answer !== Frame.nil) {
+        if (answer.isError()) failure ??= answer;
+        continue;
+      }
       if (!found.has(answer)) found.set(answer, written(names, given));
       if (found.size === 2) {
-        return `<> ${found.get(Frame.all)} () ${found.get(Frame.nil)}`;
+        return {
+          both: `<> ${found.get(Frame.all)} () ${found.get(Frame.nil)}`,
+        };
       }
     }
-    return undefined;
+    return found.size === 0 ? { failure } : {};
   });
 }
 
@@ -99,6 +112,8 @@ const drawn = (names: readonly OpenName[]): Iterable<Example[]> =>
 
 /** One of each of `choices`, in every way, the earliest of each first. */
 function* together<T>(choices: readonly (readonly T[])[]): Iterable<T[]> {
+  // With none of one there is no way, and looking for it would try all others.
+  if (choices.some((each) => each.length === 0)) return;
   const most = choices.reduce((sum, each) => sum + each.length - 1, 0);
   for (let sum = 0; sum <= most; sum++) yield* summing(choices, sum);
 }

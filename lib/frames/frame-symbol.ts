@@ -1196,10 +1196,13 @@ export class FrameOperator extends FrameSymbol {
    * `C` as its parent (spec a31/18).
    */
   public override apply(argument: Frame, _parameter: Frame): Frame {
-    if (this.operator === FrameSymbol.NEXT_FRAME) {
-      return new FrameParentType(argument.referent());
-    }
+    if (this.makesParentTest()) return new FrameParentType(argument.referent());
     return Frame.error(`$!.operator-operand-missing ${this.operator}`);
+  }
+
+  /** Whether this in front of a value is the test for that parent: `^ C`. */
+  public makesParentTest(): boolean {
+    return this.operator === FrameSymbol.NEXT_FRAME;
   }
 
   /**

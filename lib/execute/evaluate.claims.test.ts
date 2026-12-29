@@ -635,6 +635,23 @@ describe("evaluate: a claim about what a constructor makes (spec a31/18)", () =>
     )).toBe("[<>, 42, <>]");
   });
 
+  it("is about no constructor that is missing (spec a31/20)", () => {
+    const missing = "$!.name-missing .Cion";
+    for (
+      const schema of ["<^Cion>", "<[^Cion]>", "<(^ Cion)>", "<^Cion, 5>"]
+    ) {
+      expect(answer(schema)).toBe(missing);
+      expect(answer(`{s = s} ?~ (.s ${schema})`)).toBe(missing);
+      expect(answer(`[.^ Cion; 1] ~ ${schema}`)).toBe(missing);
+    }
+    // A signature is read before the name it is for is bound.
+    expect(answer(".Nest (.inner <^Nest>)^{[.^ Nest; inner]}; Nest 5"))
+      .toBe("(($!.name-missing .Nest); $!.name-missing .Nest)");
+    // Any frame may be a parent, and an error's kind is still a candidate.
+    expect(answer("[.^ 5; 1] ~ <^5>")).toBe("<>");
+    expect(answer("<nosuch>")).toBe("<$!.name-missing .nosuch>");
+  });
+
   it("is of a list of them", () => {
     asked(
       `${COIN} .Room <[^Coin]>; .flip {_ & {_.!}};
@@ -751,6 +768,17 @@ describe("evaluate: a claim that is so of some values only (spec a31/19)", () =>
     asked("", ".x <0, 1>", [["(x + 1) = (1 + x)", OPEN], ["x + 1 = 7", OPEN]]);
   });
 
+  it("is what a list of errors is, which is a list (spec a31/20)", () => {
+    asked("", ".xs <[<0, 1>]>", [
+      ["(xs & {5.!}) = xs", SOME],
+      ["(xs = []) : ((xs & {nosuch}) = [])", SOME],
+      // The first is a list whatever `xs` is, so every call answers yes.
+      ["(xs & {nosuch}) ? {<>} : {()}", OPEN],
+      // No call answers, so the claim's error is one a call gives.
+      ["(xs & {nosuch}) + 5.!", "$!.name-missing .!"],
+    ]);
+  });
+
   it("does not ask another claim, or use a resource", () => {
     asked("", ".y <0, 1>", [["{x = y} ?~ (.x <0, 1>)", OPEN]]);
     const store = new MemoryStore();
@@ -767,6 +795,13 @@ describe("evaluate: a claim that is so of some values only (spec a31/19)", () =>
     // It is not so only where the last name tried of all is reached.
     const sum = "abcdefghij".split("").join(" + ");
     asked("", names.join(", "), [[`(${sum}) = 10`, OPEN]]);
+    // With no value to try for one name, none of the others is tried: that
+    // would be a thousand million ways.
+    const digits = "abcdefghi".split("")
+      .map((key) => `.${key} <0, 1, 2, 3, 4, 5, 6, 7, 8, 9>`);
+    asked("", `${digits.join(", ")}, .z <{_ .> 100}>`, [
+      ["(a + z) = (z + a)", OPEN],
+    ]);
   });
 });
 
@@ -879,6 +914,9 @@ describe("evaluate: a claim never says what a call denies", () => {
     return true;
   };
 
+  /** What a claim is that answers neither yes nor no. */
+  const NEITHER = "$!.type-error <<>, ()>";
+
   /** The types all of whose values are among those listed. */
   const FINITE = ["Two", "<^Obj>"];
 
@@ -890,13 +928,19 @@ describe("evaluate: a claim never says what a call denies", () => {
     names: string[],
     make: () => string,
     given = TYPES,
-  ): { settled: number; examples: number; wrong: string[] } => {
+  ): {
+    settled: number;
+    examples: number;
+    failures: number;
+    wrong: string[];
+  } => {
     const known = new Map(
       types.map((type) => [type, members(type, among, given)]),
     );
     const wrong: string[] = [];
     let settled = 0;
     let examples = 0;
+    let failures = 0;
     for (let at = 0; at < count; at++) {
       const [one, other] = [pick(types), pick(types)];
       const claim = make();
@@ -923,8 +967,14 @@ describe("evaluate: a claim never says what a call denies", () => {
       }
       const open = answered.toString().startsWith(OPEN) &&
         [one, other].every((type) => FINITE.includes(type));
-      if (said === undefined && !open) continue;
+      // The claim's own error, which no call may contradict with an answer.
+      const failed = said === undefined &&
+        ![OPEN, SOME, NEITHER].some((each) =>
+          answered.toString().startsWith(each)
+        );
+      if (said === undefined && !open && !failed) continue;
       if (said !== undefined) settled++;
+      if (failed) failures++;
       const pairs = known.get(one)!.flatMap((x) =>
         known.get(other)!.map((y) => `[${x}, ${y}]`)
       );
@@ -940,12 +990,15 @@ describe("evaluate: a claim never says what a call denies", () => {
       }
       calls.forEach((call, index) => {
         const found = verdict(call);
+        if (failed && found !== undefined) {
+          wrong.push(`${one} ${other} {${claim}} ${answered} ${pairs[index]}`);
+        }
         if (said !== undefined && found !== undefined && found !== said) {
           wrong.push(`${one} ${other} {${claim}} ${said} ${pairs[index]}`);
         }
       });
     }
-    return { settled, examples, wrong };
+    return { settled, examples, failures, wrong };
   };
 
   it("of any two values of its types", () => {
@@ -1203,5 +1256,43 @@ describe("evaluate: a claim never says what a call denies", () => {
     }
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(60);
+  });
+
+  // Spec a31/20: a list whose elements error is a list, and `[]` has none.
+  it("of a list with a step that errors for some elements, or for all", () => {
+    const steps = ["{nosuch}", "{5.!}", "{1 / _}", "{_ .nosuch}", "{_ + _}"];
+    const { examples, failures, wrong } = sweep(
+      240,
+      LIST_NAMES,
+      LISTS,
+      ["p", "q"],
+      () => {
+        const name = pick(["p", "q"]);
+        const failing = pick([
+          () => `(${name} & ${pick(steps)})`,
+          () => `((${name} + [0b1]) & ${pick(steps)})`,
+          () => `((${name} & {_}) & ${pick(steps)})`,
+          () => `(((${name} & {_}) + [0b1]) & ${pick(steps)})`,
+          () => `(${name} & {q & ${pick(steps)}})`,
+          () => `(${name} & {(_ = 0b1) ? ${pick(steps)} : {_}})`,
+          () => `((${name} |&| ${name}) & (.x, .y)^{x .nosuch y})`,
+        ])();
+        const other = pick([failing, "[]", "p", "q", list(1, ["p", "q"])]);
+        return pick([
+          () => `${failing} = ${other}`,
+          () => `(${name} = []) : (${failing} = ${other})`,
+          () => `(${name} = []) ? {<>} : {${failing} = ${other}}`,
+          () => `(${failing} + [0b1]) = (${other} + [0b1])`,
+          () => `(${failing} ? {0b1} : {0b0}) = 0b1`,
+          () => `(${failing} + nosuch) = ${other}`,
+          () => `(${failing} | 0b0) = 0b0`,
+          () => `(${failing} & {0b1}) = (${name} & {0b1})`,
+          () => `((${failing} .0) $! {0b1}) = 0b1`,
+        ])();
+      },
+    );
+    expect(wrong).toEqual([]);
+    expect(examples).toBeGreaterThan(40);
+    expect(failures).toBeGreaterThan(5);
   });
 });

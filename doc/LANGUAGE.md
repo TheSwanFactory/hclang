@@ -837,7 +837,8 @@ law holds with that value for each name.
 `<^C>` is the schema of what has `C` as its immediate parent, `.^` (spec
 a31/18). A constructor that writes `.^ C` in what it makes is told apart by it.
 It tests the parent and nothing else, so it is no contract about behaviour. It
-differs from `<C>`, which calls the closure `C` as a test.
+differs from `<C>`, which calls the closure `C` as a test. When `C` is an error,
+as a misspelled name is, that error is the answer and no schema is made.
 
 `<[T]>` is the schema of a list of any length whose every element the schema or
 test `T` admits, and which has no members and no parent of its own. When `T` is
@@ -852,13 +853,18 @@ examples (spec a31/19): after `<>`, values for which it is so, and after `()`,
 values for which it is not. When HC cannot tell, it is `$!.unsettled` and the
 claim. HC does not guess, and never takes a claim to be so because values that
 were tried agree. A claim is about the values for which every step in it
-answers, so one that errors on some value is not made false by it. It must
-answer `<>` or `()`: anything else is `$!.type-error`. An empty closure, `{}`,
-hands back what it is given and claims nothing, so it is `$!.unsettled`.
+answers, so one that errors on some value is not made false by it. A step that
+errors for an element of a list is no error of the claim: `&` answers a list
+with the error in it. It must answer `<>` or `()`: anything else is
+`$!.type-error`. An empty closure, `{}`, hands back what it is given and claims
+nothing, so it is `$!.unsettled`.
 
 A name of schema `<^C>` stands for what `C` makes, whatever its arguments are,
-and not for all that passes the parent test. A name of schema `<[T]>` stands for
-a list with no length. A name with no schema stands for any value.
+and not for all that passes the parent test. So a claim that is `<>` says
+nothing of another value that names `C` as its parent, nor of one that `C` made
+and that had a member written since, though `<^C>` admits both. A name of schema
+`<[T]>` stands for a list with no length. A name with no schema stands for any
+value.
 
 A claim may fold a list with no length into an object that declares `apply_`, as
 `(xs & {_}) | (Tally ())`. It is settled by induction (spec a31/09): it is

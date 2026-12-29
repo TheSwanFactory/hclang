@@ -54,11 +54,12 @@ import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
 import { Induction, type OpenFold } from "./claim-induction.ts";
 import { ClosureSignature } from "./closure-signature.ts";
-import { examplesOf } from "./claim-examples.ts";
+import { type Examples, examplesOf } from "./claim-examples.ts";
 import { subjectOf } from "./error-subject.ts";
 import { RepetitionBitLayout } from "./schema-bit-layout.ts";
 import { isPlainList, isPlainValue, ObjectState } from "./claim-state.ts";
 import {
+  ElementFailed,
   type Inquiry,
   mayAsk,
   onlyWritingWhatItMakes,
@@ -1070,15 +1071,19 @@ class Asked implements Inquiry, Knowledge {
     if (!(list instanceof StandIn)) return undefined;
     const longer = list.asList();
     if (longer?.last) {
-      const first = this.map(longer.list, receiver, receiverState);
+      const first = this.mapEach(longer.list, receiver, receiverState);
       const rest = operation("&", known(longer.last), receiver, receiverState);
-      // Mapping a list answers a list with nothing appended, or an error, which
-      // is then the answer.
-      const mapped = listOf(first);
-      return mapped && !mapped.last
-        ? new StandInLonger(this, mapped.list, rest.elements())
-        : first;
+      return new StandInLonger(this, first, rest.elements());
     }
+    return this.mapEach(list, receiver, receiverState);
+  }
+
+  /** What `f` answers for any one element of a list with no known element. */
+  private mapEach(
+    list: StandIn,
+    receiver: Frame,
+    receiverState?: ReceiverState,
+  ): StandInList {
     const depth = this.depth;
     const at = (inner: number, side: string): Frame => {
       const outer = this.depth;
@@ -1094,9 +1099,8 @@ class Asked implements Inquiry, Knowledge {
       }
     };
     const answer = at(depth, "");
-    return answer.isError()
-      ? answer
-      : new StandInList(this, depth, list.opened(depth).source, answer, at);
+    if (answer.isError()) throw new ElementFailed();
+    return new StandInList(this, depth, list.opened(depth).source, answer, at);
   }
 
   private pair(key: string, left: Frame, right: Frame): Frame | undefined {
@@ -1338,22 +1342,21 @@ function ask(claim: Frame, names: Frame): Frame {
     return new Asked().answer(signed, claimText(closure));
   } catch (error) {
     if (!(error instanceof Unsettled)) throw error;
-    const examples = sometimes(signed);
-    return Frame.error(
-      examples
-        ? `$!.sometimes ${claimText(closure)} ${examples}`
-        : `$!.unsettled ${claimText(closure)}`,
-    );
+    const { both, failure } = tried(signed);
+    if (both) return Frame.error(`$!.sometimes ${claimText(closure)} ${both}`);
+    return failure && error instanceof ElementFailed
+      ? failure
+      : Frame.error(`$!.unsettled ${claimText(closure)}`);
   }
 }
 
-/** Two examples of `claim`, unless looking for them meets what may not run. */
-function sometimes(claim: Frame): string | undefined {
+/** What calls of `claim` showed, unless they met what may not run. */
+function tried(claim: Frame): Examples {
   try {
     return examplesOf(claim);
   } catch (error) {
     if (!(error instanceof Unsettled)) throw error;
-    return undefined;
+    return {};
   }
 }
 

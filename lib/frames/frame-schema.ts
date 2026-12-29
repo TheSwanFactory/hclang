@@ -1,6 +1,8 @@
 import { Frame, propagatedRecursionLimit } from "./frame.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
-import { FrameList } from "./frame-list.ts";
+import { FrameExpr } from "./frame-expr.ts";
+import { FrameList, startsWithOperator } from "./frame-list.ts";
+import { FrameOperator } from "./frame-symbol.ts";
 import { FrameNote } from "./frame-note.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
 import { compileBitChoice, isBitChoice } from "./schema-bit-matcher.ts";
@@ -25,6 +27,33 @@ import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import type { SigilStart } from "../scan.ts";
 import { subjectOf } from "./error-subject.ts";
+
+/**
+ * The error `answer` is, when it was written as a type: a schema, `^ C`, or a
+ * list of either. A type refused where it is written refuses the schema that
+ * holds it, and is not kept as a candidate that names the error's kind (spec
+ * a32/01, 8.3 and 8.9; a31/20). Any other error is kept as one.
+ */
+function refusedType(written: Frame, answer: Frame): Frame | undefined {
+  const syntax = unwrapSchemaSyntax(written);
+  if (answer.is.error === true) {
+    return isSchemaFrame(syntax) || isParentTest(syntax)
+      ? FrameExpr.answeredValue(answer)
+      : undefined;
+  }
+  // kind test: `[T]` is the one type written as a list (spec a31/18).
+  return syntax instanceof FrameList && syntax.string_open() === "[" &&
+      syntax.size() === 1 &&
+      answer instanceof FrameList && answer.size() === 1
+    ? refusedType(syntax.asArray()[0], answer.asArray()[0])
+    : undefined;
+}
+
+/** Whether a term is written `^ C`. */
+const isParentTest = (syntax: Frame): boolean => {
+  const operator = startsWithOperator(syntax) && syntax.asArray()[0];
+  return operator instanceof FrameOperator && operator.makesParentTest();
+};
 
 export class FrameSchema extends FrameList implements FrameMatcher {
   public override isSchema(): this is FrameSchema {
@@ -82,14 +111,10 @@ export class FrameSchema extends FrameList implements FrameMatcher {
       built.declares = false;
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
-      // A candidate written as a schema that is refused where it is written
-      // refuses the schema that holds it, and is not kept as a candidate that
-      // names the error's kind (spec a32/01, 8.3 and 8.9).
-      const refused = answers.find((answer, index) =>
-        answer.is.error === true &&
-        isSchemaFrame(unwrapSchemaSyntax(this.data[index]))
-      );
-      if (refused) return refused;
+      for (const [index, answer] of answers.entries()) {
+        const refused = refusedType(this.data[index], answer);
+        if (refused) return refused;
+      }
       const array = answers.filter((term) => !FrameList.answersNothing(term))
         .map((term) => term.asTypeTerm());
       if (
