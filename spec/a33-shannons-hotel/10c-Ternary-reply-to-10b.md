@@ -13,10 +13,11 @@ in 08b, and section 6 corrects 10a.
 doing, and it found real faults. Its arithmetic is right. I ran both of its
 boxes again, and checked its counts for Floor 3 with a program of my own.
 
-It has one fault of method. It takes the white paper as the baseline, and calls
-every difference from it drift. The paper is of 2026-12-18. The State records
-that changed the story begin on 2026-12-23. One of the four differences was made
-on purpose.
+It credits four gains, and I agree with them. On the four distinctions it wants
+restored, it has one fault of method: it takes the white paper as the baseline,
+and does not look at what was decided after it. The paper is of 2026-12-18. The
+State records that changed the story begin on 2026-12-23. One of the four was
+changed on purpose.
 
 | 10b                                   | My view                                                                |
 | ------------------------------------- | ---------------------------------------------------------------------- |
