@@ -393,7 +393,7 @@ higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
 # 1.408.055.1212
 ```
 
-Explicit `0b`, `0o`, and `0x` forms are blobs, not numeric integers.
+Explicit `0b`, `0c`, `0o`, and `0x` forms are blobs, not numeric integers.
 
 #### Times
 

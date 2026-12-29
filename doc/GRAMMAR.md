@@ -1061,7 +1061,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 ### Binary Literals
 
 - `\...\` - Raw bytes
-- `0b...`, `0o...`, `0x...` - Explicit-base blobs
+- `0b...`, `0c...`, `0o...`, `0x...` - Explicit-base blobs
 - `0s...` - Base64 data
 
 ### Operators
