@@ -764,9 +764,9 @@ Rooms alone, nothing shows.
 turn still notices just what it did. So a turn is only told up to that. Which
 way round is written `0b0` at such a Room was a choice, and the exchange is
 the opposite choice. Step 8 counts the opposite choices that leave this turn
-as it is written. Three things about it no such exchange can change: whether a Room that meets itself
-comes back turned, whether order matters to two Rooms, and whether grouping
-matters to three. Two turns that agree on all three are one turn, after some
+as it is written. Three things about it no such exchange can change: whether
+a Room that meets itself comes back turned, whether order matters to two
+Rooms, and whether grouping matters to three. Two turns that agree on all three are one turn, after some
 exchanges.
 
 So this is the claim that no other turn notices: any turn that does agrees with
@@ -1026,15 +1026,18 @@ meeting: there are four single steps, the four Xorridors of Floor 2, and each
 two of them meet alike before it and after. Strips meet one step at a time,
 so what holds of every two steps holds of every two walks. `flip-home` turns
 a history about at home instead, where the way round was fixed and not
-chosen, and no two steps meet alike.
+chosen, and no two steps meet alike. Both ask only whether the Room has a
+`0b1`, so both work at every rank. At rank 1 `flip-home` is the negative.
 ```
 .conjugate {_ & (.r, .s)^{[r, (0b1 ~ r) ? s.! : s]}};
-.flip-home {_ & (.r, .s)^{[r, s +^ r.!]}};
+.flip-home {_ & (.r, .s)^{[r, (0b1 ~ r) ? s : s.!]}};
 .breaks (.f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [cayley, f [h], f [k]])}) .#};
 ; [conjugate moves, (conjugate (conjugate moves)) = moves]
 # [[[0b0, 0b0], [0b1, 0b1], [0b0, 0b1], [0b1, 0b0]], <>]
 ; [breaks [conjugate, moves], breaks [flip-home, moves]]
 # [0, 16]
+; [flip-home [[\0\, 0b0]], flip-home [[0b00, 0b0], [0b01, 0b0]], conjugate [[0b00, 0b0], [0b01, 0b0]]]
+# [[[\0\, 0b1]], [[0b00, 0b1], [0b01, 0b0]], [[0b00, 0b0], [0b01, 0b1]]]
 ```
 **What does not depend on the choice.** What is read off a walk must be the
 same whichever history we called north. A walk can meet a copy of itself as
@@ -1068,10 +1071,14 @@ Without the conjugate the two blocks of 12 land the same way round and do
 not cancel, and the 16 land at home turned around.
 
 Let two walks meet as `measure` does, and the east part says how far they
-agree. It is 0 for a right angle. A quarter turn of both changes nothing, and
-the reading of a product is the product of the readings. These are counted,
-on every walk of up to two steps. So is the natural reading, which is the
-square of the length.
+agree. Two walks, neither level with nothing, are at right angles when it is
+0. That is a definition, made of meeting and nothing else, and a walk and its
+quarter turn fit it. A quarter turn of both changes nothing, and the reading
+of a product is the product of the readings. Join two walks, and the reading
+is the two readings and twice how far they agree. So for two walks at right
+angles the reading of the two joined is the two readings, added. **That is
+Pythagoras' theorem.** These are counted, on every walk of up to two steps.
+So is the natural reading, which is the square of the length.
 ```
 .across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
 .squared {across [_, _]};
@@ -1088,6 +1095,11 @@ square of the length.
 # 0
 ; [(walks &|& walks).#, (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#]
 # [441, 0]
+; (walks &|& walks) |& failing((.xs, .ys)^{(squared (xs + ys)) = (((squared xs) + (squared ys)) + (2 * (across [xs, ys])))}) .#
+# 0
+.quarter (times [cayley, [north], walk]);
+; [squared walk, squared quarter, squared (walk + quarter), point (walk + quarter)]
+# [25, 25, 50, [-1, 7]]
 ```
 This is the plane of whole-number points. The points between them, and turns
 other than quarter turns, are not here. The Fixed Theorem says that what is
@@ -1150,15 +1162,15 @@ way round. At rank 2 the order did not matter, and nothing showed.
 ```
 There are 8 ways to make opposite choices at three Rooms. An even number of
 them leaves the turn as it is written, and an odd number writes it in the
-other order. Away from home that is all that can happen. Changing the way
-round at home is no opposite choice, and it breaks 40 pairs.
+other order. Away from home that is all that can happen. `flip-home` changes
+the way round at home. That is no opposite choice, and it breaks 40 pairs.
 ```
 .changes ((away | (Choose ())).made);
 .keeping (changes |& {(breaks [opposite-at _, es3]) = 0});
 ; [changes.#, keeping, changes |& {(breaks-under [reordered, opposite-at _, es3]) = 0}]
 # [8, [[], [0b01, 0b10], [0b01, 0b11], [0b10, 0b11]], [[0b01], [0b10], [0b11], [0b01, 0b10, 0b11]]]
-; breaks [opposite-at [0b00], es3]
-# 40
+; [(flip-home es3) = ((opposite-at [0b00]) es3), breaks [flip-home, es3]]
+# [<>, 40]
 ```
 Opposite choices leave the turn as written when the way round they give to a
 Room where two Rooms meet is the two they give to them, compared. So they are
@@ -1169,6 +1181,28 @@ on the line.
 ```
 ; lines & {.l _; breaks [opposite-at (points |& {(_ ~ l).!}), entries floor3]}
 # [0, 0, 0, 0, 0, 0, 0]
+```
+**What no choice changes.** Let a walk of any rank meet its conjugate. A
+history away from home meets itself at home, turned around, and so it meets
+its conjugate at home, not turned. That is Presence, asked below of every
+Floor. Two histories at different Rooms away from home meet one way round in
+one order and the other way in the other. That is the claim about order
+above, asked of every Floor.
+So away from home everything cancels. What is left is at home: the squares of
+the parts, added. An opposite choice turns one part about and changes no
+square. So this reading is the same under every choice, at every rank. So is
+the part at home of a walk that meets itself. Both are counted at rank 3, on
+the 73 walks of up to two steps and all 8 ways.
+```
+.ws3 ([[]] + (es3 & {[_]}) + (es3 &|& es3));
+.parts {.xs _; floor2 & {part [xs, _]}};
+.length2 (.xs, .h)^{part [times [cayley, xs, conjugate xs], h]};
+; [ws3.#, ws3 |& failing{.ps (parts _); (parts (times [cayley, _, conjugate _])) = [((ps .0 * (ps .0)) + (ps .1 * (ps .1))) + ((ps .2 * (ps .2)) + (ps .3 * (ps .3))), 0, 0, 0]} .#]
+# [73, 0]
+; (ws3 &|& changes) |& failing((.xs, .rs)^{.v ((opposite-at rs) xs); (parts (times [cayley, v, conjugate v])) = (parts (times [cayley, xs, conjugate xs]))}) .#
+# 0
+; (ws3 &|& changes) |& failing((.xs, .rs)^{.v ((opposite-at rs) xs); (part [times [cayley, v, v], 0b00]) = (part [times [cayley, xs, xs], 0b00])}) .#
+# 0
 ```
 **Rank 4: grouping.** These count the ordered triples of Rooms that show it,
 on Floors 1, 2 and 3. They are the 7 * 6 * 4 that diverge on Floor 3, and
@@ -1227,6 +1261,25 @@ one empty, can meet and leave nothing.
 # [<>, ()]
 ; failures [cayley, steps, floor4]
 # 0
+```
+The reading of a walk met with its conjugate says why this waits for rank 5.
+It is squares added, so it is 0 only for a walk level with nothing. Through
+rank 4 the reading of two walks met is the product of their readings, so two
+walks that are not level with nothing cannot meet and leave nothing. That
+product rule is a known result, used here and not derived: the four-square
+identity of Euler at rank 3, and the eight-square identity of Degen at rank
+4. It is counted on a sample at each rank. At rank 5 each of the two strips
+above reads 2, and their meeting reads 0 and not 4.
+```
+.sums3 (((floor2 &|& floor2) & (.r, .q)^{[stay r, stay q]}) + ((floor2 &|& floor2) & (.r, .q)^{[stay r, turned (stay q)]}));
+.sums4 ((floor3 &|& floor3) & (.r, .q)^{[stay r, stay q]});
+.threes4 (lines & {_ & {stay _}});
+; [(sums3 &|& sums3).#, (sums3 &|& sums3) |& failing((.xs, .ys)^{(length2 [times [cayley, xs, ys], 0b00]) = ((length2 [xs, 0b00]) * (length2 [ys, 0b00]))}) .#]
+# [1024, 0]
+; [(sums4 &|& threes4).#, (sums4 &|& threes4) |& failing((.xs, .ys)^{(length2 [times [cayley, xs, ys], 0b000]) = ((length2 [xs, 0b000]) * (length2 [ys, 0b000]))}) .#]
+# [448, 0]
+; [first, second, times [cayley, first, second]] & {length2 [_, 0b0000]}
+# [2, 2, 0]
 ```
 Undo was the earlier way to choose this law. Of the 4,096 rules that
 treat every Floor alike, only this one and its mirror image keep undo

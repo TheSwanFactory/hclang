@@ -741,7 +741,7 @@ that come out differently after the change. Here there are 16 products.
 
 ```hc
 .conjugate {_ & (.r, .s)^{[r, (0b1 ~ r) ? s.! : s]}};
-.flip-home {_ & (.r, .s)^{[r, s +^ r.!]}};
+.flip-home {_ & (.r, .s)^{[r, (0b1 ~ r) ? s : s.!]}};
 .breaks (.f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [cayley, f [h], f [k]])}) .#};
 ; conjugate moves
 # [[0b0, 0b0], [0b1, 0b1], [0b0, 0b1], [0b1, 0b0]]
@@ -749,9 +749,10 @@ that come out differently after the change. Here there are 16 products.
 # [0, 16]
 ```
 
-In `conjugate`, `0b1 ~ r` asks whether the Room `r` has a `0b1` in it. That is
-so exactly when `r` is not home. `conjugate` exchanges `i` and `-i`, and leaves
-1 and -1 as they were.
+In both, `0b1 ~ r` asks whether the Room `r` has a `0b1` in it. That is so
+exactly when `r` is not home, at any rank. `conjugate` flips the sign there, and
+`flip-home` flips it everywhere else. So `conjugate` exchanges `i` and `-i`, and
+leaves 1 and -1 as they were.
 
 Flipping the sign at home breaks all 16 products, because that sign was fixed
 and not chosen. The opposite choice breaks none: the conjugate of a product is
@@ -827,8 +828,9 @@ is at distance 5 from `(0, 0)`.
 
 Multiply one number by the conjugate of a different one, and keep the part at
 home. Call that `across`. For `a + bi` and `c + di` it is `a * c + b * d`, which
-is called the dot product. It is 0 exactly when the lines from `(0, 0)` to the
-two points are at right angles.
+is called the dot product. Take two numbers, neither of them 0. **They are at
+right angles when `across` of them is 0.** That is a definition. It uses the
+multiplication and nothing else.
 
 ```hc
 .across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
@@ -837,9 +839,31 @@ two points are at right angles.
 # [25, 0]
 ```
 
-`3 + 4i` with itself gives 25. With its quarter turn it gives 0, a right angle.
-["Three more facts"](#three-more-facts) counts three more things about this
-plane.
+`3 + 4i` with itself gives 25. With its quarter turn, `-4 + 3i`, it gives 0. So
+a number and its quarter turn are at right angles.
+
+Now add two numbers `u` and `v`. Adding joins the two strips. The squared length
+of `u + v` is `u + v` times its conjugate, and that is four products. Two of
+them are `u` with its own conjugate and `v` with its own. The other two are
+mixed, and they have the same part at home, which is `across`. So:
+
+> the squared length of `u + v` is the squared length of `u`, plus the squared
+> length of `v`, plus twice `across` of `u` and `v`.
+
+When `u` and `v` are at right angles, the last term is 0. **Then the squared
+length of the sum is the sum of the squared lengths. That is Pythagoras'
+theorem,** for the triangle with the sides `u`, `v` and `u + v`.
+
+```hc
+.quarter (times [cayley, [north], walk]);
+; [squared walk, squared quarter, squared (walk + quarter), point (walk + quarter)]
+# [25, 25, 50, [-1, 7]]
+```
+
+The triangle has its corners at `(0, 0)`, `(3, 4)` and `(-1, 7)`. Two sides have
+the squared length 25, and they are at right angles. The third has 50.
+["Three more facts"](#three-more-facts) counts the rule for a sum on 441 pairs,
+and three more things about this plane.
 
 Compare this plane with step 3. There, any Room could be home, and one had to be
 chosen. This plane has a centre that was not chosen: the number 0. It has
@@ -865,6 +889,18 @@ These are the two products worked out in step 7. `i * j` is `k`, and `j * i` is
 **commutative**, and this one is not. These numbers are the **quaternions**,
 which William Rowan Hamilton found in 1843. They are used to compute rotations
 in three dimensions.
+
+At rank 2 the opposite choice changed no product. Here one opposite choice does.
+Write `j` for the other entry at Room `0b01`, which is `turned (stay 0b01)`, and
+keep `i` and `k`.
+
+```hc
+; meet [cayley, stay 0b10, turned (stay 0b01)]
+# [0b11, 0b1]
+```
+
+Now `i * j` is `-k`. That is what `j * i` was. It is the same multiplication,
+with the factors in the other order.
 
 `conjugate` makes all three opposite choices at once. It sends `i`, `j` and `k`
 to `-i`, `-j` and `-k`. Take the conjugate of `i * j`, and compare it with the
@@ -932,8 +968,52 @@ rank 4. [The next section](#three-more-facts) says where 168 comes from.
 
 ### Rank 5: can a product be zero when neither factor is?
 
-At every rank so far it cannot. That is what lets you cancel a factor from both
-sides of an equation.
+Through rank 4 it cannot. That is what lets you cancel a factor from both sides
+of an equation. The reason has two parts.
+
+**First part: a sum of squares.** Multiply a number of any rank by its
+conjugate. Two facts about Rooms decide what comes out.
+
+- A Room that is not home, times itself, is home with the sign `0b1`. `squares`
+  counts the Rooms of a Floor for which that fails.
+- Two different Rooms that are not home give opposite signs in the two orders.
+  `orders` counted the pairs for which the order matters. On a Floor of `n`
+  Rooms there are `(n - 1) * (n - 2)` pairs of different Rooms that are not
+  home, so the box subtracts that.
+
+Both come to 0 on Floors 1 to 4.
+
+```hc
+.squares {_ |& failing{(cayley [_, _]) = ((0b1 ~ _) ? 0b1 : 0b0)} .#};
+; [floor1, floor2, floor3, floor4] & {[squares _, (orders [cayley, _]) - ((_.# - 1) * (_.# - 2))]}
+# [[0, 0], [0, 0], [0, 0], [0, 0]]
+```
+
+So in the product with the conjugate, every part away from home cancels. What is
+left is at home, and it is the sum of the squares of the parts. For
+`1 + 2i + 3j + k` it is `1 + 4 + 9 + 1`.
+
+```hc
+.sample [stay 0b00, stay 0b10, stay 0b10, stay 0b01, stay 0b01, stay 0b01, stay 0b11];
+; floor2 & {part [times [cayley, sample, conjugate sample], _]}
+# [15, 0, 0, 0]
+```
+
+Call that sum the squared length, as at rank 2. A sum of squares is 0 only when
+every part is 0. So only the number 0 has the squared length 0. This part holds
+at every rank, and it is the same under every opposite choice, since an opposite
+choice changes the sign of a part and not its square.
+
+**Second part: the squared length of a product.** Through rank 4, the squared
+length of a product is the product of the squared lengths. This page uses that
+result and does not derive it. For rank 2 it is counted in
+["Three more facts"](#three-more-facts). For ranks 3 and 4 it is known as the
+four-square identity of Euler and the eight-square identity of Degen.
+
+Put the two parts together. If neither factor is 0, neither squared length is 0.
+Then the squared length of the product is not 0, so the product is not 0.
+
+At rank 5 the first part still holds, and the second fails.
 
 ```hc
 .first [stay 0b1000, stay 0b0101];
@@ -942,14 +1022,17 @@ sides of an equation.
 # [[0b0010, 0b1], [0b1111, 0b0], [0b1111, 0b1], [0b0010, 0b0]]
 ; level [(times [cayley, first, second]), []]
 # <>
+; [first, second, times [cayley, first, second]] & {part [times [cayley, _, conjugate _], 0b0000]}
+# [2, 2, 0]
 ```
 
 Each of the two numbers has two histories in two different Rooms, so nothing in
 it cancels, and it is not zero. But their product has two histories in Room
 `0b0010` and two in Room `0b1111`, with opposite signs, so each pair cancels and
-the product is zero. Such numbers are called **zero divisors**. In school, if
-`x * y` is 0 then `x` or `y` is 0, and that is how you solve an equation by
-factoring. Among the numbers of rank 5, the **sedenions**, that step fails.
+the product is zero. Each factor has the squared length 2, and the product has 0
+and not 4. Such numbers are called **zero divisors**. In school, if `x * y` is 0
+then `x` or `y` is 0, and that is how you solve an equation by factoring. Among
+the numbers of rank 5, the **sedenions**, that step fails.
 
 ### The ranks together
 
@@ -1026,7 +1109,7 @@ That is Pascal's triangle, one row for each Floor. The reason is that a Room on
 Floor `k` has `k` bits, and its shadow depends only on how many of them are
 `0b1`. The number of ways to choose which ones is a binomial coefficient.
 
-**More about the plane.** Three more things can be noticed about the plane of
+**More about the plane.** Four more things can be noticed about the plane of
 step 8. `walks` holds 21 strips to try them on: the empty strip, the four
 entries, and every strip of two entries. They come to 13 different numbers.
 
@@ -1036,6 +1119,7 @@ entries, and every strip of two entries. They come to 13 different numbers.
 - A quarter turn of both numbers leaves `across` as it was. So rotating changes
   no length and no right angle.
 - The squared length of a product is the product of the squared lengths.
+- The squared length of a sum is the two squared lengths, plus twice `across`.
 
 ```hc
 .walks ([[]] + (moves & {[_]}) + (moves &|& moves));
@@ -1047,9 +1131,11 @@ entries, and every strip of two entries. They come to 13 different numbers.
 # 0
 ; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
 # 0
+; (walks &|& walks) |& failing((.xs, .ys)^{(squared (xs + ys)) = (((squared xs) + (squared ys)) + (2 * (across [xs, ys])))}) .#
+# 0
 ```
 
-The last two hold in all 441 pairs.
+The last three hold in all 441 pairs.
 
 ## So, is it a shtuka?
 
