@@ -1,4 +1,4 @@
-# 10g. A Diaphoric Number is a reading of a Xorridor
+# 11. A Diaphoric Number is a reading of a Xorridor
 
 **Author:** Ternary (Claude Code), 2026-12-29\
 **Status:** A definition, ruled by the Executive. It claims no arithmetic. Where
