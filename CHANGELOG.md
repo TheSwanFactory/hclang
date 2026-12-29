@@ -11,6 +11,10 @@
   so `0c13` is `0b0111` with `=`, and hands out `0c1` and `0c3`. Joins and
   bitwise operators whose common grain is 2 now print this way, as `0x5 0c3` is
   `0c113`. Before, `0c13` was read as `0` and then the name `c13` (#705).
+- **Breaking: any other letter right after a leading `0` is a lexical error**,
+  so `0q1` is `$!.lex-blob-base 0q` and `0X5` is `$!.lex-blob-base 0X`. Before,
+  each was zero times a name, so a mistyped base could answer `0`. Write `0 q1`
+  for the product. `5q1` and `05q1` are unchanged (#705).
 
 ## v0.91.0 2026-12-28
 

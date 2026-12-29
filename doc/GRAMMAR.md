@@ -116,9 +116,8 @@ Reading the current instant is a grant rather than a literal. It is spelled
 
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
 - **Binary, quaternary, octal and hex**: `0b101`, `0c13`, `0o755`, `0xDEADBEEF`.
-  `0t` and `0s` are reserved for base-32 and base-64 blobs, which are not
-  implemented, so either is a lexical error, as is a sigil with no digit after
-  it (`0x`)
+  Any other letter right after a leading `0` is reserved for a base, so it is a
+  lexical error (`0q1`, `0X5`), as is a sigil with no digit after it (`0x`)
 - **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits and
   nibbles respectively, each written as the whole is
 
@@ -1062,7 +1061,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 
 - `\...\` - Raw bytes
 - `0b...`, `0c...`, `0o...`, `0x...` - Explicit-base blobs
-- `0s...` - Base64 data
+- `0` and any other letter - Reserved for a base, and a lexical error
 
 ### Operators
 

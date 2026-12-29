@@ -100,11 +100,11 @@ export class FrameBits extends FrameAtom {
   ] as const satisfies readonly SigilStart[];
 
   /**
-   * Base sigils reserved for grains no constructor builds yet: `0t` (base 32)
-   * and `0s` (base 64). They are lexical errors, where they used to lex and
-   * then crash the interpreter on `BigInt`.
+   * What a leading zero reserves: any letter right after it names a base, so
+   * one that spells no grain is a lexical error. Read as zero times a name, as
+   * it once was, a mistyped base such as `0B1` could answer `0`.
    */
-  public static readonly UNBUILT_PREFIXES: readonly string[] = ["t", "s"];
+  private static readonly BASE_LETTER = /^\p{L}$/u;
 
   /** The digit spellings; `FrameBytePayload.SYNTAX` reads the byte spelling. */
   public static readonly SYNTAX: AtomSyntax = {
@@ -117,14 +117,11 @@ export class FrameBits extends FrameAtom {
       const lexeme = `${FrameBits.BITS_START}${source}`;
       // The leading zero admits a base sigil or a decimal digit.
       if (source === "") {
-        if (FrameBits.UNBUILT_PREFIXES.includes(char)) {
+        const isBase = Object.hasOwn(DIGIT_GRAINS, char);
+        if (!isBase && FrameBits.BASE_LETTER.test(char)) {
           return lexFailure("blob-base", `${lexeme}${char}`);
         }
-        return includeOrReserve(
-          char,
-          char in DIGIT_GRAINS || /\d/.test(char),
-          lexeme,
-        );
+        return includeOrReserve(char, isBase || /\d/.test(char), lexeme);
       }
 
       const digit = DIGIT_GRAINS[source[0]]?.digit ?? /\d/;

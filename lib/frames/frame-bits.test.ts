@@ -22,8 +22,8 @@ const bytes = (text: string): FrameBits =>
 const shown = (frames: Frame[]): string[] => frames.map((f) => f.toString());
 
 describe("FrameBits syntax", () => {
-  it("refuses the base-32 and base-64 sigils, which build no blob", () => {
-    for (const char of ["t", "s"]) {
+  it("reserves every letter that spells no base (#705)", () => {
+    for (const char of ["t", "s", "q", "B", "X", "é"]) {
       expect(scan(char, "")).toEqual({
         disposition: ScanDisposition.Error,
         message: `$!.lex-blob-base 0${char}`,

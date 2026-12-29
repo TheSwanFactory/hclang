@@ -622,6 +622,13 @@ describe("Lex", () => {
     }
   });
 
+  it("reserves a letter after a lone leading zero only (#705)", () => {
+    for (const source of ["5q1", "05q1", "00q1", "10q1", "0 q1"]) {
+      expect(lexAtoms(`${source} `).at(-1)?.toString()).toEqual("q1");
+    }
+    expect(lexAtoms("0_ ")).toHaveLength(2);
+  });
+
   it("routes zero source identically across chunk boundaries", () => {
     for (
       const [source, printed] of [
