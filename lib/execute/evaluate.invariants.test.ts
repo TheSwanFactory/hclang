@@ -136,6 +136,15 @@ describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
           "<.?- Nope; 0, 1>",
           "<.?+ Nope; 0, 1>",
           "<.x 1; [.y 2; Nope]>",
+          // Lists that a declaration, a statement or an expression holds.
+          "<.?- [Nope, 1]; 0, 1>",
+          "0 ~ <.?- [Nope, 1]; 0, 1>",
+          "<.?- (Nope, 1); 0, 1>",
+          "<.?- ([1] + [Nope]); 0, 1>",
+          "<.a [Nope, 5]; 0, 1>",
+          "<[.a [.b Nope]; 1]>",
+          "<[[Nope]; 1]>",
+          "<(5, Nope)>",
           "2 <Nope>",
           "0 ~ <Nope>",
           "(0 ~ <Nope>) ? {1} : {2}",
@@ -144,6 +153,8 @@ describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
       ) expect([source, answer(source)]).toEqual([source, MISSING]);
       expect(answer(".T <Nope>; 5 ~ T"))
         .toBe(`((${MISSING}); $!.name-missing .T)`);
+      expect(answer(".Odd [.?- [1, 2];]; <.^ Odd; .?- [(Odd.?-), Nope]; 0, 1>"))
+        .toBe(MISSING);
       expect(answer("<1 / 0, 5>")).toMatch(/^\$!\.division-by-zero/);
     });
 
@@ -152,6 +163,8 @@ describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
       expect(answer("Nope $!{$# ~ <$!.name-missing .Nope>}")).toBe("<>");
       expect(answer("Nope $!{$# ~ <5, $!.division-by-zero>}")).toBe("()");
       expect(answer("<[.y 2; $!!.oops, 5]>")).toBe("<[.y 2; $!!.oops, 5]>");
+      // Each term is taken with its own answer, whatever the list then drops.
+      expect(answer("<[.y 2; $!!.oops; 3]>")).toBe("<[.y 2; ($!!.oops); 3]>");
       // One that a call raised is an error, and not a note.
       expect(answer(".fail {$!!.oops}; <(fail ())>")).toBe("$!!.oops");
     });
@@ -160,6 +173,8 @@ describe("evaluate: Invariants, .?+ and .?- (spec a31/06)", () => {
       expect(answer("<{_ = Nope}>")).toBe("<{ _ = Nope }>");
       // Nor one that holds a list made before it.
       expect(answer(".l [Nope, 5]; <l>")).toBe(`<[${MISSING}, 5]>`);
+      // Nor one that calls what builds a list, which is not written in it.
+      expect(answer(".f {[Nope, _]}; <((f 5) .1)>")).toBe("<5>");
     });
   });
 

@@ -821,11 +821,12 @@ A test that answers an error admits nothing. `~~` and `~~~` compare elements and
 check no Invariant.
 
 The nearest declaration of `.?+` or `.?-` is the one used, so a child that
-declares its own replaces its parent's. A law in a list may be a list of laws,
-so a child that means to add to them says so (spec a31/21). A schema keeps the
-types it was built with, as any binding shares a value: a law written later on
-the name `F_` is not in `<F_>`. A test reads the name each time, so `<{_ ~ F_}>`
-asks what `F_` says then:
+declares its own replaces its parent's. A law in a list may itself be a list of
+laws, so a child can add to its parent's laws by writing
+`.?- [(Odd.?-), {_ = 99}]` (spec a31/21). A schema keeps the types it was built
+with, as any binding shares a value: a law written later on the name `F_` is not
+in `<F_>`. A test reads the name each time, so `<{_ ~ F_}>` asks what `F_` says
+then:
 
 ```hc
 ; .Odd [.?- {(_ %% 2) = 0};]; .D <.^ Odd; .?- [(Odd.?-), {_ = 99}]; 1, 2, 99>; [1, 2, 99] & {_ ~ D}

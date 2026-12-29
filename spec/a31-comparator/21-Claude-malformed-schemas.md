@@ -38,8 +38,9 @@ then went wrong depended on its place:
 ## 2. What counts as a part
 
 - **A term,** whether it is a value, a type or a declaration.
-- **A term of a list written in the schema,** as in `<[nope]>` and
-  `<[.a <1, 2>; .b <nope>;]>`. A list made earlier is a value the schema lists,
+- **A term of a list or group written in the schema,** wherever it is written:
+  `<[nope]>`, `<[.a <1, 2>; .b <nope>;]>`, or the laws in
+  `<.?- [nope, 1]; 0, 1>`. A list made earlier is a value the schema lists,
   whatever that list holds, so `.l [nope, 5]; <l>` is created.
 - **Not the body of a closure,** which has not run. `<{_ = nope}>` is created,
   and answers the error when it is asked.

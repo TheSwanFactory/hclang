@@ -6,6 +6,7 @@ import { exceedsBudget, overBudget } from "./size-budget.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { renderNested } from "./stringify.ts";
 import { isRuntimeClass } from "./runtime-class.ts";
+import { reportTerms } from "./written-lists.ts";
 
 /**
  * Whether terms that touch begin with an operator that takes `left`, as
@@ -386,7 +387,9 @@ export class FrameList extends Frame {
       out,
       "construction",
     );
-    return this.data.map((term) => term.in(scope));
+    const answers = this.data.map((term) => term.in(scope));
+    reportTerms(this, this.data, answers);
+    return answers;
   }
 
   /**

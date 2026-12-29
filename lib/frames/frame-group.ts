@@ -1,3 +1,4 @@
+import { reportTerms } from "./written-lists.ts";
 import { FrameExpr } from "./frame-expr.ts";
 import { Frame, propagatedRecursionLimit } from "./frame.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
@@ -73,6 +74,7 @@ export class FrameGroup extends FrameList {
       result.is.source = false;
       const scope = this.scoped(input, result);
       const evaluated = this.data.map((term) => term.in(scope));
+      reportTerms(this, this.data, evaluated);
       const limit = propagatedRecursionLimit(evaluated);
       if (limit) return limit;
       result.adoptAnswered(evaluated);

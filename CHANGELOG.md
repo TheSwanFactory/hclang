@@ -11,11 +11,11 @@
   instead, so `<nope>` and `<.?- nope; 0, 1>` are each `$!.name-missing .nope`.
   Before, the error stayed in the schema: `5 ~ <nope>` was `()`, and a type with
   a misspelled law or parent admitted what that law refused. A schema can still
-  list error notes, as in `<$!.name-missing>`.
-- **A child can add to its parent's laws**, however many those are, with
-  `.?- [(Parent.?-), {…}]`. A law in a list may be a list of laws. So
-  `.?- [[1, 2]]` is now two laws. Write `.?- <[1, 2]>` for "never the list
-  `[1, 2]`".
+  list error notes, as in `<$!.name-missing>` (#697).
+- **Breaking: a law in a list may be a list of laws**, so `.?- [[1, 2]]` is now
+  two laws. Write `.?- <[1, 2]>` for "never the list `[1, 2]`". A child can now
+  add to its parent's laws, however many those are, with
+  `.?- [(Parent.?-), {…}]` (#697).
 
 ## v0.90.0 2026-12-28
 

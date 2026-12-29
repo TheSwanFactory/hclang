@@ -1,7 +1,6 @@
 import { Frame, propagatedRecursionLimit } from "./frame.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameExpr } from "./frame-expr.ts";
-import { FrameArray } from "./frame-array.ts";
 import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
@@ -16,12 +15,14 @@ import { inquiry } from "./inquiry.ts";
 import { brokenInvariant } from "./invariants.ts";
 import {
   EnumerationSchemaMatcher,
+  isSchemaFrame,
   type SchemaMatcher,
   schemaPredicateHasEffect,
   schemaPredicateOf,
   unwrapSchemaSyntax,
 } from "./schema-matcher.ts";
 import { NilContext } from "./context.ts";
+import { watchLists } from "./written-lists.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import type { SigilStart } from "../scan.ts";
@@ -39,33 +40,31 @@ function isErrorNote(written: Frame, value: Frame): boolean {
     (syntax.isPlainExpression() && Object.is(value, syntax.asArray()[0]));
 }
 
-/**
- * The first error met in building the terms `written`, which answered
- * `answers`. A schema with one is malformed and is not made (spec a31/21). The
- * terms of a list written in the schema are part of it.
- */
-function malformed(
+/** The first of `answers` that is an error, and not a note in `written`. */
+function failedTerm(
   written: readonly Frame[],
   answers: readonly Frame[],
 ): Frame | undefined {
-  const rest = [...answers];
-  for (const term of written) {
-    // A statement that succeeded answers nothing, and a list does not keep it.
-    if (term.is.statement === true && rest[0]?.is.statement !== true) continue;
-    const answer = rest.shift();
-    if (answer === undefined) return undefined;
-    const value = FrameExpr.answeredValue(answer);
-    if (value.is.error === true) {
-      if (isErrorNote(term, value)) continue;
-      return value;
-    }
-    const syntax = unwrapSchemaSyntax(term);
-    if (syntax instanceof FrameArray && value instanceof FrameArray) {
-      const failed = malformed(syntax.asArray(), value.asArray());
-      if (failed) return failed;
-    }
-  }
-  return undefined;
+  return answers.map((answer) => FrameExpr.answeredValue(answer)).find(
+    (value, at) => value.is.error === true && !isErrorNote(written[at], value),
+  );
+}
+
+/**
+ * `schema` and every list or group written in it, wherever that is: a term, a
+ * law, or part of an expression. A closure's are not, as its body has not run,
+ * and a schema's are its own, since it fails by itself.
+ */
+function listsWrittenIn(schema: Frame): ReadonlySet<Frame> {
+  const lists = new Set<Frame>([schema]);
+  const visit = (term: Frame): void => {
+    if (!(term instanceof FrameList) || term.isClosure()) return;
+    if (isSchemaFrame(term) || lists.has(term)) return;
+    lists.add(term);
+    term.asArray().forEach(visit);
+  };
+  schema.asArray().forEach(visit);
+  return lists;
 }
 
 export class FrameSchema extends FrameList implements FrameMatcher {
@@ -120,11 +119,17 @@ export class FrameSchema extends FrameList implements FrameMatcher {
       }
       const built = new FrameSchema([]);
       built.declares = true;
-      const answers = this.array_eval(input, built);
+      // A schema with a part that failed is malformed, and is not made (spec
+      // a31/21).
+      let failed: Frame | undefined;
+      const answers = watchLists(
+        listsWrittenIn(this),
+        (written, answers) => failed ??= failedTerm(written, answers),
+        () => this.array_eval(input, built),
+      );
       built.declares = false;
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
-      const failed = malformed(this.data, answers);
       if (failed) return failed;
       const array = answers.filter((term) => !FrameList.answersNothing(term))
         .map((term) => term.asTypeTerm());
