@@ -1,14 +1,21 @@
 # Shannon's Hotel: an absolute shtuka from two coins?
 
-What if the whole numbers are only a shadow? Then something must be casting it.
+Take two coins. Never ask which side is heads. Ask only whether they match.
 
-Mathematicians have a name for the thing they are hunting: an **absolute
-shtuka**. _Shtuka_ is Russian for "thing", or "gadget". In the 1970s Vladimir
-Drinfeld found shtukas behind some close cousins of the whole numbers, and they
-turned out to hold deep secrets about them. An absolute one would do the same
-for the whole numbers themselves. There is no agreed definition of one yet.
+**That is enough to build the whole numbers.** Then the negatives, and why two
+of them multiply to a plus. Then a square root of -1, and with it a flat plane,
+with right angles, and Pythagoras' theorem. Then the numbers that steer
+spacecraft, and stranger ones, where even the brackets matter. No number goes
+in, and no ruler.
 
-**We think you are about to build one, out of two coins.**
+So perhaps numbers are not where mathematics begins. Perhaps they are a shadow,
+and something else is casting it. Mathematicians are hunting for such a thing,
+and they have a name for it: an **absolute shtuka**. _Shtuka_ is Russian for
+"thing". In the 1970s Vladimir Drinfeld found shtukas behind some close cousins
+of the whole numbers. An absolute one would stand behind the whole numbers
+themselves.
+
+**We think this is one. You are about to build it.**
 
 Lay the coins on a table, covered. A friend peeks under both, and tells you only
 whether they match. Then both coins are turned over, still covered. **Does your
@@ -18,14 +25,11 @@ It does not. If they matched, they still match. If they differed, they still
 differ. You can forget which face is heads, and keep the answer.
 
 That is the only idea you need. From it we will build a hotel, one Floor at a
-time. No numbers go in. The whole numbers come out, and then the negatives. One
-Floor up, a square is negative. Above that, the order in which you multiply
-starts to matter, and then the brackets do. On Floor 4, two things that are not
-zero multiply to zero.
+time, and see who is living there.
 
-Everything in the boxes on this page has been run. That the Hotel is the thing
-the mathematicians are hunting is our claim, and it is not settled.
-[When you have built it](#so-is-it-a-shtuka), you can weigh it yourself.
+Everything in the boxes on this page has been run. That the Hotel is an absolute
+shtuka is our claim, and there is no agreed definition to settle it by.
+[When you have built it](#so-is-it-a-shtuka), judge for yourself.
 
 You need school algebra and no programming. The boxes hold a language called HC,
 which does the building. In a box, a line that begins with `;` asks something,
@@ -528,6 +532,80 @@ integer does that. Now you can write numbers like `3 + 2i`, with three at home
 and two in Room `0b1`. Floor 1 is the **complex numbers** with whole-number
 parts.
 
+**And now there is a plane.** Let home be a step east, and let `i` be a step
+north. A strip on Floor 1 is then a walk, and `point` says where it ends. Go
+three east and four north. Then multiply the whole walk by `i`.
+
+```hc
+.east (stay 0b0); .north (stay 0b1);
+.place (.xs, .r)^{value ((xs |& {(_ .0) = r}) & {_ .1})};
+.point {[place [_, 0b0], place [_, 0b1]]};
+.walk [east, east, east, north, north, north, north];
+; point walk
+# [3, 4]
+; point (times [cayley, [north], walk])
+# [-4, 3]
+```
+
+Draw both points on squared paper, and join each to the start. The second line
+is the first after a quarter turn. The turn we allowed in step 6 really turns
+things. Do it twice, and you face the other way. That is what `i` times `i` is
+-1 looks like.
+
+**How long is the walk?** Nobody has given us a ruler. But we know what to ask
+of one. North could as well have been south, just as heads could have been
+tails, so a length must not depend on it. `mirror` exchanges north and south.
+Multiply the walk by itself, and then do the same with its mirror image.
+
+```hc
+.mirror {_ & (.r, .s)^{[r, s +^ r]}};
+; [point (times [cayley, walk, walk]), point (times [cayley, mirror walk, mirror walk])]
+# [[-7, 24], [-7, -24]]
+```
+
+Those differ, so that is no ruler. Now let the walk meet its own mirror image.
+
+```hc
+.measure {times [cayley, _, mirror _]};
+; [point (measure walk), point (measure (mirror walk))]
+# [[25, 0], [25, 0]]
+```
+
+The two agree, and the north part has gone. What is left is 25, which is
+`3 * 3 + 4 * 4`. That is **Pythagoras' theorem**: a walk of 3 and 4 is 5 long,
+and we have found the square of it. Nobody put it in. It is what is left when
+the answer may not depend on which way is north.
+
+Let two different walks meet in the same way, and keep the east part. Call it
+`across`. It tells you whether they are at right angles.
+
+```hc
+.across (.xs, .ys)^{place [times [cayley, xs, mirror ys], 0b0]};
+.squared {across [_, _]};
+; [across [walk, walk], across [walk, times [cayley, [north], walk]]]
+# [25, 0]
+```
+
+A walk and its quarter turn give 0. That is a right angle.
+
+Do lengths multiply when walks do? Try every walk of up to two steps, in any of
+the four directions, with every other.
+
+```hc
+.moves [east, north, turned east, turned north];
+.walks ([[]] + (moves & {[_]}) + (moves &|& moves));
+; (walks &|& walks).#
+# 441
+; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
+# 0
+```
+
+They do. Look at what has changed since step 3. There, any Room could be home,
+and we had to pick one. This plane has a centre that nobody picked, the walk
+that comes to nothing. It has lengths and right angles, and multiplying turns
+and stretches it. So far it is a grid: you can stand only at whole-number
+points, and the space between them is still to be earned.
+
 **Floor 2: can you swap the factors?** Three Rooms here are away from home. Call
 them `i` for `0b10`, `j` for `0b01` and `k` for `0b11`.
 
@@ -603,7 +681,7 @@ Look back down the stairs.
 | Floor | Rooms | Usual name                    | What it shows                |
 | ----- | ----- | ----------------------------- | ---------------------------- |
 | 0     | 1     | integers                      | where the counting starts    |
-| 1     | 2     | complex numbers (whole parts) | a square can be -1           |
+| 1     | 2     | complex numbers (whole parts) | a square can be -1: a plane  |
 | 2     | 4     | quaternions                   | order matters                |
 | 3     | 8     | octonions                     | brackets matter              |
 | 4     | 16    | sedenions                     | multiplying cannot be undone |
@@ -673,7 +751,8 @@ That is Pascal's triangle, one row for each Floor.
 Look at what you have built. You began with whether two coins match, and that is
 not a number. The Rooms came next, and the Xorridors between them. The Fano
 plane was there on Floor 3 as soon as you compared Rooms. The integers came from
-reading strips, and they are only one way to read them.
+reading strips, and they are only one way to read them. Then came a plane, and
+the ruler for it was the one thing that did not care which way was north.
 
 And reading loses something. Here are two different Rooms that cast the same
 shadow. Compare each of them with Room `0b100`, and look at the shadows again.
@@ -705,8 +784,8 @@ The
 takes the shadows further, and says where the question came from.
 
 This page follows [`hc/hotel.hc`](../hc/hotel.hc), which tells the same story
-tersely, in the same eight steps and with the same names. It also holds several
-things this page only mentions:
+tersely, in the same eight steps and with the same names. The plane on Floor 1
+is told only here. The file holds several things this page only mentions:
 
 - a trial of all 16 possible rules for two bits, which picks out comparing, in
   step 5,
