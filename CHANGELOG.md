@@ -5,6 +5,17 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.93.0 2026-12-29
+
+- **A value applied to a type is cast to it.** The answer is the value of that
+  type that equals the one given: `2 (0.0.<>)` is the decimal `2.0`,
+  `2.0 (0.<>)` is the count `2`, and `0b0111 (0c0.<>)` is `0c13`, the same bits
+  at grain 2. When no value of the type equals it, the answer is
+  `$!.cast-domain`, naming the value and the type: `2.5 (0.<>)` and
+  `0b111 (0c0.<>)` are refused. Numbers cast to numeric types and Bits to types
+  of Bits. Before, a number applied to a numeric type was `$!.repetition-domain`
+  and Bits applied to a type of Bits were `$!.bit-domain`.
+
 ## v0.92.1 2026-12-29
 
 - **`hc/hotel.hc` earns each Floor with a distinct Contrast.** Floor `k` has `k`

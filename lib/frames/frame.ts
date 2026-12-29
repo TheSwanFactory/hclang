@@ -1544,6 +1544,28 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * The cast of `value` that a value applied to this answers, when this is a
+   * type: `2 (0.0.<>)` is `2.0` (spec a34). Undefined when this casts nothing
+   * of that kind, so the value does with this what it does with any other.
+   *
+   * @ignore
+   */
+  public castOf(_value: Frame): Frame | undefined {
+    return undefined;
+  }
+
+  /**
+   * The value of this frame's type that equals `value`, as `=` compares them.
+   * Null when no value of the type equals it, and undefined when this kind
+   * casts nothing of that kind. A cast never changes what `=` answers.
+   *
+   * @ignore
+   */
+  public castFrom(_value: Frame): Frame | null | undefined {
+    return undefined;
+  }
+
+  /**
    * The count this value is, when it is an integer that is not negative, or
    * undefined when it is none. An operator that wants a count asks this, so
    * any integer is one, whichever operation answered it: `3 - 1` and `4 / 2`

@@ -310,7 +310,9 @@ move a key or to declare a size, any integer that is not negative is one,
 whichever operation answered it, so `3 - 1` and `4 / 2` each do what `2` does. A
 fraction or a negative number is refused, and so is a whole decimal: `2.0` is
 not cast to a count. The Count type is narrower, and admits only the rung:
-`(3 - 1) ~ <2 .<>>` is nil.
+`(3 - 1) ~ <2 .<>>` is nil. A program casts by applying the value to a type
+([a34](../spec/a34-a-value-applied-to-a-type-is-cast.md)): `2.0 (0.<>)` is the
+count `2`.
 
 ```hc
 ; [(3 - 1) “ab”, (4 / 2) “ab”, ([1, 2, 3, 4] / (3 - 1)).channels]

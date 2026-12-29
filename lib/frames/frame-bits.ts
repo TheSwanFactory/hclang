@@ -204,6 +204,9 @@ export class FrameBits extends FrameAtom {
     const value = argument.referent();
     // An error is answered as it is, as every operation answers one.
     if (value.isError()) return argument;
+    // Bits applied to a grain's type are cast to that grain (spec a34).
+    const cast = value.castOf(this);
+    if (cast !== undefined) return cast;
     // kind test: Bits are joined. One written as the argument arrives through
     // `called_by`, and an element of a list arrives here.
     if (value instanceof FrameBits) return this.join(value);
@@ -228,6 +231,20 @@ export class FrameBits extends FrameAtom {
       );
     }
     return this.refusalOf(argument);
+  }
+
+  /**
+   * The same bits at this grain, when their width is a whole number of its
+   * pieces. `=` compares bits and width whatever the grain, so the cast equals
+   * what it was made from.
+   */
+  public override castFrom(value: Frame): Frame | null | undefined {
+    // kind test: only Bits have a grain to change.
+    if (!(value instanceof FrameBits)) return undefined;
+    if (value.width % this.grain !== 0) return null;
+    return value.grain === this.grain
+      ? value
+      : new FrameBits(value.value, value.width, this.grain);
   }
 
   /** The refusal of an argument that has no bits to give these. */

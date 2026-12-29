@@ -349,6 +349,22 @@ and a schema binds that value unchanged: `5 ~ (0 - 1).<>` is `<>`, and
 `.d <1.5.<>> 3` binds the count `3`, so `1 / d` is `1/3`. A type never admits a
 higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
 
+A number applied to a numeric type is cast to it
+([a34](../spec/a34-a-value-applied-to-a-type-is-cast.md)): the answer is the
+value of that type that equals the number. So `2 (0.0.<>)` is the decimal `2.0`
+and `2.0 (0.<>)` is the count `2`. When no value of the type equals it, the
+answer is `$!.cast-domain`, naming the number and the type. A type that is not
+numeric is still nothing to repeat.
+
+```hc
+; [2 (0.0.<>), 2.0 (0.<>), (4 / 8) (0.0.<>), 0.5 ((1 / 3).<>)]
+# [2.0, 2, 0.5, 1/2]
+; [2.5 (0.<>), (0 - 2) (0.<>), (1 / 3) (0.0.<>)]
+# [$!.cast-domain 2.5 (0).<>, $!.cast-domain -2 (0).<>, $!.cast-domain 1/3 (0.0).<>]
+; [(2 (0.0.<>)) = 2, (2 (0.0.<>)) == 2.0]
+# [<>, <>]
+```
+
 ```hc
 ; 1 / 3
 # 1/3
@@ -478,7 +494,19 @@ so it must fit in one: `0x5 1` is `0x51`, and `0x5 16` is refused. Empty Bits
 have no grain, so a Count applied to `\0\` is one bit. Nil adds nothing.
 Anything else is `$!.bit-domain`, naming the Bits and the argument: a number
 that is no Count, a Count too large for a piece, a character too large for a
-byte, `<>`, a closure or a type.
+byte, `<>`, a closure or a type that is not a type of Bits.
+
+Bits applied to a type of Bits are cast to it
+([a34](../spec/a34-a-value-applied-to-a-type-is-cast.md)): the same bits, cut
+into pieces at the type's grain. The cast `=` the Bits it came from. Bits whose
+width is no whole number of those pieces are `$!.cast-domain`.
+
+```hc
+; [0b0111 (0c0.<>), 0c13 (0b0.<>), 0xff (0c0.<>), 0b001111101111 (0o0.<>)]
+# [0c13, 0b0111, 0c3333, 0o1757]
+; [0b111 (0c0.<>), (0b0111 (0c0.<>)) = 0b0111]
+# [$!.cast-domain 0b111 (0c0).<>, <>]
+```
 
 ```hc
 ; [0x5 “a”, \1\a “bc”, 0b101 [1, 0], 0b1 [[1, 0], 0b11, “a”]]

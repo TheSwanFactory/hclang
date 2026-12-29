@@ -1147,9 +1147,16 @@ that is not negative answers with its value, whichever operation answered it
 and repetition is `FrameInt.repeat`. No other rung is a count, so a whole
 decimal is refused as a fraction is: `2.0` is not cast to `2` (a32/07, 5). The
 Count type is the rung itself, and is asked of the class, as a Denum's loads
-are. A count is also what the language answers when it counts: a scheme
-handler's completed fold answers what it wrote, and `make_context` turns a
-host's digit string into a count.
+are. The one cast is the one a program writes, a value applied to a type
+([a34](../../spec/a34-a-value-applied-to-a-type-is-cast.md)). The value's
+`apply` asks the argument `Frame.castOf`, which only a `FrameType` answers, by
+asking its representative `castFrom`. `FrameNumeric.castFrom` promotes up the
+ladder and comes down through `exactRatio` and the rung's `ofRatio`;
+`FrameBits.castFrom` keeps the bits and takes the grain. An answer of `null` is
+`$!.cast-domain`, and `undefined` leaves the application to what it was, so no
+receiver asks what kind its argument is. A count is also what the language
+answers when it counts: a scheme handler's completed fold answers what it wrote,
+and `make_context` turns a host's digit string into a count.
 
 A count and a FrameInt are distinct types, as a FrameInt and a FrameDecimal are.
 `=` and ordering compare values across rungs, so `2 = (5 - 3)` holds, while `==`

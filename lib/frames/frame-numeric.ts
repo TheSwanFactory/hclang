@@ -286,9 +286,32 @@ export abstract class FrameNumeric extends FrameAtom {
   }
 
   public override apply(argument: Frame, parameter: Frame): Frame {
-    return argument instanceof FrameNumeric
-      ? this.multiply(argument)
-      : this.repeat(argument, parameter);
+    if (argument instanceof FrameNumeric) return this.multiply(argument);
+    // A number applied to a numeric type is cast to it (spec a34).
+    return argument.referent().castOf(this) ?? this.repeat(argument, parameter);
+  }
+
+  /**
+   * The number on this rung that equals `value`. A lower rung is promoted, as
+   * arithmetic promotes it. A higher one comes down only when its exact value
+   * is on this rung, so `2.0` is the count `2` and `2.5` is none. An inexact
+   * number equals no exact one here, or its inexactness would be hidden.
+   */
+  public override castFrom(value: Frame): Frame | null | undefined {
+    // kind test: only a number on the ladder has a rung to move between.
+    if (!(value instanceof FrameNumeric)) return undefined;
+    if (this.rank == null || value.rank == null) return undefined;
+    if (value.rank <= this.rank) return value.promoteTo(this.rank);
+    const ratio = value.exactRatio();
+    return ratio ? this.ofRatio(ratio[0], ratio[1]) : null;
+  }
+
+  /**
+   * The value on this rung that the exact ratio denotes, or null when the rung
+   * has none. A rung that nothing comes down to keeps the default.
+   */
+  protected ofRatio(_numerator: bigint, _denominator: bigint): Frame | null {
+    return null;
   }
 
   public override called_by(context: Frame, parameter: Frame): Frame {
