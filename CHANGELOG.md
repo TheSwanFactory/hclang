@@ -18,9 +18,11 @@
   quarter turn. A walk that meets its mirror image gives its squared length, as
   in Pythagoras' theorem, and two walks at right angles give 0. It is the plane
   of whole-number points.
-- **`doc/hotel-tutorial.md` tells the story first.** It opens on what two coins
-  can build, and on the question of an absolute shtuka. Each sign is explained
-  where it first appears, and the reference is in appendices.
+- **`doc/hotel-tutorial.md` is rewritten.** It opens on what the question "same
+  or different?" builds, and on the question of an absolute shtuka. It states
+  each definition and result directly, with the usual mathematical names and no
+  analogies. Each sign is explained where it first appears, and the reference is
+  in appendices.
 
 ## v0.91.0 2026-12-28
 
