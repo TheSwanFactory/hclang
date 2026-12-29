@@ -17,10 +17,10 @@
 - **`hc/hotel.hc` multiplies in three stages:** pair, compose and flatten. The
   product of two Xorridors is a Xorridor, and their Floors multiply.
 - **`hc/hotel.hc` finds a plane at rank 2.** Meeting one step north is a quarter
-  turn. Which of two entries is `i` is asserted, and the mirror is the other
-  assertion. One reading that does not depend on it is the sum of two squares,
-  as in Pythagoras' theorem, and two walks at right angles give 0. It is the
-  plane of whole-number points.
+  turn. Which of two entries is `i` is a choice, and the conjugate makes the
+  opposite choice. One reading that does not depend on the choice is the sum of
+  two squares, as in Pythagoras' theorem, and two walks at right angles give 0.
+  It is the plane of whole-number points.
 - **`doc/hotel-tutorial.md` is rewritten.** It opens on what the question "same
   or different?" builds, and on the question of an absolute shtuka. It states
   each definition and result directly, with the usual mathematical names and no

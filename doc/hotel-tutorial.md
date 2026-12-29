@@ -711,7 +711,7 @@ first one rotated by a quarter turn about `(0, 0)`. So multiplying by `i` is a
 rotation by 90 degrees. Doing it twice is a rotation by 180 degrees, which sends
 every point to its negative. That is `i * i = -1` as geometry.
 
-### `i` is asserted
+### `i` is a choice
 
 At home the sign was fixed in step 5. At Room `0b1` there are two entries as
 well, `north` and `turned north`. Each is -1 times the other, and both have the
@@ -726,35 +726,41 @@ square -1. `moves` lists the four entries, in the order 1, `i`, -1, `-i`.
 ```
 
 No whole number is at Room `0b1`, so nothing there says which of the two is the
-positive one. We wrote `i` for the entry with the sign `0b0`. **That was an
-assertion.** The sign bit was carried from home, where the whole numbers fix it,
-to a Room where nothing does. Once `i` is asserted, `-i` is fixed: it is -1
-times `i`.
+positive one. We wrote `i` for the entry with the sign `0b0`. **That was a
+choice.** The sign bit was carried from home, where the whole numbers fix it, to
+a Room where nothing does. Once `i` is chosen, `-i` is fixed: it is -1 times
+`i`.
 
-`mirror` makes the other assertion. It flips the sign of every history that is
-not at home. So it sends `a + bi` to `a - bi`, which is called the
-**conjugate**. For comparison, `flip-home` flips the sign of every history that
-is at home. `breaks` takes such a change and a list of entries. It counts the
-products of two of those entries that come out differently after the change.
-Here there are 16 products.
+The **opposite choice** writes `i` for the other entry. `conjugate` makes the
+opposite choice at every Room that is not home: it flips the sign of every
+history there. At rank 2 that is one Room, so `conjugate` sends `a + bi` to
+`a - bi`. That number is called the **conjugate** of `a + bi`. For comparison,
+`flip-home` flips the sign of every history that is at home. `breaks` takes such
+a change and a list of entries. It counts the products of two of those entries
+that come out differently after the change. Here there are 16 products.
 
 ```hc
-.mirror {_ & (.r, .s)^{[r, s +^ r]}};
+.conjugate {_ & (.r, .s)^{[r, (0b1 ~ r) ? s.! : s]}};
 .flip-home {_ & (.r, .s)^{[r, s +^ r.!]}};
 .breaks (.f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [cayley, f [h], f [k]])}) .#};
-; [breaks [mirror, moves], breaks [flip-home, moves]]
+; conjugate moves
+# [[0b0, 0b0], [0b1, 0b1], [0b0, 0b1], [0b1, 0b0]]
+; [breaks [conjugate, moves], breaks [flip-home, moves]]
 # [0, 16]
 ```
 
-In `mirror`, `s +^ r` flips the sign `s` exactly when the Room `r` is `0b1`.
+In `conjugate`, `0b1 ~ r` asks whether the Room `r` has a `0b1` in it. That is
+so exactly when `r` is not home. `conjugate` exchanges `i` and `-i`, and leaves
+1 and -1 as they were.
 
-Flipping the sign at home breaks all 16 products, because that sign was fixed.
-The mirror breaks none: the conjugate of a product is the product of the
-conjugates. A product of two numbers is made one pair of entries at a time, so
-what holds of every two entries holds of every two numbers. So the mirror image
-of this plane is the same construction, with the other entry called `i`.
+Flipping the sign at home breaks all 16 products, because that sign was fixed
+and not chosen. The opposite choice breaks none: the conjugate of a product is
+the product of the conjugates. A product of two numbers is made one pair of
+entries at a time, so what holds of every two entries holds of every two
+numbers. So the opposite choice gives the same plane, with the other entry
+called `i`.
 
-### What does not depend on the assertion?
+### What does not depend on the choice?
 
 Whatever we read off a number should be the same whichever entry we called `i`.
 Multiply `3 + 4i` by a copy of itself in two ways: by itself, which is `own`,
@@ -763,22 +769,23 @@ step 5. Do the same starting from the conjugate.
 
 ```hc
 .own {times [cayley, _, _]};
-.measure {times [cayley, _, mirror _]};
-; [walk, mirror walk] & {[(own _).#, point (own _)]}
+.measure {times [cayley, _, conjugate _]};
+; [walk, conjugate walk] & {[(own _).#, point (own _)]}
 # [[49, [-7, 24]], [49, [-7, -24]]]
-; [walk, mirror walk] & {[(measure _).#, point (measure _)]}
+; [walk, conjugate walk] & {[(measure _).#, point (measure _)]}
 # [[49, [25, 0]], [49, [25, 0]]]
 ```
 
-| Product            | Count | Opposites cancelled | What the mirror leaves alone |
-| ------------------ | ----- | ------------------- | ---------------------------- |
-| with itself        | 49    | `-7 + 24i`          | 49, and the part at home, -7 |
-| with its conjugate | 49    | 25                  | all of it                    |
+| Product            | Count | Opposites cancelled | The same under the opposite choice |
+| ------------------ | ----- | ------------------- | ---------------------------------- |
+| with itself        | 49    | `-7 + 24i`          | 49, and the part at home, -7       |
+| with its conjugate | 49    | 25                  | all of it                          |
 
-The mirror does one thing to a number: it changes the sign of its part at `i`.
-So it leaves every count alone, and every part at home. In the first product
-only the part at home survives: -7, which is `9 - 16`. The second product has no
-part at `i`. It survives whole, and **it is 25, which is `3 * 3 + 4 * 4`.**
+The opposite choice does one thing to a number: it changes the sign of its part
+at `i`. So it leaves every count alone, and every part at home. In the first
+product only the part at home survives: -7, which is `9 - 16`. The second
+product has no part at `i`. It survives whole, and **it is 25, which is
+`3 * 3 + 4 * 4`.**
 
 Here is where it comes from. `3 + 4i` has 7 entries, so the product is a square
 of 7 by 7 encounters, as in step 4. `tally` counts them by where they land: at
@@ -797,15 +804,15 @@ of 7 by 7 encounters, as in step 4. `tally` counts them by where they land: at
 | 1 with `-i`   | 3 × 4 = 12 | `-i`            |
 
 Two of the blocks are squares, 3 by 3 and 4 by 4, and they land at 1. The other
-two are rectangles of 3 by 4. The mirror gives them opposite signs, so they
+two are rectangles of 3 by 4. The conjugate gives them opposite signs, so they
 cancel. What is left is 9 + 16. In symbols, `(a + bi)(a - bi)` is
 `a * a + b * b`.
 
 **That is the sum of two squares in Pythagoras' theorem.** We did not look for
-it. We asserted `i`, asked what does not depend on that, and this is the one
+it. We chose `i`, asked what does not depend on that choice, and this is the one
 product that survives whole. Another thing that survives is 49, the square of 7.
 
-Without the mirror, the same 49 encounters land differently.
+Without the conjugate, the same 49 encounters land differently.
 
 ```hc
 ; moves & {tally [own walk, _]}
@@ -824,7 +831,7 @@ is called the dot product. It is 0 exactly when the lines from `(0, 0)` to the
 two points are at right angles.
 
 ```hc
-.across (.xs, .ys)^{part [times [cayley, xs, mirror ys], 0b0]};
+.across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
 .squared {across [_, _]};
 ; [across [walk, walk], across [walk, times [cayley, [north], walk]]]
 # [25, 0]
@@ -844,9 +851,9 @@ far it holds only the points with integer coordinates.
 Its histories are at the four Rooms of Floor 2, and three of those are not home.
 Write `i` for `0b10`, `j` for `0b01` and `k` for `0b11`. The `i` of rank 2 was
 Room `0b1`. It gains a `0b0` at the end, since it does not differ from home at
-the new place. The new Room, the `e` of step 7, is `j`. Its sign is a new
-assertion, as the sign of `i` was. The sign of `k` is not asserted: `k` is
-`i * j`.
+the new place. The new Room, the `e` of step 7, is `j`. At each of the three
+Rooms, which entry has the sign `0b0` is a choice, as it was for `i`. So rank 3
+has three choices.
 
 ```hc
 ; [meet [cayley, stay 0b10, stay 0b01], meet [cayley, stay 0b01, stay 0b10]]
@@ -858,6 +865,23 @@ These are the two products worked out in step 7. `i * j` is `k`, and `j * i` is
 **commutative**, and this one is not. These numbers are the **quaternions**,
 which William Rowan Hamilton found in 1843. They are used to compute rotations
 in three dimensions.
+
+`conjugate` makes all three opposite choices at once. It sends `i`, `j` and `k`
+to `-i`, `-j` and `-k`. Take the conjugate of `i * j`, and compare it with the
+product of the conjugates in each order.
+
+```hc
+.ij (times [cayley, [stay 0b10], [stay 0b01]]);
+; conjugate ij
+# [[0b11, 0b1]]
+; [times [cayley, conjugate [stay 0b10], conjugate [stay 0b01]], times [cayley, conjugate [stay 0b01], conjugate [stay 0b10]]]
+# [[[0b11, 0b0]], [[0b11, 0b1]]]
+```
+
+The conjugate of `i * j` is `-k`. The conjugates in the same order give `k`, and
+in the other order they give `-k`. At rank 2 the order did not matter, so this
+did not show. From rank 3 up, the conjugate of a product is the product of the
+conjugates in the other order.
 
 Count again the pairs of Rooms for which the order matters, on Floors 1 to 3. A
 number of rank `r` uses the Rooms of Floor `r - 1`, so these are the counts for
@@ -973,8 +997,8 @@ points a line.
 # [3, 3, 3, 3, 3, 3, 3]
 ```
 
-Here `~` looks inside a row: `0b1 ~ x` asks whether the row `x` has a `0b1` in
-it. So a point is a Room that is not home.
+As in step 8, `~` looks inside a row: `0b1 ~ x` asks whether the row `x` has a
+`0b1` in it. So a point is a Room that is not home.
 
 There are seven points and seven lines. Every line has three points, and every
 point is on three lines. This is the **Fano plane**, the smallest projective
@@ -1006,15 +1030,16 @@ Floor `k` has `k` bits, and its shadow depends only on how many of them are
 step 8. `walks` holds 21 strips to try them on: the empty strip, the four
 entries, and every strip of two entries. They come to 13 different numbers.
 
-- The square of a number changes under the mirror for 8 of the 21, and its part
-  at home changes for none. The product with the conjugate changes for none.
+- The square of a number changes under the opposite choice for 8 of the 21, and
+  its part at home changes for none. The product with the conjugate changes for
+  none.
 - A quarter turn of both numbers leaves `across` as it was. So rotating changes
   no length and no right angle.
 - The squared length of a product is the product of the squared lengths.
 
 ```hc
 .walks ([[]] + (moves & {[_]}) + (moves &|& moves));
-; [walks.#, walks |& failing{(point (own _)) = (point (own (mirror _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (mirror _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (mirror _)))} .#]
+; [walks.#, walks |& failing{(point (own _)) = (point (own (conjugate _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (conjugate _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (conjugate _)))} .#]
 # [21, 8, 0, 0]
 ; (walks &|& walks).#
 # 441
@@ -1032,8 +1057,8 @@ Here is what was built, in order. The start was whether two Contrasts are in the
 same state, and that is not a number. The Rooms came next, and the Xorridors
 between them. The Fano plane was on Floor 3 as soon as addresses were compared.
 The whole numbers came from counting a strip, and the integers from letting its
-opposites cancel. Each is only one way to read it. Then came a plane. We
-asserted which entry is `i`, and one of the readings that do not depend on that
+opposites cancel. Each is only one way to read it. Then came a plane. We chose
+which entry is `i`, and one of the readings that do not depend on that choice
 was the sum of two squares.
 
 Reading a Room as a number loses something. Here are two different Rooms with

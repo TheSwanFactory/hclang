@@ -761,10 +761,10 @@ Rooms alone, nothing shows.
 # “[(), (), ()]”
 ```
 **The only one.** Exchange the two ways round at a Room, away from home, and a
-turn still notices just what it did. So a turn is only told up to that. Step
-8 counts the exchanges that leave this turn as it is. Those are the
-assertions that are still free. Three
-things about it no such exchange can change: whether a Room that meets itself
+turn still notices just what it did. So a turn is only told up to that. Which
+way round is written `0b0` at such a Room was a choice, and the exchange is
+the opposite choice. Step 8 counts the opposite choices that leave this turn
+as it is written. Three things about it no such exchange can change: whether a Room that meets itself
 comes back turned, whether order matters to two Rooms, and whether grouping
 matters to three. Two turns that agree on all three are one turn, after some
 exchanges.
@@ -1009,7 +1009,7 @@ comes to nothing. Meeting one step north is a quarter turn.
 ; [point walk, point (times [cayley, [north], walk])]
 # [[3, 4], [-4, 3]]
 ```
-**North is asserted.** At home the way round is fixed, as it was at rank 1.
+**North is a choice.** At home the way round is fixed, as it was at rank 1.
 At the Room away from home nothing fixes it. Two histories are there. Each is
 the other turned about, and they meet themselves alike: at home, turned
 around. No whole number is at that Room to tell them apart.
@@ -1018,52 +1018,54 @@ around. No whole number is at that Room to tell them apart.
 ; [times [cayley, [north], [north]], times [cayley, [turned north], [turned north]], times [cayley, [turned east], [north]]]
 # [[[0b0, 0b1]], [[0b0, 0b1]], [[0b1, 0b1]]]
 ```
-We called the one written `0b0` north. That was asserted, and not found.
-`mirror` is the other assertion: it turns a history about wherever its Room is
-not home. Twice is as it was. It respects meeting: there are four single
-steps, the four Xorridors of Floor 2, and each two of them meet alike before
-it and after. Strips meet one step at a time, so what holds of every two
-steps holds of every two walks. `flip-home` turns a history about at home
-instead, where the way round was fixed, and no two steps meet alike.
+We called the one written `0b0` north. That was chosen, and not found. The
+opposite choice calls the other one north. `conjugate` makes the opposite
+choice at every Room that is not home: it turns a history about wherever its
+Room has a `0b1`. Here that is one Room. Twice is as it was. It respects
+meeting: there are four single steps, the four Xorridors of Floor 2, and each
+two of them meet alike before it and after. Strips meet one step at a time,
+so what holds of every two steps holds of every two walks. `flip-home` turns
+a history about at home instead, where the way round was fixed and not
+chosen, and no two steps meet alike.
 ```
-.mirror {_ & (.r, .s)^{[r, s +^ r]}};
+.conjugate {_ & (.r, .s)^{[r, (0b1 ~ r) ? s.! : s]}};
 .flip-home {_ & (.r, .s)^{[r, s +^ r.!]}};
 .breaks (.f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [cayley, f [h], f [k]])}) .#};
-; {(mirror (mirror (rs |&| ss))) = (rs |&| ss)} ?~ (.rs Strip, .ss Strip)
-# <>
-; [breaks [mirror, moves], breaks [flip-home, moves]]
+; [conjugate moves, (conjugate (conjugate moves)) = moves]
+# [[[0b0, 0b0], [0b1, 0b1], [0b0, 0b1], [0b1, 0b0]], <>]
+; [breaks [conjugate, moves], breaks [flip-home, moves]]
 # [0, 16]
 ```
-**What the assertion does not reach.** What is read off a walk must be the
+**What does not depend on the choice.** What is read off a walk must be the
 same whichever history we called north. A walk can meet a copy of itself as
-it is, which is `own`, or with the copy mirrored, which is `measure`. Each
-product has a natural reading and a diaphoric one. The mirror does one thing
-to a walk: it turns about its part away from home. So it leaves alone every
-count, and every part at home.
+it is, which is `own`, or the conjugate of the copy, which is `measure`. Each
+product has a natural reading and a diaphoric one. The opposite choice does
+one thing to a walk: it turns about its part away from home. So it leaves
+alone every count, and every part at home.
 ```
 .own {times [cayley, _, _]};
-.measure {times [cayley, _, mirror _]};
-; [walk, mirror walk] & {[(own _).#, point (own _)]}
+.measure {times [cayley, _, conjugate _]};
+; [walk, conjugate walk] & {[(own _).#, point (own _)]}
 # [[49, [-7, 24]], [49, [-7, -24]]]
-; [walk, mirror walk] & {[(measure _).#, point (measure _)]}
+; [walk, conjugate walk] & {[(measure _).#, point (measure _)]}
 # [[49, [25, 0]], [49, [25, 0]]]
 ```
 Of the first product only the part at home is left alone: -7, which is
 9 - 16. The second has no part away from home, and is left alone whole.
 
 The walk has 7 steps, 3 east and 4 north, so either product is a square of 7
-by 7 encounters. With the copy mirrored they fall into four blocks. East with
-east is 9, and north with mirrored north is 16, and both land at home. The
+by 7 encounters. With the conjugate they fall into four blocks. East with
+east is 9, and north with turned north is 16, and both land at home. The
 other two are 12 each, and land away from home, one each way round. Those
 cancel. What is left is 25, which is 9 + 16: **the sum of two squares, which
 is Pythagoras' theorem.** It was not looked for. It is the one product that
-the mirror leaves alone whole.
+the opposite choice leaves alone whole.
 ```
 ; [moves & {tally [measure walk, _]}, moves & {tally [own walk, _]}]
 # [[25, 12, 0, 12], [9, 24, 16, 0]]
 ```
-Without the mirror the two blocks of 12 land the same way round and do not
-cancel, and the 16 land at home turned around.
+Without the conjugate the two blocks of 12 land the same way round and do
+not cancel, and the 16 land at home turned around.
 
 Let two walks meet as `measure` does, and the east part says how far they
 agree. It is 0 for a right angle. A quarter turn of both changes nothing, and
@@ -1071,12 +1073,12 @@ the reading of a product is the product of the readings. These are counted,
 on every walk of up to two steps. So is the natural reading, which is the
 square of the length.
 ```
-.across (.xs, .ys)^{part [times [cayley, xs, mirror ys], 0b0]};
+.across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
 .squared {across [_, _]};
 ; [across [walk, walk], across [walk, times [cayley, [north], walk]]]
 # [25, 0]
 .walks ([[]] + (moves & {[_]}) + (moves &|& moves));
-; [walks.#, walks |& failing{(point (own _)) = (point (own (mirror _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (mirror _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (mirror _)))} .#]
+; [walks.#, walks |& failing{(point (own _)) = (point (own (conjugate _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (conjugate _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (conjugate _)))} .#]
 # [21, 8, 0, 0]
 ; walks |& failing{.at (point _); (point (measure _)) = [(at .0 * (at .0)) + (at .1 * (at .1)), 0]} .#
 # 0
@@ -1089,7 +1091,7 @@ square of the length.
 ```
 This is the plane of whole-number points. The points between them, and turns
 other than quarter turns, are not here. The Fixed Theorem says that what is
-observed must not depend on what was asserted, and that it filters readings
+observed must not depend on what was chosen, and that it filters readings
 and does not choose among them. Shtuka 15 has the algebra for every number
 of rank 2.
 https://app.quilt.bio/b/protology/packages/occurrence/fixed/tree/latest/01-the-fixed-theorem.md
@@ -1109,48 +1111,63 @@ it, on Floors 1, 2 and 3.
 ; floors & {orders [cayley, _]}
 # [0, 6, 42]
 ```
-**One new assertion at each rank.** From rank 2 up, a rank asserts one thing:
-which history at its newest step is written `0b0`. At rank 3 that step is
-`0b01`. The Room `0b11` is where the two steps meet, so its way round
-follows, and is not asserted.
+**A choice at each Room away from home.** At home the way round is fixed.
+At every other Room, which of its two histories is written `0b0` was chosen,
+as north was. Rank 2 has one such Room, rank 3 has three, and rank 4 has
+seven.
 
-`flip-in` changes the way round at the Rooms it is given, and `breaks` counts
-the pairs of the eight histories that no longer meet alike. A change at one
-Room breaks 24 pairs. It is the exchange of step 7, and on Floor 2 it gives
-the other of the two turns that notice. To make the other assertion at a
-step, change every Room that took that step. That is two Rooms, and it
-breaks none.
+`opposite-at` makes the opposite choice at the Rooms it is given.
+`breaks-under` takes a turn, such a change, and a list of histories. It
+counts the pairs that do not meet under that turn, after the change, as they
+met under `cayley` before it. `reordered` is `cayley` with its two Rooms
+exchanged.
+
+Take the eight histories of rank 3. The opposite choice at one Room breaks 24
+of the 64 pairs under `cayley`. It breaks none under the exchange of step 7
+at that Room, and none under `reordered`. So one opposite choice writes the
+other of the two turns that notice, and that turn is `cayley` in the other
+order.
 ```
 .entries {.fl _; (fl & {stay _}) + (fl & {turned (stay _)})};
-.flip-in (.rs)^{{_ & (.x, .s)^{[x, (x ~ rs) ? {s.!} : {s}]}}};
-.breaks-back (.f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [cayley, f [k], f [h]])}) .#};
+.opposite-at (.rs)^{{_ & (.x, .s)^{[x, (x ~ rs) ? {s.!} : {s}]}}};
+.breaks-under (.law, .f, .es)^{(es &|& es) |& failing((.h, .k)^{(f (times [cayley, [h], [k]])) = (times [law, f [h], f [k]])}) .#};
+.reordered (.x, .y)^{cayley [y, x]};
 .es3 (entries floor2);
 ; [(entries floor1) = moves, es3.#]
 # [<>, 8]
-; [[0b01], [0b10], [0b11]] & {breaks [flip-in _, es3]}
-# [24, 24, 24]
-; [breaks [flip-in [0b01, 0b11], es3], breaks [flip-in [0b10, 0b11], es3], breaks [flip-in [0b00], es3]]
-# [0, 0, 40]
+; away & {.r _; [cayley, exchanged [cayley, r], reordered] & {breaks-under [_, opposite-at [r], es3]}}
+# [[24, 0, 0], [24, 0, 0], [24, 0, 0]]
 ```
-There are 8 ways to change the way round away from home. Four leave every
-pair meeting alike: change nothing, or change two Rooms. The other four do
-so once the two histories are exchanged, and the mirror is one of them. At
-rank 2 the order did not matter, so the two kinds were the same two.
+The conjugate is all the opposite choices at once: three of them here, and
+the one of rank 2. It also gives `cayley` in the other order, so the
+conjugate of two histories that meet is their conjugates meeting the other
+way round. At rank 2 the order did not matter, and nothing showed.
+```
+; [((opposite-at away) es3) = (conjugate es3), ((opposite-at [0b1]) moves) = (conjugate moves)]
+# [<>, <>]
+; [es3, moves] & {.es _; [cayley, reordered] & {breaks-under [_, conjugate, es]}}
+# [[24, 0], [0, 0]]
+```
+There are 8 ways to make opposite choices at three Rooms. An even number of
+them leaves the turn as it is written, and an odd number writes it in the
+other order. Away from home that is all that can happen. Changing the way
+round at home is no opposite choice, and it breaks 40 pairs.
 ```
 .changes ((away | (Choose ())).made);
-.keeping (changes |& {(breaks [flip-in _, es3]) = 0});
-; [changes.#, keeping, (changes |& {(breaks-back [flip-in _, es3]) = 0}).#]
-# [8, [[], [0b01, 0b10], [0b01, 0b11], [0b10, 0b11]], 4]
-; [breaks [flip-in [0b01, 0b10, 0b11], es3], breaks-back [flip-in [0b01, 0b10, 0b11], es3]]
-# [24, 0]
+.keeping (changes |& {(breaks [opposite-at _, es3]) = 0});
+; [changes.#, keeping, changes |& {(breaks-under [reordered, opposite-at _, es3]) = 0}]
+# [8, [[], [0b01, 0b10], [0b01, 0b11], [0b10, 0b11]], [[0b01], [0b10], [0b11], [0b01, 0b10, 0b11]]]
+; breaks [opposite-at [0b00], es3]
+# 40
 ```
-A change keeps every pair when the way round it gives to a Room where two
-Rooms meet is the two it gives to them, compared. So it is settled by the
-single steps, and rank `r` has `r - 1` of those. At rank 4 that leaves 8 of
-the 128 changes, and the seven that change something are the lines of the
-Fano plane: change the four points that are not on the line.
+Opposite choices leave the turn as written when the way round they give to a
+Room where two Rooms meet is the two they give to them, compared. So they are
+settled by the single steps, and rank `r` has `r - 1` of those. At rank 4
+that leaves 8 of the 128, and the seven that change something are the lines
+of the Fano plane: make the opposite choice at the four points that are not
+on the line.
 ```
-; lines & {.l _; breaks [flip-in (points |& {(_ ~ l).!}), entries floor3]}
+; lines & {.l _; breaks [opposite-at (points |& {(_ ~ l).!}), entries floor3]}
 # [0, 0, 0, 0, 0, 0, 0]
 ```
 **Rank 4: grouping.** These count the ordered triples of Rooms that show it,
