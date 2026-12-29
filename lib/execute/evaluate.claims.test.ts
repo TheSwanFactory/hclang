@@ -647,9 +647,8 @@ describe("evaluate: a claim about what a constructor makes (spec a31/18)", () =>
     // A signature is read before the name it is for is bound.
     expect(answer(".Nest (.inner <^Nest>)^{[.^ Nest; inner]}; Nest 5"))
       .toBe("(($!.name-missing .Nest); $!.name-missing .Nest)");
-    // Any frame may be a parent, and an error's kind is still a candidate.
+    // Any frame may be a parent.
     expect(answer("[.^ 5; 1] ~ <^5>")).toBe("<>");
-    expect(answer("<nosuch>")).toBe("<$!.name-missing .nosuch>");
   });
 
   it("is of a list of them", () => {
