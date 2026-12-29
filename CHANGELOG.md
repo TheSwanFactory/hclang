@@ -5,6 +5,38 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.92.1 2026-12-29
+
+- **`hc/hotel.hc` earns each Floor with a distinct Contrast.** Floor `k` has `k`
+  Contrasts, a Room takes one side of each, and Root is the one Room of Floor 0.
+  A Xorridor has a label of `k` bits, and a Room has none. So no Room is called
+  home, and what the file called a Room from step 4 on is a Xorridor, with the
+  Identity where home was. Returning to one Contrast is Re-Entry, and earns no
+  Floor.
+- **`hc/hotel.hc` tells a Floor from a rank.** A rank is a kind of number: how
+  many bits each entry of a number has. Rank 0 is the whole numbers, rank 1 the
+  integers and rank 2 the complex numbers, which the file used to head "Floor 0"
+  and "Floor 1". The shortest strip for zero is the empty one, at every rank. No
+  list is renamed, and nothing a program imports has changed.
+- **`hc/hotel.hc` multiplies in three stages:** pair, compose and flatten. The
+  product of two Xorridors is a Xorridor, and their Floors multiply.
+- **`hc/hotel.hc` names the diaphoric number:** the counts of a strip before
+  anything cancels, which is `p - m` at rank 1 and `A + Bi - C - Di` at rank 2,
+  with no subtraction carried out. The count and the value are two readings of
+  it. A strip writes a number, and its length belongs to the strip.
+- **`hc/hotel.hc` finds a plane at rank 2.** Meeting one step north is a quarter
+  turn. Which of two entries is `i` is a choice of orientation, and the
+  conjugate makes the opposite choice. One reading that does not depend on the
+  choice is the sum of two squares. Two walks are at right angles when one meets
+  the conjugate of the other and leaves nothing at the Identity, and then the
+  squares of their lengths add, which is Pythagoras' theorem. It is the plane of
+  whole-number points.
+- **`doc/hotel-tutorial.md` is rewritten.** It opens on what the question "same
+  or different?" builds, and on the question of an absolute shtuka. It states
+  each definition and result directly, with the usual mathematical names and no
+  analogies. Each sign is explained where it first appears, and the reference is
+  in appendices.
+
 ## v0.92.0 2026-12-29
 
 - **Breaking: `0c` spells Bits of grain 2**, with the digits `0` to `3`. It is
