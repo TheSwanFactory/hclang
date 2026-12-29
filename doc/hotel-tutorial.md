@@ -7,158 +7,23 @@ friend's answer change?**
 It does not. If they matched, they still match. If they differed, they still
 differ. You can forget which face is heads, and keep the answer.
 
-[`hc/hotel.hc`](../hc/hotel.hc) starts from that one question, and builds
-several number systems out of it. It puts no numbers in. The whole numbers come
-out, then the negative numbers, then the complex numbers, and then two stranger
-systems called the quaternions and the octonions.
+That is the only idea you need. From it we will build a hotel, one Floor at a
+time, and find numbers living there that nobody put in. First come the whole
+numbers, then the negatives. One Floor up, a square is negative. Above that, the
+order in which you multiply starts to matter, and then the brackets do. On Floor
+4, two things that are not zero multiply to zero.
 
-That file is written tersely, for people who already know where it is going.
-This page walks the same eight steps slowly. You need school algebra: negative
-numbers, and the rule that you multiply two sums by multiplying every part of
-one with every part of the other. If you have met `i`, the square root of -1,
-you will recognise it on Floor 1. If you have not, you will meet it there.
+You need school algebra and no programming. The boxes hold a language called HC,
+which does the building. In a box, a line that begins with `;` asks something,
+and the line after it, which begins with `#`, is what HC answered. Each new sign
+is explained where it first appears. If you forget one, look in
+[Appendix A](#appendix-a-the-signs-in-one-place).
 
-Every example here is real. A line that begins with `;` is something you can
-type into HC, and the line after it, which begins with `#`, is what HC answers.
-A line that begins with a dot and ends with `;` gives a name to something, and
-answers nothing. The definitions have the names they have in `hc/hotel.hc`, so
-you can move to that file when you are ready. Some of the examples are new, and
-were chosen to be small.
+## 1. Two coins
 
-## Just enough HC
-
-You can read the examples with these few spellings.
-
-- `0b0` and `0b1` are the two **bits**. `0b011` is three bits in a row.
-- `x.!` is the opposite of `x`. For a bit, `0b0.!` is `0b1`. `x - y` is the
-  difference between `x` and `y`. For numbers, minus is what you know from
-  school.
-- `x +^ y` compares two bits. It answers `0b0` when they are the same and `0b1`
-  when they differ. On longer rows of bits it compares place by place.
-- `[1, 2, 3]` is a list, and `xs.#` is how many things are in it. `xs .0` is the
-  first of them. `[]` is a list with nothing in it.
-- `{_ - 2}` is a small function. The underscore stands for whatever it is given.
-  `(.a)^{a - 2}` is a function that names its input `a`. With one input you can
-  leave out the brackets: `.a^{a - 2}`.
-- `<>` means yes, and `()` means no. `x = y` asks whether two things are the
-  same.
-- `<0b0, 0b1>` is a **schema**: it lists the values a name may have. `<[T]>` is
-  the schema of a list of `T`s, of any length. `<^F>` is the schema of whatever
-  the function `F` makes.
-- `x ~ T` asks whether `x` is in `T` (a schema or a list).
-- `test ? this : that` answers `this` when the test is yes, else `that`. A
-  branch in braces runs only if it is chosen.
-
-Four operators work on whole lists. HC spells them with signs and not with
-words, so each line below ends with a comment that gives the name programmers
-use. Here they are on ordinary numbers.
-
-```hc
-; [1, 2, 3] & {_ * 2} # map
-# [2, 4, 6]
-; [1, 2, 3] |& {_ .< 3} # filter
-# [1, 2]
-; [1, 2] &|& [3, 4] # cartesian product
-# [[1, 3], [1, 4], [2, 3], [2, 4]]
-; [1, 2] |&| [3, 4] # zip
-# [[1, 3], [2, 4]]
-```
-
-So a **map**, `&`, does something to each member, and a **filter**, `|&`, keeps
-the members that pass a test. A **Cartesian product**, `&|&`, pairs everything
-on the left with everything on the right. A **zip**, `|&|`, pairs them off side
-by side, like the two halves of a zip.
-
-Two more turn up inside definitions.
-
-```hc
-; [1, 2] &| {[_, _ * 10]} # flat map
-# [1, 10, 2, 20]
-; [0b0, 0b1, 0b1] | \0\ # fold
-# 0b011
-```
-
-A **flat map**, `&|`, works like a map, and then joins the answers into one
-list. A **fold**, `xs | thing`, feeds the members of `xs` to `thing` one at a
-time, and `thing` keeps a running result. Here the running result is a row of
-bits, which starts empty as `\0\` and takes in one bit at a time.
-
-The rest of this page uses those six names.
-
-## One way of knowing
-
-Every check on this page does one thing. It builds something, looks at it, and
-writes down what it saw. HC's word for that is to **vact**. A fact that has been
-vacted is Verified As Constructively True: somebody built the thing, and the
-answer was read off it.
-
-There is no second set of rules to learn. HC runs its own operators on what was
-built. **The fact is as wide as what was built,** and that gives two ways to
-vact.
-
-**Counted.** Build a list of cases, run a test on each, and count the ones that
-fail.
-
-```hc
-.failing (.test)^{{(test _).!}};
-; [1, 2, 3, 4] |& failing{_ .< 3}
-# [3, 4]
-; [1, 2, 3, 4] |& failing{_ .< 3} .#
-# 2
-```
-
-`failing` turns a test round. `.!` is the opposite, so it says yes where the
-test said no. The filter keeps the members that do not pass, and `.#` counts
-them. Two of those four numbers are not less than 3, so two fail.
-
-A count of 0 is a fact about the cases in the list. It says nothing about any
-other case. A test that says neither yes nor no has no opposite, so the answer
-is an error and not a count.
-
-**Asked.** Build less. Write a claim in braces. After it write `?~`, and then
-the names the claim is about, each with its schema. Say what each name may be,
-and not which.
-
-```hc
-; {(x +^ x) = 0b0} ?~ (.x <0b0, 0b1>)
-# <>
-```
-
-`?~` asks whether the claim holds of those names. HC answers `<>` when it always
-holds, and `()` when it never holds. When it holds for some values and not for
-others, HC answers `$!.sometimes`, and shows one of each. When HC cannot tell,
-it says so, with `$!.unsettled`. It never guesses.
-
-How can HC answer for every value at once? It does not try them one after
-another. It does what you do in algebra. You know that `x + x` is `2x` without
-trying a single number, because you know what `+` means. HC knows what every
-word in a claim means, because it has the definitions: of each schema, of each
-operator, and of each function the claim uses. It reads them. Only the schema
-was built, so what has been vacted is about everything the schema allows.
-
-HC reads three kinds of thing on this page. Each is explained where it first
-appears: a definition that asks a question in step 1, a list of any length in
-step 3, and a fold over such a list in step 7.
-
-`hc/hotel.hc` always says which kind of check it is making, and so does this
-page.
-
-## 1. Begin with a name
-
-Start with as little as possible: one thing that can go one of two ways. HC
-calls such a thing a **Contrast**. To work with it we need two marks, one for
-each way. HC has two things that need nothing before them: `<>`, which you met
-as yes, and `[]`, the list with nothing in it. They will do. `()` would not: it
-means that nothing is there, so a function handed `()` has been handed nothing.
-
-**Opposite and difference.** Everything we do with a Contrast comes from one
-question: are these two the same? `s.!` is the **opposite** of `s`, which is the
-other side. `s - t` is the **difference** between two sides. It is a bit, `0b0`
-for the same and `0b1` for different.
-
-To write that down, we make the coins. `Contrast` is a **constructor**: a
-function that makes a thing. Hand it a mark, and it hands back a coin that keeps
-the mark and knows both of those.
+We need something that can go one of two ways, and knows two things: what its
+other side is, and whether it matches another one. Call it a **Contrast**. A
+coin is one.
 
 ```hc
 .Contrast (.mark <<>, []>)^{[
@@ -167,140 +32,96 @@ the mark and knows both of those.
   .- .t^{(mark = (t .0)) ? 0b0 : 0b1};
   mark
 ]};
-```
-
-The first line says that `mark` is `<>` or `[]`, and nothing else. The second
-says who made the coin. The third is the opposite: a coin with the other mark.
-The fourth is the difference: it compares its own mark with the mark of another
-coin, `t`. The last keeps the mark in the coin, so `t .0` reads the mark of `t`.
-That is all there is to know about a Contrast. Nothing else about it is stated
-anywhere.
-
-Make one of each.
-
-```hc
 .heads (Contrast <>); .tails (Contrast []);
-; [heads .0, tails .0]
-# [<>, []]
-; [heads.! = tails, tails.! = heads]
-# [<>, <>]
-; [heads - heads, heads - tails, tails - heads, tails - tails]
-# [0b0, 0b1, 0b1, 0b0]
 ```
 
-`<^Contrast>` is the schema of whatever `Contrast` makes. It reads the line that
-says who made the coin.
+A dot gives a name to something, so this box makes three names. `Contrast` is a
+coin maker. Hand it a mark, and it hands back a coin. Here is what it says, line
+by line.
+
+- **The mark is one of two things.** The outer angle brackets list what is
+  allowed: `<>` or `[]`. Any two marks would do, and these are the plainest HC
+  has.
+- **Who made it.** `.^` records that this coin came from `Contrast`.
+- **Its opposite,** `.!`, is a coin with the other mark. Braces hold work to be
+  done when it is asked for. Read `test ? this : that` as "if the test is so,
+  this, and otherwise that".
+- **Its difference** from another coin `t` is `.-`. It is `0b0` if the two marks
+  are the same, and `0b1` if they are not. Those are the two **bits**.
+- **The mark itself** is kept inside, where `t .0` can find it.
+
+Now play the opening trick with two coins that differ. Square brackets make a
+list, so this asks two things at once.
 
 ```hc
-; [heads, tails.!, 7] & {_ ~ <^Contrast>}
-# [<>, <>, ()]
+; [heads - tails, heads.! - tails.!]
+# [0b1, 0b1]
 ```
 
-**Work that waits.** A function is work that waits for a value. This one has a
-coin already, and waits for another to compare with it.
-
-```hc
-.from-heads {heads - _};
-; from-heads tails
-# 0b1
-; [heads, tails, tails] & from-heads
-# [0b0, 0b1, 0b1]
-```
-
-**Asking.** A function tells you about the one value you give it. `?~` gives no
-value, and tells you about all of them.
-
-```hc
-; {s = s.!} ?~ (.s <^Contrast>)
-# ()
-; {s = s.!.!} ?~ (.s <^Contrast>)
-# <>
-; {s = s.!.!.!} ?~ (.s <^Contrast>)
-# ()
-```
-
-Whichever side `s` is, its opposite is never `s` itself, and the opposite of its
-opposite always is. HC read what Contrast says an opposite is. That definition
-asks one question about the mark, so there are two ways through it. On the
-first, the mark is `<>`, and the new coin gets `[]`. On the second, the mark is
-not `<>`. The schema says it must then be `[]`, and the new coin gets `<>`.
-Either way the opposite is not `s`, and the opposite of that is.
-
-**Which side is which?** Go back to the covered coins. We gave `<>` to heads and
-`[]` to tails. That was our own choice, and the other would do as well. What
-does not depend on it is whether two coins match, and `s - t` answers that. So
-we can ask about coins without saying which way up they are.
-
-```hc
-; {(s - s) = 0b0} ?~ (.s <^Contrast>)
-# <>
-; {(s - s.!) = 0b1} ?~ (.s <^Contrast>)
-# <>
-; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
-# $!.sometimes { s = t } <> (.s (Contrast <>), .t (Contrast <>)) () (.s (Contrast <>), .t (Contrast []))
-```
-
-A coin does not differ from itself, and it does differ from its opposite. Are
-`s` and `t` the same? Sometimes, and HC shows both ways. After `<>` are two
-coins for which it is so: heads and heads. After `()` are two for which it is
-not: heads and tails. Each coin is written as the call that makes it.
-
-Now turn both coins over.
+Different before, and different after. But that was one pair of coins, face up.
+The trick was played with the coins covered. Can HC answer without looking?
 
 ```hc
 ; {(s.! - t.!) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
 # <>
 ```
 
-The difference is unchanged. That is the puzzle this page began with, and HC has
-answered it. Which face to call heads was our choice, and the difference never
-depended on it. That is why the Hotel is built from differences.
+It can. In braces is a claim about two coins, `s` and `t`. After `?~`, we say
+only that each is something `Contrast` made, and not which way up it is. The
+answer `<>` is HC's word for yes. It means **always**, whichever coins they are.
+The word for no is `()`. (Yes, `<>` is also the mark we gave to heads.)
 
-**Compare through a third coin.** Put one coin on the table and call it `h`, for
-home. You are told whether `s` matches it, and whether `t` does. Do `s` and `t`
-match each other? Work it out before reading on.
+Not every claim is so lucky.
+
+```hc
+; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
+# $!.sometimes { s = t } <> (.s (Contrast <>), .t (Contrast <>)) () (.s (Contrast <>), .t (Contrast []))
+```
+
+Are two covered coins the same? Sometimes. HC shows a pair for which it is so,
+heads and heads, and a pair for which it is not, heads and tails.
+
+**A third coin.** Put one more coin on the table and call it `h`, for home. You
+are told whether `s` matches home, and whether `t` does. Do `s` and `t` match
+each other? Work it out before reading on.
 
 If both match home, they match each other. If neither does, they match too,
 because there is only one other face. If just one does, they differ. So compare
-the two answers.
+the two answers. `+^` compares two bits, and like minus it says `0b0` for the
+same.
 
 ```hc
 ; {((h - s) +^ (h - t)) = (s - t)} ?~ (.h <^Contrast>, .s <^Contrast>, .t <^Contrast>)
 # <>
 ```
 
-Minus compares two coins, and `+^` compares two differences. Each answers a bit,
-with `0b0` for the same.
+Now imagine coins with three faces. If two of them both differ from home, must
+they still match each other? They need not. Everything that follows works
+because there are exactly two sides.
 
-Now try a coin with a third face. If two of them both differ from home, must
-they still match each other? They need not, so this only works because there are
-exactly two sides. HC knows there are two because `Contrast` takes only two
-marks.
+## 2. Keep a diary
 
-## 2. Let it happen, and keep what happens
-
-Now give `a` a value. It does not matter which, so take `heads`. Each time we
-come back to it we may flip it or leave it, and we keep a record in `kept`.
+Put one coin on the table and come back to it each evening. Sometimes you turn
+it over, and sometimes you leave it. Every evening, write down what you see.
 
 ```hc
-; .a heads; .kept [a];
-; .a (a.!); .kept (kept + [a]);
-; .a (a.!); .kept (kept + [a]);
+.a heads; .kept [a];
+.a (a.!); .kept (kept + [a]);
+.a (a.!); .kept (kept + [a]);
 ; [a = (kept .0), kept.#]
 # [<>, 3]
-.marks {_ & {_ .0}};
-; marks kept
-# [<>, [], <>]
 ```
 
-`marks` reads the mark of each coin in a list.
+The coin is `a` and the diary is `kept`. Giving a name a second time replaces
+what it had. `+` joins one list to the end of another, `kept .0` is the first
+thing in the diary, and `kept.#` is how many there are.
 
-By itself `a` is a coin on a table. It has been turned over twice, and it is
-back where it began. The record is different: it holds three things, and it can
-only grow. The coin forgets, and the record remembers.
+The coin has been turned over twice, and it is back where it began. The diary
+has three entries, and it can only grow. The coin forgets, and the diary
+remembers.
 
-**A Room is what has been kept so far,** oldest first. Its schema is a list of
-whatever `Contrast` makes. The schema says nothing about how long the list is.
+**A Room is a diary:** what has been kept so far, oldest first. It is a list of
+coins, and it may be any length.
 
 ```hc
 .Room <[^Contrast]>;
@@ -308,17 +129,20 @@ whatever `Contrast` makes. The schema says nothing about how long the list is.
 # [<>, ()]
 ```
 
-The next time round, the side is kept or changed. So above every Room there are
-two more Rooms, one for each. That is a tree, and its levels are the **Floors**
-of the Hotel. Floor 0 has one Room, with nothing kept yet. Floor 1 has two,
-Floor 2 has four, and each Floor has twice as many as the one below.
+`x ~ T` asks whether `x` is a `T`. The diary is a Room. A list with a 7 in it is
+not, because `Contrast` never made a 7.
 
-## 3. Compare Rooms
+Tomorrow the coin will show one side or the other. So every Room has two Rooms
+above it, one for each thing that could happen next. Those have two each, and so
+on up. This is the Hotel, and its levels are the **Floors**. Floor 0 has one
+Room, an empty diary. Floor 1 has two Rooms, Floor 2 has four, and each Floor
+has twice as many as the one below.
 
-Compare two Rooms side by side, and write one bit for each place: same, or
-different. That row of bits is the **Xorridor** between them. The name is a pun
-on "XOR", the programmers' name for what `+^` does. In HC it is a zip of the two
-Rooms, and then a map that takes the difference of each pair.
+## 3. Find your way around
+
+Two guests compare diaries, evening by evening: same, or different? The row of
+answers is the **Xorridor** between their two Rooms. The name is a pun on "XOR",
+the programmers' name for what `+^` does.
 
 ```hc
 .xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t}};
@@ -326,39 +150,30 @@ Rooms, and then a map that takes the difference of each pair.
 # [0b0, 0b1, 0b0]
 ```
 
-Those two Rooms differ in the middle place only. Now swap the two sides
-everywhere, in both Rooms, as if you had turned every coin over. `opposite` does
-that to one Room, with a map.
+These guests disagree about the second evening only. The two signs do what the
+guests did. `p |&| q` lays the lists side by side and pairs them off, which
+programmers call a **zip**. `&` then does something to each pair, which they
+call a **map**. What it does is in the braces, and `(.s, .t)^` names the two
+coins it is given.
+
+Suppose the hotel got heads and tails the wrong way round, in every diary. In
+`opposite`, the underscore stands for whatever is handed in: first the diary,
+and then, in the inner braces, each coin.
 
 ```hc
 .opposite {_ & {_.!}};
-; marks (opposite [heads, tails, tails])
-# [[], <>, <>]
-; xorridor [opposite [heads, tails, tails], opposite [heads, heads, tails]]
-# [0b0, 0b1, 0b0]
-```
-
-The Xorridor is unchanged. That was one example. Here it is asked of every two
-Rooms, of any length.
-
-```hc
 ; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
 # <>
 ```
 
-Nobody could try every Room, since there is always a longer one. HC does not
-have to. A Xorridor is made one place at a time, by a zip and a map. So HC looks
-at one place and lets it stand for any place, as a letter in algebra stands for
-any number. At that place the claim is the two coins of step 1, and that is
-already a fact.
+No Xorridor changes. That is so of every two Rooms, on Floors nobody will ever
+visit. It is the coin trick, played once for each evening.
 
-So a Room, as we wrote it, depends on which face we called heads. A Xorridor
-does not: it is the same row of bits whichever choice we made.
+So a diary depends on which face we called heads, and a Xorridor does not. **The
+Hotel is built from its Xorridors.**
 
-**Pick a home.** Choose any Room and call it home. Every other Room then has an
-**address**, which is its Xorridor from home. Take the Room with three heads as
-home, and find the addresses of two others. `pack` writes a list of bits as one
-row.
+**Pick a home.** Choose any Room and call it home. Every other Room now has an
+**address**, which is its Xorridor from home. Let home be three heads.
 
 ```hc
 .pack {_ | \0\};
@@ -367,16 +182,25 @@ row.
 .htt [heads, tails, tails];
 ; [pack (xorridor [hhh, hth]), pack (xorridor [hhh, htt])]
 # [0b010, 0b011]
+```
+
+`pack` only makes the answer shorter to write. It takes a list of bits and
+pushes them together into one row. `\0\` is an empty row, and `|` feeds the list
+into it one bit at a time. That is a **fold**.
+
+How far apart are those two Rooms? You can compare their addresses, or walk the
+Xorridor between them.
+
+```hc
 ; [0b010 +^ 0b011, pack (xorridor [hth, htt])]
 # [0b001, 0b001]
 ```
 
-The last line compares the two addresses, and then the two Rooms themselves. The
-answers agree. At each place, that is the third coin of step 1.
+The answers agree. On each evening, that is the third coin of step 1.
 
-Home's own address is all `0b0`, because it does not differ from itself
-anywhere. From here on, "a Room" is short for its address, written as a row of
-bits with the oldest first. Add a bit at the end, and you are one Floor up.
+From here on we can throw the diaries away. **A Room is its address,** a row of
+bits. Home is all `0b0`, since it does not differ from itself. To go up a Floor,
+add a bit at the end.
 
 ```hc
 .next {[_ 0b0, _ 0b1]};
@@ -392,13 +216,15 @@ bits with the oldest first. Add a bit at the end, and you are one Floor up.
 # [1, 2, 4, 8, 16]
 ```
 
-`\0\` is a row of no bits at all, which is the one Room of Floor 0. `next` takes
-a Room to the two above it.
+`next` answers the two Rooms above a Room: hand a row a bit, and it goes on the
+end. `&|` does that for every Room on a Floor, and joins the answers into one
+list. The Hotel is open.
 
-## 4. Collect differences into strips
+## 4. Change who meets whom
 
-A Room's address has one bit for each step. A **strip** is a list of bits that
-can be as long as you like. Here are two strips, put together in three ways.
+Bits can be collected as well as compared. Call a list of bits a **strip**. It
+can be as long as you like. Take two strips, and put them together in three
+ways.
 
 ```hc
 .Bit <0b0, 0b1>;
@@ -412,39 +238,35 @@ can be as long as you like. Here are two strips, put together in three ways.
 # [0b1, 0b1, 0b0, 0b0]
 ```
 
-- **Join** them end to end. This is how strips add.
-- **Compare matching places.** This is the zip of step 3, and it is how Rooms
-  are compared.
-- **Compare every pair.** Each bit of one meets each bit of the other, the way
-  you multiply two sums in algebra. This is how strips multiply. It is a
-  Cartesian product, and then a map.
+A `Bit` is one of two things, and a `Strip` is a list of them, as a Room was a
+list of coins. The three ways are these.
+
+- **Join** them end to end.
+- **Compare matching places,** as the two guests did.
+- **Compare every pair.** Each bit of one strip meets each bit of the other.
+  `&|&` makes all the pairs, and then each pair is compared.
 
 If everyone on one team shakes hands with everyone on the other, which of the
 three counts the handshakes?
 
-Turn every bit over in both strips, and the product is the same as before. That
-is asked, of any two strips.
+It is the last, so we call it `multiply`. It still does not care which side is
+which. Turn over every bit in both strips, and the product is the same.
 
 ```hc
 ; {(multiply [xs & {_.!}, ys & {_.!}]) = (multiply [xs, ys])} ?~ (.xs Strip, .ys Strip)
 # <>
 ```
 
-In step 1 HC read what Contrast says an opposite is. A bit is not a Contrast.
-Its opposite is HC's own, and so is `+^`. HC knows its own operators on bits as
-you know your times tables, so there is no definition to read here. Turning two
-bits over never changes whether they match.
+## 5. Numbers walk in
 
-## 5. Read a strip in two ways
+**Count a strip.** Join a strip of two to a strip of three, and there are five
+bits. Multiply them, and there are six, as two players meeting three make six
+handshakes. There are the whole numbers, with adding and multiplying. Nobody put
+them in.
 
-**The first way: count.** Join a strip of two to a strip of three, and there are
-five members. Multiply them, and there are six, as two players shaking hands
-with three make six handshakes. Counting the members of strips gives you the
-whole numbers, with their adding and their multiplying.
-
-**The second way: let opposites cancel.** Go along the strip. Each bit cancels
-an opposite bit if one is being held, and otherwise it is held. `settle` does
-that with a fold, and what is left is what the strip comes to.
+**Now let opposites cancel.** Read `0b0` as a step forward and `0b1` as a step
+back. Walk along the strip. Whenever a step undoes one you are still holding,
+drop them both. `settle` does this, and answers what is left in your hand.
 
 ```hc
 .Hold {[.held []; .apply_ {
@@ -456,9 +278,11 @@ that with a fold, and what is left is what the strip comes to.
 # [[0b0, []], [0b1, [0b1, []]]]
 ```
 
-In the first strip one pair cancelled, and one `0b0` is left. In the second
-nothing cancelled, and two `0b1` are left. No number was used. What is left is
-written as bits tucked inside each other.
+`Hold ()` is a fresh hand, and it starts empty. `.apply_` says what to do with
+each step `b` that the fold feeds in, and `@held` changes what is held. If the
+hand is empty, take the step. If the last step you took is its opposite, drop
+that one. Otherwise take this one too. So the first strip leaves one step
+forward, and the second leaves two steps back, one tucked inside the other.
 
 Take a step forward and a step back. You are where you began, and yet you
 walked. The Hotel keeps both facts.
@@ -468,13 +292,12 @@ walked. The Hotel keeps both facts.
 # [<>, ()]
 ```
 
-The strip settles to nothing, and it is not the same as nothing. It comes to
-zero, and it happened.
+The strip settles to nothing, and it is not nothing. It comes to zero, and it
+happened.
 
-These are the **integers**: the whole numbers and their negatives. To see that,
-`value` reads what is left as one of HC's own numbers. It calls leftover `0b0`
-positive and leftover `0b1` negative. That choice is only a name, and the other
-choice would tell the same story.
+These are the **integers**: the whole numbers and their negatives. To see them
+in ordinary dress, let `value` count what is left, and put a minus in front if
+the steps are backward.
 
 ```hc
 .size {.x _; (x = []) ? 0 : {1 + (size (x .1))}};
@@ -487,32 +310,34 @@ choice would tell the same story.
 
 Three and minus five make minus two.
 
-**Why minus times minus is plus.** You were probably told this as a rule. Here
-it is not a rule. Multiplying compares. Let two `0b1`s meet three `0b1`s. That
-is six pairs, and in every pair the two bits match. So the product is six
-`0b0`s, which is plus six.
+**Why is minus times minus plus?** You were probably told this as a rule. In the
+Hotel it is something you can see. Multiplying compares. Let two `0b1`s meet
+three `0b1`s. That is six pairs, and in every pair the bits match. So the
+product is six `0b0`s, which is plus six.
 
 ```hc
 ; [value (multiply [[0b1, 0b1], [0b1, 0b1, 0b1]]), value (multiply [[0b0, 0b0], [0b1, 0b1, 0b1]])]
 # [6, -6]
 ```
 
-Minus two times minus three is six, and two times minus three is minus six.
-
-**Why you may cancel first.** Suppose a strip holds a `0b0` and a `0b1`, which
-cancel. Let both of them meet one bit of the other strip. One matches it and the
-other does not, so their two answers cancel as well. In short: turn over one of
-two bits, and their comparison turns over.
+**May you cancel first, and multiply afterwards?** Suppose a strip holds a step
+forward and a step back. Let both of them meet one bit of the other strip. One
+matches it and the other does not, so their two answers cancel as well. In
+short, turn over one of two bits and their comparison turns over.
 
 ```hc
 ; {(b.! +^ c) = (b +^ c).!} ?~ (.b Bit, .c Bit)
 # <>
 ```
 
-Here is a count over every pair of strips up to three bits long, 225 pairs in
-all. Joining adds the values, and multiplying multiplies them, with no failures.
+So strips should add and multiply just as the integers do. Let us try it on
+every pair of strips up to three bits long, and count the failures. `|&` is a
+**filter**: it keeps the members of a list that pass a test. `failing` turns the
+test round, so what it keeps is what went wrong. `strips` is every Room on
+Floors 1 to 3, read as a strip, and the empty strip as well. That is 15.
 
 ```hc
+.failing (.test)^{{(test _).!}};
 .strips ([[]] + ((floor1 + floor2 + floor3) & {_ & {_}}));
 .cases (strips &|& strips);
 ; cases.#
@@ -523,29 +348,27 @@ all. Joining adds the values, and multiplying multiplies them, with no failures.
 # 0
 ```
 
-Why compare, and not some other rule? `hc/hotel.hc` tries all 16 possible rules
-for two bits. Only comparing, and its mirror image, let a step out and back
-count for nothing inside a product.
+225 pairs, and no failures. That is a count, so it is about those 225 pairs and
+no others. The answers from `?~` were about every case at once.
+[Appendix B](#appendix-b-how-hc-knows) says how HC can know that.
 
-## 6. Give each difference its Room
+## 6. Put a name on the luggage
 
-So far a strip holds bits and nothing else. Now let each bit remember the Room
-it was found in. A **history** is a pair: a Room, and a bit that says which way
-round it arrives. A strip is now a list of histories.
+So far a step is forward or back, and we have forgotten where in the Hotel it
+came from. Put a label on it. A **history** is a Room, and a bit that says which
+way round it arrives. It is like `-3x` in algebra, which has a letter and a
+sign. The Room is the letter, and the bit is the sign.
 
-A term in algebra, such as `-3x`, has a sign and a letter. A history is like
-that. The Room is the letter, and the bit is the sign.
-
-When two histories meet, compare their Rooms, and compare their bits. If that
+When two histories meet, compare their Rooms and compare their bits. If that
 were all, what would happen when a history meets itself? It would come home with
 the bit `0b0`, always. So every square would be plus one. And the order of two
 histories could never matter, because comparing gives the same answer either way
 round.
 
-Can a square be minus one? It can if we allow one thing more. The meeting may
-**turn**: flip the bit once more, depending on which two Rooms met. When it does
-is ours to choose, and a **law** is one such choice. The simplest law, `still`,
-never turns.
+Can a square be minus one? It can if we allow one thing more. A meeting may
+**turn**: flip the bit once more, depending on which two Rooms met. When it
+turns is ours to choose, and a **law** is one such choice. The laziest law,
+`still`, never turns.
 
 ```hc
 .stay {[_, 0b0]};
@@ -558,13 +381,12 @@ never turns.
 # [[0b10, 0b0], [0b01, 0b0]]
 ```
 
-Rooms `0b01` and `0b11` compare to Room `0b10`, and the bits `0b0` and `0b1`
-compare to `0b1`. `times` is `multiply` again: every history in one strip meets
-every history in the other.
+In the first meeting, Rooms `0b01` and `0b11` compare to Room `0b10`, and the
+bits compare to `0b1`. `stay` gives a Room the bit `0b0`. `times` is `multiply`
+again: every history in one strip meets every history in the other.
 
-Two strips are `level` when they come to the same thing at every Room, once
-opposites cancel there. It is like collecting like terms. `tally` counts how
-many times something appears in a list.
+Opposites still cancel, but only in the same Room, as `x` cancels `-x` and not
+`-y`. Two strips are `level` when they come to the same thing in every Room.
 
 ```hc
 .tally (.xs, .x)^{(xs |& {_ = x}).#};
@@ -578,12 +400,12 @@ many times something appears in a list.
 # [<>, ()]
 ```
 
-Two opposite histories in one Room come to nothing. In different Rooms they do
-not cancel.
+`tally` counts how often something appears in a list. `level` puts one strip
+together with the other turned about, and checks that every history there has as
+many opposites as copies.
 
-With `still`, the Rooms add nothing new. Any two histories meet alike in either
-order. `orders` counts the pairs of Rooms where the order makes a difference, on
-Floors 1, 2 and 3.
+With `still`, nothing upstairs is any different from downstairs. Count the pairs
+of Rooms on Floors 1, 2 and 3 where the order makes a difference.
 
 ```hc
 .orders (.law, .fl)^{(fl &|& fl) |& failing((.p, .q)^{(law [p, q]) = (law [q, p])}) .#};
@@ -591,28 +413,26 @@ Floors 1, 2 and 3.
 # [0, 0, 0]
 ```
 
+A hotel where every Floor is the same is not worth climbing.
+
 ## 7. Let the turn notice
 
-What should the law be? Here is what `hc/hotel.hc` wants from it. Call the
-newest step `e`: the Room that differs from home at the newest place only.
+We want a law that notices when two Rooms go different ways, and at no other
+time. Say that a new Floor has just been added. Call its newest step `e`: the
+Room that differs from home at the last place only.
 
-- **Home is quiet.** Meeting home never turns. Home is only where the comparing
-  starts.
-- **By itself.** `e` met with `e` comes home turned.
-- **With one other Room.** The order of the two matters, unless the other Room
-  is home.
-- **With two other Rooms.** How you group the three matters, when the three are
-  truly different: none is home, and no comparison among them is.
-- **Heredity.** A new Floor leaves the older Floors alone. What was noticed
-  stays noticed.
+- **Home is quiet.** Meeting home never turns.
+- **By itself,** `e` turns. So `e` times `e` is minus one.
+- **With one other Room,** the order of the two matters, unless the other is
+  home.
+- **With two other Rooms,** it matters which two meet first, when all three
+  truly go different ways.
+- **The older Floors are left alone.** What was noticed stays noticed.
 
-In short, the turn should notice exactly when Rooms go different ways, and at no
-other time.
-
-**The law, by hand.** You can find the turn with a fingertip. Write the left
+There is such a law, and you can work it out with a fingertip. Write the left
 Room above the right one. Look at the last bit of each row, and then cover both.
-In what is still showing, a row is **home** if every bit is `0b0`. A row with
-nothing showing counts as home. Now do one of four things.
+In what is still showing, a row is **home** if every bit is `0b0`, or if nothing
+is showing at all. Now do one of four things.
 
 - Neither covered bit is `0b1`: do nothing.
 - Only the lower one is: swap the two rows.
@@ -623,19 +443,16 @@ Repeat with what is showing until nothing is left. A swap affects only what you
 do next.
 
 Try `0b10` with `0b01`. The last bits are `0b0` and `0b1`, so swap. That leaves
-`0b0` above `0b1`, so swap again. No turns. Now try them the other way round,
-`0b01` with `0b10`. The last bits are `0b1` and `0b0`, and the lower row still
-shows a `0b1`, so turn. That leaves `0b0` above `0b1`, which is only a swap. One
-turn. The order mattered.
+`0b0` above `0b1`, so swap again. No turns.
 
-Here it is in HC. The law is named after Arthur Cayley, whom you will meet again
-in step 8.
+Now try them the other way round, `0b01` with `0b10`. The last bits are `0b1`
+and `0b0`, and the lower row still shows a `0b1`, so turn. That leaves `0b0`
+above `0b1`, which is only a swap. One turn.
 
-You started at the newest bit and worked back. HC starts at the oldest and works
-forward, with a fold. It has not seen the later bits, so it does not know which
-row will be on top. So it keeps two answers as it goes: `turns`, for the rows as
-they are, and `swapped`, for the rows the other way round. It also keeps whether
-each row has left home yet.
+**The order mattered.** No meeting in the Hotel has done that before.
+
+Here is the same law in HC. It is named after Arthur Cayley, whom you will meet
+again in step 8.
 
 ```hc
 .Walk {[
@@ -653,33 +470,16 @@ each row has left home yet.
 # [0b0, 0b1]
 ```
 
-The zip hands over one bit from each row, `i` from the upper and `j` from the
-lower. `+|` answers `0b1` when either bit is, and `+&` when both are.
+You need not follow every line. It is a fold, like `settle`, that walks along
+both rows at once and answers `0b1` for a turn. It gives the two answers you
+found by hand. [Appendix C](#appendix-c-more-about-the-law) reads it line by
+line.
 
-The line for `turns` is all four cases. There is a turn only when the upper bit
-`i` is `0b1`, and then only if the lower row is away, or the other way about
-when `j` is `0b1` too. After that `j` says whether the rows below were swapped,
-and so which of the two older answers to go on from. The line for `swapped` is
-the same, with the two rows exchanged.
-
-```hc
-; floor2 & {.x _; floor2 & {cayley [x, _]}}
-# [[0b0, 0b0, 0b0, 0b0], [0b0, 0b1, 0b1, 0b0], [0b0, 0b0, 0b1, 0b1], [0b0, 0b1, 0b0, 0b1]]
-```
-
-The table above is the whole law on Floor 2. Each row is a left Room, and each
-column a right Room, in the order `0b00`, `0b01`, `0b10`, `0b11`. The first row
-and the first column are home, and they never turn.
-
-**Asked on every Floor.** The law does the same thing at every bit, so a claim
-about it can be settled the way a row of dominoes falls. Show it for empty rows.
-Show that if it holds for a row, it holds for that row with one more bit. Then
-it holds for every row, however long. This is called induction, and it is how HC
-reads a fold over a list of any length.
+Does the newest step always notice itself, on every Floor? Take any Room `r`.
+Make it all home, and put a `0b1` on the end. That is `e`, one Floor up.
 
 ```hc
 .home {_ & {0b0}};
-.older {(_ & {_}) + [0b0]};
 .newer {(_ & {_}) + [0b1]};
 .alone (.law, .r)^{.e (newer (home r)); (law [e, e]) = 0b1};
 ; {alone [cayley, r]} ?~ (.r Strip)
@@ -688,88 +488,52 @@ reads a fold over a list of any length.
 # ()
 ```
 
-Here `r` is any Strip, so it is a Room of any length, and the answer is about
-every Floor at once. No Floor was tried. With `cayley`, the newest step met with
-itself always comes home turned. With `still` it never does.
-
-Heredity is asked the same way. `older` takes a Room one Floor up without
-leaving home at the new place.
-
-```hc
-.lefts {_ & {_ .0}};
-.rights {_ & {_ .1}};
-.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  (law [older p, older q]) = (law [p, q])
-};
-; {heredity [cayley, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
-# <>
-```
-
-`hc/hotel.hc` asks every item on the list above in this way, and `cayley` passes
-them all.
-
-**Is it the only one?** Nearly all of step 7 in `hc/hotel.hc` is about this
-question, and it is the hardest part of the file. In outline, it does three
-things.
-
-1. It writes three other laws. Each one gets in when a test is left out or made
-   weaker. So the list cannot be shortened.
-2. It tries every one of the 512 laws on Floor 2 that are quiet at home. Two
-   pass. They are one law told two ways: exchange the two ways round at any one
-   Room, and either becomes the other.
-3. It argues, with symbols in place of Rooms, that the same holds on every
-   Floor. HC checks the bookkeeping of that argument. It does not check the
-   reasoning that ties the steps together, and the file says so.
+With `cayley` it always does, however high you climb. With `still` it never
+does.
 
 ## 8. Climb the ladder
 
-With the law chosen, each Floor is a rung, and each rung has a question. Try to
-answer it before you read on.
+Now go up. Each Floor has a question at the top of the stairs. Try to answer it
+before you read on.
 
 **Floor 0: with only home, what can you count?** Each history is a plus or a
-minus, and there is nothing to turn on. This is step 5 again: the integers.
+minus, and there is nothing to turn on. These are the integers of step 5.
 
-**Floor 1: can a square be negative?** By hand, `0b1` with `0b1` is the fourth
-case. Nothing is left showing, so the lower row is home. Turn.
+**Floor 1: can a square be negative?** Do `0b1` with `0b1` by hand. It is the
+fourth case. Nothing is left showing, so the lower row is home. Turn.
 
 ```hc
 ; times [cayley, [stay 0b1], [stay 0b1]]
 # [[0b0, 0b1]]
 ```
 
-Room `0b1` times Room `0b1` is home, with the bit flipped. Call home 1, and call
+Room `0b1` times itself is home, with the bit flipped. Call home 1, and call
 Room `0b1` by the letter `i`. Then that line says `i` times `i` is -1. No
 integer does that. Now you can write numbers like `3 + 2i`, with three at home
-and two in Room `0b1`. Floor 1 is the complex numbers with whole-number parts.
+and two in Room `0b1`. Floor 1 is the **complex numbers** with whole-number
+parts.
 
-**Floor 2: can you swap the factors?** Give the three Rooms away from home the
-names `i` for `0b10`, `j` for `0b01` and `k` for `0b11`.
+**Floor 2: can you swap the factors?** Three Rooms here are away from home. Call
+them `i` for `0b10`, `j` for `0b01` and `k` for `0b11`.
 
 ```hc
 ; [meet [cayley, stay 0b10, stay 0b01], meet [cayley, stay 0b01, stay 0b10]]
 # [[0b11, 0b0], [0b11, 0b1]]
 ```
 
-You did both of these by hand in step 7. `i` times `j` is `k`, and `j` times `i`
-is minus `k`. These are the **quaternions**, which William Rowan Hamilton found
-in 1843. They are used today to turn things in three dimensions, in games and in
+These are the two you did by hand. `i` times `j` is `k`, and `j` times `i` is
+minus `k`. These are the **quaternions**, which William Rowan Hamilton found in
+1843. They are used today to turn things in three dimensions, in games and in
 spacecraft.
 
-Two Rooms meet alike in either order exactly when one of them is home, or they
-are the same Room. That is asked, of every Floor. Then the pairs where order
-matters are counted, on Floors 1, 2 and 3.
+Count again the pairs where order matters, on Floors 1, 2 and 3.
 
 ```hc
-.close {.ps _; .h (home ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
-.order (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  ((law [p, q]) = (law [q, p])) = (close ps)
-};
-; {order [cayley, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
-# <>
 ; floors & {orders [cayley, _]}
 # [0, 6, 42]
 ```
 
+Order matters exactly when the two Rooms are different and neither is home.
 Floor 2 has three Rooms away from home. Each can be paired with two others, and
 three times two is 6. Floor 3 has seven, and seven times six is 42.
 
@@ -784,11 +548,11 @@ have to keep them.
 # [0b111, 0b1]
 ```
 
-The same three Rooms in the same order come to Room `0b111` one way round, or
-the other, depending on which two meet first. Do the second one by hand: `0b100`
-with `0b011`. The last bits say swap, and that leaves `0b01` above `0b10`. That
-is `j` times `i`, the pair that turned. These are the **octonions**. `groups`
-counts the triples of Rooms where grouping matters.
+The same three Rooms, in the same order, come to Room `0b111` one way round or
+the other, depending on which two meet first. Do the last meeting by hand:
+`0b100` with `0b011`. The last bits say swap, and that leaves `0b01` above
+`0b10`. That is `j` times `i`, the pair that turned. These are the
+**octonions**. `groups` counts the triples of Rooms where the brackets matter.
 
 ```hc
 .regroup (.law, .x, .y, .z)^{
@@ -799,12 +563,10 @@ counts the triples of Rooms where grouping matters.
 # [0, 168]
 ```
 
-There are none on Floor 2, and 168 on Floor 3. The first side trip below finds
-out where 168 comes from.
+There are none on Floor 2, and 168 on Floor 3. Remember that number.
 
-**Floor 4: can two things that are not nothing multiply to nothing?** On every
-Floor so far they never do, and so multiplying can be undone, the way dividing
-undoes it. On Floor 4 they can, and undoing ends.
+**Floor 4: can two things that are not zero multiply to zero?** On every Floor
+so far they never do. That is why you can undo a multiplication by dividing.
 
 ```hc
 .first [stay 0b1000, stay 0b0101];
@@ -815,51 +577,38 @@ undoes it. On Floor 4 they can, and undoing ends.
 # <>
 ```
 
-Each of those strips has two histories in two different Rooms, so neither comes
-to nothing. Their product has two histories in Room `0b0010` and two in Room
-`0b1111`, and each pair cancels. In ordinary algebra, if `x * y` is 0 then `x`
-or `y` is 0. That is how you solve equations by factoring. On Floor 4 it is no
-longer so.
+Each strip has two histories in two different Rooms, so neither comes to zero.
+But their product has two histories in Room `0b0010` and two in Room `0b1111`,
+and each pair cancels. In school, if `x * y` is 0 then `x` or `y` is 0, and that
+is how you solve equations by factoring. On Floor 4, among the **sedenions**, it
+is no longer so.
 
-Here is the whole ladder.
+Look back down the stairs.
 
 | Floor | Rooms | Usual name                    | What it shows                |
 | ----- | ----- | ----------------------------- | ---------------------------- |
 | 0     | 1     | integers                      | where the counting starts    |
 | 1     | 2     | complex numbers (whole parts) | a square can be -1           |
 | 2     | 4     | quaternions                   | order matters                |
-| 3     | 8     | octonions                     | grouping matters             |
+| 3     | 8     | octonions                     | brackets matter              |
 | 4     | 16    | sedenions                     | multiplying cannot be undone |
 
-**Why it is called a ladder.** The usual recipe for these systems is named after
-Arthur Cayley and Leonard Dickson. A number on one Floor is a pair of numbers
-from the Floor below, and one formula says how pairs multiply:
+Mathematicians climb this ladder too. Theirs is named after Arthur Cayley and
+Leonard Dickson. A number on one Floor is a pair of numbers from the Floor
+below, and one formula says how pairs multiply:
 
 ```text
 (a, b)(c, d) = (ac - d*b, da + bc*)
 ```
 
-The star flips the sign of every part that has left home. On Floor 0 nothing has
-left home, so the star does nothing there, and on Floor 1 the formula is the
-school rule for multiplying `a + bi` by `c + di`. Try it.
-
-The four cases of the law in step 7 are the four terms of this formula.
-`hc/hotel.hc` asks each case of every Floor, and then writes the formula out a
-second time, on plain pairs of integers. The two agree on every pair of Rooms
-through Floor 4. So the Hotel is the same ladder, reached from one question with
-two answers.
-
-Be clear about which kind of check that is. The four cases are asked, of every
-Floor. The comparison with the formula is counted, through Floor 4. The step
-from the four cases to the formula, on every Floor, is an argument written out
-in the file, and HC does not check it.
+The star flips the sign of every part that has left home. The four terms of the
+formula are the four things you did with your fingertip. It is the same ladder,
+and we reached it from two covered coins.
 
 ## Two side trips
 
-`hc/hotel.hc` makes these on the way, in steps 3 and 5.
-
-**Seven points and seven lines.** Leave home out, and Floor 3 has seven Rooms.
-Call them points. Compare any two and you get a third. Call those three a line.
+**Where does 168 come from?** Leave home out, and Floor 3 has seven Rooms. Call
+them points. Compare any two and you get a third. Call those three a line.
 
 ```hc
 .points (floor3 |& {0b1 ~ _});
@@ -874,18 +623,22 @@ Call them points. Compare any two and you get a third. Call those three a line.
 # [3, 3, 3, 3, 3, 3, 3]
 ```
 
+Here `~` looks inside: `0b1 ~ x` asks whether the row `x` has a `0b1` in it. So
+a point is a Room that is not home.
+
 There are seven points and seven lines. Every line has three points, and every
-point is on three lines. Mathematicians call this the Fano plane, and it is the
-smallest geometry of its kind. Nobody drew it. It fell out of comparing Rooms.
+point is on three lines. Mathematicians call this the **Fano plane**, and it is
+the smallest geometry of its kind. Nobody drew it. It fell out of comparing
+Rooms.
 
-Now for the 168. Pick a first point, in 7 ways. Pick a different second point,
-in 6 ways. The third must be off the line through those two, and 4 points are.
-Seven times six times four is 168. Those are exactly the triples where grouping
-matters: three points that do not lie on one line.
+Now pick a first point, in 7 ways. Pick a different second point, in 6 ways. The
+third must be off the line through those two, and 4 points are. Seven times six
+times four is 168. Those are exactly the triples where brackets matter: three
+points that do not lie on one line.
 
-**Shadows.** A Room is a row of bits, so it can be read as a strip too. Call the
-value it comes to its shadow. On each Floor, count how many Rooms cast each
-shadow.
+**What shadow does a Room cast?** A Room is a row of bits, so it can be read as
+a strip too. Call the value it comes to its shadow. On each Floor, count how
+many Rooms cast each shadow.
 
 ```hc
 .sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
@@ -900,7 +653,199 @@ shadow.
 
 That is Pascal's triangle, one row for each Floor.
 
-## Checking the checks
+## Where to go next
+
+This page follows [`hc/hotel.hc`](../hc/hotel.hc), which tells the same story
+tersely, in the same eight steps and with the same names. It also holds several
+things this page only mentions:
+
+- a trial of all 16 possible rules for two bits, which picks out comparing, in
+  step 5,
+- the case that `cayley` is the only law that notices, in step 7,
+- the Cayley-Dickson formula written out on pairs of integers, in step 8,
+- more wrong laws, and what catches each, in "Checking the checks".
+
+Run it yourself with `deno task hc hc/hotel.hc -t`. It takes about a minute. It
+prints a line for each claim and a summary at the end, and every claim should
+pass.
+
+The appendices below are for looking things up. The story does not need them.
+
+## Appendix A: the signs in one place
+
+| Sign                 | What it means                                           |
+| -------------------- | ------------------------------------------------------- |
+| `.x 5;`              | give the name `x` to 5                                  |
+| `@x 6`               | inside a function, change what an outer `x` holds       |
+| `<>` and `()`        | yes and no                                              |
+| `0b0`, `0b1`         | the two bits; `0b011` is a row of three, `\0\` of none  |
+| `[1, 2]`, `[]`       | a list, and an empty list                               |
+| `xs .0`, `xs.#`      | the first member of `xs`, and how many it has           |
+| `{_ * 2}`            | a function; `_` is whatever it is given                 |
+| `.a^{a * 2}`         | the same function, with its input named                 |
+| `(.a, .b)^{a - b}`   | a function of two inputs                                |
+| `test ? this : that` | `this` if the test is yes, and otherwise `that`         |
+| `x = y`              | are they the same?                                      |
+| `x.!`                | the opposite of `x`                                     |
+| `x - y`              | the difference between two coins, or two numbers        |
+| `x +^ y`             | compare bits, place by place: `0b1` where they differ   |
+| `x +& y`             | `0b1` where both are                                    |
+| `x + y`              | add two numbers, or join two lists                      |
+| `<0b0, 0b1>`         | a **schema**, which lists what is allowed               |
+| `<^F>`               | the schema of whatever `F` makes                        |
+| `<[T]>`              | the schema of a list of `T`s, of any length             |
+| `x ~ T`              | is `x` allowed by the schema `T`, or a member of a list |
+| `{claim} ?~ (.x T)`  | does the claim hold of every `x` that `T` allows?       |
+
+`x +| y` is `0b1` where either bit is. `x .< y` and `x .> y` ask whether `x` is
+less or more than `y`, and `p : q` is "p or q". A branch in braces runs only if
+it is chosen.
+
+Six signs work on whole lists. Each line here ends with the name programmers
+use.
+
+```hc
+; [1, 2, 3] & {_ * 2} # map
+# [2, 4, 6]
+; [1, 2, 3] |& {_ .< 3} # filter
+# [1, 2]
+; [1, 2] &|& [3, 4] # cartesian product
+# [[1, 3], [1, 4], [2, 3], [2, 4]]
+; [1, 2] |&| [3, 4] # zip
+# [[1, 3], [2, 4]]
+; [1, 2] &| {[_, _ * 10]} # flat map
+# [1, 10, 2, 20]
+; [0b0, 0b1, 0b1] | \0\ # fold
+# 0b011
+```
+
+## Appendix B: how HC knows
+
+Every check on this page builds something, looks at it, and writes down what it
+saw. HC's word for that is to **vact**. A fact that has been vacted is Verified
+As Constructively True. The fact is as wide as what was built, and that gives
+two ways to vact.
+
+**Counted.** Build a list of cases, run a test on each, and count the ones that
+fail.
+
+```hc
+; [1, 2, 3, 4] |& failing{_ .< 3}
+# [3, 4]
+; [1, 2, 3, 4] |& failing{_ .< 3} .#
+# 2
+```
+
+A count of 0 is a fact about the cases in the list, and says nothing about any
+other case. A test that says neither yes nor no has no opposite, so the answer
+is an error and not a count.
+
+**Asked.** Write a claim in braces, then `?~`, then the names it is about, each
+with its schema. HC answers `<>` when the claim always holds, and `()` when it
+never does. When it holds of some values and not of others, HC answers
+`$!.sometimes`, and shows one of each. When HC cannot tell, it says so, with
+`$!.unsettled`. It never guesses.
+
+HC does not try the values one after another. It does what you do in algebra.
+You know that `x + x` is `2x` without trying a single number, because you know
+what `+` means. HC has the definitions, and reads them. Three kinds of thing are
+read on this page.
+
+**A definition that asks a question.** Whichever side a coin is, its opposite is
+never the same coin, and the opposite of its opposite always is.
+
+```hc
+; {s = s.!} ?~ (.s <^Contrast>)
+# ()
+; {s = s.!.!} ?~ (.s <^Contrast>)
+# <>
+```
+
+`Contrast` says that an opposite asks one question about the mark, so there are
+two ways through it. If the mark is `<>`, the new coin gets `[]`. If it is not,
+the schema says it must be `[]`, and the new coin gets `<>`. HC follows both.
+For bits there is nothing to read. HC knows its own operators on bits, as you
+know your times tables.
+
+**A list of any length.** A Xorridor is made one place at a time, by a zip and a
+map. So HC looks at one place and lets it stand for any place, as a letter in
+algebra stands for any number. At that place, the claim about `opposite` in step
+3 is the two coins of step 1.
+
+**A fold.** The law of step 7 does the same thing at every bit, so a claim about
+it can be settled the way a row of dominoes falls. Show it for empty rows. Show
+that if it holds for a row, it holds for that row with one more bit. Then it
+holds for every row, however long. This is called induction.
+
+## Appendix C: more about the law
+
+**Reading `cayley`.** By hand, you started at the newest bit and worked back. HC
+starts at the oldest and works forward. It has not seen the later bits, so it
+does not know which row will be on top. So `Walk` keeps two answers as it goes:
+`turns`, for the rows as they are, and `swapped`, for the rows the other way
+round. It also keeps whether each row has left home yet.
+
+The zip hands over one bit from each row, `i` from the upper and `j` from the
+lower. The line for `turns` is all four cases. There is a turn only when `i` is
+`0b1`, and then only if the lower row is away, or the other way about when `j`
+is `0b1` too. After that `j` says whether the rows below were swapped, and so
+which of the two older answers to go on from. The line for `swapped` is the
+same, with the two rows exchanged.
+
+Here is the whole law on Floor 2. Each row is a left Room, and each column a
+right Room, in the order `0b00`, `0b01`, `0b10`, `0b11`. The first row and the
+first column are home, and they never turn.
+
+```hc
+; floor2 & {.x _; floor2 & {cayley [x, _]}}
+# [[0b0, 0b0, 0b0, 0b0], [0b0, 0b1, 0b1, 0b0], [0b0, 0b0, 0b1, 0b1], [0b0, 0b1, 0b0, 0b1]]
+```
+
+**Asked of every Floor.** Step 7 asked whether the newest step notices itself.
+Two more items on that list are asked here. `heredity` says that a new Floor
+leaves the older Floors alone: `older` takes a Room one Floor up without leaving
+home at the new place. `order` says that two Rooms meet alike in either order
+exactly when one of them is home, or they are the same Room. `:` is "or".
+
+```hc
+.older {(_ & {_}) + [0b0]};
+.lefts {_ & {_ .0}};
+.rights {_ & {_ .1}};
+.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [older p, older q]) = (law [p, q])
+};
+; {heredity [cayley, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
+# <>
+.close {.ps _; .h (home ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
+.order (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  ((law [p, q]) = (law [q, p])) = (close ps)
+};
+; {order [cayley, xs |&| ys]} ?~ (.xs Strip, .ys Strip)
+# <>
+```
+
+`hc/hotel.hc` asks every item on the list in this way, and `cayley` passes them
+all.
+
+**Is it the only one?** Nearly all of step 7 in `hc/hotel.hc` is about this
+question, and it is the hardest part of the file. In outline, it does three
+things.
+
+1. It writes three other laws. Each one gets in when a test is left out or made
+   weaker. So the list cannot be shortened.
+2. It tries every one of the 512 laws on Floor 2 that are quiet at home. Two
+   pass. They are one law told two ways: exchange the two ways round at any one
+   Room, and either becomes the other.
+3. It argues, with symbols in place of Rooms, that the same holds on every
+   Floor. HC checks the bookkeeping of that argument. It does not check the
+   reasoning that ties the steps together, and the file says so.
+
+**Is it the usual ladder?** The four cases of the law are asked, of every Floor.
+The comparison with the Cayley-Dickson formula is counted, on every pair of
+Rooms through Floor 4. The step from the four cases to the formula, on every
+Floor, is an argument written out in the file, and HC does not check it.
+
+## Appendix D: checking the checks
 
 A test that cannot fail tells you nothing. In a science experiment you run a
 control: a case where you know what should happen, to show that your instrument
@@ -931,17 +876,3 @@ the lower row shows any `0b1`, but whether it shows an odd number of them.
 The two laws are the same on Floors 1 and 2, and they part on Floor 3.
 Clifford's law never shows grouping there. If the checks could not tell these
 two apart, they would not be worth much.
-
-## Where to go next
-
-Open [`hc/hotel.hc`](../hc/hotel.hc). Its eight steps have the same numbers as
-the steps here. It holds several things this page only described:
-
-- the test that picks comparing out of the 16 rules for two bits, in step 5,
-- the case that `cayley` is the only law that notices, in step 7,
-- the formula written out on pairs of integers, in step 8,
-- more wrong laws, and what catches each, in "Checking the checks".
-
-Run it yourself with `deno task hc hc/hotel.hc -t`. It takes about a minute. It
-prints a line for each claim and a summary at the end, and every claim should
-pass.
