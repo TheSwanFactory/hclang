@@ -169,8 +169,11 @@ export class FrameHandle extends Frame {
     return this.referenceThrough(this.target, path);
   }
 
-  public override asContrast(): Frame {
-    return this.referent().asContrast();
+  /** In a type, a name of a list means what the list means there. */
+  public override asTypeTerm(): Frame {
+    const referent = this.referent();
+    const term = referent.asTypeTerm();
+    return term === referent ? this : term;
   }
 
   public override sizeFor(key: string): Frame {

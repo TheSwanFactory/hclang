@@ -2,6 +2,7 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import { Frame, FrameArray, FrameBits, FrameCount } from "../frames.ts";
+import { FrameListType } from "./frame-list-type.ts";
 import { lastResult } from "../test-helpers.test.ts";
 import {
   AlternativeBitLayout,
@@ -22,6 +23,10 @@ import {
   EnumerationSchemaMatcher,
   type SchemaMatcher,
 } from "./schema-matcher.ts";
+
+/** The layout of one element, repeated. No list is matched here. */
+const repeated = (element: BitLayout): RepetitionBitLayout =>
+  new RepetitionBitLayout(element, new FrameListType(Frame.nil));
 
 /** A blob of hex digits, such as `hex("a3")` for `0xa3`. */
 const hex = (digits: string): FrameBits =>
@@ -356,7 +361,7 @@ describe("ChoiceBitSchemaMatcher", () => {
 });
 
 describe("RepetitionBitLayout", () => {
-  const bytes = new RepetitionBitLayout(new ExactBitSchemaMatcher(8));
+  const bytes = repeated(new ExactBitSchemaMatcher(8));
 
   it("repeats its element to the end of the input", () => {
     expect(bytes.terminal).toBe(true);
@@ -366,7 +371,7 @@ describe("RepetitionBitLayout", () => {
   });
 
   it("refuses an element that consumes nothing", () => {
-    expect(at(new RepetitionBitLayout(new EmptyLayout()), hex("a"))).toEqual(
+    expect(at(repeated(new EmptyLayout()), hex("a"))).toEqual(
       "$!.empty-repetition .f 0",
     );
   });
@@ -407,7 +412,7 @@ describe("BitSequenceSchemaMatcher", () => {
     expect(option("a").terminal).toBe(false);
     expect(
       new BitSequenceSchemaMatcher([
-        { name: "cs", layout: new RepetitionBitLayout(option("a")) },
+        { name: "cs", layout: repeated(option("a")) },
       ]).terminal,
     ).toBe(true);
   });
@@ -463,7 +468,7 @@ describe("BitSequenceSchemaMatcher", () => {
 
   it("builds a nested layout from the blob it would parse (a32/01, 8.7)", () => {
     const nested = new BitSequenceSchemaMatcher([
-      { name: "cs", layout: new RepetitionBitLayout(option("a")) },
+      { name: "cs", layout: repeated(option("a")) },
     ]);
     expect(text(nested.construct(object({ cs: hex("a3a4") })))).toEqual(
       "[[[0xa, 0b0011], [0xa, 0b0100]]]",

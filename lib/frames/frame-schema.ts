@@ -1,8 +1,9 @@
 import { Frame, propagatedRecursionLimit } from "./frame.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
-import { FrameList } from "./frame-list.ts";
-import { FrameNote } from "./frame-note.ts";
+import { FrameExpr } from "./frame-expr.ts";
+import { FrameList, startsWithOperator } from "./frame-list.ts";
 import { FrameOperator } from "./frame-symbol.ts";
+import { FrameNote } from "./frame-note.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
 import { compileBitChoice, isBitChoice } from "./schema-bit-matcher.ts";
 import {
@@ -27,25 +28,36 @@ import type { ReceiverState } from "./bound-method.ts";
 import type { SigilStart } from "../scan.ts";
 import { subjectOf } from "./error-subject.ts";
 
+/**
+ * The error `answer` is, when it was written as a type: a schema, `^ C`, or a
+ * list of either. A type refused where it is written refuses the schema that
+ * holds it, and is not kept as a candidate that names the error's kind (spec
+ * a32/01, 8.3 and 8.9; a31/20). Any other error is kept as one.
+ */
+function refusedType(written: Frame, answer: Frame): Frame | undefined {
+  const syntax = unwrapSchemaSyntax(written);
+  if (answer.is.error === true) {
+    return isSchemaFrame(syntax) || isParentTest(syntax)
+      ? FrameExpr.answeredValue(answer)
+      : undefined;
+  }
+  // kind test: `[T]` is the one type written as a list (spec a31/18).
+  return syntax instanceof FrameList && syntax.string_open() === "[" &&
+      syntax.size() === 1 &&
+      answer instanceof FrameList && answer.size() === 1
+    ? refusedType(syntax.asArray()[0], answer.asArray()[0])
+    : undefined;
+}
+
+/** Whether a term is written `^ C`. */
+const isParentTest = (syntax: Frame): boolean => {
+  const operator = startsWithOperator(syntax) && syntax.asArray()[0];
+  return operator instanceof FrameOperator && operator.makesParentTest();
+};
+
 export class FrameSchema extends FrameList implements FrameMatcher {
   public override isSchema(): this is FrameSchema {
     return true;
-  }
-
-  /**
-   * Whether this is a name for a type and not a type written out: `<?:>` holds
-   * one symbol, which already names its type (spec a31/04).
-   */
-  public namesType(): boolean {
-    return this.namedType() !== undefined;
-  }
-
-  /** The symbol that names the type, when that is all this holds. */
-  private namedType(): FrameOperator | undefined {
-    const only = this.data.length === 1
-      ? unwrapSchemaSyntax(this.data[0])
-      : undefined;
-    return only instanceof FrameOperator && only.namesType() ? only : undefined;
   }
 
   public static readonly BEGIN_SCHEMA = "<";
@@ -81,13 +93,10 @@ export class FrameSchema extends FrameList implements FrameMatcher {
    * so matching stays read-only, as BitScheme requires (#536).
    *
    * What the terms declare lands on the schema they build, as in `[…]`, so its
-   * Invariants can be read back from it (spec a31/06). A schema that only names
-   * a type is that type.
+   * Invariants can be read back from it (spec a31/06).
    */
   public override in(input: EvaluationInput = []): Frame {
     try {
-      const named = this.namedType()?.asTypeTerm();
-      if (named?.isSchema()) return named;
       const scope = EvaluationScope.from(input);
       const matcher = compileSchemaMatcher(this.data, scope);
       if (matcher instanceof Frame) return matcher;
@@ -102,14 +111,10 @@ export class FrameSchema extends FrameList implements FrameMatcher {
       built.declares = false;
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
-      // A candidate written as a schema that is refused where it is written
-      // refuses the schema that holds it, and is not kept as a candidate that
-      // names the error's kind (spec a32/01, 8.3 and 8.9).
-      const refused = answers.find((answer, index) =>
-        answer.is.error === true &&
-        isSchemaFrame(unwrapSchemaSyntax(this.data[index]))
-      );
-      if (refused) return refused;
+      for (const [index, answer] of answers.entries()) {
+        const refused = refusedType(this.data[index], answer);
+        if (refused) return refused;
+      }
       const array = answers.filter((term) => !FrameList.answersNothing(term))
         .map((term) => term.asTypeTerm());
       if (

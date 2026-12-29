@@ -278,8 +278,7 @@ export class FrameExpr extends FrameList {
       }
       const position = at + offset;
       if (
-        position === 0 && value.isSymbol() &&
-        value.sizeOperatorKey() !== undefined
+        position === 0 && value.isSymbol() && value.asksReceiver()
       ) {
         sum = value;
         continue;
@@ -396,9 +395,6 @@ export class FrameExpr extends FrameList {
     if (!name.isName() || !schema.isSchema()) {
       return undefined;
     }
-    // A type that already has a name declares the name before it, whether the
-    // name is a word, `.a Bit;`, or a symbol, `.a <?:>;` (spec a31/04).
-    if (schema.namesType()) return undefined;
     const setter = name.in(scope);
     const value = schema.in(scope);
     if (value.is.error) return value;

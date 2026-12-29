@@ -34,6 +34,9 @@ const APPLICATION_KEYS = ["apply_", "apply"] as const;
 /** The key an aggregate declares its readable text under (#398). */
 const TEXT_KEY = "toText";
 
+/** The member that says what an aggregate answers to `.!`. */
+export const OPPOSITE_KEY = "!";
+
 /**
  * The size operators an aggregate may declare its own answer to (011.20):
  * Count and Size. `.###` is native: it derives Count and child Sizes or
@@ -143,6 +146,21 @@ export function operatorDeclaredBy(
   const member = memberDeclaredBy(receiver, key);
   if (!member?.value.isClass("FrameLazy")) return member?.value;
   return boundTo(receiver, key, member);
+}
+
+/**
+ * What `receiver` answers to `.!` by declaration, or undefined when it holds
+ * nothing under `!`. It is found as an operator is, on the aggregate or along
+ * its `.^`. `.!` takes no value after it, so a closure runs with none, as a
+ * declared size does, and any other value is read.
+ */
+export function oppositeDeclaredBy(receiver: FrameArray): Frame | undefined {
+  return oppositeFrom(operatorDeclaredBy(receiver, OPPOSITE_KEY));
+}
+
+/** What `.!` answers when `declared` is what was found under `!`. */
+export function oppositeFrom(declared: Frame | undefined): Frame | undefined {
+  return declared instanceof BoundMethod ? declared.call(Frame.nil) : declared;
 }
 
 /**

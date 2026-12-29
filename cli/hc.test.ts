@@ -444,7 +444,7 @@ describe("main", () => {
   );
 
   passesTestdoc(
-    "keeps the comparator testdoc green (spec a31)",
+    "keeps the Contrast testdoc green (spec a31)",
     "contrast.hc",
   );
 

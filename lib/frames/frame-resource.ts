@@ -22,6 +22,7 @@
  * @module
  */
 import { Frame } from "./frame.ts";
+import { guardResource } from "./inquiry.ts";
 import { FrameBits } from "./frame-bits.ts";
 import { FrameCount } from "./frame-count.ts";
 import { FrameList } from "./frame-list.ts";
@@ -232,6 +233,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
       : Number.POSITIVE_INFINITY;
   }
   private completeFold(body: FoldBody): Frame {
+    guardResource();
     const placement = this.placement;
     if (placement.kind !== "scheme" || !placement.handler.fold) {
       return this.storeRefusal("resource-request-shape");
@@ -259,6 +261,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
    * answers a response record (`rest-handler.ts`).
    */
   public override apply(argument: Frame, _parameter: Frame = Frame.nil): Frame {
+    guardResource();
     const placement = this.placement;
     if (placement.kind === "scheme" && placement.handler.exchange) {
       const exchanged = placement.handler.exchange(placement.parts, argument);
@@ -292,6 +295,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
    * hands them over piece by piece, so padding each one would change them.
    */
   private put(verb: "append" | "write", argument: Frame): Frame {
+    guardResource();
     const placement = this.placement;
     if (placement.kind === "refused") {
       return this.storeRefusal(placement.reason);
@@ -329,6 +333,7 @@ export class FrameResource extends FrameURI implements ResourceBinding {
    * reduce as an ordinary value rather than raising.
    */
   public override elements(): Array<Frame> {
+    guardResource();
     const placement = this.placement;
     if (placement.kind === "refused") {
       return [this.storeRefusal(placement.reason)];

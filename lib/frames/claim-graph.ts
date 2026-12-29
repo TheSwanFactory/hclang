@@ -47,6 +47,8 @@ export interface Knowledge {
   compute(op: string, values: readonly Frame[]): Term | undefined;
   /** Whether two values are `=`. */
   same(left: Frame, right: Frame): boolean;
+  /** The question whether two terms are `=`, asked part by part of lists. */
+  equal(left: Term, right: Term): Term;
 }
 
 /** Limits on the work one graph does. */
@@ -116,7 +118,7 @@ export class ClaimGraph {
   /** The answers spoken of whose value is not known, oldest first. */
   public undecided(): Term[] {
     return [...this.placed.keys()].filter((term) =>
-      isAnswer(term) && term.op !== "choice" &&
+      isAnswer(term) && term.op !== "choice" && term.op !== "!" &&
       this.valueOf(term) === undefined
     );
   }
@@ -166,7 +168,8 @@ export class ClaimGraph {
 
   /** A name, a value, an element or a source is told apart by its term. */
   private isLeaf(term: Term): boolean {
-    return term.parts.length === 0 || term.op === "source" ||
+    return (term.parts.length === 0 && term.op !== "list") ||
+      term.op === "source" ||
       term.op.startsWith("elem:");
   }
 
@@ -274,8 +277,7 @@ export class ClaimGraph {
     if (op === "~" && answer && !answer.is.void) {
       this.addType(first, this.typeAt(second));
     }
-    if (op === "?:" && this.answers.has(first)) this.join(at, first);
-    if (op === "neg" && answer && this.answers.has(first)) {
+    if (op === "!" && answer && this.answers.has(first)) {
       // An answer is one of two, so its opposite says which.
       const other = this.known.compute(op, [answer]);
       if (other) this.join(first, this.place(other));
@@ -287,7 +289,8 @@ export class ClaimGraph {
       return;
     }
     if (op.startsWith("each:")) return this.deriveBodies(op, parts, at);
-    if (parts.length === 0) return;
+    // A list with nothing in it is a value, `[]`. A name has no parts either.
+    if (parts.length === 0 && op !== "list") return;
     const values = parts.map((part) => this.values.get(this.find(part)));
     if (values.some((value) => value === undefined)) return;
     const computed = this.known.compute(op, values as Frame[]);

@@ -1,120 +1,185 @@
 import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 import { answerOfLast } from "../test-helpers.test.ts";
-import type { Frame } from "../frames.ts";
+import {
+  type Frame,
+  FrameResource,
+  MemoryStore,
+  RESOURCE_ROOT_KEY,
+} from "../frames.ts";
+import { evaluate } from "./evaluate.ts";
 
 const answer = (source: string): string => answerOfLast(source).toString();
 
-/** Each claim, asked of names already declared, and what it answers. */
-const asked = (given: string, rows: [string, string][]): void => {
+/** Each claim, judged of names with these schemas, and what it answers. */
+const asked = (
+  given: string,
+  names: string,
+  rows: [string, string][],
+): void => {
   for (const [claim, expected] of rows) {
-    const said = answer(`${given} {${claim}} ?:`);
-    // An unsettled claim is answered with the claim, as it prints.
-    const short = said.startsWith("$!.unsettled") ? "$!.unsettled" : said;
+    const said = answer(`${given} {${claim}} ?~ (${names})`);
+    // Both of these go on with the claim, as it prints.
+    const short = [OPEN, SOME].find((each) => said.startsWith(each)) ?? said;
     expect([claim, short]).toEqual([claim, expected]);
   }
 };
 
 const OPEN = "$!.unsettled";
+/** So of some values and not of others, with an example of each. */
+const SOME = "$!.sometimes";
+/** What has an opposite that is not itself, stated as two laws. */
+const FLIP = ".Flip <.?+ {_ = (_.!).!}; .?- {_ = _.!};>;";
 const SIDE =
-  ".Side <.^ <?:>; .?+ [?:.?+, {-_ ~ Side}, (.a, .b)^{(a - b) = ((a = b) ? 0b0 : 0b1)}];>;";
-const ANY =
-  ".Any <.^ <?:>; .?+ [?:.?+, {-_ ~ Any}, (.a, .b)^{((a - b) ?:) = -(a = b)}];>;";
+  ".Side <.?+ [{_ = (_.!).!}, {_.! ~ Side}, (.a, .b)^{(a - b) = ((a = b) ? 0b0 : 0b1)}]; .?- {_ = _.!};>;";
 const ROOM = `${SIDE} .Room <.?+ {(_ & {_ ~ Side}) = (_ & {<>})};>;`;
 const BIT =
-  ".Bit <.?+ [?:.?+, {-_ ~ Bit}, (.a, .b)^{(a +^ b) ~ Bit}, {(0b0 +^ _) = _}, (.a, .b)^{(a +^ b) = (b +^ a)}, (.a, .b)^{(-a +^ b) = -(a +^ b)}, {(_ +^ _) = 0b0}]; 0b0, 0b1>;";
+  ".Bit <.?+ [{_ = (_.!).!}, {_.! ~ Bit}, (.a, .b)^{(a +^ b) ~ Bit}, {(0b0 +^ _) = _}, (.a, .b)^{(a +^ b) = (b +^ a)}, (.a, .b)^{(a.! +^ b) = (a +^ b).!}, {(_ +^ _) = 0b0}]; 0b0, 0b1>;";
 const STRIP = `${BIT} .Strip <.?+ {(_ & {_ ~ Bit}) = (_ & {<>})};>;`;
 
-describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
+describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
   describe("what a claim is", () => {
     it("is a closure, and one with nothing to settle is run", () => {
-      asked("", [["1 = 1", "<>"], ["1 = 2", "()"], ["_ = _", "<>"]]);
-      expect(answer("{} ?:")).toBe("()");
+      asked("", "", [["1 = 1", "<>"], ["1 = 2", "()"]]);
+      expect(answer("7 ?~ ()")).toBe("$!.claim-missing 7");
+      expect(answer("(1 / 0) ?~ ()")).toMatch(/^\$!\.division-by-zero/);
+    });
+
+    it("is asked of a list of names", () => {
+      expect(answer("{1 = 1} ?~ 7")).toBe("$!.claim-names-missing 7");
+      expect(answer("{a = a} ?~ (.a)")).toBe("<>");
+      expect(answer("(.a <0b0, 0b1>)^{a = a} ?~ ()")).toBe(
+        "$!.claim-names-missing ()",
+      );
+      // `_` is any one value, as in a law.
+      expect(answer("{_ = _} ?~ ()")).toBe("<>");
+      expect(answer(`${FLIP} {a = a} ?~ (.a Flip, .a Flip)`))
+        .toBe("$!.duplicate-argument-name .a");
     });
 
     it("answers its own error, which claims nothing", () => {
-      expect(answer("{nosuch = 1} ?:")).toMatch(/^\$!\.name-missing/);
-      expect(answer("{1 / 0} ?:")).toMatch(/^\$!\.division-by-zero/);
+      asked("", "", [["1 / 0", "$!.division-by-zero /"]]);
+      expect(answer("{nosuch = 1} ?~ ()")).toMatch(/^\$!\.name-missing/);
     });
 
-    it("may name what it is about in its signature", () => {
-      expect(answer("((.a <?:>)^{a = -(-a)}) ?:")).toBe("<>");
-      expect(answer(`${SIDE} ((.a Side, .b Side)^{(a - b) = (b - a)}) ?:`))
-        .toBe("<>");
+    it("answers yes or no, and nothing else (spec a31/18)", () => {
+      asked(FLIP, ".a Flip", [
+        ["7", "$!.type-error <<>, ()> 7"],
+        ["[]", "$!.type-error <<>, ()> []"],
+        ["0b0", "$!.type-error <<>, ()> 0b0"],
+      ]);
+      // What stands for several values has no text, so the claim is named.
+      const never: [string, string][] = [
+        ["s", ".s <0>"],
+        ["s", ".s <0, 1>"],
+        ["[s]", ".s <0, 1>"],
+        ["s & {_}", ".s <[<0b0, 0b1>]>"],
+        ["(s = 0) ? {1} : {2}", ".s <0, 1>"],
+        ["(s = 0) ? {[s]} : {7}", ".s <0, 1>"],
+      ];
+      for (const [claim, names] of never) {
+        expect([claim, answer(`{${claim}} ?~ (${names})`)]).toEqual([
+          claim,
+          expect.stringMatching(/^\$!\.type-error <<>, \(\)> \{ /),
+        ]);
+      }
+      expect(answer(".C {[.^ C; _]}; {s} ?~ (.s <^C>)"))
+        .toBe("$!.type-error <<>, ()> { s }");
+    });
+
+    it("is so only sometimes when what it answers may be yes or no", () => {
+      asked(FLIP, ".a, .b Flip, .c <0, <>>, .d <<>, ()>", [
+        ["a", OPEN],
+        ["b", OPEN],
+        ["c", OPEN],
+        ["d", SOME],
+        ["(d = <>) ? {7} : {d}", OPEN],
+        // No rule says what a sum of two names is.
+        ["c + 1", OPEN],
+      ]);
     });
 
     it("may be a method, asked of its receiver", () => {
-      expect(answer(".o [.k 2; .same {k = 2};]; o.same ?:")).toBe("<>");
-      expect(answer(".o [.k 2; .same {_ = _};]; o.same ?:")).toBe("<>");
-      expect(answer(".o [.k 2; .same {_ = k};]; o.same ?:"))
-        .toBe("$!.unsettled { _ = k }");
+      expect(answer(".o [.k 2; .same {k = 2};]; o.same ?~ ()")).toBe("<>");
+      expect(
+        answer(
+          ".Two <0b0, 0b1>; .o [.k 0b0; .same {n = k};]; o.same ?~ (.n Two)",
+        ),
+      ).toBe("$!.sometimes { n = k } <> (.n 0b0) () (.n 0b1)");
+      expect(
+        answer(
+          ".Two <0b0, 0b1>; .o [.k 5; .same {n = k};]; o.same ?~ (.n Two)",
+        ),
+      ).toBe("()");
     });
 
-    it("leaves a name with no value unset, asked or not", () => {
-      expect(answer(".a <?:>; {a = a} ?:; a")).toBe("$!.name-unset .a");
-      expect(answer(".a <?:>; {a = a} ()")).toMatch(/\$!\.name-unset/);
+    it("names only what is in the list", () => {
+      expect(answer(`${FLIP} {a = a} ?~ (.a Flip); a`))
+        .toMatch(/^\$!\.name-missing/);
+      expect(answer(`${FLIP} .a Flip; {a = a} ?~ ()`)).toMatch(/^\$!/);
+      expect(answer(`${FLIP} .a 3; {a = a.!} ?~ (.a Flip)`)).toBe("()");
     });
 
     it("is not asked inside another", () => {
-      asked(".a <?:>;", [["{a = a} ?:", OPEN]]);
+      asked(FLIP, ".a Flip", [["{a = a} ?~ ()", OPEN]]);
     });
   });
 
   describe("one Contrast", () => {
     it("is settled by its two Invariants", () => {
-      asked(".a <?:>; .b <?:>;", [
+      asked(FLIP, ".a Flip, .b Flip", [
         ["a = a", "<>"],
-        ["a = -a", "()"],
-        ["a = -(-a)", "<>"],
-        ["a = -(-(-a))", "()"],
-        ["a = b", OPEN],
-        ["(-a = -b) = (a = b)", "<>"],
-        ["(a = -b) = (b = -a)", "<>"],
-        ["(b = a) = (b = -a)", OPEN],
-        ["(-a - -b) = (a - b)", OPEN],
+        ["a = a.!", "()"],
+        ["a = (a.!).!", "<>"],
+        ["a = ((a.!).!).!", "()"],
+        ["a = b", SOME],
+        ["(a.! = b.!) = (a = b)", "<>"],
+        ["(a = b.!) = (b = a.!)", "<>"],
+        ["(b = a) = (b = a.!)", SOME],
+        ["(a.! - b.!) = (a - b)", OPEN],
       ]);
     });
 
     it("is settled by the laws of its own type, and no others", () => {
-      asked(".Q <.?+ {_ = -(-(-(-_)))};>; .a Q;", [
-        ["a = -(-(-(-a)))", "<>"],
-        ["a = -(-a)", OPEN],
-        ["(a = -a) = (a = -(-a))", OPEN],
+      asked(".Q <.?+ {_ = (((_.!).!).!).!};>;", ".a Q", [
+        ["a = (((a.!).!).!).!", "<>"],
+        ["a = (a.!).!", OPEN],
+        ["(a = a.!) = (a = (a.!).!)", OPEN],
       ]);
     });
 
     it("may never be a value its type refuses", () => {
-      asked(".N <.?- 7;>; .n N;", [["n = 7", "()"], ["n = 8", OPEN]]);
+      asked(".N <.?- 7;>;", ".n N", [["n = 7", "()"], ["n = 8", OPEN]]);
     });
 
     it("is settled by a type stated as a law", () => {
       const two = ".Two <0b0, 0b1>;";
-      asked(`${two} .K <.?+ [Two];>; .k K;`, [["k ~ Two", "<>"]]);
-      asked(`${two} .K <.?- [Two];>; .k K;`, [["k ~ Two", "()"]]);
-      asked(".K <.?+ 7;>; .k K;", [["k = 7", OPEN]]);
+      asked(`${two} .K <.?+ [Two];>;`, ".k K", [["k ~ Two", "<>"]]);
+      asked(`${two} .K <.?- [Two];>;`, ".k K", [["k ~ Two", "()"]]);
+      asked(".K <.?+ 7;>;", ".k K", [["k = 7", OPEN]]);
     });
 
     it("may be given to a closure that asks for its type", () => {
-      const given = `${SIDE} .f (.x Side)^{-x}; .g (.x <?:>)^{-x};`;
-      asked(`${given} .a Side; .b <?:>;`, [
-        ["(f a) = -a", "<>"],
-        ["(f (-a)) = a", "<>"],
-        ["(f b) = -b", OPEN],
-        ["(f [b]) = -b", OPEN],
+      const given = `${FLIP} ${SIDE} .f (.x Side)^{x.!}; .g (.x Flip)^{x.!};`;
+      asked(given, ".a Side, .b Flip", [
+        ["(f a) = a.!", "<>"],
+        ["(f (a.!)) = a", "<>"],
+        ["(f b) = b.!", OPEN],
+        ["(f [b]) = b.!", OPEN],
       ]);
-      asked(".Not7 <.?- 7;>; .Is <.?- 7;>; .f (.x Is)^{x}; .a Not7;", [
+      asked(".Not7 <.?- 7;>; .Is <.?- 7;>; .f (.x Is)^{x};", ".a Not7", [
         ["(f a) = a", OPEN],
       ]);
     });
 
     it("may be chosen between, and each way is taken", () => {
-      asked(".a <?:>; .b <?:>;", [
+      asked(FLIP, ".a Flip, .b Flip", [
         // The first way may be nil, and then the second is run: the same here.
-        ["((a = b) ? {-a} : {-b}) = -b", "<>"],
-        ["((a = b) ? {-a} : {b}) = b", OPEN],
+        ["((a = b) ? {a.!} : {b.!}) = b.!", "<>"],
+        ["((a = b) ? {a.!} : {b}) = b", SOME],
         ["((a = b) ? 1 : 1) = 1", "<>"],
         ["(((a = b) ? {[a]} : {[b]}) .0) = b", "<>"],
-        ["((a = b) ? {1}) = 1", OPEN],
+        ["((a = b) ? {1}) = 1", SOME],
         ["((a = b) : {<>})", "<>"],
         ["[(a = b), 1] = [(b = a), 2]", "()"],
         ["[a, 1] = [a]", "()"],
@@ -125,16 +190,16 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
 
   describe("two sides", () => {
     it("differ by a bit, which is what one law says", () => {
-      asked(`${SIDE} .a Side; .b Side;`, [
+      asked(SIDE, ".a Side, .b Side", [
         ["(a - a) = 0b0", "<>"],
-        ["(a - -a) = 0b1", "<>"],
-        ["(a - -a) = 0b0", "()"],
-        ["(-a - -b) = (a - b)", "<>"],
+        ["(a - a.!) = 0b1", "<>"],
+        ["(a - a.!) = 0b0", "()"],
+        ["(a.! - b.!) = (a - b)", "<>"],
         ["(a - b) = (b - a)", "<>"],
-        ["(-a - b) = (a - -b)", "<>"],
-        ["(a - b) = 0b0", OPEN],
+        ["(a.! - b) = (a - b.!)", "<>"],
+        ["(a - b) = 0b0", SOME],
         // 0b1 and <> differ, and are not opposites.
-        ["(-a - b) = (a - b)", OPEN],
+        ["(a.! - b) = (a - b)", OPEN],
       ]);
     });
 
@@ -145,45 +210,35 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
         ),
       ).toBe("[<>, <>, <>, <>, (), (), (), (), (), ()]");
     });
-
-    it("holds of numbers only as a contrast", () => {
-      asked(`${ANY} .a Any; .b Any;`, [
-        ["((-a - -b) ?:) = ((a - b) ?:)", "<>"],
-        ["(a - b) ?:", OPEN],
-        ["(a - a) ?:", "()"],
-        ["(-a - -b) = (a - b)", OPEN],
-      ]);
-    });
   });
 
   describe("a list with no value", () => {
-    const given = `${ROOM} .p Room; .q Room;
+    const given = `${ROOM}
 .xorridor (.p, .q)^{((p |&| q) & (.a, .b)^{a - b}) | \\0\\};
-.opposite {_ & {-_}};`;
+.opposite {_ & {_.!}};`;
 
     it("is settled for any one of its elements", () => {
-      asked(given, [
-        ["(p & {-(-_)}) = (p & {_})", "<>"],
-        ["(p & {_ - -_}) = (p & {0b1})", "<>"],
+      asked(given, ".p Room, .q Room", [
+        ["(p & {(_.!).!}) = (p & {_})", "<>"],
+        ["(p & {_ - _.!}) = (p & {0b1})", "<>"],
         ["(xorridor [opposite p, opposite q]) = (xorridor [p, q])", "<>"],
         ["(xorridor [p, q]) = (xorridor [q, p])", "<>"],
       ]);
     });
 
     it("may be empty, so what differs in each element is not never so", () => {
-      asked(given, [
-        ["(p & {-_}) = (p & {_})", OPEN],
-        ["(p & {1}) = (p & {2})", OPEN],
-        ["(xorridor [opposite p, q]) = (xorridor [p, q])", OPEN],
-        ["(xorridor [p, p]) = (xorridor [q, q])", OPEN],
-        ["(p = q) = ((p & {-_}) = (q & {-_}))", OPEN],
-        ["((p & {-_}) = q) = (q = (p & {-(-(-_))}))", "<>"],
+      asked(given, ".p Room, .q Room", [
+        ["(p & {_.!}) = (p & {_})", SOME],
+        ["(p & {1}) = (p & {2})", SOME],
+        ["(xorridor [opposite p, q]) = (xorridor [p, q])", SOME],
+        ["(xorridor [p, p]) = (xorridor [q, q])", SOME],
+        ["(p = q) = ((p & {_.!}) = (q & {_.!}))", SOME],
+        ["((p & {_.!}) = q) = (q = (p & {((_.!).!).!}))", "<>"],
       ]);
     });
 
     it("is paired with every element of another", () => {
-      const strips = `${STRIP} .xs Strip; .ys Strip;`;
-      asked(strips, [
+      asked(STRIP, ".xs Strip, .ys Strip", [
         [
           "((xs &|& ys) & (.x, .y)^{x +^ y}) = ((xs &|& ys) & (.x, .y)^{y +^ x})",
           "<>",
@@ -198,54 +253,54 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("may choose by an element", () => {
-      asked(given, [
-        ["(p & {((_ ?:) ? {[-_]} : {[-_]}) .0}) = (p & {-_})", "<>"],
-        ["(p & {((_ ?:) ? {[-_]} : {[_]}) .0}) = (p & {-_})", OPEN],
+      asked(given, ".p Room, .q Room", [
+        ["(p & {((_ = 0b1) ? {[_.!]} : {[_.!]}) .0}) = (p & {_.!})", "<>"],
+        ["(p & {((_ = 0b1) ? {[_.!]} : {[_]}) .0}) = (p & {_.!})", SOME],
       ]);
     });
   });
 
   describe("a type that lists its values", () => {
     it("holds nothing else, so its names are each of them", () => {
-      asked(".Two <0b0, 0b1>; .a Two; .b Two;", [
+      asked(".Two <0b0, 0b1>;", ".a Two, .b Two", [
         ["((a +^ b) = 0b0) = (a = b)", "<>"],
         ["(a +^ b) ~ Two", "<>"],
-        ["(a +| b) = (a +& b)", OPEN],
-        ["(a = 0b0) = -(a = 0b1)", "<>"],
+        ["(a +| b) = (a +& b)", SOME],
+        ["(a = 0b0) = (a = 0b1).!", "<>"],
         ["a = 5", "()"],
       ]);
     });
 
     it("says whether a name of it may be nil", () => {
-      asked(".Two <0b0, 0b1>; .Three <0b0, 0b1, ()>; .a Two; .b Three;", [
+      asked(".Two <0b0, 0b1>; .Three <0b0, 0b1, ()>;", ".a Two, .b Three", [
         ["(a : 5) = a", "<>"],
         ["(a ? 5) = 5", "<>"],
-        ["(b : 5) = b", OPEN],
-        ["(b ? 5) = 5", OPEN],
+        ["(b : 5) = b", SOME],
+        ["(b ? 5) = 5", SOME],
       ]);
     });
 
     it("settles nothing when nothing has the type", () => {
-      asked(".None <.?+ {_ = 0b1}; 0b0>; .a None;", [["a = 0b0", OPEN]]);
+      asked(".None <.?+ {_ = 0b1}; 0b0>;", ".a None", [["a = 0b0", OPEN]]);
     });
   });
 
   describe("an object applied to a name with no value", () => {
-    const given = ".Two <0b0, 0b1>; .Three <0b0, 0b1, ()>; .a Two; .c Three; " +
+    const given = ".Two <0b0, 0b1>; .Three <0b0, 0b1, ()>; " +
       ".K [.apply {5};]; .Set {[.n 0b0; .apply_ {.x _; @n x};]};";
 
     it("is asked what applying it does, written in place or held by a name (spec a32/01, 9.3)", () => {
-      asked(given, [
+      asked(given, ".a Two, .c Three", [
         ["([.apply {5};] a) = 5", "<>"],
         ["(K a) = 5", "<>"],
         [".J [.apply {5};]; (J a) = 5", "<>"],
         // An object never sees nil, and this one may be handed it.
-        ["(K c) = 5", OPEN],
+        ["(K c) = 5", SOME],
       ]);
     });
 
     it("writes a marked name, and answers another object for an unmarked one", () => {
-      asked(given, [
+      asked(given, ".a Two, .c Three", [
         [".k_ (Set ()); k_ a; (k_ .n) = a", "<>"],
         [".k (Set ()); k a; (k .n) = 0b0", "<>"],
         [".k (Set ()); ((k a) .n) = a", "<>"],
@@ -258,14 +313,14 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
 .Or {[.n 0b0; .apply_ {.x _; @n (n +| x)};]};
 .Last {[.n 0b0; .apply_ {.x _; @n x};]};
 .Xor {[.n 0b0; .m 0b1; .apply_ {.x _; @n (n +^ x); @m (m +^ x)};]};
-.xs Pairs; .ys Pairs;`;
+`;
 
     it("is settled by the empty list and one more element", () => {
-      asked(FOLD, [
+      asked(FOLD, ".xs Pairs, .ys Pairs", [
         ["(((xs & {_}) | (Or ())).n) ~ Two", "<>"],
         ["(((xs & {0b0}) | (Or ())).n) = 0b0", "<>"],
         ["(((xs & {0b0}) | (Or ())).n) = 0b1", "()"],
-        ["(((xs & {_}) | (Or ())).n) = 0b0", OPEN],
+        ["(((xs & {_}) | (Or ())).n) = 0b0", SOME],
         [
           "((((xs & {_}) | (Or ())).n) = 0b0) = ((xs & {_}) = (xs & {0b0}))",
           "<>",
@@ -274,20 +329,20 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("may rest on what the claim does not mention", () => {
-      asked(FOLD, [
+      asked(FOLD, ".xs Pairs, .ys Pairs", [
         [".o ((xs & {_}) | (Xor ())); (o .n) = (o .m)", "()"],
         [".o ((xs & {_}) | (Xor ())); ((o .n) +^ (o .m)) = 0b1", "<>"],
       ]);
     });
 
     it("may be of a list with known elements at its end", () => {
-      asked(FOLD, [
+      asked(FOLD, ".xs Pairs, .ys Pairs", [
         ["((((xs & {_}) + [0b1]) | (Last ())).n) = 0b1", "<>"],
         ["(((((xs & {_}) + [0b1]) + [0b0]) | (Last ())).n) = 0b1", "()"],
-        ["((((xs & {_}) + [0b1]) & {-_}) | (Last ())).n = 0b0", "<>"],
+        ["((((xs & {_}) + [0b1]) & {_.!}) | (Last ())).n = 0b0", "<>"],
         ["((xs & {_}) + [0b1]) = ((xs & {_}) + [0b0])", "()"],
-        ["((xs & {_}) + [0b1]) = ((xs & {-(-_)}) + [0b1])", "<>"],
-        ["((xs & {_}) + [0b1]) = ((ys & {_}) + [0b1])", OPEN],
+        ["((xs & {_}) + [0b1]) = ((xs & {(_.!).!}) + [0b1])", "<>"],
+        ["((xs & {_}) + [0b1]) = ((ys & {_}) + [0b1])", SOME],
         [
           "((((xs & {_}) + [0b1]) |&| ((xs & {_}) + [0b0])) & (.x, .y)^{x +^ y}) = ((xs & {0b0}) + [0b1])",
           "<>",
@@ -296,18 +351,19 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
           "((((xs & {_}) + [0b1]) |&| (xs & {_})) & (.x, .y)^{x +^ y}) = (xs & {0b0})",
           "<>",
         ],
-        ["(((xs & {_}) + [0b1]) |&| (ys & {_})) = []", OPEN],
+        ["(((xs & {_}) + [0b1]) |&| (ys & {_})) = []", SOME],
       ]);
     });
 
     it("skips nil, which an object never sees", () => {
       asked(
-        `${FOLD} .Three <0b0, 0b1, ()>; .Loose <.?+ {(_ & {_ ~ Three}) = (_ & {<>})};>; .zs Loose;`,
+        `${FOLD} .Three <0b0, 0b1, ()>; .Loose <.?+ {(_ & {_ ~ Three}) = (_ & {<>})};>;`,
+        ".xs Pairs, .ys Pairs, .zs Loose",
         [
           ["(((zs & {_}) | (Or ())).n) ~ Two", "<>"],
           ["(((zs & {()}) | (Last ())).n) = 0b0", "<>"],
           // Appending nil appends nothing.
-          ["(((zs & {_}) + [()]) | (Last ())).n = 0b0", OPEN],
+          ["(((zs & {_}) + [()]) | (Last ())).n = 0b0", SOME],
         ],
       );
     });
@@ -316,28 +372,31 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
       const law = (body: string): string =>
         `${FOLD} .Odd <.?+ ${body};>; .os Odd;`;
       for (const body of ["{_ = [0b1]}", "{(_ = []) = ()}", "{_ .# = 2}"]) {
-        asked(law(body), [["(((os & {_}) | (Or ())).n) ~ Two", OPEN]]);
+        asked(law(body), ".os Odd", [[
+          "(((os & {_}) | (Or ())).n) ~ Two",
+          OPEN,
+        ]]);
       }
       // Nor by a law that folds, which speaks of one list at a time.
-      asked(law("{(((_ & {_}) | (Or ())).n) = 0b0}"), [
+      asked(law("{(((_ & {_}) | (Or ())).n) = 0b0}"), ".os Odd", [
         ["(((os & {_}) | (Or ())).n) = 0b0", OPEN],
       ]);
     });
 
     it("is of the object an unmarked name holds, which no fold writes", () => {
-      asked(FOLD, [
+      asked(FOLD, ".xs Pairs, .ys Pairs", [
         [".o (Or ()); (((xs & {_}) | o).n) ~ Two", "<>"],
         [".o (Or ()); ((((xs & {_}) + [0b1]) | o).n) = 0b1", "<>"],
         // The name holds what it held.
         [".o (Or ()); (xs & {_}) | o; (o .n) = 0b0", "<>"],
         [".o (Or ()); ((xs & {_}) + [0b1]) | o; (o .n) = 0b0", "<>"],
-        [".o (Or ()); .r ((xs & {_}) | o); (r .n) = (o .n)", OPEN],
+        [".o (Or ()); .r ((xs & {_}) | o); (r .n) = (o .n)", SOME],
         [".o (Or ()); .r ((xs & {0b0}) | o); (r .n) = (o .n)", "<>"],
       ]);
     });
 
     it("is not settled into a marked name of the scope around the claim", () => {
-      asked(`${FOLD} .o_ (Or ());`, [
+      asked(`${FOLD} .o_ (Or ());`, ".xs Pairs, .ys Pairs", [
         ["(xs & {_}) | o_; (o_ .n) = 0b0", OPEN],
         ["((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0", OPEN],
       ]);
@@ -345,7 +404,7 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
 
     it("is of another object when a group withholds the write", () => {
       // `[0b1] | (o_); o_.n` is `0b0`: the name holds what it held.
-      asked(FOLD, [
+      asked(FOLD, ".xs Pairs, .ys Pairs", [
         [".o_ (Or ()); ((xs & {_}) + [0b1]) | (o_); (o_ .n) = 0b0", "<>"],
         [".o_ (Or ()); ((xs & {_}) + [0b1]) | (o_); (o_ .n) = 0b1", "()"],
       ]);
@@ -361,20 +420,21 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
 .Swap {[.n 0b0; .apply {[.n 0b0; .apply {_};]};]};
 .Method {[.n 0b0; .f {_}; .apply_ {.x _; @f {x}};]};
 .Fail {[.n 0b0; .apply_ {.x _; @n (1 / 0)};]};`,
+        ".xs Pairs, .ys Pairs",
         [
-          ["(((xs & {_}) | (Grow ())).l) = []", OPEN],
+          ["(((xs & {_}) | (Grow ())).l) = []", SOME],
           ["(((xs & {_}) | (Tell ())).n) = 0b0", OPEN],
           // Only one way is taken, and each writes (spec a31/08a).
-          ["(((xs & {_}) | (Hit ())).n) = 0b0", OPEN],
-          ["((xs & {_}) | (Other ())) = 5", OPEN],
+          ["(((xs & {_}) | (Hit ())).n) = 0b0", SOME],
+          ["((xs & {_}) | (Other ())) = 5", SOME],
           ["(((xs & {_}) | (Swap ())).n) = 0b0", OPEN],
           ["(((xs & {_}) | (Method ())).n) = 0b0", OPEN],
           ["(((xs & {_}) | (Fail ())).n) = 0b0", OPEN],
-          ["((xs & {_}) | 0) = 0", OPEN],
+          ["((xs & {_}) | 0) = 0", SOME],
           // A name may hold code, and folding code runs it.
           ["((xs | (Or ())).n) ~ Two", OPEN],
           // The fold writes what a marked name holds, whatever the list ends in.
-          [".o_ (Or ()); (xs & {_}) | o_; (o_ .n) = 0b0", OPEN],
+          [".o_ (Or ()); (xs & {_}) | o_; (o_ .n) = 0b0", SOME],
           [".o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0", OPEN],
           [".o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b1", OPEN],
           // The fold reaches the name through a closure, and through a map.
@@ -387,29 +447,29 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
             OPEN,
           ],
           // A fold for each element is another list each time.
-          ["(xs & {((ys & {_}) | (Or ())).n}) = (xs & {0b0})", OPEN],
+          ["(xs & {((ys & {_}) | (Or ())).n}) = (xs & {0b0})", SOME],
           // Two lists have two lengths.
           [
             "(((xs & {_}) | (Or ())).n) = (((ys & {_}) | (Or ())).n)",
-            OPEN,
+            SOME,
           ],
         ],
       );
     });
 
     it("does not take a whole list's answer for a shorter one's", () => {
-      asked(FOLD, [[
+      asked(FOLD, ".xs Pairs, .ys Pairs", [[
         ".s (((xs & {_}) | (Or ())).n); ((xs & {s}) = (xs & {_})) = (s = 0b0)",
-        OPEN,
+        SOME,
       ]]);
     });
   });
 
   describe("what has no rule", () => {
     it("is not settled, whatever is asked of the name", () => {
-      asked(`${SIDE} .a Side; .k <?:>;`, [
-        ["a + 1 = a", OPEN],
-        ["a .# = 1", OPEN],
+      asked(`${FLIP} ${SIDE}`, ".a Side, .k Flip", [
+        ["a + 1 = a", SOME],
+        ["a .# = 1", SOME],
         ["(a $! 5) = a", OPEN],
         ["[1] a = [1, a]", OPEN],
         ["“” a = “a”", OPEN],
@@ -441,19 +501,23 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("is not settled by a law that cannot be read", () => {
-      asked(".Sized <.?+ [{_ .# = 1}, {_ = -(-_)}];>; .a Sized; .b <?:>;", [
-        ["a = -(-a)", "<>"],
-        ["(b ~ Sized) = (b ~ Sized)", OPEN],
-        ["(-a) ~ Sized", OPEN],
-      ]);
+      asked(
+        `${FLIP} .Sized <.?+ [{_ .# = 1}, {_ = (_.!).!}];>;`,
+        ".a Sized, .b Flip",
+        [
+          ["a = (a.!).!", "<>"],
+          ["(b ~ Sized) = (b ~ Sized)", OPEN],
+          ["(a.!) ~ Sized", OPEN],
+        ],
+      );
     });
 
     it("is not settled by what may not be run, or not once, and writes", () => {
-      asked(`${ROOM} .p Room; .s Side; .t Side;`, [
-        [".k 0b0; (s = t) ? {@k 0b1}; k = 0b1", OPEN],
-        [".k 0b0; (s = t) ? {@k 0b1} : {@k 0b0}; k = 0b0", OPEN],
+      asked(ROOM, ".p Room, .s Side, .t Side", [
+        [".k 0b0; (s = t) ? {@k 0b1}; k = 0b1", SOME],
+        [".k 0b0; (s = t) ? {@k 0b1} : {@k 0b0}; k = 0b0", SOME],
         [".k 0b0; ((s = t) ? {[1]} : {[2]}) & {@k 0b1}; k = 0b1", OPEN],
-        [".k 0b0; p & {@k 0b1}; k = 0b1", OPEN],
+        [".k 0b0; p & {@k 0b1}; k = 0b1", SOME],
         // What it makes itself, it may write.
         ["((s = t) ? {.k 0b0; @k 0b1; k} : {0b1}) = 0b1", "<>"],
         ["(p & {.k 0b0; @k 0b1; k}) = (p & {0b1})", "<>"],
@@ -461,19 +525,20 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("is not settled for lists that are paced differently", () => {
-      asked(`${ROOM} .p Room; .q Room;`, [
+      asked(ROOM, ".p Room, .q Room", [
         ["(((p &|& q) |&| p) & {1}) = (((p &|& q) |&| p) & {1})", OPEN],
         ["((p |&| [1]) & {1}) = 5", OPEN],
-        ["(p & {[_, {1}]}) = (p & {[_, {1}]})", OPEN],
+        ["(p & {[_, {1}]}) = (p & {[_, {1}]})", "<>"],
+        ["(p & {[_, {1}]}) = (p & {[_, {2}]})", SOME],
       ]);
     });
   });
 
   describe("a name asked whether it is of its own type (spec a32/01, 9.4)", () => {
-    const sized = ".Sized <.?+ [{_ .# = 1}, {_ = -(-_)}];>; .a Sized; .b <?:>;";
+    const sized = `${FLIP} .Sized <.?+ [{_ .# = 1}, {_ = (_.!).!}];>;`;
 
     it("is of it, though a law of the type cannot be read", () => {
-      asked(sized, [
+      asked(sized, ".a Sized, .b Flip", [
         ["a ~ Sized", "<>"],
         ["(a ~ Sized) = <>", "<>"],
         ["((a ~ Sized) ? {0b1} : {0b0}) = 0b1", "<>"],
@@ -481,26 +546,29 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("as a signature already took it to be", () => {
-      asked(`${sized} .f (.x Sized)^{<>};`, [["f a", "<>"]]);
+      asked(`${sized} .f (.x Sized)^{<>};`, ".a Sized, .b Flip", [[
+        "f a",
+        "<>",
+      ]]);
     });
 
     it("and nothing else is settled while the law is unread", () => {
-      asked(sized, [
-        ["(-a) ~ Sized", OPEN],
-        ["b ~ Sized", OPEN],
+      asked(sized, ".a Sized, .b Flip", [
+        ["(a.!) ~ Sized", OPEN],
+        ["b ~ Sized", SOME],
         ["[a] ~ Sized", OPEN],
         // A type written again is another type, to `~` as to a signature.
-        ["a ~ <.?+ [{_ .# = 1}, {_ = -(-_)}];>", OPEN],
+        ["a ~ <.?+ [{_ .# = 1}, {_ = (_.!).!}];>", OPEN],
       ]);
     });
   });
 
   describe("a list with nothing appended, and asked whether it is nil (spec a32/01, 9.5)", () => {
     const given =
-      ".Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>; .xs Pairs; .ys Pairs;";
+      ".Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;";
 
     it("is the list it was when nothing is appended", () => {
-      asked(given, [
+      asked(given, ".xs Pairs, .ys Pairs", [
         ["((xs & {_}) + []) = (xs & {_})", "<>"],
         ["(((xs & {_}) + []) + [0b1]) = ((xs & {_}) + [0b1])", "<>"],
         ["(((xs & {_}) + [0b1]) + []) = ((xs & {_}) + [0b1])", "<>"],
@@ -509,7 +577,7 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("is never nil, so `?` runs what follows and `:` does not", () => {
-      asked(given, [
+      asked(given, ".xs Pairs, .ys Pairs", [
         ["((xs & {_}) ? {1} : {2}) = 1", "<>"],
         ["((xs & {_}) : {2}) = (xs & {_})", "<>"],
         ["(xs & {_}) = ()", "()"],
@@ -519,7 +587,7 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("is appended as an element, since it is not nil", () => {
-      asked(given, [
+      asked(given, ".xs Pairs, .ys Pairs", [
         [
           "((xs & {_}) + [ys & {_}]) = ((xs & {_}) + [ys & {_}])",
           "<>",
@@ -528,7 +596,7 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
     });
 
     it("is unsettled where the rest of 9.5 is not built", () => {
-      asked(given, [
+      asked(given, ".xs Pairs, .ys Pairs", [
         ["((xs & {_}) + [0b1]) = (xs & {_})", OPEN],
         ["((xs & {_}) + [0b1, 0b0]) = ((xs & {_}) + [0b1])", OPEN],
         // What a name holds may be no list, and Bits do not append.
@@ -538,11 +606,210 @@ describe("evaluate: a claim, asked with ?: (spec a31/08)", () => {
   });
 });
 
+describe("evaluate: a claim about what a constructor makes (spec a31/18)", () => {
+  const COIN = ".Coin (.mark <<>, []>)^{[.^ Coin; " +
+    ".! {Coin ((mark = <>) ? [] : <>)}; " +
+    ".- .t^{(mark = (t .0)) ? 0b0 : 0b1}; mark]};";
+  const TWO = ".s <^Coin>, .t <^Coin>";
+
+  it("rests on what the constructor says, and on no law", () => {
+    asked(COIN, TWO, [
+      ["s = s.!", "()"],
+      ["s = s.!.!", "<>"],
+      ["(s - s) = 0b0", "<>"],
+      ["(s - s.!) = 0b1", "<>"],
+      ["(s - t) = (t - s)", "<>"],
+      ["(s.! - t.!) = (s - t)", "<>"],
+      ["(s.! - t) = (s - t)", "()"],
+      ["(s - t) ~ <0b0, 0b1>", "<>"],
+      ["s ~ <^Coin>", "<>"],
+      ["s = t", SOME],
+      ["s = 7", "()"],
+    ]);
+  });
+
+  it("is of what it makes, and not of all that has it for a parent", () => {
+    expect(answer(
+      `${COIN} .fake [.^ Coin; .- {42}; <>]; ` +
+        "[fake ~ <^Coin>, fake - fake, {(s - s) = 0b0} ?~ (.s <^Coin>)]",
+    )).toBe("[<>, 42, <>]");
+  });
+
+  it("is about no constructor that is missing (spec a31/20)", () => {
+    const missing = "$!.name-missing .Cion";
+    for (
+      const schema of ["<^Cion>", "<[^Cion]>", "<(^ Cion)>", "<^Cion, 5>"]
+    ) {
+      expect(answer(schema)).toBe(missing);
+      expect(answer(`{s = s} ?~ (.s ${schema})`)).toBe(missing);
+      expect(answer(`[.^ Cion; 1] ~ ${schema}`)).toBe(missing);
+    }
+    // A signature is read before the name it is for is bound.
+    expect(answer(".Nest (.inner <^Nest>)^{[.^ Nest; inner]}; Nest 5"))
+      .toBe("(($!.name-missing .Nest); $!.name-missing .Nest)");
+    // Any frame may be a parent, and an error's kind is still a candidate.
+    expect(answer("[.^ 5; 1] ~ <^5>")).toBe("<>");
+    expect(answer("<nosuch>")).toBe("<$!.name-missing .nosuch>");
+  });
+
+  it("is of a list of them", () => {
+    asked(
+      `${COIN} .Room <[^Coin]>; .flip {_ & {_.!}};
+.diff (.p, .q)^{(p |&| q) & (.x, .y)^{x - y}};`,
+      ".p Room, .q Room",
+      [
+        ["(diff [flip p, flip q]) = (diff [p, q])", "<>"],
+        ["(diff [flip p, q]) = (diff [p, q])", SOME],
+        ["(flip (flip p)) = p", "<>"],
+        ["(flip p) ~ Room", "<>"],
+        ["p ~ Room", "<>"],
+        ["p = ()", "()"],
+        ["p = []", SOME],
+      ],
+    );
+  });
+
+  it("is of a list of values, though Bits may have its schema too", () => {
+    asked(".Bit <0b0, 0b1>; .Strip <[Bit]>;", ".xs Strip, .ys Strip", [
+      ["(xs & {_.!.!}) = xs", "<>"],
+      ["(xs &|& ys) ~ Strip", SOME],
+      [
+        "((xs &|& ys) & (.x, .y)^{x +^ y}) = ((xs &|& ys) & (.x, .y)^{y +^ x})",
+        "<>",
+      ],
+    ]);
+  });
+
+  it("is not settled when a constructor cannot say what it makes", () => {
+    const about = (given: string): void =>
+      asked(given, ".s <^C>", [["s = s", OPEN]]);
+    // It is no closure, one of its arguments has a default, and it answers
+    // something of another parent.
+    about(".C [1];");
+    about(".C (.m <0b0, 0b1>, .n 5)^{[.^ C; m, n]};");
+    about(".C (.m <0b0, 0b1>)^{[m]};");
+  });
+
+  it("is not settled for a list of lists, or of a test", () => {
+    asked(".Bit <0b0, 0b1>;", ".s <[<[Bit]>]>", [["(s & {_}) = s", OPEN]]);
+    asked("", ".s <[{_ .> 5}]>", [["(s & {_}) = (s & {7})", OPEN]]);
+    // Nor of what is made from a list, alone or with something else.
+    const box = (names: string): string =>
+      `.Box (.items <[<0, 1>]>${names})^{[.^ Box; items]};`;
+    asked(box(""), ".s <[^Box]>", [["s = s", OPEN], ["s = []", SOME]]);
+    asked(box(", .n <0, 1>"), ".s <[^Box]>", [["s = s", OPEN]]);
+    asked(box(""), ".s <^Box>", [["s = s", "<>"]]);
+  });
+
+  it("is of a list that has nothing but elements (spec a31/19)", () => {
+    // Mapping drops `.foo`, so a claim that forgot it would be wrong.
+    expect(answer(
+      ".L <[<0, 1>]>; .v [.foo 1; 0]; " +
+        "[v ~ L, [0] ~ L, (v & {_}) = v, {(s & {_}) = s} ?~ (.s L)]",
+    )).toBe("[(), <>, (), <>]");
+    expect(answer(`${COIN} (Coin <>) ~ <[<<>, []>]>`)).toBe("()");
+  });
+});
+
+describe("evaluate: a claim that is so of some values only (spec a31/19)", () => {
+  const COIN = ".Coin (.mark <<>, []>)^{[.^ Coin; mark]};";
+  const both = (given: string, claim: string, names: string): string =>
+    answer(`${given} {${claim}} ?~ (${names})`).replace(/^.*?\} (?=<> \()/, "");
+
+  it("answers one value for which it is so, and one for which it is not", () => {
+    expect(answer("{x = 0b0} ?~ (.x <0b0, 0b1>)")).toBe(
+      "$!.sometimes { x = 0b0 } <> (.x 0b0) () (.x 0b1)",
+    );
+  });
+
+  it("says how each value was made", () => {
+    expect(both(COIN, "s = t", ".s <^Coin>, .t <^Coin>")).toBe(
+      "<> (.s (Coin <>), .t (Coin <>)) () (.s (Coin <>), .t (Coin []))",
+    );
+    expect(both(COIN, "p = []", ".p <[^Coin]>")).toBe(
+      "<> (.p []) () (.p [(Coin <>)])",
+    );
+    const pair = ".Pair (.m <0, 1>, .n <0, 1>)^{[.^ Pair; m, n]};";
+    expect(both(pair, "(p .0) = (p .1)", ".p <^Pair>")).toBe(
+      "<> (.p (Pair [0, 0])) () (.p (Pair [0, 1]))",
+    );
+    // What reads `_` may be given anything.
+    expect(both(".Any {[.^ Any; _]};", "(a .0) = 1", ".a <^Any>")).toBe(
+      "<> (.a (Any 1)) () (.a (Any <>))",
+    );
+    // One that no name holds is written whole.
+    const held = ".l [(.m <0, 1>)^{[.^ (l .0); m]}];";
+    expect(both(held, "(a .0) = 1", ".a <^(l .0)>")).toBe(
+      "<> (.a (((.m <0, 1>) ^ { [.^ (l .0); m] }) 1)) " +
+        "() (.a (((.m <0, 1>) ^ { [.^ (l .0); m] }) 0))",
+    );
+  });
+
+  it("tries what a name of each kind of schema may be", () => {
+    const rows: [string, string, string][] = [
+      ["a = b", ".a, .b", "<> (.a <>, .b <>) () (.a <>, .b [])"],
+      ["a .> 0", ".a <{_ .> -1}>", "<> (.a 1) () (.a 0)"],
+      ["a = 2", ".a <<1, 2>, 3>", "<> (.a 2) () (.a 1)"],
+      ["a = 1", ".a <1, {_ = 0}>", "<> (.a 1) () (.a 0)"],
+      ["a = []", ".a <[<0b0, 0b1>]>", "<> (.a []) () (.a [0b0])"],
+    ];
+    for (const [claim, names, expected] of rows) {
+      expect(both("", claim, names)).toBe(expected);
+    }
+  });
+
+  it("passes over a value for which it errors", () => {
+    expect(both("", "(1 / x) = 1", ".x <0, 1, 2>")).toBe(
+      "<> (.x 1) () (.x 2)",
+    );
+  });
+
+  it("is never taken from values that agree", () => {
+    asked("", ".x <0, 1>", [["(x + 1) = (1 + x)", OPEN], ["x + 1 = 7", OPEN]]);
+  });
+
+  it("is what a list of errors is, which is a list (spec a31/20)", () => {
+    asked("", ".xs <[<0, 1>]>", [
+      ["(xs & {5.!}) = xs", SOME],
+      ["(xs = []) : ((xs & {nosuch}) = [])", SOME],
+      // The first is a list whatever `xs` is, so every call answers yes.
+      ["(xs & {nosuch}) ? {<>} : {()}", OPEN],
+      // No call answers, so the claim's error is one a call gives.
+      ["(xs & {nosuch}) + 5.!", "$!.name-missing .!"],
+    ]);
+  });
+
+  it("does not ask another claim, or use a resource", () => {
+    asked("", ".y <0, 1>", [["{x = y} ?~ (.x <0, 1>)", OPEN]]);
+    const store = new MemoryStore();
+    const write = "{((x + 1) = 1) ? {'./f' 1}; (x + 1) = 1} ?~ (.x <0, 1>)";
+    const said = evaluate(write, {
+      [RESOURCE_ROOT_KEY]: FrameResource.root(store),
+    }).at(0);
+    expect(said.toString()).toMatch(/^\$!\.unsettled/);
+    expect(store.read("f").ok).toBe(false);
+  });
+
+  it("gives up on a claim of too many values", () => {
+    const names = "abcdefghij".split("").map((key) => `.${key} <0, 1>`);
+    // It is not so only where the last name tried of all is reached.
+    const sum = "abcdefghij".split("").join(" + ");
+    asked("", names.join(", "), [[`(${sum}) = 10`, OPEN]]);
+    // With no value to try for one name, none of the others is tried: that
+    // would be a thousand million ways.
+    const digits = "abcdefghi".split("")
+      .map((key) => `.${key} <0, 1, 2, 3, 4, 5, 6, 7, 8, 9>`);
+    asked("", `${digits.join(", ")}, .z <{_ .> 100}>`, [
+      ["(a + z) = (z + a)", OPEN],
+    ]);
+  });
+});
+
 describe("evaluate: Invariants that name their type (spec a31/08)", () => {
   it("do not ask again what is being asked", () => {
-    expect(answer(".Loop <.?+ {-_ ~ Loop}; 0b0, 0b1>; [0b0, 7] & {_ ~ Loop}"))
+    expect(answer(".Loop <.?+ {_.! ~ Loop}; 0b0, 0b1>; [0b0, 7] & {_ ~ Loop}"))
       .toBe("[<>, ()]");
-    expect(answer(".Half <.?+ {-_ ~ Half}; 0b0>; 0b0 ~ Half")).toBe("()");
+    expect(answer(".Half <.?+ {_.! ~ Half}; 0b0>; 0b0 ~ Half")).toBe("()");
   });
 
   it("with several names are asked of one value for each", () => {
@@ -561,11 +828,11 @@ describe("evaluate: a claim never says what a call denies", () => {
   const LISTS =
     "[] [0b0] [0b1] [<>] [()] [0b0,0b1] [0b1,0b1] [<>,()] 0b01 0x0 [1] [-1,1] 5"
       .split(" ");
-  const TYPES = `${STRIP} ${ROOM} ${ANY}
-.Two <0b0, 0b1>; .Four <.?+ {_ = -(-(-(-_)))};>; .Not <.?- [1, 0b0];>;
-.Mixed <.?+ {(_ & {_ ~ <?:>}) = (_ & {<>})};>;
-.Sized <.?+ [{_ .# = 1}, {_ = -(-_)}];>;`;
-  const NAMES = ["Side", "Any", "Bit", "Two", "Four", "Not"];
+  const TYPES = `${FLIP} ${STRIP} ${ROOM}
+.Two <0b0, 0b1>; .Four <.?+ {_ = (((_.!).!).!).!};>; .Not <.?- [1, 0b0];>;
+.Mixed <.?+ {(_ & {_ ~ Flip}) = (_ & {<>})};>;
+.Sized <.?+ [{_ .# = 1}, {_ = (_.!).!}];>;`;
+  const NAMES = ["Side", "Flip", "Bit", "Two", "Four", "Not"];
   const LIST_NAMES = ["Room", "Strip", "Mixed"];
 
   /** mulberry32, so a failure can be run again. */
@@ -587,7 +854,7 @@ describe("evaluate: a claim never says what a call denies", () => {
     }
     const next = (): string => value(depth - 1, names);
     return pick([
-      () => `(-${next()})`,
+      () => `(${next()}.!)`,
       () => `(${next()} - ${next()})`,
       () => `(${next()} +^ ${next()})`,
       () => `(${next()} ${pick(["+&", "+|"])} ${next()})`,
@@ -597,13 +864,13 @@ describe("evaluate: a claim never says what a call denies", () => {
     ])();
   };
   const test = (depth: number, names: string[]): string => {
-    if (depth === 0) return `(${pick(names)} ?:)`;
+    if (depth === 0) return `(${pick(names)} = ${pick(["0b1", "<>"])})`;
     const next = (): string => value(depth - 1, names);
     return pick([
       () => `(${next()} = ${next()})`,
       () => `(${test(depth - 1, names)} = ${test(depth - 1, names)})`,
       () => `(${next()} ~ ${pick(["Two", "Side", "Bit"])})`,
-      () => `(-${test(depth - 1, names)})`,
+      () => `(${test(depth - 1, names)}.!)`,
     ])();
   };
   const list = (depth: number, names: string[]): string => {
@@ -622,27 +889,36 @@ describe("evaluate: a claim never says what a call denies", () => {
     const [from, to] = pick<[RegExp, string]>([
       [/\((\S+) - (\S+)\)/, "($2 - $1)"],
       [/\((\S+) \+\^ (\S+)\)/, "($2 +^ $1)"],
-      [/\((\S+) - (\S+)\)/, "((-$1) - (-$2))"],
-      [/\ba\b/, "(-(-a))"],
-      [/\{_\}/, "{-(-_)}"],
+      [/\((\S+) - (\S+)\)/, "(($1.!) - ($2.!))"],
+      [/\ba\b/, "((a.!).!)"],
+      [/\{_\}/, "{(_.!).!}"],
       [/\bp\b/, "q"],
     ]);
     return made.replace(from, to);
   };
 
   /** The members of a type, among those listed. */
-  const members = (type: string, among: string[]): string[] =>
-    among.filter((each) => answer(`${TYPES} (${each}) ~ ${type}`) === "<>");
+  const members = (
+    type: string,
+    among: string[],
+    given = TYPES,
+  ): string[] =>
+    among.filter((each) => answer(`${given} (${each}) ~ ${type}`) === "<>");
 
-  /** Whether an answer is `<>` as a contrast, or undefined for an error. */
+  /** Whether an answer is yes, or undefined for an error. */
   const verdict = (said: Frame): boolean | undefined => {
     // A statement that answers nil answers no frame, so nil is read as text.
     if (said.is.error || said.toString() === "()") {
       return said.is.error ? undefined : false;
     }
-    const contrast = said.asContrast();
-    return contrast.is.error ? undefined : contrast.toString() !== "()";
+    return true;
   };
+
+  /** What a claim is that answers neither yes nor no. */
+  const NEITHER = "$!.type-error <<>, ()>";
+
+  /** The types all of whose values are among those listed. */
+  const FINITE = ["Two", "<^Obj>"];
 
   /** Asks `count` claims, and calls each that is settled on every member. */
   const sweep = (
@@ -651,44 +927,94 @@ describe("evaluate: a claim never says what a call denies", () => {
     among: string[],
     names: string[],
     make: () => string,
-  ): { settled: number; wrong: string[] } => {
-    const known = new Map(types.map((type) => [type, members(type, among)]));
+    given = TYPES,
+  ): {
+    settled: number;
+    examples: number;
+    failures: number;
+    wrong: string[];
+  } => {
+    const known = new Map(
+      types.map((type) => [type, members(type, among, given)]),
+    );
     const wrong: string[] = [];
     let settled = 0;
+    let examples = 0;
+    let failures = 0;
     for (let at = 0; at < count; at++) {
       const [one, other] = [pick(types), pick(types)];
       const claim = make();
       const [a, b] = names;
-      const said = verdict(answerOfLast(
-        `${TYPES} ((.${a} ${one}, .${b} ${other})^{${claim}}) ?:`,
-      ));
-      if (said === undefined) continue;
-      settled++;
+      const answered = answerOfLast(
+        `${given} {${claim}} ?~ (.${a} ${one}, .${b} ${other})`,
+      );
+      const said = verdict(answered);
+      // Both examples are called again, as they were printed.
+      const shown = answered.toString().match(
+        / <> \((\..*)\) \(\) \((\..*)\)$/,
+      );
+      if (shown && answered.toString().startsWith(SOME)) {
+        examples++;
+        shown.slice(1).forEach((example, at) => {
+          const members = example.replace(`, .${b} `, `; .${b} `);
+          const call = answerOfLast(
+            `${given} .f (.${a}, .${b})^{${claim}}; f [${members};]`,
+          );
+          if (verdict(call) !== (at === 0)) {
+            wrong.push(`${one} ${other} {${claim}} ${at === 0} ${example}`);
+          }
+        });
+      }
+      const open = answered.toString().startsWith(OPEN) &&
+        [one, other].every((type) => FINITE.includes(type));
+      // The claim's own error, which no call may contradict with an answer.
+      const failed = said === undefined &&
+        ![OPEN, SOME, NEITHER].some((each) =>
+          answered.toString().startsWith(each)
+        );
+      if (said === undefined && !open && !failed) continue;
+      if (said !== undefined) settled++;
+      if (failed) failures++;
       const pairs = known.get(one)!.flatMap((x) =>
         known.get(other)!.map((y) => `[${x}, ${y}]`)
       );
       const calls = answerOfLast(
-        `${TYPES} .f (.${a}, .${b})^{${claim}}; [${
+        `${given} .f (.${a}, .${b})^{${claim}}; [${
           pairs.map((pair) => `f ${pair}`).join(", ")
         }]`,
       ).elements();
+      // What is so of some of a few values, and not of others, is not open.
+      const verdicts = new Set(calls.map(verdict));
+      if (open && verdicts.has(true) && verdicts.has(false)) {
+        wrong.push(`${one} ${other} {${claim}} is sometimes so`);
+      }
       calls.forEach((call, index) => {
         const found = verdict(call);
-        if (found !== undefined && found !== said) {
+        if (failed && found !== undefined) {
+          wrong.push(`${one} ${other} {${claim}} ${answered} ${pairs[index]}`);
+        }
+        if (said !== undefined && found !== undefined && found !== said) {
           wrong.push(`${one} ${other} {${claim}} ${said} ${pairs[index]}`);
         }
       });
     }
-    return { settled, wrong };
+    return { settled, examples, failures, wrong };
   };
 
   it("of any two values of its types", () => {
-    const { settled, wrong } = sweep(250, NAMES, VALUES, ["a", "b"], () => {
-      const made = value(2, ["a", "b"]);
-      return random() < 0.7 ? `${made} = ${near(made)}` : test(3, ["a", "b"]);
-    });
+    const { settled, examples, wrong } = sweep(
+      250,
+      NAMES,
+      VALUES,
+      ["a", "b"],
+      () => {
+        const made = value(2, ["a", "b"]);
+        return random() < 0.7 ? `${made} = ${near(made)}` : test(3, ["a", "b"]);
+      },
+    );
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(60);
+    expect(examples).toBeGreaterThan(20);
   });
 
   it("of any two lists of its types", () => {
@@ -731,10 +1057,10 @@ describe("evaluate: a claim never says what a call denies", () => {
       }.s (st .0); .t (st .1); @st [${value(1, names)}, ${
         value(pick([0, 1, 2]), names)
       }];${
-        random() < 0.2 ? ` (i ?:) ? {@st [${value(0, names)}, s]};` : ""
+        random() < 0.2 ? ` (i = 0b1) ? {@st [${value(0, names)}, s]};` : ""
       } }]};`;
       const list = (): string =>
-        `(xs & {${pick(["_", "_", "0b0", "-_", "(_ = 0b1) ? 0b1 : 0b0"])}})`;
+        `(xs & {${pick(["_", "_", "0b0", "_.!", "(_ = 0b1) ? 0b1 : 0b0"])}})`;
       const longer = (): string =>
         random() < 0.3 ? `(${list()} + [${pick(["0b0", "0b1"])}])` : list();
       const folded = (): string =>
@@ -769,7 +1095,7 @@ describe("evaluate: a claim never says what a call denies", () => {
       const [object, before, claim] = claimOf();
       const given = `${FOLDED} ${object}`;
       const said = verdict(
-        answerOfLast(`${given} ((.xs ${type})^{${before} ${claim}}) ?:`),
+        answerOfLast(`${given} {${before} ${claim}} ?~ (.xs ${type})`),
       );
       if (said === undefined) continue;
       settled++;
@@ -834,7 +1160,7 @@ describe("evaluate: a claim never says what a call denies", () => {
         ])()
       }`;
       const said = verdict(answerOfLast(
-        `${TYPES} ${admit} ((.a ${one}, .b ${other})^{${call}}) ?:`,
+        `${TYPES} ${admit} {${call}} ?~ (.a ${one}, .b ${other})`,
       ));
       if (said === undefined) continue;
       settled++;
@@ -882,5 +1208,91 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(wrong).toEqual([]);
     // Of these, 20 were settled before either rule.
     expect(settled).toBeGreaterThan(60);
+  });
+
+  // Spec a31/18: a name of `<^Obj>` is what `Obj` answers, and a name of
+  // `<[^Obj]>` is a list of those. Every object the constructor makes is tried.
+  it("of what any constructor makes, and of lists of it", () => {
+    const BITS = ["0b0", "0b1"];
+    const made = BITS.flatMap((m) => BITS.map((n) => `(Obj [${m}, ${n}])`));
+    const LISTED = ["[]", ...made.map((one) => `[${one}]`)].concat(
+      [`[${made.join(", ")}]`, `[${made[1]}, ${made[1]}, ${made[2]}]`],
+    );
+    const wrong: string[] = [];
+    let settled = 0;
+    for (let at = 0; at < 24; at++) {
+      const own = (): string => value(pick([0, 1]), ["m", "n"]);
+      const bit = (names: string[]): string =>
+        `((${value(1, names)} = ${pick(names)}) ? 0b0 : 0b1)`;
+      const given = `.Two <0b0, 0b1>; ${SIDE} ${BIT}
+.Obj (.m Two, .n Two)^{[.^ Obj; .! {Obj [${bit(["m", "n"])}, ${
+        bit(["n"])
+      }]}; .- .t^{${bit(["m", "n", "(t .0)", "(t .1)"])}}; m, n]};`;
+      const one = (names: string[]): string => {
+        const name = pick(names);
+        return pick([
+          name,
+          `(${name}.!)`,
+          `((${name}.!).!)`,
+          `(${name} - ${pick(names)})`,
+          `((${name}.!) - (${pick(names)}.!))`,
+          `(${name} .${pick([0, 1])})`,
+          own().replace(/\b[mn]\b/g, `(${name} .0)`),
+        ]);
+      };
+      const mapped = (): string => `(${pick(["a", "b"])} & {${one(["_"])}})`;
+      const objects = sweep(8, ["<^Obj>"], made, ["a", "b"], () => {
+        const left = one(["a", "b"]);
+        return `${left} = ${random() < 0.4 ? near(left) : one(["a", "b"])}`;
+      }, given);
+      const lists = sweep(4, ["<[^Obj]>"], LISTED, ["a", "b"], () => {
+        const left = mapped();
+        return `${left} = ${random() < 0.4 ? near(left) : mapped()}`;
+      }, given);
+      settled += objects.settled + lists.settled;
+      wrong.push(
+        ...[...objects.wrong, ...lists.wrong].map((each) => given + each),
+      );
+    }
+    expect(wrong).toEqual([]);
+    expect(settled).toBeGreaterThan(60);
+  });
+
+  // Spec a31/20: a list whose elements error is a list, and `[]` has none.
+  it("of a list with a step that errors for some elements, or for all", () => {
+    const steps = ["{nosuch}", "{5.!}", "{1 / _}", "{_ .nosuch}", "{_ + _}"];
+    const { examples, failures, wrong } = sweep(
+      240,
+      LIST_NAMES,
+      LISTS,
+      ["p", "q"],
+      () => {
+        const name = pick(["p", "q"]);
+        const failing = pick([
+          () => `(${name} & ${pick(steps)})`,
+          () => `((${name} + [0b1]) & ${pick(steps)})`,
+          () => `((${name} & {_}) & ${pick(steps)})`,
+          () => `(((${name} & {_}) + [0b1]) & ${pick(steps)})`,
+          () => `(${name} & {q & ${pick(steps)}})`,
+          () => `(${name} & {(_ = 0b1) ? ${pick(steps)} : {_}})`,
+          () => `((${name} |&| ${name}) & (.x, .y)^{x .nosuch y})`,
+        ])();
+        const other = pick([failing, "[]", "p", "q", list(1, ["p", "q"])]);
+        return pick([
+          () => `${failing} = ${other}`,
+          () => `(${name} = []) : (${failing} = ${other})`,
+          () => `(${name} = []) ? {<>} : {${failing} = ${other}}`,
+          () => `(${failing} + [0b1]) = (${other} + [0b1])`,
+          () => `(${failing} ? {0b1} : {0b0}) = 0b1`,
+          () => `(${failing} + nosuch) = ${other}`,
+          () => `(${failing} | 0b0) = 0b0`,
+          () => `(${failing} & {0b1}) = (${name} & {0b1})`,
+          () => `((${failing} .0) $! {0b1}) = 0b1`,
+        ])();
+      },
+    );
+    expect(wrong).toEqual([]);
+    expect(examples).toBeGreaterThan(40);
+    expect(failures).toBeGreaterThan(5);
   });
 });

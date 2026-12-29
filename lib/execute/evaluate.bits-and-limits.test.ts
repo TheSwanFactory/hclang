@@ -58,9 +58,8 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
       ]);
     });
 
-    it("which is still nothing to the comparator", () => {
+    it("which is equal to any other empty one", () => {
       expectRows([
-        ["[(0 “ab”) ?:, (0 0b101) ?:, (0 [1]) ?:]", "[(), (), ()]"],
         ["[(0 “ab”) = “”, (0 0b101) = \\0\\]", "[<>, <>]"],
       ]);
     });

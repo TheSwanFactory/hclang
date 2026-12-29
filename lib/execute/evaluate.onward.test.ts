@@ -241,9 +241,6 @@ describe("evaluate: `..` goes on looking", () => {
       expect(lastText(".C [.f {.. 5}; 1]; C .f ()")).toEqual(
         "$!.name-missing ..",
       );
-      expect(lastText(".C [.f {.. ?:}; 1]; C .f ()")).toEqual(
-        "$!.name-missing ..",
-      );
     });
 
     it("binds nothing: `.. .x 5` applies what it reads", () => {

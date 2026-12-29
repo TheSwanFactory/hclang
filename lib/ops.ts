@@ -27,6 +27,7 @@ import {
   Subtract,
   TypeEquals,
 } from "./ops/math.ts";
+import { Judge } from "./ops/judge.ts";
 import { IdenticalMember, Member, TypedMember } from "./ops/membership.ts";
 import { BindReturn, BindType } from "./ops/type-operations.ts";
 
@@ -43,6 +44,7 @@ export const Ops = new FrameOps({
   "|&|": ZipElements,
   ":": IfElse,
   "?": IfThen,
+  "?~": Judge,
   "|": ReduceElements,
   "||": ReduceMembers,
   "|||": ReduceLeaves,

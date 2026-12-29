@@ -3,19 +3,20 @@ import { describe, it } from "@std/testing/bdd";
 import { answerOfLast } from "../test-helpers.test.ts";
 
 const OPEN = "$!.unsettled";
-const GIVEN = `.Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;
-.a Two; .b Two; .xs Pairs;`;
+const SOME = "$!.sometimes";
+const GIVEN = `.Two <0b0, 0b1>; .Pairs <.?+ {(_ & {_ ~ Two}) = (_ & {<>})};>;`;
 
-/** What a claim about the names of `GIVEN` answers. */
+/** What a claim about two bits and a list of them answers. */
 const said = (claim: string): string =>
-  answerOfLast(`${GIVEN} {${claim}} ?:`).toString();
+  answerOfLast(`${GIVEN} {${claim}} ?~ (.a Two, .b Two, .xs Pairs)`).toString();
 
 /** Each claim, and what it answers. */
 const asked = (rows: [string, string][]): void => {
   for (const [claim, expected] of rows) {
     const answer = said(claim);
-    // An unsettled claim is answered with the claim, as it prints.
-    const short = answer.startsWith(OPEN) ? OPEN : answer;
+    // Both of these go on with the claim, as it prints.
+    const short = [OPEN, SOME].find((each) => answer.startsWith(each)) ??
+      answer;
     expect([claim, short]).toEqual([claim, expected]);
   }
 };
@@ -34,14 +35,14 @@ describe("claim: what stands for a value says what it is", () => {
       ],
       // `?` is asked of each way too, and neither is nil.
       ["(((a = b) ? {a} : {b}) ? {1} : {2}) = 1", "<>"],
-      ["(((a = b) ? {1} : {2}) + 1) = 2", OPEN],
+      ["(((a = b) ? {1} : {2}) + 1) = 2", SOME],
     ]);
   });
 
   it("is no list when it stands for a name, which may hold Bits", () => {
     asked([
       ["(xs + [0b1]) = (xs + [0b1])", OPEN],
-      ["(((xs & {_}) + [0b1]) |&| xs) = []", OPEN],
+      ["(((xs & {_}) + [0b1]) |&| xs) = []", SOME],
     ]);
   });
 
@@ -50,14 +51,16 @@ describe("claim: what stands for a value says what it is", () => {
       ["(((xs & {_}) + [0b1]) + [0b0]) = ((xs & {_}) + [0b1, 0b0])", "<>"],
       ["(((xs & {_}) + [0b1]) + [0b0]) = ((xs & {_}) + [0b0, 0b1])", "()"],
       [
-        "((((xs & {_}) + [0b1]) |&| ((xs & {-_}) + [0b0])) & (.x, .y)^{x +^ y}) = ((xs & {0b1}) + [0b1])",
+        "((((xs & {_}) + [0b1]) |&| ((xs & {_.!}) + [0b0])) & (.x, .y)^{x +^ y}) = ((xs & {0b1}) + [0b1])",
         "<>",
       ],
     ]);
   });
 
-  it("answers the error of a body run on a longer list", () => {
-    expect(said("(((xs & {_}) + [0b1]) & {1 / 0}) = 1"))
-      .toMatch(/^\$!\.division-by-zero/);
+  it("answers the error of an element only when no call answers", () => {
+    const failing = "((xs & {_}) + [0b1]) & {1 / 0}";
+    // A call answers `()`: a list that holds an error is not 1.
+    expect(said(`(${failing}) = 1`)).toMatch(/^\$!\.unsettled/);
+    expect(said(`(${failing}) + (1 / 0)`)).toMatch(/^\$!\.division-by-zero/);
   });
 });

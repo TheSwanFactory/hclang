@@ -145,7 +145,7 @@ export class Induction {
       const [left, right] = term.parts.map((part) => part.parts[1]);
       const last = terms.of("=", left, right);
       if (speaksOf(last, every) || !isOfValues(last, elements)) continue;
-      const now = terms.of("?:", terms.name());
+      const now = terms.of("answer", terms.name());
       const next = terms.of("choice", now, last, no);
       sames.set(term, { now, empty: yes, next });
     }
@@ -178,7 +178,7 @@ export class Induction {
       isAnswer(term) && !term.value && !speaksOf(term, now)
     );
     list = list.knowing(likely(list.together(ofLists)));
-    return ways.find((way) => list.keeps(way ? asked : terms.of("neg", asked)));
+    return ways.find((way) => list.keeps(way ? asked : terms.of("!", asked)));
   }
 }
 

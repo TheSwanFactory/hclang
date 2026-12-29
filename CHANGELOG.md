@@ -5,6 +5,47 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.90.0 2026-12-28
+
+- **An object can say what its opposite is**, by declaring `.!`. `x.!` runs it
+  with no argument, and it is inherited along `.^`. Before, `[.! {7}; 3]`
+  dropped the declaration without a word.
+- **`.!` is the opposite, and minus is for numbers.** `0b01.!` is `0b10`, and
+  `()` and `<>` are still each other's. It answered `$!.name-missing .!` on
+  Bits. A lone `.!` is now that name, where it was `<>`.
+- **Breaking: minus in front of Bits, `()` or `<>`** is
+  `$!.operator-operand-missing -`. Write `x.!` where a program wrote `-x`.
+- **`{claim} ?~ (.s T)` asks whether a claim always holds** of names with those
+  schemas. It answers `<>` for always and `()` for never. When the claim holds
+  of some values only, it answers `$!.sometimes` and shows one of each, as in
+  `$!.sometimes { x = 0b0 } <> (.x 0b0) () (.x 0b1)`. When HC cannot tell, it
+  answers `$!.unsettled`. A claim that answers neither `<>` nor `()` is
+  `$!.type-error <<>, ()>`.
+- **Breaking: `?:` is gone**, with the type `<?:>` and `?:.?+`. It is now
+  `$!.name-missing .?:`. Write `{claim} ?~ (.a T)` for `.a T; {claim} ?:`, and
+  say what you meant for `x ?:`, as in `bit = 0b1`.
+- **`<^C>` is the schema of what has `C` as its immediate parent**, so a
+  constructor that writes `.^ C` in its body can be asked for by name. It tests
+  the parent, and says nothing about behaviour. When `C` is an error, as a
+  misspelled name is, so is the schema.
+- **`<[T]>` is the schema of a list of any length** whose every element `T`
+  admits. A list with members or a parent of its own is not one. Before, it
+  admitted only Bits, and only where `T` was a bit layout.
+- **`hc/hotel.hc` and `hc/contrast.hc` build Contrast as a constructor**, from
+  the marks `<>` and `[]`. No law about it is written down: every claim rests on
+  what the constructor does.
+- **`doc/hotel-tutorial.md`** follows them, and flips with `.!`.
+
+## v0.89.1 2026-12-26
+
+- **`hc/hotel.hc` counts failures as a pipeline.** A count reads left to right,
+  as `xs |& failing{test} .#`: `failing` turns a test round, `|&` keeps what
+  does not pass, and `.#` counts it. No answer changes.
+- **Removed:** `fails` in `hc/hotel.hc`. Where a program wrote
+  `fails [xs, test]`, write `xs |& failing{test} .#`.
+- **`doc/hotel-tutorial.md` is new.** It walks the eight steps of `hc/hotel.hc`
+  for a reader with school algebra, and its examples run under `test:doc`.
+
 ## v0.89.0 2026-12-26
 
 - **If a test errors, `|&` answers that error** (#655), where it answered a list

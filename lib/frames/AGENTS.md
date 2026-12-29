@@ -45,10 +45,11 @@ rather than answering the question again somewhere else.
   new way to use an object as a schema asks `brokenInvariant`
   ([Invariants](../../spec/a31-comparator/06-Claude-invariants.md)).
 - **Claims:** `claim.ts` decides what a name with no value answers inside
-  `{…} ?:`. Never answer for a stand-in anywhere else: what has no rule there
-  throws `Unsettled`, and never an error frame. A new rule needs a case in the
-  sweep of `evaluate.claims.test.ts`
-  ([Claims](../../doc/extra/ARCHITECTURE.md#claims)).
+  `{…} ?~ (…)`. Never answer for a stand-in anywhere else: what has no rule
+  there throws `Unsettled`, and never an error frame. Values that were tried
+  never settle a claim: `claim-examples.ts` may only show that it is so of some
+  and not of others. A new rule needs a case in the sweep of
+  `evaluate.claims.test.ts` ([Claims](../../doc/extra/ARCHITECTURE.md#claims)).
 - **Resource refusals:** `resource-reference.ts` decides every reference
   refusal, and it stays free of `Frame`; the stores decide their own refusals
   ([Resources](../../doc/extra/ARCHITECTURE.md#resources)).

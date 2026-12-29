@@ -1,8 +1,8 @@
 /**
  * Asking a claim without calling it on a value (spec a31/08).
  *
- * While a claim is asked, a name that has a type and no value stands for
- * anything of its type. This module holds the one inquiry that may be under
+ * While a claim is asked, each name in its `?~` list stands for anything of its
+ * type. This module holds the one inquiry that may be under
  * way, so the evaluator's modules can ask it without importing it, as they ask
  * the write guard. `claim.ts` conducts it.
  *
@@ -11,14 +11,11 @@
  * @module
  */
 import type { Frame } from "./frame.ts";
-import type { MetaFrame } from "./meta-frame.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import { RefusedWrite, withWriteGuard, WriteGuard } from "./write-guard.ts";
 
 /** What the evaluator asks of a claim under way. */
 export interface Inquiry {
-  /** What stands for the name `owner` declares with `schema` and no value. */
-  standsFor(owner: MetaFrame, name: string, schema: Frame): Frame;
   /**
    * What the operator `key` answers when either side holds something that
    * stands for a value, or undefined when neither does.
@@ -30,8 +27,9 @@ export interface Inquiry {
     receiverState?: ReceiverState,
   ): Frame | undefined;
   /**
-   * Whether `type` admits `value`, or undefined when `value` holds nothing
-   * that stands for another.
+   * Whether `type` admits `value`, or undefined when that is asked as it is of
+   * any value: `value` holds nothing that stands for another, or `type` asks
+   * only of its parent or its elements.
    */
   admits(type: Frame, value: Frame): boolean | undefined;
   /** Whether `value` holds something that stands for a value. */
@@ -52,7 +50,20 @@ export class Unsettled extends Error {
   }
 }
 
+/**
+ * What is done to each element of a list errors. A call answers a list with
+ * that error in it, and `[]` for no elements, so the error is no answer to the
+ * claim. It says which mistake to name if no example of the claim answers.
+ */
+export class ElementFailed extends Unsettled {
+  constructor() {
+    super("an element that errors");
+  }
+}
+
 let current: Inquiry | undefined;
+/** Whether a claim is being called on examples of it (spec a31/19). */
+let example = false;
 
 /** The inquiry under way, if there is one. */
 export function inquiry(): Inquiry | undefined {
@@ -68,6 +79,30 @@ export function withInquiry<T>(asked: Inquiry | undefined, work: () => T): T {
   } finally {
     current = outer;
   }
+}
+
+/** Whether a claim may be asked here: not inside another one. */
+export function mayAsk(): boolean {
+  return current === undefined && !example;
+}
+
+/**
+ * Runs `work`, which calls a claim on values. It is no part of an inquiry, and
+ * it may run the claim many times, so it reaches nothing outside the program.
+ */
+export function asExample<T>(work: () => T): T {
+  const outer = example;
+  example = true;
+  try {
+    return withInquiry(undefined, work);
+  } finally {
+    example = outer;
+  }
+}
+
+/** Leaves a claim unsettled where an example of it would use a resource. */
+export function guardResource(): void {
+  if (example) throw new Unsettled("a resource");
 }
 
 /**

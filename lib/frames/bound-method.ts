@@ -152,14 +152,18 @@ export class BoundMethod extends Frame {
       : Frame.nil;
   }
 
-  /** A method is a claim about its receiver (spec a31/08). */
-  public override asContrast(): Frame {
-    return BoundMethod.ask(this);
+  /** This method with `written` as its signature, bound to the same receiver. */
+  public withSignature(written: Frame): Frame {
+    const method = this.method.withSignature(written);
+    return method.isError() ? method : new BoundMethod(
+      method as FrameLazy,
+      this.receiverTarget,
+      this.mutable,
+      this.effect,
+      this.lexicalContext,
+      this.place,
+    );
   }
-
-  /** What answers a claim, installed with `FrameLazy.ask`. */
-  public static ask: (claim: Frame) => Frame = () =>
-    Frame.error("$!.claim-solver-unavailable");
 
   /** The method called with `value` as its argument, a name included. */
   public test(value: Frame): Frame {

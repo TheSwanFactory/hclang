@@ -27,8 +27,11 @@ export interface Term {
 
 const TAGGED = /^(each|elem):(\d+)([LR]*)$/;
 
-/** The operators whose answer is always `<>` or `()`. */
-const ANSWERS: ReadonlySet<string> = new Set(["=", "~", "?:"]);
+/**
+ * The terms that are always `<>` or `()`. `answer` holds a name and is nothing
+ * HC runs: it stands for an answer that is not known yet.
+ */
+const ANSWERS: ReadonlySet<string> = new Set(["=", "~", "answer"]);
 
 /** Builds and keeps the terms of one inquiry. */
 export class Terms {
@@ -118,7 +121,7 @@ export class Terms {
 /** Whether `term` can only be `<>` or `()`. */
 export function isAnswer(term: Term): boolean {
   if (term.value) return term.value === Frame.all || term.value === Frame.nil;
-  return ANSWERS.has(term.op) ||
+  return ANSWERS.has(term.op) || (term.op === "!" && isAnswer(term.parts[0])) ||
     (term.op === "choice" && term.parts.slice(1).every(isAnswer));
 }
 

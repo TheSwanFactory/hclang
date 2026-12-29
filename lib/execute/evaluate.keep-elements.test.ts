@@ -27,17 +27,16 @@ describe("evaluate: `xs |& f` keeps the elements `f` does not deny (#655)", () =
   it("by the rule of `?`, where only nil is false", () => {
     expectRows([
       ["[1, 2, 3, 4] |& {_ %% 2}", "[1, 2, 3, 4]"],
-      ["[1, 2, 3, 4] |& {(_ %% 2) ?:}", "[1, 3]"],
+      ["[1, 2, 3, 4] |& {(_ %% 2) = 1}", "[1, 3]"],
       ["[1, 2] |& {()}", "[]"],
       ["[1, 2] |& {[]}", "[1, 2]"],
     ]);
   });
 
-  it("and with `-`, the ones it does", () => {
+  it("and with `.!`, the ones it does", () => {
     expectRows([
-      ["[1, 2, 3, 4] |& {-(_ .> 2)}", "[1, 2]"],
-      ["[1, 2, 3, 4] |& {-(_ %% 2)}", "[1, 2, 3, 4]"],
-      ["[1, 2, 3, 4] |& {-((_ %% 2) ?:)}", "[2, 4]"],
+      ["[1, 2, 3, 4] |& {(_ .> 2).!}", "[1, 2]"],
+      ["[1, 2, 3, 4] |& {((_ %% 2) = 1).!}", "[2, 4]"],
       // The sign takes `_` alone, so this asks whether `-_` is 2.
       ["[1, 2, 3] |& {-_ = 2}", "[]"],
     ]);
@@ -120,7 +119,7 @@ describe("evaluate: `xs |& f` keeps the elements `f` does not deny (#655)", () =
 
   it("and settles no claim that turns on a name with no value (a31/08)", () => {
     const claim = (body: string): string =>
-      answer(`.Bit <0b0, 0b1>; .a Bit; {${body}} ?:`);
+      answer(`.Bit <0b0, 0b1>; {${body}} ?~ (.a Bit)`);
 
     // Whichever `a` is, one of the two is dropped.
     expect(claim("([0b1, 0b0] |& {_ = a}) = [0b1, 0b0]"))

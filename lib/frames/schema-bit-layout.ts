@@ -10,6 +10,7 @@ import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameBits } from "./frame-bits.ts";
 import type { FrameList } from "./frame-list.ts";
+import type { FrameListType } from "./frame-list-type.ts";
 import { exceedsBudget } from "./size-budget.ts";
 import { matchFailure, type MatchResult, matchSuccess } from "./frame-match.ts";
 import { declaresInvariants } from "./invariants.ts";
@@ -665,17 +666,25 @@ export class ChoiceBitSchemaMatcher extends BitLayout implements SchemaMatcher {
  * `<[element]>` repeats a bit layout until the input ends, answering the list
  * of each element's evidence; `<[@Bit]>` remains the plain remainder. Every
  * element must consume at least one bit, and a mismatch fails the whole
- * repetition rather than stopping early, since the input must be consumed.
+ * repetition rather than stopping early, since the input must be consumed. A
+ * list matches as `<[T]>` does for any other `T` (spec a31/18).
  */
 export class RepetitionBitLayout extends BitLayout implements SchemaMatcher {
   public readonly terminal = true;
 
-  public constructor(private readonly element: BitLayout) {
+  public constructor(
+    private readonly element: BitLayout,
+    /** The same repetition of what the layout describes, held in a list. */
+    public readonly listed: FrameListType,
+  ) {
     super();
   }
 
+  /** A list is matched element by element, and is its own evidence. */
   public match(_schema: FrameList, value: Frame, _origin: Frame): MatchResult {
-    return this.matchWhole(value);
+    return value.referent().collects()
+      ? this.listed.match(value)
+      : this.matchWhole(value);
   }
 
   public matchAt(

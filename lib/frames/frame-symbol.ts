@@ -1,12 +1,11 @@
 import { declaredChain, Frame } from "./frame.ts";
-import type { MetaFrame } from "./meta-frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { hasCharacterContent } from "./frame-text.ts";
 import { concatenateText, FrameString, repeatText } from "./frame-string.ts";
 import { FrameWord } from "./frame-word.ts";
 import { FrameNote } from "./frame-note.ts";
-import { inquiry } from "./inquiry.ts";
 import { FrameHandle } from "./frame-handle.ts";
+import { FrameParentType } from "./frame-parent-type.ts";
 import { FrameArray } from "./frame-array.ts";
 import type { FrameSchema } from "./frame-schema.ts";
 import { FrameType } from "./frame-type.ts";
@@ -229,38 +228,30 @@ export class FrameSymbol extends FrameAtom {
     const read = this.lookupIn(scope);
     if (read === undefined) {
       // Declared with a type and given no value is not the same failure as
-      // never declared (spec a31/04). While a claim is asked, such a name
-      // stands for anything of its type (spec a31/08).
-      const unset = this.unsetIn(scope);
-      if (!unset) {
-        return FrameNote.key(`.${this.data}`, scope.argument);
-      }
-      return inquiry()?.standsFor(unset.owner, this.data, unset.schema) ??
-        Frame.error(`$!.name-unset .${this.data}`);
+      // never declared (spec a31/04).
+      return this.isUnsetIn(scope)
+        ? Frame.error(`$!.name-unset .${this.data}`)
+        : FrameNote.key(`.${this.data}`, scope.argument);
     }
     if (read.value.is.error) return read.value;
     return this.projectRead(read.value, read.context, read.origin, scope);
   }
 
   /**
-   * The frame that declares this name with a type, and the type, for a name no
-   * layer gives a value. A handle answers for its target and declared parents,
-   * as a dotted read does, and never for the scope the target was written in.
+   * Whether this name is declared with a type, when no layer gives it a value.
+   * A handle answers for its target and declared parents, as a dotted read
+   * does, and never for the scope the target was written in.
    */
-  private unsetIn(
-    scope: EvaluationScope,
-  ): { owner: MetaFrame; schema: Frame } | undefined {
-    for (const context of scope.lookupFrames()) {
-      const slot = `${this.data}.<>`;
+  private isUnsetIn(scope: EvaluationScope): boolean {
+    const slot = `${this.data}.<>`;
+    return scope.lookupFrames().some((context) => {
       const owner = context instanceof FrameHandle
         ? [...declaredChain(context.referent())].find((frame) =>
           Object.hasOwn(frame.meta, slot)
         )
         : context.schemaOwner(this.data, context);
-      const schema = owner?.meta[slot];
-      if (owner && schema?.isSchema()) return { owner, schema };
-    }
-    return undefined;
+      return owner?.meta[slot]?.isSchema() === true;
+    });
   }
 
   /**
@@ -833,9 +824,11 @@ export class FrameSymbol extends FrameAtom {
     ) {
       return new PendingSign(context, new FrameOperator(this.data));
     }
-    // The comparator takes one value, the one on its left (spec a31/05).
-    if (this.is.address === true && FrameOperator.takesOne(this.data)) {
-      return context.asContrast();
+    // `.!` answers the opposite of the value on its left. One with no opposite
+    // is asked for a member of that name, below.
+    if (this.asksOpposite()) {
+      const opposite = context.opposite();
+      if (opposite) return opposite;
     }
     // A size operator answers for the receiver itself rather than looking a
     // name up, so the scope a value was read from never answers for it (#411).
@@ -931,8 +924,21 @@ export class FrameSymbol extends FrameAtom {
     const named = left.isSymbol() && left.is.address === true &&
       left.awaitsValue();
     return !named && spelling !== FrameSymbol.NEXT_FRAME &&
-      (FrameOperator.takesOne(spelling) ||
-        !globalOperation(spelling, Frame.nil).is.missing);
+      !globalOperation(spelling, Frame.nil).is.missing;
+  }
+
+  /** Whether this is `.!`, which reads the other side of the value before it. */
+  private asksOpposite(): boolean {
+    return this.is.address === true && this.data === FrameSymbol.OPPOSITE;
+  }
+
+  /**
+   * Whether this is a name nil answers for when it is a receiver, so that a
+   * statement which opens with it declares it and does not ask nil: a size
+   * operator (#411), or `.!`.
+   */
+  public asksReceiver(): boolean {
+    return this.sizeOperatorKey() !== undefined || this.asksOpposite();
   }
 
   /**
@@ -944,7 +950,10 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /** The spelling of `.^`. */
-  private static readonly NEXT_FRAME = "^";
+  protected static readonly NEXT_FRAME = "^";
+
+  /** The name that reads the other side of a value, as `.!`. */
+  private static readonly OPPOSITE = "!";
 
   /** Whether a spelling is an ordinary name rather than an operator or key. */
   public static isIdentifier(spelling: string): boolean {
@@ -1068,11 +1077,7 @@ class PendingSign extends Frame {
   }
 
   public override call(argument: Frame, parameter: Frame = Frame.nil): Frame {
-    // Nil has no plus, and applied to that operator would answer the operator.
-    const answer = this.sign.call(argument, parameter);
-    const signed = answer === this.sign
-      ? this.sign.apply(argument, parameter)
-      : answer;
+    const signed = this.sign.call(argument, parameter);
     return signed.is.error === true ? signed : this.left.call(signed);
   }
 
@@ -1080,9 +1085,6 @@ class PendingSign extends Frame {
     return `${this.left} ${this.sign}`;
   }
 }
-
-/** The types some operator spellings name, by spelling. */
-const namedTypes = new Map<string, () => Frame>();
 
 /**
  * The global operation under `key`, with `origin` as its left operand, or
@@ -1097,29 +1099,9 @@ const globalOperation = (key: string, origin: Frame): Frame => {
     : Frame.missing;
 };
 
-/**
- * Gives the operator spelling `operator` a type to stand for in `<…>`, as
- * `<?:>` is the type of a Contrast (spec a31). The spelling carries the
- * type's members too, so `?:.?+` is `<?:>.?+` (a31/06). The evaluator installs
- * it, because the type is written in HC, which this package cannot run.
- *
- * @param operator The spelling, such as `?:`.
- * @param type Reads the type, or the failure of loading it.
- */
-export function installNamedType(operator: string, type: () => Frame): void {
-  namedTypes.set(operator, type);
-}
-
 export class FrameOperator extends FrameSymbol {
-  /** The comparator, which answers a value as a contrast (spec a31/05). */
-  private static readonly COMPARATOR = "?:";
-
   /** The operators that have a prefix meaning. */
-  private static readonly PREFIXES: readonly string[] = [
-    "+",
-    "-",
-    FrameOperator.COMPARATOR,
-  ];
+  private static readonly PREFIXES: readonly string[] = ["+", "-"];
 
   /**
    * Characters that begin an operator lexeme.
@@ -1173,11 +1155,6 @@ export class FrameOperator extends FrameSymbol {
 
   public readonly operator: string;
 
-  /** Whether this spelling is the comparator, which takes one value. */
-  public static takesOne(spelling: string): boolean {
-    return spelling === FrameOperator.COMPARATOR;
-  }
-
   /** Whether an operator of this spelling has a prefix meaning, as `-` has. */
   public static hasPrefix(spelling: string): boolean {
     return FrameOperator.PREFIXES.includes(spelling);
@@ -1215,13 +1192,32 @@ export class FrameOperator extends FrameSymbol {
   /**
    * An operator applied to a value has no left operand, so it is refused rather
    * than dropped (a30/05). `+` and `-` have a prefix meaning only for a value
-   * that answers them before this is asked, and `?:` has one for every value.
+   * that answers them before this is asked. `^ C` answers the type of what has
+   * `C` as its parent (spec a31/18).
    */
   public override apply(argument: Frame, _parameter: Frame): Frame {
-    if (this.operator === FrameOperator.COMPARATOR) {
-      return argument.asContrast();
-    }
+    if (this.makesParentTest()) return new FrameParentType(argument.referent());
     return Frame.error(`$!.operator-operand-missing ${this.operator}`);
+  }
+
+  /** Whether this in front of a value is the test for that parent: `^ C`. */
+  public makesParentTest(): boolean {
+    return this.operator === FrameSymbol.NEXT_FRAME;
+  }
+
+  /**
+   * Nil has no negative, so a sign in front of it is refused as it is in front
+   * of any other value that has none. Applied to any other operator nil answers
+   * the operator.
+   */
+  public override call(
+    argument: Frame,
+    parameter: Frame = Frame.nil,
+    receiverState?: ReceiverState,
+  ): Frame {
+    return argument === Frame.nil && FrameOperator.hasPrefix(this.operator)
+      ? this.apply(argument, parameter)
+      : super.call(argument, parameter, receiverState);
   }
 
   public override operatesOn(_left: Frame): boolean {
@@ -1233,50 +1229,12 @@ export class FrameOperator extends FrameSymbol {
     return true;
   }
 
-  /**
-   * Nil is one side of a Contrast, so minus in front of it answers the other
-   * and `?:` answers nil (spec a31/04, a31/05). Applied to any other operator
-   * nil answers the operator.
-   */
-  public override call(
-    argument: Frame,
-    parameter: Frame = Frame.nil,
-    receiverState?: ReceiverState,
-  ): Frame {
-    if (argument === Frame.nil) {
-      if (this.operator === "-") return Frame.all;
-      if (this.operator === FrameOperator.COMPARATOR) return Frame.nil;
-    }
-    return super.call(argument, parameter, receiverState);
-  }
-
-  /** In a type, a spelling that names a type is that type. */
-  public override asTypeTerm(): Frame {
-    return namedTypes.get(this.operator)?.() ?? this;
-  }
-
-  /** Whether this spelling already names a type, as `?:` does. */
-  public namesType(): boolean {
-    return namedTypes.has(this.operator);
-  }
-
-  /** A spelling that names a type answers for what the type declares. */
-  protected override lookup_here(key: string, origin: MetaFrame): Frame {
-    const own = super.lookup_here(key, origin);
-    if (!own.is.missing || !this.namesType()) return own;
-    const type = this.asTypeTerm();
-    return type.is.error ? own : this.lookup_here_on(type, key, origin);
-  }
-
   public override called_by(context: Frame): Frame {
     // A sign is unary while its left side waits for a value, whatever the
     // spacing, and binary once there is one (spec a30/07).
     if (FrameOperator.hasPrefix(this.operator) && context.awaitsValue()) {
       return new PendingSign(context, this);
     }
-    // The comparator takes one value, so it answers the same for the value on
-    // its left as for one on its right.
-    if (this.operator === FrameOperator.COMPARATOR) return context.asContrast();
     // A bare operator is the dotted name with the dot left out (#674), so
     // what the left operand holds under the operator's name answers it,
     // whichever operator it is. It is found in the operand and along its

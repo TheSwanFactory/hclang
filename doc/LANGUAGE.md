@@ -269,13 +269,11 @@ separate literal families. Dividing by an integer or rational stays exact, so
 `1 / 3` produces `1/3`; dividing by a decimal is inexact, so `1 / 2.0` produces
 `0.5`. Integral powers stay exact, while fractional powers are inexact.
 
-Unary `+` applies to numeric values. Unary `-` answers the opposite of a value:
-a number's negation, the complement of Bits with their width and grain kept, and
-each of `<>` and `()` for the other (spec a31/03, a31/04). Bits are not numbers,
-so `-0b01` is `0b10`. Besides `?:`, no other operator has a prefix meaning, so
-one in front of a value answers `$!.operator-operand-missing` with its name, and
-so do `+` and `-` in front of anything else. An operator alone, such as `(++)`,
-is itself.
+Unary `+` and `-` apply to numbers, and in front of anything else they answer
+`$!.operator-operand-missing` with their name. The opposite of a value that is
+no number is `.!` after it; see [All](#all-true). `^ C` answers the type of what
+has `C` as its parent. No other operator has a prefix meaning. An operator
+alone, such as `(++)`, is itself.
 
 Between two numbers, `-` subtracts. Between two single bits, or two of `<>` and
 `()`, it answers their difference, which is a bit: `0b0` when they are the same
@@ -300,8 +298,10 @@ operator only what follows it touches: `5 - 3+2` is `5 - (3+2)`.
 # $!.operator-operand-missing --
 ; [1 -7, 1 - 7, 0b1 +^0b1]
 # [-6, -6, 0b0]
-; [-0b0110, -0xf0, -<>, -()]
+; [0b0110.!, 0xf0.!, <>.!, ().!]
 # [0b1001, 0x0f, (), <>]
+; [-0b0110, -<>]
+# [$!.operator-operand-missing -, $!.operator-operand-missing -]
 ; [5 - -3, 5 - - 3, 2 ** -1]
 # [8, 8, 1/2]
 ; [5 -3+2, 5 - -3+2, 5 - 3+2]
@@ -722,7 +722,22 @@ The opposite of the nil expression is the all type, or universal set:
 # <>
 ```
 
-This is also used as boolean `true`. `=` is only used for comparison, never for
+`.!` answers the other side of the value before it. Bits exchange every bit. Any
+object can say what its own is, by declaring a member of that name. It takes no
+value after it, so a closure there runs at once. A value with no other side,
+such as a number, answers `$!.name-missing .!`.
+
+```hc
+; [() .!, <> .!, (1 = 2).!, 0b01.!]
+# [<>, (), <>, 0b10]
+; .Switch .on^{[.! {Switch (on.!)}; on]};
+; .up (Switch 0b1); [up .0, up.! .0]
+# [0b1, 0b0]
+; 5 .!
+# $!.name-missing .!
+```
+
+`<>` is also used as boolean `true`. `=` is only used for comparison, never for
 assignment.
 
 ```hc
@@ -819,29 +834,37 @@ A law may be about several values at once, and then it is a closure with a
 signature: `.?+ (.a, .b)^{(a - b) = (b - a)}`. One value is admitted when the
 law holds with that value for each name.
 
-`<?:>` is the type of a Contrast. It lists no values and carries two Invariants:
-the opposite's opposite is always the thing itself, and the opposite never is.
-They are written in HC, in [`hc/contrast.hc`](../hc/contrast.hc), and need no
-import, so `.a <?:>;` declares a Contrast before it has gone either way. `?:`
-already names its type, so the line declares `a` as `.a Bit` would. The type
-matches `<>` and `()`, Bits that hold something, and numbers other than zero.
+`<^C>` is the schema of what has `C` as its immediate parent, `.^` (spec
+a31/18). A constructor that writes `.^ C` in what it makes is told apart by it.
+It tests the parent and nothing else, so it is no contract about behaviour. It
+differs from `<C>`, which calls the closure `C` as a test. When `C` is an error,
+as a misspelled name is, that error is the answer and no schema is made.
 
-Outside a type, the comparator `?:` converts: `x ?:` is `x` as a contrast, `()`
-when nothing is there and `<>` otherwise (spec a31/05). Nil, zero, an empty
-value and Bits with none set are nothing, where `?` and `:` treat only nil so:
-`0 : 7` is `0`, and `0 ?:` is `()`. Empty means a Count of 0, so an aggregate
-with members and no elements is empty too. `?:` may stand before its value, so
-`.x ?: 7` binds `<>`, while `.x <?:> 7` checks `7` and binds it. It takes one
-value, so `x ?: 7` applies `7` to the answer; for a default, write `x : 7`.
+`<[T]>` is the schema of a list of any length whose every element the schema or
+test `T` admits, and which has no members and no parent of its own. When `T` is
+a layout of Bits it also admits Bits that repeat it. A list of anything else is
+the value it was, so `<[1]>` admits `[1]`.
 
-A closure as a contrast is a **claim**, and `{…} ?:` asks it (spec a31/08). A
-name in it that has a type and no value stands for anything of that type, and so
-does each name of its signature. It answers `<>` when the claim is always so and
-`()` when it is never so. When the Invariants of the types do not say, it
-answers `$!.unsettled` and the claim. It does not guess, and never takes a claim
-to be so because values that were tried agree. A claim is about the values for
-which every step in it answers, so one that errors on some value is not made
-false by it. An empty closure claims nothing, and is `()`.
+A closure can be a **claim**, and `{claim} ?~ (.s S, .t T)` judges it (spec
+a31/18). The names it is about are on the right, each with its schema. The
+answer is `<>` when the claim is always so and `()` when it is never so. When it
+is so of some values and not of others, it is `$!.sometimes`, the claim, and two
+examples (spec a31/19): after `<>`, values for which it is so, and after `()`,
+values for which it is not. When HC cannot tell, it is `$!.unsettled` and the
+claim. HC does not guess, and never takes a claim to be so because values that
+were tried agree. A claim is about the values for which every step in it
+answers, so one that errors on some value is not made false by it. A step that
+errors for an element of a list is no error of the claim: `&` answers a list
+with the error in it. It must answer `<>` or `()`: anything else is
+`$!.type-error`. An empty closure, `{}`, hands back what it is given and claims
+nothing, so it is `$!.unsettled`.
+
+A name of schema `<^C>` stands for what `C` makes, whatever its arguments are,
+and not for all that passes the parent test. So a claim that is `<>` says
+nothing of another value that names `C` as its parent, nor of one that `C` made
+and that had a member written since, though `<^C>` admits both. A name of schema
+`<[T]>` stands for a list with no length. A name with no schema stands for any
+value.
 
 A claim may fold a list with no length into an object that declares `apply_`, as
 `(xs & {_}) | (Tally ())`. It is settled by induction (spec a31/09): it is
@@ -849,13 +872,13 @@ always so when it holds of the empty list and passes to one more element,
 whatever that is. `(xs & {_}) + [x]` is such a list with a known last element. A
 type that lists its values, as `<0b0, 0b1>` does, holds nothing else, so a name
 of it is one of them. [`hc/hotel.hc`](../hc/hotel.hc) shows what can be asked,
-of a name and of a list with no length.
+and [the Hotel tutorial](hotel-tutorial.md) walks through that file slowly.
 
 Some things are known of a name or a list whatever its type says. A name is of
-the type it was declared with, so `{s ~ Sized} ?:` is `<>` for `.s Sized`, even
-when a law of `Sized` is one a claim cannot read; of `-s` nothing is known then.
-A list with nothing appended is the list it was, and no list is nil, so `?` runs
-what follows one and `:` does not.
+the type it was given, so `{s ~ Sized} ?~ (.s Sized)` is `<>` even when a law of
+`Sized` is one a claim cannot read; of `s.!` nothing is known then. A list with
+nothing appended is the list it was, and no list is nil, so `?` runs what
+follows one and `:` does not.
 
 A fold into a marked name writes what the name holds, and a claim does not
 follow that write: it is `$!.unsettled`, whatever the list ends in. A fold
@@ -867,37 +890,35 @@ settled as a fold into the object is, and the name holds what it held.
 # <0b0, 0b1>
 ; side
 # $!.name-unset .side
-; [1, 0, 0b0, \0\, <>, ()] & {_ ~ <?:>}
-# [<>, (), <>, (), <>, <>]
-; [?:.?+, ?:.?-]
-# [{ _ = -(- _) }, { _ = -_ }]
 ; .Even [.?- {(_ %% 2) = 1};]; .Few <.^ Even; 1, 2, 4>; [1, 2, 4, 6] & {_ ~ Few}
 # [(), <>, <>, ()]
-; [3, 0.5, 0b1, [0], <>] & {_ ?:}
-# [<>, <>, <>, <>, <>]
-; [0b0, 0b1, 0b00, 0b010] & {_ ?:}
-# [(), <>, (), <>]
-; [0, “”, [], [.k 1;], ()] & {_ ?:}
-# [(), (), (), (), ()]
-; .x ?: 7; .y <?:> 7; [x, y]
-# [<>, 7]
-; .a <?:>; .b <?:>; [{a = -(-a)} ?:, {a = -a} ?:]
+; .Coin .face^{[.^ Coin; .! {Coin (face.!)}; face]}; .up (Coin 0b1);
+; [up, up.!, [.^ up;], 7] & {_ ~ <^Coin>}
+# [<>, <>, (), ()]
+; [[up, up.!], [], [up, 7]] & {_ ~ <[^Coin]>}
+# [<>, <>, ()]
+; [{b = b.!.!} ?~ (.b Flip), {b = b.!} ?~ (.b Flip)]
 # [<>, ()]
-; {a = b} ?:
-# $!.unsettled { a = b }
-; ((.n <?:>)^{(n = 7) = (-n = -7)}) ?:
+; {a = b} ?~ (.a Flip, .b Flip)
+# $!.sometimes { a = b } <> (.a 0b0, .b 0b0) () (.a 0b0, .b 0b1)
+; {(n + 1) = (1 + n)} ?~ (.n <0, 1>)
+# $!.unsettled { (n + 1) = (1 + n) }
+; .Penny (.face <0b0, 0b1>)^{[.^ Penny; .! {Penny (face.!)}; face]};
+; {p.!.! = p} ?~ (.p <^Penny>)
 # <>
-; .Or {[.n 0b0; .apply_ {.x _; @n (n +| x)};]}; .Flips <.?+ {(_ & {_ ~ Flip}) = (_ & {<>})};>; .xs Flips; {(((xs & {_}) | (Or ())).n) ~ Flip} ?:
+; [{1 = 1} ?~ (), {5} ?~ (), 5 ?~ ()]
+# [<>, $!.type-error <<>, ()> 5, $!.claim-missing 5]
+; .Or {[.n 0b0; .apply_ {.x _; @n (n +| x)};]}; .Flips <[Flip]>; {(((xs & {_}) | (Or ())).n) ~ Flip} ?~ (.xs Flips)
 # <>
-; {.o (Or ()); (xs & {_}) | o; (o .n) = 0b0} ?:
+; {.o (Or ()); (xs & {_}) | o; (o .n) = 0b0} ?~ (.xs Flips)
 # <>
-; {.o (Or ()); ((((xs & {_}) + [0b1]) | o).n) = 0b1} ?:
+; {.o (Or ()); ((((xs & {_}) + [0b1]) | o).n) = 0b1} ?~ (.xs Flips)
 # <>
-; {.o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0} ?:
+; {.o_ (Or ()); ((xs & {_}) + [0b1]) | o_; (o_ .n) = 0b0} ?~ (.xs Flips)
 # $!.unsettled { .o_ (Or ()); ((xs & { _ }) + [0b1]) | o_; (o_ .n) = 0b0 }
-; .Sized <.?+ [{_ .# = 1}, {_ = -(-_)}];>; .s Sized; [{s ~ Sized} ?:, {(-s) ~ Sized} ?:]
-# [<>, $!.unsettled { (- s) ~ Sized }]
-; [{((xs & {_}) + []) = (xs & {_})} ?:, {((xs & {_}) ? {1} : {2}) = 1} ?:, {(xs & {_}) = ()} ?:]
+; .Sized <.?+ [{_ .# = 1}, {_ = _.!.!}];>; [{s ~ Sized} ?~ (.s Sized), {s.! ~ Sized} ?~ (.s Sized)]
+# [<>, $!.unsettled { s .! ~ Sized }]
+; [{((xs & {_}) + []) = (xs & {_})} ?~ (.xs Flips), {((xs & {_}) ? {1} : {2}) = 1} ?~ (.xs Flips), {(xs & {_}) = ()} ?~ (.xs Flips)]
 # [<>, <>, ()]
 ; 1 ~ <>
 # <>
@@ -1136,9 +1157,9 @@ occurs in a host is ordinary iteration:
 ```hc
 .host [1, 2, 3];
 .requested [1, 3];
-; (requested |& {-(_ ~~~ host)}) = []
+; (requested |& {(_ ~~~ host).!}) = []
 # <>
-; ([1, 4] |& {-(_ ~~~ host)}) = []
+; ([1, 4] |& {(_ ~~~ host).!}) = []
 # ()
 ```
 
@@ -1324,13 +1345,13 @@ concatenates:
 ```
 
 `|&` filters. It keeps each element for which the test does not answer nil, and
-keeps it whole. A minus before the test keeps the others, and the Count of what
-is kept is how many passed:
+keeps it whole. `.!` after the test keeps the others, and the Count of what is
+kept is how many passed:
 
 ```hc
 ; [1, 2, 3, 4] |& {_ .> 2}
 # [3, 4]
-; [1, 2, 3, 4] |& {-(_ .> 2)}
+; [1, 2, 3, 4] |& {(_ .> 2).!}
 # [1, 2]
 ; ([1, 2, 3, 4] |& {_ .> 1}) .#
 # 3

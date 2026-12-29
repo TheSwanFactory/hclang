@@ -12,11 +12,17 @@ const refused = (operator: string): string =>
   `$!.operator-operand-missing ${operator}`;
 
 describe("an operator with no left operand (spec a30/05)", () => {
-  it("refuses every operator but `+` and `-`", () => {
-    const operators = "++ -- * ** / & && | || ? : = == ~ ~~ ! !! %% ^ +& +| +^";
+  it("refuses every operator but `+`, `-` and `^`", () => {
+    const operators =
+      "++ -- * ** / & && | || ? : = == ~ ~~ ! !! %% ?~ +& +| +^";
     for (const operator of operators.split(" ")) {
       expect(answer(`${operator}(7)`)).toEqual(refused(operator));
     }
+  });
+
+  it("answers the parent test for `^` (spec a31/18)", () => {
+    expect(answer("^(7)")).toEqual("^ 7");
+    expect(answer(".a [1]; [[.^ a;] ~ <^a>, a ~ <^a>]")).toEqual("[<>, ()]");
   });
 
   it("signs a number, and an integer prints its value (a32/01, 6.2)", () => {
@@ -183,27 +189,25 @@ describe("a sign (spec a30/07)", () => {
     }
   });
 
-  it("complements Bits, keeping width and grain (spec a31/03)", () => {
+  it("is refused before Bits, which `.!` complements (spec a31/18)", () => {
     answers([
-      ["-0b1", "0b0"],
-      ["-0b0110", "0b1001"],
-      ["-0xf0", "0x0f"],
-      ["-0o17", "0o60"],
-      ["-(-0b0110)", "0b0110"],
-      ["-\\0\\", "\\0\\"],
+      ["-0b1", refused("-")],
+      ["-0xf0", refused("-")],
+      ["-\\0\\", refused("-")],
+      ["0o17.!", "0o60"],
       ["0b1 - 0b1", "0b0"],
       [".x 0b01; x -0b1", "$!.flop-domain -"],
       ["+0b1", refused("+")],
     ]);
   });
 
-  it("answers each of <> and () for the other (spec a31/04)", () => {
+  it("is refused before <> and (), which are each other's `.!` (spec a31/18)", () => {
     answers([
-      ["-<>", "()"],
-      ["-()", "<>"],
-      ["-(1 = 2)", "<>"],
-      ["-(-())", "()"],
-      [".x -(); x", "<>"],
+      ["-<>", refused("-")],
+      ["-()", refused("-")],
+      ["-(1 = 2)", refused("-")],
+      [".x (); -x", refused("-")],
+      ["(1 = 2).!", "<>"],
       ["5 - ()", "$!.flop-domain -"],
       ["5 - + ()", refused("+")],
     ]);
@@ -223,7 +227,7 @@ describe("a sign (spec a30/07)", () => {
     ]);
   });
 
-  it("is refused on anything without an opposite, wherever it waits", () => {
+  it("is refused on anything without a negative, wherever it waits", () => {
     answers([
       ["5 - -“a”", refused("-")],
       ["5 - - nosuch $! {“caught”}", "“caught”"],

@@ -1,7 +1,11 @@
 import { Frame, placeAlong } from "./frame.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameNote } from "./frame-note.ts";
-import { countOrRefusal } from "./declared-protocol.ts";
+import {
+  countOrRefusal,
+  OPPOSITE_KEY,
+  oppositeFrom,
+} from "./declared-protocol.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { methodEffect } from "./effect-marker.ts";
 import type { MetaFrame } from "./meta-frame.ts";
@@ -75,6 +79,11 @@ class OnwardHandle extends FrameHandle {
     return countOrRefusal(answer.referent(), key);
   }
 
+  /** `.!` is looked for as any name is, and a closure found runs at once. */
+  public override opposite(): Frame | undefined {
+    return oppositeFrom(this.declaredOperator(OPPOSITE_KEY));
+  }
+
   /** An operator is looked for as any name is, HC's own table included. */
   public override declaredOperator(key: string): Frame | undefined {
     const found = this.get(key);
@@ -122,17 +131,16 @@ export class FrameOnward extends Frame {
     return this.onward.sizeFor(key);
   }
 
-  /** `?:` asks what `..` is, and not what it reads. */
-  public override asContrast(): Frame {
-    return FrameOnward.unnamed(this);
-  }
-
   public override followed(): Frame {
     return this.onward;
   }
 
   public override declaredOperator(key: string): Frame | undefined {
     return this.onward.declaredOperator(key);
+  }
+
+  public override opposite(): Frame | undefined {
+    return this.onward.opposite();
   }
 
   public override toString(): string {
