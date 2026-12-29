@@ -613,7 +613,7 @@ describe("Lex", () => {
   });
 
   it("keeps explicitly prefixed zero source as blobs", () => {
-    for (const source of ["0b101", "0o17", "0xff"]) {
+    for (const source of ["0b101", "0c13", "0o17", "0xff"]) {
       const atoms = lexAtoms(`${source} `);
 
       expect(atoms).toHaveLength(1);
@@ -622,8 +622,21 @@ describe("Lex", () => {
     }
   });
 
+  it("reserves a letter after a lone leading zero only (#705)", () => {
+    for (const source of ["5q1", "05q1", "00q1", "10q1", "0 q1"]) {
+      expect(lexAtoms(`${source} `).at(-1)?.toString()).toEqual("q1");
+    }
+    expect(lexAtoms("0_ ")).toHaveLength(2);
+  });
+
   it("routes zero source identically across chunk boundaries", () => {
-    for (const [source, printed] of [["0123", "123"], ["0b101", "0b101"]]) {
+    for (
+      const [source, printed] of [
+        ["0123", "123"],
+        ["0b101", "0b101"],
+        ["0c13", "0c13"],
+      ]
+    ) {
       for (let split = 1; split < source.length; split++) {
         expect(
           lexChunkedAtoms([source.slice(0, split), source.slice(split)]).map(
