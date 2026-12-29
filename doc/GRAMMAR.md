@@ -438,7 +438,8 @@ Source code can write `$!.reason` but cannot raise a system error with it.
 Raised, `$!.division-by-zero` answers the user error `$!!.division-by-zero`.
 Inside a schema it names the system kind: `<$!.division-by-zero>` holds the kind
 without raising it, so a handler can match the errors the interpreter makes (see
-[Catching Errors](#catching-errors)).
+[Catching Errors](#catching-errors)). An error that happens inside a schema is
+not a kind to match: the schema is not created, and the error is the answer.
 
 `$!.`, `$!.;`, `$!.1bad`, `$!!.`, and `$!!` without a dot are lexical errors.
 Every printed error begins with its namespace. Read back, a printed

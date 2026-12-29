@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.90.1 2026-12-28
+## v0.91.1 2026-12-28
 
 - **The Floors of `hc/hotel.hc` start at Root.** Floor 0 is Root, the empty
   list. Floor 1 has one Room, Floor 2 a pair, which gives the integers, and
@@ -13,7 +13,7 @@
   than before: by one for a list of Rooms, and by two for a number system.
   `floor0` is now `[]`, and the lists that were `floor0` to `floor4` are
   `floor1` to `floor5`. A program that imports them must be renumbered.
-  `doc/hotel-tutorial.md` still has the old numbers.
+  `doc/hotel-tutorial.md` and `hc/bsp-select.hc` use the same numbers.
 - **`hc/hotel.hc` finds a plane on Floor 3.** Meeting one step north is a
   quarter turn. A walk that meets its mirror image gives its squared length, as
   in Pythagoras' theorem, and two walks at right angles give 0. It is the plane
@@ -21,6 +21,18 @@
 - **`doc/hotel-tutorial.md` tells the story first.** It opens on what two coins
   can build, and on the question of an absolute shtuka. Each sign is explained
   where it first appears, and the reference is in appendices.
+
+## v0.91.0 2026-12-28
+
+- **Breaking: a malformed schema is never created.** It answers an error
+  instead, so `<nope>` and `<.?- nope; 0, 1>` are each `$!.name-missing .nope`.
+  Before, the error stayed in the schema: `5 ~ <nope>` was `()`, and a type with
+  a misspelled law or parent admitted what that law refused. A schema can still
+  list error notes, as in `<$!.name-missing>` (#697).
+- **Breaking: a law in a list may be a list of laws**, so `.?- [[1, 2]]` is now
+  two laws. Write `.?- <[1, 2]>` for "never the list `[1, 2]`". A child can now
+  add to its parent's laws, however many those are, with
+  `.?- [(Parent.?-), {…}]` (#697).
 
 ## v0.90.0 2026-12-28
 

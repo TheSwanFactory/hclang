@@ -131,10 +131,8 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
       ]);
     });
 
-    it("while a name that holds no layout keeps its meaning in a list", () => {
-      expect(last("<[nope]> 0b1")).toContain(
-        "$!.type-error <[$!.name-missing",
-      );
+    it("and so does a name in a list that nothing declares (a31/21)", () => {
+      expect(last("<[nope]> 0b1")).toBe("$!.name-missing .nope");
     });
   });
 

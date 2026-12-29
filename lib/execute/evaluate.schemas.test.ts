@@ -631,12 +631,10 @@ describe("evaluate: schemas", () => {
           ],
         ]
       ) expect(evaluate(source).toString()).toEqual(expected);
-      expect(evaluate("<[.a <1, 2>; .b <nope>;]> 1").toString()).toContain(
-        "<[.a <1, 2>; .a.<> <1, 2>; .b <$!.name-missing .nope>;",
-      );
-      expect(evaluate("<[nope]> 0b1").toString()).toContain(
-        "$!.type-error <[$!.name-missing",
-      );
+      // One that fails as it is built is no schema (spec a31/21).
+      for (const source of ["<[.a <1, 2>; .b <nope>;]> 1", "<[nope]> 0b1"]) {
+        expect(evaluate(source).toString()).toBe("[$!.name-missing .nope]");
+      }
     });
   });
 

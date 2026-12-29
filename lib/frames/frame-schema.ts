@@ -1,8 +1,7 @@
 import { Frame, propagatedRecursionLimit } from "./frame.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { FrameExpr } from "./frame-expr.ts";
-import { FrameList, startsWithOperator } from "./frame-list.ts";
-import { FrameOperator } from "./frame-symbol.ts";
+import { FrameList } from "./frame-list.ts";
 import { FrameNote } from "./frame-note.ts";
 import { compileSchemaMatcher } from "./schema-compiler.ts";
 import { compileBitChoice, isBitChoice } from "./schema-bit-matcher.ts";
@@ -23,37 +22,50 @@ import {
   unwrapSchemaSyntax,
 } from "./schema-matcher.ts";
 import { NilContext } from "./context.ts";
+import { watchLists } from "./written-lists.ts";
 import { type EvaluationInput, EvaluationScope } from "./evaluation-scope.ts";
 import type { ReceiverState } from "./bound-method.ts";
 import type { SigilStart } from "../scan.ts";
 import { subjectOf } from "./error-subject.ts";
 
 /**
- * The error `answer` is, when it was written as a type: a schema, `^ C`, or a
- * list of either. A type refused where it is written refuses the schema that
- * holds it, and is not kept as a candidate that names the error's kind (spec
- * a32/01, 8.3 and 8.9; a31/20). Any other error is kept as one.
+ * Whether `value` is the error note that `written` begins with, and not an
+ * error that happened. `<$!.name-missing>` lists the kind of error to match,
+ * and so does the form such a schema prints as, `<$!.name-missing .x>`. A
+ * literal evaluates to itself, so one that something else raised is not it.
  */
-function refusedType(written: Frame, answer: Frame): Frame | undefined {
+function isErrorNote(written: Frame, value: Frame): boolean {
   const syntax = unwrapSchemaSyntax(written);
-  if (answer.is.error === true) {
-    return isSchemaFrame(syntax) || isParentTest(syntax)
-      ? FrameExpr.answeredValue(answer)
-      : undefined;
-  }
-  // kind test: `[T]` is the one type written as a list (spec a31/18).
-  return syntax instanceof FrameList && syntax.string_open() === "[" &&
-      syntax.size() === 1 &&
-      answer instanceof FrameList && answer.size() === 1
-    ? refusedType(syntax.asArray()[0], answer.asArray()[0])
-    : undefined;
+  return Object.is(value, syntax) ||
+    (syntax.isPlainExpression() && Object.is(value, syntax.asArray()[0]));
 }
 
-/** Whether a term is written `^ C`. */
-const isParentTest = (syntax: Frame): boolean => {
-  const operator = startsWithOperator(syntax) && syntax.asArray()[0];
-  return operator instanceof FrameOperator && operator.makesParentTest();
-};
+/** The first of `answers` that is an error, and not a note in `written`. */
+function failedTerm(
+  written: readonly Frame[],
+  answers: readonly Frame[],
+): Frame | undefined {
+  return answers.map((answer) => FrameExpr.answeredValue(answer)).find(
+    (value, at) => value.is.error === true && !isErrorNote(written[at], value),
+  );
+}
+
+/**
+ * `schema` and every list or group written in it, wherever that is: a term, a
+ * law, or part of an expression. A closure's are not, as its body has not run,
+ * and a schema's are its own, since it fails by itself.
+ */
+function listsWrittenIn(schema: Frame): ReadonlySet<Frame> {
+  const lists = new Set<Frame>([schema]);
+  const visit = (term: Frame): void => {
+    if (!(term instanceof FrameList) || term.isClosure()) return;
+    if (isSchemaFrame(term) || lists.has(term)) return;
+    lists.add(term);
+    term.asArray().forEach(visit);
+  };
+  schema.asArray().forEach(visit);
+  return lists;
+}
 
 export class FrameSchema extends FrameList implements FrameMatcher {
   public override isSchema(): this is FrameSchema {
@@ -107,14 +119,18 @@ export class FrameSchema extends FrameList implements FrameMatcher {
       }
       const built = new FrameSchema([]);
       built.declares = true;
-      const answers = this.array_eval(input, built);
+      // A schema with a part that failed is malformed, and is not made (spec
+      // a31/21).
+      let failed: Frame | undefined;
+      const answers = watchLists(
+        listsWrittenIn(this),
+        (written, answers) => failed ??= failedTerm(written, answers),
+        () => this.array_eval(input, built),
+      );
       built.declares = false;
       const limit = propagatedRecursionLimit(answers);
       if (limit) return limit;
-      for (const [index, answer] of answers.entries()) {
-        const refused = refusedType(this.data[index], answer);
-        if (refused) return refused;
-      }
+      if (failed) return failed;
       const array = answers.filter((term) => !FrameList.answersNothing(term))
         .map((term) => term.asTypeTerm());
       if (
