@@ -568,6 +568,16 @@ Rows of `k` and `l` bits have a cartesian product of `k * l` bits.
 ```
 
 .cartesian (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y} | 0b};
+; 0b1 &|& 0b110
+# [[0b1, 0b1], [0b1, 0b1], [0b1, 0b0]]
+; cartesian [0b1, 0b110]
+# 0b001
+
+```
+Every further bit of the first row adds another line to the table. `0b0` meets
+`0b110` and gives `0b110`, so `0b01` gives that and then `0b001`.
+```
+
 ; 0b01 &|& 0b110
 # [[0b0, 0b1], [0b0, 0b1], [0b0, 0b0], [0b1, 0b1], [0b1, 0b1], [0b1, 0b0]]
 ; cartesian [0b01, 0b110]
