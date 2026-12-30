@@ -151,7 +151,8 @@ this answers a new Denum and changes no type.
 ```
 .uprank-loads {.a _; .w (a .0); .k (a .1); w &| {[_] + (((k - 1).#) [0])}};
 .lifted {.a _; .d (a .0); .s (a .1);
-  ranked [s, uprank-loads [(loads-of d), (2 ** (s - (d .*%)))]]};
+  ((2 ** s) .> 1000000) ? {(2 ** s) [0]} : {
+    ranked [s, uprank-loads [(loads-of d), (2 ** (s - (d .*%)))]]}};
 .higher {.a _; ((a .0) .>= (a .1)) ? {a .0} : {a .1}};
 ```
 The **conjugate** of a ranked Denum exchanges the two ends of every later axis
@@ -453,6 +454,8 @@ upranking in one.
 # [4, 4, [2, 0, 0, 0]]
 ; [(Denum 0c13).uprank 1, (Denum [3, 1]).uprank 2, (Denum 0c13).uprank 2.5]
 # [$!!.denum-rank-domain, $!!.denum-rank-domain, $!!.denum-rank-domain]
+; [(Denum 0b01).uprank 20, (Denum 0b01).uprank 21]
+# [$!.size-budget 1048576, $!.size-budget 2097152]
 ```
 
 Two Denums of different positive ranks are combined at the higher rank: `+` and
