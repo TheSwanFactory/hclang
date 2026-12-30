@@ -124,13 +124,15 @@ there are exactly two states.
 ## 2. Rooms and Floors
 
 Return to a Contrast, and it keeps its state or changes it. Here `a` starts as
-`<>` and is replaced by its opposite twice. Each state is added to a list called
-`kept`.
+`<>` and is replaced by its opposite twice. `kept` lists every state it has had,
+oldest first.
 
 ```hc
 .a <>; .kept [a];
 .a (a.!); .kept (kept + [a]);
 .a (a.!); .kept (kept + [a]);
+; kept
+# [<>, [], <>]
 ; [a = (kept .0), kept.#]
 # [<>, 3]
 ```
