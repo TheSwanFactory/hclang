@@ -403,7 +403,6 @@ where the one Xorridor on your right leads. **Three lefts make a right.**
 # 0
 
 ```
-
 ### 4.2 The rule is XOR
 
 Nothing above gave a rule for two bits. Now notice the one that is there. At

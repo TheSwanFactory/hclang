@@ -26,6 +26,10 @@ Follow the newest ones, whose names begin with `011.10b`:
   its states, so that a Room is seen as one thing.
 - **Bits of a Xorridor:** a black circle on white for `0b0`, the same. A white
   square on green for `0b1`, different.
+- **A Xorridor beside Rooms:** stack its bits as the Rooms stack their states,
+  one bit on each level, between the two states it compares. Never lay it flat
+  beside a standing Room. Where Rooms lie on their sides, as in 5.1, it lies
+  between them.
 - **Order:** the oldest Contrast is on the left of a row, and at the bottom of a
   column.
 - **Entries (step 7 on):** leave a gap after the first bit, which is the sign.
@@ -97,7 +101,7 @@ The mathematics of these is right, and the text is crowded:
   only one, and every bit of it turns.
 - **3.2 The Identity** (`identity.svg`)\
   One Xorridor joins many pairs of Rooms. The Identity joins every Room to
-  itself.\
+  itself: draw the Room twice, with the Identity between, and not a loop.\
   Model: `011.10b-Prod-two-tubes.svg`
 - **3.3 From here on the Hotel is its Xorridors** (`xorridor-tower.svg`)\
   The second tower: every row of bits, on every Floor.\
