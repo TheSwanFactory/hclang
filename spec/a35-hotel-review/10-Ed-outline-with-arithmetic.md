@@ -35,7 +35,7 @@ much of arithmetic and geometry follows?
    Identity.
 4. **Composition.** Go from `A` to `B` and on to `C`. The Xorridor from `A` to
    `C` depends only on the two Xorridors, and the rule is XOR. Different, then
-   different, is the same. _Interlude: the Fano plane._
+   different, is the same. _4A. Interlude: the Fano plane._
 5. **Construction.** Take Rooms from two Hotels. Their Xorridors make a longer
    row in two ways: concatenation, and the cartesian product.
 6. **Arithmetic.** Read a row as a number.
@@ -59,7 +59,7 @@ much of arithmetic and geometry follows?
 9. **The ladder.** The sign rule now has a turn in it.
    1. Rank 1: the integers, with no turn.
    2. Rank 2: can a square be negative? `i * i = -1`, the complex numbers, and a
-      plane. _Interlude: Pythagoras._
+      plane. _9A Interlude: Pythagoras._
    3. Rank 3: does the order matter? It does.
    4. Rank 4: does the grouping matter? It does.
    5. Rank 5: can a product be zero when neither factor is? It can.

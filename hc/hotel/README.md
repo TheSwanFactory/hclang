@@ -53,7 +53,7 @@ Save each picture in this folder as an SVG, under the file name given.
 - **2.2 A Room takes one state of each Contrast of its Floor** (`room.svg`)\
   A Room is the whole column, not its top box.\
   Model: one column of `011.02c-Prod-room-full-histories.svg`
-- **2.4 Every Room has two above it** (`room-tower.svg`)\
+- **2.3 Every Room has two above it** (`room-tower.svg`)\
   From Root up, every Floor has twice as many Rooms as the one below.\
   Model: `011.02b-Prod-room-tower-distinct-refinements.svg`
 
@@ -80,7 +80,7 @@ Save each picture in this folder as an SVG, under the file name given.
   Model: `011.10b-Prod-walk-there-and-back.svg`
 - **4.1 Composition is defined by Rooms** (`compose.svg`)\
   Three Rooms make a triangle: any two of its Xorridors compose to the third.
-- **Interlude: The Fano plane** (`fano.svg`)\
+- **4A. Interlude: The Fano plane** (`fano.svg`)\
   Seven points, seven lines, three points to a line. Nobody put it there.\
   Model: `swp-004.svg`
 
@@ -100,49 +100,39 @@ Save each picture in this folder as an SVG, under the file name given.
 
 ## Step 6: Xorridor arithmetic
 
-- **6.1 The natural reading** (`natural.svg`)\
+- **6.1 Addition is concatenation** (`natural.svg`)\
   Ignore the kind of bit and count. These are the whole numbers.
-- **6.2 The Denum** (`denum.svg`)\
-  Sort the bits by kind and count each. The order is forgotten, and nothing
-  else.
-- **6.3 Resolve the Denum** (`resolve.svg`)\
+- **6.2 The opposite of a number** (`resolve.svg`)\
   Pair off opposites. What is left is the integer, and the pairs are still
   there.
-- **6.4 Two sizes** (`length-and-rank.svg`)\
-  Length is how many entries. Rank is how many bits in each.
-- **6.5 The whole numbers fix the sign** (`sign.svg`)\
+- **6.3 Multiplication is the cartesian product** (`copies.svg`)\
+  Each bit of the first row adds a line: the second row for `0b0`, and its
+  opposite for `0b1`.
+- **6.4 The sign rule is composition** (`sign.svg`)\
   Same times same is all same. Different times different is all same too. So
   `0b0` is the positive one.\
   Model: `swp-007.svg`
-- **6.6 One Denum, two readings** (`two-readings.svg`)\
+- **6.5 The Denum** (`denum.svg`)\
+  Sort the bits by kind and count each. The order is forgotten, and nothing
+  else.
+- **6.5.1 One Denum, two readings** (`two-readings.svg`)\
   One Denum gives a total and a difference. Each forgets something, and the two
   together give it back.\
   Model: `swp-010.svg`
-- **6.7 Each reading of a product is the product of the readings**
-  (`four-blocks.svg`)\
+- **6.5.2 The Denum is all that arithmetic needs** (`four-blocks.svg`)\
   Four blocks of encounters: two land on same, and two on different.\
   Model: `swp-009.svg`
-- **6.9 Shadows** (`shadows.svg`)\
-  Drop each Xorridor onto the number line, and the Floors stack up as Pascal's
-  triangle.\
-  Model: `swp-011.svg`
-- **6.10 Floor 3 is a cube** (`cube.svg`)\
-  Eight Xorridors are the corners of a cube. Stood on one corner, each edge
-  changes the shadow by two.\
-  Model: `swp-013.svg`
-- **6.11 What the shadow forgets** (`forgotten.svg`)\
-  Two Xorridors with one shadow. Compare each with the same third, and the
-  shadows part.\
-  Model: `swp-012.svg`
 
 ## Step 7: Give each sign a Xorridor
 
 - **7. Give each sign a Xorridor** (`entries.svg`)\
   The same bits, cut into entries of one, two, three, four or five.
-- **7.1 The first bit of an entry is still its bit** (`entry.svg`)\
+- **7.1 Length and rank** (`length-and-rank.svg`)\
+  Length is how many entries. Rank is how many bits in each.
+- **7.2 An entry is a sign and a letter** (`entry.svg`)\
   The first bit says which way round. The rest says where.
-- **7.2 When two entries meet, the answer may turn** (`meet.svg`)\
-  Compare the two entries. Then the law decides whether to turn the first bit.
+- **7.3 One sign rule** (`meet.svg`)\
+  Compose the two entries. Then the law decides whether to turn the first bit.
 
 ## Step 8: Let the turn notice when Xorridors differ
 
@@ -151,54 +141,70 @@ Save each picture in this folder as an SVG, under the file name given.
   with two.
 - **8.1 A turn that follows the Xorridors** (`turn-fold.svg`)\
   Two Xorridors go in a pair of bits at a time. One turn comes out.
-- **8.8 A tree of reference choices** (`reference-tree.svg`)\
-  Clear the newest set bit to find the parent. Every Xorridor of Floor 3 hangs
-  from the Identity.
 
 ## Step 9: Climb the ladder
 
 - **9. Climb the ladder** (`ladder.svg`)\
   Five rungs above counting: integers, complex numbers, quaternions, octonions,
   sedenions. Each shows one new thing, and the last takes one away.
-- **9.2 Rank 2: a step away, taken twice, comes back turned around**
-  (`four-steps.svg`)\
+- **9.2 Rank 2: can a square be negative?** (`four-steps.svg`)\
   Two steps turn you around. Four bring you back.
 - **9.2.1 Rank 2 is a plane** (`plane.svg`)\
   Three steps east and four north. Meet one step north, and the walk makes a
   quarter turn.
 - **9.2.2 The Denum of rank 2** (`detour.svg`)\
   Go north and back on the way. The Denum changes, and the point does not.
-- **9.2.3 The sign rule** (`sign-rule.svg`)\
+- **9.2.3 The sign rule at rank 2** (`sign-rule.svg`)\
   North meets north on the east axis. The rule says at which end.
 - **9.2.4 North is an orientation** (`choose-north.svg`)\
   East is fixed. Which way is north is our choice, and the opposite choice works
   as well.
 - **9.2.5 What does not depend on the choice** (`forty-nine.svg`)\
   A square of 49 encounters. The two blocks of 12 cancel, and 9 + 16 is left.
-- **Interlude: Pythagoras' theorem** (`pythagoras.svg`)\
+- **9A. Interlude: Pythagoras' theorem** (`pythagoras.svg`)\
   A walk, its quarter turn, and the two joined: 25 + 25 = 50.
-- **9.3 Rank 3: order** (`order.svg`)\
+- **9.3 Rank 3: does the order matter?** (`order.svg`)\
   Round the triangle one way, two steps meet in the third. The other way, they
   meet in it turned about.
 - **9.3.3 Which opposite choices leave the turn as written** (`eight-ways.svg`)\
   Eight ways to choose are the corners of a cube. Every other corner leaves the
   turn as written.
-- **9.4 Rank 4: grouping** (`grouping.svg`)\
+- **9.4 Rank 4: does the grouping matter?** (`grouping.svg`)\
   On the Fano plane, grouping matters for three points exactly when they are not
   on one line.\
   Model: `swp-004.svg`
-- **9.5 Rank 5: undo ends** (`zero-divisors.svg`)\
+- **9.5 Rank 5: can a product be zero when neither factor is?**
+  (`zero-divisors.svg`)\
   Two numbers, neither zero. Their four encounters cancel in pairs, and nothing
   is left.
 - **9.7.3 The four cases are the four terms** (`doubling.svg`)\
   Cut each number in two, and the four blocks are the four terms of the
   Cayley-Dickson product.
 
-## Checking the checks
+## Step 10: The numbers are a shadow of the Hotel
 
-- **A.1 Clifford** (`two-laws.svg`)\
+- **10. The numbers are a shadow of the Hotel** (`shadows.svg`)\
+  Drop each Xorridor onto the number line, and the Floors stack up as Pascal's
+  triangle.\
+  Model: `swp-011.svg`
+- **10.1 Floor 3 is a cube** (`cube.svg`)\
+  Eight Xorridors are the corners of a cube. Stood on one corner, each edge
+  changes the shadow by two.\
+  Model: `swp-013.svg`
+- **10.2 What the shadow forgets** (`forgotten.svg`)\
+  Two Xorridors with one shadow. Compare each with the same third, and the
+  shadows part.\
+  Model: `swp-012.svg`
+
+## The appendices
+
+- **A.4 A tree of reference choices** (`reference-tree.svg`)\
+  Clear the newest set bit to find the parent. Every Xorridor of Floor 3 hangs
+  from the Identity.
+
+- **B.1 Clifford** (`two-laws.svg`)\
   Two laws on Floor 3, side by side. They differ in 16 of the 64 squares.
-- **B.5 Two ranks add at the higher** (`uprank.svg`)\
+- **C.5 Two ranks add at the higher** (`uprank.svg`)\
   The integers are the east axis of the plane, so an integer can join a walk.
 
 ## Sections with no picture
