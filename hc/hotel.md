@@ -273,19 +273,20 @@ where something actually differs.
 
 ### 3.1 `xorridor` does not depend on which state is which
 
-Crucially, exchange the two states everywhere, and the Xorridor is unchanged.
-Each bit compares one Contrast, so the same is true if we exchange them in only
-some Contrasts, as long as we do it in both Rooms.
+The opposite of a Room has the opposite of every state. Crucially, replace both
+Rooms by their opposites, and the Xorridor is unchanged. Each bit compares one
+Contrast, so the same is true if we replace the states of only some Contrasts,
+as long as we do it in both Rooms.
 
-![Exchange the states in both Rooms, or in one.](hotel/opposite.png)
+![Replace both Rooms by their opposites, or only one.](hotel/opposite.png)
 
 ```
 ; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
 # <>
 ```
 
-Exchange them in one Room only, and every bit of the Xorridor turns, whichever
-of the two Rooms it was.
+Replace only one Room by its opposite, and every bit of the Xorridor turns,
+whichever of the two Rooms it was.
 
 > Note: `.!` of a row turns every bit.
 

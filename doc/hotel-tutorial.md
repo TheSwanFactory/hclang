@@ -238,12 +238,11 @@ in the inner braces, each state in it.
 ```
 
 The Xorridor does not change. That is so of every two Rooms, on any Floor. It is
-the fact of step 1, used once for each Contrast. Both Rooms must be changed.
-Change one of them only, and every bit changes. The Contrasts are distinct, so
-the states of each can be exchanged separately, and the Xorridor is still the
-same.
+the fact of step 1, used once for each Contrast. Both Rooms must be replaced.
+Replace only one, and every bit changes. The Contrasts are distinct, so the
+states of each can be replaced separately, and the Xorridor is still the same.
 
-![Exchange the states in both Rooms, or in one.](../hc/hotel/opposite.png)
+![Replace both Rooms by their opposites, or only one.](../hc/hotel/opposite.png)
 
 So a Room cannot be written down until we say which state is `<>`, for each of
 its Contrasts. A Xorridor can. **The Hotel is built from its Xorridors.**

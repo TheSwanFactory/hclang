@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="388"
   viewBox="0 0 960 388" role="img" aria-labelledby="title desc">
-  <title id="title">Exchange the states in two Rooms</title>
+  <title id="title">Replace a Room by its opposite</title>
   <desc
-    id="desc">Exchange both Rooms: unchanged. Exchange only one: every bit turns.</desc>
+    id="desc">Replace both Rooms: unchanged. Replace only one: every bit turns.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
@@ -12,7 +12,7 @@
   <rect width="960" height="388" fill="#fff" />
   <g font-family="Arial, Helvetica, sans-serif">
     <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
-      text-anchor="middle">Exchange the states in two Rooms</text>
+      text-anchor="middle">Replace a Room by its opposite</text>
     <text x="180" y="90" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">As drawn</text>
     <rect x="88.0" y="192.5" width="52" height="35" rx="3" fill="#FFD51D"
@@ -68,7 +68,7 @@
     <text x="180" y="328.0" font-size="18" font-weight="400"
       text-anchor="middle" fill="#52667c">0b010</text>
     <text x="480" y="90" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">Exchange both</text>
+      fill="#172b44">Replace both</text>
     <rect x="388.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
       stroke="none" stroke-width="1.5" />
     <text x="414" y="217.0" font-size="19.6" font-weight="700"
@@ -122,7 +122,7 @@
     <text x="480" y="328.0" font-size="18" font-weight="400"
       text-anchor="middle" fill="#52667c">0b010</text>
     <text x="780" y="90" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">Exchange one</text>
+      fill="#172b44">Replace one</text>
     <rect x="688.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
       stroke="none" stroke-width="1.5" />
     <text x="714" y="217.0" font-size="19.6" font-weight="700"
@@ -175,6 +175,6 @@
       text-anchor="middle" fill="#52667c">0b101</text>
     <text x="480.0" y="364" font-size="19" font-weight="400"
       text-anchor="middle"
-      fill="#52667c">Exchange both Rooms: unchanged. Exchange only one: every bit turns.</text>
+      fill="#52667c">Replace both Rooms: unchanged. Replace only one: every bit turns.</text>
   </g>
 </svg>

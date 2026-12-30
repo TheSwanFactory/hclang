@@ -91,8 +91,8 @@ The mathematics of these is right, and the text is crowded:
 - **3. Compare Rooms via Xorridors** (`xorridor.svg`)\
   Lay two Rooms side by side. The Xorridor says where they differ.
 - **3.1 `xorridor` does not depend on which state is which** (`opposite.svg`)\
-  Exchange the states in both Rooms, and the Xorridor is unchanged. Exchange
-  them in one, and every bit of it turns.
+  Replace both Rooms by their opposites, and the Xorridor is unchanged. Replace
+  only one, and every bit of it turns.
 - **3.2 The Identity** (`identity.svg`)\
   One Xorridor joins many pairs of Rooms. The Identity joins every Room to
   itself.\
