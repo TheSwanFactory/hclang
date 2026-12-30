@@ -8,7 +8,7 @@ with affine (Fano) and metric (complex) geometry for free.
 
 1. Start with Contrast.
 2. Rooms and Floors.
-3. Compare Rooms.
+3. Compare Rooms via Xorridors.
 4. Add and multiply Xorridors.
 5. Read a row as a number.
 6. Give each sign a Xorridor.
@@ -174,16 +174,26 @@ its Contrasts.
 > `failing{test}` keeps what does not, and its count should be 0, for the
 > cases in it and no others.
 
-## 3. Compare Rooms
+## 3. Compare Rooms via Xorridors
+
+Now, that example cheated by assigning numbers and sequence to Rooms. In
+reality, Rooms are defined purely by their Contrasts and states, without any
+inherent order or labeling. The identity of a Room comes solely from which
+states it takes for each Contrast, and nothing else.
+
+If we want to earn the whole numbers, we need something more concrete.
 
 Two Rooms of one Floor compare side by side, since the two states at one place
-belong to one Contrast. The answer is the Xorridor between them: one bit for
-each Contrast, which says whether they differ there. So a Xorridor can be
-told to someone who does not know which state is which, and a Room cannot.
+belong to one Contrast. The answer is the "Xorridor" (XOR Corridor) between
+them: one bit for each Contrast, which says whether they differ there. Because
+Contrast is well-defined, we can explicitly label Xorridors by the Contrasts
+they correspond to. However, the behavior of the Xorridors is determined
+entirely by the states of the Rooms they connect, and not by any external
+labeling or ordering of the Rooms.
 
-**A Xorridor is a row of bits,** and HC writes one as `0b` and then the bits:
-`0b01` is the same in the first Contrast and different in the second. The
-empty row is `0b`.
+> Note: A Xorridor is a row of bits, and HC writes one as `0b` and then the
+> bits: `0b01` is the same in the first Contrast and different in the second.
+> The empty row is `0b`.
 ```
 
 .xorridor (.p, .q)^{(p |&| q) & (.a, .b)^{a - b} | 0b};
@@ -193,7 +203,7 @@ empty row is `0b`.
 
 ```
 > Note: `p |&| q` is a zip: it pairs the members at matching places, here
-> Contrast by Contrast. `| 0b` gathers a list of bits into a row.
+> Contrast by Contrast. `| 0b` folds a list of bits into a single bitstring.
 
 Root is alone on Floor 0. It has one Xorridor, to itself, where nothing
 differs. That is the Identity, and Root's is empty. Floor 1 is the first with
