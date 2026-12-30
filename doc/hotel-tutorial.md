@@ -23,7 +23,7 @@ In this tutorial you will build something called **Shannon's Hotel**, and show
 how it generates arithmetic and geometry simply by collecting and comparing
 three things: Contrast, Orientation and Re-Entry ("CORE"). They are defined as
 they are needed: Contrast in step 1, Re-Entry in step 2, and Orientation in
-step 9.
+step 7.
 
 Instead of
 [17 million lines of Lean](https://leanprover-community.github.io/blog/posts/riemann-hypothesis/),
@@ -754,7 +754,7 @@ then nothing is left to cancel. Those rows are the two edges of the pyramid.
 So each integer has exactly one row on an edge. **The integers are the two edges
 of the pyramid,** and they meet at the point, where the empty row is zero.
 
-## 7. Give each sign a Xorridor
+## 7. More than one axis
 
 In step 6 an entry was one bit, and that bit was a sign: +1 or -1. An entry can
 be longer: a Xorridor of Floor 2 or above. HC has rows for those too. In `0b`
@@ -788,51 +788,71 @@ the number. Those are the whole numbers.
 
 ![Length is how many entries, and rank how many bits in each.](../hc/hotel/length-and-rank.png)
 
-Split an entry into its first bit and the rest. The rest is a Xorridor of the
-Floor below. It is like a term such as `-x` in algebra, with the Xorridor as the
-letter and the first bit in the place of the sign. `rest` answers the Xorridor,
-and `turned` flips the first bit and leaves the rest.
+**Entries come in opposite pairs.** At rank 1, `0b1` is -1. At every rank, -1 is
+`0b1` and then only `0b0`. Compose an entry with -1, and you get its
+**opposite**. Do it again, and the entry is back.
+
+- An **axis** is an entry and its opposite, taken together.
+- The **orientation** of an entry is which of those two it is.
+
+![Entries come in opposite pairs, and each pair is an axis.](../hc/hotel/entry.png)
+
+Rank 1 has one axis, which is 1 and -1. Rank 2 has four entries, so it has two
+axes, and rank 3 has four.
+
+Composing with -1 changes the first bit alone. So the first bit writes the
+orientation, and the two entries of an axis agree in every other bit. Those bits
+are a Xorridor of the Floor below, and it **labels** the axis. The axis of 1 and
+-1 is labelled by the Identity, so call it the Identity's axis.
+
+`axis` answers the label of an entry's axis. `minus-one` answers -1, and
+`turned` composes an entry with it.
 
 ```hc
-.rest {
+.identity {_ & {0b0} | 0b};
+.axis {
   .places ((0b + _) && {_});
   .after (places |& {((_ .0) = .0).!});
   after & {_ .1} | 0b
 };
-.turned {(((0b + _) .0).! + (rest _)) (_.<>)};
-; [rest 0b1, rest 0c1, rest 0b101]
-# [0b, 0b1, 0b01]
+.minus-one {(0b1 + (identity (axis _))) (_.<>)};
+.turned {_ +^ (minus-one _)};
+; [minus-one 0b0, minus-one 0c0, minus-one 0o0]
+# [0b1, 0c2, 0o4]
 ; [turned 0b1, turned 0c1, turned 0b101]
 # [0b0, 0c3, 0b001]
+; [axis 0b1, axis 0c1, axis 0b101]
+# [0b, 0b1, 0b01]
+; 0o01234567 & {axis _}
+# [0b00, 0b01, 0b10, 0b11, 0b00, 0b01, 0b10, 0b11]
 ```
 
-In both, `0b + _` writes the entry in bits. In `rest`, `&& {_}` gives each bit
-with the name of its place, and the filter leaves out the one at `.0`. At the
-end of `turned`, `(_.<>)` writes the answer in digits of the same size as it was
+The last line lists the labels of all eight entries of rank 3. There are four,
+and each comes twice. `identity` answers the Identity of a row's Floor. In
+`axis`, `0b + _` writes the entry in bits, `&& {_}` gives each bit with the name
+of its place, and the filter leaves out the one at `.0`. At the end of
+`minus-one`, `(_.<>)` writes the answer in digits of the same size as it was
 given.
 
-![The first bit says which way round. The rest says where.](../hc/hotel/entry.png)
-
 So a number of rank `r` is like an expression such as `x + x - y`: a sum of
-terms, each a letter with a sign. Adding two numbers is still putting one row
-after the other. At rank 1 the only Xorridor left is the empty row, so there is
-one letter.
+terms, with one letter for each axis. Adding two numbers is still putting one
+row after the other. At rank 1 there is one axis, so there is one letter.
 
-**One sign rule.** To multiply two entries, compose them. That composes their
-Xorridors, and it composes their first bits, which is the sign rule of step 6.
-If that were all, an entry times itself would always be the Identity with the
-first bit `0b0`, so its square would be +1. And the product could never depend
-on the order of the two, because XOR does not.
+**One sign rule.** To multiply two entries, compose them. That composes the
+labels of their axes, and it composes their orientations, which is the sign rule
+of step 6. If that were all, an entry times itself would always be the Identity,
+so its square would be +1. And the product could never depend on the order of
+the two, because XOR does not.
 
-A square can be -1 if we allow one thing more. A product may **turn**: its first
-bit is flipped once more, depending on which two Xorridors were multiplied. A
-**law** is a rule that gives a bit for each pair of Xorridors, with `0b1` for a
-turn. So the sign of a product is three bits composed: the two first bits, and
-the turn. That is the sign rule at every rank. The simplest law, `still`, never
+A square can be -1 if we allow one thing more. A product may **turn**: it is
+composed with -1 once more, depending on the two axes. A **law** is a rule that
+takes the labels of two axes and gives a bit, with `0b1` for a turn. So the
+orientation of a product is three bits composed: the two orientations, and the
+turn. That is the sign rule at every rank. The simplest law, `still`, never
 turns.
 
 ```hc
-.meet (.law, .p, .q)^{((law [rest p, rest q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
+.meet (.law, .p, .q)^{((law [axis p, axis q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
 .times (.law, .xs, .ys)^{(xs &|& ys) & {meet [law, _ .0, _ .1]} | (0 xs)};
 .still (.p, .q)^{0b0};
 ; meet [still, 0o1, 0o7]
@@ -842,17 +862,15 @@ turns.
 ```
 
 `meet` multiplies two entries under a law. In the first line `0o1` is `0b001`
-and `0o7` is `0b111`. The XOR of the Xorridors `0b01` and `0b11` is `0b10`, and
-the XOR of the first bits is `0b1`. Together that is `0b110`, which is `0o6`.
-`times` multiplies two numbers as `cartesian` did two rows of bits: every entry
-in one meets every entry in the other, and the answers are gathered into a row.
-`0 xs` is the empty row with digits like those of `xs`.
+and `0o7` is `0b111`. Their XOR is `0b110`, which is `0o6`, and `still` does not
+turn it. `times` multiplies two numbers as `cartesian` did two rows of bits:
+every entry in one meets every entry in the other, and the answers are gathered
+into a row. `0 xs` is the empty row with digits like those of `xs`.
 
 ![Compose two entries, and the law decides the turn.](../hc/hotel/meet.png)
 
-Opposite signs still cancel, but only at the same Xorridor, as `x` cancels `-x`
-and not `-y`. Two rows are `level` when they resolve to the same thing at every
-Xorridor.
+Opposites still cancel, but only on the same axis, as `x` cancels `-x` and not
+`-y`. Two rows are `level` when they resolve to the same thing on every axis.
 
 ```hc
 .about {_ & {turned _} | (0 _)};
@@ -864,14 +882,14 @@ Xorridor.
 # [0c31, <>, ()]
 ```
 
-`about` flips the first bit of every entry in a row. `level` joins one row to
-the other with its signs flipped, and checks that every entry in the result
-appears as often as its opposite. `0c1` and `0c3` are opposites, so they cancel.
-`0c1` and `0c2` are at different Xorridors, so they do not.
+`about` turns every entry in a row. `level` joins one row to the other turned
+about, and checks that every entry in the result appears as often as its
+opposite. `0c1` and `0c3` are opposites, so they cancel. `0c1` and `0c2` are on
+different axes, so they do not.
 
-With `still`, the higher ranks add nothing new. Here is the number of pairs of
-Xorridors on Floors 1, 2 and 3 for which the law gives different bits in the two
-orders.
+With `still`, more axes add nothing new. The Xorridors of Floors 1, 2 and 3
+label the axes of ranks 2, 3 and 4. Here is the number of pairs of them for
+which the law gives different bits in the two orders.
 
 ```hc
 .orders (.law, .fl)^{(fl &|& fl) |& failing((.p, .q)^{(law [p, q]) = (law [q, p])}) .#};
@@ -882,8 +900,9 @@ orders.
 There are none, and no entry has a negative square.
 
 **Worse, a product can be zero when neither factor is.** Take any entry `x` that
-is not at the Identity. Its square is 1. So `(1 + x)(1 - x)` is `1 + x - x - 1`,
-which is 0. Here it is at rank 2.
+is not on the Identity's axis. Its square is 1. Multiply out `(1 + x)(1 - x)`,
+and the four terms are 1, `x`, `-x` and -1. They cancel, so the product is 0.
+Here it is at rank 2.
 
 ```hc
 ; [level [0c01, 0c], level [0c03, 0c], level [(times [still, 0c01, 0c03]), 0c]]
@@ -895,7 +914,8 @@ So a turn is needed.
 ## 8. Let the turn notice when Xorridors differ
 
 We want a law under which such a product is not zero. It must turn, and its
-turns must tell the Xorridors apart. Suppose a Floor has just been added. Let
+turns must tell the axes apart. An axis is given by its label, so in this step a
+Xorridor stands for the axis it labels. Suppose a Floor has just been added. Let
 `e` be the Xorridor that differs in the new Contrast only. These are the
 requirements.
 
@@ -971,10 +991,9 @@ to the next. It gives the two answers found above.
 
 Does `e` times `e` turn on every Floor? Take any Xorridor `r`. Replace every bit
 by `0b0`, which gives the Identity of its Floor, and put a `0b1` on the end.
-That is `e`, one Floor up. In the box, `identity` answers the Identity.
+That is `e`, one Floor up.
 
 ```hc
-.identity {_ & {0b0} | 0b};
 .newer {(_ & {_}) + [0b1] | 0b};
 .alone (.law, .r)^{.e (newer (identity r)); (law [e, e]) = 0b1};
 ; {alone [cayley, r]} ?~ (.r Bits)
@@ -989,37 +1008,37 @@ the end of a list, and `| 0b` gathers them again.
 
 ## 9. Climb the ladder
 
-A number of rank `r` is a row of entries. Each is a first bit and a Xorridor of
-Floor `r - 1`. Rank 0 only counts. From rank 1 up, each rank answers one
-question about multiplication. Try to answer each before you read on.
+A number of rank `r` is a row of entries. Each entry is on an axis, and the
+Xorridors of Floor `r - 1` label the axes. Rank 0 only counts. From rank 1 up,
+each rank answers one question about multiplication. Try to answer each before
+you read on.
 
 ![Five rungs above counting.](../hc/hotel/ladder.png)
 
 ### 9.1 Rank 1: what can be built with the Identity alone?
 
-Its entries are at the one Xorridor of Floor 0, which is the Identity. Each is
-+1 or -1, and the Identity never turns. These are the integers of step 6, where
-the whole numbers fixed which sign is which.
+There is one axis, the Identity's. Each entry is +1 or -1, and the Identity
+never turns. These are the integers of step 6, where the whole numbers fixed
+which is which.
 
 ### 9.2 Rank 2: can a square be negative?
 
-Its entries are at the two Xorridors of Floor 1. Apply the law to `0b1` with
-`0b1`. Both last bits are `0b1`, and the lower row has no bits left, so it is
-the Identity. Turn.
+There are two axes, labelled `0b0` and `0b1`. Apply the law to `0b1` with `0b1`.
+Both last bits are `0b1`, and the lower row has no bits left, so it is the
+Identity. Turn.
 
 ```hc
 ; times [cayley, 0c1, 0c1]
 # 0c2
 ```
 
-`0c1` is Xorridor `0b1` with the first bit `0b0`. Times itself, it is `0c2`,
-which is the Identity with the first bit `0b1`.
+`0c1` is on the axis labelled `0b1`. Times itself, it is `0c2`, which is -1.
 
 ![Two steps turn you around. Four bring you back.](../hc/hotel/four-steps.png)
 
 An entry of rank 2 is one of the four Xorridors of Floor 2, so it is one of the
-four digits. `moves` is all four. `east` and `north` are the two with the first
-bit `0b0`, named for the plane that comes next.
+four digits. `moves` is all four. `east` and `north` are one from each axis, the
+two with the first bit `0b0`. They are named for the plane that comes next.
 
 ```hc
 .east 0c0; .north 0c1;
@@ -1052,11 +1071,11 @@ Denum is another one. Both have the diaphoric reading `3 + 4i`.
 
 ![The Denum changes, and the point does not.](../hc/hotel/detour.png)
 
-**Why must it be -1?** Xorridor `0b1` composed with itself is the Identity, so
-`i * i` is 1 or -1. Multiplying by 1 changes nothing, so this is the only
-product that the sign rule leaves open, and the turn decides it. Under `still`
-it is 1. Step 8 asked the law to notice `e` by itself, so `cayley` turns, and it
-is -1. Here is `(1 + i)(1 - i)` under each.
+**Why must it be -1?** The label `0b1` composed with itself is the Identity, so
+`i * i` is on the axis of 1 and -1. Multiplying by 1 changes nothing, so this is
+the only product that the sign rule leaves open, and the turn decides it. Under
+`still` it is 1. Step 8 asked the law to notice `e` by itself, so `cayley`
+turns, and it is -1. Here is `(1 + i)(1 - i)` under each.
 
 ```hc
 ; [still, cayley] & {denum (times [_, 0c01, 0c03])}
@@ -1070,9 +1089,9 @@ it resolves to 2.
 
 ### 9.3 Rank 2 is a plane
 
-Plot `a + bi` at the point `(a, b)`. `part` reads one coordinate: how many
-entries at `r` have the first bit `0b0`, less how many have `0b1`. `point` reads
-both. The last line multiplies `3 + 4i` by `i`.
+Plot `a + bi` at the point `(a, b)`. `part` reads one coordinate: of the entries
+on the axis `r`, how many have the first bit `0b0`, less how many have `0b1`.
+`point` reads both. The last line multiplies `3 + 4i` by `i`.
 
 ```hc
 .part (.xs, .r)^{(tally [xs, 0b0 + r]) - (tally [xs, 0b1 + r])};
@@ -1102,28 +1121,27 @@ times the other, and both have the square -1.
 # 0c3
 ```
 
-At the Identity, 1 is told from -1 by what it does: multiplying by 1 changes
-nothing. No whole number is at Xorridor `0b1`, so nothing there says which of
-the two is the positive one. We wrote `i` for the entry with the first bit
-`0b0`. **That is an orientation, and we chose it.** With that choice made, the
-first bit of an entry is its **sign bit**. The sign was carried from the
-Identity, where the whole numbers fix it, to a Xorridor where nothing does. Once
-`i` is chosen, `-i` is fixed: it is -1 times `i`.
+On the Identity's axis, 1 is told from -1 by what it does: multiplying by 1
+changes nothing. No whole number is on the axis of `i`, so nothing there says
+which of the two is the positive one. We wrote `i` for the entry with the first
+bit `0b0`. **That is a choice of orientation, and we made it.** With that choice
+made, the first bit of an entry is its **sign bit**. The sign was carried from
+the Identity's axis, where the whole numbers fix it, to an axis where nothing
+does. Once `i` is chosen, `-i` is fixed: it is -1 times `i`.
 
 The **opposite choice** writes `i` for the other entry. `conjugate` makes the
-opposite choice at every Xorridor that is not the Identity: it flips the sign
-bit of every entry there. At rank 2 that is one Xorridor, so `conjugate` sends
-`a + bi` to `a - bi`. That number is called the **conjugate** of `a + bi`. For
-comparison, `flip-identity` flips the sign bit of every entry that is at the
-Identity. `breaks` takes such a change and a row of entries. It counts the
-products of two of those entries that come out differently after the change.
-Here there are 16 products.
+opposite choice on every axis but the Identity's: it turns every entry there. At
+rank 2 that is one axis, so `conjugate` sends `a + bi` to `a - bi`. That number
+is called the **conjugate** of `a + bi`. For comparison, `flip-identity` turns
+every entry that is on the Identity's axis. `breaks` takes such a change and a
+row of entries. It counts the products of two of those entries that come out
+differently after the change. Here there are 16 products.
 
 ![Which way is north is our choice.](../hc/hotel/choose-north.png)
 
 ```hc
-.conjugate {_ & {.p _; (0b1 ~ (rest p)) ? {turned p} : {p}} | (0 _)};
-.flip-identity {_ & {.p _; (0b1 ~ (rest p)) ? {p} : {turned p}} | (0 _)};
+.conjugate {_ & {.p _; (0b1 ~ (axis p)) ? {turned p} : {p}} | (0 _)};
+.flip-identity {_ & {.p _; (0b1 ~ (axis p)) ? {p} : {turned p}} | (0 _)};
 .breaks (.f, .es)^{(es &|& es) |& failing((.p, .q)^{(f (times [cayley, p, q])) = (times [cayley, f p, f q])}) .#};
 ; conjugate moves
 # 0c0321
@@ -1131,12 +1149,12 @@ Here there are 16 products.
 # [0, 16]
 ```
 
-`0b1 ~ (rest p)` asks whether the Xorridor of the entry `p` has a `0b1` in it,
-which is so exactly when it is not the Identity.
+`0b1 ~ (axis p)` asks whether the label of `p`'s axis has a `0b1` in it, which
+is so exactly when it is not the Identity.
 
-Flipping the sign at the Identity breaks all 16 products, because that sign was
-fixed and not chosen. The opposite choice breaks none: the conjugate of a
-product is the product of the conjugates. So the multiplication of rank 2 does
+Flipping the sign on the Identity's axis breaks all 16 products, because that
+sign was fixed and not chosen. The opposite choice breaks none: the conjugate of
+a product is the product of the conjugates. So the multiplication of rank 2 does
 not use the orientation. It enters only when a number is read as `a + bi`.
 
 ### 9.5 What does not depend on the choice?
@@ -1272,12 +1290,14 @@ far it holds only the points with integer coordinates.
 
 ### 9.6 Rank 3: does the order of the factors matter?
 
-Its entries are at the four Xorridors of Floor 2, and three of those are not the
-Identity. Write `i` for `0b10`, `j` for `0b01` and `k` for `0b11`. The `i` of
-rank 2 was Xorridor `0b1`. It gains a `0b0` at the end, since it does not differ
-in the new Contrast. The new Xorridor, the `e` of step 8, is `j`. At each of the
-three, which entry has the sign bit `0b0` is a choice of orientation, as it was
-for `i`. So rank 3 has three choices.
+There are four axes, labelled by the Xorridors of Floor 2, and three of them are
+not the Identity's. From each of those take the entry that begins with `0b0`.
+Write `i` for the one on the axis `0b10`, `j` on `0b01` and `k` on `0b11`. The
+`i` of rank 2 was on the axis `0b1`. That label gains a `0b0` at the end, since
+it does not differ in the new Contrast. The new axis is the one of `j`, and its
+label is the `e` of step 8. On each of the three, which entry has the sign bit
+`0b0` is a choice of orientation, as it was for `i`. So rank 3 has three
+choices.
 
 An entry of three bits is a digit after `0o`. The sign bit is worth 4.
 
@@ -1299,8 +1319,7 @@ in three dimensions.
 ![Round the triangle one way, and the other way.](../hc/hotel/order.png)
 
 At rank 2 the opposite choice changed no product. Here one opposite choice does.
-Write `j` for the other entry at Xorridor `0b01`, which is `0o5`, and keep `i`
-and `k`.
+Write `j` for the other entry on its axis, which is `0o5`, and keep `i` and `k`.
 
 ```hc
 ; [turned 0o1, times [cayley, 0o2, turned 0o1]]
@@ -1327,8 +1346,7 @@ did not show. From rank 3 up, the conjugate of a product is the product of the
 conjugates in the other order.
 
 Count again the pairs of Xorridors for which the order matters, on Floors 1, 2
-and 3. A number of rank `r` uses the Xorridors of Floor `r - 1`, so these are
-the counts for ranks 2, 3 and 4.
+and 3. They label the axes of ranks 2, 3 and 4.
 
 ```hc
 ; floors & {orders [cayley, _]}
@@ -1343,9 +1361,9 @@ paired with two others, and `3 * 2` is 6. Floor 3 has seven, and `7 * 6` is 42.
 
 For the numbers you know, `(2 * 3) * 4` and `2 * (3 * 4)` are equal, so the
 brackets can be left out. A multiplication like that is called **associative**.
-The multiplication of rank 4 is not. Its entries are at the eight Xorridors of
-Floor 3. An entry of four bits is a digit after `0x`. The digits after 9 are `a`
-to `f`, and `0xf` is `0b1111`.
+The multiplication of rank 4 is not. It has eight axes, labelled by the
+Xorridors of Floor 3. An entry of four bits is a digit after `0x`. The digits
+after 9 are `a` to `f`, and `0xf` is `0b1111`.
 
 ```hc
 ; times [cayley, (times [cayley, 0x4, 0x2]), 0x1]
@@ -1354,8 +1372,8 @@ to `f`, and `0xf` is `0b1111`.
 # 0xf
 ```
 
-These are the Xorridors `0b100`, `0b010` and `0b001`. In the same order, they
-give `0b111` with one sign bit or the other, depending on which two are
+These are on the axes `0b100`, `0b010` and `0b001`. In the same order, they land
+on the axis `0b111` with one sign or the other, depending on which two are
 multiplied first. Apply the law to the last product of the second line, `0b100`
 with `0b011`. The last bits say swap, and that leaves `0b01` above `0b10`. That
 is `j * i`, which turns. These numbers are the **octonions**. `groups` counts
@@ -1389,13 +1407,12 @@ of an equation. The reason has two parts.
 **First part: a sum of squares.** Multiply a number of any rank by its
 conjugate. Two facts about Xorridors decide what comes out.
 
-- A Xorridor that is not the Identity, times itself, is the Identity with the
-  sign bit `0b1`. `squares` counts the Xorridors of a Floor for which that
-  fails.
-- Two different Xorridors that are not the Identity give opposite signs in the
-  two orders. `orders` counted the pairs for which the order matters. On a Floor
-  of `n` Xorridors there are `(n - 1) * (n - 2)` pairs of different Xorridors
-  that are not the Identity, so the box subtracts that.
+- An entry that is not on the Identity's axis has the square -1. `squares`
+  counts the labels on a Floor for which that fails.
+- Two entries on different axes, neither of them the Identity's, give opposite
+  signs in the two orders. `orders` counted the pairs for which the order
+  matters. On a Floor of `n` Xorridors there are `(n - 1) * (n - 2)` pairs of
+  different Xorridors that are not the Identity, so the box subtracts that.
 
 Both come to 0 on Floors 1 to 4, which is a count. `hc/hotel.hc` asks both facts
 of every Floor, and HC answers `<>`.
@@ -1406,9 +1423,9 @@ of every Floor, and HC answers `<>`.
 # [[0, 0], [0, 0], [0, 0], [0, 0]]
 ```
 
-So in the product with the conjugate, every part away from the Identity cancels.
-What is left is at the Identity, and it is the sum of the squares of the parts.
-For `1 + 2i + 3j + k` it is `1 + 4 + 9 + 1`.
+So in the product with the conjugate, every part off the Identity's axis
+cancels. What is left is on that axis, and it is the sum of the squares of the
+parts. For `1 + 2i + 3j + k` it is `1 + 4 + 9 + 1`.
 
 ```hc
 .sample 0o0221113;
@@ -1441,7 +1458,7 @@ bits is a digit after `0v`. The digits after 9 are `a` to `v`, and `0vv` is
 .second 0va7;
 ; times [cayley, first, second]
 # 0vifv2
-; times [cayley, first, second] & {rest _}
+; times [cayley, first, second] & {axis _}
 # [0b0010, 0b1111, 0b1111, 0b0010]
 ; level [(times [cayley, first, second]), 0v]
 # <>
@@ -1449,12 +1466,12 @@ bits is a digit after `0v`. The digits after 9 are `a` to `v`, and `0vv` is
 # [2, 2, 0]
 ```
 
-Each of the two numbers has two entries at two different Xorridors, so nothing
-in it cancels, and it is not zero. But their product has two entries at `0b0010`
-and two at `0b1111`, with opposite signs, so each pair cancels and the product
-is zero. Each factor has the squared length 2, and the product has 0 and not 4.
-Such numbers are called **zero divisors**. So among the numbers of rank 5, the
-**sedenions**, you cannot solve an equation by factoring.
+Each of the two numbers has two entries on two different axes, so nothing in it
+cancels, and it is not zero. But their product has two entries on the axis
+`0b0010` and two on `0b1111`, with opposite signs, so each pair cancels and the
+product is zero. Each factor has the squared length 2, and the product has 0 and
+not 4. Such numbers are called **zero divisors**. So among the numbers of rank
+5, the **sedenions**, you cannot solve an equation by factoring.
 
 ![Four encounters cancel in pairs, and nothing is left.](../hc/hotel/zero-divisors.png)
 
@@ -1473,9 +1490,10 @@ The possible entries at rank `r` are the Xorridors of Floor `r`. The shortest
 row for zero is the empty one, at every rank.
 
 **Numbers of different ranks add.** An integer is also a complex number. To read
-a row of rank 1 at rank 2, give each entry the bit `0b0` for the axis it lacks.
-Then `0b0` becomes `0c0`, which is 1, and `0b1` becomes `0c2`, which is -1. No
-entry is lost, and no entry lands at `i` or `-i`. This is called **uprank**.
+a row of rank 1 at rank 2, put a `0b0` on the end of each entry. That keeps it
+on the Identity's axis. Then `0b0` becomes `0c0`, which is 1, and `0b1` becomes
+`0c2`, which is -1. No entry is lost, and no entry lands at `i` or `-i`. This is
+called **uprank**.
 
 ```hc
 .lifted {(_ & {_ + 0b0} | 0b) (0c.<>)};
@@ -1526,9 +1544,10 @@ multiply:
 (a, b)(c, d) = (ac - d*b, da + bc*)
 ```
 
-The star is the conjugate: it flips the sign of every part that is not at the
-Identity. The four terms of the formula are the four cases of the law in step 8.
-So the Hotel reaches the same numbers, starting from "same or different?".
+The star is the conjugate: it flips the sign of every part that is not on the
+Identity's axis. The four terms of the formula are the four cases of the law in
+step 8. So the Hotel reaches the same numbers, starting from "same or
+different?".
 
 ## 10. The numbers are a shadow of the Hotel
 

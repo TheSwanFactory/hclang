@@ -35,8 +35,8 @@ Follow the newest ones, whose names begin with `011.10b`:
   that cancel, but keeps them.
 - **Order:** the oldest Contrast is on the left of a row, and at the bottom of a
   column.
-- **Entries (step 7 on):** leave a gap after the first bit, which is the sign.
-  The rest is a Xorridor.
+- **Entries (step 7 on):** an entry is one whole Xorridor. Draw its bits
+  together in one box, with no gap after the first.
 
 Some words differ from the paper's. Write "same" and "different" for the two
 bits, since a Contrast here is the thing with two states. Write "Denum" for the
@@ -69,7 +69,11 @@ The mathematics of these is right, and the text is crowded:
 - `plane.svg`: the label `× i` sits on an arrow and on the axis.
 - `grouping.svg`: say which points are x, y and z, since the signs on the right
   depend on their order. Leave a space between `(xy)z` and `x(yz)`.
-- `meet.svg`: write "Compose" where it says "Compare", as the text does.
+- `four-steps.svg`, `sign-rule.svg`, `choose-north.svg`, `order.svg`,
+  `grouping.svg`, `zero-divisors.svg` and `uprank.svg`: close the gap after the
+  first bit of each entry, and put each entry in one box.
+- `order.svg`: say "axes" for "Xorridors" in the line under the drawing, and
+  "the Identity's axis" for "the Identity".
 
 ## Step 1: Start with Contrast
 
@@ -186,16 +190,18 @@ The mathematics of these is right, and the text is crowded:
   `shadows.svg` in step 10 counts the Xorridors at each place.\
   Model: `swp-011.svg`
 
-## Step 7: Give each sign a Xorridor
+## Step 7: More than one axis
 
-- **7. Give each sign a Xorridor** (`entries.svg`)\
+- **7. More than one axis** (`entries.svg`)\
   The same bits, cut into entries of one, two, three, four or five.
 - **7.1 Length and rank** (`length-and-rank.svg`)\
   Length is how many entries. Rank is how many bits in each.
-- **7.2 An entry is a sign and a letter** (`entry.svg`)\
-  The first bit says which way round. The rest says where.
+- **7.2 Entries come in opposite pairs** (`entry.svg`)\
+  An axis is a line with an entry at one end and its opposite at the other. Rank
+  1 has one, rank 2 has two and rank 3 has four. The label is on the line.
 - **7.3 One sign rule** (`meet.svg`)\
-  Compose the two entries. Then the law decides whether to turn the first bit.
+  Compose the two entries, and that gives the axis. The law decides at which
+  end.
 - **7.6 Without a turn, a product can be zero when neither factor is**
   (`needs-a-turn.svg`)\
   Two numbers of rank 2, `1 + i` and `1 - i`, meet with no turn. The four

@@ -15,8 +15,8 @@ only the steps before it.
 5. **Construction:** any two rows build a longer one, in two ways.
 6. **Arithmetic:** the two ways are addition and multiplication, and the sign
    rule is composition.
-7. **Longer entries:** give each sign a Xorridor. Without a turn, a product can
-   then be zero when neither factor is.
+7. **Longer entries:** entries come in opposite pairs, and each pair is an axis.
+   Without a turn, a product can then be zero when neither factor is.
 8. **The turn:** let it notice when Xorridors differ.
 9. **The ladder:** then a square can be negative, and there is a plane, with
    Pythagoras' theorem. Next order matters, then grouping, and then undo ends.
@@ -988,7 +988,7 @@ the pyramid.
 **The integers are the two edges of the pyramid.** They meet at the point, Floor
 0, where the empty row is zero.
 
-## 7. Give each sign a Xorridor
+## 7. More than one axis
 
 So far an entry is one bit, and the numbers are of rank 1. Now let an entry be
 longer: a Xorridor of Floor `r`, for a number of rank `r`. HC has rows for that,
@@ -1036,31 +1036,51 @@ sums and products.
 
 ![Length counts entries, and rank the bits in each.](hotel/length-and-rank.png)
 
-### 7.2 An entry is a sign and a letter
+### 7.2 Entries come in opposite pairs
 
-The first bit of an entry is still its bit, and says which way round the entry
-is. The rest says where it is. That is like `-x`: a sign and a letter. So a
-number is like `x + x - y`, and addition is still concatenation.
+At rank 1, `0b1` is -1. At every rank, -1 is `0b1` and then only `0b0`. Compose
+an entry with -1, and you get its **opposite**. Do it again, and the entry is
+back. So the entries come in pairs:
 
-Three functions follow from that:
+- An **axis** is an entry and its opposite, taken together.
+- The **orientation** of an entry is which of those two it is.
 
-- `rest` is the bits after it, a Xorridor of Floor `r - 1`, which says where the
-  entry is.
-- `turned` turns the first bit about, and leaves the rest.
+An entry and its opposite cancel. Entries on different axes do not. So a number
+is a sum of terms such as `x + x - y`, with one letter for each axis, and
+addition is still concatenation.
+
+Composing with -1 changes the first bit alone. So the first bit writes the
+orientation, and the two entries of an axis agree in every other bit. Those bits
+are a Xorridor of Floor `r - 1`, and it **labels** the axis. Rank 1 has one
+axis, rank 2 has two, and rank `r` has `2^(r - 1)`. The axis of 1 and -1 is the
+one that the Identity labels. Call it the Identity's axis.
+
+Four functions follow from that:
+
+- `axis` answers the label of an entry's axis.
+- `minus-one` answers -1, of the same rank as the entry it is given.
+- `turned` answers the opposite of an entry.
 - `about` turns every entry of a number.
 
-![The first bit says which way round. The rest says where.](hotel/entry.png)
+![Entries come in opposite pairs, and each pair is an axis.](hotel/entry.png)
 
 ```
-.rest {
+.axis {
   .places ((0b + _) && {_});
   .after (places |& {((_ .0) = .0).!});
   after & {_ .1} | 0b
 };
-.turned {(((0b + _) .0).! + (rest _)) (_.<>)};
+.minus-one {(0b1 + (identity (axis _))) (_.<>)};
+.turned {_ +^ (minus-one _)};
 .about {_ & {turned _} | (0 _)};
-; [0b1, 0c1, 0o5, 0v8] & {[rest _, turned _]}
+; [0b0, 0c0, 0o0, 0v0] & {minus-one _}
+# [0b1, 0c2, 0o4, 0vg]
+; [0b1, 0c1, 0o5, 0v8] & {[axis _, turned _]}
 # [[0b, 0b0], [0b1, 0c3], [0b01, 0o1], [0b1000, 0vo]]
+; 0o01234567 & {axis _}
+# [0b00, 0b01, 0b10, 0b11, 0b00, 0b01, 0b10, 0b11]
+; [floor1, floor2, floor3, floor4] & {_ |& failing{[axis (turned _), turned (turned _)] = [axis _, _]} .#}
+# [0, 0, 0, 0]
 ; [about 0b001, about 0c0123, about 0v8l, about [0b01000, 0b10101]]
 # [0b110, 0c2301, 0vo5, [0b11000, 0b00101]]
 ```
@@ -1069,7 +1089,7 @@ Three functions follow from that:
 >
 > - `0b + _` writes an entry in bits
 > - `xs && {_}` gives each member with the name of its place, as `[.0, 0b1]`, so
->   `rest` can leave out the one at `.0`
+>   `axis` can leave out the one at `.0`
 > - A value before a type is cast to it: `(_.<>)` writes the answer in the
 >   digits it was given
 
@@ -1077,14 +1097,14 @@ Three functions follow from that:
 
 To multiply two numbers, pair every entry of one with every entry of the other,
 as before. The two entries that meet are composed, as in step 4. The meeting may
-also turn, which turns the answer about. Whether it does depends on where the
-two are. A law answers that, with one bit. `still` never turns, and `turning`
-always does.
+also turn, which turns the answer about. Whether it does depends on their two
+axes. A law is given the two labels, and answers with one bit. `still` never
+turns, and `turning` always does.
 
 ![Compose two entries, and the law decides the turn.](hotel/meet.png)
 
 ```
-.meet (.law, .p, .q)^{((law [rest p, rest q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
+.meet (.law, .p, .q)^{((law [axis p, axis q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
 .times (.law, .xs, .ys)^{(xs &|& ys) & {meet [law, _ .0, _ .1]} | (0 xs)};
 .still (.p, .q)^{0b0};
 .turning (.p, .q)^{0b1};
@@ -1092,19 +1112,18 @@ always does.
 # [0o6, 0o21, 0v2f]
 ```
 
-So the first bit of the answer is the composition of three bits: the first bit
-of one, the first bit of the other, and the turn. **That is the sign rule, at
-every rank.**
+So the orientation of the answer is the composition of three bits: the two
+orientations, and the turn. **That is the sign rule, at every rank.**
 
 ```
 ; [still, turning] & {.law _; [floor1, floor2, floor3, floor4] & {(_ &|& _) |& failing((.p, .q)^{
-  ((meet [law, p, q]) .0) = (((p .0) +^ (q .0)) +^ (law [rest p, rest q]))
+  ((meet [law, p, q]) .0) = (((p .0) +^ (q .0)) +^ (law [axis p, axis q]))
 }) .#}}
 # [[0, 0, 0, 0], [0, 0, 0, 0]]
 ```
 
-`level` reads two numbers as the same when, at every Xorridor, the entries one
-way round cancel those the other way round. Nothing is deleted.
+`level` reads two numbers as the same when, on every axis, the entries of one
+orientation cancel those of the other. Nothing is deleted.
 
 ```
 .level (.xs, .ys)^{
@@ -1117,12 +1136,12 @@ way round cancel those the other way round. Nothing is deleted.
 # [0b111111, <>]
 ```
 
-### 7.4 At rank 1 there is nowhere to go
+### 7.4 Rank 1 has one axis
 
-At rank 1 every entry is at the Identity of Floor 0, its one Xorridor. Two bits
-are four pairs, and `still` meets each of them in its composition. So the sign
-rule is the one of step 6, and so is the product. That is counted on every case
-too. `turning` does not agree, unless one row is empty.
+At rank 1 the two entries are one axis, so a law has nothing to tell apart. Two
+bits are four pairs, and `still` meets each of them in its composition. So the
+sign rule is the one of step 6, and so is the product. That is counted on every
+case too. `turning` does not agree, unless one row is empty.
 
 ```
 ; (0b01 &|& 0b01) & {[meet [still, _ .0, _ .1], (_ .0) +^ (_ .1)]}
@@ -1138,10 +1157,10 @@ too. `turning` does not agree, unless one row is empty.
 # 0
 ```
 
-### 7.5 Without a turn, the Xorridors add nothing new
+### 7.5 Without a turn, more axes add nothing new
 
-An entry composed with itself is the Identity, with the first bit `0b0`. So
-without a turn the square of every entry is 1, and none is -1.
+An entry composed with itself is the Identity, which is 1. So without a turn the
+square of every entry is 1, and none is -1.
 
 ```
 ; [floor1, floor2, floor3, floor4] & {_ |& failing{(meet [still, _, _]) = (identity _)} .#}
@@ -1150,7 +1169,8 @@ without a turn the square of every entry is 1, and none is -1.
 
 Two entries can meet in either order, and three in either grouping. `orders` and
 `groups` count the times that makes a difference. With `still` it never does.
-They are given the Xorridors of one Floor, and `0b0 + x` is an entry at `x`.
+They are given the Xorridors of one Floor, as the labels of axes, and `0b0 + x`
+is an entry on the axis `x`.
 
 ```
 .regroup (.law, .x, .y, .z)^{.p (0b0 + x); .q (0b0 + y); .r (0b0 + z);
@@ -1164,13 +1184,13 @@ They are given the Xorridors of one Floor, and `0b0 + x` is an entry at `x`.
 
 ### 7.6 Without a turn, a product can be zero when neither factor is
 
-Take any entry `x` that is not at the Identity. Its square is 1. So
-`(1 + x)(1 - x)` is `1 + x - x - 1`, and that is zero. Neither factor is.
-`one-and` lists every such entry of a Floor. It is so of all of them, as soon as
-an entry has somewhere to be.
+Take any entry `x` that is not on the Identity's axis. Its square is 1. Multiply
+out `(1 + x)(1 - x)`, and the four terms are 1, `x`, `-x` and -1. They cancel,
+so the product is zero, and neither factor is. `one-and` lists every such entry
+of a Floor. It is so of all of them, as soon as there is a second axis.
 
 ```
-.one-and (.fl)^{fl |& {0b1 ~ (rest _)}};
+.one-and (.fl)^{fl |& {0b1 ~ (axis _)}};
 .vanishing (.law, .fl)^{(one-and fl) |& {.x _; level [(times [law, [identity x, x], [identity x, turned x]]), []]} .#};
 ; [floor2, floor3, floor4] & {[(one-and _).#, vanishing [still, _]]}
 # [[2, 2], [6, 6], [14, 14]]
@@ -1183,7 +1203,8 @@ So a turn is needed.
 ## 8. Let the turn notice when Xorridors differ
 
 Step 7 ended with a need: products that are zero when neither factor is. A turn
-can prevent that, if it notices when Xorridors differ.
+can prevent that, if it notices when Xorridors differ. The Xorridors of this
+step are the labels of axes, and a law is given two of them.
 
 Meeting the Identity changes nothing, so a turn never turns there. Other
 Xorridors diverge when none of them is the Identity, and no comparison among
@@ -1439,29 +1460,30 @@ rows whose entries are the Xorridors of its Floor. Each rung shows one new
 thing, and rank 5 takes one away. Below them, rank 0 can only count. At every
 rank the shortest row for zero is the empty one.
 
-Whatever the rank, two entries meet at the comparison of where they are. A turn
-changes the first bit of the entry they meet in, and nothing after it. So the
-sign rule of step 7 now has a turn in it.
+Whatever the rank, two entries meet on one axis, and its label is the
+composition of their two labels. A turn changes the orientation of the entry
+they meet in, and never its axis. So the sign rule of step 7 now has a turn in
+it.
 
 ![Five rungs above counting.](hotel/ladder.png)
 
 ```
 ; [floor1, floor2, floor3, floor4] & {(_ &|& _) |& failing((.p, .q)^{
-  (rest (meet [cayley, p, q])) = ((rest p) +^ (rest q))
+  (axis (meet [cayley, p, q])) = ((axis p) +^ (axis q))
 }) .#}
 # [0, 0, 0, 0]
 ; [floor1, floor2, floor3, floor4] & {(_ &|& _) |& failing((.p, .q)^{
-  ((meet [cayley, p, q]) .0) = (((p .0) +^ (q .0)) +^ (cayley [rest p, rest q]))
+  ((meet [cayley, p, q]) .0) = (((p .0) +^ (q .0)) +^ (cayley [axis p, axis q]))
 }) .#}
 # [0, 0, 0, 0]
 ```
 
 ### 9.1 Rank 1: the integers
 
-The entries of rank 1 are at the Identity of Floor 0, its one Xorridor. There is
-nothing to turn on, so the product is the one of step 6, and two bits meet in
-their composition. Those are the four pairs of bits. Which way round is negative
-was fixed in step 6, by the whole numbers.
+Rank 1 has one axis, the Identity's. There is nothing to turn on, so the product
+is the one of step 6, and two bits meet in their composition. Those are the four
+pairs of bits. Which orientation is negative was fixed in step 6, by the whole
+numbers.
 
 ```
 ; (0b01 &|& 0b01) & {[meet [cayley, _ .0, _ .1], (_ .0) +^ (_ .1)]}
@@ -1472,11 +1494,10 @@ was fixed in step 6, by the whole numbers.
 
 ### 9.2 Rank 2: can a square be negative?
 
-The entries of rank 2 are at the two Xorridors of Floor 1, and the step away is
-at the one that is not the Identity. Taken twice, it comes back turned around,
-because the turn notices it. The step away is `0c1`, which is `0b01`. Twice, it
-is `0c2`, which is `0b10`: the one that differs at its first place, and nowhere
-after.
+The entries of rank 2 are on two axes, and the step away is on the one that is
+not the Identity's. Taken twice, it comes back turned around, because the turn
+notices it. The step away is `0c1`, which is `0b01`. Twice, it is `0c2`, which
+is `0b10`, and that is -1.
 
 ![Two steps turn you around. Four bring you back.](hotel/four-steps.png)
 
@@ -1491,11 +1512,11 @@ Four such steps come back to `0c0`. That is Re-Entry.
 
 #### 9.2.1 Rank 2 is a plane
 
-Read the Identity as a step east, and the other Xorridor of Floor 1 as a step
-north. A row is a walk, and `point` says where it ends: one integer for each
-Xorridor of Floor 1. Nothing was chosen for its centre, which is the walk that
-comes to nothing. Meeting one step north is a quarter turn. `part` reads one of
-the integers: the entries at `r` one way round, less those the other way round.
+Read `0c0` as a step east, and `0c1` as a step north. A row is a walk, and
+`point` says where it ends: one integer for each axis. Nothing was chosen for
+its centre, which is the walk that comes to nothing. Meeting one step north is a
+quarter turn. `part` reads one of the integers: the entries of one orientation
+on the axis `r`, less those of the other.
 
 ![Meet one step north, and the walk makes a quarter turn.](hotel/plane.png)
 
@@ -1538,12 +1559,12 @@ Denum, and not the point.
 To meet, two walks must know where each pair of steps lands. That takes two
 answers:
 
-- The comparison of the two Xorridors says on which axis: east and its opposite,
+- The composition of the two labels says on which axis: east and its opposite,
   or north and its opposite.
-- A sign rule says at which end.
+- A sign rule says at which end, and that is the orientation.
 
-At rank 1 there is one axis and no turn. At rank 2 the comparison puts north met
-with north on the axis of east, and does not say at which end. Meeting east
+At rank 1 there is one axis and no turn. At rank 2 the composition puts north
+met with north on the axis of east, and does not say at which end. Meeting east
 changes nothing, so that is the one thing left open:
 
 - `still` says east. Then `1 + i` times `1 - i` is zero, as in 7.6.
@@ -1588,10 +1609,10 @@ two steps.
 
 The sign rule comes before the orientation: north met with north, and north
 turned about met with itself, both land east turned about. `0c1` and `0c3` are
-different Xorridors of Floor 2, and that was not chosen. At the Identity the way
-round is fixed, as it was at rank 1. At the other Xorridor of Floor 1 nothing
-fixes it. Two entries are there. Each is the other turned about, and they meet
-themselves alike. No whole number is there to tell them apart.
+different Xorridors of Floor 2, and that was not chosen. On the Identity's axis
+the orientation is fixed, as it was at rank 1. On the other axis nothing fixes
+it. Each of its two entries is the other turned about, and they meet themselves
+alike. No whole number is there to tell them apart.
 
 ![Which way is north is our choice.](hotel/choose-north.png)
 
@@ -1602,23 +1623,23 @@ themselves alike. No whole number is there to tell them apart.
 
 We called the one whose first bit is `0b0` north. That orientation was chosen,
 and not found. The opposite choice calls the other one north. `conjugate` makes
-the opposite choice at every Xorridor that is not the Identity: it turns an
-entry about wherever its Xorridor has a `0b1`. Here that is one Xorridor. Twice
-is as it was. It respects meeting: there are four single steps, the four
-Xorridors of Floor 2, and each two of them meet alike before it and after. Walks
-meet one step at a time, so what holds of every two steps holds of every two
-walks. So at rank 2 meeting does not use the orientation, which enters only
-where a walk is read as a point. `flip-identity` turns an entry about at the
-Identity instead, where the way round was fixed and not chosen, and no two steps
-meet alike. Both ask only whether the Xorridor has a `0b1`, so both work at
-every rank. At rank 1 `flip-identity` is the negative.
+the opposite choice on every axis but the Identity's: it turns an entry about
+wherever the label of its axis has a `0b1`. Here that is one axis. Twice is as
+it was. It respects meeting: there are four single steps, the four Xorridors of
+Floor 2, and each two of them meet alike before it and after. Walks meet one
+step at a time, so what holds of every two steps holds of every two walks. So at
+rank 2 meeting does not use the orientation, which enters only where a walk is
+read as a point. `flip-identity` turns an entry about on the Identity's axis
+instead, where the orientation was fixed and not chosen, and no two steps meet
+alike. Both ask only whether the label has a `0b1`, so both work at every rank.
+At rank 1 `flip-identity` is the negative.
 
 One entry is a number too, the row of that one entry, so `breaks` meets the
 entries of a row two at a time.
 
 ```
-.conjugate {_ & {.p _; (0b1 ~ (rest p)) ? {turned p} : {p}} | (0 _)};
-.flip-identity {_ & {.p _; (0b1 ~ (rest p)) ? {p} : {turned p}} | (0 _)};
+.conjugate {_ & {.p _; (0b1 ~ (axis p)) ? {turned p} : {p}} | (0 _)};
+.flip-identity {_ & {.p _; (0b1 ~ (axis p)) ? {p} : {turned p}} | (0 _)};
 .breaks (.f, .es)^{(es &|& es) |& failing((.p, .q)^{(f (times [cayley, p, q])) = (times [cayley, f p, f q])}) .#};
 ; [conjugate moves, (conjugate (conjugate moves)) = moves]
 # [0c0321, <>]
@@ -1637,8 +1658,8 @@ can meet a copy of itself in two ways:
 - `measure` meets the conjugate of the copy.
 
 Each product has a natural reading and a diaphoric one. The opposite choice does
-one thing to a walk: it turns about its part away from the Identity. So it
-leaves alone every count, and every part at the Identity.
+one thing to a walk: it turns about its part off the Identity's axis. So it
+leaves alone every count, and every part on that axis.
 
 ![The two blocks of 12 cancel, and 9 + 16 is left.](hotel/forty-nine.png)
 
@@ -1653,15 +1674,15 @@ leaves alone every count, and every part at the Identity.
 
 So the opposite choice leaves alone:
 
-- only the part of `own` at the Identity: -7, which is 9 - 16
-- the whole of `measure`, which has no part away from the Identity
+- only the part of `own` on the Identity's axis: -7, which is 9 - 16
+- the whole of `measure`, which has no part off that axis
 
 The walk has 7 steps, 3 east and 4 north, so either product is a square of 7 by
 7 encounters. With the conjugate they fall into four blocks:
 
-- East with east is 9, and lands at the Identity.
-- North with turned north is 16, and lands at the Identity.
-- The other two are 12 each, and land away from it, one each way round. Those
+- East with east is 9, and lands at 1.
+- North with turned north is 16, and lands at 1.
+- The other two are 12 each, and land on the other axis, one at each end. Those
   cancel.
 
 What is left is 25, which is 9 + 16: **the sum of two squares.** It was not
@@ -1673,8 +1694,8 @@ The interlude below takes it to Pythagoras' theorem.
 # [[25, 12, 0, 12], [9, 24, 16, 0]]
 ```
 
-Without the conjugate the two blocks of 12 land the same way round and do not
-cancel, and the 16 land at the Identity turned around.
+Without the conjugate the two blocks of 12 land at the same end and do not
+cancel, and the 16 land at -1.
 
 The two numbers are two readings of one Denum:
 
@@ -1759,26 +1780,27 @@ count is of the ordered pairs of Xorridors that show it, on Floors 1, 2 and 3.
 
 These are the quaternions, and they are not commutative.
 
-#### 9.3.1 An orientation at each Xorridor but the Identity
+#### 9.3.1 An orientation on every axis but the Identity's
 
-At the Identity the way round is fixed. At every other Xorridor, which of its
-two entries begins with `0b0` was chosen, as north was. Rank 2 has one such
-Xorridor, rank 3 has three, and rank 4 has seven.
+On the Identity's axis the orientation is fixed. On every other axis, which of
+its two entries begins with `0b0` was chosen, as north was. Rank 2 has one such
+axis, rank 3 has three, and rank 4 has seven.
 
-`away` is the three of rank 3. `exchanged` takes a turn, and exchanges the two
-ways round at one Xorridor. Three more functions test the choices:
+`away` is the labels of the three at rank 3. `exchanged` takes a turn, and
+exchanges the two orientations on one axis. Three more functions test the
+choices:
 
-- `opposite-at` makes the opposite choice at the Xorridors it is given.
+- `opposite-at` makes the opposite choice on the axes it is given.
 - `breaks-under` takes a turn, such a change, and a row of entries. It counts
   the pairs that do not meet under that turn, after the change, as they met
   under `cayley` before it.
 - `reordered` is `cayley` with its two Xorridors exchanged.
 
-Take the eight entries of rank 3, which make 64 pairs. The opposite choice at
-one Xorridor breaks:
+Take the eight entries of rank 3, which make 64 pairs. The opposite choice on
+one axis breaks:
 
 - 24 of them under `cayley`
-- none under `cayley` exchanged at that Xorridor
+- none under `cayley` exchanged on that axis
 - none under `reordered`
 
 So one opposite choice writes another turn that notices, and that turn is
@@ -1790,7 +1812,7 @@ So one opposite choice writes another turn that notices, and that turn is
 .exchanged (.law, .r)^{(.x, .y)^{
   (((law [x, y]) +^ (side [r, x])) +^ (side [r, y])) +^ (side [r, x +^ y])
 }};
-.opposite-at (.rs)^{{_ & {.p _; ((rest p) ~ rs) ? {turned p} : {p}} | (0 _)}};
+.opposite-at (.rs)^{{_ & {.p _; ((axis p) ~ rs) ? {turned p} : {p}} | (0 _)}};
 .breaks-under (.law, .f, .es)^{(es &|& es) |& failing((.p, .q)^{(f (times [cayley, p, q])) = (times [law, f p, f q])}) .#};
 .reordered (.x, .y)^{cayley [y, x]};
 .es3 0o01234567;
@@ -1800,7 +1822,7 @@ So one opposite choice writes another turn that notices, and that turn is
 
 The conjugate is all the opposite choices at once: three of them here, and the
 one of rank 2. It also gives `cayley` in the other order, so the conjugate of
-two entries that meet is their conjugates meeting the other way round. At rank 2
+two entries that meet is their conjugates meeting in the other order. At rank 2
 the order did not matter, and nothing showed.
 
 ```
@@ -1813,11 +1835,11 @@ the order did not matter, and nothing showed.
 #### 9.3.2 The conjugate reverses the order at every rank
 
 That was counted at ranks 2 and 3, and it is so at every rank. Two entries meet
-at one Xorridor in either order, so only the first bit is in question.
+on one axis in either order, so only the orientation is in question.
 `not-identity` is `0b1` for a Xorridor that is not the Identity, which is where
-the conjugate turns an entry about. `reverses` compares the first bit of the
-conjugate of two entries met with that of their conjugates met the other way
-round. `still` does not pass.
+the conjugate turns an entry about. `reverses` compares the orientation of the
+conjugate of two entries met with that of their conjugates met in the other
+order. `still` does not pass.
 
 ```
 .Leave {[.left 0b0; .apply_ {@left (left +| _);}]};
@@ -1835,13 +1857,14 @@ round. `still` does not pass.
 
 #### 9.3.3 Which opposite choices leave the turn as written
 
-There are 8 ways to make opposite choices at three Xorridors:
+There are 8 ways to make opposite choices on three axes:
 
 - An even number of them leaves the turn as it is written.
 - An odd number writes it in the other order.
 
-Away from the Identity that is all that can happen. `flip-identity` changes the
-way round at the Identity. That is no opposite choice, and it breaks 40 pairs.
+On those axes that is all that can happen. `flip-identity` changes the
+orientation on the Identity's axis. That is no opposite choice, and it breaks 40
+pairs.
 
 ![Eight ways to choose are the corners of a cube.](hotel/eight-ways.png)
 
@@ -1855,12 +1878,12 @@ way round at the Identity. That is no opposite choice, and it breaks 40 pairs.
 # [<>, 40]
 ```
 
-Opposite choices leave the turn as written when the way round they give to a
-Xorridor where two meet is the two they give to those two, compared. So they are
-settled by the single steps, and rank `r` has `r - 1` of those. At rank 4 that
-leaves 8 of the 128, and the seven that change something are the lines of the
-Fano plane: make the opposite choice at the four points that are not on the
-line.
+Opposite choices leave the turn as written when the orientation they give to the
+axis where two meet is the composition of those they give to the two. So they
+are settled by the single steps, and rank `r` has `r - 1` of those. At rank 4
+that leaves 8 of the 128, and the seven that change something are the lines of
+the Fano plane: make the opposite choice on the four axes whose labels are the
+points that are not on the line.
 
 ```
 ; lines & {.l _; breaks [opposite-at (points |& {(_ ~ l).!}), 0x0123456789abcdef]}
@@ -1871,18 +1894,17 @@ line.
 
 Let a walk of any rank meet its conjugate. Two facts say what comes out:
 
-- An entry away from the Identity meets itself at the Identity, turned around,
-  and so it meets its conjugate at the Identity, not turned. That is Presence,
-  asked below of every Floor.
-- Two entries at different Xorridors away from the Identity meet one way round
-  in one order and the other way in the other. That is the claim about order
+- An entry off the Identity's axis meets itself at -1, and so it meets its
+  conjugate at 1. That is Presence, asked below of every Floor.
+- Two entries on different axes, neither of them the Identity's, meet at one end
+  in one order and at the other end in the other. That is the claim about order
   above, asked of every Floor.
 
-So away from the Identity everything cancels. What is left is at the Identity:
-the squares of the parts, added. An opposite choice turns one part about and
-changes no square. So this reading is the same under every choice, at every
-rank. So is the part at the Identity of a walk that meets itself. Both are
-counted at rank 3, on the 73 walks of up to two steps and all 8 ways.
+So off the Identity's axis everything cancels. What is left is on it: the
+squares of the parts, added. An opposite choice turns one part about and changes
+no square. So this reading is the same under every choice, at every rank. So is
+the part on the Identity's axis of a walk that meets itself. Both are counted at
+rank 3, on the 73 walks of up to two steps and all 8 ways.
 
 ```
 .ws3 ([0o] + (es3 & {_}) + ((es3 &|& es3) & {(_ .0) + (_ .1)}));
@@ -1935,19 +1957,20 @@ showed.
 
 ### 9.5 Rank 5: can a product be zero when neither factor is?
 
-The return of an entry is whatever brings it to the Identity. Undo asks: meet an
-entry with a number, then with the number's return. Is that one copy of the
-entry for each entry of the number? It is asked from both sides, for numbers
-whose Xorridors are all distinct. Through rank 4 the answer is always yes.
+The return of an entry is whatever brings it to 1. Undo asks: meet an entry with
+a number, then with the number's return. Is that one copy of the entry for each
+entry of the number? It is asked from both sides, for numbers whose entries are
+all on distinct axes. Through rank 4 the answer is always yes.
 
 These counts go up the ranks, so they write every number as a list of its
-entries. Two functions are given a Floor, and answer numbers at its Xorridors:
+entries. Two functions are given a Floor, and answer numbers on the axes it
+labels:
 
 - `steps` answers the numbers of one entry.
 - `forks` answers the numbers of two.
 
 ```
-.back (.law, .xs)^{xs & {.p _; .r (rest p); ((law [r, r]) = 0b1) ? {turned p} : {p}} | (0 xs)};
+.back (.law, .xs)^{xs & {.p _; .r (axis p); ((law [r, r]) = 0b1) ? {turned p} : {p}} | (0 xs)};
 .undone (.law, .xs, .p)^{
   .one ([p] | (0 xs));
   .copies (xs & {p} | (0 xs));
@@ -2001,7 +2024,7 @@ It is counted on a sample at each rank:
 
 - `numbers3` has two entries in each number, the second turned about or not.
 - `numbers4` has two, not turned about.
-- `threes4` has three, at the three points of a line.
+- `threes4` has three, on the axes labelled by the three points of a line.
 
 At rank 5 each of the two numbers above reads 2, and their meeting reads 0 and
 not 4.
@@ -2030,7 +2053,7 @@ https://app.quilt.bio/b/protology/packages/math/shtuka/tree/05487351d0ae8405801d
 Two things are so on every Floor:
 
 - **Presence:** every step away leaves a mark. Only the Identity, met with
-  itself, comes back the same way round.
+  itself, comes back not turned.
 - **Heredity**, from step 8.
 
 ```
@@ -2075,31 +2098,30 @@ Clifford's turn never exchanges the two, so it does not have the second.
 ```
 
 What is left is to read those cases as the doubling. This part is an argument in
-four parts, and HC does not check it. Fix a Floor n, and read a row whose
-entries are at its Xorridors as one integer for each Xorridor: how many entries
-are there one way round, less how many are there the other.
+four parts, and HC does not check it. Fix a Floor n, and let its Xorridors label
+the axes. Read a row as one integer for each axis: how many of its entries there
+have one orientation, less how many have the other.
 
 #### 9.7.1 The two readings agree
 
-`level` says two rows are the same when those integers are the same at every
-Xorridor. It adds one row to the other turned about, and asks whether the two
-sides balance. Joining rows adds the integers, and every list of integers has a
-row.
+`level` says two rows are the same when those integers are the same on every
+axis. It adds one row to the other turned about, and asks whether the two sides
+balance. Joining rows adds the integers, and every list of integers has a row.
 
 #### 9.7.2 What meeting does
 
 Write w(x, y) for the turn of two Xorridors, 0 or 1. Pairing sends each pair of
-entries, at x and at y, to the Xorridor x +^ y, with their first bits and w(x,
-y) combined. So the integer at Xorridor d is the sum, over all x and y with x +^
-y = d, of (-1)^w(x, y) times the integer at x times the integer at y. This
+entries, on the axes x and y, to the axis x +^ y, with their orientations and
+w(x, y) composed. So the integer on the axis d is the sum, over all x and y with
+x +^ y = d, of (-1)^w(x, y) times the integer on x times the integer on y. This
 depends only on the integers, so `level` survives meeting on either side.
 
 #### 9.7.3 The four cases are the four terms
 
 Split a row at Floor n + 1 into a, its Xorridors that are the same in the newest
 Contrast, and b, those that differ in it. Split a second one into c and d. Let *
-change the sign at every Xorridor that is not the Identity. Then the four cases,
-in the order above, give:
+change the sign on every axis but the Identity's. Then the four cases, in the
+order above, give:
 
 1. ac, which is the same in the newest Contrast
 2. da, which differs in it
@@ -2286,9 +2308,9 @@ nothing, meet and leave nothing. With `cayley` that waits for rank 5.
 
 ### A.2 The conjecture: no other turn notices
 
-Exchange the two ways round at a Xorridor that is not the Identity, and a turn
-still notices just what it did. So a turn is only told up to that. Which way
-round is written `0b0` at such a Xorridor was a choice of orientation, and the
+Exchange the two orientations on an axis that is not the Identity's, and a turn
+still notices just what it did. So a turn is only told up to that. Which entry
+of such an axis is written with `0b0` was a choice of orientation, and the
 exchange is the opposite choice. Rank 3 counts the opposite choices that leave
 this turn as it is written.
 
@@ -2348,9 +2370,9 @@ Floor is read as the same one on Floor 2, which is Heredity.
 # [512, 2]
 ```
 
-The two are one turn. Exchange the two ways round at any one Xorridor, and
-either becomes the other. One of them is `cayley`, and both agree with it on the
-three things above, for every three Xorridors. `split` does not.
+The two are one turn. Exchange the two orientations on any one axis, and either
+becomes the other. One of them is `cayley`, and both agree with it on the three
+things above, for every three Xorridors. `split` does not.
 
 ```
 .same-turn (.f, .g)^{((floor2 &|& floor2) |& failing{(f _) = (g _)} .#) = 0};
@@ -2548,8 +2570,7 @@ newest.
 With every bit marked, Clifford and Cayley-Dickson are one law on the Xorridors
 of Floors 1 and 2, and part on Floor 3. Neither reading of Clifford shows
 grouping on these Floors, and both lose undo sooner. Presence says where: each
-fails first where a Xorridor other than the Identity comes back the same way
-round.
+fails first where a Xorridor other than the Identity comes back not turned.
 
 - `marked` fails among the numbers of rank 4, from Floor 3.
 - `unmarked` fails among the numbers of rank 2, from Floor 1.
@@ -2726,10 +2747,10 @@ stays.
 
 ### C.5 Two ranks add at the higher
 
-`.uprank` gives each entry the Identity for the axis bit it lacks, so the bit
-`s` becomes the entry `s` and then `0b0`, and no entry is lost. `+` and `*`
-uprank the lower Denum first. That is counted, on every row of up to three bits
-with every walk of up to two steps.
+`.uprank` puts each entry on the Identity's axis of the higher rank: the bit `s`
+becomes the entry `s` and then `0b0`, and no entry is lost. `+` and `*` uprank
+the lower Denum first. That is counted, on every row of up to three bits with
+every walk of up to two steps.
 
 ![An integer can join a walk in the plane.](hotel/uprank.png)
 
@@ -2754,11 +2775,11 @@ for each Xorridor of Floor `r`, which is one for each entry a number of rank `r`
 can have. So the two ranks are the same. The order of the loads is not. The
 Denum takes the bits after the first with the newest most significant, and the
 Hotel writes the newest last. So `slots1` to `slots4` list the Xorridors of
-Floors 1 to 4 in the order of the Denum, and `loads` counts the entries at each
-of them, first one way round and then the other. Entries at a Xorridor of Floor
-`k` are of rank `k + 1`, so these are ranks 2 to 5. Give each entry one load,
-and the loads of the Denum product match the product of the entries, for every
-pair of Xorridors.
+Floors 1 to 4 in the order of the Denum, and `loads` counts the entries on the
+axis each one labels, first of one orientation and then of the other. An axis
+that a Xorridor of Floor `k` labels is of rank `k + 1`, so these are ranks 2 to
+5. Give each entry one load, and the loads of the Denum product match the
+product of the entries, for every pair of Xorridors.
 
 ```
 .newest {(0b01 &|& _) & {(_ .1) (_ .0)}};
