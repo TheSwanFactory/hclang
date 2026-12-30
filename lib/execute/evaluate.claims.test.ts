@@ -910,6 +910,34 @@ describe("evaluate: a claim about a count (spec a35/11, a35/11c)", () => {
     ]);
   });
 
+  it("is of one of several lists, which each is asked of", () => {
+    const one = "((bit = 0b0) ? {ps} : {[0b1]})";
+    asked(COUNTS, ".ps <[Bit]>, .bit Bit, .xs <B>", [
+      // Fridaay's, from the review of #723: it was a TypeError.
+      [`((${one} |& {<>}).#) = 1`, SOME],
+      [`((${one} |& {<>}).#) = (${one}.#)`, "<>"],
+      [`((${one} |& {()}).#) = 0`, "<>"],
+      [
+        `((${one} |& {_ = 0b1}).#) = ((bit = 0b0) ? {tally [ps, 0b1]} : {1})`,
+        "<>",
+      ],
+      ["((((bit = 0b0) ? {xs} : {0b01}) |& {_ = 0b1}).#) = 1", SOME],
+      ["(((bit = 0b0) ? {ps} : {()}) |& {<>}).# = (ps.#)", SOME],
+    ]);
+  });
+
+  it("is worked out with one of several numbers", () => {
+    const one = "((bit = 0b0) ? {1} : {2})";
+    asked(COUNTS, ".bit Bit, .xs <B>", [
+      [`(xs.# + ${one}) = (${one} + (xs.#))`, "<>"],
+      [`(xs.# + ${one}) = (xs.#)`, "()"],
+      [`(xs.# * ((bit = 0b0) ? {0} : {2})) = 0`, SOME],
+      // The error is the claim's own, or one that a list keeps.
+      ["xs.# = ((bit = 0b0) ? {xs.#} : {nosuch 1})", "<>"],
+      ["[xs.# = ((bit = 0b0) ? {xs.#} : {nosuch 1})] = [<>]", SOME],
+    ]);
+  });
+
   it("is a number: not nil, not a no, and of no type that is asked", () => {
     asked(COUNTS, THREE, [
       ["xs.# = ()", "()"],
@@ -1947,6 +1975,7 @@ describe("evaluate: a claim never says what a call denies", () => {
         () => `((${next()} &|& ${next()}) & (.x, .y)^{x +& y} | 0b)`,
         () => `(${next()} ${pick(["+^", "+&"])} ${next()})`,
         () => `(${next()} & {.x _; ${name()} & {_ +^ x} | 0b} | 0b)`,
+        () => `((${name()} = ${name()}) ? {${next()}} : {${next()}})`,
       ])();
     };
     const TESTS = "_=0b0 _=0b1 _=0b1 _=_.! _=0c2 _~<0b0,0b1> _~<0c0,0c1> _ ()"

@@ -1020,10 +1020,10 @@ class Asked implements Inquiry, Knowledge {
     );
     if (!(pieces instanceof StandIn)) return undefined;
     const answers = operation("&", pieces, receiver, receiverState);
+    const segments = segmentsOf(answers);
+    if (!segments) throw new Unsettled("|&");
     let size = Count.known(0n);
-    for (
-      const segment of segmentsOf(answers) ?? [answers as StandInList]
-    ) {
+    for (const segment of segments) {
       if (segment instanceof StandInKept) throw new Unsettled("|&");
       if (segment instanceof StandInList) {
         size = size.plus(this.kept(segment.source, segment));
@@ -1255,10 +1255,15 @@ class Asked implements Inquiry, Knowledge {
         ? this.branch(key, left, right, receiverState)
         : undefined;
     }
-    if (left instanceof StandInCount || right instanceof StandInCount) {
-      return this.reckon(key, left, right);
+    if (
+      left instanceof StandInCount || right instanceof StandInCount ||
+      key === "|&"
+    ) {
+      return this.eachWay(key, left, right, receiverState) ??
+        (key === "|&"
+          ? this.filter(left, right, receiverState)
+          : this.reckon(key, left, right));
     }
-    if (key === "|&") return this.filter(left, right, receiverState);
     const rowed = this.operateOnRow(key, left, right);
     if (rowed) return rowed;
     if (key === "=") {
@@ -1281,16 +1286,8 @@ class Asked implements Inquiry, Knowledge {
         ? this.fault(term) ?? this.standIn(term)
         : this.piece(term, grain);
     }
-    for (const [side, other] of [[left, right], [right, left]]) {
-      const each = side instanceof StandIn
-        ? side.each((value) =>
-          side === left
-            ? operation(key, value, other, receiverState)
-            : operation(key, other, value, receiverState)
-        )
-        : undefined;
-      if (each) return each;
-    }
+    const each = this.eachWay(key, left, right, receiverState);
+    if (each) return each;
     if (key === "~") return this.member(left, right);
     if (key === "&") return this.map(left, right, receiverState);
     if (PAIRING.has(key)) return this.pair(key, left, right);
@@ -1313,6 +1310,22 @@ class Asked implements Inquiry, Knowledge {
       return this.joinedRow(left, right) ?? this.longer(left, right);
     }
     throw new Unsettled(key);
+  }
+
+  /** What `key` answers for each value of a side that is one of several. */
+  private eachWay(
+    key: string,
+    left: Frame,
+    right: Frame,
+    receiverState?: ReceiverState,
+  ): Frame | undefined {
+    const ofLeft = left instanceof StandIn
+      ? left.each((value) => operation(key, value, right, receiverState))
+      : undefined;
+    return ofLeft ??
+      (right instanceof StandIn
+        ? right.each((value) => operation(key, left, value, receiverState))
+        : undefined);
   }
 
   /** `frame` as a term of the claim. */
