@@ -123,30 +123,26 @@ there are exactly two states.
 
 ## 2. Rooms and Floors
 
-Return to a Contrast, and it keeps its state or changes it. Here `a` starts as
-`<>` and is replaced by its opposite twice. `keeps` lists every state it has
-had, oldest first.
+Return to a Contrast, and it keeps its state or changes it. `keeps` lists the
+states it has had, oldest first. Here it changed, and changed back.
 
 ```hc
-.a <>; .keeps [a];
-.a (a.!); .keeps (keeps + [a]);
-.a (a.!); .keeps (keeps + [a]);
-; keeps
-# [<>, [], <>]
+.keeps [<>, [], <>];
 ; keeps.#
 # 3
-; a = (keeps .0)
-# <>
+; [keeps .0, keeps .1, keeps .2]
+# [<>, [], <>]
+; keeps + [[]]
+# [<>, [], <>, []]
 ```
 
-Giving a name a second time replaces what it had. `+` joins one list to the end
-of another, `keeps .0` is the first member of the list, and `keeps.#` is how
-many members it has.
+`keeps.#` is how many members the list has. `keeps .0` is the first member, and
+`keeps .1` the next. `+` joins one list to the end of another.
 
-After two changes `a` is in its first state again. Returning to one Contrast is
-called **Re-Entry**. It can go on for as long as we like, and the list grows.
-But the Contrast is only ever in one of its two states, so Re-Entry alone builds
-nothing larger.
+After two changes the Contrast is in its first state again. Returning to one
+Contrast is called **Re-Entry**. It can go on for as long as we like, and the
+list grows. But the Contrast is only ever in one of its two states, so Re-Entry
+alone builds nothing larger.
 
 ![Return to one Contrast: it is only ever in two states.](../hc/hotel/re-entry.png)
 

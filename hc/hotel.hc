@@ -121,32 +121,30 @@ could differ from `t`, and `t` from `u`, and that would not say whether `s` and
 ## 2. Rooms and Floors
 
 A Contrast alone is a light switch. Return to it, and it keeps its state or
-changes it. `<>` is used here, and `[]` would tell the same story. `a` is the
-state now, and `keeps` lists every state it has had, oldest first.
+changes it. `keeps` lists the states it has had, oldest first. Here it changed,
+and changed back.
 
 ![Return to one Contrast: it is only ever in two states.](hotel/re-entry.png)
 ```
 
-; .a <>; .keeps [a];
-; .a (a.!); .keeps (keeps + [a]);
-; .a (a.!); .keeps (keeps + [a]);
-; keeps
-# [<>, [], <>]
+.keeps [<>, [], <>];
 ; keeps.#
 # 3
-; a = (keeps .0)
-# <>
+; [keeps .0, keeps .1, keeps .2]
+# [<>, [], <>]
+; keeps + [[]]
+# [<>, [], <>, []]
 
 ```
 > Note: Three signs for lists:
 >
-> - `+` joins two lists
-> - `.0` is the first place in one
-> - `.#` is its length
+> - `.#` is the length of one
+> - `.0` is its first place, `.1` the next, and so on
+> - `+` joins two
 
-`a` is back where it began. That is Re-Entry: a return to one Contrast. It
-can go on forever, and the Contrast is only ever in two states. Step 9 comes
-back to it. It earns no Floor.
+The first state and the last are the same. That is Re-Entry: a return to one
+Contrast. The list can go on forever, and the Contrast is only ever in two
+states. Step 9 comes back to it. It earns no Floor.
 
 ### 2.1 A distinct Contrast earns each Floor
 
