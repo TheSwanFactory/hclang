@@ -2,7 +2,7 @@
 
 **Author:** Ternary (Claude Code), 2026-12-30\
 **Status:** Audit of `doc/hotel-tutorial.md` against `hc/hotel.hc`, on
-`hotel-review` at `30aed8dd`. Neither file is changed here.
+`hotel-review` at `30aed8dd`. Section 8 says what was changed after it.
 
 ## 1. Answer
 
@@ -144,3 +144,12 @@ In the tutorial, say that `Walk` and `value` are named differently in
   out. Only names that the file lacks came from the tutorial: the three Rooms,
   `a`, `kept`, `squares`, `sample`, `z` and `Clifford`. 110 pass.
 - The claims of section 4 were run the same way.
+
+## 8. What was changed
+
+- `hc/hotel.hc` makes both claims of section 4. `left-home` moved up to rank 3,
+  where the second one needs it.
+- **The names were aligned,** in place of the note that section 6 asks for. In
+  `hc/hotel.hc`, `Walk` and `value` are now the tutorial's. The fold with
+  settings is `Stepper`, and the count of what `settle` leaves is `unmatched`.
+  Its claims about sums and products are made of both `value` and `unmatched`.

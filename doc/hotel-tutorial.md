@@ -1367,9 +1367,10 @@ The
 takes the shadows further, and says where the question came from.
 
 This page follows [`hc/hotel.hc`](../hc/hotel.hc), which builds the same things
-tersely, in the same eight steps and with the same names. It writes `cayley` in
-a longer way, to compare it with other laws, and HC says the two are the same
-for rows of any length. The file holds several things this page only mentions:
+tersely, in the same eight steps and with the same names. It writes `cayley` and
+`marked` in a longer way, as two settings of one fold, and HC says that each is
+the same as the one here for rows of any length. The file holds several things
+this page only mentions:
 
 - a way to cancel opposites one at a time that uses no number, in step 5,
 - a trial of all 16 possible rules for two bits, which picks out XOR, in step 5,

@@ -371,17 +371,19 @@ comes to zero, and it happened.
 # [<>, ()]
 ```
 These are the integers. HC's own numbers appear only to check the reading.
+`value` subtracts one count of the Denum from the other, and `unmatched` counts
+what `settle` leaves. They are one number.
 ```
 .size {.x _; (x = []) ? {0} : {1 + (size (x .1))}};
-.value {.v (settle _); (v = []) ? {0} : {((v .0) = 0b0) ? {size v} : {-(size v)}}};
-.excess {.s (sides _); (s .0) - (s .1)};
-; lower |& failing{(value _) = (excess _)} .#
+.unmatched {.v (settle _); (v = []) ? {0} : {((v .0) = 0b0) ? {size v} : {-(size v)}}};
+.value {.s (sides _); (s .0) - (s .1)};
+; lower |& failing{(unmatched _) = (value _)} .#
 # 0
-; cases |& failing((.xs, .ys)^{((settle xs) = (settle ys)) = ((excess xs) = (excess ys))}) .#
+; cases |& failing((.xs, .ys)^{((settle xs) = (settle ys)) = ((value xs) = (value ys))}) .#
 # 0
-; cases |& failing((.xs, .ys)^{(value (xs + ys)) = ((excess xs) + (excess ys))}) .#
+; cases |& failing((.xs, .ys)^{.r (xs + ys); .v ((value xs) + (value ys)); [unmatched r, value r] = [v, v]}) .#
 # 0
-; cases |& failing((.xs, .ys)^{(value (multiply [xs, ys])) = ((excess xs) * (excess ys))}) .#
+; cases |& failing((.xs, .ys)^{.r (multiply [xs, ys]); .v ((value xs) * (value ys)); [unmatched r, value r] = [v, v]}) .#
 # 0
 ```
 **Two sizes.** A row of entries writes a number. Its length is how many
@@ -463,7 +465,7 @@ Each Floor casts a row of Pascal's triangle: Floor `k`, the row of `k + 1`
 numbers. On Floor 3, Xorridors one bit apart are the edges of a cube, each
 counted from both ends, and each edge changes the shadow by two.
 ```
-.shadow {excess _};
+.shadow {value _};
 .census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
@@ -598,14 +600,14 @@ them zipped, and so only as far as the shorter.
 .step (.swapped, .here, .there, .right, .i, .j, .mark)^{
   ((swapped = 0b1) ? {there} : {here}) +^ (i +& (right +^ (j +& mark)))
 };
-.Walk {[.swap (_ .0); .gather (_ .1); .mark (_ .2); .state [0b0, 0b0, 0b0, 0b0]; .apply_ (.i, .j)^{
+.Stepper {[.swap (_ .0); .gather (_ .1); .mark (_ .2); .state [0b0, 0b0, 0b0, 0b0]; .apply_ (.i, .j)^{
   .h (state .0); .t (state .1); .l (state .2); .r (state .3);
   @state [
     (step [swap [i, j], h, t, r, i, j, mark]), (step [swap [j, i], t, h, l, j, i, mark]),
     (gather [l, i]), (gather [r, j])
   ];
 }]};
-.turn (.swap, .gather, .mark, .x, .y)^{((x |&| y) | (Walk [swap, gather, mark])).state .0};
+.turn (.swap, .gather, .mark, .x, .y)^{((x |&| y) | (Stepper [swap, gather, mark])).state .0};
 ```
 `cayley` swaps when the right bit is `0b1`, and remembers whether a Xorridor
 has left the Identity: whether any of its bits was `0b1`.
@@ -622,10 +624,10 @@ bits were `0b1`. It is Clifford's law.
 ; floor2 & {.x _; floor2 & {cayley [x, _]} | 0b}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
-With its settings written in, `cayley` is a shorter fold. The Hotel tutorial
-uses that one, and the two agree however long the rows are.
+With its settings written in, `cayley` is a shorter fold, `Walk`. The Hotel
+tutorial uses that one, and the two agree however long the rows are.
 ```
-.Direct {[
+.Walk {[
   .turns 0b0; .swapped 0b0; .left-away 0b0; .right-away 0b0;
   .apply_ (.i, .j)^{
     .t turns; .s swapped; .l left-away; .r right-away;
@@ -635,7 +637,20 @@ uses that one, and the two agree however long the rows are.
     @right-away (r +| j)
   }
 ]};
-; {(cayley [xs, ys]) = ((xs |&| ys) | (Direct ())).turns} ?~ (.xs Bits, .ys Bits)
+; {(cayley [xs, ys]) = ((xs |&| ys) | (Walk ())).turns} ?~ (.xs Bits, .ys Bits)
+# <>
+```
+So is `marked`, with its own settings written in.
+```
+.Clifford {[
+  .turns 0b0; .right-odd 0b0;
+  .apply_ (.i, .j)^{
+    .t turns; .r right-odd;
+    @turns ((i +& (j +^ r)) +^ t);
+    @right-odd (r +^ j)
+  }
+]};
+; {(marked [xs, ys]) = ((xs |&| ys) | (Clifford ())).turns} ?~ (.xs Bits, .ys Bits)
 # <>
 ```
 **No side is named.** A turn takes two Xorridors. Take both from one Room,
@@ -1247,6 +1262,24 @@ way round. At rank 2 the order did not matter, and nothing showed.
 ; [es3, moves] & {.es _; [cayley, reordered] & {breaks-under [_, conjugate, es]}}
 # [[24, 0], [0, 0]]
 ```
+**That is so at every rank.** Two entries meet at one Xorridor in either order,
+so only the first bit is in question. `left-home` is `0b1` for a Xorridor that
+is not the Identity, which is where the conjugate turns an entry about.
+`reverses` compares the first bit of the conjugate of two entries met with that
+of their conjugates met the other way round. `still` does not pass.
+```
+.Leave {[.left 0b0; .apply_ {@left (left +| _);}]};
+.left-home {((_ & {_}) | (Leave ())).left};
+; [left-home 0b010, left-home 0b00, left-home 0b]
+# [0b1, 0b0, 0b0]
+.reverses (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  ((law [p, q]) +^ (left-home (apart [p, q]))) = (((law [q, p]) +^ (left-home p)) +^ (left-home q))
+};
+; {reverses [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
+# <>
+; {reverses [still, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
+# $!.sometimes...
+```
 There are 8 ways to make opposite choices at three Xorridors. An even number
 of them leaves the turn as it is written, and an odd number writes it in the
 other order. Away from the Identity that is all that can happen.
@@ -1399,13 +1432,8 @@ https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb4
 `q` on one Floor, and take each up a Floor, as the same in the new Contrast
 or as different. There are four cases. Heredity is the first. These are the
 other three, and together they say what the turn is on the next Floor,
-whatever the Floor. `left-home` is `0b1` for a Xorridor that is not the
-Identity.
+whatever the Floor. `left-home` is from rank 3 above.
 ```
-.Leave {[.left 0b0; .apply_ {@left (left +| _);}]};
-.left-home {((_ & {_}) | (Leave ())).left};
-; [left-home 0b010, left-home 0b00, left-home 0b]
-# [0b1, 0b0, 0b0]
 .second-leaves (.law, .ps)^{.p (lefts ps); .q (rights ps);
   (law [older p, newer q]) = (law [q, p])
 };
