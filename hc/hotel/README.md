@@ -30,6 +30,9 @@ Follow the newest ones, whose names begin with `011.10b`:
   one bit on each level, between the two states it compares. Never lay it flat
   beside a standing Room. Where Rooms lie on their sides, as in 5.1, it lies
   between them.
+- **The two readings:** the natural reading is grey, since it does not ask which
+  bit is which. The diaphoric reading is in colour, and links and fades the bits
+  that cancel, but keeps them.
 - **Order:** the oldest Contrast is on the left of a row, and at the bottom of a
   column.
 - **Entries (step 7 on):** leave a gap after the first bit, which is the sign.
@@ -153,7 +156,8 @@ The mathematics of these is right, and the text is crowded:
 ## Step 6: Xorridor arithmetic
 
 - **6.1 Addition is concatenation** (`natural.svg`)\
-  Ignore the kind of bit and count. These are the whole numbers.
+  Join two rows in grey, and count: 2 + 3 = 5. These are the whole numbers.\
+  Model: `swp-005.svg`
 - **6.2 The Denum** (`denum.svg`)\
   Sort the bits by kind and count each. The order is forgotten, and nothing
   else.
@@ -161,9 +165,9 @@ The mathematics of these is right, and the text is crowded:
   Pair off opposites. What is left is the integer, and the pairs are still
   there.
 - **6.2.2 One Denum, two readings** (`two-readings.svg`)\
-  One Denum gives a total and a difference. Each forgets something, and the two
-  together give it back.\
-  Model: `swp-010.svg`
+  Read three rows both ways, side by side: `0b00`, `0b0001` and `0b0011`. The
+  first two share a diaphoric reading, and the last two a natural one.\
+  Model: `swp-008.svg` and `swp-010.svg`
 - **6.3 Multiplication is the cartesian product** (`copies.svg`)\
   Each bit of the first row adds a line: the second row for `0b0`, and its
   opposite for `0b1`. Show `0b00 × 0b001` as two copies, `0b001001` (value 2),

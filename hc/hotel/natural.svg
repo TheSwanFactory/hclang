@@ -1,69 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="315"
-  viewBox="0 0 960 315" role="img" aria-labelledby="title desc">
-  <title id="title">The natural reading counts every bit</title>
-  <desc id="desc">Ignore the kind of bit and count: the whole numbers.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="438"
+  viewBox="0 0 960 438" role="img" aria-labelledby="title desc">
+  <title id="title">The natural reading: just count</title>
+  <desc id="desc">Grey, because it does not ask which bit is which.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
       <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
     </marker>
   </defs>
-  <rect width="960" height="315" fill="#fff" />
+  <rect width="960" height="438" fill="#fff" />
   <g font-family="Arial, Helvetica, sans-serif">
-    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
-      text-anchor="middle">The natural reading counts every bit</text>
-    <rect x="103.0" y="111.0" width="42" height="42" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="124.0" cy="132" r="8.82" fill="#000" stroke="none"
-      stroke-width="2" />
-    <rect x="149.0" y="111.0" width="42" height="42" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="170.0" cy="132" r="8.82" fill="#000" stroke="none"
-      stroke-width="2" />
-    <rect x="195.0" y="111.0" width="42" height="42" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="207.18" y="123.18" width="17.64" height="17.64" rx="0" fill="white"
-      stroke="#000" stroke-width="1.4112" />
-    <text x="170" y="177.0" font-size="18" font-weight="400"
-      text-anchor="middle" fill="#52667c">0b001</text>
-    <line x1="170" y1="181" x2="170" y2="216" stroke="#172b44"
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">The natural reading: just count</text>
+    <rect x="90" y="72" width="780" height="104" rx="10" fill="#eef2f6" />
+    <text x="280" y="100" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b01</text>
+    <text x="680" y="100" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b110</text>
+    <rect x="235.5" y="115" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <circle cx="256.5" cy="136" r="8.82" fill="#8798a8" />
+    <rect x="282.5" y="115" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <rect x="294.68" y="127.18" width="17.64" height="17.64" fill="#8798a8" />
+    <rect x="612" y="115" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <rect x="624.18" y="127.18" width="17.64" height="17.64" fill="#8798a8" />
+    <rect x="659" y="115" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <rect x="671.18" y="127.18" width="17.64" height="17.64" fill="#8798a8" />
+    <rect x="706" y="115" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <circle cx="727" cy="136" r="8.82" fill="#8798a8" />
+    <text x="480" y="146" font-size="32" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <line x1="480" y1="184" x2="480" y2="214" stroke="#172b44"
       stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
-    <text x="170" y="249" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">3</text>
-    <rect x="413.0" y="111.0" width="42" height="42" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="434.0" cy="132" r="8.82" fill="#000" stroke="none"
-      stroke-width="2" />
-    <rect x="459.0" y="111.0" width="42" height="42" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="471.18" y="123.18" width="17.64" height="17.64" rx="0" fill="white"
-      stroke="#000" stroke-width="1.4112" />
-    <rect x="505.0" y="111.0" width="42" height="42" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="526.0" cy="132" r="8.82" fill="#000" stroke="none"
-      stroke-width="2" />
-    <text x="480" y="177.0" font-size="18" font-weight="400"
-      text-anchor="middle" fill="#52667c">0b010</text>
-    <line x1="480" y1="181" x2="480" y2="216" stroke="#172b44"
-      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
-    <text x="480" y="249" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">3</text>
-    <rect x="746.0" y="111.0" width="42" height="42" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="758.18" y="123.18" width="17.64" height="17.64" rx="0" fill="white"
-      stroke="#000" stroke-width="1.4112" />
-    <rect x="792.0" y="111.0" width="42" height="42" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="804.18" y="123.18" width="17.64" height="17.64" rx="0" fill="white"
-      stroke="#000" stroke-width="1.4112" />
-    <text x="790" y="177.0" font-size="18" font-weight="400"
-      text-anchor="middle" fill="#52667c">0b11</text>
-    <line x1="790" y1="181" x2="790" y2="216" stroke="#172b44"
-      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
-    <text x="790" y="249" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">2</text>
-    <text x="480.0" y="291" font-size="19" font-weight="400"
-      text-anchor="middle"
-      fill="#52667c">Ignore the kind of bit and count: the whole numbers.</text>
+    <rect x="260" y="222" width="440" height="104" rx="10" fill="#eef2f6" />
+    <text x="480" y="250" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b01110</text>
+    <rect x="365" y="265" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <circle cx="386" cy="286" r="8.82" fill="#8798a8" />
+    <rect x="412" y="265" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <rect x="424.18" y="277.18" width="17.64" height="17.64" fill="#8798a8" />
+    <rect x="459" y="265" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <rect x="471.18" y="277.18" width="17.64" height="17.64" fill="#8798a8" />
+    <rect x="506" y="265" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <rect x="518.18" y="277.18" width="17.64" height="17.64" fill="#8798a8" />
+    <rect x="553" y="265" width="42" height="42" rx="3" fill="#dbe3ea"
+      stroke="#9fb0bf" stroke-width="1.5" />
+    <circle cx="574" cy="286" r="8.82" fill="#8798a8" />
+    <text x="480" y="376" font-size="32" font-weight="700" text-anchor="middle"
+      fill="#172b44">2 + 3 = 5</text>
+    <text x="480" y="414" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Grey, because it does not ask which bit is which.</text>
   </g>
 </svg>

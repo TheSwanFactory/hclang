@@ -515,7 +515,7 @@ is zero. **Adding is putting one row after the other.** A row of 2 and a row of
 This is the **natural reading** of a row. It counts the bits, and does not ask
 which is which.
 
-![Ignore the kind of bit, and count.](../hc/hotel/natural.png)
+![Two bits and three bits make five.](../hc/hotel/natural.png)
 
 ### 6.2 The Denum, and the opposite of a number
 
@@ -583,7 +583,18 @@ Here are the Denum of `0b010` and its two readings, and what each one forgets.
 
 Together the two readings give the Denum back, and neither gives it alone.
 
-![One Denum gives a total and a difference.](../hc/hotel/two-readings.png)
+![The natural reading in grey, and the diaphoric in colour.](../hc/hotel/two-readings.png)
+
+```hc
+; [0b00, 0b0001, 0b0011] & {sides _}
+# [[2, 0], [3, 1], [2, 2]]
+; [0b00, 0b0001, 0b0011] & {_.#}
+# [2, 4, 4]
+; [0b00, 0b0001, 0b0011] & {value _}
+# [2, 2, 0]
+```
+
+The first two rows share a diaphoric reading, and the last two a natural one.
 
 ```hc
 ; [sides 0b010, 0b010.#, value 0b010]

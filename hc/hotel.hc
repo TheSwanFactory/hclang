@@ -683,7 +683,7 @@ the counts add. Nothing added to something ever comes to nothing. These are the
 whole numbers of 2.2, now the count of a row of bits, and zero is the empty
 row.
 
-![Ignore the kind of bit, and count.](hotel/natural.png)
+![Two bits and three bits make five.](hotel/natural.png)
 ```
 
 ; cases |& failing((.xs, .ys)^{(xs + ys).# = (xs.# + (ys.#))}) .#
@@ -768,9 +768,20 @@ A Denum has two readings:
 - The **diaphoric reading** is its difference, `p - m`, and forgets how many
   pairs cancelled.
 
-Together they give `p` and `m` back, and neither does alone.
+Together they give `p` and `m` back, and neither does alone. The first two rows
+here share a diaphoric reading, and the last two a natural one.
 
-![One Denum gives a total and a difference.](hotel/two-readings.png)
+![Natural in grey, and diaphoric in colour.](hotel/two-readings.png)
+```
+
+; [0b00, 0b0001, 0b0011] & {sides _}
+# [[2, 0], [3, 1], [2, 2]]
+; [0b00, 0b0001, 0b0011] & {_.#}
+# [2, 4, 4]
+; [0b00, 0b0001, 0b0011] & {value _}
+# [2, 2, 0]
+
+```
 
 ### 6.3 Multiplication is the cartesian product
 
