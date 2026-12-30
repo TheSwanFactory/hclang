@@ -134,9 +134,10 @@ export class Terms {
   }
 }
 
-/** Whether `term` can only be `<>` or `()`. */
+/** Whether `term` can only be `<>` or a no, which is `()` or `[]`. */
 export function isAnswer(term: Term): boolean {
-  if (term.value) return term.value === Frame.all || term.value === Frame.nil;
+  if (term.value) return term.value === Frame.all || term.value.denies();
+  if (term.op === "list") return term.parts.length === 0;
   return ANSWERS.has(term.op) || (term.op === "!" && isAnswer(term.parts[0])) ||
     (term.op === "choice" && term.parts.slice(1).every(isAnswer));
 }

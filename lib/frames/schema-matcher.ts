@@ -95,7 +95,7 @@ export function admits(
     if (inquiry()?.isOpen(answer)) throw new Unsettled("a test's answer");
     return answer.is.error === true
       ? { admitted: false, reason: answer }
-      : { admitted: answer !== Frame.nil };
+      : { admitted: !answer.denies() };
   }
   return {
     admitted: candidate.isEqualTo(value) || value.matchesKind(candidate),
@@ -105,7 +105,7 @@ export function admits(
 /**
  * Finite equality type with delegation to nested first-class types and
  * predicate candidates. A closure candidate is called with the value and
- * admits it unless it answers nil or an error; when no candidate matches, the
+ * admits it unless it answers a no, `()` or `[]`, or an error; when no candidate matches, the
  * first error a predicate answered is the failure's reason (#536). The call
  * runs under a guard that refuses writes to shared state, so a predicate that
  * writes through its argument answers `$!.schema-predicate-effect` instead.

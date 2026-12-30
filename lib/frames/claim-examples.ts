@@ -76,11 +76,13 @@ export function examplesOf(claim: Frame): Examples {
       const answer = callSchemaPredicate(claim, argumentOf(names, given))
         .referent();
       // An error says neither, and nothing else is an answer to a claim.
-      if (answer !== Frame.all && answer !== Frame.nil) {
+      if (answer !== Frame.all && !answer.denies()) {
         if (answer.isError()) failure ??= answer;
         continue;
       }
-      if (!found.has(answer)) found.set(answer, written(names, given));
+      // `[]` is a no, and is reported as one (spec a35/04).
+      const said = answer.denies() ? Frame.nil : answer;
+      if (!found.has(said)) found.set(said, written(names, given));
       if (found.size === 2) {
         return {
           both: `<> ${found.get(Frame.all)} () ${found.get(Frame.nil)}`,
