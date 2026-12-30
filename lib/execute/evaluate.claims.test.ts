@@ -65,7 +65,8 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
     it("answers yes or no, and nothing else (spec a31/18)", () => {
       asked(FLIP, ".a Flip", [
         ["7", "$!.type-error <<>, ()> 7"],
-        ["[]", "$!.type-error <<>, ()> []"],
+        // `[]` is a no, so a claim that answers it has said no (spec a35/04).
+        ["[]", "()"],
         ["0b0", "$!.type-error <<>, ()> 0b0"],
       ]);
       // What stands for several values has no text, so the claim is named.
@@ -73,7 +74,6 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["s", ".s <0>"],
         ["s", ".s <0, 1>"],
         ["[s]", ".s <0, 1>"],
-        ["s & {_}", ".s <[<0b0, 0b1>]>"],
         ["(s = 0) ? {1} : {2}", ".s <0, 1>"],
         ["(s = 0) ? {[s]} : {7}", ".s <0, 1>"],
       ];
@@ -85,12 +85,20 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       }
       expect(answer(".C {[.^ C; _]}; {s} ?~ (.s <^C>)"))
         .toBe("$!.type-error <<>, ()> { s }");
+      // A list with no known element may be `[]`, which is a no.
+      expect(answer("{s & {_}} ?~ (.s <[<0b0, 0b1>]>)"))
+        .toMatch(/^\$!\.unsettled/);
+      expect(answer("{s} ?~ (.s <[], 3>)")).toMatch(/^\$!\.unsettled/);
+      // One that can only be `[]` is a no.
+      expect(answer("{s} ?~ (.s <[]>)")).toBe("()");
+      expect(answer("{s.!} ?~ (.s <<>>)")).toBe("()");
     });
 
     it("is so only sometimes when what it answers may be yes or no", () => {
       asked(FLIP, ".a, .b Flip, .c <0, <>>, .d <<>, ()>", [
-        ["a", OPEN],
-        ["b", OPEN],
+        // A Flip may be `<>` or `[]`, which are yes and no.
+        ["a", SOME],
+        ["b", SOME],
         ["c", OPEN],
         ["d", SOME],
         ["(d = <>) ? {7} : {d}", OPEN],
@@ -188,6 +196,82 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
     });
   });
 
+  describe("the two built-in sides, `<>` and `[]` (spec a35/04)", () => {
+    const given = ".Contrast <<>, []>; .Room <[Contrast]>; " +
+      ".xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t}}; " +
+      ".opposite {_ & {_.!}};";
+
+    it("have an opposite and a difference, with nothing defined", () => {
+      asked(given, ".h Contrast, .s Contrast, .t Contrast", [
+        ["s.!.! = s", "<>"],
+        ["s.! = s", "()"],
+        ["(s - s.!) = 0b1", "<>"],
+        ["(s.! - t.!) = (s - t)", "<>"],
+        ["((h - s) +^ (h - t)) = (s - t)", "<>"],
+        ["s = t", SOME],
+        ["s ? {s = <>} : {s = []}", "<>"],
+        ["s.!", SOME],
+        ["s.! = []", SOME],
+        ["s.! = ()", "()"],
+      ]);
+    });
+
+    it("are the no of a negated law, `.?+` or `.?-`", () => {
+      const laws = ".Only <.?+ {(_ = 2).!}; 1, 2>; " +
+        ".Never <.?- {(_ = 2).!}; 1, 2>; " +
+        ".Either <.?- {(_ = 1) ? {(_ = 1).!} : {(_ = 1).!}}; 1, 2, 3>;";
+      expect(answer(`${laws} [1 ~ Only, 2 ~ Only]`)).toBe("[<>, ()]");
+      expect(answer(`${laws} [1 ~ Never, 2 ~ Never]`)).toBe("[(), <>]");
+      asked(laws, ".a Only, .b Never, .c Either", [
+        ["a = 1", "<>"],
+        ["b = 2", "<>"],
+        ["b = 1", "()"],
+        ["c = 1", "<>"],
+      ]);
+      expect(answer(`${laws} {(a ~ Only) = (a = 1)} ?~ (.a <1, 2>)`))
+        .toBe("<>");
+    });
+
+    it("have differences that are gathered into a row of Bits", () => {
+      const rows = `.Contrast <<>, []>; .Room <[Contrast]>; .Loose <<>, [], 1>;
+.xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t} | 0b}; .opposite {_ & {_.!}};`;
+      asked(rows, ".p Room, .q Room", [
+        ["(xorridor [p, q]) ~ <0b0.<>>", "<>"],
+        ["(xorridor [opposite p, q]) = (xorridor [p, q]).!", "<>"],
+        ["(xorridor [p, p]) = (p & {0b0} | 0b)", "<>"],
+        ["(xorridor [p, q]) = (xorridor [p, p])", SOME],
+      ]);
+      // Not where a difference may be something else, or an error.
+      asked(rows, ".p <[Loose]>, .q <[Loose]>", [
+        ["(xorridor [p, q]) ~ <0b0.<>>", OPEN],
+      ]);
+    });
+
+    it("are not a row of Bits, nor a list that holds something", () => {
+      asked("", ".xs <0b0.<>>", [
+        ["(xs ? {1} : {2}) = 1", "<>"],
+        ["(xs : 7) = xs", "<>"],
+      ]);
+      expect(answer("0b ? {1} : {2}")).toBe("1");
+      // Nor is a list with a known element, where one with none may be.
+      asked("", ".xs <[<0b0, 0b1>]>", [
+        ["((xs + [0b0]) ? {1} : {2}) = 1", "<>"],
+        ["(xs ? {1} : {2}) = 1", SOME],
+      ]);
+    });
+
+    it("make Rooms that a list holds, and Xorridors that do not change", () => {
+      asked(given, ".p Room, .q Room", [
+        ["(xorridor [opposite p, opposite q]) = (xorridor [p, q])", "<>"],
+      ]);
+      expect(answer(`${given} [[<>, [], []] ~ Room, [<>, ()] ~ Room]`))
+        .toBe("[<>, ()]");
+      expect(answer(".a <>; .k [a]; .a (a.!); .k (k + [a]); k")).toBe(
+        "[<>, []]",
+      );
+    });
+  });
+
   describe("two sides", () => {
     it("differ by a bit, which is what one law says", () => {
       asked(SIDE, ".a Side, .b Side", [
@@ -206,9 +290,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
     it("admits what keeps the law with itself", () => {
       expect(
         answer(
-          `${SIDE} [0b0, 0b1, <>, (), 0b01, 0x0, 1, -1, 0, “a”] & {_ ~ Side}`,
+          `${SIDE} [0b0, 0b1, <>, [], (), 0b01, 0x0, 1, -1, 0, “a”] & {_ ~ Side}`,
         ),
-      ).toBe("[<>, <>, <>, <>, (), (), (), (), (), ()]");
+      ).toBe("[<>, <>, <>, <>, (), (), (), (), (), (), ()]");
     });
   });
 
@@ -266,7 +350,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["((a +^ b) = 0b0) = (a = b)", "<>"],
         ["(a +^ b) ~ Two", "<>"],
         ["(a +| b) = (a +& b)", SOME],
-        ["(a = 0b0) = (a = 0b1).!", "<>"],
+        // The opposite of `<>` is `[]`, which is not `=` to `()`.
+        ["(a = 0b0) = (a = 0b1).!", SOME],
+        ["((a = 0b0).!) = (a = 0b1).!.!", "<>"],
         ["a = 5", "()"],
       ]);
     });
@@ -475,16 +561,16 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["“” a = “a”", OPEN],
         ["(a | 0) = a", OPEN],
         ["(a == a)", OPEN],
-        ["(a ? 1 : 2) = 1", OPEN],
+        ["(a ? 1 : 2) = 1", SOME],
         ["a.nosuch = 1", OPEN],
         ["(a ~ <{_ = 1}>) = <>", OPEN],
         ["([a] & {_ ~ Side}) = [<>]", "<>"],
-        ["(a & {_}) = [a]", OPEN],
+        ["(a & {_}) = [a]", SOME],
         ["(a & 5) = 5", OPEN],
         ["(a |&| [1]) = 5", OPEN],
         ["(a |&| 5) = 5", OPEN],
         ["([a] | 0) = 0", OPEN],
-        ["([a] | \\0\\) = a", OPEN],
+        ["([a] | \\0\\) = a", SOME],
         ["(a .< 3) = <>", OPEN],
         ["(a 5) = 1", OPEN],
         ["(5 a) = 1", OPEN],
@@ -494,9 +580,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["(a = {1}) = (a = {1})", OPEN],
         ["(a ~ [0b0, a])", OPEN],
         ["(a ~ <>) = <>", "<>"],
-        ["(a : 5) = a", OPEN],
+        ["(a : 5) = a", "<>"],
         ["([a, 1] ~ Side)", OPEN],
-        ["{.x a; x} ()", OPEN],
+        ["{.x a; x} ()", SOME],
       ]);
     });
 
@@ -576,13 +662,13 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       ]);
     });
 
-    it("is never nil, so `?` runs what follows and `:` does not", () => {
+    it("is never nil, so `:` does not run, and `?` runs unless it is empty", () => {
       asked(given, ".xs Pairs, .ys Pairs", [
-        ["((xs & {_}) ? {1} : {2}) = 1", "<>"],
+        ["((xs & {_}) ? {1} : {2}) = 1", SOME],
         ["((xs & {_}) : {2}) = (xs & {_})", "<>"],
         ["(xs & {_}) = ()", "()"],
         ["((xs & {_}) + [0b1]) = ()", "()"],
-        ["((xs &|& ys) ? {1} : {2}) = 1", "<>"],
+        ["((xs &|& ys) ? {1} : {2}) = 1", SOME],
       ]);
     });
 
@@ -1003,8 +1089,8 @@ describe("evaluate: a claim that is so of some values only (spec a31/19)", () =>
     asked("", ".xs <[<0, 1>]>", [
       ["(xs & {5.!}) = xs", SOME],
       ["(xs = []) : ((xs & {nosuch}) = [])", SOME],
-      // The first is a list whatever `xs` is, so every call answers yes.
-      ["(xs & {nosuch}) ? {<>} : {()}", OPEN],
+      // The first is a list whatever `xs` is, and an empty one is a no.
+      ["(xs & {nosuch}) ? {<>} : {()}", SOME],
       // No call answers, so the claim's error is one a call gives.
       ["(xs & {nosuch}) + 5.!", "$!.name-missing .!"],
     ]);
@@ -1139,7 +1225,8 @@ describe("evaluate: a claim never says what a call denies", () => {
   /** Whether an answer is yes, or undefined for an error. */
   const verdict = (said: Frame): boolean | undefined => {
     // A statement that answers nil answers no frame, so nil is read as text.
-    if (said.is.error || said.toString() === "()") {
+    // `[]` is a no too, as `?` reads it (spec a35/04).
+    if (said.is.error || said.toString() === "()" || said.denies()) {
       return said.is.error ? undefined : false;
     }
     return true;
@@ -1333,7 +1420,7 @@ describe("evaluate: a claim never says what a call denies", () => {
       return made.replace(from, to);
     };
     const { settled, examples, wrong } = sweep(
-      400,
+      450,
       ["<B>", "<C>"],
       ROWS,
       ["p", "q"],
@@ -1383,6 +1470,30 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(100);
     expect(examples).toBeGreaterThan(60);
+  });
+
+  it("of any two values of a type that lists `[]` (spec a35/04)", () => {
+    const resumed = seed;
+    const { settled, wrong } = sweep(
+      300,
+      ["Contrast", "Three", "Nos", "Side"],
+      VALUES,
+      ["a", "b"],
+      () => {
+        const made = value(2, ["a", "b"]);
+        const claim = pick([
+          () => value(1, ["a", "b"]),
+          () => `${made} = ${near(made)}`,
+          () => `${made} = ${pick(["[]", "()", "<>"])}`,
+          () => test(2, ["a", "b"]),
+        ])();
+        return random() < 0.5 ? claim : claim.replaceAll("()", "[]");
+      },
+      `${TYPES} .Contrast <<>, []>; .Three <<>, (), []>; .Nos <(), []>;`,
+    );
+    seed = resumed;
+    expect(wrong).toEqual([]);
+    expect(settled).toBeGreaterThan(60);
   });
 
   it("of a fold of any list of its types into any object", () => {

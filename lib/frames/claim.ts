@@ -454,6 +454,7 @@ class Asked implements Inquiry, Knowledge {
   public readonly terms = new Terms();
   public readonly yes = this.terms.value("<>", Frame.all);
   public readonly no = this.terms.value("()", Frame.nil);
+  public readonly empty = this.compute("list", [])!;
   private readonly solver = new ClaimSolver(this);
   /** The kinds of object met so far, told apart by what no name decides. */
   private readonly shapes: { slots: readonly Slot[]; term: Term }[] = [];
@@ -503,13 +504,16 @@ class Asked implements Inquiry, Knowledge {
    */
   public answer(claim: Frame, written: string): Frame {
     const answer = this.run(claim);
-    if (answer.isError() || answer === Frame.all || answer === Frame.nil) {
-      return answer;
-    }
+    if (answer.isError() || answer === Frame.all) return answer;
+    // A claim that answers `[]` has said no, as `?` reads it (spec a35/04).
+    if (!(answer instanceof StandIn) && answer.denies()) return Frame.nil;
     if (this.neverAnswers(answer)) {
       // What stands for several values has no text, so the claim is named.
       const subject = this.isOpen(answer) ? written : subjectOf(answer);
       return Frame.error(`$!.type-error <<>, ()> ${subject}`);
+    }
+    if (answer instanceof StandIn && this.isEmpty(answer.term) === true) {
+      return Frame.nil;
     }
     if (!(answer instanceof StandIn) || !isAnswer(answer.term)) {
       throw new Unsettled("neither yes nor no");
@@ -522,24 +526,37 @@ class Asked implements Inquiry, Knowledge {
   }
 
   /**
-   * Whether `answer` is neither `<>` nor `()`, whatever the names stand for. A
-   * list and an object never are. A value that may be one is not known to be.
+   * Whether `answer` is no answer, neither `<>` nor a no, whatever the names
+   * stand for. A list that holds something and an object never are. A value
+   * that may be one is not known to be.
    */
   private neverAnswers(answer: Frame): boolean {
     if (answer instanceof StandInChoice) {
       return answer.ways().every((way) => this.neverAnswers(way.referent()));
     }
     if (!(answer instanceof StandIn)) {
-      return !answer.isError() && answer !== Frame.all && answer !== Frame.nil;
+      return !answer.isError() && answer !== Frame.all && !answer.denies();
     }
-    if (answer.asList() || answer instanceof StandInRow) return true;
-    return !isAnswer(answer.term) &&
+    const list = answer.asList();
+    // One with no known element may hold none, and `[]` is a no.
+    if (list) return (list.last?.length ?? 0) > 0;
+    // A row of Bits is no list, so an empty one is not a no.
+    if (answer instanceof StandInRow) return true;
+    return !isAnswer(answer.term) && this.isEmpty(answer.term) === false &&
       [this.yes, this.no].every((side) =>
         this.solver.settle(
           this.terms.of("=", answer.term, side),
           new Set(),
         ) === false
       );
+  }
+
+  /** Whether `term` is always `[]`, or never. */
+  private isEmpty(term: Term): boolean | undefined {
+    return this.solver.settle(
+      this.terms.of("=", term, this.empty),
+      new Set(),
+    );
   }
 
   public standIn(term: Term): StandIn {
@@ -865,7 +882,12 @@ class Asked implements Inquiry, Knowledge {
       if (op === "fold") return operation("|", left, right);
       return operation(op, left, right);
     });
-    return answer.isError() ? undefined : this.termOf(answer);
+    if (answer.isError()) return undefined;
+    const term = this.termOf(answer);
+    // An empty list that was answered is a value, the no (spec a35/04).
+    return term.value === undefined && answer.referent().denies()
+      ? this.terms.value(`list ${term.id}`, answer.referent())
+      : term;
   }
 
   /** The laws a type states, read once as terms. */
@@ -901,7 +923,7 @@ class Asked implements Inquiry, Knowledge {
     return this.listsValues(schema)
       ? schema.asArray().map((value) => {
         const term = this.termOf(value);
-        return term.value ? term : this.compute("list", [])!;
+        return term.value ? term : this.empty;
       })
       : [];
   }
@@ -1251,12 +1273,24 @@ class Asked implements Inquiry, Knowledge {
     if (each) return each;
     // What is run may not be, so it may not write what is there without it.
     const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
-    // Only nil is `=` to `()`, so that is what both of these ask, of an answer
-    // as of anything else (spec a32/01, 9.7).
+    // A row of Bits is neither nil nor a list, and a list made longer holds
+    // something, so neither is a no.
+    if (left instanceof StandInRow || left.asList()?.last?.length) {
+      return key === "?" ? run : left;
+    }
+    // Only nil is `=` to `()`, so that is what `:` asks, of an answer as of
+    // anything else (spec a32/01, 9.7). `?` asks whether it is a no, and `[]`
+    // is one too (spec a35/04).
     const isNil = this.terms.of("=", left.term, this.no);
-    return key === "?"
-      ? this.choice(isNil, Frame.nil, run)
-      : this.choice(isNil, run, left);
+    if (key === ":") return this.choice(isNil, run, left);
+    const { term } = left;
+    // The opposite of an answer is a no exactly when the answer is `<>`.
+    if (term.op === "!" && isAnswer(term.parts[0])) {
+      return this.choice(term.parts[0], Frame.nil, run);
+    }
+    if (isAnswer(term)) return this.choice(isNil, Frame.nil, run);
+    const isEmpty = this.terms.of("=", term, this.empty);
+    return this.choice(isNil, Frame.nil, this.choice(isEmpty, Frame.nil, run));
   }
 
   private member(value: Frame, type: Frame): Frame {
@@ -1454,9 +1488,34 @@ class Asked implements Inquiry, Knowledge {
     const open = listOf(list);
     if (!open) return undefined;
     const elements = [open.list.opened(this.depth).element, ...open.last ?? []];
-    return elements.every((each) => this.pieceGrain(each) === grain)
-      ? this.rowOf(grain, list as StandIn)
-      : undefined;
+    if (elements.every((each) => this.pieceGrain(each) === grain)) {
+      return this.rowOf(grain, list as StandIn);
+    }
+    if (!elements.every((each) => this.isPiece(each, grain))) return undefined;
+    return this.rowOf(
+      grain,
+      this.mapped(
+        list as StandIn,
+        (each) =>
+          this.pieceGrain(each) === undefined
+            ? this.piece(this.termOf(each), grain)
+            : each,
+      ),
+    );
+  }
+
+  /**
+   * Whether `frame` is always one piece of Bits of `grain`, though it is not
+   * made as one. The difference of two sides, `s - t`, is always one bit when
+   * each side is `<>` or `[]` (spec a35/04).
+   */
+  private isPiece(frame: Frame, grain: Grain): boolean {
+    const known = this.pieceGrain(frame);
+    if (known !== undefined) return known === grain;
+    if (!this.standsIn(frame)) return false;
+    const pieces = this.typeTerm(this.pieceType(grain));
+    const asked = this.terms.of("~", this.termOf(frame), pieces);
+    return this.solver.settle(asked, freeElements(asked)) === true;
   }
 
   /**

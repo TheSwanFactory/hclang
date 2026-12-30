@@ -69,10 +69,12 @@ describe("claim: what stands for a value says what it is", () => {
       ["((xs & {a +^ b}) | 0b) ~ (0b0.<>)", "<>"],
       ["((xs & {a +^ b}) | 0b) = ((xs & {b +^ a}) | 0b)", "<>"],
       ["((xs & {a +^ 0c1}) | 0c) ~ (0c0.<>)", "<>"],
-      // An element whose type lists nothing is no piece.
-      ["((xs & {_}) | 0b) ~ (0b0.<>)", OPEN],
-      // Minus makes no piece, and neither do two pieces of two grains.
-      ["((xs & {a - b}) | 0b) ~ (0b0.<>)", OPEN],
+      // So is an element that a law says is one, and the difference of two.
+      ["((xs & {_}) | 0b) ~ (0b0.<>)", "<>"],
+      ["((xs & {a - b}) | 0b) ~ (0b0.<>)", "<>"],
+      ["((xs & {_ - a}) | 0b) = ((xs & {a - _}) | 0b)", "<>"],
+      // Two pieces of two grains make none, nor does what may be no bit.
+      ["((xs & {_ + 1}) | 0b) ~ (0b0.<>)", OPEN],
       ["((xs & {(a +^ 0c1) +^ 0x1}) | 0x) ~ (0x0.<>)", OPEN],
     ]);
   });

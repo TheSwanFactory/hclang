@@ -72,7 +72,7 @@ export class ClaimSolver {
     const graph = this.graphOf(claim, assumed, elements);
     if (graph.impossible) return true;
     const value = graph.valueOf(claim);
-    if (value && !value.is.void) return true;
+    if (value && !value.denies()) return true;
     if (assumed.size - this.supposed >= MAX_DEPTH) return false;
 
     // Where it is `()`, what was assumed may yet turn out to be impossible.

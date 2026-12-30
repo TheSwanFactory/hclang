@@ -639,7 +639,7 @@ it acts as the boolean `true` value.
 ; <>
 # <>
 ; <>.!
-# ()
+# []
 ; ()
 # ()
 ```

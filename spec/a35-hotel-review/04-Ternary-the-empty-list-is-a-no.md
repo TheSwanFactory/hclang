@@ -140,7 +140,13 @@ claim of `hc/denum.hc`.
   then whether it is `[]`.
 
 A claim that answers `[]` has said no. It was a `$!.type-error`. A claim that
-answers a list which may be empty, such as `{xs & {_}}`, is `$!.unsettled`.
+answers a list which may be empty, such as `{xs & {_}}`, is `$!.unsettled`. A
+list with a known element, `xs + [x]`, is never a no, and neither is a row of
+Bits (02b).
+
+The sweeps' claims were compared with those of v0.95.1. Each one that was
+settled there and is not here does turn: it asks `?` of a list that may be
+empty, or whether nil has a type whose law is `_ = _.!.!`.
 
 The sweep that calls each settled claim on every value of its types ("a claim
 never says what a call denies") passes with `[]` read as a no.
@@ -160,5 +166,7 @@ no as `?` does, and so do the laws `.?+` and `.?-`.
 
 - `deno task test`: the library's 358 tests, the 46 documents and the rest pass.
 - The boxes above: all claims answer as shown.
-- **Not done:** `doc/hotel-tutorial.md` and `hc/hotel.hc` still build the
-  Contrast as a class. Section 3 is what they would become.
+- **`hc/hotel.hc`** now says `.Contrast <<>, []>`, with no class, no `heads` and
+  no `tails`. Its other steps are as they were: 214 claims pass, none fails, and
+  the one that was unimplemented still is.
+- **Not done:** `doc/hotel-tutorial.md` still builds the Contrast as a class.

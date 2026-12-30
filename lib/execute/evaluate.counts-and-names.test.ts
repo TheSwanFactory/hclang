@@ -174,7 +174,7 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
     it("and nil keeps its sizes and its other side", () => {
       expectRows([
         ["[() .#, () .##, () .###]", "[(), 1, ()]"],
-        ["[() .!, <> .!, (1 = 2) .!]", "[<>, (), <>]"],
+        ["[() .!, <> .!, (1 = 2) .!]", "[<>, [], <>]"],
       ]);
     });
   });

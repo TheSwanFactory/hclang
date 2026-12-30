@@ -292,7 +292,13 @@ export class FrameArray extends FrameList {
    * @ignore
    */
   public override opposite(): Frame | undefined {
-    return oppositeDeclaredBy(this);
+    return oppositeDeclaredBy(this) ?? (this.denies() ? Frame.all : undefined);
+  }
+
+  /** A list that holds nothing, and declares nothing, is a no. */
+  public override denies(): boolean {
+    return this.data.length === 0 && this.meta_length() === 0 &&
+      !this.hasDeclaredParent();
   }
 
   /**
@@ -411,3 +417,5 @@ export class FrameArray extends FrameList {
     this.adoptData([]);
   }
 }
+
+Frame.no = () => new FrameArray([]);
