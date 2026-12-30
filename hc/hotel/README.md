@@ -225,9 +225,9 @@ The mathematics of these is right, and the text is crowded:
   1 stays, and times -1 goes to the other end. The entries are boxes. Whatever
   is an operation, arrow or text, is in purple, here and in `four-steps.svg`.
 - **9.2 Rank 2: can a square be negative?** (`four-steps.svg`)\
-  Two axes, and all sixteen multiplications, in a panel for each multiplier.
-  Times 1 stays, times `i` is a quarter turn, times -1 a half turn, and times
-  `-i` a quarter turn back.
+  Two axes, and all sixteen multiplications, in a panel for each multiplier: 1
+  and -1 first, as at rank 1, and then `i` and `-i`. Say that which way `i`
+  turns is our choice.
 - **9.2.1 Rank 2 is a plane** (`plane.svg`)\
   Three steps east and four north. Meet one step north, and the walk makes a
   quarter turn.

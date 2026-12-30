@@ -1064,19 +1064,23 @@ Then `0c2` is -1, as at rank 1. Write `i` for `0c1`. The box before this one
 says `i * i = -1`, and no integer has that square. `0c3` is -1 times `i`, so it
 is `-i`. The digits 0, 1, 2 and 3 are the powers of `i`.
 
-There are four entries, so there are sixteen multiplications. Here is a row for
-each entry on the left, times 1, `i`, -1 and `-i` in turn.
+There are four entries, so there are sixteen multiplications. Take the entries
+in the order 1, -1, `i`, `-i`. Here is a row for each one on the left, times all
+four in that order.
 
 ```hc
-; moves & {.x _; moves & {times [cayley, x, _]} | 0c}
-# [0c0123, 0c1230, 0c2301, 0c3012]
+; 0c0213 & {.x _; 0c0213 & {times [cayley, x, _]} | 0c}
+# [0c0213, 0c2031, 0c1320, 0c3102]
 ```
 
-![All sixteen multiplications of 1, i, -1 and -i.](../hc/hotel/four-steps.png)
+![All sixteen multiplications of 1, -1, i and -i.](../hc/hotel/four-steps.png)
 
-Each row is the one before it, moved along by one. Times 1 changes nothing.
-Times `i` moves every entry on by one, and times -1 by two. Four steps of `i`
-bring you back to where you began.
+The first two rows begin `02` and `20`. Those are the four multiplications of
+rank 1. Everything else is new. Times `i` is a quarter turn, and times `-i` is a
+quarter turn back. Two quarter turns are a half turn, which is times -1.
+
+**Which way `i` turns is our choice.** Exchange `i` and `-i`, and the picture
+turns the other way. In both, `i * i` is -1. Section 9.4 comes back to this.
 
 **A count at each entry.** Say a row of rank 2 has `A` entries at 1, `B` at `i`,
 `C` at -1 and `D` at `-i`. Those four counts are its **Denum**, as `[p, m]` was

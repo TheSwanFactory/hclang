@@ -1507,20 +1507,23 @@ not the Identity's. Taken twice, it comes back turned around, because the turn
 notices it. The step away is `0c1`, which is `0b01`. Twice, it is `0c2`, which
 is `0b10`, and that is -1.
 
-![All sixteen multiplications of 1, i, -1 and -i.](hotel/four-steps.png)
+![All sixteen multiplications of 1, -1, i and -i.](hotel/four-steps.png)
 
 ```
 ; times [cayley, 0c1, 0c1]
 # 0c2
-; 0c0123 & {.x _; 0c0123 & {times [cayley, x, _]} | 0c}
-# [0c0123, 0c1230, 0c2301, 0c3012]
+; 0c0213 & {.x _; 0c0213 & {times [cayley, x, _]} | 0c}
+# [0c0213, 0c2031, 0c1320, 0c3102]
 ```
 
 So `0c1` is `i`, and these are the complex numbers with integer parts. The last
-answer is all sixteen multiplications of `1`, `i`, `-1` and `-i`, with a row for
-each entry on the left. Each row is the one before it, moved along by one: to
-multiply by `i` is a quarter turn. Four of them come back to `0c0`. That is
-Re-Entry.
+answer is all sixteen multiplications, with 1, -1, `i` and `-i` in that order
+both down and across. The first two rows, as far as their second place, are the
+four of rank 1. Times `i` is a quarter turn, and four of them come back to
+`0c0`. That is Re-Entry.
+
+Which way that turn goes is our choice. Exchange `i` and `-i`, and the picture
+turns the other way. In both, `i * i` is -1. 9.2.4 takes this up.
 
 #### 9.2.1 Rank 2 is a plane
 
