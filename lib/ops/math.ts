@@ -180,7 +180,7 @@ export const Add = (source: Frame, block: Frame): Frame =>
       },
     );
 
-/** Whether a value is `<>` or `()`, the two answers. */
+/** Whether a value is an answer: `<>`, or a no, which is `()` or `[]`. */
 const isAnswer = (value: Frame): boolean =>
   value === Frame.all || value.denies();
 
@@ -191,14 +191,13 @@ const isAnswer = (value: Frame): boolean =>
  */
 const sideDifference = (left: Frame, right: Frame): Frame | undefined => {
   // kind test: a side is a single bit or an answer (a31/08 §1).
-  const sides = left instanceof FrameBits && right instanceof FrameBits
+  const bits = left instanceof FrameBits && right instanceof FrameBits;
+  const sides = bits
     ? left.isSingle() && right.isSingle()
     : isAnswer(left) && isAnswer(right);
   if (!sides) return undefined;
-  // Two answers are the same when both are yes or both are a no.
-  const same = left instanceof FrameBits
-    ? left.isEqualTo(right)
-    : left.denies() === right.denies();
+  // Two answers are the same when both are yes or both are a no (a35/04).
+  const same = bits ? left.isEqualTo(right) : left.denies() === right.denies();
   return FrameBits.fromLiteral(same ? "0b0" : "0b1");
 };
 
