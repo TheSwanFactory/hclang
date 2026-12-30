@@ -461,7 +461,7 @@ Floor 3 has eight Xorridors, and seven of them are not the Identity. Those
 seven are points. Two distinct points compose to a third, and any two of the
 three compose to the other.
 
-![Seven points, seven lines, three points to a line.](hotel/fano.png)
+![Seven points, seven lines, and one Xorridor left over.](hotel/fano.png)
 ```
 
 .points (floor3 |& {0b1 ~ _});
@@ -491,6 +491,20 @@ through every point, and any two distinct lines share exactly one.
 
 ```
 This is the smallest projective plane. It comes back at ranks 3 and 4.
+
+One Xorridor is left over. The Identity, `0b000`, is on no line, and no two
+different points compose to it. But compose any point with itself, and there it
+is.
+```
+
+; 0b000 ~ points
+# ()
+; points & {_ +^ _}
+# [0b000, 0b000, 0b000, 0b000, 0b000, 0b000, 0b000]
+
+```
+**Remember the lonely one.** In step 9 a point times itself lands there, and
+lands turned about. That is how a square can be negative.
 
 ## 5. Xorridor construction
 

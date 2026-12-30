@@ -121,7 +121,8 @@ The mathematics of these is right, and the text is crowded:
   The truth table, as three Xorridors: `0b0011`, then `0b0101`, is `0b0110`.
   Read down a column for each case.
 - **4A. Interlude: The Fano plane** (`fano.svg`)\
-  Seven points, seven lines, three points to a line. Nobody put it there.\
+  Seven points, seven lines, three points to a line. Nobody put it there. The
+  Identity stands apart in a dashed box, on no line: a teaser for step 9.\
   Model: `swp-004.svg`
 
 ## Step 5: Xorridor construction

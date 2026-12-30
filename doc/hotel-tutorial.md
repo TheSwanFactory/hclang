@@ -389,7 +389,21 @@ point is on three lines. This is the **Fano plane**, the smallest projective
 plane. It was not put in. It comes from composing Xorridors, and it needs no
 Room to be chosen. It comes back at rank 4.
 
-![Seven points, seven lines, three points to a line.](../hc/hotel/fano.png)
+![Seven points, seven lines, and one Xorridor left over.](../hc/hotel/fano.png)
+
+**One Xorridor is left over.** The Identity, `0b000`, is on no line, and no two
+different points compose to it. But compose any point with itself, and there it
+is.
+
+```hc
+; 0b000 ~ points
+# ()
+; points & {_ +^ _}
+# [0b000, 0b000, 0b000, 0b000, 0b000, 0b000, 0b000]
+```
+
+Remember the lonely one. In step 9 a point times itself lands there, and lands
+turned about. That is how a square can be negative.
 
 ## 5. Xorridor construction
 

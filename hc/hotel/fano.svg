@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="490"
   viewBox="0 0 960 490" role="img" aria-labelledby="title desc">
   <title id="title">The Fano plane of Floor 3</title>
-  <desc id="desc">Seven points, seven lines, three points to a line.</desc>
+  <desc
+    id="desc">Seven points, seven lines, three points to a line. And one left over.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
@@ -172,10 +173,24 @@
       fill="#172b44">+^</text>
     <line x1="143" y1="268" x2="283" y2="268" stroke="#abb8c5" stroke-width="2"
       stroke-linecap="round" />
-    <text x="213" y="365" font-size="18" font-weight="400" text-anchor="middle"
-      fill="#52667c">0b001 +^ 0b010 = 0b011</text>
+
     <text x="480.0" y="466" font-size="19" font-weight="400"
       text-anchor="middle"
-      fill="#52667c">Seven points, seven lines, three points to a line.</text>
+      fill="#52667c">Seven points, seven lines, three points to a line. And one left over.</text>
+    <rect x="805" y="88" width="102" height="45" rx="7" fill="white"
+      stroke="#172b44" stroke-width="2" stroke-dasharray="6 5" />
+    <rect x="810" y="96.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="824" cy="110.5" r="5.88" fill="#000" />
+    <rect x="842" y="96.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="856" cy="110.5" r="5.88" fill="#000" />
+    <rect x="874" y="96.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="888" cy="110.5" r="5.88" fill="#000" />
+    <text x="856" y="158" font-size="17" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b000, the Identity</text>
+    <text x="856" y="180" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#52667c">on no line, for now</text>
   </g>
 </svg>
