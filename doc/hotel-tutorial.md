@@ -838,6 +838,37 @@ So a number of rank `r` is like an expression such as `x + x - y`: a sum of
 terms, with one letter for each axis. Adding two numbers is still putting one
 row after the other. At rank 1 there is one axis, so there is one letter.
 
+**Length generates the pyramid.** Take one axis, and let the length grow by one
+entry at a time. At length 0 there is only the empty row, and it writes 0. A row
+that is one longer is a row and one more entry. If that entry is `0b0`, the
+integer goes up by 1. If it is `0b1`, the integer goes down by 1. So each place
+at one length leads to two at the next, and that generates the inverted pyramid
+of 6A from the point up.
+
+![Each longer row is one step to either side.](../hc/hotel/multiplicity.png)
+
+At one length, more than one row can write the same integer. How many do is its
+**multiplicity**. At length 2, `0b01` and `0b10` both write 0, so 0 has the
+multiplicity 2. Every row in a place came from the place on its left, with a
+`0b0`, or from the place on its right, with a `0b1`. So the multiplicity is the
+sum of those two. `grow` adds them, for one length to the next. `census` counts
+the rows themselves.
+
+```hc
+.grow {((_ + [0]) |&| ([0] + _)) & {(_ .0) + (_ .1)}};
+.census {.s (_ & {value _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
+; [grow [1], grow [1, 1], grow [1, 2, 1], grow [1, 3, 3, 1]]
+# [[1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+; [floor0, floor1, floor2, floor3, floor4] & {census _}
+# [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+```
+
+The two answers agree. **This is Pascal's triangle.** Length `k` has `2^k` rows,
+in `k + 1` places. The rows in one place have the same Denum, with the entries
+in another order. So the multiplicity is the number of ways to choose which
+entries are `0b1`, which is called a binomial coefficient. Only the orientation
+was used, so all of this is the same on any axis.
+
 **One sign rule.** To multiply two entries, compose them. That composes the
 labels of their axes, and it composes their orientations, which is the sign rule
 of step 6. If that were all, an entry times itself would always be the Identity,
@@ -1680,23 +1711,18 @@ different?".
 ## 10. The numbers are a shadow of the Hotel
 
 A Xorridor is a row of bits, so it has a value, as in step 6. Call that value
-its **shadow**. `census` counts, for one Floor, how many Xorridors have each
-shadow.
+its **shadow**. A Floor is all the rows of one length, so `census` from step 7
+counts how many of its Xorridors have each shadow.
 
 ```hc
 .shadow {value _};
-.census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
 ; floor3 & {shadow _}
 # [3, 1, 1, -1, 1, -1, -1, -3]
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
 ```
 
-These are the places of the pyramid in 6A, now with the number of Xorridors that
-share each. That is Pascal's triangle, one row for each Floor. The reason is
-that a Xorridor of Floor `k` has `k` bits, and its shadow depends only on how
-many of them are `0b1`. The number of ways to choose which ones is a binomial
-coefficient.
+That is Pascal's triangle again, one row for each Floor.
 
 ![The Floors stack up as Pascal's triangle.](../hc/hotel/shadows.png)
 

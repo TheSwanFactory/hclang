@@ -57,7 +57,7 @@ when its section is renumbered.
 Two pictures are listed below and do not exist yet. Neither document shows them,
 so add each to its section when it is drawn:
 
-- `needs-a-turn.svg`, for 7.6
+- `needs-a-turn.svg`, for 7.7
 - `kept.svg`, for 10.2
 
 ## To touch up
@@ -199,10 +199,13 @@ The mathematics of these is right, and the text is crowded:
 - **7.2 Entries come in opposite pairs** (`entry.svg`)\
   An axis is a line with an entry at one end and its opposite at the other. Rank
   1 has one, rank 2 has two and rank 3 has four. The label is on the line.
-- **7.3 One sign rule** (`meet.svg`)\
+- **7.3 Length generates the pyramid** (`multiplicity.svg`)\
+  Each longer row is one step to either side. The number in a place is how many
+  rows reach it, and it is the sum of the two below.
+- **7.4 One sign rule** (`meet.svg`)\
   Compose the two entries, and that gives the axis. The law decides at which
   end.
-- **7.6 Without a turn, a product can be zero when neither factor is**
+- **7.7 Without a turn, a product can be zero when neither factor is**
   (`needs-a-turn.svg`)\
   Two numbers of rank 2, `1 + i` and `1 - i`, meet with no turn. The four
   encounters are `1`, `-i`, `i` and `-1`. They cancel in pairs, and nothing is

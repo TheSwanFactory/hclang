@@ -1093,7 +1093,43 @@ Four functions follow from that:
 > - A value before a type is cast to it: `(_.<>)` writes the answer in the
 >   digits it was given
 
-### 7.3 One sign rule
+### 7.3 Length generates the pyramid
+
+Take one axis, and let the length grow by one entry at a time. At length 0 there
+is only the empty row, and it writes 0. A row that is one longer is a row and
+one more entry, which has one of the two orientations:
+
+- With `0b0` the integer goes up by 1.
+- With `0b1` it goes down by 1.
+
+So each place at one length leads to two at the next. That generates the
+inverted pyramid of 6A, from the point up.
+
+![Each longer row is one step to either side.](hotel/multiplicity.png)
+
+More than one row can write the same integer at the same length. How many do is
+its **multiplicity**. Every such row came from the place on its left, with a
+`0b0`, or from the place on its right, with a `0b1`. So the multiplicity is the
+sum of those two. `grow` adds them, for one length to the next. `census` counts
+the rows themselves.
+
+```
+.grow {((_ + [0]) |&| ([0] + _)) & {(_ .0) + (_ .1)}};
+.census {.s (_ & {value _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
+; [grow [1], grow [1, 1], grow [1, 2, 1], grow [1, 3, 3, 1]]
+# [[1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+; [floor0, floor1, floor2, floor3, floor4] & {census _}
+# [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+```
+
+They agree, and this is **Pascal's triangle**. Length `k` has `2^k` rows, in
+`k + 1` places. The rows in one place have the same Denum, with the entries in
+another order. So the multiplicity counts the orders, and the integer forgets
+them.
+
+Only the orientation was used here, and so it is the same on any axis.
+
+### 7.4 One sign rule
 
 To multiply two numbers, pair every entry of one with every entry of the other,
 as before. The two entries that meet are composed, as in step 4. The meeting may
@@ -1136,7 +1172,7 @@ orientation cancel those of the other. Nothing is deleted.
 # [0b111111, <>]
 ```
 
-### 7.4 Rank 1 has one axis
+### 7.5 Rank 1 has one axis
 
 At rank 1 the two entries are one axis, so a law has nothing to tell apart. Two
 bits are four pairs, and `still` meets each of them in its composition. So the
@@ -1157,7 +1193,7 @@ case too. `turning` does not agree, unless one row is empty.
 # 0
 ```
 
-### 7.5 Without a turn, more axes add nothing new
+### 7.6 Without a turn, more axes add nothing new
 
 An entry composed with itself is the Identity, which is 1. So without a turn the
 square of every entry is 1, and none is -1.
@@ -1182,7 +1218,7 @@ is an entry on the axis `x`.
 # [[0, 0], [0, 0], [0, 0]]
 ```
 
-### 7.6 Without a turn, a product can be zero when neither factor is
+### 7.7 Without a turn, a product can be zero when neither factor is
 
 Take any entry `x` that is not on the Identity's axis. Its square is 1. Multiply
 out `(1 + x)(1 - x)`, and the four terms are 1, `x`, `-x` and -1. They cancel,
@@ -1779,7 +1815,7 @@ At rank 1 there is one axis and no turn. At rank 2 the composition puts `i * i`
 on the axis of 1 and -1, and does not say at which end. Times 1 changes nothing,
 so that is the one thing left open:
 
-- `still` says 1. Then `1 + i` times `1 - i` is zero, as in 7.6, and a number
+- `still` says 1. Then `1 + i` times `1 - i` is zero, as in 7.7, and a number
   other than 0 has the magnitude 0.
 - `cayley` says -1. That is what step 8 asked: a turn must notice the newest
   step by itself.
@@ -2099,7 +2135,7 @@ empty, can meet and leave nothing.
 ```
 
 These are the sedenions, and `first` and `second` are zero divisors. Without a
-turn that happened at rank 2, in 7.6. The turn puts it off until rank 5.
+turn that happened at rank 2, in 7.7. The turn puts it off until rank 5.
 
 ![Four encounters cancel in pairs. Nothing is left.](hotel/zero-divisors.png)
 
@@ -2276,16 +2312,14 @@ bits it has, and 0 stands for any pair of zeros.
 ## 10. The numbers are a shadow of the Hotel
 
 A Xorridor is itself a row of bits, so it writes an integer too. That is its
-shadow: the Contrasts it is the same in, less those it differs in. The pyramid
-of 6A has one place for each Denum. Count the Xorridors that share each place,
-and each Floor is a row of Pascal's triangle: Floor `k`, the row of `k + 1`
-numbers.
+shadow: the Contrasts it is the same in, less those it differs in. So a Floor is
+all the rows of one length, and the multiplicity of 7.3 is how many Xorridors
+share a shadow.
 
 ![The Floors stack up as Pascal's triangle.](hotel/shadows.png)
 
 ```
 .shadow {value _};
-.census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
 ```

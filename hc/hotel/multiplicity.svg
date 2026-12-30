@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="588"
+  viewBox="0 0 960 588" role="img" aria-labelledby="title desc">
+  <title id="title">Length generates the pyramid</title>
+  <desc
+    id="desc">The number in a place is how many rows reach it: the sum of the two below.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="588" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Length generates the pyramid</text>
+    <rect x="24" y="66" width="120" height="406" rx="10" fill="#eef2f6" />
+    <rect x="164" y="486" width="672" height="46" rx="10" fill="#e9f6ee" />
+    <text x="84" y="90" font-size="18" font-weight="700" text-anchor="middle"
+      fill="#52667c">Length</text>
+    <text x="892" y="90" font-size="18" font-weight="700" text-anchor="middle"
+      fill="#52667c">Rows</text>
+    <text x="88" y="517" font-size="18" font-weight="700" text-anchor="middle"
+      fill="#138a5b">Integer</text>
+    <text x="188" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−4</text>
+    <text x="266" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−3</text>
+    <text x="344" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−2</text>
+    <text x="422" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−1</text>
+    <text x="500" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">0</text>
+    <text x="578" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+1</text>
+    <text x="656" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+2</text>
+    <text x="734" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+3</text>
+    <text x="812" y="517" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+4</text>
+    <text x="84" y="441" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">0</text>
+    <text x="892" y="441" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#52667c">1</text>
+    <path d="M521.5 411.1L555.1 378.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M478.5 411.1L444.9 378.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="500" cy="432" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="500" y="441" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="84" y="365" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">1</text>
+    <text x="892" y="365" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#52667c">2</text>
+    <path d="M599.5 335.1L633.1 302.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M556.5 335.1L522.9 302.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="578" cy="356" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="578" y="365" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <path d="M443.5 335.1L477.1 302.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M400.5 335.1L366.9 302.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="422" cy="356" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="422" y="365" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="84" y="289" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">2</text>
+    <text x="892" y="289" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#52667c">4</text>
+    <path d="M677.5 259.1L711.1 226.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M634.5 259.1L600.9 226.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="656" cy="280" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="656" y="289" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <path d="M521.5 259.1L555.1 226.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M478.5 259.1L444.9 226.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="500" cy="280" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="500" y="289" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">2</text>
+    <path d="M365.5 259.1L399.1 226.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M322.5 259.1L288.9 226.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="344" cy="280" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="344" y="289" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="84" y="213" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">3</text>
+    <text x="892" y="213" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#52667c">8</text>
+    <path d="M755.5 183.1L789.1 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M712.5 183.1L678.9 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="734" cy="204" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="734" y="213" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <path d="M599.5 183.1L633.1 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M556.5 183.1L522.9 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="578" cy="204" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="578" y="213" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">3</text>
+    <path d="M443.5 183.1L477.1 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M400.5 183.1L366.9 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="422" cy="204" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="422" y="213" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">3</text>
+    <path d="M287.5 183.1L321.1 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M244.5 183.1L210.9 150.3" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="266" cy="204" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="266" y="213" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="84" y="137" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">4</text>
+    <text x="892" y="137" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#52667c">16</text>
+    <circle cx="812" cy="128" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="812" y="137" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <circle cx="656" cy="128" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="656" y="137" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">4</text>
+    <circle cx="500" cy="128" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="500" y="137" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">6</text>
+    <circle cx="344" cy="128" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="344" y="137" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">4</text>
+    <circle cx="188" cy="128" r="24" fill="#fff" stroke="#abb8c5"
+      stroke-width="2" />
+    <text x="188" y="137" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="402" y="410" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">add 0b1</text>
+    <text x="598" y="410" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">add 0b0</text>
+    <text x="480" y="564" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">The number in a place is how many rows reach it: the sum of the two below.</text>
+  </g>
+</svg>
