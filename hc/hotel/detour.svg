@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="452"
+  viewBox="0 0 960 452" role="img" aria-labelledby="title desc">
+  <title id="title">A detour changes the Denum, not the point</title>
+  <desc id="desc">Go north and back: the extra pair stays in the Denum.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="452" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">A detour changes the Denum, not the point</text>
+    <line x1="150" y1="376" x2="150" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="196" y1="376" x2="196" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="242" y1="376" x2="242" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="288" y1="376" x2="288" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="334" y1="376" x2="334" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="380" y1="376" x2="380" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="376" x2="380" y2="376" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="330" x2="380" y2="330" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="284" x2="380" y2="284" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="238" x2="380" y2="238" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="192" x2="380" y2="192" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="146" x2="380" y2="146" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="100" x2="380" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="150" y1="330" x2="391.5" y2="330" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="196" y1="376" x2="196" y2="88.5" stroke="#172b44" stroke-width="2"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="265" y="86" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">As given</text>
+    <line x1="196" y1="330" x2="242" y2="330" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="242" y1="330" x2="288" y2="330" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="288" y1="330" x2="334" y2="330" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="334" y1="330" x2="334" y2="284" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="334" y1="284" x2="334" y2="238" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="334" y1="238" x2="334" y2="192" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="334" y1="192" x2="334" y2="146" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="334" cy="146" r="5" fill="#172b44" stroke="none"
+      stroke-width="2" />
+    <text x="367" y="158" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">(3, 4)</text>
+    <text x="265" y="392" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Denum (3, 4, 0, 0)</text>
+    <line x1="595" y1="376" x2="595" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="641" y1="376" x2="641" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="687" y1="376" x2="687" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="733" y1="376" x2="733" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="779" y1="376" x2="779" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="825" y1="376" x2="825" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="376" x2="825" y2="376" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="330" x2="825" y2="330" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="284" x2="825" y2="284" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="238" x2="825" y2="238" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="192" x2="825" y2="192" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="146" x2="825" y2="146" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="100" x2="825" y2="100" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="595" y1="330" x2="836.5" y2="330" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="641" y1="376" x2="641" y2="88.5" stroke="#172b44" stroke-width="2"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="710" y="86" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Add north and back</text>
+    <line x1="641" y1="330" x2="687" y2="330" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="687" y1="330" x2="733" y2="330" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="733" y1="330" x2="779" y2="330" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="779" y1="330" x2="779" y2="284" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="779" y1="284" x2="779" y2="238" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="779" y1="238" x2="779" y2="192" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="779" y1="192" x2="779" y2="146" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="772" y1="141" x2="772" y2="100" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="786" y1="100" x2="786" y2="142" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="779" cy="146" r="5" fill="#172b44" stroke="none"
+      stroke-width="2" />
+    <text x="812" y="158" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">(3, 4)</text>
+    <text x="710" y="392" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Denum (3, 5, 0, 1)</text>
+    <text x="480.0" y="428" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Go north and back: the extra pair stays in the Denum.</text>
+  </g>
+</svg>

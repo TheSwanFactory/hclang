@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="485"
+  viewBox="0 0 960 485" role="img" aria-labelledby="title desc">
+  <title id="title">Three Rooms, three Xorridors</title>
+  <desc id="desc">Any two of the Xorridors compose to the third.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="485" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Three Rooms, three Xorridors</text>
+    <line x1="480" y1="150" x2="236" y2="333" stroke="#abb8c5" stroke-width="3"
+      stroke-linecap="round" />
+    <rect x="303.0" y="227.5" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="320.0" cy="244.5" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="341.0" y="227.5" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="350.86" y="237.36" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="379.0" y="227.5" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="388.86" y="237.36" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <line x1="480" y1="150" x2="724" y2="333" stroke="#abb8c5" stroke-width="3"
+      stroke-linecap="round" />
+    <rect x="547.0" y="227.5" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="556.86" y="237.36" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="585.0" y="227.5" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="602.0" cy="244.5" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="623.0" y="227.5" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="632.86" y="237.36" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <line x1="236" y1="333" x2="724" y2="333" stroke="#abb8c5" stroke-width="3"
+      stroke-linecap="round" />
+    <rect x="425.0" y="319.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="434.86" y="328.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="463.0" y="319.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="472.86" y="328.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="501.0" y="319.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="518.0" cy="336.0" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="451.0" y="164.0" width="58" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="480" y="189.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="451.0" y="125.0" width="58" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="480" y="150.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="473.52" y1="133.28" x2="486.48" y2="133.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="451.0" y="86.0" width="58" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="480" y="111.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="207.0" y="347.0" width="58" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="236" y="372.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="207.0" y="308.0" width="58" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="236" y="333.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="207.0" y="269.0" width="58" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="236" y="294.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="229.52" y1="277.28" x2="242.48" y2="277.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="695.0" y="347.0" width="58" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="724" y="372.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="717.52" y1="355.28" x2="730.48" y2="355.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="695.0" y="308.0" width="58" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="724" y="333.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="717.52" y1="316.28" x2="730.48" y2="316.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="695.0" y="269.0" width="58" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="724" y="294.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="717.52" y1="277.28" x2="730.48" y2="277.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <text x="480" y="425" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b011 +^ 0b110 = 0b101</text>
+    <text x="480.0" y="461" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Any two of the Xorridors compose to the third.</text>
+  </g>
+</svg>

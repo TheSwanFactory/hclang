@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420"
+  viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
+  <title id="title">Four north steps under multiplication</title>
+  <desc
+    id="desc">Two meetings turn the sign around. Four return to the Identity.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="420" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Four north steps under multiplication</text>
+    <rect x="408.5" y="214.5" width="31" height="31" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="424.0" cy="230" r="6.51" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="454.5" y="214.5" width="31" height="31" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="470.0" cy="230" r="6.51" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="515" y="237" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="296.5" y="102.5" width="31" height="31" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="312.0" cy="118" r="6.51" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="342.5" y="102.5" width="31" height="31" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="351.49" y="111.49" width="13.02" height="13.02" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0416" />
+    <text x="335" y="93" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">i</text>
+    <rect x="184.5" y="214.5" width="31" height="31" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="193.49" y="223.49" width="13.02" height="13.02" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0416" />
+    <rect x="230.5" y="214.5" width="31" height="31" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="246.0" cy="230" r="6.51" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="155" y="237" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <rect x="296.5" y="326.5" width="31" height="31" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="305.49" y="335.49" width="13.02" height="13.02" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0416" />
+    <rect x="342.5" y="326.5" width="31" height="31" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="351.49" y="335.49" width="13.02" height="13.02" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0416" />
+    <text x="335" y="378" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−i</text>
+    <path d="M442 203 Q422 130 378 122" stroke="#172b44" stroke-width="2.6"
+      fill="none" stroke-linecap="round" stroke-linejoin="round"
+      marker-end="url(#arrow)" />
+    <path d="M292 122 Q248 130 228 203" stroke="#172b44" stroke-width="2.6"
+      fill="none" stroke-linecap="round" stroke-linejoin="round"
+      marker-end="url(#arrow)" />
+    <path d="M228 257 Q248 330 292 338" stroke="#172b44" stroke-width="2.6"
+      fill="none" stroke-linecap="round" stroke-linejoin="round"
+      marker-end="url(#arrow)" />
+    <path d="M378 338 Q422 330 442 257" stroke="#172b44" stroke-width="2.6"
+      fill="none" stroke-linecap="round" stroke-linejoin="round"
+      marker-end="url(#arrow)" />
+    <text x="335" y="236" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#52667c">× i</text>
+    <text x="690" y="145" font-size="25" font-weight="600" text-anchor="middle"
+      fill="#172b44">i × i = −1</text>
+    <text x="690" y="213" font-size="25" font-weight="600" text-anchor="middle"
+      fill="#172b44">i × (−1) = −i</text>
+    <text x="690" y="281" font-size="25" font-weight="600" text-anchor="middle"
+      fill="#172b44">i × (−i) = 1</text>
+    <text x="480.0" y="396" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Two meetings turn the sign around. Four return to the Identity.</text>
+  </g>
+</svg>

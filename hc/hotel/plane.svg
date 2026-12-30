@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="494"
+  viewBox="0 0 960 494" role="img" aria-labelledby="title desc">
+  <title id="title">A walk and its quarter turn</title>
+  <desc
+    id="desc">Three east and four north become four west and three north.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="494" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">A walk and its quarter turn</text>
+    <line x1="215" y1="404" x2="215" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="268" y1="404" x2="268" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="321" y1="404" x2="321" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="374" y1="404" x2="374" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="427" y1="404" x2="427" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="480" y1="404" x2="480" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="533" y1="404" x2="533" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="586" y1="404" x2="586" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="639" y1="404" x2="639" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="692" y1="404" x2="692" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="745" y1="404" x2="745" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="404" x2="745" y2="404" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="351" x2="745" y2="351" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="298" x2="745" y2="298" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="245" x2="745" y2="245" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="192" x2="745" y2="192" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="139" x2="745" y2="139" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="86" x2="745" y2="86" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="215" y1="351" x2="758.25" y2="351" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="480" y1="404" x2="480" y2="72.75" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="215" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-5</text>
+    <text x="268" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-4</text>
+    <text x="321" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-3</text>
+    <text x="374" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-2</text>
+    <text x="427" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-1</text>
+    <text x="533" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">1</text>
+    <text x="586" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">2</text>
+    <text x="639" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">3</text>
+    <text x="692" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">4</text>
+    <text x="745" y="368" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">5</text>
+    <text x="473" y="399" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">-1</text>
+    <text x="473" y="293" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">1</text>
+    <text x="473" y="240" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">2</text>
+    <text x="473" y="187" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">3</text>
+    <text x="473" y="134" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">4</text>
+    <text x="473" y="81" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">5</text>
+    <line x1="480" y1="351" x2="533" y2="351" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="533" y1="351" x2="586" y2="351" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="586" y1="351" x2="639" y2="351" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="639" y1="351" x2="639" y2="298" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="639" y1="298" x2="639" y2="245" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="639" y1="245" x2="639" y2="192" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="639" y1="192" x2="639" y2="139" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="480" y1="351" x2="480" y2="298" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="480" y1="298" x2="480" y2="245" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="480" y1="245" x2="480" y2="192" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="480" y1="192" x2="427" y2="192" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="427" y1="192" x2="374" y2="192" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="374" y1="192" x2="321" y2="192" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="321" y1="192" x2="268" y2="192" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="639" cy="139" r="5" fill="#172b44" stroke="none"
+      stroke-width="2" />
+    <text x="674" y="127" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">(3, 4)</text>
+    <circle cx="268" cy="192" r="5" fill="#16825d" stroke="none"
+      stroke-width="2" />
+    <text x="246" y="178" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#16825d">(−4, 3)</text>
+    <path d="M552 269 Q480 190 398 271" stroke="#52667c" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round"
+      marker-end="url(#arrow)" />
+    <text x="480" y="201" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">× i</text>
+    <text x="480" y="432" font-size="23" font-weight="600" text-anchor="middle"
+      fill="#172b44">0c0001111   →   0c1112222</text>
+    <text x="480.0" y="470" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Three east and four north become four west and three north.</text>
+  </g>
+</svg>

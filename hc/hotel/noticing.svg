@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="407"
+  viewBox="0 0 960 407" role="img" aria-labelledby="title desc">
+  <title id="title">Three ways to notice the newest step</title>
+  <desc
+    id="desc">The newest step is noticed at its square, by order, and by grouping.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="407" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Three ways to notice the newest step</text>
+    <text x="165" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">By itself</text>
+    <text x="480" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">With one</text>
+    <text x="795" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">With two</text>
+    <rect x="86.5" y="121.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="103.5" cy="138" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="135.5" y="121.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="152.5" cy="138" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="172.5" y="121.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="189.5" cy="138" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="209.5" y="121.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="219.36" y="130.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <text x="165" y="186" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">e × e</text>
+    <rect x="86.5" y="215.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="96.36" y="224.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="135.5" y="215.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="152.5" cy="232" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="172.5" y="215.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="189.5" cy="232" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="209.5" y="215.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="226.5" cy="232" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="165" y="288" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">returns turned</text>
+    <text x="480" y="119" font-size="20" font-weight="600" text-anchor="middle"
+      fill="#172b44">e × x</text>
+    <rect x="405.5" y="137.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="414.78" y="146.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="452.5" y="137.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="461.78" y="146.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="487.5" y="137.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="503.5" cy="153" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="522.5" y="137.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="531.78" y="146.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <text x="480" y="216" font-size="20" font-weight="600" text-anchor="middle"
+      fill="#172b44">x × e</text>
+    <rect x="405.5" y="234.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="421.5" cy="250" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="452.5" y="234.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="461.78" y="243.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="487.5" y="234.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="503.5" cy="250" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="522.5" y="234.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="531.78" y="243.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <text x="480" y="302" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">opposite signs</text>
+    <text x="795" y="119" font-size="20" font-weight="600" text-anchor="middle"
+      fill="#172b44">(e × x) × y</text>
+    <rect x="720.5" y="137.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="736.5" cy="153" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="767.5" y="137.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="776.78" y="146.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="802.5" y="137.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="811.78" y="146.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="837.5" y="137.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="846.78" y="146.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <text x="795" y="216" font-size="20" font-weight="600" text-anchor="middle"
+      fill="#172b44">e × (x × y)</text>
+    <rect x="720.5" y="234.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="729.78" y="243.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="767.5" y="234.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="776.78" y="243.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="802.5" y="234.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="811.78" y="243.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="837.5" y="234.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="846.78" y="243.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <text x="795" y="302" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">opposite signs</text>
+    <line x1="320" y1="105" x2="320" y2="324" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="640" y1="105" x2="640" y2="324" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <text x="480.0" y="383" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">The newest step is noticed at its square, by order, and by grouping.</text>
+  </g>
+</svg>

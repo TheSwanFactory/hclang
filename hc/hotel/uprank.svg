@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470"
+  viewBox="0 0 960 470" role="img" aria-labelledby="title desc">
+  <title id="title">Uprank an integer into the plane</title>
+  <desc
+    id="desc">Append the Identity axis bit to each entry: the integers can join walks in the plane.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="470" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Uprank an integer into the plane</text>
+    <text x="228" y="83" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Rank 1: 0b01</text>
+    <rect x="178.0" y="108.5" width="43" height="43" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="199.5" cy="130" r="9.03" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="235.0" y="108.5" width="43" height="43" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="247.47" y="120.97" width="18.06" height="18.06" rx="0" fill="white"
+      stroke="#000" stroke-width="1.4447999999999999" />
+    <line x1="228" y1="163" x2="228" y2="197" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="228" y="227" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Rank 2: 0c02</text>
+    <rect x="135.0" y="252.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="152.5" cy="270" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="185.0" y="252.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="202.5" cy="270" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="236.0" y="252.5" width="35" height="35" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="246.15" y="262.65" width="14.7" height="14.7" rx="0" fill="white"
+      stroke="#000" stroke-width="1.176" />
+    <rect x="286.0" y="252.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="303.5" cy="270" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="228" y="319" font-size="21" font-weight="600" text-anchor="middle"
+      fill="#172b44">0c02 + 0c01 = 0c0201</text>
+    <rect x="59.5" y="352.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="74.0" cy="367" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="103.5" y="352.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="118.0" cy="367" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="147.5" y="352.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="155.91" y="360.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="191.5" y="352.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="206.0" cy="367" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="235.5" y="352.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="250.0" cy="367" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="279.5" y="352.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="294.0" cy="367" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="323.5" y="352.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="338.0" cy="367" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="367.5" y="352.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="375.91" y="360.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <line x1="532" y1="438" x2="532" y2="154" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="603" y1="438" x2="603" y2="154" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="674" y1="438" x2="674" y2="154" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="745" y1="438" x2="745" y2="154" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="816" y1="438" x2="816" y2="154" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="532" y1="438" x2="816" y2="438" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="532" y1="367" x2="816" y2="367" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="532" y1="296" x2="816" y2="296" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="532" y1="225" x2="816" y2="225" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="532" y1="154" x2="816" y2="154" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="532" y1="296" x2="833.75" y2="296" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="674" y1="438" x2="674" y2="136.25" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="674" y1="296" x2="745" y2="296" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="745" y1="307" x2="674" y2="307" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="674" y1="285" x2="745" y2="285" stroke="#16825d" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="745" y1="296" x2="745" y2="225" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <circle cx="745" cy="225" r="5" fill="#172b44" stroke="none"
+      stroke-width="2" />
+    <text x="775" y="210" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">(1, 1)</text>
+    <text x="674" y="117" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">Integers lie on the east axis</text>
+    <line x1="432" y1="367" x2="492" y2="367" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="480.0" y="446" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Append the Identity axis bit to each entry: the integers can join walks in the plane.</text>
+  </g>
+</svg>

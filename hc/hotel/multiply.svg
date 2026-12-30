@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="386"
+  viewBox="0 0 960 386" role="img" aria-labelledby="title desc">
+  <title id="title">Pair, compose, flatten</title>
+  <desc id="desc">Every bit of one row meets every bit of the other.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="386" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Pair, compose, flatten</text>
+    <text x="163" y="87" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Pair</text>
+    <text x="480" y="87" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Compose</text>
+    <text x="785" y="87" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Flatten</text>
+    <rect x="59.5" y="137.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="74.0" cy="152" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="91.5" y="137.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="99.91" y="145.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="56" y="130" width="68" height="44" rx="5" fill="none"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="131.5" y="137.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="146.0" cy="152" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="163.5" y="137.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="171.91" y="145.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="128" y="130" width="68" height="44" rx="5" fill="none"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="203.5" y="137.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="218.0" cy="152" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="235.5" y="137.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="250.0" cy="152" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="200" y="130" width="68" height="44" rx="5" fill="none"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="59.5" y="201.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="67.91" y="209.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="91.5" y="201.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="99.91" y="209.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="56" y="194" width="68" height="44" rx="5" fill="none"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="131.5" y="201.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="139.91" y="209.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="163.5" y="201.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="171.91" y="209.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="128" y="194" width="68" height="44" rx="5" fill="none"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="203.5" y="201.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="211.91" y="209.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="235.5" y="201.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="250.0" cy="216" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="200" y="194" width="68" height="44" rx="5" fill="none"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <line x1="290" y1="188" x2="358" y2="188" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="415.5" y="133.5" width="39" height="39" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="426.81" y="144.81" width="16.38" height="16.38" rx="0" fill="white"
+      stroke="#000" stroke-width="1.3104" />
+    <rect x="458.5" y="133.5" width="39" height="39" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="469.81" y="144.81" width="16.38" height="16.38" rx="0" fill="white"
+      stroke="#000" stroke-width="1.3104" />
+    <rect x="501.5" y="133.5" width="39" height="39" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="521" cy="153" r="8.19" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="415.5" y="176.5" width="39" height="39" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="435" cy="196" r="8.19" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="458.5" y="176.5" width="39" height="39" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="478" cy="196" r="8.19" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="501.5" y="176.5" width="39" height="39" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="512.81" y="187.81" width="16.38" height="16.38" rx="0" fill="white"
+      stroke="#000" stroke-width="1.3104" />
+    <line x1="583" y1="188" x2="642" y2="188" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="690.5" y="173.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="698.91" y="181.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="722.5" y="173.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="730.91" y="181.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="754.5" y="173.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="769.0" cy="188" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="786.5" y="173.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="801.0" cy="188" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="818.5" y="173.5" width="29" height="29" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="833.0" cy="188" r="6.09" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="850.5" y="173.5" width="29" height="29" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="858.91" y="181.91" width="12.18" height="12.18" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <text x="785" y="235" font-size="20" font-weight="600" text-anchor="middle"
+      fill="#172b44">0b110001</text>
+    <text x="163" y="290" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">2 × 3 ordered pairs</text>
+    <text x="480" y="290" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b110 / 0b001</text>
+    <text x="785" y="290" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">Read row by row</text>
+    <text x="480.0" y="362" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Every bit of one row meets every bit of the other.</text>
+  </g>
+</svg>

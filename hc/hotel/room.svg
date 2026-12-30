@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="355"
+  viewBox="0 0 960 355" role="img" aria-labelledby="title desc">
+  <title id="title">A Room is a complete column</title>
+  <desc id="desc">A Room takes one state of each Contrast of its Floor.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="355" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">A Room is a complete column</text>
+    <rect x="404.0" y="240.0" width="112" height="54" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="460" y="277.8" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="404.0" y="183.0" width="112" height="54" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="460" y="220.8" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="450.28" y1="195.42" x2="469.72" y2="195.42" stroke="#000"
+      stroke-width="3.0780000000000003" stroke-linecap="round" />
+    <rect x="404.0" y="126.0" width="112" height="54" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="460" y="163.8" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="450.28" y1="138.42" x2="469.72" y2="138.42" stroke="#000"
+      stroke-width="3.0780000000000003" stroke-linecap="round" />
+    <text x="365" y="274" font-size="20" font-weight="600" text-anchor="end"
+      fill="#172b44">A</text>
+    <text x="365" y="217" font-size="20" font-weight="600" text-anchor="end"
+      fill="#172b44">B</text>
+    <text x="365" y="160" font-size="20" font-weight="600" text-anchor="end"
+      fill="#172b44">C</text>
+    <path d="M529 130 H550 V297 H529" stroke="#172b44" stroke-width="2.5"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="570" y="222" font-size="24" font-weight="700" text-anchor="start"
+      fill="#172b44">one Room</text>
+    <text x="275" y="274" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">oldest</text>
+    <line x1="275" y1="254" x2="275" y2="148" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="480.0" y="331" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">A Room takes one state of each Contrast of its Floor.</text>
+  </g>
+</svg>

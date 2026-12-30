@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="388"
+  viewBox="0 0 960 388" role="img" aria-labelledby="title desc">
+  <title id="title">Exchange the states in two Rooms</title>
+  <desc
+    id="desc">Exchange both Rooms: unchanged. Exchange only one: every bit turns.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="388" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Exchange the states in two Rooms</text>
+    <text x="180" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">As drawn</text>
+    <rect x="88.0" y="192.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="114" y="217.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="88.0" y="154.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="114" y="179.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="107.7" y1="162.55" x2="120.3" y2="162.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="88.0" y="116.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="114" y="141.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="107.7" y1="124.55" x2="120.3" y2="124.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="220.0" y="192.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="246" y="217.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="220.0" y="154.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="246" y="179.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="220.0" y="116.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="246" y="141.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="239.7" y1="124.55" x2="252.3" y2="124.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="146.0" y1="210" x2="214.0" y2="210" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="146.0" y1="172" x2="214.0" y2="172" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="146.0" y1="134" x2="214.0" y2="134" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="180" y1="231" x2="180" y2="257" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="125.0" y="270.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="142.0" cy="287" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="163.0" y="270.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="172.86" y="279.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="201.0" y="270.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="218.0" cy="287" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="180" y="328.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b010</text>
+    <text x="480" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Exchange both</text>
+    <rect x="388.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="414" y="217.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="407.7" y1="200.55" x2="420.3" y2="200.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="388.0" y="154.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="414" y="179.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="388.0" y="116.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="414" y="141.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="520.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="546" y="217.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="539.7" y1="200.55" x2="552.3" y2="200.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="520.0" y="154.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="546" y="179.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="539.7" y1="162.55" x2="552.3" y2="162.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="520.0" y="116.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="546" y="141.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="446.0" y1="210" x2="514.0" y2="210" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="446.0" y1="172" x2="514.0" y2="172" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="446.0" y1="134" x2="514.0" y2="134" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="480" y1="231" x2="480" y2="257" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="425.0" y="270.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="442.0" cy="287" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="463.0" y="270.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="472.86" y="279.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="501.0" y="270.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="518.0" cy="287" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="480" y="328.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b010</text>
+    <text x="780" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Exchange one</text>
+    <rect x="688.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="714" y="217.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="707.7" y1="200.55" x2="720.3" y2="200.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="688.0" y="154.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="714" y="179.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="688.0" y="116.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="714" y="141.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="820.0" y="192.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="846" y="217.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="820.0" y="154.5" width="52" height="35" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="846" y="179.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="820.0" y="116.5" width="52" height="35" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="846" y="141.0" font-size="19.6" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="839.7" y1="124.55" x2="852.3" y2="124.55" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="746.0" y1="210" x2="814.0" y2="210" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="746.0" y1="172" x2="814.0" y2="172" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="746.0" y1="134" x2="814.0" y2="134" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="780" y1="231" x2="780" y2="257" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="725.0" y="270.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="734.86" y="279.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="763.0" y="270.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="780.0" cy="287" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="801.0" y="270.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="810.86" y="279.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <text x="780" y="328.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b101</text>
+    <text x="480.0" y="364" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Exchange both Rooms: unchanged. Exchange only one: every bit turns.</text>
+  </g>
+</svg>

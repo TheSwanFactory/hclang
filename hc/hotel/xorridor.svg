@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="380"
+  viewBox="0 0 960 380" role="img" aria-labelledby="title desc">
+  <title id="title">Compare two Rooms, Contrast by Contrast</title>
+  <desc id="desc">The Xorridor says exactly where the Rooms differ.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="380" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Compare two Rooms, Contrast by Contrast</text>
+    <rect x="217.0" y="241.5" width="86" height="53" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="260" y="278.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="217.0" y="185.5" width="86" height="53" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="260" y="222.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="250.46" y1="197.69" x2="269.54" y2="197.69" stroke="#000"
+      stroke-width="3.021" stroke-linecap="round" />
+    <rect x="217.0" y="129.5" width="86" height="53" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="260" y="166.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="250.46" y1="141.69" x2="269.54" y2="141.69" stroke="#000"
+      stroke-width="3.021" stroke-linecap="round" />
+    <rect x="447.0" y="241.5" width="86" height="53" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="490" y="278.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="447.0" y="185.5" width="86" height="53" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="490" y="222.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="447.0" y="129.5" width="86" height="53" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="490" y="166.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="480.46" y1="141.69" x2="499.54" y2="141.69" stroke="#000"
+      stroke-width="3.021" stroke-linecap="round" />
+    <line x1="311" y1="268" x2="439" y2="268" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="543" y1="268" x2="646" y2="268" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="662.5" y="240.5" width="55" height="55" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="690" cy="268" r="11.549999999999999" fill="#000" stroke="none"
+      stroke-width="2" />
+    <line x1="311" y1="212" x2="439" y2="212" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="543" y1="212" x2="646" y2="212" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="662.5" y="184.5" width="55" height="55" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="678.45" y="200.45" width="23.099999999999998"
+      height="23.099999999999998" rx="0" fill="white" stroke="#000"
+      stroke-width="1.8479999999999999" />
+    <line x1="311" y1="156" x2="439" y2="156" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="543" y1="156" x2="646" y2="156" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="662.5" y="128.5" width="55" height="55" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="690" cy="156" r="11.549999999999999" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="260" y="103" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Room</text>
+    <text x="490" y="103" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Room</text>
+    <text x="690" y="103" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Xorridor</text>
+    <text x="690" y="322" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b010 (read upward)</text>
+    <text x="480.0" y="356" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">The Xorridor says exactly where the Rooms differ.</text>
+  </g>
+</svg>

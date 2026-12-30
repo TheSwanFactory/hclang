@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="345"
+  viewBox="0 0 960 345" role="img" aria-labelledby="title desc">
+  <title id="title">Length and rank are different sizes</title>
+  <desc id="desc">Length counts entries; rank counts bits in each entry.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="345" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Length and rank are different sizes</text>
+    <text x="220" y="91" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b010</text>
+    <rect x="146.0" y="129" width="44" height="46" rx="5" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.3" />
+    <rect x="151.0" y="135.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="168.0" cy="152" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="198.0" y="129" width="44" height="46" rx="5" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.3" />
+    <rect x="203.0" y="135.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="212.86" y="144.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="250.0" y="129" width="44" height="46" rx="5" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.3" />
+    <rect x="255.0" y="135.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="272.0" cy="152" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <path d="M151.0 182 V190 H289.0 V182" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="220" y="226" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Length 3</text>
+    <text x="220" y="263" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">Rank 1</text>
+    <text x="670" y="91" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0c0123</text>
+    <rect x="494.0" y="129" width="82" height="46" rx="5" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.3" />
+    <rect x="499.0" y="135.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="516.0" cy="152" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="537.0" y="135.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="554.0" cy="152" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="584.0" y="129" width="82" height="46" rx="5" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.3" />
+    <rect x="589.0" y="135.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="606.0" cy="152" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="627.0" y="135.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="636.86" y="144.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="674.0" y="129" width="82" height="46" rx="5" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.3" />
+    <rect x="679.0" y="135.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="688.86" y="144.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="717.0" y="135.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="734.0" cy="152" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="764.0" y="129" width="82" height="46" rx="5" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.3" />
+    <rect x="769.0" y="135.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="778.86" y="144.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="807.0" y="135.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="816.86" y="144.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <path d="M499.0 182 V190 H841.0 V182" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="670" y="226" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Length 4</text>
+    <text x="670" y="263" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">Rank 2</text>
+    <text x="480.0" y="321" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Length counts entries; rank counts bits in each entry.</text>
+  </g>
+</svg>

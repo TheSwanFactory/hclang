@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="431"
+  viewBox="0 0 960 431" role="img" aria-labelledby="title desc">
+  <title id="title">Turn one factor or both</title>
+  <desc
+    id="desc">Turning either factor turns the product; turning both restores it.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="431" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Turn one factor or both</text>
+    <text x="40" y="127" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">As given</text>
+    <rect x="219.0" y="102.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="237.5" cy="121" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="260.0" y="102.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="270.73" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <text x="332" y="129" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">×</text>
+    <rect x="368.5" y="102.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="379.23" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="409.5" y="102.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="420.23" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="450.5" y="102.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="469.0" cy="121" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="536" y="129" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="603.0" y="102.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="613.73" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="644.0" y="102.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="654.73" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="685.0" y="102.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="703.5" cy="121" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="726.0" y="102.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="744.5" cy="121" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="767.0" y="102.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="785.5" cy="121" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="808.0" y="102.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="818.73" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <text x="724" y="163" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b110001</text>
+    <text x="40" y="231" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">Turn one</text>
+    <rect x="219.0" y="206.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="229.73" y="217.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="260.0" y="206.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="278.5" cy="225" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="332" y="233" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">×</text>
+    <rect x="368.5" y="206.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="379.23" y="217.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="409.5" y="206.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="420.23" y="217.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="450.5" y="206.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="469.0" cy="225" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="536" y="233" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="603.0" y="206.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="621.5" cy="225" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="644.0" y="206.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="662.5" cy="225" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="685.0" y="206.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="695.73" y="217.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="726.0" y="206.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="736.73" y="217.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="767.0" y="206.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="777.73" y="217.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="808.0" y="206.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="826.5" cy="225" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="724" y="267" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b001110</text>
+    <text x="40" y="335" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">Turn both</text>
+    <rect x="219.0" y="310.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="229.73" y="321.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="260.0" y="310.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="278.5" cy="329" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="332" y="337" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">×</text>
+    <rect x="368.5" y="310.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="387.0" cy="329" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="409.5" y="310.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="428.0" cy="329" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="450.5" y="310.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="461.23" y="321.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <text x="536" y="337" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="603.0" y="310.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="613.73" y="321.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="644.0" y="310.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="654.73" y="321.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <rect x="685.0" y="310.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="703.5" cy="329" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="726.0" y="310.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="744.5" cy="329" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="767.0" y="310.5" width="37" height="37" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="785.5" cy="329" r="7.77" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="808.0" y="310.5" width="37" height="37" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="818.73" y="321.23" width="15.54" height="15.54" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2431999999999999" />
+    <text x="724" y="371" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b110001</text>
+    <text x="480.0" y="407" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Turning either factor turns the product; turning both restores it.</text>
+  </g>
+</svg>

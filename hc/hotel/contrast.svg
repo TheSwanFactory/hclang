@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="260"
+  viewBox="0 0 960 260" role="img" aria-labelledby="title desc">
+  <title id="title">One Contrast, two states</title>
+  <desc id="desc">One thing, two states. Neither comes first.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="260" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">One Contrast, two states</text>
+    <rect x="374.0" y="99.0" width="92" height="70" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="420" y="148.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="494.0" y="99.0" width="92" height="70" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="540" y="148.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="527.4" y1="115.1" x2="552.6" y2="115.1" stroke="#000"
+      stroke-width="3.99" stroke-linecap="round" />
+    <text x="420" y="199" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#172b44">&lt;&gt;</text>
+    <text x="540" y="199" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#172b44">[]</text>
+    <path d="M365 92 Q480 62 595 92" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="480.0" y="236" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">One thing, two states. Neither comes first.</text>
+  </g>
+</svg>

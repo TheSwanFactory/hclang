@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340"
+  viewBox="0 0 960 340" role="img" aria-labelledby="title desc">
+  <title id="title">The first bit says which way round</title>
+  <desc
+    id="desc">The rest is the Xorridor: the place stays the same when the sign turns.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="340" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">The first bit says which way round</text>
+    <text x="250" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0o5</text>
+    <rect x="139.0" y="124.0" width="66" height="66" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="158.14" y="143.14" width="27.72" height="27.72" rx="0" fill="white"
+      stroke="#000" stroke-width="2.2176" />
+    <rect x="223.0" y="124.0" width="66" height="66" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="256.0" cy="157" r="13.86" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="295.0" y="124.0" width="66" height="66" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="314.14" y="143.14" width="27.72" height="27.72" rx="0" fill="white"
+      stroke="#000" stroke-width="2.2176" />
+    <path d="M142 204 V214 H208 V204" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M227 204 V214 H364 V204" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="175" y="242" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">sign</text>
+    <text x="295" y="242" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">Xorridor 01</text>
+    <text x="710" y="90" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0o1</text>
+    <rect x="599.0" y="124.0" width="66" height="66" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="632.0" cy="157" r="13.86" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="683.0" y="124.0" width="66" height="66" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="716.0" cy="157" r="13.86" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="755.0" y="124.0" width="66" height="66" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="774.14" y="143.14" width="27.72" height="27.72" rx="0" fill="white"
+      stroke="#000" stroke-width="2.2176" />
+    <path d="M602 204 V214 H668 V204" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M687 204 V214 H824 V204" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="635" y="242" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">sign</text>
+    <text x="755" y="242" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">Xorridor 01</text>
+    <line x1="375" y1="157" x2="585" y2="157" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="480" y="134" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">turned</text>
+    <text x="480.0" y="316" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">The rest is the Xorridor: the place stays the same when the sign turns.</text>
+  </g>
+</svg>

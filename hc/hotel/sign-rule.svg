@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392"
+  viewBox="0 0 960 392" role="img" aria-labelledby="title desc">
+  <title
+    id="title">The Xorridor chooses the axis; the law chooses the end</title>
+  <desc
+    id="desc">North × north is east under still, and west under Cayley–Dickson.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="392" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">The Xorridor chooses the axis; the law chooses the end</text>
+    <rect x="427.0" y="81.5" width="45" height="45" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="449.5" cy="104" r="9.45" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="488.0" y="81.5" width="45" height="45" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="501.05" y="94.55" width="18.9" height="18.9" rx="0" fill="white"
+      stroke="#000" stroke-width="1.512" />
+    <text x="480" y="161" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">north × north</text>
+    <line x1="480" y1="170" x2="480" y2="209" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="190" y1="237" x2="770" y2="237" stroke="#172b44"
+      stroke-width="2.5" stroke-linecap="round" />
+    <line x1="480" y1="213" x2="480" y2="265" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="183.0" y="215.0" width="44" height="44" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="195.76" y="227.76" width="18.48" height="18.48" rx="0" fill="white"
+      stroke="#000" stroke-width="1.4784000000000002" />
+    <rect x="243.0" y="215.0" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="265.0" cy="237" r="9.24" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="235" y="297" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">west (−1)</text>
+    <text x="235" y="324" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">cayley: turn</text>
+    <rect x="673.0" y="215.0" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="695.0" cy="237" r="9.24" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="733.0" y="215.0" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="755.0" cy="237" r="9.24" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="725" y="297" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">east (+1)</text>
+    <text x="725" y="324" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">still: no turn</text>
+    <text x="480.0" y="368" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">North × north is east under still, and west under Cayley–Dickson.</text>
+  </g>
+</svg>
