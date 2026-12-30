@@ -7,7 +7,8 @@ same or different. How much of arithmetic and geometry follows? Each step uses
 only the steps before it.
 
 1. **Contrast:** same and different do not depend on which state is which.
-2. **Rooms and Floors:** each distinct Contrast earns a Floor.
+2. **Rooms and Floors:** each distinct Contrast earns a Floor, and counting them
+   defines the whole numbers.
 3. **Xorridors:** comparing two Rooms gives a row of bits.
 4. **Algebra:** two Xorridors compose to a third, and the rule is XOR. The Fano
    plane comes for free.
@@ -173,9 +174,23 @@ The Room of Floor 0 takes no state. It is Root, the empty list.
 
 ```
 .root [];
-; [root ~ Room, root.#]
-# [<>, 0]
+; root ~ Room
+# <>
 ```
+
+**The count of a list is how we define the whole numbers.** A number is how many
+states a Room has. Root has none, and that is 0. Add one distinct Contrast, and
+that is the next number. The count does not ask which states they are, so every
+Room of Floor `k` counts `k`.
+
+```
+; [root, [<>], [<>, []], [<>, [], []]] & {_.#}
+# [0, 1, 2, 3]
+; [[<>, <>], [<>, []], [[], <>], [[], []]] & {_.#}
+# [2, 2, 2, 2]
+```
+
+> Note: `xs & {f}` maps: it answers `f` of each member of `xs`.
 
 ### 2.3 Every Room has two above it
 
@@ -202,9 +217,8 @@ as the one below. All the Rooms of a Floor share its Contrasts.
 # [0, 1, $!.name-missing .nosuch]
 ```
 
-> Note: Three signs that take each member of a list in turn:
+> Note: Two more signs that take each member of a list in turn:
 >
-> - `xs & {f}` maps
 > - `xs &| {f}` joins the answers into one list
 > - `xs |& {test}` keeps what passes: `()` and `[]` are both a no
 >
@@ -218,7 +232,8 @@ reality, Rooms are defined purely by their Contrasts and states, without any
 inherent order or labeling. What a Room is comes solely from which state it
 takes for each Contrast, and nothing else.
 
-If we want to earn the whole numbers, we need something more concrete.
+Counting its states earned the whole numbers. If we want to earn arithmetic, we
+need something more concrete.
 
 Two Rooms of one Floor compare side by side, since the two states at one place
 belong to one Contrast. The answer is the "Xorridor" (XOR Corridor) between
@@ -586,7 +601,7 @@ Read a row that step 5 built as a number.
 
 **The sum of two rows is one after the other,** `xs + ys`. Count every bit, and
 the counts add. Nothing added to something ever comes to nothing. These are the
-whole numbers, and zero is the empty row.
+whole numbers of 2.2, now the count of a row of bits, and zero is the empty row.
 
 ![Ignore the kind of bit, and count.](hotel/natural.png)
 
@@ -2066,7 +2081,7 @@ is what they lose. **That is the sense in which the numbers are its shadow.**
 
 ### 10.4 Is it a shtuka?
 
-The start was "same or different?", which is not a number. Counting a row gave
+The start was "same or different?", which is not a number. Counting a list gave
 the whole numbers, and letting opposites cancel gave the integers. Letting the
 turn notice gave the rest of the ladder.
 

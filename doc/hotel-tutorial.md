@@ -172,9 +172,24 @@ Floor 0 has no Contrast, so its one Room is the empty list. It is called
 
 ```hc
 .root [];
-; [root ~ Room, root.#]
-# [<>, 0]
+; root ~ Room
+# <>
 ```
+
+**The count of a list is how we define the whole numbers.** A number is how many
+states a Room has. Root has none, and that is 0. Add one distinct Contrast, and
+that is the next number. The count does not ask which states they are, so every
+Room on Floor `k` counts `k`.
+
+```hc
+; [root, [<>], [<>, []], [<>, [], []]] & {_.#}
+# [0, 1, 2, 3]
+; [[<>, <>], [<>, []], [[], <>], [[], []]] & {_.#}
+# [2, 2, 2, 2]
+```
+
+`xs & {f}` answers `f` of each member of the list `xs`, and `_` stands for the
+member.
 
 Each Contrast has two states. So every Room has two Rooms on the next Floor that
 begin with it, one for each state of the Contrast which that Floor adds. Floor 1
@@ -442,9 +457,9 @@ multiplication.
 
 ### 6.1 Addition is concatenation
 
-Count the bits of a row. That is a whole number, and the empty row is zero.
-**Adding is putting one row after the other.** A row of 2 and a row of 3 make a
-row of 5.
+Count the bits of a row. That is a whole number, as in step 2, and the empty row
+is zero. **Adding is putting one row after the other.** A row of 2 and a row of
+3 make a row of 5.
 
 ```hc
 ; [0b01.#, 0b110.#, (0b01 + 0b110).#]
@@ -1467,10 +1482,10 @@ give back the Hotel. **The numbers are a shadow of the Hotel.**
 
 ### Is it an absolute shtuka?
 
-We started with "same or different?", which is not a number. Counting a row gave
-the whole numbers, and letting opposites cancel gave the integers. Letting the
-turn notice gave the rest. That is why we think this is an absolute shtuka: a
-structure that comes before the whole numbers and gives them. It is our best
+We started with "same or different?", which is not a number. Counting a list
+gave the whole numbers, and letting opposites cancel gave the integers. Letting
+the turn notice gave the rest. That is why we think this is an absolute shtuka:
+a structure that comes before the whole numbers and gives them. It is our best
 guess, and this page does not settle it.
 
 Mathematicians will ask for more. The word comes from Vladimir Drinfeld, who in
