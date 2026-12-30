@@ -18,6 +18,31 @@
   claims were `<>` or `()` rightly and are now `$!.unsettled`: an operator in
   them may error, and it is not shown that the claim holds then too.
 
+## v0.96.0 2026-12-29
+
+- **Breaking: `[]` is a no, and the opposite of `<>`.** `<>.!` is now `[]`,
+  where it was `()`; `[].!` is `<>`, where it was `$!.name-missing .!`; and
+  `().!` is still `<>`. `?` and `|&` read `[]` as a no, as they read nil, so
+  `[] ? 1 : 2` is `2` and `xs |& {[]}` keeps nothing. `:` still runs for nil
+  alone, so a branch may answer an empty list: `<> ? {[]} : {7}` is `[]`. `-`
+  between `<>` and `[]` is their difference, `0b1`. A list holds `[]` where it
+  can drop `()`, so `<>` and `[]` are two states that need no class.
+- **Breaking: a test in a schema that answers `[]` refuses the value.** So a
+  negated test still refuses what it refused: `2 ~ <{(_ = 2).!}>` is `()`. The
+  laws `.?+` and `.?-` read a test the same way.
+- **Breaking: a test and a negated test are not `=` when both say no.**
+  `(1 = 2)` is `()` and `(1 = 1).!` is `[]`, and no list is nil. Compare two
+  answers with `-`, which is `0b0` when both are yes or both are a no:
+  `((1 = 2) - (1 = 1).!) = 0b0`. Nil is also no longer a value of a type whose
+  law is `_ = _.!.!`, because `().!.!` is `[]`.
+- **Breaking: a claim about a list that may be empty may turn on it.**
+  `{(xs ? {1} : {2}) = 1}` was `<>` and is now `$!.sometimes`, because `?` reads
+  an empty list as a no.
+- **A claim that answers `[]` has said no.** It was a `$!.type-error`.
+- **The Hotel's Contrast is a type and not a class.** `hc/hotel.hc` says
+  `.Contrast <<>, []>`, and `.!` and `-` are HC's own. The names `heads` and
+  `tails` are gone from it.
+
 ## v0.95.1 2026-12-29
 
 - **`?~` settles a claim about a row of Bits.** A name whose schema is a type of

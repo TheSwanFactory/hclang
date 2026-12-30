@@ -28,11 +28,12 @@ difference between it and another is, `.-`. It names `Contrast` as its parent.
 ```
 ## Opposites
 
-`.!` is the opposite. Nil and `<>` are each other's, and the opposite of Bits
-exchanges every bit.
+`.!` is the opposite. The opposite of `<>` is `[]`, which is a no that a list
+can hold. The opposite of `[]` is `<>`, and so is the opposite of nil. The
+opposite of Bits exchanges every bit.
 ```
-; [().!, <>.!, 0b0.!, 0b0110.!, 0xf0.!]
-# [<>, (), 0b1, 0b1001, 0x0f]
+; [().!, <>.!, [].!, 0b0.!, 0b0110.!, 0xf0.!]
+# [<>, [], <>, 0b1, 0b1001, 0x0f]
 ```
 Minus in front of a value is the negative of a number, and of nothing else.
 ```

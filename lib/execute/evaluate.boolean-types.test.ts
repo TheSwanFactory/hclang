@@ -8,7 +8,9 @@ import { answerOfLast, lastText as result } from "../test-helpers.test.ts";
 describe("evaluate: boolean and type operations", () => {
   it("negates the nil and all singleton booleans", () => {
     expect(evaluate("().!").at(0)).toBe(frame.Frame.all);
-    expect(evaluate("<>.!").toString()).toEqual("[]");
+    // The opposite of `<>` is `[]`, a no that a list can hold (spec a35/04).
+    expect(evaluate("<>.!").toString()).toEqual("[[]]");
+    expect(evaluate("[].!").at(0)).toBe(frame.Frame.all);
   });
 
   it("defines all and nil membership", () => {

@@ -299,7 +299,7 @@ operator only what follows it touches: `5 - 3+2` is `5 - (3+2)`.
 ; [1 -7, 1 - 7, 0b1 +^0b1]
 # [-6, -6, 0b0]
 ; [0b0110.!, 0xf0.!, <>.!, ().!]
-# [0b1001, 0x0f, (), <>]
+# [0b1001, 0x0f, [], <>]
 ; [-0b0110, -<>]
 # [$!.operator-operand-missing -, $!.operator-operand-missing -]
 ; [5 - -3, 5 - - 3, 2 ** -1]
@@ -764,14 +764,18 @@ The opposite of the nil expression is the all type, or universal set:
 # <>
 ```
 
-`.!` answers the other side of the value before it. Bits exchange every bit. Any
-object can say what its own is, by declaring a member of that name. It takes no
-value after it, so a closure there runs at once. A value with no other side,
-such as a number, answers `$!.name-missing .!`.
+`.!` answers the other side of the value before it. The other side of `<>` is
+`[]`: a no, as nil is, and one that a list can hold. The other side of `[]` is
+`<>`, and so is the other side of nil. Bits exchange every bit. Any object can
+say what its own is, by declaring a member of that name. It takes no value after
+it, so a closure there runs at once. A value with no other side, such as a
+number, answers `$!.name-missing .!`.
 
 ```hc
-; [() .!, <> .!, (1 = 2).!, 0b01.!]
-# [<>, (), <>, 0b10]
+; [() .!, <> .!, [] .!, (1 = 2).!, 0b01.!]
+# [<>, [], <>, <>, 0b10]
+; [<> - [], [] - [], <> - (), (1 = 1) - (1 = 2).!]
+# [0b1, 0b0, 0b1, 0b0]
 ; .Switch .on^{[.! {Switch (on.!)}; on]};
 ; .up (Switch 0b1); [up .0, up.! .0]
 # [0b1, 0b0]
@@ -809,22 +813,23 @@ matcher interpretation applies only to `~`. `~~` and `~~~` compare immediate
 schema terms literally and do not invoke the schema matcher.
 
 A closure inside a schema is a predicate candidate. The schema calls it with the
-value and admits the value unless the closure answers nil or an error:
-`5 ~ <{_.< 10}>` is `<>` and `50 ~ <{_.< 10}>` is nil. When no candidate
-matches, the first error a predicate answered is the failure's reason, which
-schema application `<p> v` answers: `<{$!!.too-big}> 5` is `$!!.too-big`. A
-predicate composes with other candidates, so `<0, {_.> 100}>` admits 0 and 101.
-Inside a schema, write comparisons with the dot (`{_.> 100}`, `{_.< 10}`): a
-bare `>` closes the schema, so `<{_ > 3}>` is a parse error. Binding keeps the
-value unchanged: `.d <{_ ~ 1.5.<>}> 3` binds the integer 3. Matching stays
-read-only. A schema holding a predicate whose own words write a name it did not
-declare, such as `{@tally (tally + 1); <>}` or `{c_.set_ 1; <>}`, is refused
-when it is built, with `$!.schema-predicate-effect`; a predicate that only reads
-enclosing names is admitted. A write its words do not show, such as calling the
-matched value (`.p {_ (); <>}`), a closure that writes, or a closure held in an
-aggregate, is refused when it is attempted, before it lands, and the match fails
-with `$!.schema-predicate-effect` as its reason. Frames the predicate creates,
-such as its local bindings, stay writable (#536).
+value and admits the value unless the closure answers a no, which is nil or
+`[]`, or an error: `5 ~ <{_.< 10}>` is `<>` and `50 ~ <{_.< 10}>` is nil. When
+no candidate matches, the first error a predicate answered is the failure's
+reason, which schema application `<p> v` answers: `<{$!!.too-big}> 5` is
+`$!!.too-big`. A predicate composes with other candidates, so `<0, {_.> 100}>`
+admits 0 and 101. Inside a schema, write comparisons with the dot (`{_.> 100}`,
+`{_.< 10}`): a bare `>` closes the schema, so `<{_ > 3}>` is a parse error.
+Binding keeps the value unchanged: `.d <{_ ~ 1.5.<>}> 3` binds the integer 3.
+Matching stays read-only. A schema holding a predicate whose own words write a
+name it did not declare, such as `{@tally (tally + 1); <>}` or
+`{c_.set_ 1; <>}`, is refused when it is built, with
+`$!.schema-predicate-effect`; a predicate that only reads enclosing names is
+admitted. A write its words do not show, such as calling the matched value
+(`.p {_ (); <>}`), a closure that writes, or a closure held in an aggregate, is
+refused when it is attempted, before it lands, and the match fails with
+`$!.schema-predicate-effect` as its reason. Frames the predicate creates, such
+as its local bindings, stay writable (#536).
 
 `F.<>` extracts the exact runtime type of F, transparently through a name or
 handle. It matches only values of that type, except that a numeric type also
@@ -957,8 +962,8 @@ and [the Hotel tutorial](hotel-tutorial.md) walks through that file slowly.
 Some things are known of a name or a list whatever its type says. A name is of
 the type it was given, so `{s ~ Sized} ?~ (.s Sized)` is `<>` even when a law of
 `Sized` is one a claim cannot read; of `s.!` nothing is known then. A list with
-nothing appended is the list it was, and no list is nil, so `?` runs what
-follows one and `:` does not.
+nothing appended is the list it was, and no list is nil, so `:` does not run
+what follows one. `?` runs what follows a list unless the list is empty.
 
 A fold into a marked name writes what the name holds, and a claim does not
 follow that write: it is `$!.unsettled`, whatever the list ends in. A fold
@@ -998,7 +1003,7 @@ settled as a fold into the object is, and the name holds what it held.
 # $!.unsettled { .o_ (Or ()); ((xs & { _ }) + [0b1]) | o_; (o_ .n) = 0b0 }
 ; .Sized <.?+ [{_ .# = 1}, {_ = _.!.!}];>; [{s ~ Sized} ?~ (.s Sized), {s.! ~ Sized} ?~ (.s Sized)]
 # [<>, $!.unsettled { s .! ~ Sized }]
-; [{((xs & {_}) + []) = (xs & {_})} ?~ (.xs Flips), {((xs & {_}) ? {1} : {2}) = 1} ?~ (.xs Flips), {(xs & {_}) = ()} ?~ (.xs Flips)]
+; [{((xs & {_}) + []) = (xs & {_})} ?~ (.xs Flips), {((xs & {_}) : {2}) = (xs & {_})} ?~ (.xs Flips), {(xs & {_}) = ()} ?~ (.xs Flips)]
 # [<>, <>, ()]
 ; [{xs.!.! = xs} ?~ (.xs <0b0.<>>), {(xs +^ ys) = (ys +^ xs)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {((xs & {_.!}) | 0c) = (xs.!)} ?~ (.xs <0c0.<>>)]
 # [<>, <>, <>]
@@ -1373,6 +1378,19 @@ Most objects evaluate the argument of `?` and answer themselves for `:`. Nil
 does the reverse: it answers nil for `?` and evaluates the argument of `:`. So
 `?` reads as "and then", and `:` as "or else".
 
+There are two nos. Nil is what a test answers, and `[]` is the opposite of `<>`.
+`?` and `|&` read both as no. `:` runs only for nil, so a branch may answer an
+empty list: `c ? {[]} : {e}` is `[]` when `c` is so. The two nos are not `=`,
+because no list is nil. So compare two answers with `-`, which is `0b0` when
+both are yes or both are a no, and never with `=` after `.!`.
+
+```hc
+; [[] ? 1 : 2, () ? 1 : 2, [0] ? 1 : 2, <> ? {[]} : {7}, [] : 7]
+# [2, 2, 1, [], []]
+; [(1 = 2) = (1 = 1).!, ((1 = 2) - (1 = 1).!) = 0b0]
+# [(), <>]
+```
+
 ```hc
 ; 1 ? {2 + 2}
 # 4
@@ -1451,9 +1469,9 @@ concatenates:
 # [1, 1, 2, 2, 3, 3]
 ```
 
-`|&` filters. It keeps each element for which the test does not answer nil, and
-keeps it whole. `.!` after the test keeps the others, and the Count of what is
-kept is how many passed:
+`|&` filters. It keeps each element for which the test does not answer a no, nil
+or `[]`, and keeps it whole. `.!` after the test keeps the others, and the Count
+of what is kept is how many passed:
 
 ```hc
 ; [1, 2, 3, 4] |& {_ .> 2}

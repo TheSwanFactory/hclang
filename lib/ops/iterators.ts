@@ -114,8 +114,8 @@ export const SpliceElements = (
 /**
  * `|&` keeps each element its test does not deny, whole and in order (#655).
  *
- * It is `xs &| {(f _) ? {[_]}}` while no test errors: only nil drops an element,
- * as only nil is false to `?`. A test that errors has said neither yes nor no, so
+ * It is `xs &| {(f _) ? {[_]}}` while no test errors: a no drops an element,
+ * nil or `[]`, as it is false to `?` (spec a35/04). A test that errors has said neither yes nor no, so
  * which elements belong is not known, and its error is the whole answer. A list that
  * held the error would count it as kept. It only shortens, so it has no budget
  * to pass.
@@ -136,7 +136,7 @@ export const KeepElements = (
     // not settled (spec a31/08), as `?` would leave it.
     if (inquiry()?.standsIn(answer)) throw new Unsettled("|&");
     if (answer.isError()) return answer;
-    if (answer.referent() !== Frame.nil) kept.push(value);
+    if (!answer.denies()) kept.push(value);
   }
   return new FrameArray(kept);
 };

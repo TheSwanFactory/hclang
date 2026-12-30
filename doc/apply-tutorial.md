@@ -84,9 +84,9 @@ way
 # 1
 ```
 
-`?` answers its branch when the left side is not nil, and `:` answers its branch
-only when the left side is nil. So `:` tests whatever `?` answered, and a
-then-branch that answers nil falls through
+`?` answers its branch unless the left side is `()` or `[]`, the two nos, and
+`:` answers its branch only when the left side is `()`. So `:` tests whatever
+`?` answered, and a then-branch that answers nil falls through
 
 ```hc
 ; 5 ? {()} : {1}
@@ -301,8 +301,8 @@ conditional can leave an element out as it builds something from the others
 ## `|&` keeps what passes
 
 `|&` applies a test to each element, and keeps the element itself when the
-answer is not nil. The element stays whole, where `&|` would take a list or Bits
-apart. The Count of what is kept is how many passed
+answer is not `()` or `[]`. The element stays whole, where `&|` would take a
+list or Bits apart. The Count of what is kept is how many passed
 
 ```hc
 ; [1, 2, 3, 4] |& {_ .> 2}
@@ -313,7 +313,7 @@ apart. The Count of what is kept is how many passed
 # 3
 ```
 
-`.!` turns a test round, since `<>.!` is `()` and `().!` is `<>`. Group what it
+`.!` turns a test round, since `<>.!` is `[]` and `().!` is `<>`. Group what it
 turns: `_ = 2.!` would ask for the opposite of 2, and a number has none
 
 ```hc
@@ -321,9 +321,9 @@ turns: `_ = 2.!` would ask for the opposite of 2, and a number has none
 # [1, 3]
 ```
 
-A test should answer `<>` or `()`, as a comparison and `~` do. Only nil is false
-here, as it is to `?`, so a test that answers `0` keeps the element. Ask a
-question of the number
+A test should answer `<>` or a no, as a comparison and `~` do. Only `()` and
+`[]` are false here, as they are to `?`, so a test that answers `0` keeps the
+element. Ask a question of the number
 
 ```hc
 ; [1, 2, 3, 4] |& {_ %% 2}

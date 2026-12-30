@@ -4,7 +4,7 @@ HLIR — primitive types as schema candidates (#536)
 Import with `HLIR <- './hc/hlir.hc'`. Each name is a value you put inside a
 schema: `.x <HLIR.i32> 42` binds 42, `2147483648 ~ <HLIR.i32>` is nil.
 The fixed widths are predicate closures, so a schema calls them with the
-value and admits it unless the answer is nil or an error.
+value and admits it unless the answer is nil, `[]` or an error.
 i8 i16 i32 i64 admit an Int v with -2^(w-1) <= v < 2^(w-1); u8 u16 u32 u64
 admit a Count v with v < 2^w; index is any Count; f64 is the Number type.
 `int w` and `uint w` build the predicate for any other width.

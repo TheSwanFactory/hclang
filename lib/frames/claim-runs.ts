@@ -44,7 +44,7 @@ export class Runs {
     const seen = new Set<boolean>();
     for (const state of this.states) {
       const value = this.valueOf(fact, state)?.value;
-      if (value) seen.add(!value.is.void);
+      if (value) seen.add(!value.denies());
     }
     return seen;
   }
@@ -123,7 +123,7 @@ export class Runs {
     if (term.parts.length === 0) return undefined;
     if (term.op === "choice") {
       const question = valueOf(term.parts[0])?.value;
-      return question && valueOf(term.parts[question.is.void ? 2 : 1]);
+      return question && valueOf(term.parts[question.denies() ? 2 : 1]);
     }
     const parts: Frame[] = [];
     for (const part of term.parts) {

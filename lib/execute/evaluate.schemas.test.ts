@@ -1021,6 +1021,19 @@ describe("evaluate: schemas", () => {
           .toString(),
       ).toEqual("[[<>, <>, ()]]");
     });
+    it("refuses a value a negated test answers `[]` for (spec a35/04)", () => {
+      const other = ".Other <{(_ = 2).!}>; ";
+      const said = (source: string): string =>
+        evaluate(source).at(0).toString();
+      expect(said("2 ~ <{(_ = 2).!}>")).toEqual("()");
+      expect(said("1 ~ <{(_ = 2).!}>")).toEqual("<>");
+      expect(said("2 ~ <{[]}>")).toEqual("()");
+      expect(evaluate(`${other} .f (.x Other)^{x}; f 2`).toString())
+        .toContain("$!.type-error");
+      expect(evaluate(`${other} .f (.x Other)^{x}; f 1`).toString())
+        .not.toContain("$!");
+    });
+
     it("treats a predicate's error as a failure and its reason", () => {
       expect(evaluate("<{$!!.too-big}> 5").toString()).toEqual(
         "[$!!.too-big]",
