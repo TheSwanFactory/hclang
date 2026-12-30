@@ -23,7 +23,7 @@ In this tutorial you will build something called **Shannon's Hotel**, and show
 how it generates arithmetic and geometry simply by collecting and comparing
 three things: Contrast, Orientation and Re-Entry ("CORE"). They are defined as
 they are needed: Contrast in step 1, Re-Entry in step 2, and Orientation in
-step 8.
+step 9.
 
 Instead of
 [17 million lines of Lean](https://leanprover-community.github.io/blog/posts/riemann-hypothesis/),
@@ -34,7 +34,7 @@ to be a programmer, though it helps to know a little high school algebra and
 geometry.
 
 Does this count as an absolute shtuka?
-[When you have built it](#so-is-it-a-shtuka), judge for yourself.
+[When you have built it](#is-it-an-absolute-shtuka), judge for yourself.
 
 ## 1. Start with Contrast
 
@@ -172,7 +172,7 @@ Floor share its Contrasts.
 The Rooms on all the Floors together are the Hotel. It is named after Claude
 Shannon, who showed that information can be measured in bits.
 
-## 3. Compare Rooms
+## 3. Compare Rooms via Xorridors
 
 Two Rooms on one Floor each have a state of the same Contrasts. The **Xorridor**
 between them is the row of their differences, one bit for each Contrast. The
@@ -205,16 +205,9 @@ in the inner braces, each state in it.
 
 The Xorridor does not change. That is so of every two Rooms, on any Floor. It is
 the fact of step 1, used once for each Contrast. Both Rooms must be changed.
-Change one of them only, and the Xorridor changes at every place.
-
-```hc
-; xorridor [[<>, [], <>], opposite [<>, [], <>]]
-# 0b111
-```
-
-The Contrasts are distinct, so the states of each can be exchanged separately:
-at some places and not at others, as long as both Rooms are changed at the same
-places. The Xorridor is still the same.
+Change one of them only, and every bit changes. The Contrasts are distinct, so
+the states of each can be exchanged separately, and the Xorridor is still the
+same.
 
 So a Room cannot be written down until we say which state is `<>`, for each of
 its Contrasts. A Xorridor can. **The Hotel is built from its Xorridors.**
@@ -230,10 +223,9 @@ Xorridors between them.
 # [0b010, 0b011]
 ```
 
-The row `0b010` is the label of a Xorridor. It says: the same in the first
-Contrast, different in the second, the same in the third. Nothing in it was
-chosen. It does not belong to one pair of Rooms. It joins every two Rooms of
-Floor 3 that differ in the second Contrast and in no other.
+The row `0b010` says: the same in the first Contrast, different in the second,
+the same in the third. It does not belong to one pair of Rooms. It joins every
+two Rooms of Floor 3 that differ in the second Contrast and in no other.
 
 ```hc
 ; [[room1, room2], [room3, [<>, <>, []]], [[[], [], <>], [[], <>, <>]]] & {xorridor _}
@@ -244,18 +236,6 @@ Floor 3 that differ in the second Contrast and in no other.
 is the same Xorridor for every Room of the Floor, and it is called the
 **Identity**. So one Xorridor of a Floor is unlike the others, and no Room is:
 the Rooms have no names, and none of them comes first.
-
-**Xorridors compose.** Take the XOR of two Xorridors, place by place. The XOR of
-the Xorridors from one Room to two others is the Xorridor between those two.
-
-```hc
-; [0b010 +^ 0b011, xorridor [room2, room3]]
-# [0b001, 0b001]
-```
-
-For each Contrast, that is the three states of step 1, with the state in `room1`
-as `r`. The XOR of the Identity and a Xorridor is that Xorridor, and the XOR of
-a Xorridor and itself is the Identity.
 
 From here on we work with Xorridors. A Xorridor of Floor `k` has `k` bits, one
 for each Contrast, and every row of `k` bits is one. So a Floor has as many
@@ -281,50 +261,109 @@ Xorridor, from Root to itself. It is the empty row `0b`.
 goes on the end. `&|` does that for every Xorridor on a Floor, and joins the
 answers into one list.
 
-## 4. Add and multiply Xorridors
+## 4. Xorridor algebra
 
-A Xorridor is a row of bits, and its length is its Floor. Two rows can be
-combined in three ways.
+A Xorridor says how to go from one Room to another. Where its bit is `0b0`, keep
+the state. Where it is `0b1`, take the opposite state. `walk` does that.
 
 ```hc
-; 0b01 + 0b110 # join
-# 0b01110
-; 0b01 +^ 0b11 # matching places
-# 0b10
+.walk (.p, .x)^{(p |&| x) & (.s, .b)^{(b = 0b0) ? {s} : {s.!}}};
+; [walk [room1, 0b010], (walk [room1, 0b010]) = room2]
+# [[<>, [], <>], <>]
 ```
 
-- **Join** them end to end. The lengths add, so Floors 2 and 3 give Floor 5.
-- **XOR matching places.** This is how two Xorridors were composed in step 3.
-  The Floor stays the same.
-- **Multiply** them. This takes three stages.
+Read `test ? this : that` as "if the test is so, this, and otherwise that".
 
-**Pair.** Let every bit of the first row meet every bit of the second. `&|&`
-makes those pairs. Each is an **encounter**: one bit from each row.
+**Xorridors compose.** Go from Room `A` to Room `B`, and from `B` on to `C`. The
+Xorridor from `A` to `C` is the **composition** of the other two. `from` builds
+it: start at a Room, walk `x`, walk `y`, and compare the Room where that ends
+with the first one. Here it starts from three different Rooms.
 
 ```hc
+.from (.a, .x, .y)^{xorridor [a, walk [walk [a, x], y]]};
+; [room1, room2, room3] & {from [_, 0b010, 0b011]}
+# [0b001, 0b001, 0b001]
+```
+
+The answer does not depend on the Room. So what composes is the two Xorridors.
+**What is the rule?** Look at one Contrast at a time.
+
+| `A` to `B` | `B` to `C` | `A` to `C` |
+| ---------- | ---------- | ---------- |
+| same       | same       | same       |
+| same       | different  | different  |
+| different  | same       | different  |
+| different  | different  | same       |
+
+The last line holds because there are only two states: leave a state twice, and
+you are back in it. The table is XOR. It is the fact about three states in step
+1, once for each Contrast, so it holds on every Floor.
+
+```hc
+; 0b010 +^ 0b011
+# 0b001
+```
+
+The composition of the Identity and a Xorridor is that Xorridor. The composition
+of a Xorridor and itself is the Identity. The order of two does not matter, and
+neither does the grouping of three.
+
+### 4A. Interlude: The Fano plane
+
+Leave the Identity out, and Floor 3 has seven Xorridors. Call them points. Two
+different points compose to a third. Call those three points a line.
+
+```hc
+.points (floor3 |& {0b1 ~ _});
+.pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
+.line (.x, .y)^{points |& {_ ~ [x, y, x +^ y]}};
+.lines ((pairs |& {.l (line _); [l .0, l .1] = _}) & {line _});
+; [points.#, lines.#]
+# [7, 7]
+; lines .0
+# [0b001, 0b010, 0b011]
+; points & {.x _; (lines |& {x ~ _}).#}
+# [3, 3, 3, 3, 3, 3, 3]
+```
+
+`~` also looks inside a row: `0b1 ~ x` asks whether the row `x` has a `0b1` in
+it. So a point is a Xorridor that is not the Identity.
+
+There are seven points and seven lines. Every line has three points, and every
+point is on three lines. This is the **Fano plane**, the smallest projective
+plane. It was not put in. It comes from composing Xorridors, and it needs no
+Room to be chosen. It comes back at rank 4.
+
+## 5. Xorridor construction
+
+Composing two Xorridors of one Floor gives another of that Floor. There are also
+two ways to make a longer row from any two rows.
+
+**Concatenation** puts one row after the other. The lengths add.
+
+```hc
+; 0b01 + 0b110
+# 0b01110
+```
+
+**The cartesian product** takes three stages.
+
+- **Pair.** Let every bit of the first row meet every bit of the second. `&|&`
+  makes those pairs. Each is an **encounter**: one bit from each row.
+- **Compose.** Answer each encounter by the rule of step 4, which is XOR.
+- **Flatten.** Gather the answers, in order, into one row.
+
+```hc
+.cartesian (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y} | 0b};
 ; 0b01 &|& 0b110
 # [[0b0, 0b1], [0b0, 0b1], [0b0, 0b0], [0b1, 0b1], [0b1, 0b1], [0b1, 0b0]]
-```
-
-**Compose.** Take the XOR of each encounter.
-
-```hc
-; (0b01 &|& 0b110) & (.x, .y)^{x +^ y}
-# [0b1, 0b1, 0b0, 0b0, 0b0, 0b1]
-```
-
-**Flatten.** Gather the answers, in order, into one row. `multiply` does the
-three stages.
-
-```hc
-.multiply (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y} | 0b};
-; multiply [0b01, 0b110]
+; cartesian [0b01, 0b110]
 # 0b110001
 ```
 
-**The encounters are a rectangle.** Write a row for each bit of `0b01`, and a
-column for each bit of `0b110`. That is 2 rows and 3 columns, so there are 6
-encounters.
+**The encounters are a rectangle.** Write a line for each bit of `0b01`, and a
+column for each bit of `0b110`. That is 2 lines and 3 columns, so there are 6
+encounters. The lengths multiply.
 
 ```hc
 .rectangle (.xs, .ys)^{xs & {_ +^ ys}};
@@ -332,89 +371,83 @@ encounters.
 # [0b110, 0b001]
 ```
 
-The XOR of one bit and a longer row is taken with every bit of the row. So `0b0`
-gives the second row as it is, and `0b1` gives its opposite. Read the rectangle
-in order, and it is the product.
+**Both come from Rooms.** Take a Room from each of two Hotels. Their Contrasts
+are different ones.
 
-**The product of two Xorridors is a Xorridor.** The rectangle has as many
-encounters as the two lengths multiplied. So Floors 2 and 3 give Floor 6, and
-Floors `k` and `l` give Floor `k * l`.
+- Make a Room that has the states of both. The Xorridor between two such Rooms
+  is the concatenation of the two Xorridors.
+- Make a Room that has one state for each pair of their Contrasts: `<>` where
+  the two states are the same, and `[]` where they differ. The Xorridor between
+  two such Rooms is the cartesian product of the two Xorridors.
+
+`hc/hotel.hc` builds those Rooms and counts both facts.
+
+**Replace every bit of one row by its opposite,** and every bit of the cartesian
+product is replaced by its opposite. Do it to both rows, and the product is as
+it was. `.!` of a row turns each of its bits.
 
 ```hc
 .Bits <0b0.<>>;
-; {(multiply [xs, ys]) ~ Bits} ?~ (.xs Bits, .ys Bits)
+; {(cartesian [xs.!, ys]) = (cartesian [xs, ys]).!} ?~ (.xs Bits, .ys Bits)
+# <>
+; {(cartesian [xs.!, ys.!]) = (cartesian [xs, ys])} ?~ (.xs Bits, .ys Bits)
 # <>
 ```
 
 `0b0.<>` is the type of `0b0`, which is the type of every row of bits. So `Bits`
-allows a row of any length, as `Room` allowed a Room of any Floor.
+allows a row of any length, as `Room` allowed a Room of any Floor. The next step
+uses both answers.
 
-Replace every bit in both rows by its opposite, and the product is the same.
-`.!` of a row does that to each of its bits.
+## 6. Xorridor arithmetic
 
-```hc
-; {(multiply [xs.!, ys.!]) = (multiply [xs, ys])} ?~ (.xs Bits, .ys Bits)
-# <>
-```
+Read a row as a number, and the two constructions of step 5 are addition and
+multiplication.
 
-The product is the same. It is not replaced by its opposite. So the two bits are
-not alike here, as the two states were in step 3. There, states went in and bits
-came out. Here bits go in and bits come out. Step 5 uses that.
+### 6.1 Addition is concatenation
 
-## 5. Read a row as a number
-
-One row can be read as a number in two ways.
-
-**Count the bits.** A row of 2 joined to a row of 3 has 5 bits, and their
-product has 6, which is the rectangle of step 4. So the lengths of rows are the
-whole numbers, and joining and `multiply` are their addition and multiplication.
-All it takes is that every encounter is counted once.
+Count the bits of a row. That is a whole number, and the empty row is zero.
+**Adding is putting one row after the other.** A row of 2 and a row of 3 make a
+row of 5.
 
 ```hc
-; [(0b01 + 0b110).#, (multiply [0b01, 0b110]).#]
-# [5, 6]
+; [0b01.#, 0b110.#, (0b01 + 0b110).#]
+# [2, 3, 5]
 ```
 
-This reading does not look at the bits. It only counts them.
+This is the **natural reading** of a row. It counts the bits, and does not ask
+which is which.
 
-**Which bit is positive?** Now look at the bits. A whole number should be a row
-of one kind of bit, and the product says which kind.
+### 6.2 The opposite of a number
 
-```hc
-; [multiply [0b00, 0b000], multiply [0b11, 0b111]]
-# [0b000000, 0b000000]
-```
+Now look at the bits, and **let opposites cancel**. Match each `0b0` in the row
+with a `0b1`, until one kind runs out. What is left unmatched is the **value**
+of the row. Nothing is taken out of the row. The matched bits are still in it,
+and only this reading leaves them out.
 
-Two rows of `0b0` have a product of `0b0`s. Two rows of `0b1` do not have a
-product of `0b1`s. So the rows of `0b0` multiply as the whole numbers do, and
-the rows of `0b1` cannot. Read `0b0` as +1. Then `0b1` is -1. We did not choose
-that. The whole numbers fixed it.
-
-**Count each kind.** Say a row has `p` bits `0b0` and `m` bits `0b1`. That pair
-of counts is the **Denum** of the row. It is `p - m`, with the subtraction not
-carried out. So a Denum is **unresolved**.
-
-**Let opposites cancel.** Now carry it out. Match each `0b0` in the row with a
-`0b1`, until one kind runs out. What is left unmatched is the **value** of the
-row. The value is one **reading** of the Denum, called its **diaphoric
-reading**. The count of all the bits, `p + m`, is the other, called its
-**natural reading**. Nothing is taken out of the row. The matched bits are still
-in it, and only this reading leaves them out.
+Say `0b0` counts +1 and `0b1` counts -1. Section 6.4 says why it must be that
+way round.
 
 ```hc
 .tally (.xs, .x)^{(xs |& {_ = x}).#};
-.sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
-.value {.s (sides _); (s .0) - (s .1)};
-; [sides 0b001, value 0b001, value 0b11]
-# [[2, 1], 1, -2]
-; value (0b000 + 0b11111)
-# -2
+.value {(tally [_, 0b0]) - (tally [_, 0b1])};
+; [value 0b000, value 0b11111, value 0b001]
+# [3, -5, 1]
 ```
 
 `|&` is a **filter**: it keeps the bits of a row, or the members of a list, that
-pass a test. So `tally` counts how often something appears, `sides` is the
-Denum, and `value` is its diaphoric reading. The last line joins the rows for 3
-and -5, and the value is -2. These values are the **integers**.
+pass a test. So `tally` counts how often something appears.
+
+**The opposite of a number is its row with every bit turned.** Put a row and its
+opposite together, and every bit has a partner, so the value is 0. So the rows
+write the **integers**, and to subtract a number is to add its opposite. Here is
+`3 - 5`.
+
+```hc
+; [0b01011 + 0b01011.!, value (0b01011 + 0b01011.!)]
+# [0b0101110100, 0]
+; value (0b000 + 0b00000.!)
+# -2
+```
 
 A row can have the value 0 without being the empty row.
 
@@ -426,7 +459,80 @@ A row can have the value 0 without being the empty row.
 So a row holds more than its value. Two different rows can have the same value,
 and the Hotel keeps them apart.
 
-**What each one forgets.** Here are the Denum of `0b010` and its two readings.
+### 6.3 Multiplication is the cartesian product
+
+**Multiplying is repeated addition.** `3 * 4` is three copies of 4, added. Read
+the rectangle of step 5 one line at a time. Each bit of the first row adds one
+line:
+
+- `0b0` adds the second row
+- `0b1` adds the opposite of the second row
+
+So the cartesian product is the product of two numbers. Here 2 times 1 is two
+copies of `0b001`. Then `1 - 1` times 1 is one copy and one opposite.
+
+```hc
+; [rectangle [0b00, 0b001], value (cartesian [0b00, 0b001])]
+# [[0b001, 0b001], 2]
+; [rectangle [0b01, 0b001], value (cartesian [0b01, 0b001])]
+# [[0b001, 0b110], 0]
+```
+
+HC can try many pairs. The next box takes every pair of rows up to three bits
+long, and counts the failures. `failing` reverses a test, so the filter keeps
+the cases that went wrong. `lower` is every Xorridor of Floors 0 to 3. That is
+15 rows, and the first is the empty one.
+
+```hc
+.failing (.test)^{{(test _).!}};
+.lower (floor0 + floor1 + floor2 + floor3);
+.cases (lower &|& lower);
+; cases.#
+# 225
+; cases |& failing((.xs, .ys)^{(value (xs + ys)) = ((value xs) + (value ys))}) .#
+# 0
+; cases |& failing((.xs, .ys)^{(value (cartesian [xs, ys])) = ((value xs) * (value ys))}) .#
+# 0
+; cases |& failing((.xs, .ys)^{(cartesian [xs, ys]).# = (xs.# * (ys.#))}) .#
+# 0
+```
+
+There are 225 pairs and no failures. That is a count, so it is about those 225
+pairs and no others. The answers from `?~` were about every case at once.
+[Appendix B](#appendix-b-how-hc-knows) says how HC can know that.
+
+### 6.4 The sign rule is composition
+
+**Why is a negative times a negative positive?**
+
+1. **`0b0` is 1, and `0b1` is -1.** One copy of a row is that row, so `0b0` is
+   what multiplies as 1 does. One opposite is the opposite row, so `0b1` is -1.
+   We did not choose that.
+2. **Turn one row, and the product turns.** So `-a * b` is `-(a * b)`.
+3. **Turn both, and it turns twice,** so it is as it was. So `-a * -b` is
+   `a * b`.
+
+Step 5 asked the second and third of rows of any length.
+
+```hc
+; [cartesian [0b0, 0b001], cartesian [0b1, 0b001]]
+# [0b001, 0b110]
+; [value (cartesian [0b11, 0b111]), value (cartesian [0b00, 0b111])]
+# [6, -6]
+```
+
+For single bits, the rule of signs is the table of step 4. **A negative times a
+negative is positive, because different, then different, is the same.**
+
+### 6.5 The Denum
+
+Say a row has `p` bits `0b0` and `m` bits `0b1`. That pair of counts is the
+**Denum** of the row. It is `p - m`, with the subtraction not carried out, so a
+Denum is **unresolved**. It has two readings. The count of all the bits,
+`p + m`, is the natural reading. The value, `p - m`, is the **diaphoric
+reading**.
+
+Here are the Denum of `0b010` and its two readings, and what each one forgets.
 
 |                              | Answer   | What it forgets          |
 | ---------------------------- | -------- | ------------------------ |
@@ -434,28 +540,17 @@ and the Hotel keeps them apart.
 | natural reading, the count   | 3        | which kind each bit was  |
 | diaphoric reading, the value | 1        | how many pairs cancelled |
 
-The count is `p + m` and the value is `p - m`. Together they give the Denum
-back: `p` is half their sum, and `m` is half their difference. Neither gives it
-alone.
+Together the two readings give the Denum back, and neither gives it alone.
 
 ```hc
-; [sides 0b010, 0b010.#, value 0b010, sides 0b0, value 0b0]
-# [[2, 1], 3, 1, [1, 0], 1]
+.sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
+; [sides 0b010, 0b010.#, value 0b010]
+# [[2, 1], 3, 1]
 ```
 
-**Why is a negative times a negative positive?** `multiply` takes the XOR of
-every encounter. Two equal bits give `0b0`, which is +1, and two unequal bits
-give `0b1`, which is -1. So the product of two `0b1`s and three `0b1`s is six
-encounters of equal bits. That is six `0b0`s, which is +6. The rule of signs is
-the table of XOR.
-
-```hc
-; [value (multiply [0b11, 0b111]), value (multiply [0b00, 0b111])]
-# [6, -6]
-```
-
-**Both readings multiply.** Suppose the Denum of the first row is `[p, m]`, and
-of the second `[q, n]`. The rectangle of step 4 falls into four blocks.
+**The Denum is all that arithmetic needs.** For a sum, the counts of each kind
+add. For a product, suppose the Denum of the first row is `[p, m]`, and of the
+second `[q, n]`. The rectangle of step 5 falls into four blocks.
 
 |                | `q` bits `0b0`   | `n` bits `0b1`   |
 | -------------- | ---------------- | ---------------- |
@@ -469,69 +564,20 @@ of the second `[q, n]`. The rectangle of step 4 falls into four blocks.
 
 So each reading of a product is the product of the readings. The Denum of the
 product is `[pq + mn, pn + mq]`, and it needs only the two Denums, and not the
-order of the bits. That is algebra, and it holds of every two rows. Here it is
-for `p = 2`, `m = 1`, `q = 1` and `n = 2`.
+order of the bits. That is algebra, and it holds of every two rows. Here
+`p = 2`, `m = 1`, `q = 1` and `n = 2`.
 
 ```hc
-; sides (multiply [0b001, 0b011])
+; sides (cartesian [0b001, 0b011])
 # [4, 5]
 ```
 
-The product has `2 * 1 + 1 * 2` bits `0b0` and `2 * 2 + 1 * 1` bits `0b1`. Its
-count is 9, which is `3 * 3`, and its value is -1, which is `1 * -1`.
+## 7. Give each sign a Xorridor
 
-HC can also try many pairs. The next box takes every pair of rows up to three
-bits long, and counts the failures. `failing` reverses a test, so the filter
-keeps the cases that went wrong. `lower` is every Xorridor of Floors 0 to 3.
-That is 15 rows, and the first is the empty one.
-
-```hc
-.failing (.test)^{{(test _).!}};
-.lower (floor0 + floor1 + floor2 + floor3);
-.cases (lower &|& lower);
-; cases.#
-# 225
-; cases |& failing((.xs, .ys)^{(value (xs + ys)) = ((value xs) + (value ys))}) .#
-# 0
-; cases |& failing((.xs, .ys)^{(value (multiply [xs, ys])) = ((value xs) * (value ys))}) .#
-# 0
-; cases |& failing{(rectangle _ | 0b) = (multiply _)} .#
-# 0
-```
-
-There are 225 pairs and no failures. The last line reads the rectangle of step 4
-in order, against `multiply`. That is a count, so it is about those 225 pairs
-and no others. The answers from `?~` were about every case at once.
-[Appendix B](#appendix-b-how-hc-knows) says how HC can know that.
-
-**Length and rank.** A row of **entries** writes a number, and it has two sizes.
-
-- Its **length** is how many entries it has. Counting reads the length, and
-  multiplying two rows multiplies their lengths. The length belongs to the row
-  and not to the number: `0b0` and `0b010` both write the integer 1.
-- Its **rank** is how many bits each entry has. The rank says what kind of
-  number the row writes, and multiplying does not change it.
-
-At rank 1 an entry is one bit. There are two, and the numbers are the integers.
-In general the entries a number of rank `r` can have are the Xorridors of Floor
-`r`. At rank 0 an entry has no bits, so there is only one kind of entry, and
-nothing to write but how many there are. Nothing cancels there, so the length is
-the number. Those are the whole numbers.
-
-The shortest row for **zero** has no entries, at every rank. A product with it
-has none either.
-
-```hc
-; [0b.#, 0b0.#, multiply [0b, 0b01]]
-# [0, 1, 0b]
-```
-
-## 6. Give each sign a Xorridor
-
-In step 5 an entry of rank 1 was one bit, and that bit was a sign: +1 or -1. An
-entry of a higher rank is longer: a Xorridor of Floor 2 or above. HC has rows
-for those too. In `0b` each digit is an entry of one bit, in `0c` two bits, in
-`0o` three, in `0x` four and in `0v` five.
+In step 6 an entry was one bit, and that bit was a sign: +1 or -1. An entry can
+be longer: a Xorridor of Floor 2 or above. HC has rows for those too. In `0b`
+each digit is an entry of one bit, in `0c` two bits, in `0o` three, in `0x` four
+and in `0v` five.
 
 ```hc
 ; 0c0123 & {0b + _}
@@ -540,9 +586,21 @@ for those too. In `0b` each digit is an entry of one bit, in `0c` two bits, in
 # [4, 8, <>]
 ```
 
-`0c0123` is a number of rank 2 with four entries, and the first line writes each
-of them in bits. The bits are the same as those of `0b00011011`. That row has
-eight entries of one bit, so it is a number of rank 1.
+`0c0123` has four entries, and the first line writes each of them in bits. The
+bits are the same as those of `0b00011011`, which has eight entries of one bit.
+
+**Length and rank.** A row of **entries** writes a number, and it has two sizes.
+
+- Its **length** is how many entries it has. The length belongs to the row and
+  not to the number: `0b0` and `0b010` both write the integer 1.
+- Its **rank** is how many bits each entry has. The rank says what kind of
+  number the row writes, and multiplying does not change it.
+
+At rank 1 an entry is one bit. There are two, and the numbers are the integers.
+In general the entries a number of rank `r` can have are the Xorridors of Floor
+`r`. At rank 0 an entry has no bits, so there is only one kind of entry, and
+nothing to write but how many there are. Nothing cancels there, so the length is
+the number. Those are the whole numbers.
 
 Split an entry into its first bit and the rest. The rest is a Xorridor of the
 Floor below. It is like a term such as `-x` in algebra, with the Xorridor as the
@@ -567,20 +625,23 @@ with the name of its place, and the filter leaves out the one at `.0`. At the
 end of `turned`, `(_.<>)` writes the answer in digits of the same size as it was
 given.
 
-So a **number of rank `r`** is a row of these terms. It is like an expression
-such as `x + x - y`: a sum of terms, each a letter with a sign. At rank 1 the
-only Xorridor left is the empty row, so there is one letter.
+So a number of rank `r` is like an expression such as `x + x - y`: a sum of
+terms, each a letter with a sign. Adding two numbers is still putting one row
+after the other. At rank 1 the only Xorridor left is the empty row, so there is
+one letter.
 
-To multiply two entries, take the XOR of the two. That is the XOR of their
-Xorridors, and the XOR of their first bits. If that were all, an entry times
-itself would always be the Identity with the first bit `0b0`, so every square
-would be +1. And the product could never depend on the order of the two, because
-XOR does not.
+**One sign rule.** To multiply two entries, compose them. That composes their
+Xorridors, and it composes their first bits, which is the sign rule of step 6.
+If that were all, an entry times itself would always be the Identity with the
+first bit `0b0`, so its square would be +1. And the product could never depend
+on the order of the two, because XOR does not.
 
 A square can be -1 if we allow one thing more. A product may **turn**: its first
 bit is flipped once more, depending on which two Xorridors were multiplied. A
 **law** is a rule that gives a bit for each pair of Xorridors, with `0b1` for a
-turn. The simplest law, `still`, never turns.
+turn. So the sign of a product is three bits composed: the two first bits, and
+the turn. That is the sign rule at every rank. The simplest law, `still`, never
+turns.
 
 ```hc
 .meet (.law, .p, .q)^{((law [rest p, rest q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
@@ -592,11 +653,10 @@ turn. The simplest law, `still`, never turns.
 # 0o21
 ```
 
-`meet` multiplies two entries under a law. Read `test ? this : that` as "if the
-test is so, this, and otherwise that". In the first line `0o1` is `0b001` and
-`0o7` is `0b111`. The XOR of the Xorridors `0b01` and `0b11` is `0b10`, and the
-XOR of the first bits is `0b1`. Together that is `0b110`, which is `0o6`.
-`times` multiplies two numbers as `multiply` did two rows of bits: every entry
+`meet` multiplies two entries under a law. In the first line `0o1` is `0b001`
+and `0o7` is `0b111`. The XOR of the Xorridors `0b01` and `0b11` is `0b10`, and
+the XOR of the first bits is `0b1`. Together that is `0b110`, which is `0o6`.
+`times` multiplies two numbers as `cartesian` did two rows of bits: every entry
 in one meets every entry in the other, and the answers are gathered into a row.
 `0 xs` is the empty row with digits like those of `xs`.
 
@@ -629,10 +689,9 @@ orders.
 # [0, 0, 0]
 ```
 
-There are none. It is so on every Floor, because `still` answers `0b0` for every
-two Xorridors, in either order. And no square is negative.
+There are none, and no entry has a negative square.
 
-## 7. Let the turn notice when Xorridors differ
+## 8. Let the turn notice when Xorridors differ
 
 We want a law whose turns tell the Xorridors apart. Suppose a Floor has just
 been added. Let `e` be the Xorridor that differs in the new Contrast only. These
@@ -682,7 +741,7 @@ leaves `0b0` above `0b1`, which is only a swap. There is one turn.
 product never depended on the order.
 
 Here is the same law in HC. It is named after Arthur Cayley, for a reason given
-at the end of step 8.
+at the end of step 9.
 
 ```hc
 .Walk {[
@@ -724,19 +783,19 @@ With `cayley` it always does, on every Floor. With `still` it never does. In
 `newer`, `_ & {_}` lists the bits of a row, so that HC sees one more bit go on
 the end of a list, and `| 0b` gathers them again.
 
-## 8. Climb the ladder
+## 9. Climb the ladder
 
 A number of rank `r` is a row of entries. Each is a first bit and a Xorridor of
 Floor `r - 1`. Rank 0 only counts. From rank 1 up, each rank answers one
 question about multiplication. Try to answer each before you read on.
 
-### Rank 1: what can be built with the Identity alone?
+### 9.1 Rank 1: what can be built with the Identity alone?
 
 Its entries are at the one Xorridor of Floor 0, which is the Identity. Each is
-+1 or -1, and the Identity never turns. These are the integers of step 5, where
++1 or -1, and the Identity never turns. These are the integers of step 6, where
 the whole numbers fixed which sign is which.
 
-### Rank 2: can a square be negative?
+### 9.2 Rank 2: can a square be negative?
 
 Its entries are at the two Xorridors of Floor 1. Apply the law to `0b1` with
 `0b1`. Both last bits are `0b1`, and the lower row has no bits left, so it is
@@ -783,14 +842,11 @@ integer parts, also called the Gaussian integers.
 `walk` has three entries at 1 and four at `i`. Join `i` and `-i` to it, and the
 Denum is another one. Both have the diaphoric reading `3 + 4i`.
 
-**The sign rule.** To multiply, we must know where each pair of entries lands.
-The XOR of their Xorridors says on which axis: the axis of 1 and -1, or the axis
-of `i` and `-i`. A **sign rule** says at which end of it. At rank 1 there was
-one axis, and the rule was the table of XOR, so nothing was left open. At rank 2
-the XOR puts `i * i` on the axis of 1 and -1, and does not say at which end.
-Every other product is settled, because multiplying by 1 changes nothing.
-`still` puts `i * i` at 1, and `cayley` puts it at -1. Here is `(1 + i)(1 - i)`
-under each.
+**Why must it be -1?** Xorridor `0b1` composed with itself is the Identity, so
+`i * i` is 1 or -1. Multiplying by 1 changes nothing, so this is the only
+product that the sign rule leaves open, and the turn decides it. Under `still`
+it is 1. Step 8 asked the law to notice `e` by itself, so `cayley` turns, and it
+is -1. Here is `(1 + i)(1 - i)` under each.
 
 ```hc
 ; [still, cayley] & {denum (times [_, 0c01, 0c03])}
@@ -800,7 +856,7 @@ under each.
 Under `still` the product resolves to 0, and neither factor does. Under `cayley`
 it resolves to 2.
 
-### Rank 2 is a plane
+### 9.3 Rank 2 is a plane
 
 Plot `a + bi` at the point `(a, b)`. `part` reads one coordinate: how many
 entries at `r` have the first bit `0b0`, less how many have `0b1`. `point` reads
@@ -820,7 +876,7 @@ first one rotated by a quarter turn about `(0, 0)`. So multiplying by `i` is a
 rotation by 90 degrees. Doing it twice is a rotation by 180 degrees, which sends
 every point to its negative. That is `i * i = -1` as geometry.
 
-### `i` is a choice
+### 9.4 `i` is a choice
 
 `0c1` and `0c3` are different entries, and we did not choose that. Each is -1
 times the other, and both have the square -1.
@@ -859,25 +915,20 @@ Here there are 16 products.
 # [0, 16]
 ```
 
-In both, `0b1 ~ (rest p)` asks whether the Xorridor of the entry `p` has a `0b1`
-in it. That is so exactly when it is not the Identity, at any rank. `conjugate`
-flips the sign bit there, and `flip-identity` flips it everywhere else. So
-`conjugate` exchanges `i` and `-i`, and leaves 1 and -1 as they were.
+`0b1 ~ (rest p)` asks whether the Xorridor of the entry `p` has a `0b1` in it,
+which is so exactly when it is not the Identity.
 
 Flipping the sign at the Identity breaks all 16 products, because that sign was
 fixed and not chosen. The opposite choice breaks none: the conjugate of a
-product is the product of the conjugates. A product of two rows is made one pair
-of entries at a time, so what holds of every two entries holds of every two
-rows. So the multiplication of rank 2 does not use the orientation. The
-orientation enters only when a number is read as `a + bi`, and the opposite
-choice gives the same plane, with the other entry called `i`.
+product is the product of the conjugates. So the multiplication of rank 2 does
+not use the orientation. It enters only when a number is read as `a + bi`.
 
-### What does not depend on the choice?
+### 9.5 What does not depend on the choice?
 
 Whatever we read off a number should be the same whichever entry we called `i`.
 Multiply `3 + 4i` by a copy of itself in two ways: by itself, which is `own`,
 and by its conjugate, which is `measure`. Read each product in the two ways of
-step 5. Do the same starting from the conjugate.
+step 6. Do the same starting from the conjugate.
 
 ```hc
 .own {times [cayley, _, _]};
@@ -888,19 +939,13 @@ step 5. Do the same starting from the conjugate.
 # [[49, [25, 0]], [49, [25, 0]]]
 ```
 
-| Product            | Count | Opposites cancelled | The same under the opposite choice |
-| ------------------ | ----- | ------------------- | ---------------------------------- |
-| with itself        | 49    | `-7 + 24i`          | 49, and the part at 1, -7          |
-| with its conjugate | 49    | 25                  | all of it                          |
-
-The opposite choice does one thing to a number: it changes the sign of its part
-at `i`. So it leaves every count alone, and every part at 1. In the first
-product only the part at 1 survives: -7, which is `9 - 16`. The second product
-has no part at `i`. It survives whole, and **it is 25, which is
+The opposite choice changes the sign of the part at `i`. So it leaves alone
+every count, and every part at 1. In the first product only -7 survives, which
+is `9 - 16`. The second survives whole, and **it is 25, which is
 `3 * 3 + 4 * 4`.**
 
 Here is where it comes from. `3 + 4i` has 7 entries, so the product is a square
-of 7 by 7 encounters, as in step 4. Its Denum counts them by where they land: at
+of 7 by 7 encounters, as in step 5. Its Denum counts them by where they land: at
 1, `i`, -1 and `-i`.
 
 ```hc
@@ -922,17 +967,7 @@ cancel. What is left is 9 + 16. In symbols, `(a + bi)(a - bi)` is
 
 **That is the sum of two squares in Pythagoras' theorem.** We did not look for
 it. We chose `i`, asked what does not depend on that choice, and this is the one
-product that survives whole. Another thing that survives is 49, the square of 7.
-
-Without the conjugate, the same 49 encounters land differently.
-
-```hc
-; denum (own walk)
-# [9, 24, 16, 0]
-```
-
-The two rectangles now have the same sign, and the 4 by 4 square lands at -1.
-That is `-7 + 24i`.
+product that survives whole.
 
 The 49 belongs to the row, and not to the number. It is the natural reading of
 the Denum `[25, 12, 0, 12]`, and 25 is its diaphoric reading. Write `3 + 4i`
@@ -944,9 +979,10 @@ with a longer row, and the total is another one.
 # [[[3, 4], 49, [25, 0]], [[3, 4], 81, [25, 0]]]
 ```
 
-Both rows write `3 + 4i`. The product has 49 entries for one and 81 for the
-other, and it resolves to 25 for both. So 25 is the same for every row that
-writes the number, and under either choice.
+Both rows write `3 + 4i`. So 25 is the same for every row that writes the
+number, and under either choice.
+
+### 9A. Interlude: Pythagoras' theorem
 
 Give that reading a name: call 25 the squared length of `3 + 4i`. Then `(3, 4)`
 is at distance 5 from `(0, 0)`.
@@ -987,20 +1023,39 @@ theorem,** for the triangle with the sides `u`, `v` and `u + v`.
 
 The triangle has its corners at `(0, 0)`, `(3, 4)` and `(-1, 7)`. Two sides have
 the squared length 25, and they are at right angles. The third has 50.
-["Three more facts"](#three-more-facts) counts the rule for a sum on 441 pairs,
-and three more things about this plane.
+
+**Counted.** `walks` holds 21 rows of rank 2 to try this on: the empty row, the
+four entries, and every row of two entries. Three things hold in all 441 pairs
+of them.
+
+- A quarter turn of both numbers leaves `across` as it was. So rotating changes
+  no length and no right angle.
+- The squared length of a product is the product of the squared lengths.
+- The squared length of a sum is the two squared lengths, plus twice `across`.
+
+```hc
+.walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
+; (walks &|& walks).#
+# 441
+; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, north, xs], times [cayley, north, ys]]) = (across [xs, ys])}) .#
+# 0
+; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
+# 0
+; (walks &|& walks) |& failing((.xs, .ys)^{(squared (xs + ys)) = (((squared xs) + (squared ys)) + (2 * (across [xs, ys])))}) .#
+# 0
+```
 
 Compare this plane with the Rooms of a Floor. No Room comes first, and none is a
 centre. This plane has a centre, and it was not chosen: the number 0. It has
 lengths and right angles, and multiplying by a number rotates and scales it. So
 far it holds only the points with integer coordinates.
 
-### Rank 3: does the order of the factors matter?
+### 9.6 Rank 3: does the order of the factors matter?
 
 Its entries are at the four Xorridors of Floor 2, and three of those are not the
 Identity. Write `i` for `0b10`, `j` for `0b01` and `k` for `0b11`. The `i` of
 rank 2 was Xorridor `0b1`. It gains a `0b0` at the end, since it does not differ
-in the new Contrast. The new Xorridor, the `e` of step 7, is `j`. At each of the
+in the new Contrast. The new Xorridor, the `e` of step 8, is `j`. At each of the
 three, which entry has the sign bit `0b0` is a choice of orientation, as it was
 for `i`. So rank 3 has three choices.
 
@@ -1015,7 +1070,7 @@ An entry of three bits is a digit after `0o`. The sign bit is worth 4.
 # [0o3, 0o7]
 ```
 
-These are the two products worked out in step 7. `i * j` is `k`, and `j * i` is
+These are the two products worked out in step 8. `i * j` is `k`, and `j * i` is
 `-k`. A multiplication in which the order never matters is called
 **commutative**, and this one is not. These numbers are the **quaternions**,
 which William Rowan Hamilton found in 1843. They are used to compute rotations
@@ -1062,7 +1117,7 @@ The order matters exactly when the two Xorridors are different and neither is
 the Identity. Floor 2 has three Xorridors that are not the Identity. Each can be
 paired with two others, and `3 * 2` is 6. Floor 3 has seven, and `7 * 6` is 42.
 
-### Rank 4: does the grouping matter?
+### 9.7 Rank 4: does the grouping matter?
 
 For the numbers you know, `(2 * 3) * 4` and `2 * (3 * 4)` are equal, so the
 brackets can be left out. A multiplication like that is called **associative**.
@@ -1095,9 +1150,14 @@ the ordered triples of Xorridors for which the grouping matters.
 
 There are none among the Xorridors of Floor 2, so the numbers of rank 3 are
 associative. There are 168 among the Xorridors of Floor 3, for the numbers of
-rank 4. [The next section](#three-more-facts) says where 168 comes from.
+rank 4.
 
-### Rank 5: can a product be zero when neither factor is?
+**Where does 168 come from?** It is on the Fano plane of step 4. Choose a first
+point, in 7 ways. Choose a different second point, in 6 ways. Choose a third
+that is not on the line through those two, in 4 ways. `7 * 6 * 4` is 168. The
+grouping matters exactly when the three points do not lie on one line.
+
+### 9.8 Rank 5: can a product be zero when neither factor is?
 
 Through rank 4 it cannot. That is what lets you cancel a factor from both sides
 of an equation. The reason has two parts.
@@ -1115,7 +1175,6 @@ conjugate. Two facts about Xorridors decide what comes out.
 
 Both come to 0 on Floors 1 to 4, which is a count. `hc/hotel.hc` asks both facts
 of every Floor, and HC answers `<>`.
-[Appendix C](#appendix-c-more-about-the-law) asks the second.
 
 ```hc
 .squares {_ |& failing{(cayley [_, _]) = ((0b1 ~ _) ? 0b1 : 0b0)} .#};
@@ -1140,11 +1199,11 @@ choice changes the sign of a part and not its square.
 
 **Second part: the squared length of a product.** Through rank 4, the squared
 length of a product is the product of the squared lengths. This page uses that
-result and does not derive it. For rank 2 it is counted in
-["Three more facts"](#three-more-facts). For ranks 3 and 4 it is known as the
-four-square identity of Euler and the eight-square identity of Degen, and
-`hc/hotel.hc` counts it on samples. **Hurwitz's theorem** says that such a rule
-exists only for sums of 1, 2, 4 or 8 squares, which are ranks 1 to 4.
+result and does not derive it. For rank 2 it was counted above. For ranks 3 and
+4 it is known as the four-square identity of Euler and the eight-square identity
+of Degen, and `hc/hotel.hc` counts it on samples. **Hurwitz's theorem** says
+that such a rule exists only for sums of 1, 2, 4 or 8 squares, which are ranks 1
+to 4.
 
 Put the two parts together. If neither factor is 0, neither squared length is 0.
 Then the squared length of the product is not 0, so the product is not 0.
@@ -1170,11 +1229,10 @@ Each of the two numbers has two entries at two different Xorridors, so nothing
 in it cancels, and it is not zero. But their product has two entries at `0b0010`
 and two at `0b1111`, with opposite signs, so each pair cancels and the product
 is zero. Each factor has the squared length 2, and the product has 0 and not 4.
-Such numbers are called **zero divisors**. In school, if `x * y` is 0 then `x`
-or `y` is 0, and that is how you solve an equation by factoring. Among the
-numbers of rank 5, the **sedenions**, that step fails.
+Such numbers are called **zero divisors**. So among the numbers of rank 5, the
+**sedenions**, you cannot solve an equation by factoring.
 
-### The ranks together
+### 9.9 The ranks together
 
 | Rank | Possible entries | Usual name                         | What is new               |
 | ---- | ---------------- | ---------------------------------- | ------------------------- |
@@ -1204,20 +1262,9 @@ entry is lost, and no entry lands at `i` or `-i`. This is called **uprank**.
 `0b001` is the integer 1, and `(0c.<>)` writes a row in digits of two bits.
 `walk` is `3 + 4i`. Their sum is `4 + 4i` and their product is `3 + 4i`.
 
-**Four ways to make a row.** We have now made rows in four ways. Each time, the
-Denum of the new row needed only the Denums we began with, and not the order of
-the entries.
-
-| We made     | From the rows                                | Its Denum            | Natural reading | Diaphoric reading                     |
-| ----------- | -------------------------------------------- | -------------------- | --------------- | ------------------------------------- |
-| a sum       | one after the other                          | counts add           | adds            | adds                                  |
-| a product   | every entry meets every entry                | by the sign rule     | multiplies      | multiplies                            |
-| a conjugate | the other end, for each entry not at 1 or -1 | counts change places | stays           | every part but the first changes sign |
-| an uprank   | `0b0` for the axis each entry lacks          | counts move          | stays           | gains 0 on new axes                   |
-
-So a number can be kept as its Denum alone, and the row left out. For `3 + 4i`
-that is the four counts `[3, 4, 0, 0]` in place of seven entries, and for its
-product with its conjugate it is `[25, 12, 0, 12]` in place of 49.
+**The Denum is the number.** A sum, a product, a conjugate and an uprank each
+need only the Denums of the rows they are made from, and not the order of the
+entries. So a number can be kept as its Denum alone.
 
 **HC keeps numbers this way.** It comes with a `Denum` that holds the counts and
 never the row. It counts the entries of the row it is given, and reads the rank
@@ -1252,44 +1299,14 @@ multiply:
 ```
 
 The star is the conjugate: it flips the sign of every part that is not at the
-Identity. The four terms of the formula are the four cases of the law in step 7.
+Identity. The four terms of the formula are the four cases of the law in step 8.
 So the Hotel reaches the same numbers, starting from "same or different?".
 
-## Three more facts
+## 10. The numbers are a shadow of the Hotel
 
-**Where does 168 come from?** Leave the Identity out, and Floor 3 has seven
-Xorridors. Call them points. The XOR of two different points is a third point.
-Call those three points a line.
-
-```hc
-.points (floor3 |& {0b1 ~ _});
-.pairs ((points &|& points) |& (.x, .y)^{0b1 ~ (x +^ y)});
-.line (.x, .y)^{points |& {_ ~ [x, y, x +^ y]}};
-.lines ((pairs |& {.l (line _); [l .0, l .1] = _}) & {line _});
-; [points.#, lines.#]
-# [7, 7]
-; lines .0
-# [0b001, 0b010, 0b011]
-; points & {.x _; (lines |& {x ~ _}).#}
-# [3, 3, 3, 3, 3, 3, 3]
-```
-
-As in step 8, `~` looks inside a row: `0b1 ~ x` asks whether the row `x` has a
-`0b1` in it. So a point is a Xorridor that is not the Identity.
-
-There are seven points and seven lines. Every line has three points, and every
-point is on three lines. This is the **Fano plane**, the smallest projective
-plane. It was not put in. It comes from the XOR of Xorridors, and it needs no
-Room to be chosen.
-
-Now choose a first point, in 7 ways. Choose a different second point, in 6 ways.
-Choose a third that is not on the line through those two, in 4 ways. `7 * 6 * 4`
-is 168. Those are exactly the triples for which the grouping matters: three
-points that do not lie on one line.
-
-**The shadow of a Xorridor.** A Xorridor is a row of bits, so it has a value, as
-in step 5. Call that value the **shadow** of the Xorridor. `census` counts, for
-one Floor, how many Xorridors have each shadow.
+A Xorridor is a row of bits, so it has a value, as in step 6. Call that value
+its **shadow**. `census` counts, for one Floor, how many Xorridors have each
+shadow.
 
 ```hc
 .shadow {value _};
@@ -1307,47 +1324,9 @@ of Floor `k` has `k` bits, and its shadow depends only on how many of them are
 So the shadow keeps how many Contrasts differ, and forgets which ones. **Forget
 which Contrast is which, and the shadow is all that is left of a Xorridor.**
 
-**More about the plane.** Four more things can be noticed about the plane of
-step 8. `walks` holds 21 rows to try them on: the empty row, the four entries,
-and every row of two entries. They come to 13 different numbers.
-
-- The square of a number changes under the opposite choice for 8 of the 21, and
-  its part at 1 changes for none. The product with the conjugate changes for
-  none.
-- A quarter turn of both numbers leaves `across` as it was. So rotating changes
-  no length and no right angle.
-- The squared length of a product is the product of the squared lengths.
-- The squared length of a sum is the two squared lengths, plus twice `across`.
-
-```hc
-.walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
-; [walks.#, walks |& failing{(point (own _)) = (point (own (conjugate _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (conjugate _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (conjugate _)))} .#]
-# [21, 8, 0, 0]
-; (walks &|& walks).#
-# 441
-; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, north, xs], times [cayley, north, ys]]) = (across [xs, ys])}) .#
-# 0
-; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
-# 0
-; (walks &|& walks) |& failing((.xs, .ys)^{(squared (xs + ys)) = (((squared xs) + (squared ys)) + (2 * (across [xs, ys])))}) .#
-# 0
-```
-
-The last three hold in all 441 pairs.
-
-## So, is it a shtuka?
-
-Here is what was built, in order. The start was whether two states of a Contrast
-are the same, and that is not a number. Each Floor was earned by a distinct
-Contrast. The Rooms came next, and the Xorridors between them. The Fano plane
-was on Floor 3 as soon as Xorridors were composed. The whole numbers came from
-counting a row, and the integers from letting its opposites cancel. Each is only
-one way to read it. Then came a plane. We chose which entry is `i`, and one of
-the readings that do not depend on that choice was the sum of two squares.
-
-Reading a Xorridor as a number loses something. Here are two Xorridors with the
-same shadow. One differs in the second Contrast only, and the other in the first
-only. Take the XOR of each with `0b100`, and the shadows differ.
+Here are two Xorridors with the same shadow. One differs in the second Contrast
+only, and the other in the first only. Take the XOR of each with `0b100`, and
+the shadows differ.
 
 ```hc
 ; [shadow 0b010, shadow 0b100]
@@ -1359,13 +1338,17 @@ only. Take the XOR of each with `0b100`, and the shadows differ.
 So the shadow of an XOR cannot be worked out from the two shadows. The integer 1
 does not tell those two Xorridors apart, and the Hotel does.
 
-Put that with step 5. Every integer is the value of some row, so the Hotel gives
-all of them. And the value forgets some of what the row holds, so the integers
-do not give back the Hotel. **The integers are a shadow of the Hotel.**
+Every integer is the value of some row, so the Hotel gives all of them. And the
+value forgets some of what the row holds, so the integers do not give back the
+Hotel. **The integers are a shadow of the Hotel.**
 
-That is why we think this is an absolute shtuka: a structure that comes before
-the whole numbers and gives them. It is our best guess, and this page does not
-settle it.
+### Is it an absolute shtuka?
+
+We started with "same or different?", which is not a number. Counting a row gave
+the whole numbers, and letting opposites cancel gave the integers. Letting the
+turn notice gave the rest. That is why we think this is an absolute shtuka: a
+structure that comes before the whole numbers and gives them. It is our best
+guess, and this page does not settle it.
 
 Mathematicians will ask for more. The word comes from Vladimir Drinfeld, who in
 the 1970s defined shtukas for number systems that behave much like the whole
@@ -1385,17 +1368,16 @@ The
 takes the shadows further, and says where the question came from.
 
 This page follows [`hc/hotel.hc`](../hc/hotel.hc), which builds the same things
-tersely, in the same eight steps and with the same names. It writes `cayley` and
-`marked` in a longer way, as two settings of one fold, and HC says that each is
-the same as the one here for rows of any length. It puts the Fano plane in step
-3 and the shadows in step 5. The file holds several things this page only
-mentions:
+tersely, in the same ten steps and with the same names. It also has several
+things this page only mentions:
 
-- a way to cancel opposites one at a time that uses no number, in step 5,
-- a trial of all 16 possible rules for two bits, which picks out XOR, in step 5,
-- the case that `cayley` is the only law that meets the requirements, in step 7,
-- the Cayley-Dickson formula written out on pairs of integers, in step 8,
-- more wrong laws, and what catches each, in "Checking the checks".
+- the Rooms of two Hotels, and what their Xorridors are, in step 5,
+- a way to cancel opposites one at a time that uses no number, in step 6,
+- a trial of all 16 possible rules for two bits, which picks out XOR, in step 6,
+- the Cayley-Dickson formula written out on pairs of integers, in step 9,
+- the case that `cayley` is the only law that meets the requirements, in its
+  appendix A,
+- more wrong laws, and what catches each, in its appendix B.
 
 Run it yourself with `deno task hc hc/hotel.hc -t`. It takes a few minutes. It
 prints a line for each claim and a summary at the end, and it should report no
@@ -1491,29 +1473,21 @@ are read on this page.
 
 **A sign of HC's own.** The two states and the two bits are part of HC, and so
 are `.!`, `-` and `+^`. HC knows that the opposite of a state is the other one,
-and the schema says there is no third. So whichever state it is, its opposite is
-never the same state, and the opposite of its opposite always is.
-
-```hc
-; {s = s.!} ?~ (.s Contrast)
-# ()
-; {s = s.!.!} ?~ (.s Contrast)
-# <>
-```
+and the schema says there is no third.
 
 **A list of any length.** A Xorridor is made one place at a time, by a zip and a
 map. So HC looks at one place and lets it stand for any place, as a letter in
 algebra stands for any number. At that place, the claim about `opposite` in step
 3 is the claim about two states in step 1.
 
-**A fold.** The law of step 7 does the same thing at every bit, so a claim about
+**A fold.** The law of step 8 does the same thing at every bit, so a claim about
 it can be settled by **induction** on the length of the rows. Show it for empty
 rows. Show that if it holds for a row, it holds for that row with one more bit.
 Then it holds for every row, however long.
 
 ## Appendix C: more about the law
 
-**Reading `cayley`.** The rule in step 7 starts at the last bit and works back.
+**Reading `cayley`.** The rule in step 8 starts at the last bit and works back.
 HC starts at the first bit and works forward. It has not seen the later bits, so
 it does not know which row will be the upper one. So `Walk` keeps two answers as
 it goes: `turns`, for the rows as they are, and `swapped`, for the rows the
@@ -1536,35 +1510,12 @@ first column are the Identity, and they never turn.
 # [[0b0, 0b0, 0b0, 0b0], [0b0, 0b1, 0b1, 0b0], [0b0, 0b0, 0b1, 0b1], [0b0, 0b1, 0b0, 0b1]]
 ```
 
-**Asked of every Floor.** Step 7 asked whether `e` times `e` turns. Two more of
-its requirements are asked here. `heredity` says that a new Floor leaves the
-older Floors alone: `older` takes a Xorridor one Floor up by adding a `0b0`, so
-that it does not differ in the new Contrast. `order` says that the law gives the
-same bit for two Xorridors in either order exactly when one of them is the
-Identity, or they are the same. `:` is "or".
+**Asked of every Floor.** Step 8 asked whether `e` times `e` turns.
+`hc/hotel.hc` asks every other requirement in the same way, and `cayley` meets
+them all.
 
-```hc
-.older {(_ & {_}) + [0b0] | 0b};
-.lefts {_ & {_ .0} | 0b};
-.rights {_ & {_ .1} | 0b};
-.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  (law [older p, older q]) = (law [p, q])
-};
-; {heredity [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
-# <>
-.close {.ps _; .h (identity ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
-.order (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  ((law [p, q]) = (law [q, p])) = (close ps)
-};
-; {order [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
-# <>
-```
-
-`hc/hotel.hc` asks every requirement in this way, and `cayley` meets them all.
-
-**Is it the only one?** Nearly all of step 7 in `hc/hotel.hc` is about this
-question, and it is the hardest part of the file. In outline, it does three
-things.
+**Is it the only one?** Appendix A of `hc/hotel.hc` is about this question, and
+it is the hardest part of the file. In outline, it does three things.
 
 1. It writes three other laws. Each one is allowed when a requirement is left
    out or made weaker. So the list cannot be shortened.
