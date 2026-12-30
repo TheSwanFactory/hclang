@@ -57,6 +57,26 @@ describe("claim: what stands for a value says what it is", () => {
     ]);
   });
 
+  // Spec a35/02: what is one of the pieces of a grain, and nothing else, is a
+  // piece of Bits. So is its opposite, and what `+^`, `+&` or `+|` makes of two.
+  it("is one piece of Bits when its type lists pieces of one grain", () => {
+    asked([
+      ["(a +^ b) ~ (0b0.<>)", "<>"],
+      ["(a.!) ~ (0b0.<>)", "<>"],
+      ["(a +& b) ~ (0c0.<>)", "()"],
+      ["((a = b) ? {a} : {b.!}) ~ (0b0.<>)", "<>"],
+      // A list of pieces, folded into the empty row, is a row of them.
+      ["((xs & {a +^ b}) | 0b) ~ (0b0.<>)", "<>"],
+      ["((xs & {a +^ b}) | 0b) = ((xs & {b +^ a}) | 0b)", "<>"],
+      ["((xs & {a +^ 0c1}) | 0c) ~ (0c0.<>)", "<>"],
+      // An element whose type lists nothing is no piece.
+      ["((xs & {_}) | 0b) ~ (0b0.<>)", OPEN],
+      // Minus makes no piece, and neither do two pieces of two grains.
+      ["((xs & {a - b}) | 0b) ~ (0b0.<>)", OPEN],
+      ["((xs & {(a +^ 0c1) +^ 0x1}) | 0x) ~ (0x0.<>)", OPEN],
+    ]);
+  });
+
   it("answers the error of an element only when no call answers", () => {
     const failing = "((xs & {_}) + [0b1]) & {1 / 0}";
     // A call answers `()`: a list that holds an error is not 1.

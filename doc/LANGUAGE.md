@@ -934,6 +934,18 @@ and that had a member written since, though `<^C>` admits both. A name of schema
 `<[T]>` stands for a list with no length. A name with no schema stands for any
 value.
 
+A name whose schema is a type of Bits, as `<0b0.<>>` is, stands for a row with
+no length (spec a35/02). Each piece of it is one of the pieces of its grain:
+`0b0` or `0b1` at grain 1, and four, eight and sixteen at grains 2, 3 and 4. It
+is a row and not a list, so it is of its own type and is `=` to no list. Three
+things are known of it. Its opposite is the row of its pieces' opposites. `+^`,
+`+&` and `+|` work on a row and one bit, and on two rows of one grain, bit by
+bit. And a list of single pieces folded into the empty row of their grain, as
+`(xs & {_}) | 0b`, is the row with those pieces. Joining with `+` and counting
+with `.#` have no rule, and neither have bytes. A schema is written in angle
+brackets: `.xs B` gives the name a default and no schema, so a claim of it is
+`$!.unsettled`.
+
 A claim may fold a list with no length into an object that declares `apply_`, as
 `(xs & {_}) | (Tally ())`. It is settled by induction (spec a31/09): it is
 always so when it holds of the empty list and passes to one more element,
@@ -988,6 +1000,12 @@ settled as a fold into the object is, and the name holds what it held.
 # [<>, $!.unsettled { s .! ~ Sized }]
 ; [{((xs & {_}) + []) = (xs & {_})} ?~ (.xs Flips), {((xs & {_}) ? {1} : {2}) = 1} ?~ (.xs Flips), {(xs & {_}) = ()} ?~ (.xs Flips)]
 # [<>, <>, ()]
+; [{xs.!.! = xs} ?~ (.xs <0b0.<>>), {(xs +^ ys) = (ys +^ xs)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {((xs & {_.!}) | 0c) = (xs.!)} ?~ (.xs <0c0.<>>)]
+# [<>, <>, <>]
+; [{(xs & {_}) = xs} ?~ (.xs <0b0.<>>), {xs ~ <0c0.<>>} ?~ (.xs <0b0.<>>)]
+# [(), ()]
+; {xs.! = xs} ?~ (.xs <0b0.<>>)
+# $!.sometimes { xs .! = xs } <> (.xs 0b) () (.xs 0b0)
 ; 1 ~ <>
 # <>
 ; 2 ~ ()
