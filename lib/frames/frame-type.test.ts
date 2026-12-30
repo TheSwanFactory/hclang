@@ -29,6 +29,12 @@ describe("FrameType", () => {
     expect(type.matches(new FrameNumber("1"))).toEqual(false);
   });
 
+  it("keeps the value it was read from, which says what its values are", () => {
+    const string = new FrameString("Q");
+
+    expect(FrameType.of(string).sample()).toBe(string);
+  });
+
   it("returns evidence on application and an error on mismatch", () => {
     const type = FrameType.of(new FrameString(""));
     const string = new FrameString("Q");
