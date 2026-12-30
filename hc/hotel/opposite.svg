@@ -15,6 +15,8 @@
       text-anchor="middle">Replace a Room by its opposite</text>
     <text x="180" y="90" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">As drawn</text>
+    <rect class="room" x="86.5" y="115" width="55" height="114" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="88.0" y="192.5" width="52" height="35" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="114" y="217.0" font-size="19.6" font-weight="700"
@@ -31,6 +33,8 @@
       text-anchor="middle" fill="#000">C</text>
     <line x1="107.7" y1="124.55" x2="120.3" y2="124.55" stroke="#000"
       stroke-width="2" stroke-linecap="round" />
+    <rect class="room" x="218.5" y="115" width="55" height="114" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="220.0" y="192.5" width="52" height="35" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="246" y="217.0" font-size="19.6" font-weight="700"
@@ -69,6 +73,8 @@
       text-anchor="middle" fill="#52667c">0b010</text>
     <text x="480" y="90" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Replace both</text>
+    <rect class="room" x="386.5" y="115" width="55" height="114" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="388.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
       stroke="none" stroke-width="1.5" />
     <text x="414" y="217.0" font-size="19.6" font-weight="700"
@@ -83,6 +89,8 @@
       stroke="none" stroke-width="1.5" />
     <text x="414" y="141.0" font-size="19.6" font-weight="700"
       text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="518.5" y="115" width="55" height="114" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="520.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
       stroke="none" stroke-width="1.5" />
     <text x="546" y="217.0" font-size="19.6" font-weight="700"
@@ -123,6 +131,8 @@
       text-anchor="middle" fill="#52667c">0b010</text>
     <text x="780" y="90" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Replace one</text>
+    <rect class="room" x="686.5" y="115" width="55" height="114" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="688.0" y="192.5" width="52" height="35" rx="3" fill="#0866ED"
       stroke="none" stroke-width="1.5" />
     <text x="714" y="217.0" font-size="19.6" font-weight="700"
@@ -137,6 +147,8 @@
       stroke="none" stroke-width="1.5" />
     <text x="714" y="141.0" font-size="19.6" font-weight="700"
       text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="818.5" y="115" width="55" height="114" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="820.0" y="192.5" width="52" height="35" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="846" y="217.0" font-size="19.6" font-weight="700"

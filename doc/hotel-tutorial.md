@@ -327,9 +327,19 @@ with the first one. Here it starts from three different Rooms.
 ```
 
 The answer does not depend on the Room. So what composes is the two Xorridors.
-**What is the rule?** Look at one Contrast at a time.
 
-![Any two Xorridors of a triangle compose to the third.](../hc/hotel/compose.png)
+Three Xorridors, one after another, compose to one as well. In the picture, set
+out upward and turn left three times. You arrive where the one Xorridor on your
+right leads. **Three lefts make a right.**
+
+![Three lefts make a right.](../hc/hotel/compose.png)
+
+```hc
+; [room1, room2, room3] & {(walk [walk [walk [_, 0b011], 0b110], 0b001]) = (walk [_, 0b100])}
+# [<>, <>, <>]
+```
+
+**What is the rule?** Look at one Contrast at a time.
 
 | `A` to `B` | `B` to `C` | `A` to `C` |
 | ---------- | ---------- | ---------- |
@@ -337,6 +347,8 @@ The answer does not depend on the Room. So what composes is the two Xorridors.
 | same       | different  | different  |
 | different  | same       | different  |
 | different  | different  | same       |
+
+![Different, then different, is the same.](../hc/hotel/xor-table.png)
 
 The last line holds because there are only two states: leave a state twice, and
 you are back in it. The table is XOR. It is the fact about three states in step

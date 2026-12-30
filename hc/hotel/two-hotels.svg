@@ -15,6 +15,8 @@
       text-anchor="middle">Two Hotels, two constructions</text>
     <text x="250" y="78" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Hotel of Floor 2</text>
+    <rect class="room" x="189" y="100.5" width="122" height="43" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="190.5" y="102.0" width="57" height="40" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="219.0" y="130.0" font-size="22.400000000000002" font-weight="700"
@@ -25,6 +27,8 @@
       text-anchor="middle" fill="#000">B</text>
     <line x1="273.8" y1="111.2" x2="288.2" y2="111.2" stroke="#000"
       stroke-width="2.2800000000000002" stroke-linecap="round" />
+    <rect class="room" x="189" y="149.5" width="122" height="43" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="190.5" y="151.0" width="57" height="40" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="219.0" y="179.0" font-size="22.400000000000002" font-weight="700"
@@ -45,6 +49,8 @@
       stroke="#000" stroke-width="1.0752" />
     <text x="710" y="78" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Hotel of Floor 3</text>
+    <rect class="room" x="618" y="100.5" width="184" height="43" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="619.5" y="102.0" width="57" height="40" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="648.0" y="130.0" font-size="22.400000000000002" font-weight="700"
@@ -59,6 +65,8 @@
       text-anchor="middle" fill="#000">E</text>
     <line x1="764.8" y1="111.2" x2="779.2" y2="111.2" stroke="#000"
       stroke-width="2.2800000000000002" stroke-linecap="round" />
+    <rect class="room" x="618" y="149.5" width="184" height="43" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="619.5" y="151.0" width="57" height="40" rx="3" fill="#0866ED"
       stroke="none" stroke-width="1.5" />
     <text x="648.0" y="179.0" font-size="22.400000000000002" font-weight="700"
@@ -95,6 +103,8 @@
       stroke-linecap="round" />
     <text x="250" y="320" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Concatenate</text>
+    <rect class="room" x="116" y="344" width="268" height="40" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="117.5" y="345.5" width="49" height="37" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="142.0" y="371.4" font-size="20.720000000000002" font-weight="700"
@@ -119,6 +129,8 @@
       text-anchor="middle" fill="#000">E</text>
     <line x1="351.34" y1="354.01" x2="364.66" y2="354.01" stroke="#000"
       stroke-width="2.109" stroke-linecap="round" />
+    <rect class="room" x="116" y="394" width="268" height="40" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="117.5" y="395.5" width="49" height="37" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="142.0" y="421.4" font-size="20.720000000000002" font-weight="700"
@@ -171,6 +183,8 @@
       fill="#172b44">0b01110</text>
     <text x="710" y="320" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Cartesian construction</text>
+    <rect class="room" x="549" y="344" width="322" height="40" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="550.5" y="345.5" width="49" height="37" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="575.0" y="371.4" font-size="20.720000000000002" font-weight="700"
@@ -201,6 +215,8 @@
       stroke="none" stroke-width="1.5" />
     <text x="845.0" y="371.4" font-size="20.720000000000002" font-weight="700"
       text-anchor="middle" fill="#000">BE</text>
+    <rect class="room" x="549" y="394" width="322" height="40" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="550.5" y="395.5" width="49" height="37" rx="3" fill="#0866ED"
       stroke="none" stroke-width="1.5" />
     <text x="575.0" y="421.4" font-size="20.720000000000002" font-weight="700"

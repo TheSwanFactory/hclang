@@ -12,6 +12,8 @@
   <g font-family="Arial, Helvetica, sans-serif">
     <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
       text-anchor="middle">A Room is a complete column</text>
+    <rect class="room" x="402.5" y="124.5" width="115" height="171" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="404.0" y="240.0" width="112" height="54" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="460" y="277.8" font-size="26" font-weight="700"

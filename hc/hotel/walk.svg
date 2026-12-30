@@ -19,6 +19,8 @@
       fill="#172b44">Xorridor</text>
     <text x="730" y="87" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Room</text>
+    <rect class="room" x="186.5" y="146.5" width="87" height="165" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="188.0" y="258.0" width="84" height="52" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="230" y="294.4" font-size="26" font-weight="700"
@@ -33,6 +35,8 @@
       stroke="none" stroke-width="1.5" />
     <text x="230" y="184.4" font-size="26" font-weight="700"
       text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="686.5" y="146.5" width="87" height="165" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
     <rect x="688.0" y="258.0" width="84" height="52" rx="3" fill="#FFD51D"
       stroke="none" stroke-width="1.5" />
     <text x="730" y="294.4" font-size="26" font-weight="700"

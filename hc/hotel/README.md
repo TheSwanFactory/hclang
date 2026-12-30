@@ -22,6 +22,8 @@ Follow the newest ones, whose names begin with `011.10b`:
   drawing.
 - **States of a Contrast:** yellow for `<>` and blue for `[]`. A letter says
   which Contrast it is: A, B, C. A bar over the letter marks the blue state.
+- **Rooms:** a dark border around the whole Room, and a thin white line between
+  its states, so that a Room is seen as one thing.
 - **Bits of a Xorridor:** a black circle on white for `0b0`, the same. A white
   square on green for `0b1`, different.
 - **Order:** the oldest Contrast is on the left of a row, and at the bottom of a
@@ -108,7 +110,12 @@ The mathematics of these is right, and the text is crowded:
   and take the opposite where it says different.\
   Model: `011.10b-Prod-walk-there-and-back.svg`
 - **4.1 Composition is defined by Rooms** (`compose.svg`)\
-  Three Rooms make a triangle: any two of its Xorridors compose to the third.
+  Four Rooms at the corners of a square. Set out upward and turn left three
+  times: the three Xorridors compose to the one on the right. Three lefts make a
+  right.
+- **4.2 The rule is XOR** (`xor-table.svg`)\
+  The truth table, as three Xorridors: `0b0011`, then `0b0101`, is `0b0110`.
+  Read down a column for each case.
 - **4A. Interlude: The Fano plane** (`fano.svg`)\
   Seven points, seven lines, three points to a line. Nobody put it there.\
   Model: `swp-004.svg`

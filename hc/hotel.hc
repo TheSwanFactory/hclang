@@ -378,8 +378,6 @@ Let `X` be the Xorridor from Room `A` to Room `B`, and `Y` the one from `B` to
 
 `from` builds it. Start in any Room `a`, walk `x`, then walk `y`, and compare
 the Room where that ends with `a`.
-
-![Any two Xorridors of a triangle compose to the third.](hotel/compose.png)
 ```
 
 .from (.a, .x, .y)^{xorridor [a, walk [walk [a, x], y]]};
@@ -394,6 +392,18 @@ the Room where that ends with `a`.
 The answer is the same from every Room. So the composition belongs to the two
 Xorridors, and to no Room.
 
+Go on to a fourth Room, and nothing changes: three Xorridors, one after
+another, compose to one. Set out upward and turn left three times. You arrive
+where the one Xorridor on your right leads. **Three lefts make a right.**
+
+![Three lefts make a right.](hotel/compose.png)
+```
+
+; rooms3 |& failing{(walk [walk [walk [_, 0b011], 0b110], 0b001]) = (walk [_, 0b100])} .#
+# 0
+
+```
+
 ### 4.2 The rule is XOR
 
 Nothing above gave a rule for two bits. Now notice the one that is there. At
@@ -405,7 +415,10 @@ each Contrast:
 - different, then different, is the same
 
 That is XOR, which HC writes `+^`. It is so from every Room, for every two
-Xorridors of Floors 1 to 3.
+Xorridors of Floors 1 to 3. Written as two rows, the four cases are themselves
+two Xorridors, and the answers are a third.
+
+![Different, then different, is the same.](hotel/xor-table.png)
 ```
 
 ; (0b0011 |&| 0b0101) & (.a, .b)^{a +^ b} | 0b
