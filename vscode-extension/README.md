@@ -12,11 +12,11 @@ for code and data.
   - Comments: inline `#...#` and end-of-line `#...`
   - Strings: double-quoted `"..."` and backtick `` `...` ``
   - Numbers: integer `123`, binary `0b`, quaternary `0c`, octal `0o`, hex `0x`,
-    exact decimal `123.456`, rational `1/3`, sequence `1.408.055.1212`, quantity
-    `9.8.m` and `9.8.kg.m.s-2`
+    base 32 `0v`, exact decimal `123.456`, rational `1/3`, sequence
+    `1.408.055.1212`, quantity `9.8.m` and `9.8.kg.m.s-2`
   - Time literals: `%date%`, `%time%`, `%datetime%`
-  - BLOB literals: raw bytes `\n\content\`, and binary, quaternary, octal and
-    hex blobs
+  - BLOB literals: raw bytes `\n\content\`, and binary, quaternary, octal, hex
+    and base-32 blobs
   - Scope anchors: `$` (current file/module) and `$$` (host namespace)
   - Effect typing: `CONST`, `variable`, `mutable_`, `method_`
   - Access modifiers: `public`, `_protected`, `__private`
@@ -67,6 +67,7 @@ square 5  # Returns 25
 0c13        # Quaternary
 0o1337      # Octal
 0xDEADBEEF  # Hexadecimal
+0v012v      # Base 32
 123.456     # Exact decimal
 1/3         # Rational
 1.408.055.1212  # Inert numeric sequence

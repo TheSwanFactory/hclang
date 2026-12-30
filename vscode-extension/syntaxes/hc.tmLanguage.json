@@ -278,6 +278,11 @@
           "comment": "Octal: 0o1337"
         },
         {
+          "name": "constant.numeric.integer.base32.hclang",
+          "match": "\\b0v[0-9A-Va-v]*\\b",
+          "comment": "Base 32: 0v012v"
+        },
+        {
           "name": "constant.numeric.integer.decimal.hclang",
           "match": "\\b\\d+\\b",
           "comment": "Decimal: 123"

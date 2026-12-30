@@ -5,7 +5,7 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## Unreleased
+## v0.97.1 2026-12-30
 
 - **The Hotel is written on rows of Bits.** `hc/hotel.hc` and
   `doc/hotel-tutorial.md` no longer have a `Strip`, a history or `pack`. A
@@ -24,6 +24,19 @@
   row gathered from differences settles, such as
   `{((p |&| q) & (.s, .t)^{s - t} | 0b) ~ <0b0.<>>} ?~ (.p <[<<>, []>]>, .q <[<<>, []>]>)`,
   which is `<>`. It was `$!.unsettled`.
+
+## v0.97.0 2026-12-30
+
+- **`0v` spells Bits of grain 5** (#715). Each digit is 5 bits, `0` to `9` and
+  then `a` to `v`, so `0v012345` is a row of six pieces and `0vv` is `0b11111`
+  cut as one. It was `$!.lex-blob-base 0v`. It follows the rules of the other
+  bases: `0v` alone is the empty row, `0v8 0v5` is `0v85`, and
+  `0b0100000101 (0v.<>)` is `0v85` too. Digits may be upper case and print in
+  lower case, and `0V` stays an error. `Denum 0v85` has rank 5, and `?~` settles
+  claims about rows of grain 5.
+- **`?~` looks further before it gives up.** It tries up to 40 values of a type,
+  where it tried 24, and may take about twice as many cases. A claim that was
+  `$!.unsettled` may now be settled, or be `$!.sometimes` with two examples.
 
 ## v0.96.1 2026-12-29
 

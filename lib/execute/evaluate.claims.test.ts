@@ -1007,6 +1007,25 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
     );
   });
 
+  // Two rows of grain 5 have 1024 pairs of pieces, and one has 32 examples of a
+  // single piece (#715).
+  it("is settled at grain 5 as at grain 4", () => {
+    for (const [sigil, last] of [["0x", "0xf"], ["0v", "0vv"]]) {
+      asked("", `.xs <${sigil}0.<>>, .ys <${sigil}0.<>>`, [
+        ["xs.!.! = xs", "<>"],
+        [`((xs & {_}) | ${sigil}) = xs`, "<>"],
+        ["(xs & {_}) = xs", "()"],
+        ["xs ~ <0c0.<>>", "()"],
+        ["(xs +^ ys) = (ys +^ xs)", "<>"],
+        ["((xs +& ys).!) = ((xs.!) +| (ys.!))", "<>"],
+        ["(xs +^ ys) = xs", SOME],
+      ]);
+      expect(answer(`{xs = ${last}} ?~ (.xs <${sigil}.<>>)`)).toBe(
+        `$!.sometimes { xs = ${last} } <> (.xs ${last}) () (.xs ${sigil})`,
+      );
+    }
+  });
+
   it("settles what the Hotel claims of every strip", () => {
     asked(HOTEL, ".r <B>, .xs <B>, .ys <B>", [
       ["alone [cayley, r]", "<>"],

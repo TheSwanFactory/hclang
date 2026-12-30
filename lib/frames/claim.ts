@@ -1337,7 +1337,7 @@ class Asked implements Inquiry, Knowledge {
       const [yes, no] = value.ways().map((way) => this.pieceGrain(way));
       return yes === no ? yes : undefined;
     }
-    return value instanceof FrameBits && value.grain <= 4 &&
+    return value instanceof FrameBits && value.hasDigits() &&
         value.bitLength() === value.grain
       ? value.grain
       : undefined;
@@ -1726,7 +1726,7 @@ class Asked implements Inquiry, Knowledge {
    */
   private gathered(list: Frame, receiver: FrameBits): Frame | undefined {
     const { grain } = receiver;
-    if (grain > 4 || receiver.bitLength() !== 0) return undefined;
+    if (!receiver.hasDigits() || receiver.bitLength() !== 0) return undefined;
     if (list instanceof StandInRow) {
       return list.grain === grain ? list : undefined;
     }
@@ -1989,7 +1989,7 @@ function hasDefaults(maker: Frame): boolean {
 /** The grain of a type of Bits whose pieces have digits, or undefined. */
 function bitsGrainOf(type: Frame): Grain | undefined {
   const sample = type instanceof FrameType ? type.sample() : undefined;
-  return sample instanceof FrameBits && sample.grain <= 4
+  return sample instanceof FrameBits && sample.hasDigits()
     ? sample.grain
     : undefined;
 }
