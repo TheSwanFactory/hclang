@@ -796,7 +796,9 @@ to three. Two turns that agree on all three are one turn, after some
 exchanges.
 
 So this is the claim that no other turn notices: any turn that does agrees with
-`cayley` on all three. HC has no rule yet for calling a turn that stands for any.
+`cayley` on all three. **It is a conjecture.** It is vacted on Floor 2, and
+argued in symbols for every Floor, both further on in this step. It is not yet
+vacted on every Floor: HC has no rule yet for calling a turn that stands for any.
 ```
 .marks-of (.law, .x, .y, .z)^{[
   law [x, x], (law [x, y]) = (law [y, x]), alike [law, x, y, z]

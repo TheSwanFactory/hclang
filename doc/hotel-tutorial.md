@@ -1379,8 +1379,10 @@ for rows of any length. The file holds several things this page only mentions:
 
 Run it yourself with `deno task hc hc/hotel.hc -t`. It takes about two minutes.
 It prints a line for each claim and a summary at the end, and it should report
-no failures. One claim is marked unimplemented: HC cannot settle it yet. The
-rest should pass.
+no failures. One claim is marked unimplemented: that `cayley` is the only law
+that meets the requirements, on every Floor. That is a **conjecture**. HC has
+tried every law on Floor 2, and the file argues the rest in symbols, but HC
+cannot settle the claim itself yet. The other claims should pass.
 
 The appendices below are for looking things up. The steps above do not need
 them.
@@ -1551,7 +1553,8 @@ things.
    at any one Xorridor, and either becomes the other.
 3. It argues, with symbols in place of Xorridors, that the same holds on every
    Floor. HC checks the bookkeeping of that argument. It does not check the
-   reasoning that ties the steps together, and the file says so.
+   reasoning that ties the steps together. So on every Floor this is still a
+   conjecture, and the file says so.
 
 **Is it the Cayley-Dickson construction?** The four cases of the law are asked,
 of every Floor. The comparison with the Cayley-Dickson formula is counted, on
