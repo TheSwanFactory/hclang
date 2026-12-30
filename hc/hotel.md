@@ -61,10 +61,10 @@ stated about a state anywhere. What holds of every state follows from the
 opposite and the difference.
 
 ```
-; {s = s.!.!} ?~ (.s Contrast)
-# <>
 ; {s = s.!} ?~ (.s Contrast)
 # ()
+; {s = s.!.!} ?~ (.s Contrast)
+# <>
 ; {(s - s) = 0b0} ?~ (.s Contrast)
 # <>
 ; {(s - s.!) = 0b1} ?~ (.s Contrast)
