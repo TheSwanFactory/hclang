@@ -124,22 +124,24 @@ there are exactly two states.
 ## 2. Rooms and Floors
 
 Return to a Contrast, and it keeps its state or changes it. Here `a` starts as
-`<>` and is replaced by its opposite twice. `kept` lists every state it has had,
-oldest first.
+`<>` and is replaced by its opposite twice. `keeps` lists every state it has
+had, oldest first.
 
 ```hc
-.a <>; .kept [a];
-.a (a.!); .kept (kept + [a]);
-.a (a.!); .kept (kept + [a]);
-; kept
+.a <>; .keeps [a];
+.a (a.!); .keeps (keeps + [a]);
+.a (a.!); .keeps (keeps + [a]);
+; keeps
 # [<>, [], <>]
-; [a = (kept .0), kept.#]
-# [<>, 3]
+; keeps.#
+# 3
+; a = (keeps .0)
+# <>
 ```
 
 Giving a name a second time replaces what it had. `+` joins one list to the end
-of another, `kept .0` is the first member of the list, and `kept.#` is how many
-members it has.
+of another, `keeps .0` is the first member of the list, and `keeps.#` is how
+many members it has.
 
 After two changes `a` is in its first state again. Returning to one Contrast is
 called **Re-Entry**. It can go on for as long as we like, and the list grows.

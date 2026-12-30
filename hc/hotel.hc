@@ -122,18 +122,20 @@ could differ from `t`, and `t` from `u`, and that would not say whether `s` and
 
 A Contrast alone is a light switch. Return to it, and it keeps its state or
 changes it. `<>` is used here, and `[]` would tell the same story. `a` is the
-state now, and `kept` lists every state it has had, oldest first.
+state now, and `keeps` lists every state it has had, oldest first.
 
 ![Return to one Contrast: it is only ever in two states.](hotel/re-entry.png)
 ```
 
-; .a <>; .kept [a];
-; .a (a.!); .kept (kept + [a]);
-; .a (a.!); .kept (kept + [a]);
-; kept
+; .a <>; .keeps [a];
+; .a (a.!); .keeps (keeps + [a]);
+; .a (a.!); .keeps (keeps + [a]);
+; keeps
 # [<>, [], <>]
-; [a = (kept .0), kept.#]
-# [<>, 3]
+; keeps.#
+# 3
+; a = (keeps .0)
+# <>
 
 ```
 > Note: Three signs for lists:
