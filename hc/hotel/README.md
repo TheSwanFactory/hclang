@@ -1,15 +1,16 @@
 # Pictures for Shannon's Hotel
 
-These are the sections of [hotel.hc](../hotel.hc) that need a picture, in order,
-with at most one picture each. The caption says what the picture must show. The
-section has the content: use its own examples, so that a reader can check the
-picture against the claims beside it.
+These pictures accompany [hotel.hc](../hotel.hc) and the
+[tutorial](../../doc/hotel-tutorial.md), in section order, with at most one
+picture each. The caption says what the picture must show. Use the section's own
+examples, so that a reader can check the picture against the claims beside it.
 
 The models are the figures of the
 [white paper](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md),
 in its
 [figures folder](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/figures/).
-Where one comes close, it is named after the caption. The others are new.
+Where one comes close, it is named after the caption. These model names refer to
+that external folder, not to files required here. The others are new.
 
 ## Style
 
@@ -31,7 +32,9 @@ Some words differ from the paper's. Write "same" and "different" for the two
 bits, since a Contrast here is the thing with two states. Write "Denum" for the
 paper's "Diaphoric Pair". Do not number the Rooms or put one first.
 
-Save each picture in this folder as an SVG, under the file name given.
+Save each picture in this folder as an SVG, under the file name given, and a
+matching PNG with the same base name. Keep the SVG editable and regenerate the
+PNG after changing it. Give each SVG a title and description for accessibility.
 
 ## Step 1: Start with Contrast
 
@@ -107,7 +110,8 @@ Save each picture in this folder as an SVG, under the file name given.
   there.
 - **6.3 Multiplication is the cartesian product** (`copies.svg`)\
   Each bit of the first row adds a line: the second row for `0b0`, and its
-  opposite for `0b1`.
+  opposite for `0b1`. Show `0b00 × 0b001` as two copies, `0b001001` (value 2),
+  beside `0b01 × 0b001` as a copy and its opposite, `0b001110` (value 0).
 - **6.4 The sign rule is composition** (`sign.svg`)\
   Same times same is all same. Different times different is all same too. So
   `0b0` is the positive one.\

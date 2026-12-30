@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500"
+  viewBox="0 0 960 500" role="img" aria-labelledby="title desc">
+  <title id="title">Multiplication adds copies or opposites</title>
+  <desc
+    id="desc">00 times 001 gives two copies, 001001, with value 2. 01 times 001 gives one copy and one opposite, 001110, with value 0. Black circles mean same; white squares on green mean different.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="500" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Multiplication adds copies or opposites</text>
+    <line x1="480" y1="76" x2="480" y2="430" stroke="#abb8c5"
+      stroke-width="1" />
+    <text x="240" y="93" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b00 × 0b001</text>
+    <rect x="85" y="128" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="103.0" cy="146.0" r="7.56" fill="#000" />
+    <line x1="137" y1="146" x2="184" y2="146" stroke="#172b44"
+      stroke-width="2.4" marker-end="url(#arrow)" />
+    <rect x="206" y="128" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="224.0" cy="146.0" r="7.56" fill="#000" />
+    <rect x="246" y="128" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="264.0" cy="146.0" r="7.56" fill="#000" />
+    <rect x="286" y="128" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="296.44" y="138.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <text x="264" y="188" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">copy</text>
+    <rect x="85" y="214" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="103.0" cy="232.0" r="7.56" fill="#000" />
+    <line x1="137" y1="232" x2="184" y2="232" stroke="#172b44"
+      stroke-width="2.4" marker-end="url(#arrow)" />
+    <rect x="206" y="214" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="224.0" cy="232.0" r="7.56" fill="#000" />
+    <rect x="246" y="214" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="264.0" cy="232.0" r="7.56" fill="#000" />
+    <rect x="286" y="214" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="296.44" y="224.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <text x="264" y="274" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">copy</text>
+    <text x="240" y="329" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">Add the rows in order</text>
+    <rect x="122" y="344" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="140.0" cy="362.0" r="7.56" fill="#000" />
+    <rect x="162" y="344" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="180.0" cy="362.0" r="7.56" fill="#000" />
+    <rect x="202" y="344" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="212.44" y="354.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <rect x="242" y="344" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="260.0" cy="362.0" r="7.56" fill="#000" />
+    <rect x="282" y="344" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="300.0" cy="362.0" r="7.56" fill="#000" />
+    <rect x="322" y="344" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="332.44" y="354.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <text x="240" y="418" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b001001    value = 2</text>
+    <text x="720" y="93" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b01 × 0b001</text>
+    <rect x="565" y="128" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="583.0" cy="146.0" r="7.56" fill="#000" />
+    <line x1="617" y1="146" x2="664" y2="146" stroke="#172b44"
+      stroke-width="2.4" marker-end="url(#arrow)" />
+    <rect x="686" y="128" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="704.0" cy="146.0" r="7.56" fill="#000" />
+    <rect x="726" y="128" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="744.0" cy="146.0" r="7.56" fill="#000" />
+    <rect x="766" y="128" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="776.44" y="138.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <text x="744" y="188" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">copy</text>
+    <rect x="565" y="214" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="575.44" y="224.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <line x1="617" y1="232" x2="664" y2="232" stroke="#172b44"
+      stroke-width="2.4" marker-end="url(#arrow)" />
+    <rect x="686" y="214" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="696.44" y="224.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <rect x="726" y="214" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="736.44" y="224.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <rect x="766" y="214" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="784.0" cy="232.0" r="7.56" fill="#000" />
+    <text x="744" y="274" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">opposite</text>
+    <text x="720" y="329" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">Add the rows in order</text>
+    <rect x="602" y="344" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="620.0" cy="362.0" r="7.56" fill="#000" />
+    <rect x="642" y="344" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="660.0" cy="362.0" r="7.56" fill="#000" />
+    <rect x="682" y="344" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="692.44" y="354.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <rect x="722" y="344" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="732.44" y="354.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <rect x="762" y="344" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="772.44" y="354.44" width="15.12" height="15.12" fill="#fff"
+      stroke="#000" stroke-width="1.5" />
+    <rect x="802" y="344" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="820.0" cy="362.0" r="7.56" fill="#000" />
+    <text x="720" y="418" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b001110    value = 0</text>
+    <text x="480" y="476" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b0 adds the second row; 0b1 adds its opposite.</text>
+  </g>
+</svg>
