@@ -21,6 +21,14 @@
   applied to one is a piece at its grain, so `0c 3` is `0c3`. Zero of Bits is
   now the empty Bits of their grain: `0 0b101` is `0b`, where it was `\0\`.
 
+## v0.92.2 2026-12-29
+
+- **A value prints in full after a print that exhausted the host stack.** The
+  printer marks each value it is inside, so that a value that contains itself
+  prints as an id. A print that ran out of stack could leave one value marked.
+  The next print of it then showed a host id such as `$:FrameArray.301466` in
+  its place, though nothing cycled. Now nothing is left marked (#708).
+
 ## v0.92.1 2026-12-29
 
 - **`hc/hotel.hc` earns each Floor with a distinct Contrast.** Floor `k` has `k`
