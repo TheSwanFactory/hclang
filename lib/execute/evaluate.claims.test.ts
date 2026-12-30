@@ -229,6 +229,19 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         .toBe("<>");
     });
 
+    it("are not a row of Bits, nor a list that holds something", () => {
+      asked("", ".xs <0b0.<>>", [
+        ["(xs ? {1} : {2}) = 1", "<>"],
+        ["(xs : 7) = xs", "<>"],
+      ]);
+      expect(answer("0b ? {1} : {2}")).toBe("1");
+      // Nor is a list with a known element, where one with none may be.
+      asked("", ".xs <[<0b0, 0b1>]>", [
+        ["((xs + [0b0]) ? {1} : {2}) = 1", "<>"],
+        ["(xs ? {1} : {2}) = 1", SOME],
+      ]);
+    });
+
     it("make Rooms that a list holds, and Xorridors that do not change", () => {
       asked(given, ".p Room, .q Room", [
         ["(xorridor [opposite p, opposite q]) = (xorridor [p, q])", "<>"],
@@ -765,6 +778,238 @@ describe("evaluate: a claim about what a constructor makes (spec a31/18)", () =>
   });
 });
 
+describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
+  const ROWS = `.B (0b0.<>); .C (0c0.<>); .Bit <0b0, 0b1>; .Strip <[Bit]>;
+.multiply (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y}};
+.mul (.xs, .ys)^{(multiply [xs, ys]) | 0b};`;
+  /** The Hotel tutorial's Cayley rule, and what it is claimed to keep. */
+  const HOTEL = `${ROWS}
+.Walk {[
+  .turns 0b0; .swapped 0b0; .left-away 0b0; .right-away 0b0;
+  .apply_ (.i, .j)^{
+    .t turns; .s swapped; .l left-away; .r right-away;
+    @turns ((i +& (j +^ r)) +^ ((j = 0b1) ? s : t));
+    @swapped ((j +& (i +^ l)) +^ ((i = 0b1) ? t : s));
+    @left-away (l +| i);
+    @right-away (r +| j)
+  }
+]};
+.cayley (.x, .y)^{((x |&| y) | (Walk ())).turns};
+.still (.p, .q)^{0b0};
+.home {_ & {0b0}};
+.newer {(_ & {_}) + [0b1]};
+.alone (.law, .r)^{.e (newer (home r)); (law [e, e]) = 0b1};
+.older {(_ & {_}) + [0b0]};
+.lefts {_ & {_ .0}};
+.rights {_ & {_ .1}};
+.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [older p, older q]) = (law [p, q])
+};
+.close {.ps _; .h (home ps);
+  (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))
+};
+.order (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  ((law [p, q]) = (law [q, p])) = (close ps)
+};`;
+
+  it("is of a row with no length, each piece one of its grain's", () => {
+    asked(ROWS, ".xs <B>, .ys <B>", [
+      ["(xs & {_ ~ Bit}) = (xs & {<>})", "<>"],
+      ["(xs & {_ ~ <B>}) = (xs & {<>})", "<>"],
+      ["(xs & {_ = _.!}) = (xs & {()})", "<>"],
+      ["(multiply [xs, ys]) ~ Strip", "<>"],
+      ["(multiply [xs & {_.!}, ys & {_.!}]) = (multiply [xs, ys])", "<>"],
+      // The control: one row exchanged is another product, but for no pieces.
+      ["(multiply [xs & {_.!}, ys]) = (multiply [xs, ys])", SOME],
+    ]);
+    asked(ROWS, ".xs <C>", [
+      ["(xs & {_ ~ <0c0, 0c1, 0c2, 0c3>}) = (xs & {<>})", "<>"],
+      ["(xs & {_ ~ <C>}) = (xs & {<>})", "<>"],
+      ["(xs & {_ ~ <0c0, 0c1, 0c2>}) = (xs & {<>})", SOME],
+      ["(xs & {(_.!).!}) = (xs & {_})", "<>"],
+    ]);
+    asked(ROWS, ".xs <0x0.<>>", [["(xs & {(_.!).!}) = (xs & {_})", "<>"]]);
+  });
+
+  it("is of its own type, and of no other grain's", () => {
+    asked(ROWS, ".xs <B>, .ys <C>", [
+      ["xs ~ <B>", "<>"],
+      ["xs ~ <C>", "()"],
+      ["ys ~ <C>", "<>"],
+      ["(xs.!) ~ <B>", "<>"],
+      // One bit is a row, and a value that `Bit` lists.
+      ["xs ~ Bit", SOME],
+    ]);
+  });
+
+  it("is not the list of its pieces, and is not nil", () => {
+    asked(ROWS, ".xs <B>, .ys Strip", [
+      ["(xs & {_}) = xs", "()"],
+      ["xs = [xs]", "()"],
+      ["xs = ys", "()"],
+      ["xs = ()", "()"],
+      ["(xs ? {0b1} : {0b0}) = 0b1", "<>"],
+      // A name of `<[T]>` is a list and not Bits (spec a31/18).
+      ["ys ~ <B>", "()"],
+      ["(xs & {_}) ~ <B>", "()"],
+    ]);
+  });
+
+  it("has an opposite, which is the row of its pieces' opposites", () => {
+    asked(ROWS, ".xs <B>, .ys <C>", [
+      ["xs.!.! = xs", "<>"],
+      ["ys.!.! = ys", "<>"],
+      ["((xs & {_.!}) | 0b) = (xs.!)", "<>"],
+      // So of the empty row, and of no other.
+      ["xs.! = xs", SOME],
+    ]);
+  });
+
+  it("is the fold of its pieces into the empty row of its grain", () => {
+    asked(ROWS, ".xs <B>, .ys <B>, .zs Strip, .ws <C>", [
+      ["((xs & {_}) | 0b) = xs", "<>"],
+      ["((ws & {_}) | 0c) = ws", "<>"],
+      ["(xs | 0b) = xs", "<>"],
+      ["(mul [xs, ys]) ~ <B>", "<>"],
+      ["(mul [xs.!, ys.!]) = (mul [xs, ys])", "<>"],
+      ["(zs | 0b) ~ <B>", "<>"],
+      ["((zs | 0b) & {_}) = zs", "<>"],
+      // Folded into a row of another grain, or one that is not empty, it is
+      // another row.
+      ["((xs & {_}) | 0c) ~ <B>", SOME],
+      ["(xs | 0b1) = xs", OPEN],
+    ]);
+  });
+
+  it("is worked on bit by bit, with another row or with one bit", () => {
+    asked(ROWS, ".xs <B>, .ys <B>, .ws <C>", [
+      ["(xs +^ ys) = (ys +^ xs)", "<>"],
+      ["(xs +& ys) = (ys +& xs)", "<>"],
+      ["(xs +^ xs) = (xs +& (xs.!))", "<>"],
+      ["(xs +^ 0b1) = (xs.!)", "<>"],
+      ["(0b1 +^ ws) = (ws.!)", "<>"],
+      ["(ws +^ ws.!) = (ws +| ws.!)", "<>"],
+      ["(xs +^ ys) = xs", SOME],
+      // Rows of two grains are worked on where they are as wide.
+      ["(xs +^ ws) = (ws +^ xs)", OPEN],
+    ]);
+  });
+
+  // One bit is spread over every bit of the other row, so the answer is as
+  // long as the longer row. A zip is as long as the shorter.
+  it("is not zipped with a row of one bit, which is spread over it", () => {
+    const zipped = "((xs |&| ys) & (.x, .y)^{x +^ y})";
+    asked(ROWS, ".xs <B>, .ys <B>", [
+      [`((xs +^ ys) & {_}) = ${zipped}`, SOME],
+      [`(xs +^ ys) = (${zipped} | 0b)`, SOME],
+    ]);
+    expect(
+      answer(
+        `${ROWS} .f (.xs <B>, .ys <B>)^{(xs +^ ys) = (${zipped} | 0b)}; [f [0b01, 0b10], f [0b01, 0b1]]`,
+      ),
+    ).toBe("[<>, ()]");
+    // At another grain no row is one bit, so two rows are as wide or error.
+    asked(ROWS, ".xs <C>, .ys <C>", [
+      [`(xs +^ ys) = (${zipped} | 0c)`, "<>"],
+    ]);
+  });
+
+  it("is the row it is known to be, when its pieces are known", () => {
+    asked(ROWS, ".xs <B>, .ys <C>", [
+      ["((xs & {_}) = [0b0]) ? {[xs] = [0b0]} : {<>}", "<>"],
+      ["((xs & {_}) = [0b0]) ? {xs ~ Bit} : {<>}", "<>"],
+      ["xs = 0b01", SOME],
+      // Bits are `=` whatever their grain, when they are as wide.
+      ["xs = 0c1", SOME],
+      ["ys = 0b0110", SOME],
+      ["ys = 0b011", "()"],
+    ]);
+  });
+
+  it("is itself inside a step, and at either side of a pairing", () => {
+    asked(ROWS, ".xs <B>, .ys <B>, .ws <C>", [
+      ["(xs & {ys +^ _}) = (xs & {_ +^ ys})", "<>"],
+      ["(xs & {.o _; ys & {o +^ _}}) = (xs & {.o _; ys & {_ +^ o}})", "<>"],
+      [
+        "((xs &|& xs) & (.x, .y)^{ws +^ (x +^ y)}) = ((xs &|& xs) & (.x, .y)^{(y +^ x) +^ ws})",
+        "<>",
+      ],
+      ["(((xs = ys) ? {0b0} : {0b1}) +^ xs) ~ <B>", "<>"],
+      ["((xs & {(_ = 0b0) ? {0b1} : {0b0}}) | 0b) = (xs.!)", "<>"],
+      ["((xs & {ys}) &|& xs) = ((xs & {ys.!.!}) &|& xs)", OPEN],
+    ]);
+  });
+
+  it("may be a list made longer, folded", () => {
+    const longer = "((zs + [0b1]) | 0b)";
+    asked(ROWS, ".zs Strip", [
+      [`${longer}.! = (((zs & {_.!}) + [0b0]) | 0b)`, "<>"],
+      [`(${longer} & {_}) = (zs + [0b1])`, "<>"],
+      [`(0b1 +^ ${longer}) = (${longer}.!)`, "<>"],
+      // Two such rows have no rule for their pairs.
+      [`(${longer} +^ ${longer}) = (((zs & {0b0}) + [0b0]) | 0b)`, OPEN],
+    ]);
+  });
+
+  // Two rows of two widths error. Where that is the claim's own error, the
+  // claim is not about them. Where a list or `$!` keeps it, a call answers.
+  it("is not taken to be as wide as another where the error is kept (a35/02c)", () => {
+    for (const type of ["<B>", "<C>"]) {
+      asked(ROWS, `.xs ${type}, .ys ${type}, .zs Strip`, [
+        ["(xs +^ ys) = (ys +^ xs)", "<>"],
+        ["((xs +^ ys) & {_}) = ((ys +^ xs) & {_})", "<>"],
+        ["((xs +^ ys).!) = ((xs.!) +^ ys)", "<>"],
+        ["(xs & {xs +^ ys}) = (xs & {ys +^ xs})", SOME],
+        ["(zs & {(xs +^ ys) = xs}) = (zs & {xs = (ys +^ xs)})", SOME],
+        ["[xs +^ ys] = [ys +^ xs]", SOME],
+        ["([0b1] + [xs +^ ys]) = ([0b1] + [ys +^ xs])", SOME],
+        ["((xs +^ ys) $! {0b1}) = ((ys +^ xs) $! {0b0})", SOME],
+        // One operator on the same rows errors alike, kept or not.
+        ["(xs & {xs +^ ys}) = (xs & {xs +^ ys})", "<>"],
+        // Always so, since the test errors first. That is not followed.
+        ["((xs +^ ys) = (ys +^ xs)) ? {[xs +& ys] = [ys +& xs]}", OPEN],
+      ]);
+    }
+    expect(
+      answer(
+        `${ROWS} .f (.xs <B>, .ys <B>)^{(xs & {xs +^ ys}) = (xs & {ys +^ xs})}; [f [0b01, 0b10], f [0b00, 0b011]]`,
+      ),
+    ).toBe("[<>, ()]");
+  });
+
+  it("gives rows as its examples, the shortest first", () => {
+    expect(answer(`${ROWS} {xs = 0b0} ?~ (.xs <B>)`)).toBe(
+      "$!.sometimes { xs = 0b0 } <> (.xs 0b0) () (.xs 0b)",
+    );
+    expect(answer(`${ROWS} {xs.! = xs} ?~ (.xs <C>)`)).toBe(
+      "$!.sometimes { xs .! = xs } <> (.xs 0c) () (.xs 0c0)",
+    );
+    expect(answer(`${ROWS} {(xs & {_}) .# = 2} ?~ (.xs <B>)`)).toBe(
+      "$!.sometimes { (xs & { _ }) .# = 2 } <> (.xs 0b00) () (.xs 0b)",
+    );
+  });
+
+  it("settles what the Hotel claims of every strip", () => {
+    asked(HOTEL, ".r <B>, .xs <B>, .ys <B>", [
+      ["alone [cayley, r]", "<>"],
+      ["alone [still, r]", "()"],
+      ["heredity [cayley, xs |&| ys]", "<>"],
+      ["order [cayley, xs |&| ys]", "<>"],
+    ]);
+  });
+
+  it("leaves joining and counting to no rule, and bytes too", () => {
+    asked(ROWS, ".xs <B>, .ys <B>", [
+      ["(xs + ys) ~ <B>", OPEN],
+      ["(xs & {_}) .# = (xs .#)", OPEN],
+    ]);
+    asked("", ".xs <\\00\\.<>>", [["(xs & {_}) = (xs & {_})", "<>"], [
+      "xs.!.! = xs",
+      OPEN,
+    ]]);
+  });
+});
+
 describe("evaluate: a claim that is so of some values only (spec a31/19)", () => {
   const COIN = ".Coin (.mark <<>, []>)^{[.^ Coin; mark]};";
   const both = (given: string, claim: string, names: string): string =>
@@ -1085,6 +1330,128 @@ describe("evaluate: a claim never says what a call denies", () => {
     );
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(40);
+  });
+
+  // Spec a35/02: a name of a type of Bits is a row with no length. Rows of two
+  // grains are tried, of lengths up to four pieces, with both empty rows.
+  it("of any two rows of Bits of its types", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 35;
+    const ROWS =
+      "0b 0b0 0b1 0b01 0b10 0b11 0b011 0b100 0b0110 0c 0c0 0c3 0c12 0c21 0c302"
+        .split(" ");
+    const GIVEN = `.B (0b0.<>); .C (0c0.<>); .Two <0b0, 0b1>;
+.Four <0c0, 0c1, 0c2, 0c3>; ${SIDE} ${BIT}`;
+    const piece = (names: string[]): string =>
+      pick([
+        () => pick(names),
+        () => `(${pick(names)}.!)`,
+        () => `((${pick(names)}.!).!)`,
+        () => `(${pick(names)} ${pick(["+^", "+&", "+|"])} ${pick(names)})`,
+        () => `(${pick(names)} +^ ${pick(["0b1", "0b0", "0c2"])})`,
+        () => `(${pick(names)} ~ ${pick(["Two", "Four", "<B>", "<C>"])})`,
+        () => `(${pick(names)} = ${pick(["0b1", "0c2", ...names])})`,
+        () => pick(["0b1", "0c1", "<>"]),
+      ])();
+    const pieces = (depth: number): string => {
+      const next = (): string => row(depth - 1);
+      return pick([
+        () => `(${next()} & {${piece(["_"])}})`,
+        () => `((${next()} |&| ${next()}) & (.x, .y)^{${piece(["x", "y"])}})`,
+        () => `((${next()} &|& ${next()}) & (.x, .y)^{${piece(["x", "y"])}})`,
+        () => `(${next()} & {.o _; ${next()} & {${piece(["o", "_"])}}})`,
+        () => `(${next()} |& {${piece(["_"])}})`,
+      ])();
+    };
+    const row = (depth: number): string => {
+      if (depth === 0) {
+        return random() < 0.85 ? pick(["p", "q"]) : pick(["0b", "0b01", "0c2"]);
+      }
+      const next = (): string => row(depth - 1);
+      return pick([
+        () => `(${next()}.!)`,
+        () => `(${next()} ${pick(["+^", "+&", "+|"])} ${next()})`,
+        () => `(${next()} +^ ${pick(["0b1", "0b0", "0c1"])})`,
+        () => `(${pick(["0b1", "0b0"])} +& ${next()})`,
+        () => `(${pieces(depth)} | ${pick(["0b", "0b", "0c", "0b1"])})`,
+        () => `(${next()} | ${pick(["0b", "0c"])})`,
+        () => `(${next()} + ${next()})`,
+      ])();
+    };
+    /** A claim near enough to `made` that some are always so. */
+    const beside = (made: string): string => {
+      const [from, to] = pick<[RegExp, string]>([
+        [/\((\S+) (\+[\^&|]) (\S+)\)/, "($3 $2 $1)"],
+        [/\((\S+) \+\^ (\S+)\)/, "(($1.!) +^ ($2.!))"],
+        [/\bp\b/, "((p.!).!)"],
+        [/\bp\b/, "((p & {_}) | 0b)"],
+        [/\bp\b/, "(p.!)"],
+        [/\{_\}/, "{(_.!).!}"],
+        [/\bp\b/, "q"],
+        [/\.!\)/, ")"],
+        // What an operator on two rows is not: their zip, when one is one bit.
+        [
+          /\((\S+) (\+[\^&|]) (\S+)\)/,
+          "((($1 |&| $3) & (.x, .y)^{x $2 y}) | 0b)",
+        ],
+        // A row is not the list of its pieces.
+        [/\bp\b/, "(p & {_})"],
+        [/ \| 0[bc]\)$/, ")"],
+      ]);
+      return made.replace(from, to);
+    };
+    const { settled, examples, wrong } = sweep(
+      450,
+      ["<B>", "<C>"],
+      ROWS,
+      ["p", "q"],
+      () => {
+        const made = pick([() => row(pick([1, 2])), () => pieces(1)])();
+        const [one, other] = [row(pick([0, 1])), row(pick([0, 1]))];
+        const op = pick(["+^", "+&", "+|"]);
+        return pick([
+          // An operator on two rows beside the zip of them, which it is not
+          // when one row is one bit, or when the two are of two grains.
+          () =>
+            `(${one} ${op} ${other}) = (((${one} |&| ${other}) & (.x, .y)^{x ${op} y}) | ${
+              pick(["0b", "0c"])
+            })`,
+          // The error of two widths, kept: by a list, by `&`, or by `$!`.
+          () => {
+            const [same, turned] = [`(p ${op} q)`, `(q ${op} p)`];
+            const keep = pick([
+              (each: string) => `[${each}]`,
+              (each: string) => `([0b1] + [${each}])`,
+              (each: string) => `(${one} & {${each}})`,
+              (each: string) => `(${one} & {${each} & {_}})`,
+              (each: string) => `(${one} & {${each} = p})`,
+              (each: string) => `(${each} $! {0b1})`,
+              (each: string) => `(${each}.!)`,
+            ]);
+            return `${keep(same)} = ${keep(turned)}`;
+          },
+          // A row beside the list of its pieces, which it is not.
+          () => `${one} = (${one} & {_})`,
+          () => `(${one} & {_}) = (${other} & {_})`,
+          () => `${made} = ${beside(made)}`,
+          () => `${made} = ${beside(made)}`,
+          () => `${made} = ${pick([row(1), pieces(1), "0b", "[]", "()"])}`,
+          () =>
+            `${made} ~ ${
+              pick(["<B>", "<C>", "<[Two]>", "<[Four]>", "Two", "Four"])
+            }`,
+          () => `(${made} .#) = (${beside(made)} .#)`,
+          () => `(${made} ? {0b1} : {0b0}) = 0b1`,
+          () => `[${made}, p] = [${beside(made)}, q]`,
+        ])();
+      },
+      GIVEN,
+    );
+    seed = resumed;
+    expect(wrong).toEqual([]);
+    expect(settled).toBeGreaterThan(100);
+    expect(examples).toBeGreaterThan(60);
   });
 
   it("of a fold of any list of its types into any object", () => {

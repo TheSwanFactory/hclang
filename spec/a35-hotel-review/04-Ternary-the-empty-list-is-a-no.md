@@ -140,7 +140,13 @@ claim of `hc/denum.hc`.
   then whether it is `[]`.
 
 A claim that answers `[]` has said no. It was a `$!.type-error`. A claim that
-answers a list which may be empty, such as `{xs & {_}}`, is `$!.unsettled`.
+answers a list which may be empty, such as `{xs & {_}}`, is `$!.unsettled`. A
+list with a known element, `xs + [x]`, is never a no, and neither is a row of
+Bits (02b).
+
+The sweeps' claims were compared with those of v0.95.1. Each one that was
+settled there and is not here does turn: it asks `?` of a list that may be
+empty, or whether nil has a type whose law is `_ = _.!.!`.
 
 The sweep that calls each settled claim on every value of its types ("a claim
 never says what a call denies") passes with `[]` read as a no.

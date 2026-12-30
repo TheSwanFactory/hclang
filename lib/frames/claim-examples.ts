@@ -17,6 +17,7 @@ import { isFrameMatcher } from "./frame-match.ts";
 import { FrameListType } from "./frame-list-type.ts";
 import { FrameParentType } from "./frame-parent-type.ts";
 import { FrameSchema } from "./frame-schema.ts";
+import { FrameType } from "./frame-type.ts";
 import { asExample } from "./inquiry.ts";
 import { RepetitionBitLayout } from "./schema-bit-layout.ts";
 import {
@@ -157,6 +158,10 @@ function valuesOf(schema: Frame | undefined): readonly Example[] {
 function candidatesOf(type: Frame): readonly Example[] {
   if (type instanceof FrameParentType) return madeBy(type.maker);
   if (type instanceof FrameListType) return listsOf(type.element);
+  if (type instanceof FrameType) {
+    const sample = type.sample();
+    if (sample instanceof FrameBits && sample.grain <= 4) return rowsOf(sample);
+  }
   if (type instanceof FrameSchema) {
     const matcher = type.compiledMatcher();
     // A name of it stands for a list and not for Bits (spec a31/18).
@@ -189,6 +194,30 @@ function listsOf(element: Frame): readonly Example[] {
     }
   }
   return lists;
+}
+
+/**
+ * Rows of Bits at the grain of `sample`, the shortest first and the empty row
+ * before any other (spec a35/02, 4.3), as lists are tried for `<[T]>`.
+ */
+function rowsOf(sample: FrameBits): readonly Example[] {
+  const { grain } = sample;
+  const pieces = Array.from(
+    { length: 2 ** grain },
+    (_, value) => BigInt(value),
+  );
+  const rows: Example[] = [];
+  for (let length = 0; length <= MAX_LENGTH; length++) {
+    const choices = Array.from({ length }, () => pieces);
+    for (const each of firstOf(together(choices), MAX_VALUES - rows.length)) {
+      const value = each.reduce(
+        (bits, piece) => (bits << BigInt(grain)) | piece,
+        0n,
+      );
+      rows.push(plain(new FrameBits(value, length * grain, grain)));
+    }
+  }
+  return rows;
 }
 
 /** What `maker` answers for some of the arguments it takes. */

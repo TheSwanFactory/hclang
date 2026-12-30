@@ -44,6 +44,8 @@ export interface Knowledge {
   allRead(type: Term): boolean;
   /** The values a type lists, when it admits no others. */
   listedBy(type: Term): readonly Term[];
+  /** Whether a type lists nothing, so that its laws are all it says. */
+  listsNothing(type: Term): boolean;
   /** Some values, each of which a list like `list` may hold. */
   someElements(list: Term): readonly Term[];
   /** The value `op` answers for `values`, or undefined when it answers none. */
@@ -62,9 +64,10 @@ type Node = { op: string; parts: number[]; at: number };
 
 /**
  * The operators whose answer is a list: one written with elements, what `&`,
- * `|&|` or `&|&` answers, and a list made longer.
+ * `|&|` or `&|&` answers, and a list made longer. A row of Bits is no list, but
+ * like one it is never nil, which is all that is asked here.
  */
-const LIST = /^(list|longer|each:.*)$/;
+const LIST = /^(list|longer|each:.*|row:.*)$/;
 
 /** What each name of a law is taken to be. */
 type Reading = ReadonlyMap<Term, Term>;

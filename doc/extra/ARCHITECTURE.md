@@ -293,12 +293,29 @@ argument with a default, the claim is not settled. Two objects are compared as
 value of its own, and the rest are parts of a term.
 
 **Lists.** `p & f` runs `f` once, on a stand-in for any one element of `p`. The
-term records where the elements come from: `p`, a zip or a cart. Two of these
-are `=` when their bodies are, for one element taken as given. A name of type
-`<[T]>` is such a list from the start, a `FrameListType` saying what `T` is. Its
-elements are drawn from a source for each name in one of them, so a list of what
-`C` makes is a list of `C`'s arguments, mapped. An element that is an object
-holds code, which cannot be renumbered for another depth, so it is made again.
+term records where the elements come from: `p`, a zip, a spread or a cart. Two
+of these are `=` when their bodies are, for one element taken as given. A name
+of type `<[T]>` is such a list from the start, a `FrameListType` saying what `T`
+is. Its elements are drawn from a source for each name in one of them, so a list
+of what `C` makes is a list of `C`'s arguments, mapped. An element that is an
+object holds code, which cannot be renumbered for another depth, so it is made
+again.
+
+**Rows of Bits** (spec a35/02, a35/02b). A name whose schema is a type of Bits
+with a digit grain, 1 to 4, is a `StandInRow`: the list of its pieces, with no
+length, and its grain. A piece is a `StandInPiece`, and the type has one law,
+`pieceLaw`: any piece is one of the pieces of that grain. It is the law
+`listTypeTerm` states of a list, so the solver takes a piece each way as it
+takes an element of `<[T]>`. `&`, `|&|` and `&|&` hand out a row's pieces as
+they do a list's elements, and answer a list. Three rules tie a row to its
+pieces, in `opposite`, `operateOnRow` and `gathered`. The opposite of a row is
+the row of its pieces' opposites. `+^`, `+&` and `+|` of a row and one bit, or
+of two rows of one grain, are the row of that operator on each piece. A list of
+single pieces of one grain, folded into the empty Bits of that grain, is the row
+with those pieces; anything else folded into Bits is a term nothing is known of.
+Two rows of one grain are `=` when their pieces are. A row is of its own type,
+of no other grain's, and is `=` to no list. What `.!` and the three operators
+answer for a piece is a piece, so a list of them folds to a row too.
 
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
 `()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
@@ -310,14 +327,15 @@ bounded, and running out leaves the claim unsettled.
 **Examples.** An open case of the solver is not known to be possible, so it does
 not show that a claim fails. `claim-examples.ts` therefore calls a claim that is
 not settled on real values: those a schema lists, what `C` makes of such values
-for `<^C>`, short lists of them for `<[T]>`, and a few plain values where a
-schema lists none. The first for which it answers `<>` and the first for which
-it answers `()` make the answer `$!.sometimes` (spec a31/19). Values that agree
-show nothing, so the claim is then `$!.unsettled`. The calls are bounded, write
-nothing that was there before them, and may not use a resource or ask a claim.
-When a step of `&` errors for any one element, the claim is not settled, since a
-call answers a list with that error in it. If every call that was tried then
-errors, the first of those errors is the answer (spec a31/20).
+for `<^C>`, short lists of them for `<[T]>`, short rows for a type of Bits, the
+empty row first, and a few plain values where a schema lists none. The first for
+which it answers `<>` and the first for which it answers `()` make the answer
+`$!.sometimes` (spec a31/19). Values that agree show nothing, so the claim is
+then `$!.unsettled`. The calls are bounded, write nothing that was there before
+them, and may not use a resource or ask a claim. When a step of `&` errors for
+any one element, the claim is not settled, since a call answers a list with that
+error in it. If every call that was tried then errors, the first of those errors
+is the answer (spec a31/20).
 
 **What is known without asking.** Three things are known of a term by how it was
 made, and need no law. A name is of the type it was declared with, so whether it
@@ -353,6 +371,26 @@ These are deliberately not concluded:
   list they come from, as it is written.
 - Equal lists say something of an element only when there is one. Both may be
   empty.
+- An operator on two rows of grain 1 is not the zip of their pieces. A row of
+  one bit is spread over every bit of the other, so `0b01 +^ 0b1` is `0b10`: the
+  answer is as long as the longer row, where a zip is as long as the shorter.
+  The pairs therefore come from a `spread` of the two rows, which is another
+  source than their `zip`, and nothing says the two are as long. At another
+  grain no row is one bit, two rows are as wide or the step errors, and the
+  pairs are a zip's.
+- Two rows are not known to be as wide. An operator on two rows of two widths
+  errors, and a claim is not about values for which it errors, but that holds
+  only when the operator's error is the claim's. A list keeps it, `&` puts it in
+  the list it answers, and `$!` may handle it. So a claim that settles is run
+  again with each such operator erroring (`settled`, a35/02c). If any run
+  answers something other than an error, those operators are opaque: the same
+  rows answer the same, and nothing else is known.
+- Rows of two grains are not paired, though `0b0110 +^ 0c12` answers: their
+  pieces are not as wide. Nor is a row tied to a list name. A name of `<[T]>` is
+  a list and not Bits (a31/18), so it is of no type of Bits and is `=` to no
+  row.
+- Nothing is known of `xs + ys` or `xs.#` for a row, of a row folded into an
+  object, or of a row of bytes, whose pieces are one of 256.
 - An operator is a function of `=` only if it is listed as `PURE`. `~` is one
   only for a type whose terms are plain values and whose laws were all read.
 - A law about a whole list need not hold of a shorter one, so a type with one

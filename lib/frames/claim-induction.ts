@@ -87,7 +87,7 @@ export class Induction {
   private speaksOfElements(list: Term): boolean {
     const type = list.type;
     if (!type) return true;
-    if (type.value!.asArray().length > 0) return false;
+    if (!this.known.listsNothing(type)) return false;
     return this.known.lawsOf(type).every(({ names, body, always }) =>
       always && names.length === 1 && body.op === "=" &&
       body.parts.every((part) =>

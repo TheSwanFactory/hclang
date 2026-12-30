@@ -5,7 +5,7 @@
  *
  * **Elements.** `p & f` calls `f` on `elem:0` of `p`, which stands for any one
  * element of `p`, and answers `each:0`. Its first part is where the elements
- * come from: `p` itself, a `zip` or a `cart`. The number is how many such
+ * come from: `p` itself, a `zip`, a `spread` or a `cart`. The number is how many such
  * calls it is written inside, so an inner call never takes an outer one's
  * element for its own. Each side of a `cart` adds a letter, because the two
  * sides are chosen independently even when they come from the same list.
@@ -40,7 +40,7 @@ export class Terms {
 
   /** The term for `op` applied to `parts`. */
   public of(op: string, ...parts: readonly Term[]): Term {
-    const ordered = op === "=" || op === "zip"
+    const ordered = op === "=" || op === "zip" || op === "spread"
       ? [...parts].sort((a, b) => a.id - b.id)
       : parts;
     const key = `${op}(${ordered.map((part) => part.id).join()})`;
@@ -66,13 +66,29 @@ export class Terms {
   }
 
   /**
+   * Where the pieces of two rows of bits come from, when an operator works on
+   * them bit by bit (spec a35/02b). One bit is spread over every bit of the
+   * other row, so the answer is as long as the longer, where a zip is as long
+   * as the shorter. Both draw one element of each row, and both are empty when
+   * either row is.
+   */
+  public spread(left: Term, right: Term): Term {
+    const sources = new Set(
+      [left, right].flatMap((from) =>
+        from.op === "spread" ? from.parts : [from]
+      ),
+    );
+    return sources.size === 1 ? left : this.of("spread", ...sources);
+  }
+
+  /**
    * One element of each list that `source` draws on, which are together what
    * one call of a body is given. They exist only if `source` holds something.
    *
    * @param tag The tag of the `each` that draws them.
    */
   public drawn(source: Term, tag: string): Term[] {
-    if (source.op === "zip") {
+    if (source.op === "zip" || source.op === "spread") {
       return source.parts.flatMap((from) => this.drawn(from, tag));
     }
     if (source.op === "cart") {
