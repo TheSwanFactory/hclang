@@ -1,9 +1,10 @@
 # Pictures for Shannon's Hotel
 
 These pictures accompany [hotel.hc](../hotel.hc) and the
-[tutorial](../../doc/hotel-tutorial.md), in section order, with at most one
-picture each. The caption says what the picture must show. Use the section's own
-examples, so that a reader can check the picture against the claims beside it.
+[tutorial](../../doc/hotel-tutorial.md), in the section order of `hotel.hc`,
+with at most one picture for each of its sections. The caption says what the
+picture must show. Use the section's own examples, so that a reader can check
+the picture against the claims beside it.
 
 The models are the figures of the
 [white paper](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md),
@@ -33,8 +34,33 @@ bits, since a Contrast here is the thing with two states. Write "Denum" for the
 paper's "Diaphoric Pair". Do not number the Rooms or put one first.
 
 Save each picture in this folder as an SVG, under the file name given, and a
-matching PNG with the same base name. Keep the SVG editable and regenerate the
-PNG after changing it. Give each SVG a title and description for accessibility.
+matching PNG with the same base name, 1920 pixels wide. Both documents show the
+PNG. Keep the SVG editable and regenerate the PNG after changing it. Give each
+SVG a title and description for accessibility. A picture keeps its file name
+when its section is renumbered.
+
+## Still to draw
+
+Two pictures are listed below and do not exist yet. Neither document shows them,
+so add each to its section when it is drawn:
+
+- `needs-a-turn.svg`, for 7.6
+- `kept.svg`, for 10.2
+
+## To touch up
+
+The mathematics of these is right, and the text is crowded:
+
+- `forty-nine.svg`: the line under the title runs into the title.
+- `pythagoras.svg`: the 8 on the vertical axis touches the title, and the label
+  `(−1, 7)` crosses the axis.
+- `four-steps.svg`: an arrowhead covers a bit of `i`, and `−i` touches the line
+  under the drawing.
+- `uprank.svg`: the vertical axis runs into the line under the drawing.
+- `plane.svg`: the label `× i` sits on an arrow and on the axis.
+- `grouping.svg`: say which points are x, y and z, since the signs on the right
+  depend on their order. Leave a space between `(xy)z` and `x(yz)`.
+- `meet.svg`: write "Compose" where it says "Compare", as the text does.
 
 ## Step 1: Start with Contrast
 
@@ -105,9 +131,16 @@ PNG after changing it. Give each SVG a title and description for accessibility.
 
 - **6.1 Addition is concatenation** (`natural.svg`)\
   Ignore the kind of bit and count. These are the whole numbers.
-- **6.2 The opposite of a number** (`resolve.svg`)\
+- **6.2 The Denum** (`denum.svg`)\
+  Sort the bits by kind and count each. The order is forgotten, and nothing
+  else.
+- **6.2.1 The opposite of a number** (`resolve.svg`)\
   Pair off opposites. What is left is the integer, and the pairs are still
   there.
+- **6.2.2 One Denum, two readings** (`two-readings.svg`)\
+  One Denum gives a total and a difference. Each forgets something, and the two
+  together give it back.\
+  Model: `swp-010.svg`
 - **6.3 Multiplication is the cartesian product** (`copies.svg`)\
   Each bit of the first row adds a line: the second row for `0b0`, and its
   opposite for `0b1`. Show `0b00 × 0b001` as two copies, `0b001001` (value 2),
@@ -116,14 +149,7 @@ PNG after changing it. Give each SVG a title and description for accessibility.
   Same times same is all same. Different times different is all same too. So
   `0b0` is the positive one.\
   Model: `swp-007.svg`
-- **6.5 The Denum** (`denum.svg`)\
-  Sort the bits by kind and count each. The order is forgotten, and nothing
-  else.
-- **6.5.1 One Denum, two readings** (`two-readings.svg`)\
-  One Denum gives a total and a difference. Each forgets something, and the two
-  together give it back.\
-  Model: `swp-010.svg`
-- **6.5.2 The Denum is all that arithmetic needs** (`four-blocks.svg`)\
+- **6.5 The laws of arithmetic hold of Denums** (`four-blocks.svg`)\
   Four blocks of encounters: two land on same, and two on different.\
   Model: `swp-009.svg`
 
@@ -137,6 +163,11 @@ PNG after changing it. Give each SVG a title and description for accessibility.
   The first bit says which way round. The rest says where.
 - **7.3 One sign rule** (`meet.svg`)\
   Compose the two entries. Then the law decides whether to turn the first bit.
+- **7.6 Without a turn, a product can be zero when neither factor is**
+  (`needs-a-turn.svg`)\
+  Two numbers of rank 2, `1 + i` and `1 - i`, meet with no turn. The four
+  encounters are `1`, `-i`, `i` and `-1`. They cancel in pairs, and nothing is
+  left. Draw it like `zero-divisors.svg`, which asks the same at rank 5.
 
 ## Step 8: Let the turn notice when Xorridors differ
 
@@ -195,7 +226,11 @@ PNG after changing it. Give each SVG a title and description for accessibility.
   Eight Xorridors are the corners of a cube. Stood on one corner, each edge
   changes the shadow by two.\
   Model: `swp-013.svg`
-- **10.2 What the shadow forgets** (`forgotten.svg`)\
+- **10.2 The reading respects construction** (`kept.svg`)\
+  Two rows, `0b00` and `0b001`, and their shadows, 2 and 1. Concatenate them,
+  and the shadows add to 3. Take the cartesian product, and they multiply to 2.
+  Draw it to stand beside `forgotten.svg`, where the same reading fails.
+- **10.3 The reading does not respect composition** (`forgotten.svg`)\
   Two Xorridors with one shadow. Compare each with the same third, and the
   shadows part.\
   Model: `swp-012.svg`
