@@ -122,10 +122,10 @@ class StandIn extends Frame {
   }
 
   /**
-   * This as a list, when it is known to be one. What stands for a name is not:
-   * what a name holds may be Bits, or code.
+   * This as a list, when it is known to be one: its segments, in order. What
+   * stands for a name is not: what a name holds may be Bits, or code.
    */
-  public asList(): Listed | undefined {
+  public asList(): readonly Segment[] | undefined {
     return undefined;
   }
 
@@ -238,36 +238,37 @@ class StandIn extends Frame {
   }
 }
 
-/** A list with no length, and then some known elements: `xs + [x]`. */
-class StandInLonger extends StandIn {
-  constructor(
-    asked: Asked,
-    private readonly list: StandInList,
-    private readonly last: readonly Frame[],
-  ) {
+/**
+ * Lists put one after another: `xs + [x]`, or `xs + ys` (spec a35/11). At least
+ * one of them has no length.
+ */
+class StandInJoined extends StandIn {
+  constructor(asked: Asked, private readonly segments: readonly Segment[]) {
     super(
       asked.terms.of(
-        "longer",
-        list.term,
-        asked.wholeTerm(new FrameArray([...last])),
+        "joined",
+        ...segments.map((each) => termOfPart(asked, each)),
       ),
       asked,
     );
   }
 
-  public override asList(): Listed {
-    return { list: this.list, last: this.last };
+  public override asList(): readonly Segment[] {
+    return this.segments;
   }
 
   public override opened(): Opened {
-    throw new Unsettled("a longer list");
+    throw new Unsettled("a joined list");
   }
 
   public override moved(from: number, to: number, side: string): Frame {
-    return new StandInLonger(
+    return new StandInJoined(
       this.asked,
-      this.list.moved(from, to, side),
-      this.last.map((each) => this.asked.moved(each, from, to, side)),
+      this.segments.map((segment) =>
+        segment instanceof StandInList
+          ? segment.moved(from, to, side)
+          : segment.map((each) => this.asked.moved(each, from, to, side))
+      ),
     );
   }
 }
@@ -276,10 +277,17 @@ class StandInLonger extends StandIn {
 type Opened = { readonly source: Term; readonly element: Frame };
 
 /**
- * A list as a claim has it: a list with no length, and then the elements known
- * at its end when it was made longer.
+ * What a list is made of, one after another: a list with no length, or some
+ * known elements. A list has no two runs of known elements side by side, and no
+ * empty one.
  */
-type Listed = { readonly list: StandInList; readonly last?: readonly Frame[] };
+type Segment = StandInList | readonly Frame[];
+
+/** A segment as a term: what it is as a list of its own. */
+const termOfPart = (asked: Asked, segment: Segment): Term =>
+  segment instanceof StandInList
+    ? segment.term
+    : asked.wholeTerm(new FrameArray([...segment]));
 
 /** The element of a list, made again at another depth and side of a cart. */
 type Remade = (depth: number, side: string) => Frame;
@@ -298,8 +306,8 @@ class StandInList extends StandIn {
     super(term, asked);
   }
 
-  public override asList(): Listed {
-    return { list: this };
+  public override asList(): readonly Segment[] {
+    return [this];
   }
 
   public override opened(depth: number, side = ""): Opened {
@@ -447,24 +455,22 @@ class StandInPiece extends StandIn {
 
 /**
  * A row of Bits with no length (spec a35/02). It is the fold of its pieces,
- * which are kept as the list they would be. It is not that list: nothing is
- * appended to it, and it is `=` to no list.
+ * which are kept as the list they would be. It is not that list: what is
+ * appended to it is Bits, and it is `=` to no list.
  */
 class StandInRow extends StandIn {
   constructor(
     asked: Asked,
     public readonly grain: Grain,
-    /** The pieces: a list with no length, or such a list made longer. */
-    public readonly pieces: StandIn,
+    /** The pieces, as a list: with no length, joined, or of known pieces. */
+    public readonly pieces: Frame,
   ) {
-    super(asked.terms.of(`row:${grain}`, pieces.term), asked);
+    super(asked.terms.of(`row:${grain}`, asked.wholeTerm(pieces)), asked);
   }
 
   public override moved(from: number, to: number, side: string): Frame {
-    const pieces = this.pieces.moved(from, to, side);
-    return pieces === this.pieces
-      ? this
-      : this.asked.rowOf(this.grain, pieces as StandIn);
+    const pieces = this.asked.moved(this.pieces, from, to, side);
+    return pieces === this.pieces ? this : this.asked.rowOf(this.grain, pieces);
   }
 
   /** The opposite of a row is the row of the opposites of its pieces. */
@@ -480,9 +486,22 @@ class StandInRow extends StandIn {
 const oppositeOf = (value: Frame): Frame =>
   value.referent().opposite() ?? Frame.error("$!.name-missing .!");
 
-/** `value` as a list, when it stands for one. */
-const listOf = (value: Frame | undefined): Listed | undefined =>
+/** The segments of `value`, when it stands for a list. */
+const listOf = (value: Frame | undefined): readonly Segment[] | undefined =>
   value instanceof StandIn ? value.asList() : undefined;
+
+/** The segments of `value`, when it is a list, whether or not it is open. */
+const segmentsOf = (value: Frame): readonly Segment[] | undefined =>
+  listOf(value) ??
+    (!isPlainList(value)
+      ? undefined
+      : value.elements().length === 0
+      ? []
+      : [value.elements()]);
+
+/** Whether `list` is known to hold something. */
+const holdsSome = (list: readonly Segment[] | undefined): boolean =>
+  list?.some((segment) => !(segment instanceof StandInList)) ?? false;
 
 /** Where the elements that `list` hands out come from. */
 const sourceOf = (list: StandIn): Term =>
@@ -491,6 +510,59 @@ const sourceOf = (list: StandIn): Term =>
 /** Some known elements, as a list. */
 const known = (elements: readonly Frame[]): FrameArray =>
   new FrameArray([...elements]);
+
+/** The first segments of two lists that are in step, and what comes after. */
+type InStep = {
+  readonly left: Segment;
+  readonly right: Segment;
+  readonly ones: readonly Segment[];
+  readonly others: readonly Segment[];
+};
+
+/**
+ * What is as long at the start of two lists: elements from one source, or as
+ * many known ones as both have. Undefined when neither is so.
+ */
+function inStep(
+  [left, ...ones]: readonly Segment[],
+  [right, ...others]: readonly Segment[],
+): InStep | undefined {
+  if (!left || !right) return undefined;
+  if (left instanceof StandInList || right instanceof StandInList) {
+    return left instanceof StandInList && right instanceof StandInList &&
+        left.source === right.source
+      ? { left, right, ones, others }
+      : undefined;
+  }
+  const both = Math.min(left.length, right.length);
+  const after = (part: readonly Frame[], rest: Segment[]): Segment[] =>
+    part.length > both ? [part.slice(both), ...rest] : rest;
+  return {
+    left: left.slice(0, both),
+    right: right.slice(0, both),
+    ones: after(left, ones),
+    others: after(right, others),
+  };
+}
+
+/** What is as long at the end of two lists, and what comes before it. */
+function inStepAtEnd(
+  ones: readonly Segment[],
+  others: readonly Segment[],
+): InStep | undefined {
+  const turned = (list: readonly Segment[]): Segment[] =>
+    list.map((each) => each instanceof StandInList ? each : [...each].reverse())
+      .reverse();
+  const found = inStep(turned(ones), turned(others));
+  if (!found) return undefined;
+  const [[left], [right]] = [[found.left], [found.right]].map(turned);
+  return {
+    left,
+    right,
+    ones: turned(found.ones),
+    others: turned(found.others),
+  };
+}
 
 /** One claim under way. */
 class Asked implements Inquiry, Knowledge {
@@ -601,7 +673,7 @@ class Asked implements Inquiry, Knowledge {
     }
     const list = answer.asList();
     // One with no known element may hold none, and `[]` is a no.
-    if (list) return (list.last?.length ?? 0) > 0;
+    if (list) return holdsSome(list);
     // A row of Bits is no list, so an empty one is not a no.
     if (answer instanceof StandInRow) return true;
     return !isAnswer(answer.term) && this.isEmpty(answer.term) === false &&
@@ -731,8 +803,27 @@ class Asked implements Inquiry, Knowledge {
   }
 
   /** The row of Bits of `grain` whose pieces are the list `pieces`. */
-  public rowOf(grain: Grain, pieces: StandIn): StandIn {
-    return new StandInRow(this, grain, pieces);
+  public rowOf(grain: Grain, pieces: Frame): Frame {
+    return this.isOpen(pieces)
+      ? new StandInRow(this, grain, pieces)
+      : operation("|", pieces, new FrameBits(0n, 0, grain));
+  }
+
+  /** The list with these segments, one after another. */
+  public joined(segments: readonly Segment[]): Frame {
+    const merged: Segment[] = [];
+    for (const segment of segments) {
+      const before = merged.at(-1);
+      if (segment instanceof StandInList) merged.push(segment);
+      else if (segment.length === 0) continue;
+      else if (before === undefined || before instanceof StandInList) {
+        merged.push(segment);
+      } else merged[merged.length - 1] = [...before, ...segment];
+    }
+    if (merged.length === 0) return known([]);
+    if (merged.length > 1) return new StandInJoined(this, merged);
+    const [only] = merged;
+    return only instanceof StandInList ? only : known(only);
   }
 
   public isOpen(value: Frame): boolean {
@@ -776,11 +867,18 @@ class Asked implements Inquiry, Knowledge {
     const list = value.asList();
     if (!list) throw new Unsettled("a type");
     if (type instanceof FrameParentType) return false;
-    const elements = [list.list.opened(this.depth).element, ...list.last ?? []];
+    const elements = list.flatMap((segment) => this.anyOf(segment));
     if (
       elements.every((each) => admits(type.element, each, type).admitted)
     ) return true;
     throw new Unsettled("a type");
+  }
+
+  /** What stands for every element of a segment: any one, or each known. */
+  private anyOf(segment: Segment): readonly Frame[] {
+    return segment instanceof StandInList
+      ? [segment.opened(this.depth).element]
+      : segment;
   }
 
   /**
@@ -825,7 +923,7 @@ class Asked implements Inquiry, Knowledge {
     const rowed = this.operateOnRow(key, left, right);
     if (rowed) return rowed;
     if (key === "=") {
-      const same = this.sameLength(left, right);
+      const same = this.sameJoined(left, right);
       if (same) return same;
     }
     const made = this.isMade(left) || this.isMade(right);
@@ -872,7 +970,9 @@ class Asked implements Inquiry, Knowledge {
       }
       return this.fold(left, right, receiverState);
     }
-    if (key === "+") return this.longer(left, right);
+    if (key === "+") {
+      return this.joinedRow(left, right) ?? this.longer(left, right);
+    }
     throw new Unsettled(key);
   }
 
@@ -1037,6 +1137,11 @@ class Asked implements Inquiry, Knowledge {
       return this.terms.value(`list ${this.termOf(list).id}`, list);
     }
     const [left, right] = values;
+    if (op === "joined") {
+      return values.every((value) => isPlainList(value))
+        ? this.compute("list", values.flatMap((value) => value.elements()))
+        : undefined;
+    }
     if (op === "=" && values.some((value) => value.isError())) {
       // Asked of a list, whose elements may be errors.
       return this.same(left, right) ? this.yes : this.no;
@@ -1488,9 +1593,9 @@ class Asked implements Inquiry, Knowledge {
     if (each) return each;
     // What is run may not be, so it may not write what is there without it.
     const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
-    // A row of Bits is neither nil nor a list, and a list made longer holds
-    // something, so neither is a no.
-    if (left instanceof StandInRow || left.asList()?.last?.length) {
+    // A row of Bits is neither nil nor a list, and a list with a known
+    // element holds something, so neither is a no.
+    if (left instanceof StandInRow || holdsSome(left.asList())) {
       return key === "?" ? run : left;
     }
     // Only nil is `=` to `()`, so that is what `:` asks, of an answer as of
@@ -1528,25 +1633,34 @@ class Asked implements Inquiry, Knowledge {
   ): Frame | undefined {
     if (!schemaPredicateOf(receiver)) throw new Unsettled("&");
     // `&` hands out the pieces of a row as it does the elements of a list.
-    if (list instanceof StandInRow) list = list.pieces;
+    if (list instanceof StandInRow) {
+      return operation("&", list.pieces, receiver, receiverState);
+    }
     if (!(list instanceof StandIn)) return undefined;
     const step = (element: Frame): Frame =>
       receiver.collectingCopy().call(element, Frame.nil, receiverState);
-    const longer = list.asList();
-    if (longer?.last) {
-      const first = this.mapEach(longer.list, step);
-      const rest = operation("&", known(longer.last), receiver, receiverState);
-      return new StandInLonger(this, first, rest.elements());
-    }
-    return this.mapEach(list, step);
+    const joined = list.asList();
+    if (!joined) return this.mapEach(list, step);
+    return this.joined(
+      joined.map((segment) =>
+        segment instanceof StandInList
+          ? this.mapEach(segment, step)
+          : operation("&", known(segment), receiver, receiverState).elements()
+      ),
+    );
   }
 
   /** `list` with `step` done to each of its elements, as `&` does it. */
-  public mapped(list: StandIn, step: (element: Frame) => Frame): StandIn {
-    const longer = list.asList();
-    if (!longer?.last) return this.mapEach(list, step);
-    const first = this.mapEach(longer.list, step);
-    return new StandInLonger(this, first, longer.last.map(step));
+  public mapped(list: Frame, step: (element: Frame) => Frame): Frame {
+    const segments = segmentsOf(list);
+    if (!segments) return this.mapEach(list as StandIn, step);
+    return this.joined(
+      segments.map((segment) =>
+        segment instanceof StandInList
+          ? this.mapEach(segment, step)
+          : segment.map(step)
+      ),
+    );
   }
 
   /** What `f` answers for any one element of a list with no known element. */
@@ -1601,36 +1715,112 @@ class Asked implements Inquiry, Knowledge {
 
   /** `list` as it is when none of its elements is an error. */
   private ofValues(list: Frame): Frame {
-    if (list instanceof StandInKept) return list.passesOn ? list.inner : list;
-    const open = listOf(list);
-    return open?.last && open.list instanceof StandInKept && open.list.passesOn
-      ? new StandInLonger(this, open.list.inner, open.last)
-      : list;
+    const segments = listOf(list);
+    if (
+      !segments?.some((each) => each instanceof StandInKept && each.passesOn)
+    ) return list;
+    return this.joined(
+      segments.map((each) =>
+        each instanceof StandInKept && each.passesOn ? each.inner : each
+      ),
+    );
   }
 
+  /** `|&|` and `&|&`, of which at least one side is open. */
   private pair(key: string, left: Frame, right: Frame): Frame | undefined {
-    // A row is paired by its pieces.
-    if (left instanceof StandInRow) left = left.pieces;
-    if (right instanceof StandInRow) right = right.pieces;
     if (!(left instanceof StandIn) && !(right instanceof StandIn)) {
       return undefined;
     }
-    if (!(left instanceof StandIn) || !(right instanceof StandIn)) {
-      throw new Unsettled(key);
+    // A row is paired by its pieces.
+    const [one, other] = [left, right].map((side) =>
+      this.rowSegments(side)?.segments ?? segmentsOf(side)
+    );
+    // What stands for a name is a source of elements, though not a known list.
+    if (!one || !other) {
+      if (!(left instanceof StandIn) || !(right instanceof StandIn)) {
+        throw new Unsettled(key);
+      }
+      return this.pairOpen(key, left, right);
     }
+    return this.joined(
+      key === "&|&" ? this.crossed(one, other) : this.zipped(one, other),
+    );
+  }
+
+  /**
+   * Every pair of an element of `one` and an element of `other`, in order. What
+   * is joined on the left is gone through one list after the other, so its
+   * pairs are joined too. Any one element on the left goes through the whole of
+   * the right, so there a list with no length is paired with one list, or with
+   * one element.
+   */
+  private crossed(
+    one: readonly Segment[],
+    other: readonly Segment[],
+  ): Segment[] {
+    if (other.length === 0) return [];
+    return one.flatMap((left): Segment[] => {
+      if (!(left instanceof StandInList)) {
+        return left.flatMap((x) =>
+          other.map((right): Segment =>
+            right instanceof StandInList
+              ? this.mapEach(right, (y) => known([x, y]))
+              : right.map((y) => known([x, y]))
+          )
+        );
+      }
+      const [right] = other;
+      if (other.length > 1) throw new Unsettled("&|&");
+      if (right instanceof StandInList) {
+        return [this.pairOpen("&|&", left, right)];
+      }
+      if (right.length > 1) throw new Unsettled("&|&");
+      return [this.mapEach(left, (x) => known([x, right[0]]))];
+    });
+  }
+
+  /**
+   * The pairs of two lists in step. Two segments are as long when their
+   * elements come from one source, or when both are known. Where that is not
+   * so, what comes after them is not known to be in step.
+   */
+  private zipped(
+    one: readonly Segment[],
+    other: readonly Segment[],
+  ): Segment[] {
+    const pairs: Segment[] = [];
+    let [ones, others] = [one, other];
+    while (ones.length > 0 && others.length > 0) {
+      const next = inStep(ones, others);
+      if (!next) {
+        const [[left], [right]] = [ones, others];
+        if (
+          ones.length > 1 || others.length > 1 ||
+          !(left instanceof StandInList) || !(right instanceof StandInList)
+        ) throw new Unsettled("lists of two lengths");
+        return [...pairs, this.pairOpen("|&|", left, right)];
+      }
+      const { left, right } = next;
+      pairs.push(
+        left instanceof StandInList
+          ? this.pairOpen("|&|", left, right as StandInList)
+          : left.map((x, at) => known([x, (right as readonly Frame[])[at]])),
+      );
+      ({ ones, others } = next);
+    }
+    return pairs;
+  }
+
+  /** The pairs of two lists with no known element. */
+  private pairOpen(key: string, left: StandIn, right: StandIn): StandInList {
     const crossed = key === "&|&";
-    if (!crossed) {
-      const longer = this.pairLonger(left, right);
-      if (longer) return longer;
-    }
-    const sources = [left, right].map((side) => sourceOf(side));
+    const [one, other] = [left, right].map((side) => sourceOf(side));
     const at = (depth: number, side: string): Opened[] => [
       left.opened(depth, side + (crossed ? "L" : "")),
       right.opened(depth, side + (crossed ? "R" : "")),
     ];
     const pairOf = (ends: Opened[]): Frame =>
-      new FrameArray(ends.map(({ element }) => element));
-    const [one, other] = sources;
+      known(ends.map(({ element }) => element));
     const isCart = (term: Term): boolean =>
       [...subterms(term)].some(({ op }) => op === "cart");
     // Zipped, two carts go through their lists at different paces.
@@ -1644,59 +1834,111 @@ class Asked implements Inquiry, Knowledge {
   }
 
   /**
-   * Pairs two lists from one source, of which either may be longer. They pair
-   * up to the end of the source, and then what is known of both.
+   * Whether two lists are `=`, of which one is joined. What is as long at the
+   * start of both is compared part by part, and so is what is as long at the
+   * end. What is left between is one question, or none.
    */
-  private pairLonger(left: StandIn, right: StandIn): Frame | undefined {
-    const [one, other] = [left.asList(), right.asList()];
-    if (!one?.last && !other?.last) return undefined;
-    if (!one || !other || one.list.source !== other.list.source) {
-      throw new Unsettled("lists of two lengths");
+  private sameJoined(left: Frame, right: Frame): Frame | undefined {
+    if (![left, right].some((side) => side instanceof StandInJoined)) {
+      return undefined;
     }
-    const first = this.pair("|&|", one.list, other.list) as StandInList;
-    const [ones, others] = [one, other].map(({ last = [] }) => known(last));
-    const last = operation("|&|", ones, others).elements();
-    return last.length === 0 ? first : new StandInLonger(this, first, last);
-  }
-
-  /** Whether two longer lists are the same: first the lists, then the rest. */
-  private sameLength(left: Frame, right: Frame): Frame | undefined {
-    const [one, other] = [listOf(left), listOf(right)];
-    if (
-      !one?.last || !other?.last || one.last.length !== other.last.length
-    ) return undefined;
-    const { terms } = this;
-    return this.choice(
-      terms.of("=", one.list.term, other.list.term),
-      this.standIn(
-        this.equal(
-          this.wholeTerm(known(one.last)),
-          this.wholeTerm(known(other.last)),
+    let [ones, others] = [segmentsOf(left), segmentsOf(right)];
+    if (!ones || !others) return undefined;
+    const { terms, yes, no } = this;
+    const asked: Term[] = [];
+    for (const side of [inStep, inStepAtEnd]) {
+      for (let next = side(ones, others); next; next = side(ones, others)) {
+        const [x, y] = [next.left, next.right].map((part) =>
+          termOfPart(this, part)
+        );
+        asked.push(this.equal(x, y));
+        ({ ones, others } = next);
+      }
+    }
+    const rest = [ones, others].find((side) => side.length > 0) ?? [];
+    if (ones.length === 0 || others.length === 0) {
+      // One of them has ended, so the other holds nothing more.
+      if (holdsSome(rest)) return Frame.nil;
+      asked.push(
+        ...rest.map((each) =>
+          terms.of("=", termOfPart(this, each), this.empty)
         ),
+      );
+    } else {
+      const [x, y] = [ones, others].map((side) =>
+        this.wholeTerm(this.joined(side))
+      );
+      asked.push(this.equal(x, y));
+    }
+    return this.standIn(
+      asked.reduceRight(
+        (after, same) =>
+          same === no || after === no
+            ? no
+            : same === yes
+            ? after
+            : after === yes
+            ? same
+            : terms.of("choice", same, after, no),
+        yes,
       ),
-      Frame.nil,
     );
   }
 
   /**
-   * `xs + [x]`. What a name holds may be Bits, which do not append, and
-   * appending nil appends nothing.
+   * `xs + ys`, of two lists. What a name holds may be Bits, which do not append
+   * so. Nil is dropped from the right, so nothing there may be nil.
    */
   private longer(list: Frame, more: Frame): Frame {
-    const open = listOf(list);
-    if (!open || !isPlainList(more)) throw new Unsettled("+");
+    const [one, other] = [segmentsOf(list), segmentsOf(more)];
+    if (!one || !other) throw new Unsettled("+");
     // Nothing appended is the list as it was (spec a32/01, 9.5).
-    if (more.elements().length === 0) return list;
-    if (more.elements().some((element) => this.mayBeNil(element))) {
-      throw new Unsettled("appending what may be nil");
+    if (other.length === 0) return list;
+    if (other.some((segment) => segment instanceof StandInKept)) {
+      throw new Unsettled("appending what may be an error");
     }
-    const { last = [] } = open;
-    return new StandInLonger(this, open.list, [...last, ...more.elements()]);
+    if (
+      other.some((segment) =>
+        this.anyOf(segment).some((element) => this.mayBeNil(element))
+      )
+    ) throw new Unsettled("appending what may be nil");
+    return this.joined([...one, ...other]);
+  }
+
+  /**
+   * `xs + ys`, of two rows of one grain: the row with the pieces of one and
+   * then those of the other (spec a35/11). Rows of two grains are cut again.
+   */
+  private joinedRow(left: Frame, right: Frame): Frame | undefined {
+    const [one, other] = [left, right].map((side) => this.rowSegments(side));
+    if (!one || !other || one.grain !== other.grain) return undefined;
+    return this.rowOf(
+      one.grain,
+      this.joined([...one.segments, ...other.segments]),
+    );
+  }
+
+  /** The pieces of `value` as segments, when it is a row of Bits or a piece. */
+  private rowSegments(
+    value: Frame,
+  ): { grain: Grain; segments: readonly Segment[] } | undefined {
+    if (value instanceof StandInRow) {
+      return { grain: value.grain, segments: segmentsOf(value.pieces)! };
+    }
+    if (value instanceof FrameBits) {
+      const { grain } = value;
+      if (!value.hasDigits()) return undefined;
+      const segments = value.bitLength() === 0 ? [] : [value.elements()];
+      return { grain, segments };
+    }
+    const grain = this.pieceGrain(value);
+    return grain === undefined ? undefined : { grain, segments: [[value]] };
   }
 
   /**
    * Folding into Bits is one act. Folding into an object is its parts, which
-   * induction speaks of (spec a31/09). No other fold of an open list has a rule.
+   * induction speaks of (spec a31/09), and a fold of joined lists goes on from
+   * one to the next. No other fold of an open list has a rule.
    */
   private fold(
     list: Frame,
@@ -1714,12 +1956,18 @@ class Asked implements Inquiry, Knowledge {
         this.terms.of("fold", this.termOf(from), this.termOf(receiver));
       return this.fault(foldOf(list)) ?? row ?? this.standIn(foldOf(values));
     }
-    const open = listOf(list);
+    // An object is given the pieces of a row, as it is a list's elements.
+    const open = list instanceof StandInRow
+      ? segmentsOf(list.pieces)
+      : listOf(list);
     if (open) {
-      const first = this.foldInto(open.list, receiver, receiverState);
-      return open.last
-        ? operation("|", known(open.last), first, receiverState)
-        : first;
+      return open.reduce(
+        (into: Frame, segment) =>
+          segment instanceof StandInList
+            ? this.foldInto(segment, into, receiverState)
+            : operation("|", known(segment), into, receiverState),
+        receiver,
+      );
     }
     if (list instanceof StandIn || receiver instanceof StandIn) {
       throw new Unsettled("|");
@@ -1728,32 +1976,102 @@ class Asked implements Inquiry, Knowledge {
   }
 
   /**
-   * A list of single pieces, folded into the empty Bits of their grain, is the
-   * row with those pieces (spec a35/02, 4.2). A row folded into it is the row.
+   * A list of pieces and rows, folded into the empty Bits of their grain, is the
+   * row with those pieces, one after another (spec a35/02, 4.2; a35/11).
    */
   private gathered(list: Frame, receiver: FrameBits): Frame | undefined {
     const { grain } = receiver;
     if (!receiver.hasDigits() || receiver.bitLength() !== 0) return undefined;
+    // A row folded into it is the row.
     if (list instanceof StandInRow) {
       return list.grain === grain ? list : undefined;
     }
-    const open = listOf(list);
-    if (!open || open.list instanceof StandInKept) return undefined;
-    const elements = [open.list.opened(this.depth).element, ...open.last ?? []];
-    if (elements.every((each) => this.pieceGrain(each) === grain)) {
-      return this.rowOf(grain, list as StandIn);
+    const gathered: Segment[] = [];
+    for (const segment of segmentsOf(list) ?? [undefined]) {
+      const pieces = segment && this.piecesOf(segment, grain);
+      if (!pieces) return undefined;
+      gathered.push(...pieces);
     }
-    if (!elements.every((each) => this.isPiece(each, grain))) return undefined;
-    return this.rowOf(
-      grain,
-      this.mapped(
-        list as StandIn,
+    return this.rowOf(grain, this.joined(gathered));
+  }
+
+  /** The pieces of `grain` that a segment gives when it is folded into Bits. */
+  private piecesOf(
+    segment: Segment,
+    grain: Grain,
+  ): readonly Segment[] | undefined {
+    if (segment instanceof StandInKept) return undefined;
+    if (!(segment instanceof StandInList)) {
+      const each = segment.map((element) => this.piecesIn(element, grain));
+      return each.includes(undefined)
+        ? undefined
+        : each.flatMap((some) => some!);
+    }
+    const { element } = segment.opened(this.depth);
+    if (this.pieceGrain(element) === grain) return [segment];
+    if (element instanceof StandInRow) {
+      return element.grain === grain ? this.flattened(segment) : undefined;
+    }
+    if (!this.isPiece(element, grain)) return undefined;
+    return [
+      this.mapEach(
+        segment,
         (each) =>
           this.pieceGrain(each) === undefined
             ? this.piece(this.termOf(each), grain)
             : each,
       ),
-    );
+    ];
+  }
+
+  /** The pieces that one known element gives. */
+  private piecesIn(
+    element: Frame,
+    grain: Grain,
+  ): readonly Segment[] | undefined {
+    const value = element.referent();
+    const row = this.rowSegments(value);
+    if (row) return row.grain === grain ? row.segments : undefined;
+    return this.isPiece(value, grain)
+      ? [[this.piece(this.termOf(value), grain)]]
+      : undefined;
+  }
+
+  /**
+   * A list of rows, gathered: every piece of every row, in order, which is
+   * where a `cart` of the two sources goes. Each row must be made from one list,
+   * and from the same one whichever element it is made for.
+   */
+  private flattened(rows: StandInList): readonly Segment[] | undefined {
+    const inner = (row: Frame): StandInList | undefined => {
+      const segments = row instanceof StandInRow && segmentsOf(row.pieces);
+      const [only] = segments && segments.length === 1 ? segments : [];
+      return only instanceof StandInList && !(only instanceof StandInKept)
+        ? only
+        : undefined;
+    };
+    const pieces = inner(rows.element);
+    if (
+      !pieces ||
+      [...freeElements(pieces.source)].some((element) =>
+        parseInt(tagOf(element)!) >= rows.depth
+      )
+    ) return undefined;
+    // A row made outside the step is the same for every element, and speaks of
+    // none. Its own elements are not those of `rows`, whatever their depth.
+    const isFixed = pieces.depth <= rows.depth;
+    return [
+      this.listFrom(
+        this.terms.of("cart", rows.source, pieces.source),
+        (depth, side) => {
+          const from = isFixed
+            ? pieces
+            : inner(rows.opened(depth, `${side}L`).element);
+          if (!from) throw new Unsettled("a list of rows");
+          return from.opened(depth, `${side}R`).element;
+        },
+      ),
+    ];
   }
 
   /**
@@ -1819,12 +2137,13 @@ class Asked implements Inquiry, Knowledge {
     );
   }
 
-  /** Rows with the pieces of one row are as wide, when as many are added. */
+  /** Whether two rows are as wide, since their pieces are in step throughout. */
   private asWide(one: StandInRow, other: StandInRow): boolean {
-    const [mine, others] = [one, other].map((row) => row.pieces.asList());
-    return mine !== undefined && others !== undefined &&
-      mine.list.source === others.list.source &&
-      (mine.last?.length ?? 0) === (others.last?.length ?? 0);
+    let [ones, others] = [one, other].map((row) => segmentsOf(row.pieces)!);
+    for (let next = inStep(ones, others); next; next = inStep(ones, others)) {
+      ({ ones, others } = next);
+    }
+    return ones.length === 0 && others.length === 0;
   }
 
   /**
@@ -1833,16 +2152,16 @@ class Asked implements Inquiry, Knowledge {
    * of the operator, and otherwise the pairs are a zip's. The
    * exception is a row of one bit, which is spread over every bit of the other:
    * at grain 1 the pairs are as many as the longer row has, and not the
-   * shorter. Rows made longer are left to no rule.
+   * shorter. Joined rows are paired only when they are in step throughout.
    */
-  private pairsOf(one: StandInRow, other: StandInRow): StandIn | undefined {
-    if (one.grain !== 1) {
-      return this.pair("|&|", one.pieces, other.pieces) as StandIn;
+  private pairsOf(one: StandInRow, other: StandInRow): Frame | undefined {
+    if (one.grain !== 1 || this.asWide(one, other)) {
+      return operation("|&|", one.pieces, other.pieces);
     }
-    const lists = [one, other].map((row) => row.pieces.asList());
-    if (lists.some((list) => !list || list.last)) return undefined;
+    const lists = [one, other].map(({ pieces }) => pieces);
+    if (!lists.every((list) => list instanceof StandInList)) return undefined;
     const at = (depth: number, side: string): Opened[] =>
-      [one, other].map((row) => row.pieces.opened(depth, side));
+      lists.map((list) => list.opened(depth, side));
     const pairOf = (ends: Opened[]): Frame =>
       new FrameArray(ends.map(({ element }) => element));
     const ends = at(this.depth, "");

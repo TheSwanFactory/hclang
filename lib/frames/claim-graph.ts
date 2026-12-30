@@ -64,10 +64,10 @@ type Node = { op: string; parts: number[]; at: number };
 
 /**
  * The operators whose answer is a list: one written with elements, what `&`,
- * `|&|` or `&|&` answers, and a list made longer. A row of Bits is no list, but
+ * `|&|` or `&|&` answers, and lists joined. A row of Bits is no list, but
  * like one it is never nil, which is all that is asked here.
  */
-const LIST = /^(list|longer|kept:.*|each:.*|row:.*)$/;
+const LIST = /^(list|joined|kept:.*|each:.*|row:.*)$/;
 
 /** What each name of a law is taken to be. */
 type Reading = ReadonlyMap<Term, Term>;

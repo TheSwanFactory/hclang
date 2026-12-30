@@ -693,10 +693,10 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       ]);
     });
 
-    it("is unsettled where the rest of 9.5 is not built", () => {
+    it("is not the list it was when something is appended (spec a35/11)", () => {
       asked(given, ".xs Pairs, .ys Pairs", [
-        ["((xs & {_}) + [0b1]) = (xs & {_})", OPEN],
-        ["((xs & {_}) + [0b1, 0b0]) = ((xs & {_}) + [0b1])", OPEN],
+        ["((xs & {_}) + [0b1]) = (xs & {_})", "()"],
+        ["((xs & {_}) + [0b1, 0b0]) = ((xs & {_}) + [0b1])", "()"],
         // What a name holds may be no list, and Bits do not append.
         ["(xs + []) = xs", OPEN],
       ]);
@@ -976,8 +976,9 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
       [`${longer}.! = (((zs & {_.!}) + [0b0]) | 0b)`, "<>"],
       [`(${longer} & {_}) = (zs + [0b1])`, "<>"],
       [`(0b1 +^ ${longer}) = (${longer}.!)`, "<>"],
-      // Two such rows have no rule for their pairs.
-      [`(${longer} +^ ${longer}) = (((zs & {0b0}) + [0b0]) | 0b)`, OPEN],
+      // Two such rows are as wide, since they are in step throughout.
+      [`(${longer} +^ ${longer}) = (((zs & {0b0}) + [0b0]) | 0b)`, "<>"],
+      [`(${longer} +^ (zs | 0b)) = (zs | 0b)`, SOME],
     ]);
   });
 
@@ -1047,9 +1048,76 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
     ]);
   });
 
-  it("leaves joining and counting to no rule, and bytes too", () => {
+  // Spec a35/11: a row is the empty row, one bit, or two rows joined.
+  it("is joined to another, piece after piece (spec a35/11)", () => {
+    asked(ROWS, ".xs <B>, .ys <B>, .zs <B>", [
+      ["(xs + ys) ~ <B>", "<>"],
+      ["(xs + (ys + zs)) = ((xs + ys) + zs)", "<>"],
+      ["[xs + 0b, 0b + xs] = [xs, xs]", "<>"],
+      ["(xs + 0b1) = xs", "()"],
+      ["(xs + 0b01) = (ys + 0b10)", "()"],
+      ["((xs + ys) = (xs + zs)) = (ys = zs)", "<>"],
+      ["((ys + xs) = (zs + xs)) = (ys = zs)", "<>"],
+      ["((xs + ys) = 0b) = ((xs = 0b) ? {ys = 0b} : {()})", "<>"],
+      ["(xs + ys) = (ys + xs)", SOME],
+      ["(xs + ys) = xs", SOME],
+    ]);
+    asked(ROWS, ".a Bit, .b Bit, .xs <B>, .ws <C>", [
+      ["(a + b) ~ <B>", "<>"],
+      ["((a + b).!) = ((a.!) + (b.!))", "<>"],
+      ["(a + b) = (b + a)", SOME],
+      ["(ws + ws) ~ <C>", "<>"],
+      // Bits of two grains are cut again when they are joined.
+      ["(xs + ws) ~ <B>", OPEN],
+    ]);
+  });
+
+  it("is worked on part by part when it is joined", () => {
+    asked(ROWS, ".xs <B>, .ys <B>, .zs <B>", [
+      ["((xs + ys).!) = ((xs.!) + (ys.!))", "<>"],
+      ["((xs + ys) & {_}) = ((xs & {_}) + (ys & {_}))", "<>"],
+      ["(0b1 +^ (xs + ys)) = ((xs + ys).!)", "<>"],
+      ["((xs + ys) +^ (xs + ys)) = (((xs + ys) & {0b0}) | 0b)", "<>"],
+      // Not in step, so nothing says which pieces meet.
+      ["((xs + ys) +^ (ys + xs)) ~ <B>", OPEN],
+      ["((xs + ys) |&| (xs + ys)) = ((xs |&| xs) + (ys |&| ys))", "<>"],
+      ["((xs + ys) |&| zs) = ((xs + ys) |&| zs)", OPEN],
+    ]);
+  });
+
+  it("is multiplied as its first row is built (spec a35/11)", () => {
+    asked(ROWS, ".xs <B>, .ys <B>, .zs <B>", [
+      ["[mul [0b0, ys], mul [0b1, ys]] = [ys, ys.!]", "<>"],
+      ["(mul [xs, 0b0]) = xs", "<>"],
+      ["[mul [0b, ys], mul [xs, 0b]] = [0b, 0b]", "<>"],
+      ["(mul [xs + zs, ys]) = ((mul [xs, ys]) + (mul [zs, ys]))", "<>"],
+      ["((xs & {_ +^ ys}) | 0b) = (mul [xs, ys])", "<>"],
+      ["((ys & {_ +^ xs}) | 0b) = (mul [xs, ys])", SOME],
+      // Joined on the right, the bits come in another order.
+      ["(mul [ys, xs + zs]) = ((mul [ys, xs]) + (mul [ys, zs]))", SOME],
+      // One list for each element is not one source for them all.
+      ["(((xs &|& ys) & {(_ | 0b)}) | 0b) ~ <B>", OPEN],
+    ]);
+  });
+
+  it("is folded into an object piece by piece", () => {
+    asked(
+      `${ROWS} .Sum {[.n 0b0; .apply_ {.b _; @n (n +^ b);}]};`,
+      ".xs <B>, .ys <B>",
+      [
+        ["((xs & {_}) | (Sum ())).n = (xs | (Sum ())).n", "<>"],
+        ["((xs.!) | (Sum ())).n = (xs | (Sum ())).n", SOME],
+        // The second fold starts where the first ended, which no rule follows.
+        ["((xs + ys) | (Sum ())).n = ((ys + xs) | (Sum ())).n", OPEN],
+        // Known elements before the list are a part of where the fold starts.
+        ["((0b11 + xs) | (Sum ())).n = (xs | (Sum ())).n", "<>"],
+        ["((0b1 + xs) | (Sum ())).n = (xs | (Sum ())).n", "()"],
+      ],
+    );
+  });
+
+  it("leaves counting to no rule, and bytes too", () => {
     asked(ROWS, ".xs <B>, .ys <B>", [
-      ["(xs + ys) ~ <B>", OPEN],
       ["(xs & {_}) .# = (xs .#)", OPEN],
     ]);
     asked("", ".xs <\\00\\.<>>", [["(xs & {_}) = (xs & {_})", "<>"], [
@@ -1605,6 +1673,123 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(100);
     expect(examples).toBeGreaterThan(60);
+  });
+
+  // Spec a35/11: rows and lists joined, at either end and inside a step.
+  it("of rows and lists that are joined", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 11;
+    const GIVEN =
+      ".B (0b0.<>); .C (0c0.<>); .Two <0b0, 0b1>; .Loose <0b1, ()>; .Sum {[.n 0b0; .apply_ {.b _; @n (n +^ b);}]};";
+    const ROWS = "0b 0b0 0b1 0b01 0b10 0b011 0c 0c1 0c20 0c012".split(" ");
+    // A name of a list type is not Bits (spec a31/18), so none is tried there.
+    const LISTS = "[] [0b0] [0b1] [0b0,0b1] [0b1,0b1,0b0] [()] [0b1,()]".split(
+      " ",
+    );
+    const name = (): string => pick(["p", "p", "q"]);
+    const some = (depth: number): string => {
+      if (depth === 0) {
+        return random() < 0.8 ? name() : pick(["0b01", "0b", "0c1"]);
+      }
+      const next = (): string => some(depth - 1);
+      return pick([
+        () => `(${next()} + ${next()})`,
+        () => `(${next()} + ${next()})`,
+        () => `(${next()} + ${next()})`,
+        () =>
+          `(${next()} + ${pick(["0b1", "0b10", "[0b1]", "[]", "[0b0,0b1]"])})`,
+        () => `(${pick(["0b1", "0b10", "[0b1]", "[]"])} + ${next()})`,
+        () => `(${next()}.!)`,
+        () => `(${next()} & {${pick(["_", "_.!", "[_]"])}})`,
+        () => `(${next()} ${pick(["+^", "+&"])} ${next()})`,
+        () => `(${next()} | ${pick(["0b", "0b", "0c"])})`,
+        () => `((${next()} |&| ${next()}) & (.x, .y)^{x +^ y})`,
+        () => `((${next()} &|& ${next()}) & (.x, .y)^{x +& y.!} | 0b)`,
+        () => `(${next()} & {_ +^ ${next()}} | ${pick(["0b", "0c"])})`,
+        () => `(${next()} & {.x _; ${name()} & {_ +& x} | 0b} | 0b)`,
+      ])();
+    };
+    /** The same said another way, or something near to it. */
+    const again = (made: string): string => {
+      const [from, to] = pick<[RegExp, string]>([
+        [/\((\S+) \+ (\S+)\)/, "($2 + $1)"],
+        [/\((\S+) \+ (\S+)\)/, "(($1.! + $2.!).!)"],
+        [/\((\S+) \+ (\S+)\)/, "((($1 & {_}) + ($2 & {_})) | 0b)"],
+        [/\bp\b/, "((p.!).!)"],
+        [/\bp\b/, "(p + 0b)"],
+        [/\bp\b/, "(p + [])"],
+        [/\bp\b/, "q"],
+      ]);
+      return made.replace(from, to);
+    };
+    const claim = (): string => {
+      const [a, b, c] = [some(0), some(0), some(0)];
+      const times = (x: string, y: string): string =>
+        `((${x} &|& ${y}) & (.x, .y)^{x +^ y} | 0b)`;
+      return pick([
+        () => {
+          const made = some(pick([1, 2]));
+          return `${made} = ${again(made)}`;
+        },
+        () => {
+          const made = some(pick([1, 2]));
+          return `${made} = ${again(made)}`;
+        },
+        () => `(${a} + ${b}) = (${pick([a, b])} + ${pick([a, b, c])})`,
+        () => `((${a} + ${b}) = (${a} + ${c})) = (${b} = ${c})`,
+        () => `((${a} + ${b}) = ${pick(["0b", "[]", "[0b1]"])}) = (${a} = 0b)`,
+        () =>
+          `${times(`(${a} + ${b})`, c)} = (${times(a, c)} + ${times(b, c)})`,
+        () =>
+          `${times(c, `(${a} + ${b})`)} = (${times(c, a)} + ${times(c, b)})`,
+        () =>
+          `(${a} & {_ +^ ${b}} | 0b) = ${
+            times(...pick([[a, b], [b, a]]) as [string, string])
+          }`,
+        () =>
+          `((${a} + ${b}) |&| (${c} + ${b})) = ((${a} |&| ${c}) + (${b} |&| ${b}))`,
+        () =>
+          `((${a} + ${b}) +^ (${b} + ${a})) = ((${a} +^ ${b}) + (${b} +^ ${a}))`,
+        () => `(${some(1)} + ${some(1)}) ~ ${pick(["<B>", "<C>", "<[Two]>"])}`,
+        () => `(${some(1)} ? {0b1} : {0b0}) = 0b1`,
+        // Joined as rows and joined as lists, in either order.
+        () =>
+          `((${a} + ${b}) & {_}) = ((${pick([a, b])} & {_}) + (${
+            pick([a, b])
+          } & {_}))`,
+        () => `(${a} + ${b}) = ${pick([a, b])}`,
+        () =>
+          `(${pick(["0b10", "[0b1,0b0]"])} + ${a}) = (${
+            pick(["0b1", "[0b1]"])
+          } + ${b})`,
+        // Each piece with every piece of the same row, and not with itself.
+        () =>
+          `(${a} & {.x _; ${b} & {_ +^ x} | 0b} | 0b) = ((${a} &|& ${b}) & {0b0} | 0b)`,
+        // A pairing that ends where the shorter does.
+        () =>
+          `(((${a} + ${b}) |&| ${c}) & {_ .0}) = ((${
+            pick([a, b])
+          } + ${b}) & {_})`,
+        () => `((${a} |&| (${b} + ${c})) & {_ .1}) = (${b} & {_})`,
+        () => `(${some(1)} | (Sum ())).n = (${some(1)} | (Sum ())).n`,
+      ])();
+    };
+    const names = ["p", "q"];
+    const rows = sweep(600, ["<B>", "<B>", "<C>"], ROWS, names, claim, GIVEN);
+    const lists = sweep(
+      350,
+      ["<[Two]>", "<[Two]>", "<[Loose]>"],
+      LISTS,
+      names,
+      claim,
+      GIVEN,
+    );
+    seed = resumed;
+    expect([...rows.wrong, ...lists.wrong]).toEqual([]);
+    expect(rows.settled).toBeGreaterThan(120);
+    expect(rows.examples).toBeGreaterThan(80);
+    expect(lists.settled).toBeGreaterThan(40);
   });
 
   // Spec a35/06: what is gathered into a row need only be shown to be a piece.
