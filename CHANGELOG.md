@@ -15,7 +15,6 @@
   `0b111 (0c0.<>)` are refused. Numbers cast to numeric types and Bits to types
   of Bits. Before, these applications were refused, with an error that depended
   on the value.
-
 - **Breaking: a base sigil with no digit spells the empty Bits of its grain.**
   `0b`, `0c`, `0o` and `0x` are values, beside `\0\` for bytes, where each was
   `$!.lex-blob-digit`. They are equal under `=` and distinct under `==`. A Count
