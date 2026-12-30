@@ -136,7 +136,7 @@ export const KeepElements = (
     // not settled (spec a31/08), as `?` would leave it.
     if (inquiry()?.standsIn(answer)) throw new Unsettled("|&");
     if (answer.isError()) return answer;
-    if (answer.referent() !== Frame.nil) kept.push(value);
+    if (!answer.denies()) kept.push(value);
   }
   return new FrameArray(kept);
 };

@@ -5,6 +5,24 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.96.0 2026-12-29
+
+- **Breaking: `[]` is a no, and the opposite of `<>`.** `<>.!` is now `[]`,
+  where it was `()`; `[].!` is `<>`, where it was `$!.name-missing .!`; and
+  `().!` is still `<>`. `?` and `|&` read `[]` as a no, as they read nil, so
+  `[] ? 1 : 2` is `2` and `xs |& {[]}` keeps nothing. `:` still runs for nil
+  alone, so a branch may answer an empty list: `<> ? {[]} : {7}` is `[]`. `-`
+  between `<>` and `[]` is their difference, `0b1`. A list holds `[]` where it
+  can drop `()`, so `<>` and `[]` are two states that need no class.
+- **Breaking: a test and a negated test are not `=` when both say no.**
+  `(1 = 2)` is `()` and `(1 = 1).!` is `[]`, and no list is nil. Compare two
+  answers with `-`, which is `0b0` when both are yes or both are a no:
+  `((1 = 2) - (1 = 1).!) = 0b0`. Nil is also no longer a value of a type whose
+  law is `_ = _.!.!`, because `().!.!` is `[]`.
+- **A claim that answers `[]` has said no.** It was a `$!.type-error`. A claim
+  about a list that may be empty, such as `{(xs ? {1} : {2}) = 1}`, is now
+  `$!.sometimes`.
+
 ## v0.95.0 2026-12-29
 
 - **Breaking: a ranked Denum of zero has the Size 0.** `.##` of a Denum of

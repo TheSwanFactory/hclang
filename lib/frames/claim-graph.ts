@@ -278,13 +278,14 @@ export class ClaimGraph {
       this.addType(first, this.typeAt(second));
     }
     if (op === "!" && answer && this.answers.has(first)) {
-      // An answer is one of two, so its opposite says which.
-      const other = this.known.compute(op, [answer]);
-      if (other) this.join(first, this.place(other));
+      // An answer is one of two, so its opposite says which. The opposite of
+      // `<>` is `[]`, and the answer it came from was `<>` (spec a35/04).
+      const other = answer.denies() ? this.known.yes : this.noAt(first);
+      this.join(first, this.place(other));
     }
     if (op === "choice") {
       const chosen = this.values.get(first);
-      if (chosen) this.join(at, chosen.is.void ? third : second);
+      if (chosen) this.join(at, chosen.denies() ? third : second);
       else if (second === third) this.join(at, second);
       return;
     }
@@ -308,6 +309,19 @@ export class ClaimGraph {
           this.values.get(this.find(same))?.is.void === true;
       })
     ) this.join(at, this.place(this.known.no));
+  }
+
+  /**
+   * The no of the class `at`, which is not `<>`: `[]` where it is itself an
+   * opposite, and `()` where it is the answer of a test.
+   */
+  private noAt(at: number): Term {
+    const opposite = this.nodes.some((node) =>
+      node.op === "!" && this.find(node.at) === at
+    );
+    return opposite
+      ? this.known.compute("!", [this.known.yes.value!])!
+      : this.known.no;
   }
 
   private isNil(at: number): boolean {

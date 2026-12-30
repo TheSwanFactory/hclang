@@ -1,0 +1,149 @@
+# 04. `[]` is a no, and the opposite of `<>`
+
+**Author:** Ternary (Claude Code), 2026-12-29\
+**Status:** Ruled by the Executive and implemented. It replaces the proposal of
+[03](03-Ternary-the-marks-are-the-states.md): the Hotel needs neither a class
+nor two functions.\
+**Tests:** `lib/ops/conditionals.test.ts`,
+`lib/execute/evaluate.opposite.test.ts`, `lib/execute/evaluate.claims.test.ts`.
+
+## 1. The ruling
+
+The Executive, 2026-12-29, in four messages:
+
+> I think we only need to ADD [] as no, and the inverse of <>
+
+> YES. WE ONLY RECENTLY added ".!". only <>.! answers []
+
+> BUT ? and : ALSO treat [] (not just ()) as false. That's it
+
+> keep : falling through on () only
+
+The last one came after a measurement, in section 4.
+
+## 2. The rule
+
+HC has two nos. Nil, `()`, is what a test answers. `[]` is the opposite of `<>`.
+
+| Asked          | Answer                                             |
+| -------------- | -------------------------------------------------- |
+| `<>.!`         | `[]`. It was `()`.                                 |
+| `[].!`         | `<>`. It was `$!.name-missing .!`.                 |
+| `().!`         | `<>`, as before.                                   |
+| `[] ? x`       | nil: `[]` is a no. It ran `x`.                     |
+| `xs \|& {[]}`  | drops the element. It kept it.                     |
+| `[] : x`       | `[]`: `:` runs `x` for nil alone, as before.       |
+| `<> - []`      | `0b1`. It was `$!.flop-domain -`.                  |
+| `[] - []`      | `0b0`.                                             |
+| `() - []`      | `0b0`: both are a no.                              |
+| `[] = ()`      | `()`, as before. No list is nil (a32/01, 9.5).     |
+| `=`, `~`, `.<` | `<>` or `()`, as before. Only `<>.!` answers `[]`. |
+
+`[]` here is a list that holds nothing and declares nothing. `[0]`, `[.k 1;]`
+and a child of a class are not a no.
+
+```hc
+; [<>.!, [].!, ().!, [0].!]
+# [[], <>, <>, $!.name-missing .!]
+; [[] ? 1 : 2, () ? 1 : 2, [0] ? 1 : 2, <> ? {[]} : {7}, [] : 7]
+# [2, 2, 1, [], []]
+; [<> - [], [] - <>, [] - [], <> - <>, () - []]
+# [0b1, 0b1, 0b0, 0b0, 0b0]
+; [1, 2, 3] |& {(_ = 2).!}
+# [1, 3]
+```
+
+## 3. Why `[]`
+
+A list does not always keep nil. A list built from a name that holds `()` drops
+it, and so does a join. So `<>` and `()` could not be the two states of a
+Contrast: a Room lost every `()` joined to it (03, section 4). A list holds
+`[]`.
+
+```hc
+.a <>; .kept [a];
+.a (a.!); .kept (kept + [a]);
+.a (a.!); .kept (kept + [a]);
+; [a = (kept .0), kept.#, kept]
+# [<>, 3, [<>, [], <>]]
+```
+
+So steps 1 to 3 of the Hotel need one schema, and nothing else. `s.!` and
+`s - t` are HC's own. Each claim keeps the spelling it has in the tutorial.
+
+```hc
+.Contrast <<>, []>;
+.Room <[Contrast]>;
+.xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t}};
+.opposite {_ & {_.!}};
+; {(s.! - (t.!)) = (s - t)} ?~ (.s Contrast, .t Contrast)
+# <>
+; {((h - s) +^ (h - t)) = (s - t)} ?~ (.h Contrast, .s Contrast, .t Contrast)
+# <>
+; [[<>, [], []] ~ Room, xorridor [[<>, [], []], [<>, <>, []]]]
+# [<>, [0b0, 0b1, 0b0]]
+; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
+# <>
+```
+
+## 4. Why `:` still runs for nil alone
+
+`c ? t : e` is two operators. `?` answers nil when `c` is a no, and `:` then
+runs `e`. If `:` also ran for `[]`, a branch could never answer an empty list:
+`(n = 0) ? {[]} : {again}` would go on to `again` every time.
+
+Both were built and the library suite was run.
+
+| `[]` is a no for       | Test files failing | Steps failing |
+| ---------------------- | ------------------ | ------------- |
+| `?`, `\|&` and `:`     | 23                 | 78            |
+| `?` and `\|&`, not `:` | 11                 | 76            |
+
+The 12 files of difference were `hc/denum.hc`, the router and the ranked Denum,
+answering `$!.recursion-limit`. The 11 that remained were the tests of the rule
+itself and of claims, which this change then updated.
+
+## 5. What it costs
+
+**Three things that were so are not.**
+
+1. **An empty list is a no to `?` and `|&`.** `xs ? {1} : {2}` was 1 for every
+   list, and is 2 for an empty one.
+2. **Nil is not its own opposite's opposite.** `().!.!` is `[]`. So nil is no
+   longer a value of a type whose law is `_ = _.!.!`, and `[]` is.
+3. **A test and a negated test are not `=` when both say no.** `(1 = 2)` is
+   `()`, and `(1 = 1).!` is `[]`, and no list is nil.
+
+```hc
+; [(1 = 2) = (1 = 1).!, ((1 = 2) - (1 = 1).!) = 0b0]
+# [(), <>]
+```
+
+So two answers are compared with `-`, and never with `=` after `.!`. Two
+definitions in the bundled files did compare that way, and both gave wrong
+counts until they were rewritten with `-`: `quiet` in `hc/hotel.hc`, and one
+claim of `hc/denum.hc`.
+
+## 6. Claims
+
+`?~` reasons about `<>` and `()`. It now also knows:
+
+- **what is a no:** an answer denies when it is nil or `[]`, where it asked
+  whether it was nil;
+- **the opposite of an opposite:** from "`x.!` is `<>`" it concludes that `x` is
+  `()` when `x` is a test, and `[]` when `x` is itself an opposite;
+- **`?` on a value that may be a list:** it asks whether the value is nil, and
+  then whether it is `[]`.
+
+A claim that answers `[]` has said no. It was a `$!.type-error`.
+
+The sweep that calls each settled claim on every value of its types ("a claim
+never says what a call denies") passes with `[]` read as a no.
+
+## 7. What was run
+
+- `deno task test:lib`: 358 test files pass.
+- `deno task test:doc`: 46 documents, 0 failed.
+- The boxes above: all claims answer as shown.
+- **Not done:** `doc/hotel-tutorial.md` and `hc/hotel.hc` still build the
+  Contrast as a class. Section 3 is what they would become.

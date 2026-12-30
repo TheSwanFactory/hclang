@@ -932,11 +932,11 @@ export class Frame extends MetaFrame {
     override call(argument: Frame): Frame {
       const key = argument.isSymbol() ? argument.sizeOperatorKey() : undefined;
       if (key) return this.sizeFor(key);
-      return Frame.isBooleanNegation(argument) ? Frame.nil : this;
+      return Frame.isBooleanNegation(argument) ? Frame.no() : this;
     }
 
     override opposite(): Frame {
-      return Frame.nil;
+      return Frame.no();
     }
   })();
 
@@ -1296,9 +1296,22 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * Whether this frame is a no: nil, or a list that holds nothing. `?`, `:`
+   * and `|&` read it, and `<>` is the opposite of both (spec a35/04).
+   *
+   * @ignore
+   */
+  public denies(): boolean {
+    if (this.is.void) return true;
+    const referent = this.referent();
+    return referent === this ? false : referent.denies();
+  }
+
+  /**
    * The other side of this frame, which is what `.!` answers, or undefined when
-   * it has none. Nil's is `<>` and `<>`'s is nil, Bits exchange every bit, and
-   * an aggregate answers the member `!` it declares.
+   * it has none. Nil's is `<>`, `<>`'s is the empty list and the empty list's
+   * is `<>`. Bits exchange every bit, and an aggregate answers the member `!`
+   * it declares.
    *
    * @ignore
    */
@@ -1461,6 +1474,14 @@ export class Frame extends MetaFrame {
 
   /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
   public static denum: (source: Frame) => Frame;
+  /**
+   * A fresh empty list, the no that `<>.!` answers. A list can hold it, where
+   * it cannot hold nil. Installed by the module that defines lists.
+   *
+   * @ignore
+   */
+  public static no: () => Frame = () => Frame.nil;
+
   /**
    * Installed by `fourth-hash.ts`: a ranked Denum's antipodal signed vector
    * for `.####`, or `undefined` to leave other fourth-hash lookups alone.

@@ -1301,7 +1301,7 @@ grouping holds exactly for the others.
 ; floors & {groups [cayley, _]}
 # [0, 0, 168]
 .diverge {(_ |& failing{0b1 ~ _} .#) = 0};
-.quiet (.same, .xs)^{same = (diverge xs).!};
+.quiet (.same, .xs)^{(same - (diverge xs)) = 0b1};
 .three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
 .timely (.p, .q, .r)^{quiet [regroup [cayley, p, q, r], three [p, q, r]]};
 ; ((floor3 &|& floor3) &|& floor3) |& failing{timely [_ .0 .0, _ .0 .1, _ .1]} .#

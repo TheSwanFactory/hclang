@@ -299,7 +299,7 @@ operator only what follows it touches: `5 - 3+2` is `5 - (3+2)`.
 ; [1 -7, 1 - 7, 0b1 +^0b1]
 # [-6, -6, 0b0]
 ; [0b0110.!, 0xf0.!, <>.!, ().!]
-# [0b1001, 0x0f, (), <>]
+# [0b1001, 0x0f, [], <>]
 ; [-0b0110, -<>]
 # [$!.operator-operand-missing -, $!.operator-operand-missing -]
 ; [5 - -3, 5 - - 3, 2 ** -1]
@@ -764,14 +764,18 @@ The opposite of the nil expression is the all type, or universal set:
 # <>
 ```
 
-`.!` answers the other side of the value before it. Bits exchange every bit. Any
-object can say what its own is, by declaring a member of that name. It takes no
-value after it, so a closure there runs at once. A value with no other side,
-such as a number, answers `$!.name-missing .!`.
+`.!` answers the other side of the value before it. The other side of `<>` is
+`[]`: a no, as nil is, and one that a list can hold. The other side of `[]` is
+`<>`, and so is the other side of nil. Bits exchange every bit. Any object can
+say what its own is, by declaring a member of that name. It takes no value after
+it, so a closure there runs at once. A value with no other side, such as a
+number, answers `$!.name-missing .!`.
 
 ```hc
-; [() .!, <> .!, (1 = 2).!, 0b01.!]
-# [<>, (), <>, 0b10]
+; [() .!, <> .!, [] .!, (1 = 2).!, 0b01.!]
+# [<>, [], <>, <>, 0b10]
+; [<> - [], [] - [], <> - (), (1 = 1) - (1 = 2).!]
+# [0b1, 0b0, 0b1, 0b0]
 ; .Switch .on^{[.! {Switch (on.!)}; on]};
 ; .up (Switch 0b1); [up .0, up.! .0]
 # [0b1, 0b0]
@@ -945,8 +949,8 @@ and [the Hotel tutorial](hotel-tutorial.md) walks through that file slowly.
 Some things are known of a name or a list whatever its type says. A name is of
 the type it was given, so `{s ~ Sized} ?~ (.s Sized)` is `<>` even when a law of
 `Sized` is one a claim cannot read; of `s.!` nothing is known then. A list with
-nothing appended is the list it was, and no list is nil, so `?` runs what
-follows one and `:` does not.
+nothing appended is the list it was, and no list is nil, so `:` does not run
+what follows one. `?` runs what follows a list unless the list is empty.
 
 A fold into a marked name writes what the name holds, and a claim does not
 follow that write: it is `$!.unsettled`, whatever the list ends in. A fold
@@ -986,7 +990,7 @@ settled as a fold into the object is, and the name holds what it held.
 # $!.unsettled { .o_ (Or ()); ((xs & { _ }) + [0b1]) | o_; (o_ .n) = 0b0 }
 ; .Sized <.?+ [{_ .# = 1}, {_ = _.!.!}];>; [{s ~ Sized} ?~ (.s Sized), {s.! ~ Sized} ?~ (.s Sized)]
 # [<>, $!.unsettled { s .! ~ Sized }]
-; [{((xs & {_}) + []) = (xs & {_})} ?~ (.xs Flips), {((xs & {_}) ? {1} : {2}) = 1} ?~ (.xs Flips), {(xs & {_}) = ()} ?~ (.xs Flips)]
+; [{((xs & {_}) + []) = (xs & {_})} ?~ (.xs Flips), {((xs & {_}) : {2}) = (xs & {_})} ?~ (.xs Flips), {(xs & {_}) = ()} ?~ (.xs Flips)]
 # [<>, <>, ()]
 ; 1 ~ <>
 # <>
@@ -1354,6 +1358,19 @@ object, and overridden by nil (or more precisely, vice-versa).
 Most objects evaluate the argument of `?` and answer themselves for `:`. Nil
 does the reverse: it answers nil for `?` and evaluates the argument of `:`. So
 `?` reads as "and then", and `:` as "or else".
+
+There are two nos. Nil is what a test answers, and `[]` is the opposite of `<>`.
+`?` and `|&` read both as no. `:` runs only for nil, so a branch may answer an
+empty list: `c ? {[]} : {e}` is `[]` when `c` is so. The two nos are not `=`,
+because no list is nil. So compare two answers with `-`, which is `0b0` when
+both are yes or both are a no, and never with `=` after `.!`.
+
+```hc
+; [[] ? 1 : 2, () ? 1 : 2, [0] ? 1 : 2, <> ? {[]} : {7}, [] : 7]
+# [2, 2, 1, [], []]
+; [(1 = 2) = (1 = 1).!, ((1 = 2) - (1 = 1).!) = 0b0]
+# [(), <>]
+```
 
 ```hc
 ; 1 ? {2 + 2}

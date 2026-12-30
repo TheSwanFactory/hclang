@@ -617,13 +617,19 @@ read from no scope. A name that opens a statement meets only the accumulator, so
 
 `.!` is not in the table. It takes one value, the one on its left, so
 `FrameSymbol.called_by` asks that value for its `opposite()`. Nil, `<>` and Bits
-each answer their own. An aggregate answers the member `!` found on it or along
-its `.^`, run with no argument when it is a closure, as a declared size is. A
-value with none is asked for a member of that name, which is how an
-observation's `$#.!` stays its original error. A statement starts from nil,
-which is no receiver there, so `asksReceiver` keeps a leading `.!` an address,
-as it keeps a leading size (#411). Before this, nil answered it: `[.! {7}; 3]`
-declared nothing and said nothing.
+each answer their own. There are two nos
+([a35/04](../../spec/a35-hotel-review/04-Ternary-the-empty-list-is-a-no.md)):
+nil, which a list drops, and the empty list `[]`, which a list holds. `<>.!` is
+`[]`, built by `Frame.no()`, and both nos answer `<>`. `Frame.denies()` is the
+one test for a no, true of nil and of a list with no element, no member and no
+declared parent; `?`, `|&`, `-` between answers and the claim engine ask it. `:`
+asks for nil alone, so a branch that answers `[]` has answered. An aggregate
+answers the member `!` found on it or along its `.^`, run with no argument when
+it is a closure, as a declared size is. A value with none is asked for a member
+of that name, which is how an observation's `$#.!` stays its original error. A
+statement starts from nil, which is no receiver there, so `asksReceiver` keeps a
+leading `.!` an address, as it keeps a leading size (#411). Before this, nil
+answered it: `[.! {7}; 3]` declared nothing and said nothing.
 
 A bare operator is the dotted name with the dot left out (#674), and two places
 keep the spellings one. The term fold asks each term `operatesOn` the value on

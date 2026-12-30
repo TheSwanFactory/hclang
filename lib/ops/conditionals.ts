@@ -14,7 +14,7 @@ export const IfThen = (
   block: Frame,
   receiverState?: ReceiverState,
 ): Frame => {
-  if (source !== Frame.nil) return block.runHere(receiverState);
+  if (!source.denies()) return block.runHere(receiverState);
   return Frame.nil;
 };
 

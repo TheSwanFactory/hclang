@@ -359,7 +359,7 @@ not key arithmetic. A key moves only by a count: `.1 + .2`, `.0 + (0 - 1)` and
 
 - **Not**: `!`
 - **Conditional (and then)**: `?` evaluates its right operand when the left is
-  not nil, and answers nil otherwise
+  neither nil nor `[]`, and answers nil otherwise
 - **Else (or else)**: `:` evaluates its right operand when the left is nil, and
   answers the left otherwise
 
@@ -395,7 +395,8 @@ not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
 - **Map**: `&` applies each element and keeps the answers apart
 - **Reduce**: `|` applies each element to the answer before it
 - **Splice**: `&|` maps, then splices each answer's elements into one array
-- **Keep**: `|&` keeps each element, whole, for which the answer is not nil
+- **Keep**: `|&` keeps each element, whole, for which the answer is neither nil
+  nor `[]`
 - **Tuples**: `&&` and `||` map and reduce `[key, value]` tuples
 - **Cart**: `&|&` pairs every immediate element of the left with every one of
   the right, keeping nested elements whole

@@ -65,7 +65,8 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
     it("answers yes or no, and nothing else (spec a31/18)", () => {
       asked(FLIP, ".a Flip", [
         ["7", "$!.type-error <<>, ()> 7"],
-        ["[]", "$!.type-error <<>, ()> []"],
+        // `[]` is a no, so a claim that answers it has said no (spec a35/04).
+        ["[]", "()"],
         ["0b0", "$!.type-error <<>, ()> 0b0"],
       ]);
       // What stands for several values has no text, so the claim is named.
@@ -89,8 +90,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
 
     it("is so only sometimes when what it answers may be yes or no", () => {
       asked(FLIP, ".a, .b Flip, .c <0, <>>, .d <<>, ()>", [
-        ["a", OPEN],
-        ["b", OPEN],
+        // A Flip may be `<>` or `[]`, which are yes and no.
+        ["a", SOME],
+        ["b", SOME],
         ["c", OPEN],
         ["d", SOME],
         ["(d = <>) ? {7} : {d}", OPEN],
@@ -188,6 +190,35 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
     });
   });
 
+  describe("the two built-in sides, `<>` and `[]` (spec a35/04)", () => {
+    const given = ".Contrast <<>, []>; .Room <[Contrast]>; " +
+      ".xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t}}; " +
+      ".opposite {_ & {_.!}};";
+
+    it("have an opposite and a difference, with nothing defined", () => {
+      asked(given, ".h Contrast, .s Contrast, .t Contrast", [
+        ["s.!.! = s", "<>"],
+        ["s.! = s", "()"],
+        ["(s - s.!) = 0b1", "<>"],
+        ["(s.! - t.!) = (s - t)", "<>"],
+        ["((h - s) +^ (h - t)) = (s - t)", "<>"],
+        ["s = t", SOME],
+        ["s ? {s = <>} : {s = []}", "<>"],
+      ]);
+    });
+
+    it("make Rooms that a list holds, and Xorridors that do not change", () => {
+      asked(given, ".p Room, .q Room", [
+        ["(xorridor [opposite p, opposite q]) = (xorridor [p, q])", "<>"],
+      ]);
+      expect(answer(`${given} [[<>, [], []] ~ Room, [<>, ()] ~ Room]`))
+        .toBe("[<>, ()]");
+      expect(answer(".a <>; .k [a]; .a (a.!); .k (k + [a]); k")).toBe(
+        "[<>, []]",
+      );
+    });
+  });
+
   describe("two sides", () => {
     it("differ by a bit, which is what one law says", () => {
       asked(SIDE, ".a Side, .b Side", [
@@ -206,9 +237,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
     it("admits what keeps the law with itself", () => {
       expect(
         answer(
-          `${SIDE} [0b0, 0b1, <>, (), 0b01, 0x0, 1, -1, 0, “a”] & {_ ~ Side}`,
+          `${SIDE} [0b0, 0b1, <>, [], (), 0b01, 0x0, 1, -1, 0, “a”] & {_ ~ Side}`,
         ),
-      ).toBe("[<>, <>, <>, <>, (), (), (), (), (), ()]");
+      ).toBe("[<>, <>, <>, <>, (), (), (), (), (), (), ()]");
     });
   });
 
@@ -266,7 +297,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["((a +^ b) = 0b0) = (a = b)", "<>"],
         ["(a +^ b) ~ Two", "<>"],
         ["(a +| b) = (a +& b)", SOME],
-        ["(a = 0b0) = (a = 0b1).!", "<>"],
+        // The opposite of `<>` is `[]`, which is not `=` to `()`.
+        ["(a = 0b0) = (a = 0b1).!", SOME],
+        ["((a = 0b0).!) = (a = 0b1).!.!", "<>"],
         ["a = 5", "()"],
       ]);
     });
@@ -475,16 +508,16 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["“” a = “a”", OPEN],
         ["(a | 0) = a", OPEN],
         ["(a == a)", OPEN],
-        ["(a ? 1 : 2) = 1", OPEN],
+        ["(a ? 1 : 2) = 1", SOME],
         ["a.nosuch = 1", OPEN],
         ["(a ~ <{_ = 1}>) = <>", OPEN],
         ["([a] & {_ ~ Side}) = [<>]", "<>"],
-        ["(a & {_}) = [a]", OPEN],
+        ["(a & {_}) = [a]", SOME],
         ["(a & 5) = 5", OPEN],
         ["(a |&| [1]) = 5", OPEN],
         ["(a |&| 5) = 5", OPEN],
         ["([a] | 0) = 0", OPEN],
-        ["([a] | \\0\\) = a", OPEN],
+        ["([a] | \\0\\) = a", SOME],
         ["(a .< 3) = <>", OPEN],
         ["(a 5) = 1", OPEN],
         ["(5 a) = 1", OPEN],
@@ -494,9 +527,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["(a = {1}) = (a = {1})", OPEN],
         ["(a ~ [0b0, a])", OPEN],
         ["(a ~ <>) = <>", "<>"],
-        ["(a : 5) = a", OPEN],
+        ["(a : 5) = a", "<>"],
         ["([a, 1] ~ Side)", OPEN],
-        ["{.x a; x} ()", OPEN],
+        ["{.x a; x} ()", SOME],
       ]);
     });
 
@@ -576,13 +609,13 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       ]);
     });
 
-    it("is never nil, so `?` runs what follows and `:` does not", () => {
+    it("is never nil, so `:` does not run, and `?` runs unless it is empty", () => {
       asked(given, ".xs Pairs, .ys Pairs", [
-        ["((xs & {_}) ? {1} : {2}) = 1", "<>"],
+        ["((xs & {_}) ? {1} : {2}) = 1", SOME],
         ["((xs & {_}) : {2}) = (xs & {_})", "<>"],
         ["(xs & {_}) = ()", "()"],
         ["((xs & {_}) + [0b1]) = ()", "()"],
-        ["((xs &|& ys) ? {1} : {2}) = 1", "<>"],
+        ["((xs &|& ys) ? {1} : {2}) = 1", SOME],
       ]);
     });
 
@@ -771,8 +804,8 @@ describe("evaluate: a claim that is so of some values only (spec a31/19)", () =>
     asked("", ".xs <[<0, 1>]>", [
       ["(xs & {5.!}) = xs", SOME],
       ["(xs = []) : ((xs & {nosuch}) = [])", SOME],
-      // The first is a list whatever `xs` is, so every call answers yes.
-      ["(xs & {nosuch}) ? {<>} : {()}", OPEN],
+      // The first is a list whatever `xs` is, and an empty one is a no.
+      ["(xs & {nosuch}) ? {<>} : {()}", SOME],
       // No call answers, so the claim's error is one a call gives.
       ["(xs & {nosuch}) + 5.!", "$!.name-missing .!"],
     ]);
@@ -907,7 +940,8 @@ describe("evaluate: a claim never says what a call denies", () => {
   /** Whether an answer is yes, or undefined for an error. */
   const verdict = (said: Frame): boolean | undefined => {
     // A statement that answers nil answers no frame, so nil is read as text.
-    if (said.is.error || said.toString() === "()") {
+    // `[]` is a no too, as `?` reads it (spec a35/04).
+    if (said.is.error || said.toString() === "()" || said.denies()) {
       return said.is.error ? undefined : false;
     }
     return true;

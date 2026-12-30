@@ -182,7 +182,7 @@ export const Add = (source: Frame, block: Frame): Frame =>
 
 /** Whether a value is `<>` or `()`, the two answers. */
 const isAnswer = (value: Frame): boolean =>
-  value === Frame.all || value === Frame.nil;
+  value === Frame.all || value.denies();
 
 /**
  * The difference between two sides, which is a bit: `0b0` when they are the
@@ -195,7 +195,11 @@ const sideDifference = (left: Frame, right: Frame): Frame | undefined => {
     ? left.isSingle() && right.isSingle()
     : isAnswer(left) && isAnswer(right);
   if (!sides) return undefined;
-  return FrameBits.fromLiteral(left.isEqualTo(right) ? "0b0" : "0b1");
+  // Two answers are the same when both are yes or both are a no.
+  const same = left instanceof FrameBits
+    ? left.isEqualTo(right)
+    : left.denies() === right.denies();
+  return FrameBits.fromLiteral(same ? "0b0" : "0b1");
 };
 
 /**

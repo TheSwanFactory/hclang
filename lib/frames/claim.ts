@@ -411,9 +411,9 @@ class Asked implements Inquiry, Knowledge {
     const answer = withInquiry(this, () => {
       return callSchemaPredicate(claim, this.argumentFor(claim)).referent();
     });
-    if (answer.isError() || answer === Frame.all || answer === Frame.nil) {
-      return answer;
-    }
+    if (answer.isError() || answer === Frame.all) return answer;
+    // A claim that answers `[]` has said no, as `?` reads it (spec a35/04).
+    if (!(answer instanceof StandIn) && answer.denies()) return Frame.nil;
     if (this.neverAnswers(answer)) {
       // What stands for several values has no text, so the claim is named.
       const subject = this.isOpen(answer) ? written : subjectOf(answer);
@@ -438,7 +438,7 @@ class Asked implements Inquiry, Knowledge {
       return answer.ways().every((way) => this.neverAnswers(way.referent()));
     }
     if (!(answer instanceof StandIn)) {
-      return !answer.isError() && answer !== Frame.all && answer !== Frame.nil;
+      return !answer.isError() && answer !== Frame.all && !answer.denies();
     }
     if (answer.asList()) return true;
     return !isAnswer(answer.term) &&
@@ -743,7 +743,12 @@ class Asked implements Inquiry, Knowledge {
       if (op === "fold") return operation("|", left, right);
       return operation(op, left, right);
     });
-    return answer.isError() ? undefined : this.termOf(answer);
+    if (answer.isError()) return undefined;
+    const term = this.termOf(answer);
+    // An empty list that was answered is a value, the no (spec a35/04).
+    return term.value === undefined && answer.referent().denies()
+      ? this.terms.value(`list ${term.id}`, answer.referent())
+      : term;
   }
 
   /** The laws a type states, read once as terms. */
@@ -1041,12 +1046,19 @@ class Asked implements Inquiry, Knowledge {
     if (each) return each;
     // What is run may not be, so it may not write what is there without it.
     const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
-    // Only nil is `=` to `()`, so that is what both of these ask, of an answer
-    // as of anything else (spec a32/01, 9.7).
+    // Only nil is `=` to `()`, so that is what `:` asks, of an answer as of
+    // anything else (spec a32/01, 9.7). `?` asks whether it is a no, and `[]`
+    // is one too (spec a35/04).
     const isNil = this.terms.of("=", left.term, this.no);
-    return key === "?"
-      ? this.choice(isNil, Frame.nil, run)
-      : this.choice(isNil, run, left);
+    if (key === ":") return this.choice(isNil, run, left);
+    const { term } = left;
+    // The opposite of an answer is a no exactly when the answer is `<>`.
+    if (term.op === "!" && isAnswer(term.parts[0])) {
+      return this.choice(term.parts[0], Frame.nil, run);
+    }
+    if (isAnswer(term)) return this.choice(isNil, Frame.nil, run);
+    const isEmpty = this.terms.of("=", term, this.compute("list", [])!);
+    return this.choice(isNil, Frame.nil, this.choice(isEmpty, Frame.nil, run));
   }
 
   private member(value: Frame, type: Frame): Frame {
