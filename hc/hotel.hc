@@ -832,7 +832,12 @@ older Xorridors alone, nothing shows.
 # [0b0111, 0b1110, 0b0100, 0b0110]
 ; [split, shifted, crossed] & {_ ~ Notices}
 # [(), (), ()]
+; [level [(times [split, 0o41, 0o45]), 0o], level [(times [shifted, 0o03, 0o07]), 0o], level [(times [crossed, 0o03, 0o07]), 0o]]
+# [<>, <>, <>]
 ```
+Each costs the numbers something at rank 3: two of them, neither level with
+nothing, meet and leave nothing. With `cayley` that waits for rank 5.
+
 **The only one.** Exchange the two ways round at a Xorridor that is not the
 Identity, and a turn still notices just what it did. So a turn is only told
 up to that. Which way round is written `0b0` at such a Xorridor was a choice
@@ -1055,27 +1060,8 @@ after.
 ```
 So `0c1` is `i`, and these are the complex numbers with integer parts.
 
-That step is Re-Entry. A window is the last two states, and they are the
-same or different. Return and choose again. Recurrence keeps that
-comparison, and Recursion reverses it. Recursion takes four steps to come
-back; Recurrence, two. A window is a row of two bits, the older state first.
-```
-.differ {(_ .0) +^ (_ .1)};
-.recur {(_ .1) + ((_ .1) +^ (differ _))};
-.reverse {(_ .1) + ((_ .1) +^ (differ _)).!};
-.four (.f, .w)^{[w, f w, f (f w), f (f (f w)), f (f (f (f w)))]};
-; [four [reverse, 0b00], four [recur, 0b01]]
-# [[0b00, 0b01, 0b11, 0b10, 0b00], [0b01, 0b10, 0b01, 0b10, 0b01]]
-```
-Read a window as an entry: the older state is its first bit, and whether the
-two states differ is where it is. Recursion is then meeting with one step
-away, and its four steps are the same four. As digits they count 0, 1, 2, 3.
-```
-; (four [reverse, 0b00]) & {((_ .0) + (differ _)) (0c.<>)}
-# [0c0, 0c1, 0c2, 0c3, 0c0]
-; four [{meet [cayley, _, 0c1]}, 0c0]
-# [0c0, 0c1, 0c2, 0c3, 0c0]
-```
+Four such steps come back to `0c0`. That is Re-Entry.
+
 **Rank 2 is a plane.** Read the Identity as a step east, and the other
 Xorridor of Floor 1 as a step north. A row is a walk, and `point` says
 where it ends: one integer for each Xorridor of Floor 1. Nothing was chosen
@@ -1149,8 +1135,9 @@ to tell them apart.
 ```
 We called the one whose first bit is `0b0` north. That orientation was
 chosen, and not found. The opposite choice calls the other one north.
-`conjugate` makes the opposite choice at every Xorridor that is not the Identity: it turns an
-entry about wherever its Xorridor has a `0b1`. Here that is one Xorridor.
+`conjugate` makes the opposite choice at every Xorridor that is not the
+Identity: it turns an entry about wherever its Xorridor has a `0b1`. Here that
+is one Xorridor.
 Twice is as it was. It respects meeting: there are four single steps, the
 four Xorridors of Floor 2, and each two of them meet alike before it and
 after. Walks meet one step at a time, so what holds of every two steps holds

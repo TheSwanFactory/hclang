@@ -15,6 +15,12 @@ gets one line after a box, where 08b found a name or a reason missing:
 - `cayley` is said to be the sign rule of Cayley-Dickson where it is defined,
 - the conjecture says what it would mean,
 - the Fano plane says that it comes back, and the shadows what they show,
-- uprank says why two ranks add.
+- uprank says why two ranks add,
+- `split`, `shifted` and `crossed` say what they cost: at rank 3, two numbers
+  that are not nothing meet and leave nothing. A claim shows a pair for each.
 
-The explainers added for 08 were cut down by the same rule. No code changed.
+The window of Recurrence and Recursion at rank 2 is cut. It repeated the four
+steps in another form, and nothing used it.
+
+The explainers added for 08 were cut down by the same rule. No other code
+changed.
