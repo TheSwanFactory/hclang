@@ -411,14 +411,15 @@ the strips of `0b1` cannot. Read `0b0` as +1. Then `0b1` is -1. We did not
 choose that. The whole numbers fixed it.
 
 **Count each kind.** Say a strip has `p` bits `0b0` and `m` bits `0b1`. That
-pair of counts is the **diaphoric number** of the strip. It is `p - m`, with the
-subtraction not carried out.
+pair of counts is the **Denum** of the strip. It is `p - m`, with the
+subtraction not carried out. So a Denum is **unresolved**.
 
 **Let opposites cancel.** Now carry it out. Match each `0b0` in the strip with a
 `0b1`, until one kind runs out. What is left unmatched is the **value** of the
-strip, and the diaphoric number is then **resolved**. Nothing is taken out of
-the strip. The matched bits are still in it, and only this reading leaves them
-out.
+strip. The value is one **reading** of the Denum, called its **diaphoric
+reading**. The count of all the bits, `p + m`, is the other, called its
+**natural reading**. Nothing is taken out of the strip. The matched bits are
+still in it, and only this reading leaves them out.
 
 ```hc
 .tally (.xs, .x)^{(xs |& {_ = x}).#};
@@ -431,8 +432,8 @@ out.
 ```
 
 `|&` is a **filter**: it keeps the members of a list that pass a test. So
-`tally` counts how often something appears in a list, `sides` is the diaphoric
-number, and `value` resolves it. The last line joins the strips for 3 and -5,
+`tally` counts how often something appears in a list, `sides` is the Denum, and
+`value` is its diaphoric reading. The last line joins the strips for 3 and -5,
 and the value is -2. These values are the **integers**.
 
 A strip can have the value 0 without being the empty strip.
@@ -447,15 +448,15 @@ value, and the Hotel keeps them apart.
 
 **What each reading forgets.** Here are the readings of `[0b0, 0b1, 0b0]`.
 
-| Reading          | Answer   | What it forgets          |
-| ---------------- | -------- | ------------------------ |
-| diaphoric number | `[2, 1]` | the order of the bits    |
-| count            | 3        | which kind each bit was  |
-| value            | 1        | how many pairs cancelled |
+| Reading                      | Answer   | What it forgets          |
+| ---------------------------- | -------- | ------------------------ |
+| Denum                        | `[2, 1]` | the order of the bits    |
+| natural reading, the count   | 3        | which kind each bit was  |
+| diaphoric reading, the value | 1        | how many pairs cancelled |
 
-The count is `p + m` and the value is `p - m`. Together they give the diaphoric
-number back: `p` is half their sum, and `m` is half their difference. Neither
-gives it alone.
+The count is `p + m` and the value is `p - m`. Together they give the Denum
+back: `p` is half their sum, and `m` is half their difference. Neither gives it
+alone.
 
 ```hc
 ; [sides [0b0, 0b1, 0b0], [0b0, 0b1, 0b0].#, value [0b0, 0b1, 0b0], sides [0b0], value [0b0]]
@@ -473,9 +474,8 @@ the table of XOR.
 # [6, -6]
 ```
 
-**Both readings multiply.** Suppose the diaphoric number of the first strip is
-`[p, m]`, and of the second `[q, n]`. The rectangle of step 4 falls into four
-blocks.
+**Both readings multiply.** Suppose the Denum of the first strip is `[p, m]`,
+and of the second `[q, n]`. The rectangle of step 4 falls into four blocks.
 
 |                | `q` bits `0b0`   | `n` bits `0b1`   |
 | -------------- | ---------------- | ---------------- |
@@ -487,10 +487,10 @@ blocks.
 - **Let opposites cancel.** That is `(pq + mn) - (pn + mq)`, which is
   `(p - m)(q - n)`: the product of the two values.
 
-So each reading of a product is the product of the readings. The diaphoric
-number of the product is `[pq + mn, pn + mq]`, and it needs only the two
-diaphoric numbers, and not the order of the bits. That is algebra, and it holds
-of every two strips. Here it is for `p = 2`, `m = 1`, `q = 1` and `n = 2`.
+So each reading of a product is the product of the readings. The Denum of the
+product is `[pq + mn, pn + mq]`, and it needs only the two Denums, and not the
+order of the bits. That is algebra, and it holds of every two strips. Here it is
+for `p = 2`, `m = 1`, `q = 1` and `n = 2`.
 
 ```hc
 ; sides (multiply [[0b0, 0b0, 0b1], [0b0, 0b1, 0b1]])
@@ -523,6 +523,38 @@ There are 225 pairs and no failures. The last line is the three stages of step 4
 against `multiply`. That is a count, so it is about those 225 pairs and no
 others. The answers from `?~` were about every case at once.
 [Appendix B](#appendix-b-how-hc-knows) says how HC can know that.
+
+**HC has the Denum built in.** Write a strip as one row of bits: `0b001` is the
+strip `[0b0, 0b0, 0b1]`. `Denum` reads a row. `.##` is its natural reading and
+`.####` is its diaphoric reading. Two Denums add with `+` and multiply with `*`.
+
+```hc
+KD <- './hc/denum.hc';
+.Denum (KD.Denum);
+.counts {KD.loads-of _};
+.row {_ | 0b};
+; [row [0b0, 0b0, 0b1], counts (Denum 0b001), (Denum 0b001).##, (Denum 0b001).####]
+# [0b001, [2, 1], 3, [1]]
+; [counts ((Denum 0b001) + (Denum 0b011)), counts ((Denum 0b001) * (Denum 0b011))]
+# [[3, 3], [4, 5]]
+```
+
+The first line of the box brings in a file that comes with HC, and the second
+takes the name `Denum` from it. `row` is a fold, as `pack` was. It starts from
+`0b`, the row of no bits. `counts` lists what a Denum holds. The last line is
+the sum and the product of `[2, 1]` and `[1, 2]`, and `[4, 5]` is what
+`multiply` gave above.
+
+HC's Denum and the one built on this page agree on all 225 pairs.
+
+```hc
+; cases |& failing((.xs, .ys)^{(counts (Denum (row xs))) = (sides xs)}) .#
+# 0
+; cases |& failing((.xs, .ys)^{(counts ((Denum (row xs)) + (Denum (row ys)))) = (sides (xs + ys))}) .#
+# 0
+; cases |& failing((.xs, .ys)^{(counts ((Denum (row xs)) * (Denum (row ys)))) = (sides (multiply [xs, ys]))}) .#
+# 0
+```
 
 **Length and rank.** A strip of **entries** writes a number, and it has two
 sizes.
@@ -648,6 +680,11 @@ are the requirements.
 - **The older Floors are left alone.** Adding a Floor does not change the turns
   between Xorridors that were already there.
 
+The first requirement is called **Identity** and the last **Heredity**. The
+second and third are what **Conjugation** asks of `e`, and the fourth is what
+**Independence** asks of it. [Appendix C](#appendix-c-more-about-the-law) asks
+them of the law.
+
 There is such a law. It is defined by working back from the last bits. Write the
 left Xorridor above the right one. Let `i` be the last bit of the upper row and
 `j` the last bit of the lower row, and remove those bits from both rows. A row
@@ -758,21 +795,36 @@ says `i * i = -1`, and no integer has that square. `0b11` is -1 times `i`, so it
 is `-i`.
 
 **A count at each entry.** Say a strip of rank 2 has `A` entries at 1, `B` at
-`i`, `C` at -1 and `D` at `-i`. Those four counts are its **diaphoric number**,
-as `[p, m]` was at rank 1. It is `A + Bi - C - Di`, with no subtraction carried
-out. Resolve it, and it is `(A - C) + (B - D)i`. So a number of rank 2 can be
-written `a + bi` with integers `a` and `b`. Those are the **complex numbers**
-with integer parts, also called the Gaussian integers.
+`i`, `C` at -1 and `D` at `-i`. Those four counts are its **Denum**, as `[p, m]`
+was at rank 1. It is `A + Bi - C - Di`, with no subtraction carried out. Its
+diaphoric reading is `(A - C) + (B - D)i`. So a number of rank 2 can be written
+`a + bi` with integers `a` and `b`. Those are the **complex numbers** with
+integer parts, also called the Gaussian integers.
 
 ```hc
-.diaphoric {.xs _; moves & {tally [xs, _]}};
+.denum {.xs _; moves & {tally [xs, _]}};
 .walk [east, east, east, north, north, north, north];
-; [diaphoric walk, diaphoric (walk + [north, turned north])]
+; [denum walk, denum (walk + [north, turned north])]
 # [[3, 4, 0, 0], [3, 5, 0, 1]]
 ```
 
 `walk` has three entries at 1 and four at `i`. Join `i` and `-i` to it, and the
-diaphoric number is another one. Both resolve to `3 + 4i`.
+Denum is another one. Both have the diaphoric reading `3 + 4i`.
+
+**The same in one row.** An entry of rank 2 is two bits. HC writes two bits as
+one digit after `0c`: 0 for `0b00`, 1 for `0b01`, 2 for `0b10` and 3 for `0b11`.
+So the digits 0, 1, 2 and 3 are the entries 1, `i`, -1 and `-i`, and `walk` is
+the row `0c0001111`. `Denum` reads that row two bits at a time.
+
+```hc
+.z (Denum 0c0001111);
+; [(row (walk & {as-xorridor _})) (0c.<>), counts z, z.##, z.####]
+# [0c0001111, [3, 4, 0, 0], 7, [3, 4]]
+```
+
+`row` joins the entries into one row of 14 bits. Applying that row to `0c.<>`
+answers the same bits grouped two at a time. The natural reading of `z` is 7,
+its number of entries, and its diaphoric reading is `[3, 4]`, which is `3 + 4i`.
 
 **The sign rule.** To multiply, we must know where each pair of entries lands.
 The XOR of their Xorridors says on which axis: the axis of 1 and -1, or the axis
@@ -784,7 +836,7 @@ Every other product is settled, because multiplying by 1 changes nothing.
 under each.
 
 ```hc
-; [still, cayley] & {diaphoric (times [_, [east, north], [east, turned north]])}
+; [still, cayley] & {denum (times [_, [east, north], [east, turned north]])}
 # [[1, 1, 1, 1], [2, 1, 0, 1]]
 ```
 
@@ -889,11 +941,11 @@ has no part at `i`. It survives whole, and **it is 25, which is
 `3 * 3 + 4 * 4`.**
 
 Here is where it comes from. `3 + 4i` has 7 entries, so the product is a square
-of 7 by 7 encounters, as in step 4. Its diaphoric number counts them by where
-they land: at 1, `i`, -1 and `-i`.
+of 7 by 7 encounters, as in step 4. Its Denum counts them by where they land: at
+1, `i`, -1 and `-i`.
 
 ```hc
-; diaphoric (measure walk)
+; denum (measure walk)
 # [25, 12, 0, 12]
 ```
 
@@ -916,16 +968,16 @@ product that survives whole. Another thing that survives is 49, the square of 7.
 Without the conjugate, the same 49 encounters land differently.
 
 ```hc
-; diaphoric (own walk)
+; denum (own walk)
 # [9, 24, 16, 0]
 ```
 
 The two rectangles now have the same sign, and the 4 by 4 square lands at -1.
 That is `-7 + 24i`.
 
-The 49 belongs to the strip, and not to the number. It is the total of the
-diaphoric number `[25, 12, 0, 12]`, and 25 is what that resolves to. Write
-`3 + 4i` with a longer strip, and the total is another one.
+The 49 belongs to the strip, and not to the number. It is the natural reading of
+the Denum `[25, 12, 0, 12]`, and 25 is its diaphoric reading. Write `3 + 4i`
+with a longer strip, and the total is another one.
 
 ```hc
 .longer (walk + [north, turned north]);
@@ -983,6 +1035,17 @@ Compare this plane with the Rooms of a Floor. No Room comes first, and none is a
 centre. This plane has a centre, and it was not chosen: the number 0. It has
 lengths and right angles, and multiplying by a number rotates and scales it. So
 far it holds only the points with integer coordinates.
+
+HC's Denum has the conjugate, and gives the same numbers. `z` is the row
+`0c0001111` from above.
+
+```hc
+.w (z * (z.conjugate ()));
+; [counts w, w.##, w.####]
+# [[25, 12, 0, 12], 49, [25, 0]]
+; [counts (z * z), (z * z).####]
+# [[9, 24, 16, 0], [-7, 24]]
+```
 
 ### Rank 3: does the order of the factors matter?
 
@@ -1163,6 +1226,22 @@ the numbers of rank 5, the **sedenions**, that step fails.
 The possible entries at rank `r` are the Xorridors of Floor `r`. The shortest
 strip for zero is the empty one, at every rank.
 
+**Numbers of different ranks add.** An integer is also a complex number. To read
+a strip of rank 1 at rank 2, put the bit `0b0` after each entry. Then `0b0`
+becomes `0b00`, which is 1, and `0b1` becomes `0b10`, which is -1. No entry is
+lost, and no entry lands at `i` or `-i`. HC calls this `uprank`. `+` and `*` do
+it first when two Denums differ in rank.
+
+```hc
+; [counts (Denum 0b001), counts ((Denum 0b001).uprank 2)]
+# [[2, 1], [2, 0, 1, 0]]
+; [counts ((Denum 0b001) + z), ((Denum 0b001) + z).####, ((Denum 0b001) * z).####]
+# [[5, 4, 1, 0], [4, 4], [3, 4]]
+```
+
+`0b001` is the integer 1, and `z` is `3 + 4i`. Their sum reads `4 + 4i` and
+their product reads `3 + 4i`.
+
 This sequence is known. It is the **Cayley-Dickson construction**, named after
 Arthur Cayley and Leonard Dickson. There, a number of one rank is a pair of
 numbers of the rank below, and from rank 2 up one formula says how pairs
@@ -1329,6 +1408,10 @@ them.
 | `@x 6`               | inside a function, change what an outer `x` holds       |
 | `<>` and `()`        | yes and no                                              |
 | `0b0`, `0b1`         | the two bits; `0b011` is a row of three, `\0\` of none  |
+| `0c13`, `0c`         | a row of two-bit entries, and the row of none           |
+| `r (0c.<>)`          | the bits of the row `r`, grouped two at a time          |
+| `Denum r`            | how many entries of each kind the row `r` has           |
+| `d.##`, `d.####`     | the natural and the diaphoric reading of the Denum `d`  |
 | `[1, 2]`, `[]`       | a list, and an empty list                               |
 | `xs .0`, `xs.#`      | the first member of `xs`, and how many it has           |
 | `{_ * 2}`            | a function; `_` is whatever it is given                 |
