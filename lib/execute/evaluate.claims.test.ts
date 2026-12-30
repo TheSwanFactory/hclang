@@ -1666,9 +1666,13 @@ describe("evaluate: a claim never says what a call denies", () => {
 .Threes <.?+ {(_ & {_ ~ Three}) = (_ & {<>})};>;`;
     const SHORT: Record<string, string> = {
       States: "[], [0b0], [0b1], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0, 0b1], 0b01",
-      Sides: "[], [<>], [()], [0b1], [<>, ()], [0b0, 0b1], [<>, <>, ()]",
+      Sides: "[], [<>], [[]], [0b1], [<>, []], [0b0, 0b1], [<>, <>, []]",
       Threes: "[], [()], [0b1], [(), 0b1], [0b1, ()], [0b1, (), 0b1, 0b1]",
     };
+    for (const [type, lists] of Object.entries(SHORT)) {
+      const refused = `${FOLDED} ([${lists}] |& {(_ ~ ${type}).!}) .#`;
+      expect([type, answerOfLast(refused).toString()]).toEqual([type, "0"]);
+    }
     /**
      * One random object with two parts, what is done before the claim, and the
      * claim. A fold is read where it is made. One in two is made into a name
