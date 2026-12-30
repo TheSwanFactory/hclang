@@ -337,8 +337,8 @@ any one element, the claim is not settled, since a call answers a list with that
 error in it. If every call that was tried then errors, the first of those errors
 is the answer (spec a31/20).
 
-**Errors** (spec a35/02d, `claim-faults.ts`). A stand-in is a value, but an
-operator on it may error for some of the values it stands for. A claim is not
+**Errors** (spec a35/02d and 02e, `claim-faults.ts`). A stand-in is a value, but
+an operator on it may error for some of the values it stands for. A claim is not
 about values for which it errors itself. A list, `&` or a fold's state may keep
 the error, though, and the claim then answers for those values. So an operator
 that may error is a **fault**, and `everyWay` runs the claim again for each way
@@ -355,9 +355,11 @@ fold.
 
 An operator is no fault where it is known to answer a value: its types list
 values and it answers for each, or a law speaks of it, and a law of several
-names is trusted between any two (a31/08). For the state of a fold, induction
-finds the types of the parts first (`Induction.facts`), and the operators in a
-step are asked with those. More than 64 ways leaves the claim unsettled.
+names is trusted between any two (a31/08). A law may keep an error too, so it is
+read every way, and is not read at all if one way admits a value of which it
+says nothing (a35/02e). For the state of a fold, induction finds the types of
+the parts first (`Induction.facts`), and the operators in a step are asked with
+those. More than 64 ways leaves the claim unsettled.
 
 **What is known without asking.** Three things are known of a term by how it was
 made, and need no law. A name is of the type it was declared with, so whether it

@@ -518,7 +518,7 @@ class Asked implements Inquiry, Knowledge {
   /** How many element-by-element calls this is inside. */
   private depth = 0;
   /** The steps under way, outermost first, and the faults met in each. */
-  private readonly steps: Step[] = [];
+  private steps: Step[] = [];
   private readonly pieceTypes = new Map<Grain, Frame>();
   /** What is known of the parts of each fold, once it was asked. */
   private readonly facts = new Map<OpenFold, readonly Term[]>();
@@ -526,7 +526,7 @@ class Asked implements Inquiry, Knowledge {
   private readonly values = new Map<Term, boolean>();
 
   /** @param faults The faults of the claim itself, and not of a step in it. */
-  constructor(private readonly faults: Faults) {}
+  constructor(private faults: Faults) {}
 
   private run(claim: Frame): Frame {
     return withInquiry(
@@ -639,7 +639,8 @@ class Asked implements Inquiry, Knowledge {
    * asked in it then answers.
    */
   private fault(term: Term): Frame | undefined {
-    if (this.inLaw || this.isValue(term)) return undefined;
+    // Reading a law is what tells which are values, so it does not ask.
+    if (!this.inLaw && this.isValue(term)) return undefined;
     const key = `${term.id}`;
     return this.faultsOf(term).fails(key, term)
       ? new FaultError(key)
@@ -1140,9 +1141,11 @@ class Asked implements Inquiry, Knowledge {
   }
 
   private readLaw(type: Term, law: Frame, always: boolean, laws: Law[]): void {
-    const { depth, inLaw } = this;
+    // A law may be read while a step of the claim is run, and is no part of it.
+    const { depth, inLaw, steps, faults } = this;
     this.depth = 0;
     this.inLaw = true;
+    this.steps = [];
     try {
       const read = this.lawOf(type, law, always);
       if (read) laws.push(read);
@@ -1152,6 +1155,8 @@ class Asked implements Inquiry, Knowledge {
     } finally {
       this.depth = depth;
       this.inLaw = inLaw;
+      this.steps = steps;
+      this.faults = faults;
     }
   }
 
@@ -1176,18 +1181,45 @@ class Asked implements Inquiry, Knowledge {
       };
     }
     const names = this.namesOf(predicate, type);
-    const answer = withInquiry(
-      this,
-      () => callSchemaPredicate(predicate, this.argumentOf(names)),
-    );
-    if (!(answer instanceof StandIn) || !isAnswer(answer.term)) {
-      throw new Unsettled("a law");
-    }
+    const [{ answer }, ...failing] = everyWay((faults) => {
+      this.faults = faults;
+      return withInquiry(
+        this,
+        () => callSchemaPredicate(predicate, this.argumentOf(names)),
+      ).referent();
+    });
+    // What the law says is taken to be of values. So a value for which one of
+    // its operators errors must be refused by it, or be told the same.
+    if (
+      !(answer instanceof StandIn) || !isAnswer(answer.term) ||
+      !failing.every((each) => this.addsNothing(each.answer, answer, always))
+    ) throw new Unsettled("a law");
     return {
       names: names.map((name) => name.term),
       body: answer.term,
       always,
     };
+  }
+
+  /**
+   * Whether a law that answers `answer` when an operator errors, and otherwise
+   * `read`, admits no value but those of which `read` is so.
+   */
+  private addsNothing(answer: Frame, read: Frame, always: boolean): boolean {
+    const [one, other] = [answer.referent(), read.referent()];
+    if (one.isError()) return true;
+    const said = one instanceof StandIn ? one.term.value : one;
+    if (said) return always ? said.denies() : said === Frame.all;
+    if (
+      one instanceof StandInChoice && other instanceof StandInChoice &&
+      one.question === other.question
+    ) {
+      const ways = other.ways();
+      return one.ways().every((way, at) =>
+        this.addsNothing(way, ways[at], always)
+      );
+    }
+    return this.termOf(one) === this.termOf(other);
   }
 
   /** A stand-in for each name a law must be given, or for `_`. */
@@ -1724,12 +1756,8 @@ class Asked implements Inquiry, Knowledge {
       if (this.inLaw) return undefined;
       const pairs = this.pairsOf(one, other);
       if (!pairs) return undefined;
-      // Rows with the pieces of one row are as wide.
       const term = this.terms.of(key, one.term, other.term);
-      const [mine, others] = [one, other].map((row) =>
-        row.pieces.asList()?.list.source
-      );
-      const failed = mine === others ? undefined : this.fault(term);
+      const failed = this.asWide(one, other) ? undefined : this.fault(term);
       return failed ?? this.rowOf(
         one.grain,
         this.mapped(pairs, (pair) => {
@@ -1749,6 +1777,14 @@ class Asked implements Inquiry, Knowledge {
           one ? operation(key, piece, bit) : operation(key, bit, piece),
       ),
     );
+  }
+
+  /** Rows with the pieces of one row are as wide, when as many are added. */
+  private asWide(one: StandInRow, other: StandInRow): boolean {
+    const [mine, others] = [one, other].map((row) => row.pieces.asList());
+    return mine !== undefined && others !== undefined &&
+      mine.list.source === others.list.source &&
+      (mine.last?.length ?? 0) === (others.last?.length ?? 0);
   }
 
   /**
@@ -1864,7 +1900,7 @@ class Asked implements Inquiry, Knowledge {
       if (![...runs].every(({ answer }) => answer.isError())) {
         throw new Unsettled("a step that keeps an error");
       }
-      const key = `fold ${this.folds.length}`;
+      const key = this.faults.apart();
       if (this.faults.fails(key)) return new FaultError(key);
     }
     this.folds.push(fold);

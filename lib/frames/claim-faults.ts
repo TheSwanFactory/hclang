@@ -91,6 +91,11 @@ export class Faults {
     return this.way.includes(place);
   }
 
+  /** A key for a fault that is taken to be like no other met here. */
+  public apart(): string {
+    return `apart ${this.met.size}`;
+  }
+
   /** The operators met, in the order they were. */
   public get terms(): readonly Term[] {
     return this.known;

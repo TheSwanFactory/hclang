@@ -1066,6 +1066,48 @@ describe("evaluate: a claim whose operators may error (spec a35/02d, #714)", () 
     ]);
   });
 
+  it("takes the errors of two folds for two errors", () => {
+    const fold = ".S <0b0, <>>; .Ss <.?+ {(_ & {_ ~ S}) = (_ & {<>})};>; " +
+      ".OE {[.n 0b0; .apply_ {.x _; .v (x +| 0b0); @n 0b0};]};";
+    const one = "[(((xs & {_}) | (OE ())) .n)]";
+    const other = "[(((xs & {(_ = 0b0) ? <> : 0b0}) | (OE ())) .n)]";
+    asked(fold, ".xs Ss", [
+      [`.a ${one}; ((a = [0b0]) ? {<>} : {a = ${other}})`, SOME],
+    ]);
+  });
+
+  it("does not read a law as said of values for which it keeps an error", () => {
+    // Each admits `<>`, for which `+|` errors.
+    const claims = [
+      "[((x +| 0b0) = x) ? 0b0 : 0b0] = [0b0]",
+      "[(x +| 0b0) = x] = [<>]",
+    ];
+    const laws = [
+      ".?- {[(_ +| 0b0)] = [0b0]}",
+      ".?+ {([(_ +| 0b0)] = [0b0]) = ()}",
+      ".?- {[((_ +| 0b0) = _) ? 0b1 : 0b0] = [0b0]}",
+      ".?- {([(_ +| 0b0)] = [0b0]) ? {<>} : {(_ = 1)}}",
+    ];
+    for (const law of laws) {
+      const given = `.U <${law};>;`;
+      expect(answer(`${given} <> ~ U`)).toBe("<>");
+      asked(given, ".x U", claims.map((claim) => [claim, SOME]));
+    }
+    // This one refuses every value for which it keeps an error.
+    asked(".U <.?+ {[(_ +| 0b0)] = [0b0]};>;", ".x U", [[claims[0], "<>"]]);
+  });
+
+  it("does not take a row to be as wide as it is with more pieces", () => {
+    const row = (more: string): string => `(((xs & {_}) + [${more}]) | 0c)`;
+    asked(".C (0c0.<>);", ".xs <C>", [
+      [`[(xs +^ ${row("0c0")})] = [(xs +^ xs)]`, OPEN],
+      [
+        `[${row("0c1")} +^ ${row("0c0")}] = [${row("0c0")} +^ ${row("0c1")}]`,
+        "<>",
+      ],
+    ]);
+  });
+
   it("is not settled when more may error than is tried", () => {
     const names = "abcdefgh".split("");
     const sums = names.map((name) => `${name} +^ 0b1`).join(", ");
@@ -1629,10 +1671,78 @@ describe("evaluate: a claim never says what a call denies", () => {
         () => `(${left} = ${right}) = (${right} = ${left})`,
       ])();
     }, GIVEN);
+    // A law may keep an error too, and admit the value that errs.
+    const laws = Array.from({ length: 60 }, () => {
+      const from = made(["_"]);
+      const [left, right] = bothKept(from, near(from, ["_"]), ["_"]);
+      const same = `(${left} = ${right})`;
+      const law = pick([
+        `.?+ {${same}}`,
+        `.?- {${same}}`,
+        `.?+ {${same} = ()}`,
+        `.?- {${same} ? {<>} : {_ = 1}}`,
+      ]);
+      return sweep(8, ["U"], MEMBERS, ["a", "b"], () => {
+        // Of what the law speaks of, and of what it does not.
+        const asked = pick([from, from, made(["_"])]).replaceAll("_", "a");
+        const [one, other] = bothKept(asked, near(asked, ["a", "b"]), ["a"]);
+        return `${one} = ${other}`;
+      }, `${GIVEN} .U <${law};>;`);
+    });
+    // Folds into objects, of which each may err, told apart or not.
+    const folds = sweep(
+      200,
+      ["Twos", "Odds"],
+      MEMBERS,
+      ["p", "q"],
+      () => {
+        const fold = (): string =>
+          `(((${pick(["p", "p", "q"])} & {${
+            pick(["_", "_.!", "(_ = 0b0) ? <> : 0b0", "_ +^ 0b1"])
+          }}) | (${pick(["Kept", "Kept", "Lost"])} ())) .n)`;
+        const [one, other] = [fold(), fold()];
+        return pick([
+          `[${one}] = [${other}]`,
+          `[${one}] = [${one}]`,
+          `[${one} = 0b0] = [${other} = 0b0]`,
+          `([${one}] = [0b0]) ? {<>} : {[${one}] = [${other}]}`,
+        ]);
+      },
+      `${GIVEN} ${
+        ["Kept", "Lost"].map((name) =>
+          `.${name} {[.n 0b0; .apply_ {.x _; .v (x ${
+            name === "Kept" ? "+|" : "+^"
+          } 0b0); @n 0b0};]};`
+        ).join(" ")
+      }`,
+    );
+    // Rows of pieces that are wider than a bit, which are paired as lists are.
+    const PIECES = "0c 0c0 0c1 0c3 0c01 0c10 0c21 0c012".split(" ");
+    const rows = sweep(200, ["<C>"], PIECES, ["p", "q"], () => {
+      const row = (): string => {
+        const name = pick(["p", "p", "q"]);
+        const more = pick(["0c0", "0c1", "0c0, 0c1"]);
+        return pick([name, `(((${name} & {_}) + [${more}]) | 0c)`]);
+      };
+      const op = pick(["+^", "+|", "+&"]);
+      const [one, other] = [row(), row()];
+      const sum = `(${one} ${op} ${other})`;
+      const next = pick([`(${other} ${op} ${one})`, `(${row()} ${op} ${one})`]);
+      return pick([
+        `[${sum}] = [${next}]`,
+        `${sum} = ${next}`,
+        `[${sum} = ${sum}] = [<>]`,
+      ]);
+    }, `${GIVEN} .C (0c0.<>);`);
     seed = resumed;
-    expect([...ones.wrong, ...lists.wrong]).toEqual([]);
+    const all = [ones, lists, ...laws, folds, rows];
+    expect(all.flatMap(({ wrong }) => wrong)).toEqual([]);
     expect(ones.settled).toBeGreaterThan(60);
     expect(lists.settled).toBeGreaterThan(60);
+    const ofLaws = laws.reduce((sum, { settled }) => sum + settled, 0);
+    expect(ofLaws).toBeGreaterThan(60);
+    expect(folds.settled).toBeGreaterThan(30);
+    expect(rows.settled).toBeGreaterThan(30);
   });
 
   it("of any two values of a type that lists `[]` (spec a35/04)", () => {
