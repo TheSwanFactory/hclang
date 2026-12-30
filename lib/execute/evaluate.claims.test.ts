@@ -232,6 +232,33 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         .toBe("<>");
     });
 
+    it("have differences that are gathered into a row of Bits", () => {
+      const rows = `.Contrast <<>, []>; .Room <[Contrast]>; .Loose <<>, [], 1>;
+.xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t} | 0b}; .opposite {_ & {_.!}};`;
+      asked(rows, ".p Room, .q Room", [
+        ["(xorridor [p, q]) ~ <0b0.<>>", "<>"],
+        ["(xorridor [opposite p, q]) = (xorridor [p, q]).!", "<>"],
+        ["(xorridor [p, p]) = (p & {0b0} | 0b)", "<>"],
+        ["(xorridor [p, q]) = (xorridor [p, p])", SOME],
+      ]);
+      // Not where a difference may be something else, or an error.
+      asked(rows, ".p <[Loose]>, .q <[Loose]>", [
+        ["(xorridor [p, q]) ~ <0b0.<>>", OPEN],
+      ]);
+      // `=` ignores the grain, so `0b01` is a `Quad` and is no piece of `0c`.
+      const quads = ".Quad <.?+ {_ ~ <0c0, 0c1, 0c2, 0c3>};>;";
+      const gathered = "((xs & {_}) | 0c) ~ <0c0.<>>";
+      expect(answer(`${quads} .f (.xs <[Quad]>)^{${gathered}}; f [0b01, 0b10]`))
+        .toBe("()");
+      asked(quads, ".xs <[Quad]>", [[gathered, OPEN]]);
+      // Nor when the type lists the pieces itself.
+      const listed = ".Listed <0c0, 0c1, 0c2, 0c3>;";
+      expect(
+        answer(`${listed} .f (.xs <[Listed]>)^{${gathered}}; f [0b01, 0b10]`),
+      ).toBe("()");
+      asked(listed, ".xs <[Listed]>", [[gathered, OPEN]]);
+    });
+
     it("are not a row of Bits, nor a list that holds something", () => {
       asked("", ".xs <0b0.<>>", [
         ["(xs ? {1} : {2}) = 1", "<>"],
@@ -1578,6 +1605,68 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(100);
     expect(examples).toBeGreaterThan(60);
+  });
+
+  // Spec a35/06: what is gathered into a row need only be shown to be a piece.
+  it("of a list whose elements are shown to be pieces, gathered", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 719;
+    const GIVEN =
+      `.Side <<>, []>; .Mix <<>, [], 1>; .Loose <<>, (), 0b1>; .Wide <0b0, 0b1, 0b01>;
+.Bit <.?+ {_ ~ <0b0, 0b1>};>; .Quad <.?+ {_ ~ <0c0, 0c1, 0c2, 0c3>};>; .Listed <0c0, 0c1, 0c2, 0c3>;
+.Sides <[Side]>; .Mixes <[Mix]>; .Looses <[Loose]>; .Bits <[Bit]>; .Quads <[Quad]>;`;
+    const MEMBERS =
+      "[] [<>] [[]] [<>,[]] [[],[]] [1,<>] [0b1,<>] [0b0] [0b1,0b0] [0b01] [0b01,0b10] [0c1] [0c2,0c0] [0c0]"
+        .split(" ");
+    const TYPES =
+      "Sides Sides Sides Mixes Looses <[Wide]> <[Wide]> <[Bit]> <[Bit]> <[Quad]> <[Quad]> <[Listed]> <[Listed]>"
+        .split(" ");
+    const { settled, examples, wrong } = sweep(
+      500,
+      TYPES,
+      MEMBERS,
+      ["p", "q"],
+      () => {
+        const empty = pick(["0b", "0b", "0c"]);
+        const row = (): string => {
+          const name = pick(["p", "q"]);
+          const step = pick([
+            "s - t",
+            "s - t",
+            "t - s",
+            "s.! - t.!",
+            "(s - t).!",
+            "(s - t) +^ (t - s)",
+            "s +^ t",
+          ]);
+          return pick([
+            `((p ${pick(["|&|", "&|&"])} q) & (.s, .t)^{${step}} | ${empty})`,
+            `((${name} & {_}) | ${empty})`,
+            `((${name} & {_}) | ${empty})`,
+            `(${name} & {_ - ${pick(["<>", "[]", "0b1"])}} | ${empty})`,
+          ]);
+        };
+        const one = row();
+        return pick([
+          `${one} ~ <${empty}0.<>>`,
+          `${one} ~ <${empty}0.<>>`,
+          `${one} = ${row()}`,
+          `${one} = ${one.replace("s - t", "t - s")}`,
+          `${one}.! = ${row()}`,
+          `(${one} +^ ${row()}) = ${row()}`,
+          `[${one}] = [${row()}]`,
+          // As wide as the list is long, when each element is one piece.
+          `(${pick(["p", "q"])} & {${empty}0} | ${empty}) = (${one} +^ ${one})`,
+          `(${pick(["p", "q"])} & {${empty}0} | ${empty}) = (${one} +^ ${one})`,
+        ]);
+      },
+      GIVEN,
+    );
+    seed = resumed;
+    expect(wrong).toEqual([]);
+    expect(settled).toBeGreaterThan(80);
+    expect(examples).toBeGreaterThan(50);
   });
 
   // Spec a35/02d: an operator may error for some of the values that a type

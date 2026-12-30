@@ -313,11 +313,17 @@ the row of its pieces' opposites. `+^`, `+&` and `+|` of a row and one bit, or
 of two rows of one grain, are the row of that operator on each piece. A list of
 single pieces of one grain, folded into the empty Bits of that grain, is the row
 with those pieces; anything else folded into Bits is a term nothing is known of.
-Two rows of one grain are `=` when their pieces are. A row is of its own type,
-of no other grain's, and is `=` to no list. What `.!` and the three operators
-answer for a piece is a piece, so a list of them folds to a row too. Grain 5,
-spelled `0v`, sets two limits: a claim about two of its rows takes 1057 graphs
-(`MAX_GRAPHS`), and its 32 pieces are all among the examples (`MAX_VALUES`)
+An element need not be made as a piece. For the empty Bits of grain 1, `isPiece`
+asks the solver whether each element is always one bit, as the difference of two
+sides is (a35/06). That is a question asked inside the one being settled. It is
+asked of grain 1 only: `=` ignores the grain, so `0b01` is `=` to a piece of
+grain 2 and is two pieces of grain 1. For the same reason a name whose type
+lists pieces is a `StandInPiece` at grain 1 only (`listedPiece`). Two rows of
+one grain are `=` when their pieces are. A row is of its own type, of no other
+grain's, and is `=` to no list. What `.!` and the three operators answer for a
+piece is a piece, so a list of them folds to a row too. Grain 5, spelled `0v`,
+sets two limits: a claim about two of its rows takes 1057 graphs (`MAX_GRAPHS`),
+and its 32 pieces are all among the examples (`MAX_VALUES`)
 ([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)).
 
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always

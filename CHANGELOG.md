@@ -5,6 +5,30 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.97.1 2026-12-30
+
+- **The Hotel is written on rows of Bits.** `hc/hotel.hc` and
+  `doc/hotel-tutorial.md` no longer have a `Strip`, a history or `pack`. A
+  Xorridor is a row of bits, as `0b010`. A number is a row whose digits are its
+  entries, in `0b`, `0c`, `0o`, `0x` and `0v` for ranks 1 to 5, so `i * i = -1`
+  is `times [cayley, 0c1, 0c1]` and answers `0c2`. `Denum` takes the same rows.
+- **The Hotel tutorial uses `<>` and `[]` as its two states.**
+  `doc/hotel-tutorial.md` no longer builds a `Contrast` class with `heads` and
+  `tails`. A Contrast is `<<>, []>`, with HC's own `.!` and `-`, as in
+  `hc/hotel.hc`.
+- **`?~` settles a fold over rows of Bits sooner.** It now tries what it guesses
+  about a fold on short rows first, as it did on short lists. One claim of the
+  Hotel's takes 2.4 seconds and took 24. No answer changes.
+- **`?~` knows that the difference of two sides is a bit.** So a claim about a
+  row gathered from differences settles, such as
+  `{((p |&| q) & (.s, .t)^{s - t} | 0b) ~ <0b0.<>>} ?~ (.p <[<<>, []>]>, .q <[<<>, []>]>)`,
+  which is `<>`. It was `$!.unsettled`.
+- **`?~` no longer reads a type of wider digits as one digit.** `<0c0, 0c1>`
+  allows whatever is `=` to one of its members, so it allows `0b01`, which is
+  two digits of `0b`. A claim that gathered such values into `0c` was `<>` where
+  a call answered `()`, and is now `$!.unsettled`. Types that list `0b0` and
+  `0b1` are settled as before.
+
 ## v0.97.0 2026-12-30
 
 - **`0v` spells Bits of grain 5** (#715). Each digit is 5 bits, `0` to `9` and

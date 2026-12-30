@@ -1111,6 +1111,11 @@ class Asked implements Inquiry, Knowledge {
       type.asArray().map((value) => value.referent()).filter(isPlainValue)
     );
     const type = list.type?.value;
+    // A row of Bits is no list, so its pieces are asked for by its grain.
+    const grain = type && bitsGrainOf(type);
+    if (grain !== undefined) {
+      return this.pieceType(grain).asArray().map((piece) => this.termOf(piece));
+    }
     const values = new Set(
       [Frame.all, Frame.nil, ...listed].filter((value) =>
         !type ||
@@ -1317,11 +1322,18 @@ class Asked implements Inquiry, Knowledge {
     return { names: [name], body, always: true };
   }
 
-  /** The grain of the pieces `type` lists, when it lists nothing else. */
+  /**
+   * The grain of the pieces `type` lists, when it lists nothing else and any
+   * value it admits is such a piece. A value is admitted by `=`, which ignores
+   * the grain, so `<0c0, 0c1>` admits `0b01`, which is two pieces of grain 1.
+   * What is `=` to one bit is one bit wide, and has no other grain.
+   */
   private listedPiece(type: Frame): Grain | undefined {
     if (!this.listsValues(type)) return undefined;
     const grains = type.asArray().map((each) => this.pieceGrain(each));
-    return grains.every((grain) => grain === grains[0]) ? grains[0] : undefined;
+    return grains.length > 0 && grains.every((grain) => grain === 1)
+      ? 1
+      : undefined;
   }
 
   /** The grain of `frame`, when it is known to be one piece of Bits. */
@@ -1728,9 +1740,37 @@ class Asked implements Inquiry, Knowledge {
     const open = listOf(list);
     if (!open || open.list instanceof StandInKept) return undefined;
     const elements = [open.list.opened(this.depth).element, ...open.last ?? []];
-    return elements.every((each) => this.pieceGrain(each) === grain)
-      ? this.rowOf(grain, list as StandIn)
-      : undefined;
+    if (elements.every((each) => this.pieceGrain(each) === grain)) {
+      return this.rowOf(grain, list as StandIn);
+    }
+    if (!elements.every((each) => this.isPiece(each, grain))) return undefined;
+    return this.rowOf(
+      grain,
+      this.mapped(
+        list as StandIn,
+        (each) =>
+          this.pieceGrain(each) === undefined
+            ? this.piece(this.termOf(each), grain)
+            : each,
+      ),
+    );
+  }
+
+  /**
+   * Whether `frame` is always one piece of Bits of `grain`, though it is not
+   * made as one, which is asked of grain 1 alone. The difference of two sides, `s - t`, is always one bit when
+   * each side is `<>` or `[]` (spec a35/04).
+   */
+  private isPiece(frame: Frame, grain: Grain): boolean {
+    const known = this.pieceGrain(frame);
+    if (known !== undefined) return known === grain;
+    // `=` ignores the grain, so `0b01` is `=` to `0c1` and is two pieces. What
+    // is `=` to one bit is one bit wide, and has no other grain.
+    if (grain !== 1) return false;
+    if (!this.standsIn(frame)) return false;
+    const pieces = this.typeTerm(this.pieceType(grain));
+    const asked = this.terms.of("~", this.termOf(frame), pieces);
+    return this.solver.settle(asked, freeElements(asked)) === true;
   }
 
   /**

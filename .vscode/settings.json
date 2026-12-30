@@ -1,5 +1,21 @@
 {
   "deno.enable": true,
   "deno.lint": true,
-  "deno.unstable": false
+  "deno.unstable": false,
+  "cSpell.words": [
+    "André",
+    "cayley",
+    "Cayley",
+    "denum",
+    "Denum",
+    "Denums",
+    "diaphoric",
+    "Homoiconic",
+    "Scholze",
+    "shtuka",
+    "Weil",
+    "xorridor",
+    "Xorridor",
+    "Xorridors"
+  ]
 }
