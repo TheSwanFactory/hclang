@@ -25,12 +25,13 @@
  */
 import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
-import { FrameBits } from "./frame-bits.ts";
+import { FrameBits, type Grain } from "./frame-bits.ts";
 import { FrameHandle } from "./frame-handle.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import { FrameListType } from "./frame-list-type.ts";
 import { FrameParentType } from "./frame-parent-type.ts";
 import { FrameSchema } from "./frame-schema.ts";
+import { FrameType } from "./frame-type.ts";
 import { FrameOperator } from "./frame-symbol.ts";
 import { BoundMethod, type ReceiverState } from "./bound-method.ts";
 import { isFrameMatcher } from "./frame-match.ts";
@@ -69,6 +70,9 @@ import {
 
 /** The binary operators that answer equal values for equal operands. */
 const PURE: ReadonlySet<string> = new Set(["-", "+^", "+&", "+|"]);
+
+/** The operators that work on Bits bit by bit, and so on each piece. */
+const BITWISE: ReadonlySet<string> = new Set(["+^", "+&", "+|"]);
 
 /** The operators that read the elements of both sides. */
 const PAIRING: ReadonlySet<string> = new Set(["|&|", "&|&"]);
@@ -368,6 +372,60 @@ class StandInChoice extends StandIn {
   }
 }
 
+/**
+ * What stands for one piece of Bits: one of the values that a piece of its
+ * grain can be (spec a35/02). Its opposite is such a piece too.
+ */
+class StandInPiece extends StandIn {
+  constructor(term: Term, asked: Asked, public readonly grain: Grain) {
+    super(term, asked);
+  }
+
+  public override opposite(): Frame {
+    return this.asked.piece(this.asked.terms.of("!", this.term), this.grain);
+  }
+
+  public override moved(from: number, to: number, side: string): Frame {
+    const term = this.asked.terms.moved(this.term, from, to, side);
+    return term === this.term ? this : this.asked.piece(term, this.grain);
+  }
+}
+
+/**
+ * A row of Bits with no length (spec a35/02). It is the fold of its pieces,
+ * which are kept as the list they would be. It is not that list: nothing is
+ * appended to it, and it is `=` to no list.
+ */
+class StandInRow extends StandIn {
+  constructor(
+    asked: Asked,
+    public readonly grain: Grain,
+    /** The pieces: a list with no length, or such a list made longer. */
+    public readonly pieces: StandIn,
+  ) {
+    super(asked.terms.of(`row:${grain}`, pieces.term), asked);
+  }
+
+  public override moved(from: number, to: number, side: string): Frame {
+    const pieces = this.pieces.moved(from, to, side);
+    return pieces === this.pieces
+      ? this
+      : this.asked.rowOf(this.grain, pieces as StandIn);
+  }
+
+  /** The opposite of a row is the row of the opposites of its pieces. */
+  public override opposite(): Frame {
+    return this.asked.rowOf(
+      this.grain,
+      this.asked.mapped(this.pieces, (piece) => oppositeOf(piece)),
+    );
+  }
+}
+
+/** What `.!` answers for `value`, as `compute` asks it. */
+const oppositeOf = (value: Frame): Frame =>
+  value.referent().opposite() ?? Frame.error("$!.name-missing .!");
+
 /** `value` as a list, when it stands for one. */
 const listOf = (value: Frame | undefined): Listed | undefined =>
   value instanceof StandIn ? value.asList() : undefined;
@@ -440,7 +498,7 @@ class Asked implements Inquiry, Knowledge {
     if (!(answer instanceof StandIn)) {
       return !answer.isError() && answer !== Frame.all && answer !== Frame.nil;
     }
-    if (answer.asList()) return true;
+    if (answer.asList() || answer instanceof StandInRow) return true;
     return !isAnswer(answer.term) &&
       [this.yes, this.no].every((side) =>
         this.solver.settle(
@@ -452,6 +510,16 @@ class Asked implements Inquiry, Knowledge {
 
   public standIn(term: Term): StandIn {
     return new StandIn(term, this);
+  }
+
+  /** What stands for one piece of Bits of `grain`. */
+  public piece(term: Term, grain: Grain): StandIn {
+    return new StandInPiece(term, this, grain);
+  }
+
+  /** The row of Bits of `grain` whose pieces are the list `pieces`. */
+  public rowOf(grain: Grain, pieces: StandIn): StandIn {
+    return new StandInRow(this, grain, pieces);
   }
 
   public isOpen(value: Frame): boolean {
@@ -509,6 +577,15 @@ class Asked implements Inquiry, Knowledge {
    * and `~` both ask here.
    */
   private membership(value: Frame, type: Frame): Term {
+    // A row is of the type of Bits of its grain, and so is one piece of it.
+    const grain = bitsGrainOf(type);
+    const held = value.referent();
+    const own = held instanceof StandInRow ? held.grain : this.pieceGrain(held);
+    if (grain !== undefined && own !== undefined) {
+      return own === grain ? this.yes : this.no;
+    }
+    // A list is not Bits, whatever it holds.
+    if (grain !== undefined && listOf(held)) return this.no;
     const typed = this.typeTerm(type);
     const term = this.termOf(value);
     return term.type === typed
@@ -532,6 +609,8 @@ class Asked implements Inquiry, Knowledge {
         ? this.branch(key, left, right, receiverState)
         : undefined;
     }
+    const rowed = this.operateOnRow(key, left, right);
+    if (rowed) return rowed;
     if (key === "=") {
       const same = this.sameLength(left, right);
       if (same) return same;
@@ -545,9 +624,9 @@ class Asked implements Inquiry, Knowledge {
     // An object's own operators answered before this was asked, so one that
     // reaches here has none of this spelling.
     if (PURE.has(key) && !made) {
-      return this.standIn(
-        this.terms.of(key, this.termOf(left), this.termOf(right)),
-      );
+      const term = this.terms.of(key, this.termOf(left), this.termOf(right));
+      const grain = BITWISE.has(key) ? this.pieceOf(left, right) : undefined;
+      return grain === undefined ? this.standIn(term) : this.piece(term, grain);
     }
     for (const [side, other] of [[left, right], [right, left]]) {
       const each = side instanceof StandIn
@@ -712,6 +791,11 @@ class Asked implements Inquiry, Knowledge {
   /** Whether `frame` is nil, or its types do not say that it is not. */
   public mayBeNil(frame: Frame): boolean {
     if (!this.standsIn(frame)) return frame.referent().is.void === true;
+    // Bits are not nil, whether a row or one piece.
+    if (
+      frame.referent() instanceof StandInRow ||
+      this.pieceGrain(frame) !== undefined
+    ) return false;
     const term = this.termOf(frame);
     if (term === this.notNil) return false;
     const isNil = this.terms.of("=", term, this.no);
@@ -736,6 +820,10 @@ class Asked implements Inquiry, Knowledge {
     const [left, right] = values;
     if (schemaPredicateOf(left)) return undefined;
     const answer = withInquiry(undefined, () => {
+      if (op.startsWith("row:")) {
+        const grain = Number(op.slice("row:".length)) as Grain;
+        return operation("|", left, new FrameBits(0n, 0, grain));
+      }
       if (op === "neg") return new FrameOperator("-").call(left);
       if (op === "!") {
         return left.opposite() ?? Frame.error("$!.name-missing .!");
@@ -755,6 +843,8 @@ class Asked implements Inquiry, Knowledge {
     const { always, never } = invariantsOf(type.value!);
     for (const law of always) this.readLaw(type, law, true, laws);
     for (const law of never) this.readLaw(type, law, false, laws);
+    const grain = bitsGrainOf(type.value!);
+    if (grain !== undefined) laws.push(this.pieceLaw(type, grain));
     if (!this.unread.has(type)) return laws;
     // What was read while this type was taken to be readable is dropped.
     const kept = laws.filter((law) =>
@@ -780,6 +870,12 @@ class Asked implements Inquiry, Knowledge {
         return term.value ? term : this.compute("list", [])!;
       })
       : [];
+  }
+
+  /** A type of Bits lists no value: its law about each piece is all it says. */
+  public listsNothing(type: Term): boolean {
+    const schema = type.value!;
+    return bitsGrainOf(schema) !== undefined || schema.asArray().length === 0;
   }
 
   public someElements(list: Term): readonly Term[] {
@@ -911,7 +1007,82 @@ class Asked implements Inquiry, Knowledge {
     const type = plainType(schema);
     if (type instanceof FrameParentType) return this.madeBy(type, termFor);
     if (type instanceof FrameListType) return this.listOfAny(type.element);
-    return this.standIn(termFor(this.typeTerm(type)));
+    const grain = bitsGrainOf(type);
+    // An element of a list has no name of its own for its pieces to come from.
+    if (grain !== undefined && !this.inElement) {
+      return this.rowOfAny(type, grain, termFor);
+    }
+    const term = termFor(this.typeTerm(type));
+    const piece = this.listedPiece(type);
+    return piece === undefined ? this.standIn(term) : this.piece(term, piece);
+  }
+
+  /**
+   * A row of Bits with no length (spec a35/02, 4.1). Any one piece stands for
+   * all of them, as any one element does for a list.
+   */
+  private rowOfAny(type: Frame, grain: Grain, termFor: TermFor): Frame {
+    const source = termFor(this.typeTerm(type));
+    const at = (depth: number, side: string): Frame =>
+      this.piece(this.terms.of(`elem:${depth}${side}`, source), grain);
+    return this.rowOf(
+      grain,
+      new StandInList(this, 0, source, at(0, ""), at),
+    );
+  }
+
+  /** The type that lists the pieces a row of `grain` can have. */
+  private pieceType(grain: Grain): Frame {
+    return new FrameArray(Array.from(
+      { length: 2 ** grain },
+      (_, value) => new FrameBits(BigInt(value), grain, grain),
+    ));
+  }
+
+  /**
+   * The one law of a type of Bits: any piece of a row is one of the pieces of
+   * its grain. It is the law `listTypeTerm` states of a list.
+   */
+  private pieceLaw(type: Term, grain: Grain): Law {
+    const name = this.terms.name(type);
+    const element = this.terms.of("elem:0", name);
+    const pieces = this.typeTerm(this.pieceType(grain));
+    const typed = this.terms.of("~", element, pieces);
+    const each = (body: Term): Term => this.terms.of("each:0", name, body);
+    const body = this.terms.of("=", each(typed), each(this.yes));
+    return { names: [name], body, always: true };
+  }
+
+  /** The grain of the pieces `type` lists, when it lists nothing else. */
+  private listedPiece(type: Frame): Grain | undefined {
+    if (!this.listsValues(type)) return undefined;
+    const grains = type.asArray().map((each) => this.pieceGrain(each));
+    return grains.every((grain) => grain === grains[0]) ? grains[0] : undefined;
+  }
+
+  /** The grain of `frame`, when it is known to be one piece of Bits. */
+  private pieceGrain(frame: Frame): Grain | undefined {
+    const value = frame.referent();
+    if (value instanceof StandInPiece) return value.grain;
+    if (value instanceof StandInChoice) {
+      const [yes, no] = value.ways().map((way) => this.pieceGrain(way));
+      return yes === no ? yes : undefined;
+    }
+    return value instanceof FrameBits && value.grain <= 4 &&
+        value.bitLength() === value.grain
+      ? value.grain
+      : undefined;
+  }
+
+  /**
+   * The grain of what a bitwise operator answers for two pieces of one grain,
+   * or for a piece and one bit, which is applied to every bit of the piece.
+   */
+  private pieceOf(left: Frame, right: Frame): Grain | undefined {
+    const [one, other] = [this.pieceGrain(left), this.pieceGrain(right)];
+    if (one === undefined || other === undefined) return undefined;
+    if (one === other) return one;
+    return one === 1 ? other : other === 1 ? one : undefined;
   }
 
   /**
@@ -1068,21 +1239,32 @@ class Asked implements Inquiry, Knowledge {
     receiverState?: ReceiverState,
   ): Frame | undefined {
     if (!schemaPredicateOf(receiver)) throw new Unsettled("&");
+    // `&` hands out the pieces of a row as it does the elements of a list.
+    if (list instanceof StandInRow) list = list.pieces;
     if (!(list instanceof StandIn)) return undefined;
+    const step = (element: Frame): Frame =>
+      receiver.collectingCopy().call(element, Frame.nil, receiverState);
     const longer = list.asList();
     if (longer?.last) {
-      const first = this.mapEach(longer.list, receiver, receiverState);
+      const first = this.mapEach(longer.list, step);
       const rest = operation("&", known(longer.last), receiver, receiverState);
       return new StandInLonger(this, first, rest.elements());
     }
-    return this.mapEach(list, receiver, receiverState);
+    return this.mapEach(list, step);
+  }
+
+  /** `list` with `step` done to each of its elements, as `&` does it. */
+  public mapped(list: StandIn, step: (element: Frame) => Frame): StandIn {
+    const longer = list.asList();
+    if (!longer?.last) return this.mapEach(list, step);
+    const first = this.mapEach(longer.list, step);
+    return new StandInLonger(this, first, longer.last.map(step));
   }
 
   /** What `f` answers for any one element of a list with no known element. */
   private mapEach(
     list: StandIn,
-    receiver: Frame,
-    receiverState?: ReceiverState,
+    step: (element: Frame) => Frame,
   ): StandInList {
     const depth = this.depth;
     const at = (inner: number, side: string): Frame => {
@@ -1091,9 +1273,7 @@ class Asked implements Inquiry, Knowledge {
       this.depth = inner + 1;
       try {
         // It is run as often as there are elements, and here once.
-        return onlyWritingWhatItMakes(() =>
-          receiver.collectingCopy().call(element, Frame.nil, receiverState)
-        );
+        return onlyWritingWhatItMakes(() => step(element));
       } finally {
         this.depth = outer;
       }
@@ -1104,6 +1284,9 @@ class Asked implements Inquiry, Knowledge {
   }
 
   private pair(key: string, left: Frame, right: Frame): Frame | undefined {
+    // A row is paired by its pieces.
+    if (left instanceof StandInRow) left = left.pieces;
+    if (right instanceof StandInRow) right = right.pieces;
     if (!(left instanceof StandIn) && !(right instanceof StandIn)) {
       return undefined;
     }
@@ -1202,7 +1385,7 @@ class Asked implements Inquiry, Knowledge {
     receiverState?: ReceiverState,
   ): Frame | undefined {
     if (receiver instanceof FrameBits) {
-      return this.standIn(
+      return this.gathered(list, receiver) ?? this.standIn(
         this.terms.of("fold", this.termOf(list), this.termOf(receiver)),
       );
     }
@@ -1217,6 +1400,118 @@ class Asked implements Inquiry, Knowledge {
       throw new Unsettled("|");
     }
     return undefined;
+  }
+
+  /**
+   * A list of single pieces, folded into the empty Bits of their grain, is the
+   * row with those pieces (spec a35/02, 4.2). A row folded into it is the row.
+   */
+  private gathered(list: Frame, receiver: FrameBits): Frame | undefined {
+    const { grain } = receiver;
+    if (grain > 4 || receiver.bitLength() !== 0) return undefined;
+    if (list instanceof StandInRow) {
+      return list.grain === grain ? list : undefined;
+    }
+    const open = listOf(list);
+    if (!open) return undefined;
+    const elements = [open.list.opened(this.depth).element, ...open.last ?? []];
+    return elements.every((each) => this.pieceGrain(each) === grain)
+      ? this.rowOf(grain, list as StandIn)
+      : undefined;
+  }
+
+  /**
+   * What an operator answers for a row of Bits (spec a35/02, 4.2). Two rows are
+   * `=` when their pieces are. A row is `=` to no list, and it is not nil. An
+   * operator that works bit by bit works on each piece: of a row and one bit,
+   * or of two rows of one grain, pair by pair (`paired`). Rows of two grains
+   * are not paired, since their pieces are not as wide.
+   */
+  private operateOnRow(
+    key: string,
+    left: Frame,
+    right: Frame,
+  ): Frame | undefined {
+    const [one, other] = [left, right].map((side) =>
+      side instanceof StandInRow ? side : undefined
+    );
+    if (!one && !other) return undefined;
+    if (key === "=") return this.sameRow(one ?? other!, one ? right : left);
+    if (!BITWISE.has(key)) return undefined;
+    if (one && other) {
+      if (one.grain !== other.grain) return undefined;
+      const pairs = this.paired(one, other);
+      return pairs && this.rowOf(
+        one.grain,
+        this.mapped(pairs, (pair) => {
+          const [x, y] = pair.elements();
+          return operation(key, x, y);
+        }),
+      );
+    }
+    const row = (one ?? other)!;
+    const bit = one ? right : left;
+    if (this.pieceGrain(bit) !== 1) return undefined;
+    return this.rowOf(
+      row.grain,
+      this.mapped(
+        row.pieces,
+        (piece) =>
+          one ? operation(key, piece, bit) : operation(key, bit, piece),
+      ),
+    );
+  }
+
+  /**
+   * The pieces of two rows of one grain, pair by pair, for an operator that
+   * works bit by bit (spec a35/02b). Rows of two widths error, and a claim is
+   * not about values for which a step errors, so the pairs are a zip's. The
+   * exception is a row of one bit, which is spread over every bit of the other:
+   * at grain 1 the pairs are as many as the longer row has, and not the
+   * shorter. Rows made longer are left to no rule.
+   */
+  private paired(one: StandInRow, other: StandInRow): StandIn | undefined {
+    if (one.grain !== 1) {
+      return this.pair("|&|", one.pieces, other.pieces) as StandIn;
+    }
+    const lists = [one, other].map((row) => row.pieces.asList());
+    if (lists.some((list) => !list || list.last)) return undefined;
+    const at = (depth: number, side: string): Opened[] =>
+      [one, other].map((row) => row.pieces.opened(depth, side));
+    const pairOf = (ends: Opened[]): Frame =>
+      new FrameArray(ends.map(({ element }) => element));
+    const ends = at(this.depth, "");
+    return new StandInList(
+      this,
+      this.depth,
+      this.terms.spread(ends[0].source, ends[1].source),
+      pairOf(ends),
+      (depth, side) => pairOf(at(depth, side)),
+    );
+  }
+
+  /** Whether a row is `=` to `other`: by its pieces, when `other` is Bits. */
+  private sameRow(row: StandInRow, other: Frame): Frame | undefined {
+    if (other instanceof StandInRow) {
+      return row.grain === other.grain
+        ? operation("=", row.pieces, other.pieces)
+        : undefined;
+    }
+    if (other instanceof FrameBits) {
+      // Bits that are no whole number of pieces are no row of this grain.
+      if (other.bitLength() % row.grain !== 0) return Frame.nil;
+      const cut = new FrameBits(
+        other.unsignedValue(),
+        other.bitLength(),
+        row.grain,
+      );
+      const pieces = cut.bitLength() === 0 ? [] : cut.elements();
+      return operation("=", row.pieces, new FrameArray(pieces));
+    }
+    return other === Frame.nil || other === Frame.all || isPlainList(other) ||
+        listOf(other)
+      ? Frame.nil
+      : undefined;
   }
 
   /**
@@ -1309,9 +1604,20 @@ function hasDefaults(maker: Frame): boolean {
   return closure instanceof FrameLazy && closure.hasDefaults();
 }
 
+/** The grain of a type of Bits whose pieces have digits, or undefined. */
+function bitsGrainOf(type: Frame): Grain | undefined {
+  const sample = type instanceof FrameType ? type.sample() : undefined;
+  return sample instanceof FrameBits && sample.grain <= 4
+    ? sample.grain
+    : undefined;
+}
+
 /** Whether two frames are one type, read twice. */
 function sameType(left: Frame, right: Frame): boolean {
   if (left === right) return true;
+  // A type of Bits is told apart by its grain, and by nothing else.
+  const [one, other] = [bitsGrainOf(left), bitsGrainOf(right)];
+  if (one !== undefined || other !== undefined) return one === other;
   if (!(left instanceof FrameSchema) || !(right instanceof FrameSchema)) {
     return false;
   }

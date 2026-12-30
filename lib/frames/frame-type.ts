@@ -28,6 +28,11 @@ export class FrameType extends Frame implements FrameMatcher {
     return new FrameType(representative.valueType(), representative);
   }
 
+  /** The value this type was read from, which says what its values are. */
+  public sample(): Frame {
+    return this.representative;
+  }
+
   public matches(value: Frame): boolean {
     return this.match(value).matched;
   }
