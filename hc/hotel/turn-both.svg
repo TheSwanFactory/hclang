@@ -24,7 +24,7 @@
     <rect x="270.73" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
       stroke="#000" stroke-width="1.2431999999999999" />
     <text x="332" y="129" font-size="27" font-weight="600" text-anchor="middle"
-      fill="#172b44">×</text>
+      fill="#172b44">*</text>
     <rect x="368.5" y="102.5" width="37" height="37" rx="3" fill="#20C565"
       stroke="none" stroke-width="1.5" />
     <rect x="379.23" y="113.23" width="15.54" height="15.54" rx="0" fill="white"
@@ -76,7 +76,7 @@
     <circle cx="278.5" cy="225" r="7.77" fill="#000" stroke="none"
       stroke-width="2" />
     <text x="332" y="233" font-size="27" font-weight="600" text-anchor="middle"
-      fill="#172b44">×</text>
+      fill="#172b44">*</text>
     <rect x="368.5" y="206.5" width="37" height="37" rx="3" fill="#20C565"
       stroke="none" stroke-width="1.5" />
     <rect x="379.23" y="217.23" width="15.54" height="15.54" rx="0" fill="white"
@@ -128,7 +128,7 @@
     <circle cx="278.5" cy="329" r="7.77" fill="#000" stroke="none"
       stroke-width="2" />
     <text x="332" y="337" font-size="27" font-weight="600" text-anchor="middle"
-      fill="#172b44">×</text>
+      fill="#172b44">*</text>
     <rect x="368.5" y="310.5" width="37" height="37" rx="3" fill="#fff"
       stroke="#abb8c5" stroke-width="1.5" />
     <circle cx="387.0" cy="329" r="7.77" fill="#000" stroke="none"

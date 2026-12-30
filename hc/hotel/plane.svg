@@ -124,8 +124,8 @@
     <path d="M552 269 Q480 190 398 271" stroke="#52667c" stroke-width="2"
       fill="none" stroke-linecap="round" stroke-linejoin="round"
       marker-end="url(#arrow)" />
-    <text x="480" y="201" font-size="21" font-weight="700" text-anchor="middle"
-      fill="#172b44">× i</text>
+    <text x="590" y="262" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">* i</text>
     <text x="480" y="432" font-size="23" font-weight="600" text-anchor="middle"
       fill="#172b44">0c0001111   →   0c1112222</text>
     <text x="480.0" y="470" font-size="19" font-weight="400"

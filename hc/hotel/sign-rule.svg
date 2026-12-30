@@ -3,7 +3,7 @@
   <title
     id="title">The Xorridor chooses the axis; the law chooses the end</title>
   <desc
-    id="desc">North × north is east under still, and west under Cayley–Dickson.</desc>
+    id="desc">North * north is east under still, and west under Cayley–Dickson.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
@@ -23,7 +23,7 @@
     <rect x="501.05" y="94.55" width="18.9" height="18.9" rx="0" fill="white"
       stroke="#000" stroke-width="1.512" />
     <text x="480" y="161" font-size="23" font-weight="700" text-anchor="middle"
-      fill="#172b44">north × north</text>
+      fill="#172b44">north * north</text>
     <line x1="480" y1="170" x2="480" y2="209" stroke="#172b44"
       stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
     <line x1="190" y1="237" x2="770" y2="237" stroke="#172b44"
@@ -56,6 +56,6 @@
       fill="#52667c">still: no turn</text>
     <text x="480.0" y="368" font-size="19" font-weight="400"
       text-anchor="middle"
-      fill="#52667c">North × north is east under still, and west under Cayley–Dickson.</text>
+      fill="#52667c">North * north is east under still, and west under Cayley–Dickson.</text>
   </g>
 </svg>

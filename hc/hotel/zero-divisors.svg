@@ -14,7 +14,7 @@
     <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
       text-anchor="middle">At rank 5, undo ends</text>
     <text x="480" y="82" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">0v85 × 0va7</text>
+      fill="#172b44">0v85 * 0va7</text>
     <rect x="102.0" y="154.0" width="30" height="30" rx="3" fill="#fff"
       stroke="#abb8c5" stroke-width="1.5" />
     <circle cx="117.0" cy="169" r="6.3" fill="#000" stroke="none"

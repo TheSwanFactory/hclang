@@ -16,7 +16,7 @@
     <line x1="480" y1="76" x2="480" y2="430" stroke="#abb8c5"
       stroke-width="1" />
     <text x="240" y="93" font-size="23" font-weight="700" text-anchor="middle"
-      fill="#172b44">0b00 × 0b001</text>
+      fill="#172b44">0b00 * 0b001</text>
     <rect x="85" y="128" width="36" height="36" rx="3" fill="#fff"
       stroke="#abb8c5" stroke-width="1.5" />
     <circle cx="103.0" cy="146.0" r="7.56" fill="#000" />
@@ -76,7 +76,7 @@
     <text x="240" y="418" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">0b001001    value = 2</text>
     <text x="720" y="93" font-size="23" font-weight="700" text-anchor="middle"
-      fill="#172b44">0b01 × 0b001</text>
+      fill="#172b44">0b01 * 0b001</text>
     <rect x="565" y="128" width="36" height="36" rx="3" fill="#fff"
       stroke="#abb8c5" stroke-width="1.5" />
     <circle cx="583.0" cy="146.0" r="7.56" fill="#000" />

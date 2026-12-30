@@ -1213,12 +1213,12 @@ of 7 by 7 encounters, as in step 5. Its Denum counts them by where they land: at
 # [25, 12, 0, 12]
 ```
 
-| Block         | Encounters | Where they land |
-| ------------- | ---------- | --------------- |
-| 1 with 1      | 3 × 3 = 9  | 1               |
-| `i` with `-i` | 4 × 4 = 16 | 1               |
-| `i` with 1    | 4 × 3 = 12 | `i`             |
-| 1 with `-i`   | 3 × 4 = 12 | `-i`            |
+| Block         | Encounters   | Where they land |
+| ------------- | ------------ | --------------- |
+| 1 with 1      | `3 * 3 = 9`  | 1               |
+| `i` with `-i` | `4 * 4 = 16` | 1               |
+| `i` with 1    | `4 * 3 = 12` | `i`             |
+| 1 with `-i`   | `3 * 4 = 12` | `-i`            |
 
 Two of the blocks are squares, 3 by 3 and 4 by 4, and they land at 1. The other
 two are rectangles of 3 by 4. The conjugate gives them opposite signs, so they

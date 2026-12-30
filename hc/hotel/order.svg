@@ -64,7 +64,7 @@
     <rect x="477.44" y="280.44" width="15.12" height="15.12" rx="0" fill="white"
       stroke="#000" stroke-width="1.2096" />
     <text x="702" y="104" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">0o1 × 0o2</text>
+      fill="#172b44">0o1 * 0o2</text>
     <rect x="629.0" y="122.0" width="42" height="42" rx="3" fill="#20C565"
       stroke="none" stroke-width="1.5" />
     <rect x="641.18" y="134.18" width="17.64" height="17.64" rx="0" fill="white"
@@ -80,7 +80,7 @@
     <text x="702" y="188" font-size="18" font-weight="400" text-anchor="middle"
       fill="#52667c">0o7</text>
     <text x="702" y="220" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">0o2 × 0o1</text>
+      fill="#172b44">0o2 * 0o1</text>
     <rect x="629.0" y="238.0" width="42" height="42" rx="3" fill="#fff"
       stroke="#abb8c5" stroke-width="1.5" />
     <circle cx="650.0" cy="259" r="8.82" fill="#000" stroke="none"
