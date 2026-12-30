@@ -1519,11 +1519,11 @@ is `0b10`, and that is -1.
 So `0c1` is `i`, and these are the complex numbers with integer parts. The last
 answer is all sixteen multiplications, with 1, -1, `i` and `-i` in that order
 both down and across. The first two rows, as far as their second place, are the
-four of rank 1. Times `i` is a quarter turn, and four of them come back to
-`0c0`. That is Re-Entry.
+four of rank 1. Times `i` takes 1 to `i`, then to -1, then to `-i`, and the
+fourth comes back to 1. That is Re-Entry.
 
-Which way that turn goes is our choice. Exchange `i` and `-i`, and the picture
-turns the other way. In both, `i * i` is -1.
+Which way round that goes is our choice. Exchange `i` and `-i`, and it goes the
+other way. In both, `i * i` is -1.
 
 #### 9.2.1 The conjugate swaps the names `i` and `-i`
 
@@ -1563,28 +1563,41 @@ the **opposite choice** is as good. Both functions ask only whether the label of
 an axis has a `0b1`, so they work at every rank. There `conjugate` makes the
 opposite choice on every axis but the Identity's.
 
-#### 9.2.2 Rank 2 is a plane
+#### 9.2.2 Two ways to multiply
 
-A row of rank 2 is a **walk** in a plane, where each entry is one step. `point`
-says where it ends: `(a, b)`, for `a + bi`. Nothing was chosen for the centre,
-which is the number 0. Times `i` is a quarter turn. `part` reads one of the two
-integers: the entries of one orientation on the axis `r`, less those of the
-other.
+Now there are two ways to multiply a number by another:
 
-![Times i, the walk makes a quarter turn.](hotel/plane.png)
+- **Ordinary multiplication** takes them both as they are.
+- **Conjugate multiplication** takes the conjugate of the second one first.
+
+![Every entry times itself is 1, once the second is conjugated.](hotel/two-ways.png)
 
 ```
-.part (.xs, .r)^{(tally [xs, 0b0 + r]) - (tally [xs, 0b1 + r])};
-.point {[part [_, 0b0], part [_, 0b1]]};
-.walk 0c0001111;
-; [point walk, times [cayley, 0c1, walk], point (times [cayley, 0c1, walk])]
-# [[3, 4], 0c1112222, [-4, 3]]
+.ordinary (.xs, .ys)^{times [cayley, xs, ys]};
+.conjugated (.xs, .ys)^{times [cayley, xs, conjugate ys]};
+; 0c0213 & {.x _; 0c0213 & {ordinary [x, _]} | 0c}
+# [0c0213, 0c2031, 0c1320, 0c3102]
+; 0c0213 & {.x _; 0c0213 & {conjugated [x, _]} | 0c}
+# [0c0231, 0c2013, 0c1302, 0c3120]
 ```
+
+Multiply each entry by itself. The ordinary squares are 1, 1, -1 and -1. The
+conjugate ones are all 1.
+
+```
+; 0c0213 & {ordinary [_, _]}
+# [0c0, 0c0, 0c2, 0c2]
+; 0c0213 & {conjugated [_, _]}
+# [0c0, 0c0, 0c0, 0c0]
+```
+
+So the ordinary square says which axis an entry is on. The conjugate one says
+only that there is one entry. That is what a size should say.
 
 #### 9.2.3 The Denum of rank 2
 
-A walk has a count at each of the four Xorridors of Floor 2, which are the four
-digits `0c0123`:
+A row of rank 2 is a **walk**, and each entry is one step. It has a count at
+each of the four Xorridors of Floor 2, which are the four digits `0c0123`:
 
 - `A` at 1
 - `B` at `i`
@@ -1592,20 +1605,170 @@ digits `0c0123`:
 - `D` at `-i`
 
 That is `A + Bi - C - Di` with nothing subtracted, as `p - m` was at rank 1.
-`point` resolves it, to `A - C` and `B - D`. Adding `i` and then `-i` changes
-the Denum, and not the point.
+`part` reads one of the two integers: the entries of one orientation on the axis
+`r`, less those of the other. `point` resolves the Denum to both, `A - C` and
+`B - D`. They are `(a, b)`, for `a + bi`. Adding `i` and then `-i` changes the
+Denum, and not the point.
 
 ![The Denum changes, and the point does not.](hotel/detour.png)
 
 ```
 .denum {.xs _; moves & {tally [xs, _]}};
+.part (.xs, .r)^{(tally [xs, 0b0 + r]) - (tally [xs, 0b1 + r])};
+.point {[part [_, 0b0], part [_, 0b1]]};
+.walk 0c0001111;
 ; [denum walk, denum (walk + 0c13), point (walk + 0c13)]
 # [[3, 4, 0, 0], [3, 5, 0, 1], [3, 4]]
 ; [turned 0c0, turned 0c1, 0c13 = (0c1 + (turned 0c1))]
 # [0c2, 0c3, <>]
 ```
 
-#### 9.2.4 The sign rule at rank 2
+#### 9.2.4 Conjugate multiplication gives the magnitude
+
+Multiply `3 + 4i` by itself in both ways. Then swap the names `i` and `-i`, and
+do it again.
+
+```
+; [walk, conjugate walk] & {point (ordinary [_, _])}
+# [[-7, 24], [-7, -24]]
+; [walk, conjugate walk] & {point (conjugated [_, _])}
+# [[25, 0], [25, 0]]
+```
+
+The ordinary square depends on the names. The conjugate one does not, and it has
+no part at `i`. That is so for every number. The swap turns `n` times its
+conjugate into the conjugate times `n`, which is the same product, since order
+does not matter at rank 2. So its part at `i` is its own opposite, and that is
+0. An integer is left, which is the **squared magnitude**. The **magnitude** is
+its square root, so that of `3 + 4i` is 5.
+
+The walk has 7 steps: 3 of them are 1, and 4 are `i`. So either product is a
+square of 7 by 7 encounters. With the conjugate they fall into four blocks:
+
+- 1 with 1 is 9, and lands at 1.
+- `i` with `-i` is 16, and lands at 1.
+- The other two are 12 each, and land at `i` and at `-i`. Those cancel.
+
+What is left is 25, which is 9 + 16: **the sum of two squares.**
+
+![The two blocks of 12 cancel, and 9 + 16 is left.](hotel/forty-nine.png)
+
+```
+; [denum (conjugated [walk, walk]), denum (ordinary [walk, walk])]
+# [[25, 12, 0, 12], [9, 24, 16, 0]]
+```
+
+Without the conjugate the two blocks of 12 both land at `i` and do not cancel,
+and the 16 land at -1.
+
+The Denum with the conjugate has two readings:
+
+- The natural reading is 49. It is the square of the number of steps, and
+  belongs to the row.
+- The diaphoric reading is 25. It is the squared magnitude, and belongs to the
+  number.
+
+A longer walk to the same point has another total, and the same 25.
+
+```
+.squared {part [conjugated [_, _], 0b0]};
+.longer (walk + 0c13);
+; [walk, longer] & {[point _, (conjugated [_, _]).#, squared _]}
+# [[[3, 4], 49, 25], [[3, 4], 81, 25]]
+```
+
+Four things are counted, on every walk of up to two steps, or every two of them:
+
+- The natural reading is the square of the number of steps.
+- The squared magnitude of `a + bi` is `a * a + b * b`, and there is no part at
+  `i`.
+- It is 0 only for the number 0.
+- **Magnitudes multiply:** the squared magnitude of an ordinary product is the
+  product of the squared magnitudes. That is because the conjugate of a product
+  is the product of the conjugates.
+
+```
+.walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
+; walks |& failing{(conjugated [_, _]).# = (_.# * (_.#))} .#
+# 0
+; walks |& failing{.at (point _); (point (conjugated [_, _])) = [(at .0 * (at .0)) + (at .1 * (at .1)), 0]} .#
+# 0
+; walks |& failing{((squared _) = 0) = ((point _) = [0, 0])} .#
+# 0
+; [(walks &|& walks).#, (walks &|& walks) |& failing((.xs, .ys)^{(squared (ordinary [xs, ys])) = ((squared xs) * (squared ys))}) .#]
+# [441, 0]
+```
+
+#### 9.2.5 Conjugate multiplication gives the angle
+
+Now take the conjugate product of two different numbers, `u` with `v`. It can
+have a part at `i`. Take `steep`, which is `1 + 3i`, with `shallow`, which is
+`2 + i`. The product is `5 + 5i`.
+
+![The angle from 2 + i to 1 + 3i is the angle from 1 to 5 + 5i.](hotel/angle.png)
+
+```
+.steep 0c0111;
+.shallow 0c001;
+; [point steep, point shallow, point (conjugated [steep, shallow])]
+# [[1, 3], [2, 1], [5, 5]]
+; [squared steep, squared shallow, squared (conjugated [steep, shallow])]
+# [10, 5, 50]
+```
+
+Magnitudes multiply, so the magnitude of the product is already known: it is
+that of `u` times that of `v`. Divide by it, and what is left is the **angle**
+from `v` to `u`. It is two numbers whose squares add to 1:
+
+- The part at 1, divided, is the **cosine**.
+- The part at `i`, divided, is the **sine**.
+
+Here both are 5 divided by the square root of 50. They are equal, so the angle
+is 45 degrees. This is why the magnitude comes first: without it there is
+nothing to divide by. The number 0 has the magnitude 0, and so it has no angle.
+
+Swap the names `i` and `-i`, or take the angle from `u` to `v`. Either keeps the
+cosine, and gives the sine the opposite sign. So the size of an angle does not
+depend on our choice, and its direction does.
+
+```
+; [conjugated [conjugate steep, conjugate shallow], conjugated [shallow, steep]] & {point _}
+# [[5, -5], [5, -5]]
+; (walks &|& walks) |& failing((.xs, .ys)^{.at (point (conjugated [xs, ys])); ((at .0 * (at .0)) + (at .1 * (at .1))) = ((squared xs) * (squared ys))}) .#
+# 0
+; (walks &|& walks) |& failing((.xs, .ys)^{(point (conjugated [conjugate xs, conjugate ys])) = (point (conjugated [ys, xs]))}) .#
+# 0
+```
+
+#### 9.2.6 Times `i` is a quarter turn
+
+Multiply any number `w` by `z`, in the ordinary way. How far has it turned? The
+conjugate product of `z * w` with `w` is `z` times the squared magnitude of `w`.
+So the angle from `w` to `z * w` is the angle from 1 to `z`, whatever `w` is.
+
+```
+; (walks &|& walks) |& failing((.z, .w)^{.at (point z); .n (squared w); (point (conjugated [ordinary [z, w], w])) = [at .0 * n, at .1 * n]}) .#
+# 0
+; 0c0213 & {point (conjugated [ordinary [_, walk], walk])}
+# [[25, 0], [-25, 0], [0, 25], [0, -25]]
+```
+
+**So multiplying by a number turns by its angle, and scales by its magnitude.**
+The four entries have the magnitude 1, so they only turn. Times 1 is no turn,
+and times -1 is a half turn. Times `i` is a quarter turn, and times `-i` is a
+quarter turn back.
+
+Plot a walk step by step, with `point` as where it ends. Nothing was chosen for
+the centre, which is the number 0.
+
+![Times i, the walk makes a quarter turn.](hotel/plane.png)
+
+```
+; [point walk, ordinary [0c1, walk], point (ordinary [0c1, walk])]
+# [[3, 4], 0c1112222, [-4, 3]]
+```
+
+#### 9.2.7 The sign rule at rank 2
 
 To multiply two entries takes two answers:
 
@@ -1616,7 +1779,8 @@ At rank 1 there is one axis and no turn. At rank 2 the composition puts `i * i`
 on the axis of 1 and -1, and does not say at which end. Times 1 changes nothing,
 so that is the one thing left open:
 
-- `still` says 1. Then `1 + i` times `1 - i` is zero, as in 7.6.
+- `still` says 1. Then `1 + i` times `1 - i` is zero, as in 7.6, and a number
+  other than 0 has the magnitude 0.
 - `cayley` says -1. That is what step 8 asked: a turn must notice the newest
   step by itself.
 
@@ -1640,7 +1804,6 @@ rank 1, and `around` does it at rank 2. Its first line is where the rule shows:
 That is counted, on every two walks of up to two steps.
 
 ```
-.walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
 .around (.a, .b)^{[
   (((a .0) * (b .0)) + ((a .2) * (b .2))) + (((a .1) * (b .3)) + ((a .3) * (b .1))),
   (((a .0) * (b .1)) + ((a .1) * (b .0))) + (((a .2) * (b .3)) + ((a .3) * (b .2))),
@@ -1653,99 +1816,29 @@ That is counted, on every two walks of up to two steps.
 # 0
 ```
 
-#### 9.2.5 What does not depend on the choice
-
-What is read off a number must be the same after `i` and `-i` are exchanged. So
-multiply a number by its conjugate. The exchange turns `n` times its conjugate
-into the conjugate times `n`, which is the same product, since order does not
-matter at rank 2. So its part at `i` is its own opposite, and that is 0. An
-integer is left.
-
-- `measure` multiplies a number by its conjugate.
-- `own` multiplies it by itself, and does have a part at `i`.
-
-![The two blocks of 12 cancel, and 9 + 16 is left.](hotel/forty-nine.png)
-
-```
-.own {times [cayley, _, _]};
-.measure {times [cayley, _, conjugate _]};
-; [walk, conjugate walk] & {[(own _).#, point (own _)]}
-# [[49, [-7, 24]], [49, [-7, -24]]]
-; [walk, conjugate walk] & {[(measure _).#, point (measure _)]}
-# [[49, [25, 0]], [49, [25, 0]]]
-```
-
-So the exchange leaves alone:
-
-- only the part of `own` on the Identity's axis: -7, which is 9 - 16
-- the whole of `measure`, which has no part off that axis
-
-The walk has 7 steps: 3 of them are 1, and 4 are `i`. So either product is a
-square of 7 by 7 encounters. With the conjugate they fall into four blocks:
-
-- 1 with 1 is 9, and lands at 1.
-- `i` with `-i` is 16, and lands at 1.
-- The other two are 12 each, and land at `i` and at `-i`. Those cancel.
-
-What is left is 25, which is 9 + 16: **the sum of two squares.** It was not
-looked for. Of the two products, it is the one that the exchange leaves alone
-whole. The interlude below takes it to Pythagoras' theorem.
-
-```
-; [denum (measure walk), denum (own walk)]
-# [[25, 12, 0, 12], [9, 24, 16, 0]]
-```
-
-Without the conjugate the two blocks of 12 both land at `i` and do not cancel,
-and the 16 land at -1.
-
-The two numbers are two readings of one Denum:
-
-- The 49 is the natural reading, and belongs to the row.
-- The 25 is the diaphoric reading, and belongs to the number.
-
-A longer walk to the same point has another total, and the same 25.
-
-```
-.longer (walk + 0c13);
-; [walk, longer] & {[point _, (measure _).#, point (measure _)]}
-# [[[3, 4], 49, [25, 0]], [[3, 4], 81, [25, 0]]]
-```
-
 ### 9A. Interlude: Pythagoras' theorem
 
-Let two walks meet as `measure` does, and its part on the Identity's axis says
-how far they agree. Two walks, neither level with nothing, are at right angles
-when it is 0. That is a definition, made of meeting and nothing else, and a walk
-and its quarter turn fit it. Three things hold:
+`across` is the part at 1 of the conjugate product of two walks. Two walks,
+neither level with nothing, are at right angles when it is 0, since then the
+cosine is 0. A walk and its quarter turn are. Two things hold:
 
 - A quarter turn of both walks changes nothing.
-- The reading of a product is the product of the readings.
-- The reading of two walks joined is the two readings, and twice how far they
-  agree.
 
-So for two walks at right angles the reading of the two joined is the two
-readings, added. **That is Pythagoras' theorem.** These are counted, on every
-walk of up to two steps. So is the natural reading, which is the square of the
-length.
+- The squared magnitude of two walks joined is their two squared magnitudes, and
+  twice `across` of them.
+
+So for two walks at right angles, the squared magnitude of the two joined is the
+two squared magnitudes, added. **That is Pythagoras' theorem.** Both are
+counted, on every two walks of up to two steps.
 
 ![A walk, its quarter turn, and the two joined.](hotel/pythagoras.png)
 
 ```
-.across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
-.squared {across [_, _]};
+.across (.xs, .ys)^{part [conjugated [xs, ys], 0b0]};
 ; [across [walk, walk], across [walk, times [cayley, 0c1, walk]]]
 # [25, 0]
-; [walks.#, walks |& failing{(point (own _)) = (point (own (conjugate _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (conjugate _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (conjugate _)))} .#]
-# [21, 8, 0, 0]
-; walks |& failing{.at (point _); (point (measure _)) = [(at .0 * (at .0)) + (at .1 * (at .1)), 0]} .#
-# 0
-; walks |& failing{(measure _).# = (_.# * (_.#))} .#
-# 0
 ; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, 0c1, xs], times [cayley, 0c1, ys]]) = (across [xs, ys])}) .#
 # 0
-; [(walks &|& walks).#, (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#]
-# [441, 0]
 ; (walks &|& walks) |& failing((.xs, .ys)^{(squared (xs + ys)) = (((squared xs) + (squared ys)) + (2 * (across [xs, ys])))}) .#
 # 0
 .quarter (times [cayley, 0c1, walk]);
@@ -2010,10 +2103,10 @@ turn that happened at rank 2, in 7.6. The turn puts it off until rank 5.
 
 ![Four encounters cancel in pairs. Nothing is left.](hotel/zero-divisors.png)
 
-The reading of a walk met with its conjugate says why this waits for rank 5. It
-is squares added, so it is 0 only for a walk level with nothing. Through rank 4
-the reading of two walks met is the product of their readings, so two walks that
-are not level with nothing cannot meet and leave nothing.
+The squared magnitude says why this waits for rank 5. It is squares added, so it
+is 0 only for a walk level with nothing. Through rank 4 the squared magnitude of
+a product is the product of the squared magnitudes, so two walks that are not
+level with nothing cannot meet and leave nothing.
 
 That product rule is a known result, used here and not derived:
 

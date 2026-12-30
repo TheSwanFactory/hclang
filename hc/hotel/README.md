@@ -232,14 +232,20 @@ The mathematics of these is right, and the text is crowded:
 - **9.2.1 The conjugate swaps the names `i` and `-i`** (`conjugate.svg`)\ The
   same four boxes twice, in the same places. Only the names `i` and `-i` are
   swapped, so `3 + 4i` becomes `3 - 4i`.
-- **9.2.2 Rank 2 is a plane** (`plane.svg`)\
-  Three steps of 1 and four of `i`. Times `i`, the walk makes a quarter turn.
+- **9.2.2 Two ways to multiply** (`two-ways.svg`)\
+  Two tables of sixteen, ordinary and conjugate. The diagonals stand out: 1, 1,
+  -1, -1 in the first, and 1 four times in the second.
 - **9.2.3 The Denum of rank 2** (`detour.svg`)\
   Add `i` and `-i` on the way. The Denum changes, and the point does not.
-- **9.2.4 The sign rule at rank 2** (`sign-rule.svg`)\
-  `i * i` is on the axis of 1 and -1. The law says at which end.
-- **9.2.5 What does not depend on the choice** (`forty-nine.svg`)\
+- **9.2.4 Conjugate multiplication gives the magnitude** (`forty-nine.svg`)\
   A square of 49 encounters. The two blocks of 12 cancel, and 9 + 16 is left.
+- **9.2.5 Conjugate multiplication gives the angle** (`angle.svg`)\
+  `2 + i` and `1 + 3i` on the left, and their conjugate product `5 + 5i` on the
+  right. The angle between the two is the angle from 1 to the product.
+- **9.2.6 Times `i` is a quarter turn** (`plane.svg`)\
+  Three steps of 1 and four of `i`. Times `i`, the walk makes a quarter turn.
+- **9.2.7 The sign rule at rank 2** (`sign-rule.svg`)\
+  `i * i` is on the axis of 1 and -1. The law says at which end.
 - **9A. Interlude: Pythagoras' theorem** (`pythagoras.svg`)\
   A walk, its quarter turn, and the two joined: 25 + 25 = 50.
 - **9.3 Rank 3: does the order matter?** (`order.svg`)\

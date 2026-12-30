@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500"
+  viewBox="0 0 960 500" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to multiply</title>
+  <desc
+    id="desc">Each entry times itself is on the diagonal. The conjugate squares are all 1.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="500" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Two ways to multiply</text>
+    <text x="254" y="88" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">Ordinary multiplication</text>
+    <text x="99" y="146" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">*</text>
+    <text x="161" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">1</text>
+    <text x="99" y="208" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="223" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">−1</text>
+    <text x="99" y="270" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <text x="285" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">i</text>
+    <text x="99" y="332" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">i</text>
+    <text x="347" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">−i</text>
+    <text x="99" y="394" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−i</text>
+    <rect x="132" y="172" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="161" y="208" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="194" y="172" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="223" y="208" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−1</text>
+    <rect x="256" y="172" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="285" y="208" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="318" y="172" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="347" y="208" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="132" y="234" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="161" y="270" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−1</text>
+    <rect x="194" y="234" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="223" y="270" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="256" y="234" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="285" y="270" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="318" y="234" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="347" y="270" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="132" y="296" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="161" y="332" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="194" y="296" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="223" y="332" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="256" y="296" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="285" y="332" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <rect x="318" y="296" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="347" y="332" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">1</text>
+    <rect x="132" y="358" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="161" y="394" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="194" y="358" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="223" y="394" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="256" y="358" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="285" y="394" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">1</text>
+    <rect x="318" y="358" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="347" y="394" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <text x="714" y="88" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">Conjugate multiplication</text>
+    <text x="559" y="146" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">*</text>
+    <text x="621" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">1</text>
+    <text x="559" y="208" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="683" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">−1</text>
+    <text x="559" y="270" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <text x="745" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">i</text>
+    <text x="559" y="332" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">i</text>
+    <text x="807" y="146" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">−i</text>
+    <text x="559" y="394" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">−i</text>
+    <rect x="592" y="172" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="621" y="208" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="654" y="172" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="683" y="208" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−1</text>
+    <rect x="716" y="172" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="745" y="208" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="778" y="172" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="807" y="208" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="592" y="234" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="621" y="270" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−1</text>
+    <rect x="654" y="234" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="683" y="270" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="716" y="234" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="745" y="270" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="778" y="234" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="807" y="270" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="592" y="296" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="621" y="332" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="654" y="296" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="683" y="332" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="716" y="296" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="745" y="332" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="778" y="296" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="807" y="332" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−1</text>
+    <rect x="592" y="358" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="621" y="394" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−i</text>
+    <rect x="654" y="358" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="683" y="394" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">i</text>
+    <rect x="716" y="358" width="58" height="58" rx="7" fill="#f6f8fa"
+      stroke="#d5dde5" stroke-width="1" />
+    <text x="745" y="394" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#52667c">−1</text>
+    <rect x="778" y="358" width="58" height="58" rx="7" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2.4" />
+    <text x="807" y="394" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="480" y="476" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Each entry times itself is on the diagonal. The conjugate squares are all 1.</text>
+  </g>
+</svg>

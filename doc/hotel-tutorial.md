@@ -1075,11 +1075,12 @@ four in that order.
 ![All sixteen multiplications of 1, -1, i and -i.](../hc/hotel/four-steps.png)
 
 The first two rows begin `02` and `20`. Those are the four multiplications of
-rank 1. Everything else is new. Times `i` is a quarter turn, and times `-i` is a
-quarter turn back. Two quarter turns are a half turn, which is times -1.
+rank 1. Everything else is new. Times `i` takes 1 to `i`, then to -1, then to
+`-i`, and then back to 1. Times `-i` goes round the other way. Times `i` twice
+is times -1.
 
-**Which way `i` turns is our choice.** Exchange `i` and `-i`, and the picture
-turns the other way. In both, `i * i` is -1.
+**Which way round `i` goes is our choice.** Exchange `i` and `-i`, and it goes
+the other way. In both, `i * i` is -1.
 
 **A count at each entry.** Say a row of rank 2 has `A` entries at 1, `B` at `i`,
 `C` at -1 and `D` at `-i`. Those four counts are its **Denum**, as `[p, m]` was
@@ -1163,60 +1164,68 @@ So on the axis of 1 and -1 the orientation is fixed. On the axis of `i` it is
 **opposite choice** is as good. With the choice made, the first bit of an entry
 is its **sign bit**.
 
-### 9.4 Rank 2 is a plane
+### 9.4 Two ways to multiply
 
-Plot `a + bi` at the point `(a, b)`. `part` reads one coordinate: of the entries
-on the axis `r`, how many have the first bit `0b0`, less how many have `0b1`.
-`point` reads both. The last line multiplies `3 + 4i` by `i`.
+Now there are two ways to multiply a number by another.
+
+- **Ordinary multiplication** takes them both as they are.
+- **Conjugate multiplication** takes the conjugate of the second one first.
+
+```hc
+.ordinary (.xs, .ys)^{times [cayley, xs, ys]};
+.conjugated (.xs, .ys)^{times [cayley, xs, conjugate ys]};
+; 0c0213 & {.x _; 0c0213 & {ordinary [x, _]} | 0c}
+# [0c0213, 0c2031, 0c1320, 0c3102]
+; 0c0213 & {.x _; 0c0213 & {conjugated [x, _]} | 0c}
+# [0c0231, 0c2013, 0c1302, 0c3120]
+```
+
+![Every entry times itself is 1, once the second is conjugated.](../hc/hotel/two-ways.png)
+
+Look down the diagonal, where each entry is multiplied by itself. The ordinary
+squares are 1, 1, -1 and -1. The conjugate ones are all 1.
+
+A size should not care which entry it is the size of. Ordinary multiplication
+does care, since it tells `i` from 1. Conjugate multiplication does not.
+
+### 9.5 Conjugate multiplication gives the magnitude
+
+First, a way to read a number off its row. `part` reads the integer on one axis:
+of the entries on the axis `r`, how many have the first bit `0b0`, less how many
+have `0b1`. `point` reads both, so it is `[a, b]` for `a + bi`.
 
 ```hc
 .part (.xs, .r)^{(tally [xs, 0b0 + r]) - (tally [xs, 0b1 + r])};
 .point {[part [_, 0b0], part [_, 0b1]]};
 ; point walk
 # [3, 4]
-; point (times [cayley, 0c1, walk])
-# [-4, 3]
 ```
 
-Plot `(3, 4)` and `(-4, 3)`, and join each to `(0, 0)`. The second line is the
-first one rotated by a quarter turn about `(0, 0)`. So multiplying by `i` is a
-rotation by 90 degrees. Doing it twice is a rotation by 180 degrees, which sends
-every point to its negative. That is `i * i = -1` as geometry.
+Multiply `3 + 4i` by itself in both ways. Then swap the names `i` and `-i`, and
+do it again.
 
-![Times i, the walk makes a quarter turn.](../hc/hotel/plane.png)
+```hc
+; [walk, conjugate walk] & {point (ordinary [_, _])}
+# [[-7, 24], [-7, -24]]
+; [walk, conjugate walk] & {point (conjugated [_, _])}
+# [[25, 0], [25, 0]]
+```
 
-### 9.5 What does not depend on the choice?
+The ordinary square depends on the names. The conjugate one does not, and it has
+no part at `i`. That is so for every number:
 
-Whatever we read off a number should be the same after `i` and `-i` are
-exchanged. So multiply a number by its conjugate:
-
-- The exchange turns each factor into the other. So it leaves the product as it
-  was, since order does not matter at rank 2.
-- The exchange also turns the part at `i` into its opposite.
+- The swap turns a number into its conjugate, and its conjugate into the number.
+  So it leaves their product as it was, since order does not matter at rank 2.
+- The swap also turns the part at `i` into its opposite.
 - A part that is its own opposite is 0. **So the product has no part at `i`, and
   is an integer.**
 
-`measure` multiplies a number by its conjugate. For comparison, `own` multiplies
-it by itself. Try both on `3 + 4i`, and then on its conjugate.
+Here is where the 25 comes from. `3 + 4i` has 7 entries, so the product is a
+square of 7 by 7 encounters, as in step 5. Its Denum counts them by where they
+land: at 1, `i`, -1 and `-i`.
 
 ```hc
-.own {times [cayley, _, _]};
-.measure {times [cayley, _, conjugate _]};
-; [walk, conjugate walk] & {[(own _).#, point (own _)]}
-# [[49, [-7, 24]], [49, [-7, -24]]]
-; [walk, conjugate walk] & {[(measure _).#, point (measure _)]}
-# [[49, [25, 0]], [49, [25, 0]]]
-```
-
-`own` has a part at `i`, and the exchange changes its sign. `measure` has none.
-**It is 25, which is `3 * 3 + 4 * 4`.**
-
-Here is where it comes from. `3 + 4i` has 7 entries, so the product is a square
-of 7 by 7 encounters, as in step 5. Its Denum counts them by where they land: at
-1, `i`, -1 and `-i`.
-
-```hc
-; denum (measure walk)
+; denum (conjugated [walk, walk])
 # [25, 12, 0, 12]
 ```
 
@@ -1227,44 +1236,135 @@ of 7 by 7 encounters, as in step 5. Its Denum counts them by where they land: at
 | `i` with 1    | `4 * 3 = 12` | `i`             |
 | 1 with `-i`   | `3 * 4 = 12` | `-i`            |
 
-Two of the blocks are squares, 3 by 3 and 4 by 4, and they land at 1. The other
-two are rectangles of 3 by 4. The conjugate gives them opposite signs, so they
-cancel. What is left is 9 + 16. In symbols, `(a + bi)(a - bi)` is
-`a * a + b * b`.
+The two blocks of 12 have opposite signs, so they cancel. What is left is
+9 + 16. In symbols, `(a + bi)(a - bi)` is `a * a + b * b`.
 
 ![The two blocks of 12 cancel, and 9 + 16 is left.](../hc/hotel/forty-nine.png)
 
-**That is the sum of two squares in Pythagoras' theorem.** We did not look for
-it. We chose `i`, asked what does not depend on that choice, and this is the one
-product that survives whole.
+**That sum of two squares is the squared magnitude of `a + bi`.** Its square
+root is the **magnitude**. The squared magnitude of `3 + 4i` is 25, and its
+magnitude is 5. A sum of two squares is never negative, and it is 0 only when
+both parts are 0. So only the number 0 has the magnitude 0.
 
-The 49 belongs to the row, and not to the number. It is the natural reading of
-the Denum `[25, 12, 0, 12]`, and 25 is its diaphoric reading. Write `3 + 4i`
-with a longer row, and the total is another one.
+The magnitude belongs to the number, and not to the row that writes it. The
+total of 49 encounters belongs to the row. Write `3 + 4i` with a longer row, and
+the total is another one.
 
 ```hc
+.squared {part [conjugated [_, _], 0b0]};
 .longer (walk + 0c13);
-; [walk, longer] & {[point _, (measure _).#, point (measure _)]}
-# [[[3, 4], 49, [25, 0]], [[3, 4], 81, [25, 0]]]
+; [walk, longer] & {[point _, (conjugated [_, _]).#, squared _]}
+# [[[3, 4], 49, 25], [[3, 4], 81, 25]]
 ```
 
-Both rows write `3 + 4i`. So 25 is the same for every row that writes the
-number, and under either choice.
+**Magnitudes multiply.** The squared magnitude of `x * y` is `x * y` times its
+conjugate. The conjugate of a product is the product of the conjugates. So that
+is `x` times its conjugate, times `y` times its conjugate, which is the product
+of the two squared magnitudes. `walks` holds 21 rows of rank 2 to try this on:
+the empty row, the four entries, and every row of two entries. It holds for all
+441 pairs of them.
+
+```hc
+.walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
+; (walks &|& walks).#
+# 441
+; (walks &|& walks) |& failing((.xs, .ys)^{(squared (ordinary [xs, ys])) = ((squared xs) * (squared ys))}) .#
+# 0
+```
+
+### 9.6 Conjugate multiplication gives the angle
+
+A number with itself gave the magnitude. Now take the conjugate product of two
+different numbers, `u` with `v`. It can have a part at `i`. Take `steep`, which
+is `1 + 3i`, with `shallow`, which is `2 + i`.
+
+```hc
+.steep 0c0111;
+.shallow 0c001;
+; point (conjugated [steep, shallow])
+# [5, 5]
+; [squared steep, squared shallow, squared (conjugated [steep, shallow])]
+# [10, 5, 50]
+```
+
+By hand, `(1 + 3i)(2 - i)` is `2 - i + 6i + 3`, which is `5 + 5i`.
+
+![The angle from 2 + i to 1 + 3i is the angle from 1 to 5 + 5i.](../hc/hotel/angle.png)
+
+Magnitudes multiply, so we already know the magnitude of the product. It is the
+magnitude of `u` times the magnitude of `v`. Divide the product by it. What is
+left is the **angle** from `v` to `u`. It is two numbers whose squares add to 1.
+
+- The part at 1, divided, is the **cosine** of the angle.
+- The part at `i`, divided, is the **sine** of the angle.
+
+Here both are 5 divided by the square root of 50. The cosine and the sine are
+equal and positive, so the angle is 45 degrees.
+
+**This is why the magnitude comes first.** Without it there is nothing to divide
+by. The number 0 has the magnitude 0, so it has no angle.
+
+Now swap the names `i` and `-i`, or take the angle from `u` to `v` instead.
+
+```hc
+; [conjugated [conjugate steep, conjugate shallow], conjugated [shallow, steep]] & {point _}
+# [[5, -5], [5, -5]]
+```
+
+Either one keeps the cosine and changes the sign of the sine. So the size of an
+angle does not depend on our choice of `i`, and its direction does.
+
+The squares of the cosine and the sine add to 1 when the squares of the two
+parts add to the product of the squared magnitudes. That holds for all 441
+pairs.
+
+```hc
+; (walks &|& walks) |& failing((.xs, .ys)^{.at (point (conjugated [xs, ys])); ((at .0 * (at .0)) + (at .1 * (at .1))) = ((squared xs) * (squared ys))}) .#
+# 0
+```
+
+### 9.7 Times `i` is a quarter turn
+
+Multiply a number `w` by `z`, in the ordinary way. What is the angle from `w` to
+`z * w`? Take the conjugate product of `z * w` with `w`. It is `z`, times `w`
+times its conjugate, and that is `z` times the squared magnitude of `w`. So the
+angle is the one from 1 to `z`, whatever `w` is.
+
+**Multiplying by a number turns by its angle, and scales by its magnitude.**
+
+The four entries have the magnitude 1, so they only turn. Here is each of them
+times `3 + 4i`, compared with `3 + 4i`, in the order 1, -1, `i`, `-i`.
+
+```hc
+; 0c0213 & {point (conjugated [ordinary [_, walk], walk])}
+# [[25, 0], [-25, 0], [0, 25], [0, -25]]
+```
+
+Divide each by 25, for the cosine and the sine. Times 1 is no turn, and times -1
+is a half turn. Times `i` has the cosine 0 and the sine 1. **That is a quarter
+turn, or 90 degrees.** Times `-i` is a quarter turn back. Two quarter turns are
+a half turn, and that is `i * i = -1`.
+
+Plot `a + bi` at the point `(a, b)`, and join it to `(0, 0)`.
+
+```hc
+; point (ordinary [0c1, walk])
+# [-4, 3]
+```
+
+![Times i, the walk makes a quarter turn.](../hc/hotel/plane.png)
 
 ### 9A. Interlude: Pythagoras' theorem
 
-Give that reading a name: call 25 the squared length of `3 + 4i`. Then `(3, 4)`
-is at distance 5 from `(0, 0)`.
+The magnitude of `3 + 4i` is 5, so `(3, 4)` is at distance 5 from `(0, 0)`.
 
-Multiply one number by the conjugate of a different one, and keep the part of
-the product that is at 1. Call that `across`. For `a + bi` and `c + di` it is
-`a * c + b * d`, which is called the dot product. Take two numbers, neither of
-them 0. **They are at right angles when `across` of them is 0.** That is a
-definition. It uses the multiplication and nothing else.
+Take the conjugate product of two numbers, and keep the part that is at 1. Call
+that `across`. For `a + bi` and `c + di` it is `a * c + b * d`, which is called
+the dot product. Take two numbers, neither of them 0. **They are at right angles
+when `across` of them is 0,** since then the cosine is 0.
 
 ```hc
-.across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
-.squared {across [_, _]};
+.across (.xs, .ys)^{part [conjugated [xs, ys], 0b0]};
 ; [across [walk, walk], across [walk, times [cayley, 0c1, walk]]]
 # [25, 0]
 ```
@@ -1272,16 +1372,16 @@ definition. It uses the multiplication and nothing else.
 `3 + 4i` with itself gives 25. With its quarter turn, `-4 + 3i`, it gives 0. So
 a number and its quarter turn are at right angles.
 
-Now add two numbers `u` and `v`. Adding joins the two rows. The squared length
-of `u + v` is `u + v` times its conjugate, and that is four products. Two of
-them are `u` with its own conjugate and `v` with its own. The other two are
-mixed, and they have the same part at 1, which is `across`. So:
+Now add two numbers `u` and `v`. Adding joins the two rows. The squared
+magnitude of `u + v` is `u + v` times its conjugate, and that is four products.
+Two of them are `u` with its own conjugate and `v` with its own. The other two
+are mixed, and they have the same part at 1, which is `across`. So:
 
-> the squared length of `u + v` is the squared length of `u`, plus the squared
-> length of `v`, plus twice `across` of `u` and `v`.
+> the squared magnitude of `u + v` is the squared magnitude of `u`, plus the
+> squared length of `v`, plus twice `across` of `u` and `v`.
 
 When `u` and `v` are at right angles, the last term is 0. **Then the squared
-length of the sum is the sum of the squared lengths. That is Pythagoras'
+magnitude of the sum is the sum of the squared magnitudes. That is Pythagoras'
 theorem,** for the triangle with the sides `u`, `v` and `u + v`.
 
 ```hc
@@ -1291,26 +1391,20 @@ theorem,** for the triangle with the sides `u`, `v` and `u + v`.
 ```
 
 The triangle has its corners at `(0, 0)`, `(3, 4)` and `(-1, 7)`. Two sides have
-the squared length 25, and they are at right angles. The third has 50.
+the squared magnitude 25, and they are at right angles. The third has 50.
 
 ![A walk, its quarter turn, and the two joined.](../hc/hotel/pythagoras.png)
 
-**Counted.** `walks` holds 21 rows of rank 2 to try this on: the empty row, the
-four entries, and every row of two entries. Three things hold in all 441 pairs
-of them.
+**Counted.** Two things hold in all 441 pairs of `walks`.
 
 - A quarter turn of both numbers leaves `across` as it was. So rotating changes
   no length and no right angle.
-- The squared length of a product is the product of the squared lengths.
-- The squared length of a sum is the two squared lengths, plus twice `across`.
+
+- The squared magnitude of a sum is the two squared magnitudes, plus twice
+  `across`.
 
 ```hc
-.walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
-; (walks &|& walks).#
-# 441
 ; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, 0c1, xs], times [cayley, 0c1, ys]]) = (across [xs, ys])}) .#
-# 0
-; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
 # 0
 ; (walks &|& walks) |& failing((.xs, .ys)^{(squared (xs + ys)) = (((squared xs) + (squared ys)) + (2 * (across [xs, ys])))}) .#
 # 0
@@ -1321,7 +1415,7 @@ centre. This plane has a centre, and it was not chosen: the number 0. It has
 lengths and right angles, and multiplying by a number rotates and scales it. So
 far it holds only the points with integer coordinates.
 
-### 9.6 Rank 3: does the order of the factors matter?
+### 9.8 Rank 3: does the order of the factors matter?
 
 There are four axes, labelled by the Xorridors of Floor 2, and three of them are
 not the Identity's. From each of those take the entry that begins with `0b0`.
@@ -1390,7 +1484,7 @@ The order matters exactly when the two Xorridors are different and neither is
 the Identity. Floor 2 has three Xorridors that are not the Identity. Each can be
 paired with two others, and `3 * 2` is 6. Floor 3 has seven, and `7 * 6` is 42.
 
-### 9.7 Rank 4: does the grouping matter?
+### 9.9 Rank 4: does the grouping matter?
 
 For the numbers you know, `(2 * 3) * 4` and `2 * (3 * 4)` are equal, so the
 brackets can be left out. A multiplication like that is called **associative**.
@@ -1432,7 +1526,7 @@ grouping matters exactly when the three points do not lie on one line.
 
 ![Grouping matters for three points not on one line.](../hc/hotel/grouping.png)
 
-### 9.8 Rank 5: can a product be zero when neither factor is?
+### 9.10 Rank 5: can a product be zero when neither factor is?
 
 Through rank 4 it cannot. That is what lets you cancel a factor from both sides
 of an equation. The reason has two parts.
@@ -1466,21 +1560,22 @@ parts. For `1 + 2i + 3j + k` it is `1 + 4 + 9 + 1`.
 # [15, 0, 0, 0]
 ```
 
-Call that sum the squared length, as at rank 2. A sum of squares is 0 only when
-every part is 0. So only the number 0 has the squared length 0. This part holds
-at every rank, and it is the same under every opposite choice, since an opposite
-choice changes the sign of a part and not its square.
+Call that sum the squared magnitude, as at rank 2. A sum of squares is 0 only
+when every part is 0. So only the number 0 has the squared magnitude 0. This
+part holds at every rank, and it is the same under every opposite choice, since
+an opposite choice changes the sign of a part and not its square.
 
-**Second part: the squared length of a product.** Through rank 4, the squared
-length of a product is the product of the squared lengths. This page uses that
-result and does not derive it. For rank 2 it was counted above. For ranks 3 and
-4 it is known as the four-square identity of Euler and the eight-square identity
-of Degen, and `hc/hotel.hc` counts it on samples. **Hurwitz's theorem** says
-that such a rule exists only for sums of 1, 2, 4 or 8 squares, which are ranks 1
-to 4.
+**Second part: the squared magnitude of a product.** Through rank 4, the squared
+magnitude of a product is the product of the squared magnitudes. This page uses
+that result and does not derive it. For rank 2 it was counted above. For ranks 3
+and 4 it is known as the four-square identity of Euler and the eight-square
+identity of Degen, and `hc/hotel.hc` counts it on samples. **Hurwitz's theorem**
+says that such a rule exists only for sums of 1, 2, 4 or 8 squares, which are
+ranks 1 to 4.
 
-Put the two parts together. If neither factor is 0, neither squared length is 0.
-Then the squared length of the product is not 0, so the product is not 0.
+Put the two parts together. If neither factor is 0, neither squared magnitude
+is 0. Then the squared magnitude of the product is not 0, so the product is
+not 0.
 
 At rank 5 the first part still holds, and the second fails. An entry of five
 bits is a digit after `0v`. The digits after 9 are `a` to `v`, and `0vv` is
@@ -1502,13 +1597,13 @@ bits is a digit after `0v`. The digits after 9 are `a` to `v`, and `0vv` is
 Each of the two numbers has two entries on two different axes, so nothing in it
 cancels, and it is not zero. But their product has two entries on the axis
 `0b0010` and two on `0b1111`, with opposite signs, so each pair cancels and the
-product is zero. Each factor has the squared length 2, and the product has 0 and
-not 4. Such numbers are called **zero divisors**. So among the numbers of rank
-5, the **sedenions**, you cannot solve an equation by factoring.
+product is zero. Each factor has the squared magnitude 2, and the product has 0
+and not 4. Such numbers are called **zero divisors**. So among the numbers of
+rank 5, the **sedenions**, you cannot solve an equation by factoring.
 
 ![Four encounters cancel in pairs, and nothing is left.](../hc/hotel/zero-divisors.png)
 
-### 9.9 The ranks together
+### 9.11 The ranks together
 
 | Rank | Possible entries | Usual name                         | What is new               |
 | ---- | ---------------- | ---------------------------------- | ------------------------- |
