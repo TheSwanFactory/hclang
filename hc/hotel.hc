@@ -1138,7 +1138,7 @@ entries of a row two at a time.
 # [0b10, 0o41, 0o05]
 ```
 **What does not depend on the choice.** What is read off a walk must be the
-same whichever history we called north. A walk can meet a copy of itself as
+same whichever entry we called north. A walk can meet a copy of itself as
 it is, which is `own`, or the conjugate of the copy, which is `measure`. Each
 product has a natural reading and a diaphoric one. The opposite choice does
 one thing to a walk: it turns about its part away from the Identity. So it

@@ -1751,12 +1751,15 @@ class Asked implements Inquiry, Knowledge {
 
   /**
    * Whether `frame` is always one piece of Bits of `grain`, though it is not
-   * made as one. The difference of two sides, `s - t`, is always one bit when
+   * made as one, which is asked of grain 1 alone. The difference of two sides, `s - t`, is always one bit when
    * each side is `<>` or `[]` (spec a35/04).
    */
   private isPiece(frame: Frame, grain: Grain): boolean {
     const known = this.pieceGrain(frame);
     if (known !== undefined) return known === grain;
+    // `=` ignores the grain, so `0b01` is `=` to `0c1` and is two pieces. What
+    // is `=` to one bit is one bit wide, and has no other grain.
+    if (grain !== 1) return false;
     if (!this.standsIn(frame)) return false;
     const pieces = this.typeTerm(this.pieceType(grain));
     const asked = this.terms.of("~", this.termOf(frame), pieces);
