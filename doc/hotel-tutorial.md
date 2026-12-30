@@ -5,36 +5,16 @@
 Start with something that has two states. Never ask which state is which. Ask
 only whether two states are the same or different.
 
-**That question, asked again and again, is enough to build the whole numbers.**
-It then gives the integers, with the reason that a negative times a negative is
-positive. It gives a square root of -1, and with it a plane that has right
-angles and Pythagoras' theorem. Above that come number systems where `ab` and
-`ba` can differ, then where `(ab)c` and `a(bc)` can differ, and then where two
-numbers that are not zero can multiply to zero. No number is assumed at the
-start, and no length.
+**That question, asked again and again, builds the whole numbers,** then the
+integers, a square root of -1, and the number systems above them. No number is
+assumed at the start. So numbers may be a **shadow** of a larger structure,
+which some mathematicians call an **absolute shtuka**. We think Shannon's Hotel
+is one. [When you have built it](#so-is-it-a-shtuka), judge for yourself.
 
-So numbers may not be where mathematics begins. They may be a **shadow**: what
-is left of a larger structure when part of it is forgotten. Some mathematicians
-have looked for a structure that would lie beneath the whole numbers in this
-way. One name for it is an **absolute shtuka**. _Shtuka_ is Russian for "thing".
-
-**We think the structure on this page is one. You are about to build it.** It is
-called Shannon's Hotel. Its parts are called Rooms, Floors and Xorridors, and
-each is defined where it first appears.
-
-The whole construction rests on one fact. Exchange the two states everywhere,
-and the answer to "same or different?" does not change. So the answer does not
-depend on which state is which.
-
-Everything in the boxes on this page has been run. That the Hotel is an absolute
-shtuka is our claim, and there is no agreed definition to settle it by.
-[When you have built it](#so-is-it-a-shtuka), judge for yourself.
-
-You need school algebra and no programming. The boxes hold a language called HC,
-which does the building. In a box, a line that begins with `;` asks something,
-and the line after it, which begins with `#`, is what HC answered. Each new sign
-is explained where it first appears. If you forget one, look in
-[Appendix A](#appendix-a-the-signs-in-one-place).
+You need school algebra and no programming. Every box has been run, in a
+language called HC. A line that begins with `;` asks something, and the next
+line, which begins with `#`, is what HC answered.
+[Appendix A](#appendix-a-the-signs-in-one-place) lists every sign.
 
 ## 1. A Contrast has two states
 
@@ -63,8 +43,9 @@ first.
 Square brackets make a list, so the second box asks two things at once.
 `heads - tails` is the difference of the two states. It is `0b1`, because they
 are different. `heads.!` is the opposite of `heads`, so the second answer is the
-difference of the two opposites. The two differences are equal. That is the fact
-the construction rests on, for one pair.
+difference of the two opposites. The two differences are equal. **Exchange the
+two states everywhere, and no difference changes.** The whole construction rests
+on that fact.
 
 Now the definition. A dot gives a name to something, so the first box makes
 three names. `Contrast` makes states: give it a mark, and it answers the state
