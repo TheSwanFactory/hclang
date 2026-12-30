@@ -408,7 +408,13 @@ turned about. That is how a square can be negative.
 ## 5. Xorridor construction
 
 Composing two Xorridors of one Floor gives another of that Floor. There are also
-two ways to make a longer row from any two rows.
+two ways to make a longer row from any two rows, and both come from Rooms. Take
+two Rooms from one Hotel, and two from another. The Contrasts of the two Hotels
+are different ones.
+
+![Two Rooms from each of two Hotels.](../hc/hotel/two-hotels.png)
+
+### 5.1 Concatenation
 
 **Concatenation** puts one row after the other. The lengths add.
 
@@ -416,6 +422,14 @@ two ways to make a longer row from any two rows.
 ; 0b01 + 0b110
 # 0b01110
 ```
+
+**It comes from Rooms.** Make a Room that has the states of a Room of each
+Hotel, one after the other. The Xorridor between two such Rooms is the
+concatenation of the two Xorridors.
+
+![Join the Rooms, and their Xorridors join.](../hc/hotel/concatenate.png)
+
+### 5.2 The cartesian product
 
 **The cartesian product** takes three stages.
 
@@ -444,26 +458,15 @@ encounters. The lengths multiply.
 # [0b110, 0b001]
 ```
 
-**Both come from Rooms.** Take two Rooms from one Hotel, and two from another.
-The Contrasts of the two Hotels are different ones.
-
-![Two Rooms from each of two Hotels.](../hc/hotel/two-hotels.png)
-
-**Concatenation.** Make a Room that has the states of a Room of each Hotel, one
-after the other. The Xorridor between two such Rooms is the concatenation of the
-two Xorridors.
-
-![Join the Rooms, and their Xorridors join.](../hc/hotel/concatenate.png)
-
-**The cartesian product.** Make a Room that has one state for each pair of their
-Contrasts: `<>` where the two states are the same, and `[]` where they differ.
-Write one Room down the side of a table and the other across the top, and each
-cell is one of those states. The Xorridor between two such Rooms is the
+**It comes from Rooms too.** Make a Room that has one state for each pair of
+their Contrasts: `<>` where the two states are the same, and `[]` where they
+differ. Write one Room down the side of a table and the other across the top,
+and each cell is one of those states. The Xorridor between two such Rooms is the
 cartesian product of the two Xorridors.
 
 ![Two tables of Rooms, and the table of their Xorridors.](../hc/hotel/cartesian.png)
 
-`hc/hotel.hc` builds those Rooms and counts both facts.
+`hc/hotel.hc` builds the Rooms of 5.1 and 5.2, and counts both facts.
 
 **Replace every bit of one row by its opposite,** and every bit of the cartesian
 product is replaced by its opposite. Do it to both rows, and the product is as

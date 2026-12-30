@@ -509,39 +509,19 @@ lands turned about. That is how a square can be negative.
 ## 5. Xorridor construction
 
 Composition takes two Xorridors of one Floor, and answers one of that Floor.
-Two more operations take any two rows, and build a longer one.
+Two more operations take any two rows, and build a longer one: concatenation
+and the cartesian product.
 
-1. **Concatenation** puts one row after the other. HC writes it `xs + ys`.
-2. **The cartesian product** takes three stages:
-   1. **Pair:** every bit of one meets every bit of the other.
-   2. **Compose:** each pair is answered by the rule of step 4.
-   3. **Flatten:** the answers are read in order into one row.
-
-![Pair, compose, flatten.](hotel/multiply.png)
-```
-
-.cartesian (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y} | 0b};
-; 0b01 &|& 0b110
-# [[0b0, 0b1], [0b0, 0b1], [0b0, 0b0], [0b1, 0b1], [0b1, 0b1], [0b1, 0b0]]
-; [0b01 + 0b110, cartesian [0b01, 0b110]]
-# [0b01110, 0b110001]
-
-```
-Rows of `k` and `l` bits concatenate to one of `k + l` bits, and their
-cartesian product has `k * l`.
-
-### 5.1 Both are determined by Rooms
-
-Take two Rooms from one Hotel, and two from another. Their Contrasts are not
-the same ones, so no place of one matches a place of the other. Each pair has a
-Xorridor.
-
-There are two ways to build one Room from a Room of each Hotel. `together` asks
-whether the Xorridor between two Rooms so built is what `join` makes of the two
-Xorridors, and counts the times it is not. `quads` has every pair of Rooms of
-Floor 2 with every pair of Floor 3.
+Both are determined by Rooms, as composition was. Take two Rooms from one
+Hotel, and two from another. Their Contrasts are not the same ones, so no place
+of one matches a place of the other. Each pair has a Xorridor.
 
 ![Two Rooms from each of two Hotels.](hotel/two-hotels.png)
+
+There are two ways to build one Room from a Room of each Hotel, and each gives
+one of the operations. `together` asks whether the Xorridor between two Rooms
+so built is what `join` makes of the two Xorridors, and counts the times it is
+not. `quads` has every pair of Rooms of Floor 2 with every pair of Floor 3.
 ```
 
 .quads ((rooms2 &|& rooms2) &|& (rooms3 &|& rooms3));
@@ -552,10 +532,18 @@ Floor 2 with every pair of Floor 3.
 # 1024
 
 ```
-#### 5.1.1 Concatenation
+### 5.1 Concatenation
 
-`p + q` is a Room that takes the states of both. The Xorridor between two such
-Rooms is the concatenation of the two Xorridors.
+**Concatenation** puts one row after the other. HC writes it `xs + ys`. Rows of
+`k` and `l` bits concatenate to one of `k + l` bits.
+```
+
+; 0b01 + 0b110
+# 0b01110
+
+```
+It comes from Rooms. `p + q` is a Room that takes the states of both. The
+Xorridor between two such Rooms is the concatenation of the two Xorridors.
 
 ![Join the Rooms, and their Xorridors join.](hotel/concatenate.png)
 ```
@@ -566,7 +554,46 @@ Rooms is the concatenation of the two Xorridors.
 # 0
 
 ```
-#### 5.1.2 The cartesian product
+### 5.2 The cartesian product
+
+**The cartesian product** takes three stages:
+
+1. **Pair:** every bit of one row meets every bit of the other.
+2. **Compose:** each pair is answered by the rule of step 4.
+3. **Flatten:** the answers are read in order into one row.
+
+Rows of `k` and `l` bits have a cartesian product of `k * l` bits.
+
+![Pair, compose, flatten.](hotel/multiply.png)
+```
+
+.cartesian (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y} | 0b};
+; 0b01 &|& 0b110
+# [[0b0, 0b1], [0b0, 0b1], [0b0, 0b0], [0b1, 0b1], [0b1, 0b1], [0b1, 0b0]]
+; cartesian [0b01, 0b110]
+# 0b110001
+
+```
+#### 5.2.1 The pairs are a rectangle
+
+`rectangle` answers the encounters with a row for each bit of the first, where
+that one bit is composed with the whole of the second. Read in order, it is
+the cartesian product. For two Xorridors of one Floor, its diagonal is their
+composition.
+```
+
+.rectangle (.xs, .ys)^{xs & {_ +^ ys}};
+.diagonal {(_ && {_}) & (.i, .row)^{row i} | 0b};
+; [rectangle [0b011, 0b110], rectangle [0b011, 0b110] | 0b, diagonal (rectangle [0b011, 0b110])]
+# [[0b110, 0b001, 0b001], 0b110001001, 0b101]
+; [floor1, floor2, floor3] & {(_ &|& _) |& failing{(diagonal (rectangle _)) = ((_ .0) +^ (_ .1))} .#}
+# [0, 0, 0]
+
+```
+> Note: `xs && {_}` gives each member with the name of its place, as
+> `[.0, 0b110]`.
+
+#### 5.2.2 It comes from Rooms
 
 `both [p, q]` is a Room with one state for each pair of their Contrasts: `<>`
 where the two states are the same, and `[]` where they differ. Write `p` down
@@ -599,26 +626,7 @@ first Hotel by its opposite, and the Xorridor is unchanged.
 # 0
 
 ```
-### 5.2 The pairs are a rectangle
-
-`rectangle` answers the encounters with a row for each bit of the first, where
-that one bit is composed with the whole of the second. Read in order, it is
-the cartesian product. For two Xorridors of one Floor, its diagonal is their
-composition.
-```
-
-.rectangle (.xs, .ys)^{xs & {_ +^ ys}};
-.diagonal {(_ && {_}) & (.i, .row)^{row i} | 0b};
-; [rectangle [0b011, 0b110], rectangle [0b011, 0b110] | 0b, diagonal (rectangle [0b011, 0b110])]
-# [[0b110, 0b001, 0b001], 0b110001001, 0b101]
-; [floor1, floor2, floor3] & {(_ &|& _) |& failing{(diagonal (rectangle _)) = ((_ .0) +^ (_ .1))} .#}
-# [0, 0, 0]
-
-```
-> Note: `xs && {_}` gives each member with the name of its place, as
-> `[.0, 0b110]`.
-
-### 5.3 Turn one row about
+#### 5.2.3 Turn one row about
 
 Turn either row about, and the cartesian product is turned about. Turn both,
 and it is as it was.
@@ -634,7 +642,7 @@ and it is as it was.
 # <>
 
 ```
-### 5.4 The cases that are counted
+### 5.3 The cases that are counted
 
 HC does not yet settle what concatenates two rows of any length, or that the
 rectangle read in order is `cartesian`. So those, and all of the next step, are
@@ -757,7 +765,7 @@ Together they give `p` and `m` back, and neither does alone.
 ### 6.3 Multiplication is the cartesian product
 
 **The product of two rows is their cartesian product.** It is repeated
-addition. Read the rectangle of 5.2 one line at a time. Each bit of the first
+addition. Read the rectangle of 5.2.1 one line at a time. Each bit of the first
 row adds one line:
 
 - `0b0` adds the second row
@@ -791,7 +799,7 @@ Nothing is chosen here. It follows in three steps:
 1. **`0b0` is 1, and `0b1` is -1.** `0b0` says "the same". A row times `0b0` is
    that row, and a row times `0b1` is its opposite.
 2. **Turn one row about, and the product turns about.** So `-a * b` is
-   `-(a * b)`. That was asked in 5.3, of rows of any length.
+   `-(a * b)`. That was asked in 5.2.3, of rows of any length.
 3. **Turn both, and it turns twice,** which is not at all. So `-a * -b` is
    `a * b`. That was asked there too.
 

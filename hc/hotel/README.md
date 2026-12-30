@@ -127,22 +127,22 @@ The mathematics of these is right, and the text is crowded:
 
 ## Step 5: Xorridor construction
 
-- **5. Xorridor construction** (`multiply.svg`)\
+- **5. Xorridor construction** (`two-hotels.svg`)\
+  Two Rooms from each of two Hotels, with different Contrasts, and the Xorridor
+  between each pair.
+- **5.1 Concatenation** (`concatenate.svg`)\
+  Join the Rooms, and their Xorridors join.\
+  Model: `swp-005.svg`
+- **5.2 The cartesian product** (`multiply.svg`)\
   Pair, compose, flatten: every bit of one row meets every bit of the other.
   Show the two rows along the edges of the pairs.\
   Model: `swp-006.svg`
-- **5.1 Both are determined by Rooms** (`two-hotels.svg`)\
-  Two Rooms from each of two Hotels, with different Contrasts, and the Xorridor
-  between each pair.
-- **5.1.1 Concatenation** (`concatenate.svg`)\
-  Join the Rooms, and their Xorridors join.\
-  Model: `swp-005.svg`
-- **5.1.2 The cartesian product** (`cartesian.svg`)\
+- **5.2.2 It comes from Rooms** (`cartesian.svg`)\
   Three tables with what is multiplied along the edges: a Room of each Hotel,
   the other Room of each, and the two Xorridors. Each bit compares the two cells
   at its place.\
   Model: `swp-005.svg`
-- **5.3 Turn one row about** (`turn-both.svg`)\
+- **5.2.3 Turn one row about** (`turn-both.svg`)\
   Turn one row about, and the product is turned about. Turn both, and it is as
   it was.
 
