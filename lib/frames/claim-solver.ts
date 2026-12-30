@@ -17,8 +17,11 @@ import { ClaimGraph, type Knowledge } from "./claim-graph.ts";
 
 /** How often a claim may be taken more than one way, one inside another. */
 const MAX_DEPTH = 10;
-/** How many graphs one question may build. */
-const MAX_GRAPHS = 600;
+/**
+ * How many graphs one question may build. A claim about two rows of grain 5
+ * takes 1057: one for each of the 32 * 32 pairs of pieces, and 33 on the way.
+ */
+const MAX_GRAPHS = 1100;
 
 /** What each of some terms is taken to be `=` to. */
 type Assumed = ReadonlyMap<Term, Term>;

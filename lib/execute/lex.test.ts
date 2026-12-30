@@ -613,7 +613,7 @@ describe("Lex", () => {
   });
 
   it("keeps explicitly prefixed zero source as blobs", () => {
-    for (const source of ["0b101", "0c13", "0o17", "0xff"]) {
+    for (const source of ["0b101", "0c13", "0o17", "0xff", "0v8v"]) {
       const atoms = lexAtoms(`${source} `);
 
       expect(atoms).toHaveLength(1);
@@ -635,6 +635,7 @@ describe("Lex", () => {
         ["0123", "123"],
         ["0b101", "0b101"],
         ["0c13", "0c13"],
+        ["0v8v", "0v8v"],
       ]
     ) {
       for (let split = 1; split < source.length; split++) {

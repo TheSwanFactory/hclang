@@ -415,7 +415,7 @@ compares there, and a cast down from it reads the number's exact value:
 # 1.408.055.1212
 ```
 
-Explicit `0b`, `0c`, `0o`, and `0x` forms are blobs, not numeric integers.
+Explicit `0b`, `0c`, `0o`, `0x`, and `0v` forms are blobs, not numeric integers.
 
 #### Times
 
@@ -453,7 +453,7 @@ makes it trivial to represent Binary Large OBjects directly inside a
 human-readable document.
 
 - `\5\Bytes`
-- `0b101`, `0c13`, `0o755`, `0xDEADBEEF`
+- `0b101`, `0c13`, `0o755`, `0xDEADBEEF`, `0v012v`
 
 Any other letter right after a leading `0` is reserved for a base HC does not
 have yet, so `0q1` and `0X5` are lexical errors. A sigil with no digit after it,
@@ -468,9 +468,11 @@ is zero times `q1`.
 ```
 
 They are one type, bits indexed by _grain_: the width of one piece. `0b` has
-grain 1, `0c` 2, `0o` 3, `0x` 4 and `\n\…` 8. The digits of `0c`, which is
-quaternary, are `0` to `3`. The value acts as an array of its pieces, each of
-the same grain, so `.#` counts pieces and `.##` counts bits.
+grain 1, `0c` 2, `0o` 3, `0x` 4, `0v` 5 and `\n\…` 8. The digits of `0c`, which
+is quaternary, are `0` to `3`. Those of `0v`, whose `v` is the Roman numeral
+five, are `0` to `9` and then `a` to `v`. A digit may be upper case, and prints
+in lower case. The value acts as an array of its pieces, each of the same grain,
+so `.#` counts pieces and `.##` counts bits.
 
 ```hc
 ; [0b101 & {_}, 0x5f & {_}, \2\Hi & {_}]
@@ -479,6 +481,8 @@ the same grain, so `.#` counts pieces and `.##` counts bits.
 # [0x5, 2, 16]
 ; [0c13 & {_}, 0c13.##, 0c13 = 0b0111]
 # [[0c1, 0c3], 4, <>]
+; [0v8V & {_}, 0v012345.#, 0v012345.##, 0v85 = 0b0100000101]
+# [[0v8, 0vv], 6, 30, <>]
 ```
 
 `=` compares the bits and their width. The grain is part of the type, so `==`
@@ -490,6 +494,8 @@ and text `+` bits joins the pieces as they print.
 # [<>, (), ()]
 ; [0x5 0b1, 0x5 0c3, \1\H 0x5, \1\H \1\i]
 # [0b01011, 0c113, 0x485, \2\Hi]
+; [0v8 0v5, 0v8 0c1]
+# [0v85, 0b0100001]
 ; [“x” 0b10, “x” + 0b10]
 # [“x0b10”, “x0b10b0”]
 ```
@@ -517,6 +523,8 @@ Bits whose width is no whole number of those pieces are `$!.cast-domain`.
 # [$!.cast-domain 0b111 (0c0).<>, <>]
 ; [\0\ (0c.<>), 0c 3, 0c = \0\, 0c == 0b]
 # [0c, 0c3, <>, ()]
+; [0b0100000101 (0v.<>), 0b111 (0v.<>), 0v 31, 0v 32]
+# [0v85, $!.cast-domain 0b111 (0v).<>, 0vv, $!.bit-domain 0v 32]
 ```
 
 ```hc
@@ -941,11 +949,11 @@ value.
 
 A name whose schema is a type of Bits, as `<0b0.<>>` is, stands for a row with
 no length (spec a35/02). Each piece of it is one of the pieces of its grain:
-`0b0` or `0b1` at grain 1, and four, eight and sixteen at grains 2, 3 and 4. It
-is a row and not a list, so it is of its own type and is `=` to no list. Three
-things are known of it. Its opposite is the row of its pieces' opposites. `+^`,
-`+&` and `+|` work on a row and one bit, and on two rows of one grain, bit by
-bit. And a list of single pieces folded into the empty row of their grain, as
+`0b0` or `0b1` at grain 1, and 4, 8, 16 and 32 at grains 2, 3, 4 and 5. It is a
+row and not a list, so it is of its own type and is `=` to no list. Three things
+are known of it. Its opposite is the row of its pieces' opposites. `+^`, `+&`
+and `+|` work on a row and one bit, and on two rows of one grain, bit by bit.
+And a list of single pieces folded into the empty row of their grain, as
 `(xs & {_}) | 0b`, is the row with those pieces. Joining with `+` and counting
 with `.#` have no rule, and neither have bytes. A schema is written in angle
 brackets: `.xs B` gives the name a default and no schema, so a claim of it is

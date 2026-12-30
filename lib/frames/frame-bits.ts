@@ -15,11 +15,11 @@ import {
 } from "../scan.ts";
 
 /**
- * The width in bits of one piece. Each has a spelling: `0b`, `0c`, `0o`, `0x`
- * and `\n\…`. The set is closed under greatest common divisor, so every join
- * has one too.
+ * The width in bits of one piece. Each has a spelling: `0b`, `0c`, `0o`, `0x`,
+ * `0v` and `\n\…`. The set is closed under greatest common divisor, so every
+ * join has one too.
  */
-export type Grain = 1 | 2 | 3 | 4 | 8;
+export type Grain = 1 | 2 | 3 | 4 | 5 | 8;
 
 /** What a bitwise operator does to two unsigned numbers of the same width. */
 export type BitOperation = (left: bigint, right: bigint) => bigint;
@@ -31,6 +31,8 @@ const DIGIT_GRAINS: Readonly<Record<string, { grain: Grain; digit: RegExp }>> =
     c: { grain: 2, digit: /[0-3]/ },
     o: { grain: 3, digit: /[0-7]/ },
     x: { grain: 4, digit: /[0-9a-fA-F]/ },
+    // The Roman numeral five, and the last of its own digits.
+    v: { grain: 5, digit: /[0-9a-vA-V]/ },
   };
 
 /** The prefix a value of each digit grain prints with. */
@@ -39,6 +41,7 @@ const DIGIT_PREFIX: Readonly<Record<Exclude<Grain, 8>, string>> = {
   2: "0c",
   3: "0o",
   4: "0x",
+  5: "0v",
 };
 
 /** What `valueType()` answers: the class together with a grain (a29/02 §3). */
@@ -47,6 +50,7 @@ const GRAIN_TYPES: Readonly<Record<Grain, object>> = {
   2: Object.freeze({ grain: 2 }),
   3: Object.freeze({ grain: 3 }),
   4: Object.freeze({ grain: 4 }),
+  5: Object.freeze({ grain: 5 }),
   8: Object.freeze({ grain: 8 }),
 };
 
@@ -59,18 +63,19 @@ const digitsOf = (value: bigint, width: number, digitBits: number): string =>
     ? ""
     : value.toString(2 ** digitBits).padStart(width / digitBits, "0");
 
-/** Each quaternary digit as its two bits. */
-const QUATERNARY_BITS: readonly string[] = ["00", "01", "10", "11"];
+/** One digit as the bits of its piece. */
+const bitsOf = (digit: string, grain: Grain): string =>
+  parseInt(digit, 2 ** grain).toString(2).padStart(grain, "0");
 
 /**
  * The number a digit literal spells. `BigInt` reads every base JavaScript
- * spells, far faster than its digits can be read one by one. Base 4 is the one
- * it does not, so that is written as its bits first.
+ * spells, far faster than its digits can be read one by one. Bases 4 and 32 it
+ * does not, so those are written as their bits first.
  */
 const valueOfLiteral = (lexeme: string, grain: Grain): bigint =>
   BigInt(
-    grain === 2
-      ? `0b${lexeme.slice(2).replace(/./g, (digit) => QUATERNARY_BITS[+digit])}`
+    grain === 2 || grain === 5
+      ? `0b${lexeme.slice(2).replace(/./g, (digit) => bitsOf(digit, grain))}`
       : lexeme,
   );
 
@@ -343,6 +348,11 @@ export class FrameBits extends FrameAtom {
   /** The opposite of Bits is their complement. */
   public override opposite(): Frame {
     return this.complement();
+  }
+
+  /** Whether a piece has a digit of its own, as a byte has not. */
+  public hasDigits(): boolean {
+    return this.grain !== 8;
   }
 
   /** Whether this is one bit, and so one side of a Contrast. */

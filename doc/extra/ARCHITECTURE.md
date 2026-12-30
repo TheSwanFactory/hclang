@@ -302,7 +302,7 @@ object holds code, which cannot be renumbered for another depth, so it is made
 again.
 
 **Rows of Bits** (spec a35/02, a35/02b). A name whose schema is a type of Bits
-with a digit grain, 1 to 4, is a `StandInRow`: the list of its pieces, with no
+with a digit grain, 1 to 5, is a `StandInRow`: the list of its pieces, with no
 length, and its grain. A piece is a `StandInPiece`, and the type has one law,
 `pieceLaw`: any piece is one of the pieces of that grain. It is the law
 `listTypeTerm` states of a list, so the solver takes a piece each way as it
@@ -315,7 +315,10 @@ single pieces of one grain, folded into the empty Bits of that grain, is the row
 with those pieces; anything else folded into Bits is a term nothing is known of.
 Two rows of one grain are `=` when their pieces are. A row is of its own type,
 of no other grain's, and is `=` to no list. What `.!` and the three operators
-answer for a piece is a piece, so a list of them folds to a row too.
+answer for a piece is a piece, so a list of them folds to a row too. Grain 5,
+spelled `0v`, sets two limits: a claim about two of its rows takes 1057 graphs
+(`MAX_GRAPHS`), and its 32 pieces are all among the examples (`MAX_VALUES`)
+([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)).
 
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
 `()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
