@@ -456,8 +456,9 @@ human-readable document.
 - `0b101`, `0c13`, `0o755`, `0xDEADBEEF`
 
 Any other letter right after a leading `0` is reserved for a base HC does not
-have yet, so `0q1` and `0X5` are lexical errors. So is a sigil with no digit
-after it, such as `0x`. A space keeps the product: `0 q1` is zero times `q1`.
+have yet, so `0q1` and `0X5` are lexical errors. A sigil with no digit after it,
+such as `0x`, is the empty Bits of its grain. A space keeps the product: `0 q1`
+is zero times `q1`.
 
 ```hc
 ; \5\Bytes
