@@ -8,6 +8,7 @@ this file.
 ### Added
 
 - Highlight `0c`, the quaternary spelling of Bits, as a number (#705).
+- Highlight `0v`, the base-32 spelling of Bits, as a number (#715).
 
 ### Changed
 

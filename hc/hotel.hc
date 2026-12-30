@@ -499,9 +499,8 @@ number of rank 2 with four entries, which are the four Xorridors of Floor 2.
 ; [(0c0123 & {_}) = floor2, (0o01234567 & {_}) = floor3, (0x0123456789abcdef & {_}) = floor4]
 # [<>, <>, <>]
 ```
-HC has no digits of five bits. A number of rank 5 is a list of its entries,
-such as `[0b01000, 0b00101]`. Lists join with `+` and pair with `&|&` as rows
-do, and `0 xs` is the empty one of either kind. So everything below serves
+Here a number of rank 5 is a list of its entries, such as
+`[0b01000, 0b00101]`. Lists join with `+` and pair with `&|&` as rows do, and `0 xs` is the empty one of either kind. So everything below serves
 both.
 
 **The first bit of an entry is still its bit,** and says which way round it
@@ -1378,8 +1377,7 @@ entry and of two, at its Xorridors.
 # [0, 0, 0]
 ```
 At rank 5 a single entry can still be undone. But two numbers, neither
-one empty, can meet and leave nothing. HC has no digits of five bits, so these
-can only be lists.
+one empty, can meet and leave nothing.
 ```
 .first [0b01000, 0b00101];
 .second [0b01010, 0b00111];

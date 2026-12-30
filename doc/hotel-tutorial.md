@@ -1136,9 +1136,9 @@ four-square identity of Euler and the eight-square identity of Degen.
 Put the two parts together. If neither factor is 0, neither squared length is 0.
 Then the squared length of the product is not 0, so the product is not 0.
 
-At rank 5 the first part still holds, and the second fails. HC has no digits of
-five bits, so a number of rank 5 is written as a list of its entries. `times`
-and `conjugate` work on a list as they do on a row.
+At rank 5 the first part still holds, and the second fails. A number of rank 5
+is written here as a list of its entries. `times` and `conjugate` work on a list
+as they do on a row.
 
 ```hc
 .first [0b01000, 0b00101];
