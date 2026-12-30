@@ -55,17 +55,6 @@ export class FrameRational extends FrameNumeric {
     this.spelling = spelling ?? `${this.numerator}/${this.denominator}`;
   }
 
-  /**
-   * No rational is whole: a whole result is an integer (`create`). So a whole
-   * number has no cast to this rung.
-   */
-  public override castFrom(value: Frame): Frame | null | undefined {
-    const cast = super.castFrom(value);
-    return cast instanceof FrameRational && cast.denominator === 1n
-      ? null
-      : cast;
-  }
-
   public override exactInt(max?: bigint): bigint | Frame {
     if (this.denominator !== 1n) {
       return Frame.error(`$!.exact-integer-required ${subjectOf(this)}`);

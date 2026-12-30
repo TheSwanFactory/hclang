@@ -28,20 +28,26 @@ refuses it, so `(0.0.<>) 2` is the count `2`.
 
 The rungs are count, int, decimal, rational and number.
 
-| Cast               | Answer                        | Why                                       |
-| ------------------ | ----------------------------- | ----------------------------------------- |
-| `2 (0.0.<>)`       | `2.0`                         | up one rung or more                       |
-| `2 ((0 - 1).<>)`   | `2`, an int                   | up to int                                 |
-| `0.5 ((1 / 3).<>)` | `1/2`                         | up to rational                            |
-| `2.0 (0.<>)`       | `2`, a count                  | down: a count equals it                   |
-| `(4 / 8) (0.0.<>)` | `0.5`                         | down: a decimal equals it                 |
-| `2.50 (0.5.<>)`    | `2.50`                        | same rung: the value itself               |
-| `2.5 (0.<>)`       | `$!.cast-domain 2.5 (0).<>`   | no count equals 2.5                       |
-| `(0 - 2) (0.<>)`   | `$!.cast-domain -2 (0).<>`    | no count is negative                      |
-| `(1 / 3) (0.0.<>)` | `$!.cast-domain 1/3 (0.0).<>` | no finite decimal equals 1/3              |
-| `2 ((1 / 3).<>)`   | `$!.cast-domain 2 (1/3).<>`   | a whole ratio is an int, never a rational |
+| Cast               | Answer                        | Why                              |
+| ------------------ | ----------------------------- | -------------------------------- |
+| `2 (0.0.<>)`       | `2.0`                         | up one rung or more              |
+| `2 ((0 - 1).<>)`   | `2`, an int                   | up to int                        |
+| `0.5 ((1 / 3).<>)` | `1/2`                         | up to rational                   |
+| `2 ((1 / 3).<>)`   | `2/1`                         | up to rational: a whole rational |
+| `2.0 (0.<>)`       | `2`, a count                  | down: a count equals it          |
+| `(4 / 8) (0.0.<>)` | `0.5`                         | down: a decimal equals it        |
+| `2.50 (0.5.<>)`    | `2.50`                        | same rung: the value itself      |
+| `2.5 (0.<>)`       | `$!.cast-domain 2.5 (0).<>`   | no count equals 2.5              |
+| `(0 - 2) (0.<>)`   | `$!.cast-domain -2 (0).<>`    | no count is negative             |
+| `(1 / 3) (0.0.<>)` | `$!.cast-domain 1/3 (0.0).<>` | no finite decimal equals 1/3     |
 
 A cast never rounds. `.#` is still the operation that drops a fraction.
+
+A cast up the ladder always answers. `/` answers a whole ratio as an int, so
+`4 / 2` is `2`; that is how `/` simplifies its own answer, and it does not say
+that no rational is whole. A program that casts asks for the rational, and gets
+it: `2 ((1 / 3).<>)` is `2/1`, which `=` `4 / 2` and adds, multiplies and casts
+back as any rational does.
 
 A whole number cast to decimal is written with one place, `2.0`, because a
 decimal with no place would print as the count does. A ratio cast to decimal
