@@ -18,7 +18,9 @@
  * and not for what it stands for.
  *
  * A claim is about the values for which it answers. One that errors on some
- * value has not been shown false by it. A stand-in stands for a value that
+ * value has not been shown false by it. An error that a list keeps is not the
+ * claim's own, so what an operator answers where it errors is followed too
+ * (`claim-faults.ts`). A stand-in stands for a value that
  * declares no members of its own.
  *
  * @module
@@ -54,6 +56,7 @@ import {
 import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
 import { Induction, type OpenFold } from "./claim-induction.ts";
+import { everyWay, FaultError, Faults, type Outcome } from "./claim-faults.ts";
 import { ClosureSignature } from "./closure-signature.ts";
 import { type Examples, examplesOf } from "./claim-examples.ts";
 import { subjectOf } from "./error-subject.ts";
@@ -75,20 +78,6 @@ const PURE: ReadonlySet<string> = new Set(["-", "+^", "+&", "+|"]);
 /** The operators that work on Bits bit by bit, and so on each piece. */
 const BITWISE: ReadonlySet<string> = new Set(["+^", "+&", "+|"]);
 
-/** How many operators on two rows a claim may have, and be asked about each. */
-const MAX_PAIRED = 24;
-
-/**
- * What an operator that works bit by bit answers for two rows, whose widths
- * may differ (spec a35/02c):
- *
- * - `paired`: the row of their pieces, as if they do not;
- * - `opaque`: something nothing is known of, but that it is a function of them;
- * - a number: an error for the operator met at that place, counted from 0, and
- *   the row for every other.
- */
-type Widths = "paired" | "opaque" | number;
-
 /** The operators that read the elements of both sides. */
 const PAIRING: ReadonlySet<string> = new Set(["|&|", "&|&"]);
 
@@ -108,7 +97,7 @@ const operation = (
  * rule here, and refuses every other question by leaving the claim unsettled.
  */
 class StandIn extends Frame {
-  constructor(public readonly term: Term, protected readonly asked: Asked) {
+  constructor(public readonly term: Term, public readonly asked: Asked) {
     super();
     // An error may print this, and what stands for a value is a frame there.
     this.id = this.id.replace(this.constructor.name, this.className());
@@ -156,7 +145,7 @@ class StandIn extends Frame {
   }
 
   public override opposite(): Frame {
-    return this.asked.standIn(this.asked.terms.of("!", this.term));
+    return this.asked.operated("!", this);
   }
 
   /** Whether this may be an object, whose own operators answer for it. */
@@ -175,7 +164,7 @@ class StandIn extends Frame {
   public override called_by(context: Frame, parameter: Frame): Frame {
     if (context instanceof FrameOperator) {
       if (context.operator === "-") {
-        return this.asked.standIn(this.asked.terms.of("neg", this.term));
+        return this.asked.operated("neg", this);
       }
     }
     // A name being bound takes any value, and nil is one. An object that says
@@ -299,16 +288,14 @@ type Remade = (depth: number, side: string) => Frame;
 class StandInList extends StandIn {
   constructor(
     asked: Asked,
-    private readonly depth: number,
+    public readonly depth: number,
     public readonly source: Term,
-    private readonly element: Frame,
+    public readonly element: Frame,
     /** Makes the element again at another depth, for one that is an object. */
-    private readonly remade: Remade,
+    public readonly remade: Remade,
+    term = asked.terms.of(`each:${depth}`, source, asked.wholeTerm(element)),
   ) {
-    super(
-      asked.terms.of(`each:${depth}`, source, asked.wholeTerm(element)),
-      asked,
-    );
+    super(term, asked);
   }
 
   public override asList(): Listed {
@@ -338,11 +325,50 @@ class StandInList extends StandIn {
   }
 }
 
+/**
+ * A list whose elements may be errors, for some values (spec a35/02d). `inner`
+ * is the list as it is when none is. The term says what each element is in
+ * every case, so another list is `=` to it when it is alike in each.
+ */
+class StandInKept extends StandInList {
+  constructor(
+    term: Term,
+    public readonly inner: StandInList,
+    /** Whether an element is an error whenever anything in its step errs. */
+    public readonly passesOn: boolean,
+    /** Makes the element again, in the step that is run on it. */
+    private readonly again?: Remade,
+  ) {
+    super(
+      inner.asked,
+      inner.depth,
+      inner.source,
+      inner.element,
+      inner.remade,
+      term,
+    );
+  }
+
+  /** The element is made in the step it is given to, which may be an error. */
+  public override opened(depth: number, side = ""): Opened {
+    if (!this.again) throw new Unsettled("an element that may be an error");
+    return { source: this.source, element: this.again(depth, side) };
+  }
+
+  public override moved(from: number, to: number, side: string): StandInList {
+    return new StandInKept(
+      this.asked.terms.moved(this.term, from, to, side),
+      this.inner.moved(from, to, side),
+      this.passesOn,
+    );
+  }
+}
+
 /** What `c ? {x} : {y}` answers while `c` is not known: one of two values. */
 class StandInChoice extends StandIn {
   constructor(
     asked: Asked,
-    private readonly question: Term,
+    public readonly question: Term,
     private readonly whenYes: Frame,
     private readonly whenNo: Frame,
   ) {
@@ -357,8 +383,21 @@ class StandInChoice extends StandIn {
     );
   }
 
+  /** An error is asked for itself too, since it is no part of a value. */
   public override mayBeMade(): boolean {
-    return [this.whenYes, this.whenNo].some((way) => this.asked.isMade(way));
+    return this.ways().some((way) =>
+      this.mayFail(way) || this.asked.isMade(way)
+    );
+  }
+
+  private mayFail(way: Frame): boolean {
+    const value = way.referent();
+    return value.isError() ||
+      (value instanceof StandInChoice && value.mayBeMade());
+  }
+
+  public override opposite(): Frame {
+    return this.mayBeMade() ? this.each(oppositeOf) : super.opposite();
   }
 
   /** Both ways, for a question that is asked of each. */
@@ -445,6 +484,10 @@ const oppositeOf = (value: Frame): Frame =>
 const listOf = (value: Frame | undefined): Listed | undefined =>
   value instanceof StandIn ? value.asList() : undefined;
 
+/** Where the elements that `list` hands out come from. */
+const sourceOf = (list: StandIn): Term =>
+  list instanceof StandInList ? list.source : list.opened(0).source;
+
 /** Some known elements, as a list. */
 const known = (elements: readonly Frame[]): FrameArray =>
   new FrameArray([...elements]);
@@ -474,20 +517,16 @@ class Asked implements Inquiry, Knowledge {
   private inElement = false;
   /** How many element-by-element calls this is inside. */
   private depth = 0;
-  /** How many operators on two rows this has met. */
-  private paired = 0;
+  /** The steps under way, outermost first, and the faults met in each. */
+  private steps: Step[] = [];
+  private readonly pieceTypes = new Map<Grain, Frame>();
+  /** What is known of the parts of each fold, once it was asked. */
+  private readonly facts = new Map<OpenFold, readonly Term[]>();
+  /** Whether each term is known to be a value, whatever its names are. */
+  private readonly values = new Map<Term, boolean>();
 
-  constructor(private readonly widths: Widths = "paired") {}
-
-  /** How many operators on two rows were taken to have rows of one width. */
-  public get pairings(): number {
-    return this.paired;
-  }
-
-  /** Whether `claim` answers an error, as it is run here. */
-  public fails(claim: Frame): boolean {
-    return this.run(claim).isError();
-  }
+  /** @param faults The faults of the claim itself, and not of a step in it. */
+  constructor(private faults: Faults) {}
 
   private run(claim: Frame): Frame {
     return withInquiry(
@@ -512,17 +551,40 @@ class Asked implements Inquiry, Knowledge {
       const subject = this.isOpen(answer) ? written : subjectOf(answer);
       return Frame.error(`$!.type-error <<>, ()> ${subject}`);
     }
-    if (answer instanceof StandIn && this.isEmpty(answer.term) === true) {
-      return Frame.nil;
+    // A claim is not about values for which it errors, so an error among what
+    // it may answer says neither yes nor no.
+    const [ifYes, ifNo] = [this.yes, this.no].map((said) =>
+      this.answerTerm(answer, said)
+    );
+    if (ifYes === ifNo) {
+      const settled = this.settledTerm(ifYes);
+      if (settled === undefined) throw new Unsettled("the claim");
+      return settled ? Frame.all : Frame.nil;
     }
-    if (!(answer instanceof StandIn) || !isAnswer(answer.term)) {
-      throw new Unsettled("neither yes nor no");
-    }
-    const settled = this.solver.settle(answer.term, new Set()) ??
+    if (this.settledTerm(ifYes) === true) return Frame.all;
+    if (this.settledTerm(ifNo) === false) return Frame.nil;
+    throw new Unsettled("the claim");
+  }
+
+  private settledTerm(answer: Term): boolean | undefined {
+    return this.solver.settle(answer, new Set()) ??
       new Induction(this, this.solver, this.folds, this.readableTypes())
-        .settle(answer.term);
-    if (settled === undefined) throw new Unsettled("the claim");
-    return settled ? Frame.all : Frame.nil;
+        .settle(answer);
+  }
+
+  /** `answer` as a term, with `said` in place of each error it may be. */
+  private answerTerm(answer: Frame, said: Term): Term {
+    const value = answer.referent();
+    if (value.isError()) return said;
+    if (value instanceof StandInChoice && value.mayBeMade()) {
+      const [yes, no] = value.ways().map((way) => this.answerTerm(way, said));
+      return this.terms.of("choice", value.question, yes, no);
+    }
+    const term = this.termOf(value);
+    if (isAnswer(term)) return term;
+    // `[]` is a no, and something open may be known to be one (spec a35/04).
+    if (this.isEmpty(term) === true) return this.no;
+    throw new Unsettled("neither yes nor no");
   }
 
   /**
@@ -561,6 +623,106 @@ class Asked implements Inquiry, Knowledge {
 
   public standIn(term: Term): StandIn {
     return new StandIn(term, this);
+  }
+
+  /** What the operator `op` answers for `value` alone. */
+  public operated(op: string, value: StandIn): Frame {
+    const term = this.terms.of(op, value.term);
+    // An answer is one of two, and each has an opposite.
+    const isValue = op === "!" && isAnswer(value.term);
+    return (isValue ? undefined : this.fault(term)) ?? this.standIn(term);
+  }
+
+  /**
+   * The error of the operator that `term` is, if it errors here. One that is
+   * known to answer a value never does. A law is taken to hold, and what is
+   * asked in it then answers.
+   */
+  private fault(term: Term): Frame | undefined {
+    // Reading a law is what tells which are values, so it does not ask.
+    if (!this.inLaw && this.isValue(term)) return undefined;
+    const key = `${term.id}`;
+    return this.faultsOf(term).fails(key, term)
+      ? new FaultError(key)
+      : undefined;
+  }
+
+  /**
+   * Whether `term` is a value whatever its names stand for: what the types list
+   * for them never errors, or a law speaks of it.
+   */
+  private isValue(term: Term): boolean {
+    const within = subterms(term);
+    const given = this.folds.filter(({ parts }) =>
+      parts.some(({ now }) => within.has(now))
+    ).flatMap((fold) => this.factsOf(fold));
+    // What a list decided is known only once it is folded.
+    const known = this.values.get(term);
+    if (known === true || (known === false && given.length === 0)) return known;
+    const { terms, solver } = this;
+    const found = solver.follows(
+      terms.of("value?", term),
+      given,
+      freeElements(term),
+    );
+    this.values.set(term, found);
+    return found;
+  }
+
+  /** What is known of the parts of `fold`, worked out once. */
+  private factsOf(fold: OpenFold): readonly Term[] {
+    let facts = this.facts.get(fold);
+    if (!facts) {
+      // A part that starts as one piece of Bits may be such a piece always,
+      // though no type in the claim says so. That is asked, and not taken.
+      const grains = new Set(
+        fold.parts.map(({ empty }) =>
+          empty.value && this.pieceGrain(empty.value)
+        ),
+      );
+      const pieces = [...grains].flatMap((grain) =>
+        grain === undefined ? [] : [this.typeTerm(this.pieceType(grain))]
+      );
+      const types = new Set([...this.readableTypes(), ...pieces]);
+      facts = Induction.facts(this, this.solver, fold, [...types]);
+      this.facts.set(fold, facts);
+    }
+    return facts;
+  }
+
+  /**
+   * The faults that `term` is one of. An operator on an element errors for some
+   * elements and not for others, so it is a fault of the step that is run on
+   * that element. So is one on the state of an object a list is folded into.
+   */
+  private faultsOf(term: Term): Faults {
+    const parts = subterms(term);
+    const depths = [...freeElements(term)].map((each) =>
+      parseInt(tagOf(each)!)
+    );
+    const depth = Math.max(-1, ...depths);
+    const step = this.steps.findLast((each) =>
+      each.depth === depth || each.parts.some((part) => parts.has(part))
+    );
+    if (step) return step.faults;
+    if (depth >= 0) throw new Unsettled("an element that may be an error");
+    return this.faults;
+  }
+
+  /** Runs `step` as `everyWay` does, at the present depth. */
+  private stepped(
+    step: () => Frame,
+    parts: readonly Term[] = [],
+  ): Generator<Outcome<Frame>, void> {
+    const { depth } = this;
+    return everyWay((faults) => {
+      this.steps.push({ depth, parts, faults });
+      try {
+        return step();
+      } finally {
+        this.steps.pop();
+      }
+    });
   }
 
   /** What stands for one piece of Bits of `grain`. */
@@ -677,7 +839,10 @@ class Asked implements Inquiry, Knowledge {
     if (PURE.has(key) && !made) {
       const term = this.terms.of(key, this.termOf(left), this.termOf(right));
       const grain = BITWISE.has(key) ? this.pieceOf(left, right) : undefined;
-      return grain === undefined ? this.standIn(term) : this.piece(term, grain);
+      // Two pieces of one grain are as wide, so the operator answers.
+      return grain === undefined
+        ? this.fault(term) ?? this.standIn(term)
+        : this.piece(term, grain);
     }
     for (const [side, other] of [[left, right], [right, left]]) {
       const each = side instanceof StandIn
@@ -717,6 +882,9 @@ class Asked implements Inquiry, Knowledge {
     if (value instanceof StandIn) return value.term;
     if (value === Frame.nil) return this.no;
     if (value === Frame.all) return this.yes;
+    if (value instanceof FaultError) {
+      return this.terms.value(`error ${value.key}`, value);
+    }
     if (isPlainList(value)) {
       return this.terms.of(
         "list",
@@ -869,6 +1037,10 @@ class Asked implements Inquiry, Knowledge {
       return this.terms.value(`list ${this.termOf(list).id}`, list);
     }
     const [left, right] = values;
+    if (op === "=" && values.some((value) => value.isError())) {
+      // Asked of a list, whose elements may be errors.
+      return this.same(left, right) ? this.yes : this.no;
+    }
     if (schemaPredicateOf(left)) return undefined;
     const answer = withInquiry(undefined, () => {
       if (op.startsWith("row:")) {
@@ -969,9 +1141,11 @@ class Asked implements Inquiry, Knowledge {
   }
 
   private readLaw(type: Term, law: Frame, always: boolean, laws: Law[]): void {
-    const { depth, inLaw } = this;
+    // A law may be read while a step of the claim is run, and is no part of it.
+    const { depth, inLaw, steps, faults } = this;
     this.depth = 0;
     this.inLaw = true;
+    this.steps = [];
     try {
       const read = this.lawOf(type, law, always);
       if (read) laws.push(read);
@@ -981,6 +1155,8 @@ class Asked implements Inquiry, Knowledge {
     } finally {
       this.depth = depth;
       this.inLaw = inLaw;
+      this.steps = steps;
+      this.faults = faults;
     }
   }
 
@@ -1005,18 +1181,45 @@ class Asked implements Inquiry, Knowledge {
       };
     }
     const names = this.namesOf(predicate, type);
-    const answer = withInquiry(
-      this,
-      () => callSchemaPredicate(predicate, this.argumentOf(names)),
-    );
-    if (!(answer instanceof StandIn) || !isAnswer(answer.term)) {
-      throw new Unsettled("a law");
-    }
+    const [{ answer }, ...failing] = everyWay((faults) => {
+      this.faults = faults;
+      return withInquiry(
+        this,
+        () => callSchemaPredicate(predicate, this.argumentOf(names)),
+      ).referent();
+    });
+    // What the law says is taken to be of values. So a value for which one of
+    // its operators errors must be refused by it, or be told the same.
+    if (
+      !(answer instanceof StandIn) || !isAnswer(answer.term) ||
+      !failing.every((each) => this.addsNothing(each.answer, answer, always))
+    ) throw new Unsettled("a law");
     return {
       names: names.map((name) => name.term),
       body: answer.term,
       always,
     };
+  }
+
+  /**
+   * Whether a law that answers `answer` when an operator errors, and otherwise
+   * `read`, admits no value but those of which `read` is so.
+   */
+  private addsNothing(answer: Frame, read: Frame, always: boolean): boolean {
+    const [one, other] = [answer.referent(), read.referent()];
+    if (one.isError()) return true;
+    const said = one instanceof StandIn ? one.term.value : one;
+    if (said) return always ? said.denies() : said === Frame.all;
+    if (
+      one instanceof StandInChoice && other instanceof StandInChoice &&
+      one.question === other.question
+    ) {
+      const ways = other.ways();
+      return one.ways().every((way, at) =>
+        this.addsNothing(way, ways[at], always)
+      );
+    }
+    return this.termOf(one) === this.termOf(other);
   }
 
   /** A stand-in for each name a law must be given, or for `_`. */
@@ -1089,10 +1292,15 @@ class Asked implements Inquiry, Knowledge {
 
   /** The type that lists the pieces a row of `grain` can have. */
   private pieceType(grain: Grain): Frame {
-    return new FrameArray(Array.from(
-      { length: 2 ** grain },
-      (_, value) => new FrameBits(BigInt(value), grain, grain),
-    ));
+    let type = this.pieceTypes.get(grain);
+    if (!type) {
+      type = new FrameArray(Array.from(
+        { length: 2 ** grain },
+        (_, value) => new FrameBits(BigInt(value), grain, grain),
+      ));
+      this.pieceTypes.set(grain, type);
+    }
+    return type;
   }
 
   /**
@@ -1247,7 +1455,7 @@ class Asked implements Inquiry, Knowledge {
   }
 
   private holdsStandIn(value: Frame, within: Set<Frame>): boolean {
-    if (value instanceof StandIn) return true;
+    if (value instanceof StandIn || value instanceof FaultError) return true;
     if (!(value instanceof FrameArray) || within.has(value)) return false;
     within.add(value);
     return [...value.asArray(), ...Object.values(value.meta)].some((held) =>
@@ -1334,7 +1542,6 @@ class Asked implements Inquiry, Knowledge {
     list: StandIn,
     step: (element: Frame) => Frame,
   ): StandInList {
-    const depth = this.depth;
     const at = (inner: number, side: string): Frame => {
       const outer = this.depth;
       const { element } = list.opened(inner, side);
@@ -1346,9 +1553,47 @@ class Asked implements Inquiry, Knowledge {
         this.depth = outer;
       }
     };
-    const answer = at(depth, "");
-    if (answer.isError()) throw new ElementFailed();
-    return new StandInList(this, depth, list.opened(depth).source, answer, at);
+    return this.listFrom(sourceOf(list), at);
+  }
+
+  /**
+   * The list whose elements come from `source` and are what `at` makes. An
+   * operator in that may error for some elements and not for others, so it is
+   * run for every way they may.
+   */
+  private listFrom(source: Term, at: Remade): StandInList {
+    const { depth, terms } = this;
+    const outcomes = [...this.stepped(() => at(depth, ""))];
+    const [{ answer }, ...failing] = outcomes;
+    // An operator on no element errors for all of them alike.
+    if (answer.isError() && !(answer instanceof FaultError)) {
+      throw new ElementFailed();
+    }
+    const made = new StandInList(this, depth, source, answer, at);
+    if (failing.length === 0) return made;
+    const each = (body: Term): Term => terms.of(`each:${depth}`, source, body);
+    // Which operators may error is a part of what the list is. They are told
+    // apart as they are written, since what is `=` may not error alike.
+    const cases = outcomes.flatMap((outcome) => [
+      ...outcome.faults.map((fault) => each(terms.of("fault", fault))),
+      each(this.wholeTerm(outcome.answer)),
+    ]);
+    const ways = outcomes.map(({ way, faults }) => `${way}/${faults.length}`);
+    return new StandInKept(
+      terms.of(`kept:${ways.join(";")}`, ...cases),
+      made,
+      failing.every((outcome) => outcome.answer.isError()),
+      at,
+    );
+  }
+
+  /** `list` as it is when none of its elements is an error. */
+  private ofValues(list: Frame): Frame {
+    if (list instanceof StandInKept) return list.passesOn ? list.inner : list;
+    const open = listOf(list);
+    return open?.last && open.list instanceof StandInKept && open.list.passesOn
+      ? new StandInLonger(this, open.list.inner, open.last)
+      : list;
   }
 
   private pair(key: string, left: Frame, right: Frame): Frame | undefined {
@@ -1366,28 +1611,22 @@ class Asked implements Inquiry, Knowledge {
       const longer = this.pairLonger(left, right);
       if (longer) return longer;
     }
+    const sources = [left, right].map((side) => sourceOf(side));
     const at = (depth: number, side: string): Opened[] => [
       left.opened(depth, side + (crossed ? "L" : "")),
       right.opened(depth, side + (crossed ? "R" : "")),
     ];
     const pairOf = (ends: Opened[]): Frame =>
       new FrameArray(ends.map(({ element }) => element));
-    const ends = at(this.depth, "");
-    const [one, other] = ends;
+    const [one, other] = sources;
     const isCart = (term: Term): boolean =>
       [...subterms(term)].some(({ op }) => op === "cart");
     // Zipped, two carts go through their lists at different paces.
     if (
-      !crossed && one.source !== other.source &&
-      (isCart(one.source) || isCart(other.source))
+      !crossed && one !== other && (isCart(one) || isCart(other))
     ) throw new Unsettled(key);
-    return new StandInList(
-      this,
-      this.depth,
-      crossed
-        ? this.terms.of("cart", one.source, other.source)
-        : this.terms.zip(one.source, other.source),
-      pairOf(ends),
+    return this.listFrom(
+      crossed ? this.terms.of("cart", one, other) : this.terms.zip(one, other),
       (depth, side) => pairOf(at(depth, side)),
     );
   }
@@ -1453,9 +1692,15 @@ class Asked implements Inquiry, Knowledge {
     receiverState?: ReceiverState,
   ): Frame | undefined {
     if (receiver instanceof FrameBits) {
-      return this.gathered(list, receiver) ?? this.standIn(
-        this.terms.of("fold", this.termOf(list), this.termOf(receiver)),
-      );
+      // An error among the elements is what the fold answers. So it is a fault
+      // of the fold, told apart by all that the list may be, and the fold is
+      // otherwise of elements that are values.
+      const values = this.ofValues(list);
+      const row = this.gathered(values, receiver);
+      if (row && values === list) return row;
+      const foldOf = (from: Frame): Term =>
+        this.terms.of("fold", this.termOf(from), this.termOf(receiver));
+      return this.fault(foldOf(list)) ?? row ?? this.standIn(foldOf(values));
     }
     const open = listOf(list);
     if (open) {
@@ -1481,7 +1726,7 @@ class Asked implements Inquiry, Knowledge {
       return list.grain === grain ? list : undefined;
     }
     const open = listOf(list);
-    if (!open) return undefined;
+    if (!open || open.list instanceof StandInKept) return undefined;
     const elements = [open.list.opened(this.depth).element, ...open.last ?? []];
     return elements.every((each) => this.pieceGrain(each) === grain)
       ? this.rowOf(grain, list as StandIn)
@@ -1508,11 +1753,12 @@ class Asked implements Inquiry, Knowledge {
     if (!BITWISE.has(key)) return undefined;
     if (one && other) {
       if (one.grain !== other.grain) return undefined;
-      if (this.widths === "opaque" || this.inLaw) return undefined;
+      if (this.inLaw) return undefined;
       const pairs = this.pairsOf(one, other);
       if (!pairs) return undefined;
-      if (this.paired++ === this.widths) return Frame.error("$!.bit-width");
-      return this.rowOf(
+      const term = this.terms.of(key, one.term, other.term);
+      const failed = this.asWide(one, other) ? undefined : this.fault(term);
+      return failed ?? this.rowOf(
         one.grain,
         this.mapped(pairs, (pair) => {
           const [x, y] = pair.elements();
@@ -1533,10 +1779,18 @@ class Asked implements Inquiry, Knowledge {
     );
   }
 
+  /** Rows with the pieces of one row are as wide, when as many are added. */
+  private asWide(one: StandInRow, other: StandInRow): boolean {
+    const [mine, others] = [one, other].map((row) => row.pieces.asList());
+    return mine !== undefined && others !== undefined &&
+      mine.list.source === others.list.source &&
+      (mine.last?.length ?? 0) === (others.last?.length ?? 0);
+  }
+
   /**
    * The pieces of two rows of one grain, pair by pair, for an operator that
-   * works bit by bit (spec a35/02b). Rows of two widths error, and `settled` sees
-   * to it that a claim then errors too, so the pairs are a zip's. The
+   * works bit by bit (spec a35/02b). Rows of two widths error, which is a fault
+   * of the operator, and otherwise the pairs are a zip's. The
    * exception is a row of one bit, which is spread over every bit of the other:
    * at grain 1 the pairs are as many as the longer row has, and not the
    * shorter. Rows made longer are left to no rule.
@@ -1610,19 +1864,22 @@ class Asked implements Inquiry, Knowledge {
     const skipped = this.mayBeNil(element)
       ? this.terms.of("=", this.termOf(element), this.no)
       : this.no;
-    this.depth++;
-    this.notNil = this.termOf(element);
-    let after: Frame;
-    try {
-      after = onlyWritingWhatItMakes(() =>
-        operation("|", new FrameArray([element]), now(), receiverState)
-      );
-    } finally {
-      this.depth--;
-      this.notNil = undefined;
-    }
+    const names = parts.map((part) => part.now);
+    const runs = this.stepped(() => {
+      this.depth++;
+      this.notNil = this.termOf(element);
+      try {
+        return onlyWritingWhatItMakes(() =>
+          operation("|", new FrameArray([element]), now(), receiverState)
+        );
+      } finally {
+        this.depth--;
+        this.notNil = undefined;
+      }
+    }, names);
+    const { answer: after, faults } = runs.next().value!;
     const next = state.partsOf(after);
-    this.folds.push({
+    const fold: OpenFold = {
       source,
       parts: parts.map((part, at) => ({
         ...part,
@@ -1630,9 +1887,33 @@ class Asked implements Inquiry, Knowledge {
           ? next[at]
           : this.terms.of("choice", skipped, part.now, next[at]),
       })),
-    });
+    };
+    const elements = new Set(this.terms.drawn(source, "0"));
+    const answers = (fault: Term): boolean =>
+      this.solver.follows(
+        this.terms.of("value?", fault),
+        this.factsOf(fold),
+        elements,
+      );
+    if (!faults.every(answers)) {
+      // A step that errors ends the fold, which answers that error.
+      if (![...runs].every(({ answer }) => answer.isError())) {
+        throw new Unsettled("a step that keeps an error");
+      }
+      const key = this.faults.apart();
+      if (this.faults.fails(key)) return new FaultError(key);
+    }
+    this.folds.push(fold);
     return now();
   }
+}
+
+/** A step that is run for each element, and the faults met in it. */
+interface Step {
+  readonly depth: number;
+  /** What stands for the state it is given, when it is a step of a fold. */
+  readonly parts: readonly Term[];
+  readonly faults: Faults;
 }
 
 /** Makes the term for any one value of a type, or of any type. */
@@ -1730,33 +2011,25 @@ function ask(claim: Frame, names: Frame): Frame {
 /**
  * What `claim` answers for every value of its names, or `Unsettled`.
  *
- * An operator on two rows of Bits errors when their widths differ. A claim is
- * not about values for which it errors, so the rows are first taken to be as
- * wide. That is right only when the operator's error is the claim's. A list
- * keeps it, `&` puts it in the list it answers, and `$!` may handle it, and
- * then the claim answers for those values too (spec a35/02c). So the claim is
- * run again with each such operator erroring. If any error is kept, nothing is
- * taken to be known of what those operators answer.
+ * A claim is not about values for which it errors. So it is run again for each
+ * way that its operators may error, and in each it answers an error, or what it
+ * answers when none does (spec a35/02d). Otherwise something kept an error, and
+ * the claim says something else of those values.
  */
 function settled(claim: Frame, written: string): Frame {
-  const asked = new Asked();
-  const answer = asked.answer(claim, written);
-  if (answer.isError() || asked.pairings === 0) return answer;
-  // It was run once as it is, so what it writes or reads is not done again.
-  const again = <T>(work: () => T): T =>
-    asExample(() => onlyWritingWhatItMakes(work));
-  const passedOn = (at: number): boolean => {
-    try {
-      return again(() => new Asked(at).fails(claim));
-    } catch (error) {
-      if (!(error instanceof Unsettled)) throw error;
-      return false;
-    }
-  };
-  const places = Array.from({ length: asked.pairings }, (_, at) => at);
-  return places.length <= MAX_PAIRED && places.every(passedOn)
-    ? answer
-    : again(() => new Asked("opaque").answer(claim, written));
+  let ran = 0;
+  const run = (faults: Faults): Frame =>
+    new Asked(faults).answer(claim, written);
+  const [first, ...failing] = everyWay((faults) =>
+    // It is run once as it is, so what it writes or reads is not done again.
+    ran++ === 0
+      ? run(faults)
+      : asExample(() => onlyWritingWhatItMakes(() => run(faults)))
+  );
+  if (
+    failing.some(({ answer }) => !answer.isError() && answer !== first.answer)
+  ) throw new Unsettled("an error that is kept");
+  return first.answer;
 }
 
 /** What calls of `claim` showed, unless they met what may not run. */

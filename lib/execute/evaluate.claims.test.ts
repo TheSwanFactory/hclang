@@ -1013,6 +1013,110 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
   });
 });
 
+describe("evaluate: a claim whose operators may error (spec a35/02d, #714)", () => {
+  const GIVEN = ".Two <0b0, 0b1>; .Twos <[Two]>; .Odds <[<0b0, 1>]>;";
+
+  it("is about the values for which something keeps the error", () => {
+    asked(GIVEN, ".n Two, .xs Twos", [
+      // `+|` of a bit and `<>` always errors, and the list keeps it.
+      ["[((n +| <>) = n) ? 0b0 : 0b0] = [0b0]", OPEN],
+      ["(xs & {((_ +| <>) = _) ? 0b0 : 0b0}) = (xs & {0b0})", SOME],
+      ["[(n +| <>) = (n +| <>)] = [<>]", OPEN],
+      // The error is the claim's own, so no call denies it.
+      ["(((n +| <>) = n) ? 0b0 : 0b0) = 0b0", "<>"],
+      [
+        "((xs & {((_ +| <>) = _) ? 0b0 : 0b0}) | 0b) = ((xs & {0b0}) | 0b)",
+        "<>",
+      ],
+      // The same fold, kept by a list, is not the claim's own.
+      [
+        "[(xs & {((_ +| <>) = _) ? 0b0 : 0b0}) | 0b] = [(xs & {0b0}) | 0b]",
+        SOME,
+      ],
+    ]);
+  });
+
+  it("is so where both sides keep the same error", () => {
+    asked(GIVEN, ".n Two, .m, .xs Twos, .ys Odds", [
+      ["[n +| m] = [n +| m]", "<>"],
+      ["[n +| m] = [m +| n]", SOME],
+      ["(ys & {_ +^ 0b1}) = (ys & {_ +^ 0b1})", "<>"],
+      ["((ys & {_ +^ 0b1}) & {[_]}) = (ys & {[_ +^ 0b1]})", "<>"],
+      ["(ys & {.o _; xs & {o +^ _}}) = (ys & {.o _; xs & {o +^ _}})", "<>"],
+      ["((ys & {_ +^ 0b1}) + [n]) = ((ys & {_ +^ 0b1}) + [n.!])", "()"],
+    ]);
+  });
+
+  it("is settled as before where no operator can error", () => {
+    asked(GIVEN, ".n Two, .m Two, .xs Twos", [
+      ["[n +^ m] = [m +^ n]", "<>"],
+      ["(xs & {_ +^ n}) = (xs & {n +^ _})", "<>"],
+      ["(xs & {(_ +^ n) = _}) = (xs & {n = 0b0})", "<>"],
+    ]);
+    // A law says that two sides differ by a bit, for any two.
+    asked(SIDE, ".a Side, .b Side", [["[a - b] = [b - a]", "<>"]]);
+  });
+
+  it("is settled by what a fold keeps so, though its state is a list", () => {
+    const fold =
+      `${GIVEN} .Odd {[.st [0b0, 0b0]; .apply_ {.x _; .s (st .0); .t (st .1); @st [s +^ x, t +| x]}]};`;
+    asked(fold, ".xs Twos", [
+      ["[(((xs & {_}) | (Odd ())).st .0) ~ Two] = [<>]", "<>"],
+      ["((((xs & {_}) + [0b1]) | (Odd ())).st .1) = 0b1", "<>"],
+    ]);
+  });
+
+  it("takes the errors of two folds for two errors", () => {
+    const fold = ".S <0b0, <>>; .Ss <.?+ {(_ & {_ ~ S}) = (_ & {<>})};>; " +
+      ".OE {[.n 0b0; .apply_ {.x _; .v (x +| 0b0); @n 0b0};]};";
+    const one = "[(((xs & {_}) | (OE ())) .n)]";
+    const other = "[(((xs & {(_ = 0b0) ? <> : 0b0}) | (OE ())) .n)]";
+    asked(fold, ".xs Ss", [
+      [`.a ${one}; ((a = [0b0]) ? {<>} : {a = ${other}})`, SOME],
+    ]);
+  });
+
+  it("does not read a law as said of values for which it keeps an error", () => {
+    // Each admits `<>`, for which `+|` errors.
+    const claims = [
+      "[((x +| 0b0) = x) ? 0b0 : 0b0] = [0b0]",
+      "[(x +| 0b0) = x] = [<>]",
+    ];
+    const laws = [
+      ".?- {[(_ +| 0b0)] = [0b0]}",
+      ".?+ {([(_ +| 0b0)] = [0b0]) = ()}",
+      ".?- {[((_ +| 0b0) = _) ? 0b1 : 0b0] = [0b0]}",
+      ".?- {([(_ +| 0b0)] = [0b0]) ? {<>} : {(_ = 1)}}",
+    ];
+    for (const law of laws) {
+      const given = `.U <${law};>;`;
+      expect(answer(`${given} <> ~ U`)).toBe("<>");
+      asked(given, ".x U", claims.map((claim) => [claim, SOME]));
+    }
+    // This one refuses every value for which it keeps an error.
+    asked(".U <.?+ {[(_ +| 0b0)] = [0b0]};>;", ".x U", [[claims[0], "<>"]]);
+  });
+
+  it("does not take a row to be as wide as it is with more pieces", () => {
+    const row = (more: string): string => `(((xs & {_}) + [${more}]) | 0c)`;
+    asked(".C (0c0.<>);", ".xs <C>", [
+      [`[(xs +^ ${row("0c0")})] = [(xs +^ xs)]`, OPEN],
+      [
+        `[${row("0c1")} +^ ${row("0c0")}] = [${row("0c0")} +^ ${row("0c1")}]`,
+        "<>",
+      ],
+    ]);
+  });
+
+  it("is not settled when more may error than is tried", () => {
+    const names = "abcdefgh".split("");
+    const sums = names.map((name) => `${name} +^ 0b1`).join(", ");
+    asked("", names.map((name) => `.${name}`).join(", "), [
+      [`[${sums}] = [${sums}]`, OPEN],
+    ]);
+  });
+});
+
 describe("evaluate: a claim that is so of some values only (spec a31/19)", () => {
   const COIN = ".Coin (.mark <<>, []>)^{[.^ Coin; mark]};";
   const both = (given: string, claim: string, names: string): string =>
@@ -1457,6 +1561,190 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(examples).toBeGreaterThan(60);
   });
 
+  // Spec a35/02d: an operator may error for some of the values that a type
+  // lists, and a list, `&` or `$!` may keep that error and go on.
+  it("of an operator that errors where something keeps the error", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 714;
+    const MEMBERS = "0b0 0b1 <> () 1 2 “a” 0b01 0b011 0b [] [0b0] [0b1,0b0]"
+      .split(" ");
+    const GIVEN = `${FLIP} .Two <0b0, 0b1>; .Three <0b0, 0b1, ()>;
+.Odd <0b0, <>, 1>; .Contrast <<>, []>; .Text <“a”, 2, 0b01>; .B (0b0.<>); .Twos <[Two]>; .Odds <[Odd]>;`;
+    const ONES = "Two Two Three Odd Contrast Text Flip <B>".split(" ");
+    const MANY = ["Twos", "Twos", "Odds", "<B>"];
+    /** An operator that errors for some values, on one of `names`. */
+    const failing = (names: string[]): string => {
+      const other = pick([...names, ...names, "<>", "0b1", "0b01", "1"]);
+      return pick([
+        `(${pick(names)} ${pick(["+|", "+&", "+^", "-"])} ${other})`,
+        `(${other} ${pick(["+|", "+^", "-"])} ${pick(names)})`,
+        `(${pick(names)}.!)`,
+      ]);
+    };
+    /** Something made of it, which may be the same for every value. */
+    const made = (names: string[]): string => {
+      const one = failing(names);
+      const bit = pick(["0b0", "0b1", "<>"]);
+      return pick([
+        one,
+        `((${one} = ${pick(names)}) ? 0b0 : 0b0)`,
+        `((${one} = ${one}) ? ${bit} : 0b0)`,
+        `((${one} = ${one}) ? ${bit})`,
+        `((${pick(names)} = 0b1) ? {${one}} : {${bit}})`,
+        `(${one} = ${one})`,
+        `(${one} ~ Two)`,
+      ]);
+    };
+    const near = (from: string, names: string[]): string =>
+      pick([
+        from,
+        "0b0",
+        "<>",
+        pick(names),
+        failing(names),
+        from.replace(/\(([^\s()]+) (\+[|&^]|-) ([^\s()]+)\)/, "($3 $2 $1)"),
+        from.replace(/\? \S+ : \S+\)$/, "? 0b0 : 0b0)"),
+      ]);
+    /** `[left, right]`, each kept in the same way. */
+    const bothKept = (
+      left: string,
+      right: string,
+      names: string[],
+    ): [string, string] => {
+      const list = pick([...names, "[0b0, 0b1]"]);
+      const keep = pick([
+        (each: string) => `[${each}]`,
+        (each: string) => `[${each}, ${names[0]}]`,
+        (each: string) => `[[${each}]]`,
+        (each: string) => `([0b1] + [${each}])`,
+        (each: string) => `(${list} & {${each}})`,
+        (each: string) => `(${each} $! {0b0})`,
+        (each: string) => `([${each}] & {0b0})`,
+        (each: string) => `([0b1, ${each}] .0)`,
+        (each: string) => `([${each}] ? {0b1} : {0b0})`,
+        (each: string) => `[([${each}] | 0b)]`,
+      ]);
+      return [keep(left), keep(right)];
+    };
+    const ones = sweep(400, ONES, MEMBERS, ["a", "b"], () => {
+      const names = ["a", "b"];
+      const from = made(names);
+      const [left, right] = bothKept(from, near(from, names), names);
+      return pick([
+        `${left} = ${right}`,
+        `${left} = ${right}`,
+        `(${left} = ${right}) = ((${failing(names)} = 0b0) ? <> : <>)`,
+      ]);
+    }, GIVEN);
+    const lists = sweep(400, MANY, MEMBERS, ["p", "q"], () => {
+      const step = (names: string[], outer = ""): [string, string] => {
+        const from = made(names);
+        return [`{${outer}${from}}`, `{${outer}${near(from, names)}}`];
+      };
+      const [one, two] = step(["_"]);
+      const [three, four] = step(["x", "y"]).map((each) => `(.x, .y)^${each}`);
+      const [five, six] = step(["o", "_"]);
+      const name = pick(["p", "q"]);
+      const pairs = `(p ${pick(["|&|", "&|&"])} q)`;
+      const over = pick(["{_}", "{[_]}", "{0b0}", "{_ = 0b0}", "{_ +^ 0b1}"]);
+      const [left, right] = pick([
+        [`(${name} & ${one})`, `(${name} & ${two})`],
+        [`(${name} & ${one})`, `(${name} & ${two})`],
+        [`(${pairs} & ${three})`, `(${pairs} & ${four})`],
+        [
+          `(${name} & {.o _; q & ${five}})`,
+          `(${name} & {.o _; q & ${six}})`,
+        ],
+        [`((${name} & ${one}) & ${over})`, `((${name} & ${two}) & ${over})`],
+        [`((${name} & ${one}) |&| p)`, `((${name} & ${two}) |&| p)`],
+      ]);
+      return pick([
+        () => `${left} = ${right}`,
+        () => `${left} = ${right}`,
+        () => `(${left} | 0b) = (${right} | 0b)`,
+        () => `[(${left} | 0b)] = [(${right} | 0b)]`,
+        () => `(${left} + [0b1]) = (${right} + [0b1])`,
+        () => `(${left} + [0b1]) = (${right} + [0b0])`,
+        () => `(${left} ? {0b1} : {0b0}) = 0b1`,
+        () => `[${left}, p] = [${right}, p]`,
+        () => `(${left} = ${right}) = (${right} = ${left})`,
+      ])();
+    }, GIVEN);
+    // A law may keep an error too, and admit the value that errs.
+    const laws = Array.from({ length: 60 }, () => {
+      const from = made(["_"]);
+      const [left, right] = bothKept(from, near(from, ["_"]), ["_"]);
+      const same = `(${left} = ${right})`;
+      const law = pick([
+        `.?+ {${same}}`,
+        `.?- {${same}}`,
+        `.?+ {${same} = ()}`,
+        `.?- {${same} ? {<>} : {_ = 1}}`,
+      ]);
+      return sweep(8, ["U"], MEMBERS, ["a", "b"], () => {
+        // Of what the law speaks of, and of what it does not.
+        const asked = pick([from, from, made(["_"])]).replaceAll("_", "a");
+        const [one, other] = bothKept(asked, near(asked, ["a", "b"]), ["a"]);
+        return `${one} = ${other}`;
+      }, `${GIVEN} .U <${law};>;`);
+    });
+    // Folds into objects, of which each may err, told apart or not.
+    const folds = sweep(
+      200,
+      ["Twos", "Odds"],
+      MEMBERS,
+      ["p", "q"],
+      () => {
+        const fold = (): string =>
+          `(((${pick(["p", "p", "q"])} & {${
+            pick(["_", "_.!", "(_ = 0b0) ? <> : 0b0", "_ +^ 0b1"])
+          }}) | (${pick(["Kept", "Kept", "Lost"])} ())) .n)`;
+        const [one, other] = [fold(), fold()];
+        return pick([
+          `[${one}] = [${other}]`,
+          `[${one}] = [${one}]`,
+          `[${one} = 0b0] = [${other} = 0b0]`,
+          `([${one}] = [0b0]) ? {<>} : {[${one}] = [${other}]}`,
+        ]);
+      },
+      `${GIVEN} ${
+        ["Kept", "Lost"].map((name) =>
+          `.${name} {[.n 0b0; .apply_ {.x _; .v (x ${
+            name === "Kept" ? "+|" : "+^"
+          } 0b0); @n 0b0};]};`
+        ).join(" ")
+      }`,
+    );
+    // Rows of pieces that are wider than a bit, which are paired as lists are.
+    const PIECES = "0c 0c0 0c1 0c3 0c01 0c10 0c21 0c012".split(" ");
+    const rows = sweep(200, ["<C>"], PIECES, ["p", "q"], () => {
+      const row = (): string => {
+        const name = pick(["p", "p", "q"]);
+        const more = pick(["0c0", "0c1", "0c0, 0c1"]);
+        return pick([name, `(((${name} & {_}) + [${more}]) | 0c)`]);
+      };
+      const op = pick(["+^", "+|", "+&"]);
+      const [one, other] = [row(), row()];
+      const sum = `(${one} ${op} ${other})`;
+      const next = pick([`(${other} ${op} ${one})`, `(${row()} ${op} ${one})`]);
+      return pick([
+        `[${sum}] = [${next}]`,
+        `${sum} = ${next}`,
+        `[${sum} = ${sum}] = [<>]`,
+      ]);
+    }, `${GIVEN} .C (0c0.<>);`);
+    seed = resumed;
+    const all = [ones, lists, ...laws, folds, rows];
+    expect(all.flatMap(({ wrong }) => wrong)).toEqual([]);
+    expect(ones.settled).toBeGreaterThan(60);
+    expect(lists.settled).toBeGreaterThan(60);
+    const ofLaws = laws.reduce((sum, { settled }) => sum + settled, 0);
+    expect(ofLaws).toBeGreaterThan(60);
+    expect(folds.settled).toBeGreaterThan(30);
+    expect(rows.settled).toBeGreaterThan(30);
+  });
+
   it("of any two values of a type that lists `[]` (spec a35/04)", () => {
     const resumed = seed;
     const { settled, wrong } = sweep(
@@ -1488,9 +1776,13 @@ describe("evaluate: a claim never says what a call denies", () => {
 .Threes <.?+ {(_ & {_ ~ Three}) = (_ & {<>})};>;`;
     const SHORT: Record<string, string> = {
       States: "[], [0b0], [0b1], [0b0, 0b1], [0b1, 0b1], [0b1, 0b0, 0b1], 0b01",
-      Sides: "[], [<>], [()], [0b1], [<>, ()], [0b0, 0b1], [<>, <>, ()]",
+      Sides: "[], [<>], [[]], [0b1], [<>, []], [0b0, 0b1], [<>, <>, []]",
       Threes: "[], [()], [0b1], [(), 0b1], [0b1, ()], [0b1, (), 0b1, 0b1]",
     };
+    for (const [type, lists] of Object.entries(SHORT)) {
+      const refused = `${FOLDED} ([${lists}] |& {(_ ~ ${type}).!}) .#`;
+      expect([type, answerOfLast(refused).toString()]).toEqual([type, "0"]);
+    }
     /**
      * One random object with two parts, what is done before the claim, and the
      * claim. A fold is read where it is made. One in two is made into a name
