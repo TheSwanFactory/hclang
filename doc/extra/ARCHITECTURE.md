@@ -378,6 +378,13 @@ These are deliberately not concluded:
   source than their `zip`, and nothing says the two are as long. At another
   grain no row is one bit, two rows are as wide or the step errors, and the
   pairs are a zip's.
+- Two rows are not known to be as wide. An operator on two rows of two widths
+  errors, and a claim is not about values for which it errors, but that holds
+  only when the operator's error is the claim's. A list keeps it, `&` puts it in
+  the list it answers, and `$!` may handle it. So a claim that settles is run
+  again with each such operator erroring (`settled`, a35/02c). If any run
+  answers something other than an error, those operators are opaque: the same
+  rows answer the same, and nothing else is known.
 - Rows of two grains are not paired, though `0b0110 +^ 0c12` answers: their
   pieces are not as wide. Nor is a row tied to a list name. A name of `<[T]>` is
   a list and not Bits (a31/18), so it is of no type of Bits and is `=` to no

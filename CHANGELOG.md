@@ -9,15 +9,17 @@
 
 - **`?~` settles a claim about a row of Bits.** A name whose schema is a type of
   Bits, as `<0b0.<>>` is, now stands for a row with no length, each piece one of
-  the pieces of its grain (grains 1 to 4). Such a claim was `$!.unsettled`
-  whatever it said, so a claim could be asked of a list of bits and not of Bits.
-  Now `{xs.!.! = xs} ?~ (.xs <0b0.<>>)` is `<>`, and so are
-  `(xs +^ ys) = (ys +^ xs)` and `((xs & {_}) | 0b) = xs`. `(xs & {_}) = xs` is
-  `()`, since a row is not the list of its pieces, and `xs.! = xs` is
-  `$!.sometimes`, with the empty row as the example for which it is so. The
-  examples of a type of Bits are rows, the shortest first. `xs + ys`, `xs.#` and
-  rows of bytes still have no rule. No claim that was settled answers another
-  way.
+  the pieces of its grain (grains 1 to 4). A claim about a row's pieces, its
+  opposite, or `+^`, `+&` or `+|` of it was `$!.unsettled`, where the same claim
+  about a list of bits was settled. Now `{xs.!.! = xs} ?~ (.xs <0b0.<>>)` is
+  `<>`, and so are `(xs +^ ys) = (ys +^ xs)` and `((xs & {_}) | 0b) = xs`.
+  `(xs & {_}) = xs` is `()`, since a row is not the list of its pieces, and
+  `xs.! = xs` is `$!.sometimes`, with the empty row as the example for which it
+  is so. The examples of a type of Bits are rows, the shortest first. Two rows
+  of two widths error, and where a list or `$!` keeps that error the claim
+  answers for them too: `[xs +^ ys] = [ys +^ xs]` is `$!.sometimes`. `xs + ys`,
+  `xs.#` and rows of bytes still have no rule. No claim that was settled answers
+  another way.
 
 ## v0.95.0 2026-12-29
 

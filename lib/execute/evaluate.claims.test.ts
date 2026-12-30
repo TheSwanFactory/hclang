@@ -883,6 +883,32 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
     ]);
   });
 
+  // Two rows of two widths error. Where that is the claim's own error, the
+  // claim is not about them. Where a list or `$!` keeps it, a call answers.
+  it("is not taken to be as wide as another where the error is kept (a35/02c)", () => {
+    for (const type of ["<B>", "<C>"]) {
+      asked(ROWS, `.xs ${type}, .ys ${type}, .zs Strip`, [
+        ["(xs +^ ys) = (ys +^ xs)", "<>"],
+        ["((xs +^ ys) & {_}) = ((ys +^ xs) & {_})", "<>"],
+        ["((xs +^ ys).!) = ((xs.!) +^ ys)", "<>"],
+        ["(xs & {xs +^ ys}) = (xs & {ys +^ xs})", SOME],
+        ["(zs & {(xs +^ ys) = xs}) = (zs & {xs = (ys +^ xs)})", SOME],
+        ["[xs +^ ys] = [ys +^ xs]", SOME],
+        ["([0b1] + [xs +^ ys]) = ([0b1] + [ys +^ xs])", SOME],
+        ["((xs +^ ys) $! {0b1}) = ((ys +^ xs) $! {0b0})", SOME],
+        // One operator on the same rows errors alike, kept or not.
+        ["(xs & {xs +^ ys}) = (xs & {xs +^ ys})", "<>"],
+        // Always so, since the test errors first. That is not followed.
+        ["((xs +^ ys) = (ys +^ xs)) ? {[xs +& ys] = [ys +& xs]}", OPEN],
+      ]);
+    }
+    expect(
+      answer(
+        `${ROWS} .f (.xs <B>, .ys <B>)^{(xs & {xs +^ ys}) = (xs & {ys +^ xs})}; [f [0b01, 0b10], f [0b00, 0b011]]`,
+      ),
+    ).toBe("[<>, ()]");
+  });
+
   it("gives rows as its examples, the shortest first", () => {
     expect(answer(`${ROWS} {xs = 0b0} ?~ (.xs <B>)`)).toBe(
       "$!.sometimes { xs = 0b0 } <> (.xs 0b0) () (.xs 0b)",
@@ -1240,6 +1266,9 @@ describe("evaluate: a claim never says what a call denies", () => {
   // Spec a35/02: a name of a type of Bits is a row with no length. Rows of two
   // grains are tried, of lengths up to four pieces, with both empty rows.
   it("of any two rows of Bits of its types", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 35;
     const ROWS =
       "0b 0b0 0b1 0b01 0b10 0b11 0b011 0b100 0b0110 0c 0c0 0c3 0c12 0c21 0c302"
         .split(" ");
@@ -1319,6 +1348,20 @@ describe("evaluate: a claim never says what a call denies", () => {
             `(${one} ${op} ${other}) = (((${one} |&| ${other}) & (.x, .y)^{x ${op} y}) | ${
               pick(["0b", "0c"])
             })`,
+          // The error of two widths, kept: by a list, by `&`, or by `$!`.
+          () => {
+            const [same, turned] = [`(p ${op} q)`, `(q ${op} p)`];
+            const keep = pick([
+              (each: string) => `[${each}]`,
+              (each: string) => `([0b1] + [${each}])`,
+              (each: string) => `(${one} & {${each}})`,
+              (each: string) => `(${one} & {${each} & {_}})`,
+              (each: string) => `(${one} & {${each} = p})`,
+              (each: string) => `(${each} $! {0b1})`,
+              (each: string) => `(${each}.!)`,
+            ]);
+            return `${keep(same)} = ${keep(turned)}`;
+          },
           // A row beside the list of its pieces, which it is not.
           () => `${one} = (${one} & {_})`,
           () => `(${one} & {_}) = (${other} & {_})`,
@@ -1336,6 +1379,7 @@ describe("evaluate: a claim never says what a call denies", () => {
       },
       GIVEN,
     );
+    seed = resumed;
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(100);
     expect(examples).toBeGreaterThan(60);

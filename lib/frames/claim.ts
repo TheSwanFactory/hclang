@@ -60,6 +60,7 @@ import { subjectOf } from "./error-subject.ts";
 import { RepetitionBitLayout } from "./schema-bit-layout.ts";
 import { isPlainList, isPlainValue, ObjectState } from "./claim-state.ts";
 import {
+  asExample,
   ElementFailed,
   type Inquiry,
   mayAsk,
@@ -73,6 +74,20 @@ const PURE: ReadonlySet<string> = new Set(["-", "+^", "+&", "+|"]);
 
 /** The operators that work on Bits bit by bit, and so on each piece. */
 const BITWISE: ReadonlySet<string> = new Set(["+^", "+&", "+|"]);
+
+/** How many operators on two rows a claim may have, and be asked about each. */
+const MAX_PAIRED = 24;
+
+/**
+ * What an operator that works bit by bit answers for two rows, whose widths
+ * may differ (spec a35/02c):
+ *
+ * - `paired`: the row of their pieces, as if they do not;
+ * - `opaque`: something nothing is known of, but that it is a function of them;
+ * - a number: an error for the operator met at that place, counted from 0, and
+ *   the row for every other.
+ */
+type Widths = "paired" | "opaque" | number;
 
 /** The operators that read the elements of both sides. */
 const PAIRING: ReadonlySet<string> = new Set(["|&|", "&|&"]);
@@ -458,6 +473,27 @@ class Asked implements Inquiry, Knowledge {
   private inElement = false;
   /** How many element-by-element calls this is inside. */
   private depth = 0;
+  /** How many operators on two rows this has met. */
+  private paired = 0;
+
+  constructor(private readonly widths: Widths = "paired") {}
+
+  /** How many operators on two rows were taken to have rows of one width. */
+  public get pairings(): number {
+    return this.paired;
+  }
+
+  /** Whether `claim` answers an error, as it is run here. */
+  public fails(claim: Frame): boolean {
+    return this.run(claim).isError();
+  }
+
+  private run(claim: Frame): Frame {
+    return withInquiry(
+      this,
+      () => callSchemaPredicate(claim, this.argumentFor(claim)).referent(),
+    );
+  }
 
   /**
    * Runs `claim` on stand-ins and settles what it answers.
@@ -466,9 +502,7 @@ class Asked implements Inquiry, Knowledge {
    * @param written The claim as it was written, for an error that names it.
    */
   public answer(claim: Frame, written: string): Frame {
-    const answer = withInquiry(this, () => {
-      return callSchemaPredicate(claim, this.argumentFor(claim)).referent();
-    });
+    const answer = this.run(claim);
     if (answer.isError() || answer === Frame.all || answer === Frame.nil) {
       return answer;
     }
@@ -1424,7 +1458,7 @@ class Asked implements Inquiry, Knowledge {
    * What an operator answers for a row of Bits (spec a35/02, 4.2). Two rows are
    * `=` when their pieces are. A row is `=` to no list, and it is not nil. An
    * operator that works bit by bit works on each piece: of a row and one bit,
-   * or of two rows of one grain, pair by pair (`paired`). Rows of two grains
+   * or of two rows of one grain, pair by pair (`pairsOf`). Rows of two grains
    * are not paired, since their pieces are not as wide.
    */
   private operateOnRow(
@@ -1440,8 +1474,11 @@ class Asked implements Inquiry, Knowledge {
     if (!BITWISE.has(key)) return undefined;
     if (one && other) {
       if (one.grain !== other.grain) return undefined;
-      const pairs = this.paired(one, other);
-      return pairs && this.rowOf(
+      if (this.widths === "opaque" || this.inLaw) return undefined;
+      const pairs = this.pairsOf(one, other);
+      if (!pairs) return undefined;
+      if (this.paired++ === this.widths) return Frame.error("$!.bit-width");
+      return this.rowOf(
         one.grain,
         this.mapped(pairs, (pair) => {
           const [x, y] = pair.elements();
@@ -1464,13 +1501,13 @@ class Asked implements Inquiry, Knowledge {
 
   /**
    * The pieces of two rows of one grain, pair by pair, for an operator that
-   * works bit by bit (spec a35/02b). Rows of two widths error, and a claim is
-   * not about values for which a step errors, so the pairs are a zip's. The
+   * works bit by bit (spec a35/02b). Rows of two widths error, and `settled` sees
+   * to it that a claim then errors too, so the pairs are a zip's. The
    * exception is a row of one bit, which is spread over every bit of the other:
    * at grain 1 the pairs are as many as the longer row has, and not the
    * shorter. Rows made longer are left to no rule.
    */
-  private paired(one: StandInRow, other: StandInRow): StandIn | undefined {
+  private pairsOf(one: StandInRow, other: StandInRow): StandIn | undefined {
     if (one.grain !== 1) {
       return this.pair("|&|", one.pieces, other.pieces) as StandIn;
     }
@@ -1645,7 +1682,7 @@ function ask(claim: Frame, names: Frame): Frame {
   const signed = withNames(closure, names);
   if (signed.isError()) return signed;
   try {
-    return new Asked().answer(signed, claimText(closure));
+    return settled(signed, claimText(closure));
   } catch (error) {
     if (!(error instanceof Unsettled)) throw error;
     const { both, failure } = tried(signed);
@@ -1654,6 +1691,38 @@ function ask(claim: Frame, names: Frame): Frame {
       ? failure
       : Frame.error(`$!.unsettled ${claimText(closure)}`);
   }
+}
+
+/**
+ * What `claim` answers for every value of its names, or `Unsettled`.
+ *
+ * An operator on two rows of Bits errors when their widths differ. A claim is
+ * not about values for which it errors, so the rows are first taken to be as
+ * wide. That is right only when the operator's error is the claim's. A list
+ * keeps it, `&` puts it in the list it answers, and `$!` may handle it, and
+ * then the claim answers for those values too (spec a35/02c). So the claim is
+ * run again with each such operator erroring. If any error is kept, nothing is
+ * taken to be known of what those operators answer.
+ */
+function settled(claim: Frame, written: string): Frame {
+  const asked = new Asked();
+  const answer = asked.answer(claim, written);
+  if (answer.isError() || asked.pairings === 0) return answer;
+  // It was run once as it is, so what it writes or reads is not done again.
+  const again = <T>(work: () => T): T =>
+    asExample(() => onlyWritingWhatItMakes(work));
+  const passedOn = (at: number): boolean => {
+    try {
+      return again(() => new Asked(at).fails(claim));
+    } catch (error) {
+      if (!(error instanceof Unsettled)) throw error;
+      return false;
+    }
+  };
+  const places = Array.from({ length: asked.pairings }, (_, at) => at);
+  return places.length <= MAX_PAIRED && places.every(passedOn)
+    ? answer
+    : again(() => new Asked("opaque").answer(claim, written));
 }
 
 /** What calls of `claim` showed, unless they met what may not run. */
