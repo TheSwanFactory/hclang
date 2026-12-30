@@ -444,18 +444,26 @@ encounters. The lengths multiply.
 # [0b110, 0b001]
 ```
 
-**Both come from Rooms.** Take a Room from each of two Hotels. Their Contrasts
-are different ones.
+**Both come from Rooms.** Take two Rooms from one Hotel, and two from another.
+The Contrasts of the two Hotels are different ones.
 
-- Make a Room that has the states of both. The Xorridor between two such Rooms
-  is the concatenation of the two Xorridors.
-- Make a Room that has one state for each pair of their Contrasts: `<>` where
-  the two states are the same, and `[]` where they differ. The Xorridor between
-  two such Rooms is the cartesian product of the two Xorridors.
+![Two Rooms from each of two Hotels.](../hc/hotel/two-hotels.png)
+
+**Concatenation.** Make a Room that has the states of a Room of each Hotel, one
+after the other. The Xorridor between two such Rooms is the concatenation of the
+two Xorridors.
+
+![Join the Rooms, and their Xorridors join.](../hc/hotel/concatenate.png)
+
+**The cartesian product.** Make a Room that has one state for each pair of their
+Contrasts: `<>` where the two states are the same, and `[]` where they differ.
+Write one Room down the side of a table and the other across the top, and each
+cell is one of those states. The Xorridor between two such Rooms is the
+cartesian product of the two Xorridors.
+
+![Two tables of Rooms, and the table of their Xorridors.](../hc/hotel/cartesian.png)
 
 `hc/hotel.hc` builds those Rooms and counts both facts.
-
-![A Room from each of two Hotels.](../hc/hotel/two-hotels.png)
 
 **Replace every bit of one row by its opposite,** and every bit of the cartesian
 product is replaced by its opposite. Do it to both rows, and the product is as

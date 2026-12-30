@@ -532,33 +532,65 @@ cartesian product has `k * l`.
 
 ### 5.1 Both are determined by Rooms
 
-Take a Room from each of two Hotels. Their Contrasts are not the same ones, so
-no place of one matches a place of the other.
+Take two Rooms from one Hotel, and two from another. Their Contrasts are not
+the same ones, so no place of one matches a place of the other. Each pair has a
+Xorridor.
 
-- `p + q` is a Room that takes the states of both.
-- `both [p, q]` is a Room with one state for each pair of their Contrasts: `<>`
-  where the two states are the same, and `[]` where they differ.
+There are two ways to build one Room from a Room of each Hotel. `together` asks
+whether the Xorridor between two Rooms so built is what `join` makes of the two
+Xorridors, and counts the times it is not. `quads` has every pair of Rooms of
+Floor 2 with every pair of Floor 3.
 
-The Xorridor between two Rooms of the first kind is the concatenation of the
-two Xorridors. Between two of the second kind, it is their cartesian product.
-
-![A Room from each of two Hotels.](hotel/two-hotels.png)
+![Two Rooms from each of two Hotels.](hotel/two-hotels.png)
 ```
 
-.both (.p, .q)^{(p &|& q) & (.s, .t)^{((s - t) = 0b0) ? {<>} : {[]}}};
 .quads ((rooms2 &|& rooms2) &|& (rooms3 &|& rooms3));
 .together (.build, .join)^{quads |& failing{.p (_ .0 .0); .p2 (_ .0 .1); .q (_ .1 .0); .q2 (_ .1 .1);
   (xorridor [build [p, q], build [p2, q2]]) = (join [xorridor [p, p2], xorridor [q, q2]])
 } .#};
-; [both [[<>, []], [<>, <>, []]], quads.#]
-# [[<>, <>, [], [], [], <>], 1024]
-; [together [(.p, .q)^{p + q}, (.x, .y)^{x + y}], together [both, cartesian]]
-# [0, 0]
+; quads.#
+# 1024
+
+```
+#### 5.1.1 Concatenation
+
+`p + q` is a Room that takes the states of both. The Xorridor between two such
+Rooms is the concatenation of the two Xorridors.
+
+![Join the Rooms, and their Xorridors join.](hotel/concatenate.png)
+```
+
+; xorridor [[<>, []] + [<>, <>, []], [<>, <>] + [[], [], []]]
+# 0b01110
+; together [(.p, .q)^{p + q}, (.x, .y)^{x + y}]
+# 0
+
+```
+#### 5.1.2 The cartesian product
+
+`both [p, q]` is a Room with one state for each pair of their Contrasts: `<>`
+where the two states are the same, and `[]` where they differ. Write `p` down
+the side of a table and `q` across the top, and each cell is one of its states.
+The Xorridor between two such Rooms is the cartesian product of the two
+Xorridors.
+
+![Two tables of Rooms, and the table of their Xorridors.](hotel/cartesian.png)
+```
+
+.both (.p, .q)^{(p &|& q) & (.s, .t)^{((s - t) = 0b0) ? {<>} : {[]}}};
+; both [[<>, []], [<>, <>, []]]
+# [<>, <>, [], [], [], <>]
+; both [[<>, <>], [[], [], []]]
+# [[], [], [], [], [], []]
+; xorridor [both [[<>, []], [<>, <>, []]], both [[<>, <>], [[], [], []]]]
+# 0b110001
+; together [both, cartesian]
+# 0
 
 ```
 `both` compares the states of two Contrasts, and which state is which was a
-choice in each. The Xorridor does not depend on it. Exchange the two states
-throughout the first Hotel, and it is unchanged.
+choice in each. The Xorridor does not depend on it. Replace every state of the
+first Hotel by its opposite, and the Xorridor is unchanged.
 ```
 
 ; quads |& failing{.p (_ .0 .0); .p2 (_ .0 .1); .q (_ .1 .0); .q2 (_ .1 .1);

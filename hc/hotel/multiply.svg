@@ -133,7 +133,7 @@
     <text x="785" y="235" font-size="20" font-weight="600" text-anchor="middle"
       fill="#172b44">0b110001</text>
     <text x="163" y="290" font-size="18" font-weight="400" text-anchor="middle"
-      fill="#52667c">2 × 3 ordered pairs</text>
+      fill="#52667c">0b01 down, 0b110 across</text>
     <text x="480" y="290" font-size="18" font-weight="400" text-anchor="middle"
       fill="#52667c">0b110 / 0b001</text>
     <text x="785" y="290" font-size="18" font-weight="400" text-anchor="middle"
@@ -141,5 +141,20 @@
     <text x="480.0" y="362" font-size="19" font-weight="400"
       text-anchor="middle"
       fill="#52667c">Every bit of one row meets every bit of the other.</text>
+    <rect x="79" y="102" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="85.38" y="108.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="151" y="102" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="157.38" y="108.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="223" y="102" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="234" cy="113" r="4.62" fill="#000" />
+    <rect x="23" y="141" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="34" cy="152" r="4.62" fill="#000" />
+    <rect x="23" y="205" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="29.38" y="211.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
   </g>
 </svg>
