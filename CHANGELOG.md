@@ -5,6 +5,18 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## Unreleased
+
+- **The Hotel is written on rows of Bits.** `hc/hotel.hc` and
+  `doc/hotel-tutorial.md` no longer have a `Strip`, a history or `pack`. A
+  Xorridor is a row of bits, as `0b010`. A number of rank 1 to 4 is a row whose
+  digits are its entries, in `0b`, `0c`, `0o` and `0x`, so `i * i = -1` is
+  `times [cayley, 0c1, 0c1]` and answers `0c2`. A number of rank 5 is a list of
+  its entries. `Denum` takes the same rows.
+- **`?~` settles a fold over rows of Bits sooner.** It now tries what it guesses
+  about a fold on short rows first, as it did on short lists. One claim of the
+  Hotel's takes 2.4 seconds and took 24. No answer changes.
+
 ## v0.95.1 2026-12-29
 
 - **`?~` settles a claim about a row of Bits.** A name whose schema is a type of

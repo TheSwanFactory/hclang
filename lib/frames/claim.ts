@@ -917,6 +917,11 @@ class Asked implements Inquiry, Knowledge {
       type.asArray().map((value) => value.referent()).filter(isPlainValue)
     );
     const type = list.type?.value;
+    // A row of Bits is no list, so its pieces are asked for by its grain.
+    const grain = type && bitsGrainOf(type);
+    if (grain !== undefined) {
+      return this.pieceType(grain).asArray().map((piece) => this.termOf(piece));
+    }
     const values = new Set(
       [Frame.all, Frame.nil, ...listed].filter((value) =>
         !type ||
