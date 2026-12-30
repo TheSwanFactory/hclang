@@ -5,8 +5,10 @@
 Start with something that has two states. Never ask which state is which. Ask
 only whether two states are the same or different.
 
-**That question, asked again and again, builds the whole numbers,** then the
-integers, a square root of -1, and the number systems above them. No number is
+**Numbers may not be where mathematics begins.** That one question, asked again
+and again, gives the whole numbers, the integers, a square root of -1 and the
+number systems above them, with the reasons for their rules: why a negative
+times a negative is positive, and why Pythagoras' theorem holds. No number is
 assumed at the start. So numbers may be a **shadow** of a larger structure,
 which some mathematicians call an **absolute shtuka**. We think Shannon's Hotel
 is one. [When you have built it](#so-is-it-a-shtuka), judge for yourself.
