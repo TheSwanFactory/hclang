@@ -15,8 +15,7 @@ Eight steps lead from one name to the integral Cayley-Dickson ladder:
 
 Each section below is one step, and uses only the steps before it. Two
 last sections check the checks. Every name is short for native operators.
-HC's own Denum is imported in step 5, and checked against each step from
-there on.
+The Denum is imported at the end.
 
 ## How to read the checks
 
@@ -388,26 +387,6 @@ These are the integers. HC's own numbers appear only to check the reading.
 ; cases |& failing((.xs, .ys)^{(value (xs + ys)) = ((excess xs) + (excess ys))}) .#
 # 0
 ; cases |& failing((.xs, .ys)^{(value (multiply [xs, ys])) = ((excess xs) * (excess ys))}) .#
-# 0
-```
-**HC's own Denum** reads a strip written as one row of Bits, at one bit to
-an entry. `.##` is its natural reading and `.####` its diaphoric reading, and
-`+` and `*` are the join and the product. Each is counted against the strip.
-The empty strip is left out of the natural reading: a Size is floored at one.
-```
-KD <- './hc/denum.hc';
-.Denum (KD.Denum);
-.counts {KD.loads-of _};
-.row {_ | 0b};
-; [row [0b0, 0b0, 0b1], counts (Denum 0b001), (Denum 0b001).##, (Denum 0b001).####, counts (Denum 0b)]
-# [0b001, [2, 1], 3, [1], [0, 0]]
-; strips |& failing{(counts (Denum (row _))) = (sides _)} .#
-# 0
-; (strips |& {_.# .> 0}) |& failing{.d (Denum (row _)); [d.##, d.####] = [_.#, [value _]]} .#
-# 0
-; cases |& failing((.xs, .ys)^{(counts ((Denum (row xs)) + (Denum (row ys)))) = (sides (xs + ys))}) .#
-# 0
-; cases |& failing((.xs, .ys)^{(counts ((Denum (row xs)) * (Denum (row ys)))) = (sides (multiply [xs, ys]))}) .#
 # 0
 ```
 **Two sizes.** A strip of entries writes a number. Its length is how many
@@ -1088,8 +1067,8 @@ with nothing meet and leave nothing.
 ; [still, cayley] & {denum (times [_, [east, north], [east, turned north]])}
 # [[1, 1, 1, 1], [2, 1, 0, 1]]
 ```
-Given the rule, the Denum of two walks met needs only their two Denums. Nothing is subtracted, and the order of the steps is not
-used. `counted` did this at rank 1, and `around` does it at rank 2. Its first
+Given the rule, the Denum of two walks met needs only their two Denums.
+Nothing is subtracted, and the order of the steps is not used. `counted` did this at rank 1, and `around` does it at rank 2. Its first
 line is where the rule shows: north with north turned about lands east. Its
 third is the other half: north with north lands east turned about. That is
 counted, on every two walks of up to two steps.
@@ -1179,36 +1158,6 @@ point has another total, and the same 25.
 .longer (walk + [north, turned north]);
 ; [walk, longer] & {[point _, (measure _).#, point (measure _)]}
 # [[[3, 4], 49, [25, 0]], [[3, 4], 81, [25, 0]]]
-```
-**HC's own Denum at rank 2.** A walk is one row at two bits to an entry.
-`rank2` joins its histories into a row and casts that row to grain 2 (spec
-a34), and `Denum` reads it. Its counts, product, conjugate and two readings are
-those of the walk. That is counted, on every two walks of up to two steps.
-```
-.rank2 {Denum ((row (_ & {as-xorridor _})) (0c.<>))};
-; [(row (walk & {as-xorridor _})) (0c.<>), counts (rank2 walk), (rank2 walk).##, (rank2 walk).####]
-# [0c0001111, [3, 4, 0, 0], 7, [3, 4]]
-; walks |& failing{(counts (rank2 _)) = (denum _)} .#
-# 0
-; (walks &|& walks) |& failing((.xs, .ys)^{(counts ((rank2 xs) * (rank2 ys))) = (denum (times [cayley, xs, ys]))}) .#
-# 0
-; walks |& failing{(counts ((rank2 _).conjugate ())) = (denum (conjugate _))} .#
-# 0
-; (walks |& {_.# .> 0}) |& failing{[(rank2 _).##, (rank2 _).####] = [_.#, point _]} .#
-# 0
-```
-**Two ranks add at the higher (a33/11a).** `.uprank` gives each entry the
-Identity for the axis bit it lacks, so the bit `s` becomes the history
-`[0b0, s]`. `+` and `*` uprank the lower Denum first. That is counted, on every
-strip of up to three bits with every walk of up to two steps.
-```
-.lifted {_ & {[0b0, _]}};
-; strips |& failing{(counts ((Denum (row _)).uprank 2)) = (denum (lifted _))} .#
-# 0
-; (strips &|& walks) |& failing((.xs, .ys)^{(counts ((Denum (row xs)) + (rank2 ys))) = (denum ((lifted xs) + ys))}) .#
-# 0
-; (strips &|& walks) |& failing((.xs, .ys)^{(counts ((Denum (row xs)) * (rank2 ys))) = (denum (times [cayley, lifted xs, ys]))}) .#
-# 0
 ```
 
 Let two walks meet as `measure` does, and the east part says how far they
@@ -1655,7 +1604,72 @@ law can be read from what Merge keeps.
 ```
 ## Checking the checks: the Denum
 
-HC's ranked Denum multiplies by its own code. Give each history one unit at
+**HC's own Denum is the Denum of each step.** `hc/denum.hc` keeps the loads
+and never the strip. It is counted here against the strips, the empty one
+included. A strip is first written as one row of Bits: `row` joins the bits of
+a strip of rank 1, and `rank2` joins the histories of a walk and regroups that
+row two bits to an entry (spec a34). `counts` lists the loads, and `total`
+adds them.
+```
+KD <- './hc/denum.hc';
+.Denum (KD.Denum);
+.counts {KD.loads-of _};
+.total {KD.load_sum (counts _)};
+.row {_ | 0b};
+.rank1 {Denum (row _)};
+.rank2 {Denum ((row (_ & {as-xorridor _})) (0c.<>))};
+; [row [0b0, 0b0, 0b1], counts (rank1 [0b0, 0b0, 0b1]), (rank1 [0b0, 0b0, 0b1]).####, counts (rank1 [])]
+# [0b001, [2, 1], [1], [0, 0]]
+; [(row (walk & {as-xorridor _})) (0c.<>), counts (rank2 walk), (rank2 walk).####, counts (rank2 [])]
+# [0c0001111, [3, 4, 0, 0], [3, 4], [0, 0, 0, 0]]
+```
+**Its loads are the Denum, and its two readings are the readings.** The
+natural reading is the number of entries (a33/11d), so it is `.#` of the
+strip, and the total of the loads equals it. `.####` is the diaphoric
+reading. That is counted on all 15 strips and all 21 walks.
+```
+; strips |& failing{[counts (rank1 _), total (rank1 _), (rank1 _).####] = [sides _, _.#, [value _]]} .#
+# 0
+; walks |& failing{[counts (rank2 _), total (rank2 _), (rank2 _).####] = [denum _, _.#, point _]} .#
+# 0
+```
+**`.##` is a Size, and not the natural reading.** A Size is floored at one,
+so it reads 1 where the strip has no entry. A product with the empty strip
+has no entry either: 7 times 0 is 0, and its Size is 1.
+```
+; [[].#, total (rank1 []), (rank1 []).##, (rank2 walk).##]
+# [0, 0, 1, 7]
+; [(times [cayley, walk, []]).#, total ((rank2 walk) * (rank2 [])), ((rank2 walk) * (rank2 [])).##]
+# [0, 0, 1]
+```
+**Join, meet and conjugate need only the loads.** The Denum of a sum, of a
+product and of a conjugate is counted against the strips, with the total of
+each. The natural reading adds, multiplies and stays.
+```
+; cases |& failing((.xs, .ys)^{.d ((rank1 xs) + (rank1 ys)); [counts d, total d] = [sides (xs + ys), xs.# + (ys.#)]}) .#
+# 0
+; cases |& failing((.xs, .ys)^{.d ((rank1 xs) * (rank1 ys)); [counts d, total d] = [sides (multiply [xs, ys]), xs.# * (ys.#)]}) .#
+# 0
+; (walks &|& walks) |& failing((.xs, .ys)^{.d ((rank2 xs) * (rank2 ys)); [counts d, total d] = [denum (times [cayley, xs, ys]), xs.# * (ys.#)]}) .#
+# 0
+; walks |& failing{.d ((rank2 _).conjugate ()); [counts d, total d] = [denum (conjugate _), _.#]} .#
+# 0
+```
+**Two ranks add at the higher (a33/11a).** `.uprank` gives each entry the
+Identity for the axis bit it lacks, so the bit `s` becomes the history
+`[0b0, s]`, and no entry is lost. `+` and `*` uprank the lower Denum first.
+That is counted, on every strip of up to three bits with every walk of up to
+two steps.
+```
+.lifted {_ & {[0b0, _]}};
+; strips |& failing{.d ((rank1 _).uprank 2); [counts d, total d] = [denum (lifted _), _.#]} .#
+# 0
+; (strips &|& walks) |& failing((.xs, .ys)^{(counts ((rank1 xs) + (rank2 ys))) = (denum ((lifted xs) + ys))}) .#
+# 0
+; (strips &|& walks) |& failing((.xs, .ys)^{(counts ((rank1 xs) * (rank2 ys))) = (denum (times [cayley, lifted xs, ys]))}) .#
+# 0
+```
+**Every pair of Xorridors, up to rank 4.** HC's ranked Denum multiplies by its own code. Give each history one unit at
 its Xorridor and side, newest bit most significant, and the raw loads of the
 Denum product match the strip product for every pair of Xorridors. A Denum of
 rank r has one load for each Xorridor of Floor r, which is one for each entry

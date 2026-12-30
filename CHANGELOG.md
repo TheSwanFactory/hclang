@@ -7,15 +7,15 @@
 
 ## v0.94.1 2026-12-29
 
-- **The Hotel uses HC's own Denum.** `doc/hotel-tutorial.md` and `hc/hotel.hc`
-  now say Denum for the unresolved counts of a strip, and natural reading and
+- **The Hotel names the Denum.** `doc/hotel-tutorial.md` and `hc/hotel.hc` now
+  say Denum for the unresolved counts of a strip, and natural reading and
   diaphoric reading for the two ways to read it; they said "diaphoric number",
-  "count" and "value". A strip is also written as one row of Bits and read by
-  `Denum`: `3 + 4i` is `0c0001111`, whose `.##` is 7 and whose `.####` is
-  `[3, 4]`. The tutorial adds a number of rank 1 to one of rank 2, and names the
-  requirements on the law: Identity, Conjugation, Independence and Heredity.
-  `hc/hotel.hc` counts HC's Denum against its own strips in 13 new claims.
-  Nothing in the language changed.
+  "count" and "value". The tutorial reads an integer at rank 2, lists the four
+  ways it made a strip with what each does to the Denum and to its readings, and
+  names the requirements on the law: Identity, Conjugation, Independence and
+  Heredity. It shows HC's own `Denum` once, at the end of the ladder.
+  `hc/hotel.hc` counts HC's Denum against its own strips, the empty one
+  included, in 13 new claims. Nothing in the language changed.
 
 ## v0.94.0 2026-12-29
 
