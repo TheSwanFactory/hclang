@@ -1296,8 +1296,9 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Whether this frame is a no: nil, or a list that holds nothing. `?`, `:`
-   * and `|&` read it, and `<>` is the opposite of both (spec a35/04).
+   * Whether this frame is a no: nil, or a list that holds nothing. `?`, `|&`
+   * and a schema's test read it, and `<>` is the opposite of both. `:` asks for
+   * nil alone (spec a35/04).
    *
    * @ignore
    */

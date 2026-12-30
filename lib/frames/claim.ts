@@ -381,6 +381,7 @@ class Asked implements Inquiry, Knowledge {
   public readonly terms = new Terms();
   public readonly yes = this.terms.value("<>", Frame.all);
   public readonly no = this.terms.value("()", Frame.nil);
+  public readonly empty = this.compute("list", [])!;
   private readonly solver = new ClaimSolver(this);
   /** The kinds of object met so far, told apart by what no name decides. */
   private readonly shapes: { slots: readonly Slot[]; term: Term }[] = [];
@@ -419,6 +420,9 @@ class Asked implements Inquiry, Knowledge {
       const subject = this.isOpen(answer) ? written : subjectOf(answer);
       return Frame.error(`$!.type-error <<>, ()> ${subject}`);
     }
+    if (answer instanceof StandIn && this.isEmpty(answer.term) === true) {
+      return Frame.nil;
+    }
     if (!(answer instanceof StandIn) || !isAnswer(answer.term)) {
       throw new Unsettled("neither yes nor no");
     }
@@ -430,8 +434,9 @@ class Asked implements Inquiry, Knowledge {
   }
 
   /**
-   * Whether `answer` is neither `<>` nor `()`, whatever the names stand for. A
-   * list and an object never are. A value that may be one is not known to be.
+   * Whether `answer` is no answer, neither `<>` nor a no, whatever the names
+   * stand for. A list that holds something and an object never are. A value
+   * that may be one is not known to be.
    */
   private neverAnswers(answer: Frame): boolean {
     if (answer instanceof StandInChoice) {
@@ -440,14 +445,24 @@ class Asked implements Inquiry, Knowledge {
     if (!(answer instanceof StandIn)) {
       return !answer.isError() && answer !== Frame.all && !answer.denies();
     }
-    if (answer.asList()) return true;
-    return !isAnswer(answer.term) &&
+    const list = answer.asList();
+    // One with no known element may hold none, and `[]` is a no.
+    if (list) return (list.last?.length ?? 0) > 0;
+    return !isAnswer(answer.term) && this.isEmpty(answer.term) === false &&
       [this.yes, this.no].every((side) =>
         this.solver.settle(
           this.terms.of("=", answer.term, side),
           new Set(),
         ) === false
       );
+  }
+
+  /** Whether `term` is always `[]`, or never. */
+  private isEmpty(term: Term): boolean | undefined {
+    return this.solver.settle(
+      this.terms.of("=", term, this.empty),
+      new Set(),
+    );
   }
 
   public standIn(term: Term): StandIn {
@@ -782,7 +797,7 @@ class Asked implements Inquiry, Knowledge {
     return this.listsValues(schema)
       ? schema.asArray().map((value) => {
         const term = this.termOf(value);
-        return term.value ? term : this.compute("list", [])!;
+        return term.value ? term : this.empty;
       })
       : [];
   }
@@ -1057,7 +1072,7 @@ class Asked implements Inquiry, Knowledge {
       return this.choice(term.parts[0], Frame.nil, run);
     }
     if (isAnswer(term)) return this.choice(isNil, Frame.nil, run);
-    const isEmpty = this.terms.of("=", term, this.compute("list", [])!);
+    const isEmpty = this.terms.of("=", term, this.empty);
     return this.choice(isNil, Frame.nil, this.choice(isEmpty, Frame.nil, run));
   }
 

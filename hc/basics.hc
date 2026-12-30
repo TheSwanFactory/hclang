@@ -9,8 +9,8 @@ Import them with `Basics <- './hc/basics.hc'` and read `Basics.from` and
 - **`from [xs, n]`** answers the elements of `xs` from the key `.n` on, its
   members aside. It is a filter, so a key at or past the end answers `[]`, as zip stops at the shorter
   array, and the answer holds the same elements, not copies (a28/04a §5).
-- **`either [c, yes, no]`** runs `yes` where it stands when `c` is not nil, and
-  `no` otherwise. `c ? yes : no` is "and then" followed by "or else", so `no`
+- **`either [c, yes, no]`** runs `yes` where it stands unless `c` is nil or `[]`,
+  and `no` otherwise. `c ? yes : no` is "and then" followed by "or else", so `no`
   also runs when `yes` answers nil; `either` takes both branches at once, so it
   does not (a28/05). A branch that is a closure is folded where it was written,
   as a conditional's branch is, so `_` in it reads what it reads there (a28/08

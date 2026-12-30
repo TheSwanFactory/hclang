@@ -14,14 +14,18 @@
   alone, so a branch may answer an empty list: `<> ? {[]} : {7}` is `[]`. `-`
   between `<>` and `[]` is their difference, `0b1`. A list holds `[]` where it
   can drop `()`, so `<>` and `[]` are two states that need no class.
+- **Breaking: a test in a schema that answers `[]` refuses the value.** So a
+  negated test still refuses what it refused: `2 ~ <{(_ = 2).!}>` is `()`. The
+  laws `.?+` and `.?-` read a test the same way.
 - **Breaking: a test and a negated test are not `=` when both say no.**
   `(1 = 2)` is `()` and `(1 = 1).!` is `[]`, and no list is nil. Compare two
   answers with `-`, which is `0b0` when both are yes or both are a no:
   `((1 = 2) - (1 = 1).!) = 0b0`. Nil is also no longer a value of a type whose
   law is `_ = _.!.!`, because `().!.!` is `[]`.
-- **A claim that answers `[]` has said no.** It was a `$!.type-error`. A claim
-  about a list that may be empty, such as `{(xs ? {1} : {2}) = 1}`, is now
-  `$!.sometimes`.
+- **Breaking: a claim about a list that may be empty may turn on it.**
+  `{(xs ? {1} : {2}) = 1}` was `<>` and is now `$!.sometimes`, because `?` reads
+  an empty list as a no.
+- **A claim that answers `[]` has said no.** It was a `$!.type-error`.
 
 ## v0.95.0 2026-12-29
 

@@ -34,7 +34,10 @@ export interface Law {
 export interface Knowledge {
   readonly terms: Terms;
   readonly yes: Term;
+  /** Nil, the no a test answers. */
   readonly no: Term;
+  /** `[]`, the no that is the opposite of `<>` (spec a35/04). */
+  readonly empty: Term;
   /** The laws of a type. */
   lawsOf(type: Term): readonly Law[];
   /** Whether every law of a type could be read. */
@@ -281,7 +284,7 @@ export class ClaimGraph {
       // An answer is one of two, so its opposite says which. The opposite of
       // `<>` is `[]`, and the answer it came from was `<>` (spec a35/04).
       const other = answer.denies() ? this.known.yes : this.noAt(first);
-      this.join(first, this.place(other));
+      if (other) this.join(first, this.place(other));
     }
     if (op === "choice") {
       const chosen = this.values.get(first);
@@ -313,14 +316,17 @@ export class ClaimGraph {
 
   /**
    * The no of the class `at`, which is not `<>`: `[]` where it is itself an
-   * opposite, and `()` where it is the answer of a test.
+   * opposite, and `()` where it is the answer of a test. A choice may answer
+   * either, so its no is not known until the way it goes is.
    */
-  private noAt(at: number): Term {
-    const opposite = this.nodes.some((node) =>
-      node.op === "!" && this.find(node.at) === at
+  private noAt(at: number): Term | undefined {
+    const ops = new Set(
+      this.nodes.filter((node) => this.find(node.at) === at)
+        .map((node) => node.op),
     );
-    return opposite
-      ? this.known.compute("!", [this.known.yes.value!])!
+    if (ops.has("!")) return this.known.empty;
+    return ops.has("choice") && !ops.has("=") && !ops.has("~")
+      ? undefined
       : this.known.no;
   }
 
@@ -370,11 +376,11 @@ export class ClaimGraph {
 
   /**
    * Finds what a type refuses. Only nil is `=` to `()`, so what has a type that
-   * refuses nil is not. What is one value is among those its type lists.
+   * refuses nil is not, and `[]` is asked of the same way. What is one value is
+   * among those its type lists.
    */
   private refuse(): void {
-    const { no } = this.known;
-    const nil = this.place(no);
+    const nos = [this.known.no, this.known.empty];
     for (const [at, types] of this.types) {
       const value = this.values.get(this.find(at));
       for (const type of types) {
@@ -384,17 +390,19 @@ export class ClaimGraph {
           !listed.some((each) => this.known.same(each.value!, value))
         ) this.impossible = true;
       }
-      if (![...types].some((type) => this.refusesNil(type))) continue;
-      const same = this.table.get(this.keyOf("=", [at, nil]));
-      if (same !== undefined) this.join(same, nil);
-      if (this.find(at) === this.find(nil)) this.impossible = true;
+      for (const no of nos) {
+        if (![...types].some((type) => this.refuses(type, no))) continue;
+        const denied = this.place(no);
+        const same = this.table.get(this.keyOf("=", [at, denied]));
+        if (same !== undefined) this.join(same, this.place(this.known.no));
+        if (this.find(at) === this.find(denied)) this.impossible = true;
+      }
     }
   }
 
-  private refusesNil(type: Term): boolean {
-    const { known } = this;
-    return known.compute("~", [known.no.value!, type.value!])?.value?.is.void ??
-      false;
+  private refuses(type: Term, value: Term): boolean {
+    return this.known.compute("~", [value.value!, type.value!])?.value?.is
+      .void ?? false;
   }
 
   private applyLaws(): void {
@@ -466,7 +474,11 @@ export class ClaimGraph {
 
   private record(body: Term, always: boolean): void {
     if (body.op === "=" && always) this.equate(body.parts[0], body.parts[1]);
-    else this.equate(body, always ? this.known.yes : this.known.no);
+    else if (always) this.equate(body, this.known.yes);
+    else if (body.op === "!" || body.op === "choice") {
+      // Its no may be `[]` and not `()`, and the opposite of both is `<>`.
+      this.equate(this.known.terms.of("!", body), this.known.yes);
+    } else this.equate(body, this.known.no);
   }
 
   /** The class of `term` as `reading` takes its names, if it is spoken of. */

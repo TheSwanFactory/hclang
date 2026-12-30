@@ -96,16 +96,16 @@ visible properties in declaration order and then the elements by index. A third
 operator, `&|`, maps and then splices each answer's elements into one fresh
 array, so it concatenates and, with a conditional, filters (#421). The filter
 that keeps its elements is a fourth, `|&`: `xs |& f` is `xs &| {(f _) ? {[_]}}`
-while no test errors (#655). Only nil drops an element, by the rule of `?`; an
-element stays whole; and a test that errors has said neither yes nor no, so
-which elements belong is not known, and the filter answers its error, where `&`
-and `&|` list one. There is no operator for "keep unless" or for counting, since
-`-` turns a test round and `.#` counts what is kept. Inside a claim, a test
-whose answer turns on a name with no value leaves the claim unsettled, as `?`
-does. Integer repetition `n x` is likewise decided by x: `3 “ab”` joins three
-copies, `3 [1, 2]` concatenates the elements into a fresh aggregate of the same
-kind with its properties once (v0.22.0), and a closure, or an aggregate that
-declares `apply`, is applied repeatedly.
+while no test errors (#655). A no drops an element, nil or `[]`, by the rule of
+`?`; an element stays whole; and a test that errors has said neither yes nor no,
+so which elements belong is not known, and the filter answers its error, where
+`&` and `&|` list one. There is no operator for "keep unless" or for counting,
+since `-` turns a test round and `.#` counts what is kept. Inside a claim, a
+test whose answer turns on a name with no value leaves the claim unsettled, as
+`?` does. Integer repetition `n x` is likewise decided by x: `3 “ab”` joins
+three copies, `3 [1, 2]` concatenates the elements into a fresh aggregate of the
+same kind with its properties once (v0.22.0), and a closure, or an aggregate
+that declares `apply`, is applied repeatedly.
 
 A resource pushes characters, so what a read answers is decided downstream by
 composition rather than declared by the source. `doc/apply-tutorial.md` teaches
@@ -622,14 +622,15 @@ each answer their own. There are two nos
 nil, which a list drops, and the empty list `[]`, which a list holds. `<>.!` is
 `[]`, built by `Frame.no()`, and both nos answer `<>`. `Frame.denies()` is the
 one test for a no, true of nil and of a list with no element, no member and no
-declared parent; `?`, `|&`, `-` between answers and the claim engine ask it. `:`
-asks for nil alone, so a branch that answers `[]` has answered. An aggregate
-answers the member `!` found on it or along its `.^`, run with no argument when
-it is a closure, as a declared size is. A value with none is asked for a member
-of that name, which is how an observation's `$#.!` stays its original error. A
-statement starts from nil, which is no receiver there, so `asksReceiver` keeps a
-leading `.!` an address, as it keeps a leading size (#411). Before this, nil
-answered it: `[.! {7}; 3]` declared nothing and said nothing.
+declared parent; `?`, `|&`, a schema's test, `-` between answers and the claim
+engine ask it. `:` asks for nil alone, so a branch that answers `[]` has
+answered. An aggregate answers the member `!` found on it or along its `.^`, run
+with no argument when it is a closure, as a declared size is. A value with none
+is asked for a member of that name, which is how an observation's `$#.!` stays
+its original error. A statement starts from nil, which is no receiver there, so
+`asksReceiver` keeps a leading `.!` an address, as it keeps a leading size
+(#411). Before this, nil answered it: `[.! {7}; 3]` declared nothing and said
+nothing.
 
 A bare operator is the dotted name with the dot left out (#674), and two places
 keep the spellings one. The term fold asks each term `operatesOn` the value on

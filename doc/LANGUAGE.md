@@ -813,22 +813,23 @@ matcher interpretation applies only to `~`. `~~` and `~~~` compare immediate
 schema terms literally and do not invoke the schema matcher.
 
 A closure inside a schema is a predicate candidate. The schema calls it with the
-value and admits the value unless the closure answers nil or an error:
-`5 ~ <{_.< 10}>` is `<>` and `50 ~ <{_.< 10}>` is nil. When no candidate
-matches, the first error a predicate answered is the failure's reason, which
-schema application `<p> v` answers: `<{$!!.too-big}> 5` is `$!!.too-big`. A
-predicate composes with other candidates, so `<0, {_.> 100}>` admits 0 and 101.
-Inside a schema, write comparisons with the dot (`{_.> 100}`, `{_.< 10}`): a
-bare `>` closes the schema, so `<{_ > 3}>` is a parse error. Binding keeps the
-value unchanged: `.d <{_ ~ 1.5.<>}> 3` binds the integer 3. Matching stays
-read-only. A schema holding a predicate whose own words write a name it did not
-declare, such as `{@tally (tally + 1); <>}` or `{c_.set_ 1; <>}`, is refused
-when it is built, with `$!.schema-predicate-effect`; a predicate that only reads
-enclosing names is admitted. A write its words do not show, such as calling the
-matched value (`.p {_ (); <>}`), a closure that writes, or a closure held in an
-aggregate, is refused when it is attempted, before it lands, and the match fails
-with `$!.schema-predicate-effect` as its reason. Frames the predicate creates,
-such as its local bindings, stay writable (#536).
+value and admits the value unless the closure answers a no, which is nil or
+`[]`, or an error: `5 ~ <{_.< 10}>` is `<>` and `50 ~ <{_.< 10}>` is nil. When
+no candidate matches, the first error a predicate answered is the failure's
+reason, which schema application `<p> v` answers: `<{$!!.too-big}> 5` is
+`$!!.too-big`. A predicate composes with other candidates, so `<0, {_.> 100}>`
+admits 0 and 101. Inside a schema, write comparisons with the dot (`{_.> 100}`,
+`{_.< 10}`): a bare `>` closes the schema, so `<{_ > 3}>` is a parse error.
+Binding keeps the value unchanged: `.d <{_ ~ 1.5.<>}> 3` binds the integer 3.
+Matching stays read-only. A schema holding a predicate whose own words write a
+name it did not declare, such as `{@tally (tally + 1); <>}` or
+`{c_.set_ 1; <>}`, is refused when it is built, with
+`$!.schema-predicate-effect`; a predicate that only reads enclosing names is
+admitted. A write its words do not show, such as calling the matched value
+(`.p {_ (); <>}`), a closure that writes, or a closure held in an aggregate, is
+refused when it is attempted, before it lands, and the match fails with
+`$!.schema-predicate-effect` as its reason. Frames the predicate creates, such
+as its local bindings, stay writable (#536).
 
 `F.<>` extracts the exact runtime type of F, transparently through a name or
 handle. It matches only values of that type, except that a numeric type also
@@ -1450,9 +1451,9 @@ concatenates:
 # [1, 1, 2, 2, 3, 3]
 ```
 
-`|&` filters. It keeps each element for which the test does not answer nil, and
-keeps it whole. `.!` after the test keeps the others, and the Count of what is
-kept is how many passed:
+`|&` filters. It keeps each element for which the test does not answer a no, nil
+or `[]`, and keeps it whole. `.!` after the test keeps the others, and the Count
+of what is kept is how many passed:
 
 ```hc
 ; [1, 2, 3, 4] |& {_ .> 2}

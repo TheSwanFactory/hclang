@@ -33,6 +33,7 @@ HC has two nos. Nil, `()`, is what a test answers. `[]` is the opposite of `<>`.
 | `[] ? x`       | nil: `[]` is a no. It ran `x`.                     |
 | `xs \|& {[]}`  | drops the element. It kept it.                     |
 | `[] : x`       | `[]`: `:` runs `x` for nil alone, as before.       |
+| `2 ~ <{[]}>`   | `()`: a schema's test that answers a no refuses.   |
 | `<> - []`      | `0b1`. It was `$!.flop-domain -`.                  |
 | `[] - []`      | `0b0`.                                             |
 | `() - []`      | `0b0`: both are a no.                              |
@@ -132,18 +133,32 @@ claim of `hc/denum.hc`.
   whether it was nil;
 - **the opposite of an opposite:** from "`x.!` is `<>`" it concludes that `x` is
   `()` when `x` is a test, and `[]` when `x` is itself an opposite;
+- **the no of a `.?-` law:** a law that is never so is recorded as "its opposite
+  is `<>`", because its no may be `()` or `[]`. Recorded as `()`, a negated law
+  such as `.?- {(_ = 2).!}` made a case that can happen look impossible;
 - **`?` on a value that may be a list:** it asks whether the value is nil, and
   then whether it is `[]`.
 
-A claim that answers `[]` has said no. It was a `$!.type-error`.
+A claim that answers `[]` has said no. It was a `$!.type-error`. A claim that
+answers a list which may be empty, such as `{xs & {_}}`, is `$!.unsettled`.
 
 The sweep that calls each settled claim on every value of its types ("a claim
 never says what a call denies") passes with `[]` read as a no.
 
-## 7. What was run
+## 7. Tests in a schema
 
-- `deno task test:lib`: 358 test files pass.
-- `deno task test:doc`: 46 documents, 0 failed.
+The first version left a schema's test asking for nil alone, and the review of
+#713 found it: `2 ~ <{(_ = 2).!}>` had become `<>`. A schema's test now reads a
+no as `?` does, and so do the laws `.?+` and `.?-`.
+
+```hc
+; [2 ~ <{(_ = 2).!}>, 1 ~ <{(_ = 2).!}>]
+# [(), <>]
+```
+
+## 8. What was run
+
+- `deno task test`: the library's 358 tests, the 46 documents and the rest pass.
 - The boxes above: all claims answer as shown.
 - **Not done:** `doc/hotel-tutorial.md` and `hc/hotel.hc` still build the
   Contrast as a class. Section 3 is what they would become.

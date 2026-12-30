@@ -74,7 +74,6 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["s", ".s <0>"],
         ["s", ".s <0, 1>"],
         ["[s]", ".s <0, 1>"],
-        ["s & {_}", ".s <[<0b0, 0b1>]>"],
         ["(s = 0) ? {1} : {2}", ".s <0, 1>"],
         ["(s = 0) ? {[s]} : {7}", ".s <0, 1>"],
       ];
@@ -86,6 +85,13 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       }
       expect(answer(".C {[.^ C; _]}; {s} ?~ (.s <^C>)"))
         .toBe("$!.type-error <<>, ()> { s }");
+      // A list with no known element may be `[]`, which is a no.
+      expect(answer("{s & {_}} ?~ (.s <[<0b0, 0b1>]>)"))
+        .toMatch(/^\$!\.unsettled/);
+      expect(answer("{s} ?~ (.s <[], 3>)")).toMatch(/^\$!\.unsettled/);
+      // One that can only be `[]` is a no.
+      expect(answer("{s} ?~ (.s <[]>)")).toBe("()");
+      expect(answer("{s.!} ?~ (.s <<>>)")).toBe("()");
     });
 
     it("is so only sometimes when what it answers may be yes or no", () => {
@@ -205,6 +211,22 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["s = t", SOME],
         ["s ? {s = <>} : {s = []}", "<>"],
       ]);
+    });
+
+    it("are the no of a negated law, `.?+` or `.?-`", () => {
+      const laws = ".Only <.?+ {(_ = 2).!}; 1, 2>; " +
+        ".Never <.?- {(_ = 2).!}; 1, 2>; " +
+        ".Either <.?- {(_ = 1) ? {(_ = 1).!} : {(_ = 1).!}}; 1, 2, 3>;";
+      expect(answer(`${laws} [1 ~ Only, 2 ~ Only]`)).toBe("[<>, ()]");
+      expect(answer(`${laws} [1 ~ Never, 2 ~ Never]`)).toBe("[(), <>]");
+      asked(laws, ".a Only, .b Never, .c Either", [
+        ["a = 1", "<>"],
+        ["b = 2", "<>"],
+        ["b = 1", "()"],
+        ["c = 1", "<>"],
+      ]);
+      expect(answer(`${laws} {(a ~ Only) = (a = 1)} ?~ (.a <1, 2>)`))
+        .toBe("<>");
     });
 
     it("make Rooms that a list holds, and Xorridors that do not change", () => {
