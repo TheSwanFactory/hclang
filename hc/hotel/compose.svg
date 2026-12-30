@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="645"
+  viewBox="0 0 960 645" role="img" aria-labelledby="title desc">
+  <title id="title">Three lefts make a right</title>
+  <desc
+    id="desc">Three Xorridors, one after another, compose to the one that goes there directly.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="645" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Three lefts make a right</text>
+    <line x1="674" y1="165" x2="288" y2="165" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="250" y1="227" x2="250" y2="389" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="286" y1="455" x2="672" y2="455" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="710" y1="227" x2="710" y2="389" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 6"
+      marker-end="url(#arrow)" />
+    <rect class="room" x="679.5" y="106.5" width="61" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="681" y="186" width="58" height="36" rx="3" fill="#FFD51D" />
+    <text x="710" y="211.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="681" y="147" width="58" height="36" rx="3" fill="#FFD51D" />
+    <text x="710" y="172.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="681" y="108" width="58" height="36" rx="3" fill="#0866ED" />
+    <text x="710" y="133.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="703.5" y1="116" x2="716.5" y2="116" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect class="room" x="219.5" y="106.5" width="61" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="221" y="186" width="58" height="36" rx="3" fill="#FFD51D" />
+    <text x="250" y="211.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="221" y="147" width="58" height="36" rx="3" fill="#0866ED" />
+    <text x="250" y="172.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="243.5" y1="155" x2="256.5" y2="155" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="221" y="108" width="58" height="36" rx="3" fill="#FFD51D" />
+    <text x="250" y="133.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="219.5" y="396.5" width="61" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="221" y="476" width="58" height="36" rx="3" fill="#0866ED" />
+    <text x="250" y="501.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="243.5" y1="484" x2="256.5" y2="484" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="221" y="437" width="58" height="36" rx="3" fill="#FFD51D" />
+    <text x="250" y="462.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="221" y="398" width="58" height="36" rx="3" fill="#FFD51D" />
+    <text x="250" y="423.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="679.5" y="396.5" width="61" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="681" y="476" width="58" height="36" rx="3" fill="#0866ED" />
+    <text x="710" y="501.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="703.5" y1="484" x2="716.5" y2="484" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="681" y="437" width="58" height="36" rx="3" fill="#FFD51D" />
+    <text x="710" y="462.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="681" y="398" width="58" height="36" rx="3" fill="#0866ED" />
+    <text x="710" y="423.2" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="703.5" y1="406" x2="716.5" y2="406" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="463" y="187" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="480" cy="204" r="7.14" fill="#000" />
+    <rect x="463" y="148" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="472.86" y="157.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="463" y="109" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="472.86" y="118.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="233" y="332" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="242.86" y="341.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="233" y="293" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="242.86" y="302.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="233" y="254" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="250" cy="271" r="7.14" fill="#000" />
+    <rect x="463" y="477" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="480" cy="494" r="7.14" fill="#000" />
+    <rect x="463" y="438" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="480" cy="455" r="7.14" fill="#000" />
+    <rect x="463" y="399" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="472.86" y="408.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="693" y="332" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="702.86" y="341.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="693" y="293" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="710" cy="310" r="7.14" fill="#000" />
+    <rect x="693" y="254" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="710" cy="271" r="7.14" fill="#000" />
+    <text x="480" y="97" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">first left</text>
+    <text x="214" y="316" font-size="19" font-weight="700" text-anchor="end"
+      fill="#172b44">second left</text>
+    <text x="480" y="535" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">third left</text>
+    <text x="746" y="316" font-size="19" font-weight="700" text-anchor="start"
+      fill="#172b44">a right</text>
+    <text x="754" y="171" font-size="18" font-weight="400" text-anchor="start"
+      fill="#52667c">start here</text>
+    <text x="754" y="461" font-size="18" font-weight="400" text-anchor="start"
+      fill="#52667c">end here</text>
+    <text x="480" y="584" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b011 +^ 0b110 +^ 0b001 = 0b100</text>
+    <text x="480" y="621" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Three Xorridors, one after another, compose to the one that goes there directly.</text>
+  </g>
+</svg>

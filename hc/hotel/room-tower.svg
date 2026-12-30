@@ -1,0 +1,257 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620"
+  viewBox="0 0 960 620" role="img" aria-labelledby="title desc">
+  <title id="title">The Room tower</title>
+  <desc id="desc">Every Room has two above it.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="620" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">The Room tower</text>
+    <path d="M480.0 517 V500.0 H322.5 V483 M480.0 500.0 H637.5 V483"
+      stroke="#abb8c5" stroke-width="1.8" fill="none" stroke-linecap="round"
+      stroke-linejoin="round" />
+    <path d="M322.5 447 V410.0 H243.75 V373 M322.5 410.0 H401.25 V373"
+      stroke="#abb8c5" stroke-width="1.8" fill="none" stroke-linecap="round"
+      stroke-linejoin="round" />
+    <path d="M637.5 447 V410.0 H558.75 V373 M637.5 410.0 H716.25 V373"
+      stroke="#abb8c5" stroke-width="1.8" fill="none" stroke-linecap="round"
+      stroke-linejoin="round" />
+    <path d="M243.75 298 V261.5 H204.375 V225 M243.75 261.5 H283.125 V225"
+      stroke="#abb8c5" stroke-width="1.8" fill="none" stroke-linecap="round"
+      stroke-linejoin="round" />
+    <path d="M401.25 298 V261.5 H361.875 V225 M401.25 261.5 H440.625 V225"
+      stroke="#abb8c5" stroke-width="1.8" fill="none" stroke-linecap="round"
+      stroke-linejoin="round" />
+    <path d="M558.75 298 V261.5 H519.375 V225 M558.75 261.5 H598.125 V225"
+      stroke="#abb8c5" stroke-width="1.8" fill="none" stroke-linecap="round"
+      stroke-linejoin="round" />
+    <path d="M716.25 298 V261.5 H676.875 V225 M716.25 261.5 H755.625 V225"
+      stroke="#abb8c5" stroke-width="1.8" fill="none" stroke-linecap="round"
+      stroke-linejoin="round" />
+    <text x="24" y="542" font-size="20" font-weight="600" text-anchor="start"
+      fill="#172b44">Root</text>
+    <text x="936" y="542" font-size="18" font-weight="400" text-anchor="end"
+      fill="#172b44">1 Room</text>
+    <rect x="420.0" y="517.0" width="120" height="36" rx="3" fill="white"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <text x="480.0" y="541" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#52667c">[]</text>
+    <text x="24" y="472" font-size="20" font-weight="600" text-anchor="start"
+      fill="#172b44">Floor 1</text>
+    <text x="936" y="472" font-size="18" font-weight="400" text-anchor="end"
+      fill="#172b44">2 Rooms</text>
+    <rect class="room" x="261" y="445.5" width="123" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="262.5" y="447.0" width="120" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="322.5" y="472.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect class="room" x="576" y="445.5" width="123" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="577.5" y="447.0" width="120" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="637.5" y="472.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="631.02" y1="455.28" x2="643.98" y2="455.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <text x="24" y="362" font-size="20" font-weight="600" text-anchor="start"
+      fill="#172b44">Floor 2</text>
+    <text x="936" y="362" font-size="18" font-weight="400" text-anchor="end"
+      fill="#172b44">4 Rooms</text>
+    <rect class="room" x="182.25" y="296.5" width="123" height="78" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="183.75" y="337.0" width="120" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="243.75" y="362.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="183.75" y="298.0" width="120" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="243.75" y="323.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect class="room" x="339.75" y="296.5" width="123" height="78" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="341.25" y="337.0" width="120" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="401.25" y="362.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="341.25" y="298.0" width="120" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="401.25" y="323.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="394.77" y1="306.28" x2="407.73" y2="306.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect class="room" x="497.25" y="296.5" width="123" height="78" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="498.75" y="337.0" width="120" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="558.75" y="362.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="552.27" y1="345.28" x2="565.23" y2="345.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="498.75" y="298.0" width="120" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="558.75" y="323.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect class="room" x="654.75" y="296.5" width="123" height="78" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="656.25" y="337.0" width="120" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="716.25" y="362.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="709.77" y1="345.28" x2="722.73" y2="345.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="656.25" y="298.0" width="120" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="716.25" y="323.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="709.77" y1="306.28" x2="722.73" y2="306.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <text x="24" y="214" font-size="20" font-weight="600" text-anchor="start"
+      fill="#172b44">Floor 3</text>
+    <text x="936" y="214" font-size="18" font-weight="400" text-anchor="end"
+      fill="#172b44">8 Rooms</text>
+    <rect class="room" x="167.5" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="169.0" y="189.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="204.375" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="169.0" y="150.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="204.375" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="169.0" y="111.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="204.375" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="246.25" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="247.75" y="189.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="283.125" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="247.75" y="150.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="283.125" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="247.75" y="111.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="283.125" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="276.645" y1="119.28" x2="289.605" y2="119.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect class="room" x="325" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="326.5" y="189.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="361.875" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="326.5" y="150.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="361.875" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="355.395" y1="158.28" x2="368.355" y2="158.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="326.5" y="111.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="361.875" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="403.75" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="405.25" y="189.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="440.625" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="405.25" y="150.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="440.625" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="434.145" y1="158.28" x2="447.105" y2="158.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="405.25" y="111.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="440.625" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="434.145" y1="119.28" x2="447.105" y2="119.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect class="room" x="482.5" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="484.0" y="189.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="519.375" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="512.895" y1="197.28" x2="525.855" y2="197.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="484.0" y="150.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="519.375" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="484.0" y="111.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="519.375" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="561.25" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="562.75" y="189.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="598.125" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="591.645" y1="197.28" x2="604.605" y2="197.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="562.75" y="150.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="598.125" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="562.75" y="111.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="598.125" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="591.645" y1="119.28" x2="604.605" y2="119.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect class="room" x="640" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="641.5" y="189.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="676.875" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="670.395" y1="197.28" x2="683.355" y2="197.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="641.5" y="150.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="676.875" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="670.395" y1="158.28" x2="683.355" y2="158.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="641.5" y="111.0" width="70.75" height="36" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="676.875" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="718.75" y="109.5" width="73.75" height="117" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="720.25" y="189.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="755.625" y="214.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="749.145" y1="197.28" x2="762.105" y2="197.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="720.25" y="150.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="755.625" y="175.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="749.145" y1="158.28" x2="762.105" y2="158.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <rect x="720.25" y="111.0" width="70.75" height="36" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="755.625" y="136.2" font-size="20.160000000000004" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="749.145" y1="119.28" x2="762.105" y2="119.28" stroke="#000"
+      stroke-width="2.052" stroke-linecap="round" />
+    <text x="480.0" y="596" font-size="19" font-weight="400"
+      text-anchor="middle" fill="#52667c">Every Room has two above it.</text>
+  </g>
+</svg>

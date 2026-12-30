@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="476"
+  viewBox="0 0 960 476" role="img" aria-labelledby="title desc">
+  <title id="title">Pair, compose, flatten</title>
+  <desc
+    id="desc">0b1 meets every bit of 0b110, and the answers are 0b001.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="476" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Pair, compose, flatten</text>
+    <line x1="180" y1="150" x2="680" y2="150" stroke="#172b44"
+      stroke-width="3" />
+    <line x1="322" y1="80" x2="322" y2="232" stroke="#172b44"
+      stroke-width="3" />
+    <text x="302" y="122" font-size="22" font-weight="700" text-anchor="end"
+      fill="#172b44">0b110</text>
+    <text x="232" y="199" font-size="22" font-weight="700" text-anchor="end"
+      fill="#172b44">0b1</text>
+    <rect x="250" y="170" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="262.76" y="182.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="368" y="92" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="380.76" y="104.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="342" y="164" width="96" height="56" rx="7" fill="#fff"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="350" y="173" width="38" height="38" rx="3" fill="#20C565" />
+    <rect x="361.02" y="184.02" width="15.96" height="15.96" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="392" y="173" width="38" height="38" rx="3" fill="#20C565" />
+    <rect x="403.02" y="184.02" width="15.96" height="15.96" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <line x1="390" y1="230" x2="390" y2="266" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="368" y="276" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="390" cy="298" r="9.24" fill="#000" />
+    <line x1="390" y1="330" x2="390" y2="362" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="390" y="402" font-size="32" font-weight="700" text-anchor="middle"
+      fill="#172b44">0</text>
+    <rect x="484" y="92" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="496.76" y="104.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="458" y="164" width="96" height="56" rx="7" fill="#fff"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="466" y="173" width="38" height="38" rx="3" fill="#20C565" />
+    <rect x="477.02" y="184.02" width="15.96" height="15.96" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="508" y="173" width="38" height="38" rx="3" fill="#20C565" />
+    <rect x="519.02" y="184.02" width="15.96" height="15.96" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <line x1="506" y1="230" x2="506" y2="266" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="484" y="276" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="506" cy="298" r="9.24" fill="#000" />
+    <line x1="506" y1="330" x2="506" y2="362" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="506" y="402" font-size="32" font-weight="700" text-anchor="middle"
+      fill="#172b44">0</text>
+    <rect x="600" y="92" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="622" cy="114" r="9.24" fill="#000" />
+    <rect x="574" y="164" width="96" height="56" rx="7" fill="#fff"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="582" y="173" width="38" height="38" rx="3" fill="#20C565" />
+    <rect x="593.02" y="184.02" width="15.96" height="15.96" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="624" y="173" width="38" height="38" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="643" cy="192" r="7.98" fill="#000" />
+    <line x1="622" y1="230" x2="622" y2="266" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="600" y="276" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="612.76" y="288.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <line x1="622" y1="330" x2="622" y2="362" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="622" y="402" font-size="32" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="716" y="187" font-size="22" font-weight="700" text-anchor="start"
+      fill="#172b44">Pair</text>
+    <text x="716" y="210" font-size="17" font-weight="400" text-anchor="start"
+      fill="#52667c">side bit, then top bit</text>
+    <text x="716" y="293" font-size="22" font-weight="700" text-anchor="start"
+      fill="#172b44">Compose</text>
+    <text x="716" y="316" font-size="17" font-weight="400" text-anchor="start"
+      fill="#52667c">same or different?</text>
+    <text x="716" y="386" font-size="22" font-weight="700" text-anchor="start"
+      fill="#172b44">Flatten</text>
+    <text x="716" y="409" font-size="17" font-weight="400" text-anchor="start"
+      fill="#52667c">read them across</text>
+    <text x="358" y="402" font-size="32" font-weight="700" text-anchor="end"
+      fill="#172b44">0b</text>
+    <text x="480" y="452" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b1 meets every bit of 0b110, and the answers are 0b001.</text>
+  </g>
+</svg>

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360"
+  viewBox="0 0 960 360" role="img" aria-labelledby="title desc">
+  <title id="title">What the shadow forgets</title>
+  <desc
+    id="desc">Two equal shadows separate after comparison with the same Xorridor.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="360" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">What the shadow forgets</text>
+    <rect x="100.0" y="116.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="118.0" cy="134" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="140.0" y="116.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="150.44" y="126.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="180.0" y="116.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="198.0" cy="134" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="158" y="176.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b010</text>
+    <text x="290" y="141" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">+1</text>
+    <text x="365" y="142" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">+^</text>
+    <rect x="392.0" y="116.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="402.44" y="126.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="432.0" y="116.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="450.0" cy="134" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="472.0" y="116.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="490.0" cy="134" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="550" y="142" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="617.0" y="116.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="627.44" y="126.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="657.0" y="116.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="667.44" y="126.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="697.0" y="116.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="715.0" cy="134" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="675" y="176.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b110</text>
+    <text x="850" y="141" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <rect x="100.0" y="228.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="110.44" y="238.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="140.0" y="228.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="158.0" cy="246" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="180.0" y="228.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="198.0" cy="246" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="158" y="288.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b100</text>
+    <text x="290" y="253" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">+1</text>
+    <text x="365" y="254" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">+^</text>
+    <rect x="392.0" y="228.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="402.44" y="238.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="432.0" y="228.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="450.0" cy="246" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="472.0" y="228.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="490.0" cy="246" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="550" y="254" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="617.0" y="228.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="635.0" cy="246" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="657.0" y="228.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="675.0" cy="246" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="697.0" y="228.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="715.0" cy="246" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="675" y="288.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b000</text>
+    <text x="850" y="253" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">+3</text>
+    <text x="290" y="83" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Shadow</text>
+    <text x="450" y="83" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Same third</text>
+    <text x="850" y="83" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">New shadow</text>
+    <text x="480.0" y="336" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Two equal shadows separate after comparison with the same Xorridor.</text>
+  </g>
+</svg>

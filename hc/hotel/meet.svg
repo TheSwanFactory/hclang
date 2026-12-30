@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="376"
+  viewBox="0 0 960 376" role="img" aria-labelledby="title desc">
+  <title id="title">Compose two entries, and the law decides the turn</title>
+  <desc
+    id="desc">Composing gives the axis. The law decides at which of its two ends.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="376" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Compose two entries, and the law decides the turn</text>
+    <text x="180" y="98" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0o1</text>
+    <rect x="111" y="111" width="138" height="50" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="116" y="116" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="136" cy="136" r="8.4" fill="#000" />
+    <rect x="160" y="116" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="180" cy="136" r="8.4" fill="#000" />
+    <rect x="204" y="116" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="215.6" y="127.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="180" y="208" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0o7</text>
+    <rect x="111" y="221" width="138" height="50" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="116" y="226" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="127.6" y="237.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="160" y="226" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="171.6" y="237.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="204" y="226" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="215.6" y="237.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <path d="M262 136H330V246H262" fill="none" stroke="#172b44"
+      stroke-width="2.4" />
+    <line x1="330" y1="191" x2="372" y2="191" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="462" y="142" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Compose: 0o6</text>
+    <rect x="393" y="166" width="138" height="50" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="398" y="171" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="409.6" y="182.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="442" y="171" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="453.6" y="182.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="486" y="171" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="506" cy="191" r="8.4" fill="#000" />
+    <path d="M546 191H600" fill="none" stroke="#172b44" stroke-width="2.4" />
+    <path d="M600 128V256" fill="none" stroke="#172b44" stroke-width="2.4" />
+    <line x1="600" y1="128" x2="690" y2="128" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="600" y1="256" x2="690" y2="256" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="721" y="103" width="138" height="50" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="726" y="108" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="737.6" y="119.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="770" y="108" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="781.6" y="119.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="814" y="108" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="834" cy="128" r="8.4" fill="#000" />
+    <text x="790" y="178" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">still: 0o6</text>
+    <rect x="721" y="231" width="138" height="50" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="726" y="236" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="746" cy="256" r="8.4" fill="#000" />
+    <rect x="770" y="236" width="40" height="40" rx="3" fill="#20C565" />
+    <rect x="781.6" y="247.6" width="16.8" height="16.8" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="814" y="236" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="834" cy="256" r="8.4" fill="#000" />
+    <text x="790" y="306" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">turning: 0o2</text>
+    <text x="480" y="352" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Composing gives the axis. The law decides at which of its two ends.</text>
+  </g>
+</svg>

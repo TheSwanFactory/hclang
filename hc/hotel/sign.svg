@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="366"
+  viewBox="0 0 960 366" role="img" aria-labelledby="title desc">
+  <title id="title">The whole numbers fix the sign</title>
+  <desc
+    id="desc">Same * same and different * different both land on same.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="366" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">The whole numbers fix the sign</text>
+    <rect x="202.5" y="73.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="220" cy="91" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="282" y="99" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">*</text>
+    <rect x="326.5" y="73.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="344" cy="91" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="406" y="99" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="452.5" y="73.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="470" cy="91" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="580" y="98" font-size="21" font-weight="600" text-anchor="start"
+      fill="#172b44">(+1) * (+1) = +1</text>
+    <rect x="202.5" y="133.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="220" cy="151" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="282" y="159" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">*</text>
+    <rect x="326.5" y="133.5" width="35" height="35" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="336.65" y="143.65" width="14.7" height="14.7" rx="0" fill="white"
+      stroke="#000" stroke-width="1.176" />
+    <text x="406" y="159" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="452.5" y="133.5" width="35" height="35" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="462.65" y="143.65" width="14.7" height="14.7" rx="0" fill="white"
+      stroke="#000" stroke-width="1.176" />
+    <text x="580" y="158" font-size="21" font-weight="600" text-anchor="start"
+      fill="#172b44">(+1) * (−1) = −1</text>
+    <rect x="202.5" y="193.5" width="35" height="35" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="212.65" y="203.65" width="14.7" height="14.7" rx="0" fill="white"
+      stroke="#000" stroke-width="1.176" />
+    <text x="282" y="219" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">*</text>
+    <rect x="326.5" y="193.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="344" cy="211" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="406" y="219" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="452.5" y="193.5" width="35" height="35" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="462.65" y="203.65" width="14.7" height="14.7" rx="0" fill="white"
+      stroke="#000" stroke-width="1.176" />
+    <text x="580" y="218" font-size="21" font-weight="600" text-anchor="start"
+      fill="#172b44">(−1) * (+1) = −1</text>
+    <rect x="202.5" y="253.5" width="35" height="35" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="212.65" y="263.65" width="14.7" height="14.7" rx="0" fill="white"
+      stroke="#000" stroke-width="1.176" />
+    <text x="282" y="279" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">*</text>
+    <rect x="326.5" y="253.5" width="35" height="35" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="336.65" y="263.65" width="14.7" height="14.7" rx="0" fill="white"
+      stroke="#000" stroke-width="1.176" />
+    <text x="406" y="279" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="452.5" y="253.5" width="35" height="35" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="470" cy="271" r="7.35" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="580" y="278" font-size="21" font-weight="600" text-anchor="start"
+      fill="#172b44">(−1) * (−1) = +1</text>
+    <text x="480.0" y="342" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Same * same and different * different both land on same.</text>
+  </g>
+</svg>

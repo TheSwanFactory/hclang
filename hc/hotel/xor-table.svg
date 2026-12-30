@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="428"
+  viewBox="0 0 960 428" role="img" aria-labelledby="title desc">
+  <title id="title">The rule is XOR</title>
+  <desc
+    id="desc">Read down a column. Different, then different, is the same.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="428" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">The rule is XOR</text>
+    <text x="300" y="109" font-size="19" font-weight="400" text-anchor="end"
+      fill="#52667c">one Xorridor</text>
+    <text x="300" y="134" font-size="21" font-weight="700" text-anchor="end"
+      fill="#172b44">0b0011</text>
+    <rect x="378" y="90" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="400" cy="112" r="9.24" fill="#000" />
+    <text x="400" y="156" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">same</text>
+    <rect x="488" y="90" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="510" cy="112" r="9.24" fill="#000" />
+    <text x="510" y="156" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">same</text>
+    <rect x="598" y="90" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="610.76" y="102.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="620" y="156" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">different</text>
+    <rect x="708" y="90" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="720.76" y="102.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="730" y="156" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">different</text>
+    <text x="300" y="201" font-size="19" font-weight="400" text-anchor="end"
+      fill="#52667c">then another</text>
+    <text x="300" y="226" font-size="21" font-weight="700" text-anchor="end"
+      fill="#172b44">+^ 0b0101</text>
+    <rect x="378" y="182" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="400" cy="204" r="9.24" fill="#000" />
+    <text x="400" y="248" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">same</text>
+    <rect x="488" y="182" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="500.76" y="194.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="510" y="248" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">different</text>
+    <rect x="598" y="182" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="620" cy="204" r="9.24" fill="#000" />
+    <text x="620" y="248" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">same</text>
+    <rect x="708" y="182" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="720.76" y="194.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="730" y="248" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">different</text>
+    <text x="300" y="311" font-size="19" font-weight="400" text-anchor="end"
+      fill="#52667c">composed</text>
+    <text x="300" y="336" font-size="21" font-weight="700" text-anchor="end"
+      fill="#172b44">= 0b0110</text>
+    <rect x="378" y="292" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="400" cy="314" r="9.24" fill="#000" />
+    <text x="400" y="358" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">same</text>
+    <rect x="488" y="292" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="500.76" y="304.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="510" y="358" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">different</text>
+    <rect x="598" y="292" width="44" height="44" rx="3" fill="#20C565" />
+    <rect x="610.76" y="304.76" width="18.48" height="18.48" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="620" y="358" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">different</text>
+    <rect x="708" y="292" width="44" height="44" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="730" cy="314" r="9.24" fill="#000" />
+    <text x="730" y="358" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#172b44">same</text>
+    <line x1="160" y1="270" x2="785" y2="270" stroke="#172b44"
+      stroke-width="2.4" />
+    <text x="480" y="404" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Read down a column. Different, then different, is the same.</text>
+  </g>
+</svg>

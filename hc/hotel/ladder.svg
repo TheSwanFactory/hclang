@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480"
+  viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
+  <title id="title">The integral Cayley–Dickson ladder</title>
+  <desc id="desc">Each rung shows something new; at rank 5, undo ends.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="480" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">The integral Cayley–Dickson ladder</text>
+    <rect x="60" y="374" width="800" height="52" rx="6" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <text x="92" y="407" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0</text>
+    <text x="126" y="407" font-size="23" font-weight="700" text-anchor="start"
+      fill="#172b44">Whole numbers</text>
+    <text x="843" y="407" font-size="20" font-weight="400" text-anchor="end"
+      fill="#172b44">Count only</text>
+    <rect x="80" y="312" width="760" height="52" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <text x="112" y="345" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="146" y="345" font-size="23" font-weight="700" text-anchor="start"
+      fill="#172b44">Integers</text>
+    <text x="823" y="345" font-size="20" font-weight="400" text-anchor="end"
+      fill="#172b44">Sign and cancellation</text>
+    <rect x="100" y="250" width="720" height="52" rx="6" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <text x="132" y="283" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">2</text>
+    <text x="166" y="283" font-size="23" font-weight="700" text-anchor="start"
+      fill="#172b44">Complex numbers</text>
+    <text x="803" y="283" font-size="20" font-weight="400" text-anchor="end"
+      fill="#172b44">A quarter turn</text>
+    <rect x="120" y="188" width="680" height="52" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <text x="152" y="221" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">3</text>
+    <text x="186" y="221" font-size="23" font-weight="700" text-anchor="start"
+      fill="#172b44">Quaternions</text>
+    <text x="783" y="221" font-size="20" font-weight="400" text-anchor="end"
+      fill="#172b44">Order matters</text>
+    <rect x="140" y="126" width="640" height="52" rx="6" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <text x="172" y="159" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">4</text>
+    <text x="206" y="159" font-size="23" font-weight="700" text-anchor="start"
+      fill="#172b44">Octonions</text>
+    <text x="763" y="159" font-size="20" font-weight="400" text-anchor="end"
+      fill="#172b44">Grouping matters</text>
+    <rect x="160" y="64" width="600" height="52" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <text x="192" y="97" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">5</text>
+    <text x="226" y="97" font-size="23" font-weight="700" text-anchor="start"
+      fill="#172b44">Sedenions</text>
+    <text x="743" y="97" font-size="20" font-weight="400" text-anchor="end"
+      fill="#172b44">Zero divisors: undo ends</text>
+    <text x="480.0" y="456" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Each rung shows something new; at rank 5, undo ends.</text>
+  </g>
+</svg>

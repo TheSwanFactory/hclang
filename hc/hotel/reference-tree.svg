@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="434"
+  viewBox="0 0 960 434" role="img" aria-labelledby="title desc">
+  <title id="title">Clear the newest set bit to find the parent</title>
+  <desc
+    id="desc">Every Xorridor hangs from the Identity; 101 → 100 → 000.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="434" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Clear the newest set bit to find the parent</text>
+    <line x1="740" y1="182" x2="480" y2="119" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="480" y1="182" x2="480" y2="119" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="480" y1="283" x2="480" y2="220" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="220" y1="182" x2="480" y2="119" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="330" y1="283" x2="220" y2="220" stroke="#172b44" stroke-width="3"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="110" y1="283" x2="220" y2="220" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="110" y1="359" x2="110" y2="321" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="425" y="82" width="110" height="36" rx="6" fill="white"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="435.0" y="86.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="449.0" cy="100" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="466.0" y="86.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="480.0" cy="100" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="497.0" y="86.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="511.0" cy="100" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="165" y="183" width="110" height="36" rx="6" fill="white"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="175.0" y="187.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="183.12" y="195.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="206.0" y="187.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="220.0" cy="201" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="237.0" y="187.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="251.0" cy="201" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="425" y="183" width="110" height="36" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="435.0" y="187.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="449.0" cy="201" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="466.0" y="187.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="474.12" y="195.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="497.0" y="187.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="511.0" cy="201" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="685" y="183" width="110" height="36" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="695.0" y="187.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="709.0" cy="201" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="726.0" y="187.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="740.0" cy="201" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="757.0" y="187.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="765.12" y="195.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="55" y="284" width="110" height="36" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="65.0" y="288.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="73.12" y="296.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="96.0" y="288.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="104.12" y="296.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="127.0" y="288.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="141.0" cy="302" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="275" y="284" width="110" height="36" rx="6" fill="white"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="285.0" y="288.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="293.12" y="296.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="316.0" y="288.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="330.0" cy="302" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="347.0" y="288.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="355.12" y="296.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="425" y="284" width="110" height="36" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="435.0" y="288.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="449.0" cy="302" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="466.0" y="288.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="474.12" y="296.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="497.0" y="288.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="505.12" y="296.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="55" y="360" width="110" height="36" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="65.0" y="364.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="73.12" y="372.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="96.0" y="364.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="104.12" y="372.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="127.0" y="364.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="135.12" y="372.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <text x="612" y="379" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#52667c">Each edge clears one set bit.</text>
+    <text x="480.0" y="410" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Every Xorridor hangs from the Identity; 101 → 100 → 000.</text>
+  </g>
+</svg>

@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360"
+  viewBox="0 0 960 360" role="img" aria-labelledby="title desc">
+  <title id="title">Concatenation</title>
+  <desc id="desc">Join the Rooms, and their Xorridors join.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="360" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Concatenation</text>
+    <text x="140" y="92" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#172b44">one Hotel</text>
+    <text x="385" y="92" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#172b44">another</text>
+    <text x="735" y="92" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#172b44">one Room after the other</text>
+    <line x1="114" y1="146" x2="114" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="166" y1="146" x2="166" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <rect class="room" x="88.5" y="114.5" width="103" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="90" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="114" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="142" y="116" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="166" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="159.5" y1="123.5" x2="172.5" y2="123.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect class="room" x="88.5" y="218.5" width="103" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="90" y="220" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="114" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="142" y="220" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="166" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="97" y="169" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="114" cy="186" r="7.14" fill="#000" />
+    <rect x="149" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="158.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <line x1="333" y1="146" x2="333" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="385" y1="146" x2="385" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="437" y1="146" x2="437" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <rect class="room" x="307.5" y="114.5" width="155" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="309" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="333" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="361" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="385" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <rect x="413" y="116" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="437" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="430.5" y1="123.5" x2="443.5" y2="123.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect class="room" x="307.5" y="218.5" width="155" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="309" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="333" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="326.5" y1="227.5" x2="339.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="361" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="385" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <line x1="378.5" y1="227.5" x2="391.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="413" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="437" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="430.5" y1="227.5" x2="443.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="316" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="325.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="368" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="377.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="420" y="169" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="437" cy="186" r="7.14" fill="#000" />
+    <line x1="631" y1="146" x2="631" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="683" y1="146" x2="683" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="735" y1="146" x2="735" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="787" y1="146" x2="787" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="839" y1="146" x2="839" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <rect class="room" x="605.5" y="114.5" width="259" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="607" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="631" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="659" y="116" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="683" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="676.5" y1="123.5" x2="689.5" y2="123.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="711" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="735" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="763" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="787" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <rect x="815" y="116" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="839" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="832.5" y1="123.5" x2="845.5" y2="123.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect class="room" x="605.5" y="218.5" width="259" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="607" y="220" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="631" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="659" y="220" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="683" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="711" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="735" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="728.5" y1="227.5" x2="741.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="763" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="787" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <line x1="780.5" y1="227.5" x2="793.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="815" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="839" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="832.5" y1="227.5" x2="845.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="614" y="169" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="631" cy="186" r="7.14" fill="#000" />
+    <rect x="666" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="675.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="718" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="727.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="770" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="779.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="822" y="169" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="839" cy="186" r="7.14" fill="#000" />
+    <text x="250" y="195" font-size="32" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <text x="533" y="195" font-size="32" font-weight="700" text-anchor="middle"
+      fill="#172b44">=</text>
+    <text x="140" y="284" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b01</text>
+    <text x="250" y="284" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <text x="385" y="284" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b110</text>
+    <text x="533" y="284" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">=</text>
+    <text x="735" y="284" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b01110</text>
+    <text x="480" y="336" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Join the Rooms, and their Xorridors join.</text>
+  </g>
+</svg>

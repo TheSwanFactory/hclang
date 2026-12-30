@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="418"
+  viewBox="0 0 960 418" role="img" aria-labelledby="title desc">
+  <title id="title">The cartesian product</title>
+  <desc
+    id="desc">Each bit compares the two cells at its place. Read the bits row by row, from the top.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="418" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">The cartesian product</text>
+    <text x="165" y="92" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#172b44">One Room of each Hotel</text>
+    <text x="480" y="92" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#172b44">The other Room of each</text>
+    <text x="795" y="92" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#172b44">Their Xorridors</text>
+    <line x1="119" y1="134" x2="119" y2="266" stroke="#172b44"
+      stroke-width="2.4" />
+    <line x1="53" y1="170" x2="281" y2="170" stroke="#172b44"
+      stroke-width="2.4" />
+    <rect class="room" x="125.5" y="122.5" width="155" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect class="room" x="59.5" y="182.5" width="51" height="83" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="127" y="124" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="151" y="149.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="179" y="124" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="203" y="149.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <rect x="231" y="124" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="255" y="149.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="248.5" y1="131.5" x2="261.5" y2="131.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="61" y="184" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="85" y="209.5" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#000">A</text>
+    <rect x="61" y="228" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="85" y="253.5" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#000">B</text>
+    <line x1="78.5" y1="235.5" x2="91.5" y2="235.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="127" y="184" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="151" y="209.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">AC</text>
+    <rect x="179" y="184" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="203" y="209.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">AD</text>
+    <rect x="231" y="184" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="255" y="209.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">AE</text>
+    <line x1="242" y1="191.5" x2="268" y2="191.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="127" y="228" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="151" y="253.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">BC</text>
+    <line x1="138" y1="235.5" x2="164" y2="235.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="179" y="228" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="203" y="253.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">BD</text>
+    <line x1="190" y1="235.5" x2="216" y2="235.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="231" y="228" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="255" y="253.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">BE</text>
+    <line x1="434" y1="134" x2="434" y2="266" stroke="#172b44"
+      stroke-width="2.4" />
+    <line x1="368" y1="170" x2="596" y2="170" stroke="#172b44"
+      stroke-width="2.4" />
+    <rect class="room" x="440.5" y="122.5" width="155" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect class="room" x="374.5" y="182.5" width="51" height="83" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="442" y="124" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="466" y="149.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="459.5" y1="131.5" x2="472.5" y2="131.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="494" y="124" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="518" y="149.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <line x1="511.5" y1="131.5" x2="524.5" y2="131.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="546" y="124" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="570" y="149.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="563.5" y1="131.5" x2="576.5" y2="131.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="376" y="184" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="400" y="209.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="376" y="228" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="400" y="253.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="442" y="184" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="466" y="209.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">AC</text>
+    <line x1="453" y1="191.5" x2="479" y2="191.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="494" y="184" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="518" y="209.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">AD</text>
+    <line x1="505" y1="191.5" x2="531" y2="191.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="546" y="184" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="570" y="209.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">AE</text>
+    <line x1="557" y1="191.5" x2="583" y2="191.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="442" y="228" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="466" y="253.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">BC</text>
+    <line x1="453" y1="235.5" x2="479" y2="235.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="494" y="228" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="518" y="253.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">BD</text>
+    <line x1="505" y1="235.5" x2="531" y2="235.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <rect x="546" y="228" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="570" y="253.5" font-size="19" font-weight="700"
+      text-anchor="middle" fill="#000">BE</text>
+    <line x1="557" y1="235.5" x2="583" y2="235.5" stroke="#000" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="749" y1="134" x2="749" y2="266" stroke="#172b44"
+      stroke-width="2.4" />
+    <line x1="683" y1="170" x2="911" y2="170" stroke="#172b44"
+      stroke-width="2.4" />
+    <rect x="764" y="125" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="773.86" y="134.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="816" y="125" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="825.86" y="134.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="868" y="125" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="885" cy="142" r="7.14" fill="#000" />
+    <rect x="698" y="185" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="715" cy="202" r="7.14" fill="#000" />
+    <rect x="698" y="229" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="707.86" y="238.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="764" y="185" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="773.86" y="194.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="816" y="185" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="825.86" y="194.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="868" y="185" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="885" cy="202" r="7.14" fill="#000" />
+    <rect x="764" y="229" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="781" cy="246" r="7.14" fill="#000" />
+    <rect x="816" y="229" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="833" cy="246" r="7.14" fill="#000" />
+    <rect x="868" y="229" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="877.86" y="238.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+
+    <text x="165" y="300" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#52667c">the edges are the two Rooms</text>
+    <text x="480" y="300" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#52667c">yellow where the edges agree</text>
+    <text x="795" y="300" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b01 down, 0b110 across</text>
+    <text x="480" y="350" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">cartesian [0b01, 0b110] = 0b110001</text>
+    <text x="480" y="394" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Each bit compares the two cells at its place. Read the bits row by row, from the top.</text>
+  </g>
+</svg>

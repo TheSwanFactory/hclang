@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="423"
+  viewBox="0 0 960 423" role="img" aria-labelledby="title desc">
+  <title id="title">The four cases of Cayley–Dickson doubling</title>
+  <desc
+    id="desc">The newest Contrast splits the product into its two components.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="423" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">The four cases of Cayley–Dickson doubling</text>
+    <text x="410" y="105" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">c</text>
+    <rect x="442.0" y="80.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="459" cy="97" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="662" y="105" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">d</text>
+    <rect x="694.0" y="80.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="703.86" y="89.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <text x="165" y="181" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">a</text>
+    <rect x="202.0" y="157.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="219" cy="174" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="165" y="274" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">b</text>
+    <rect x="202.0" y="250.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="211.86" y="259.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <rect x="327" y="134" width="222" height="80" rx="8" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.4" />
+    <rect x="354.0" y="156.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="372" cy="174" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="461" y="182" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#172b44">ac</text>
+    <rect x="579" y="134" width="222" height="80" rx="8" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.4" />
+    <rect x="606.0" y="156.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="616.44" y="166.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <text x="713" y="182" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#172b44">da</text>
+    <rect x="327" y="227" width="222" height="80" rx="8" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.4" />
+    <rect x="354.0" y="249.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="364.44" y="259.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <text x="461" y="275" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#172b44">bc*</text>
+    <rect x="579" y="227" width="222" height="80" rx="8" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.4" />
+    <rect x="606.0" y="249.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="624" cy="267" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="713" y="275" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#172b44">−d*b</text>
+    <text x="480" y="349" font-size="27" font-weight="700" text-anchor="middle"
+      fill="#172b44">(a, b)(c, d) = (ac − d*b, da + bc*)</text>
+    <text x="480.0" y="399" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">The newest Contrast splits the product into its two components.</text>
+  </g>
+</svg>
