@@ -24,7 +24,7 @@
     <text x="760" y="100" font-size="22" font-weight="700" text-anchor="middle"
       fill="#172b44">Diaphoric reading</text>
     <text x="760" y="124" font-size="17" font-weight="400" text-anchor="middle"
-      fill="#52667c">let opposites cancel</text>
+      fill="#52667c">resolve: opposites cancel</text>
     <text x="128" y="177" font-size="24" font-weight="700" text-anchor="middle"
       fill="#172b44">(2, 0)</text>
     <text x="128" y="200" font-size="17" font-weight="400" text-anchor="middle"
@@ -92,15 +92,15 @@
     <text x="884" y="272" font-size="30" font-weight="700" text-anchor="middle"
       fill="#138a5b">+2</text>
     <text x="128" y="349" font-size="24" font-weight="700" text-anchor="middle"
-      fill="#172b44">(2, 2)</text>
+      fill="#172b44">(1, 3)</text>
     <text x="128" y="372" font-size="17" font-weight="400" text-anchor="middle"
-      fill="#52667c">0b0011</text>
+      fill="#52667c">0b0111</text>
     <rect x="274.5" y="331" width="34" height="34" rx="3" fill="#dbe3ea"
       stroke="#9fb0bf" stroke-width="1.5" />
     <circle cx="291.5" cy="348" r="7.14" fill="#8798a8" />
     <rect x="313.5" y="331" width="34" height="34" rx="3" fill="#dbe3ea"
       stroke="#9fb0bf" stroke-width="1.5" />
-    <circle cx="330.5" cy="348" r="7.14" fill="#8798a8" />
+    <rect x="323.36" y="340.86" width="14.28" height="14.28" fill="#8798a8" />
     <rect x="352.5" y="331" width="34" height="34" rx="3" fill="#dbe3ea"
       stroke="#9fb0bf" stroke-width="1.5" />
     <rect x="362.36" y="340.86" width="14.28" height="14.28" fill="#8798a8" />
@@ -111,9 +111,7 @@
       stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
     <text x="526" y="358" font-size="30" font-weight="700" text-anchor="middle"
       fill="#172b44">4</text>
-    <path d="M685.5 367V375H724.5V367" fill="none" stroke="#52667c"
-      stroke-width="2" />
-    <path d="M646.5 367V382H763.5V367" fill="none" stroke="#52667c"
+    <path d="M646.5 367V375H685.5V367" fill="none" stroke="#52667c"
       stroke-width="2" />
     <g opacity="0.3">
       <rect x="629.5" y="331" width="34" height="34" rx="3" fill="#fff"
@@ -121,24 +119,20 @@
       <circle cx="646.5" cy="348" r="7.14" fill="#000" />
     </g>
     <g opacity="0.3">
-      <rect x="668.5" y="331" width="34" height="34" rx="3" fill="#fff"
-        stroke="#abb8c5" stroke-width="1.5" />
-      <circle cx="685.5" cy="348" r="7.14" fill="#000" />
-    </g>
-    <g opacity="0.3">
-      <rect x="707.5" y="331" width="34" height="34" rx="3" fill="#20C565" />
-      <rect x="717.36" y="340.86" width="14.28" height="14.28" fill="white"
+      <rect x="668.5" y="331" width="34" height="34" rx="3" fill="#20C565" />
+      <rect x="678.36" y="340.86" width="14.28" height="14.28" fill="white"
         stroke="#000" stroke-width="1.15" />
     </g>
-    <g opacity="0.3">
-      <rect x="746.5" y="331" width="34" height="34" rx="3" fill="#20C565" />
-      <rect x="756.36" y="340.86" width="14.28" height="14.28" fill="white"
-        stroke="#000" stroke-width="1.15" />
-    </g>
+    <rect x="707.5" y="331" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="717.36" y="340.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="746.5" y="331" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="756.36" y="340.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
     <line x1="800" y1="348" x2="836" y2="348" stroke="#172b44"
       stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
     <text x="884" y="358" font-size="30" font-weight="700" text-anchor="middle"
-      fill="#138a5b">0</text>
+      fill="#138a5b">−2</text>
     <text x="480" y="438" font-size="19" font-weight="400" text-anchor="middle"
       fill="#52667c">The first two share a diaphoric reading, and the last two a natural one.</text>
   </g>

@@ -539,9 +539,10 @@ Denum.
 **Let opposites cancel.** Match each `0b0` with a `0b1`, until one kind runs
 out. Say `0b0` counts +1 and `0b1` counts -1. Section 6.4 says why it must be
 that way round. Then the Denum is `p - m`, with the subtraction not carried out.
-It is **unresolved**. Carry it out, and the answer is the **value** of the row,
-which is its **diaphoric reading**. Nothing is taken out of the row. The matched
-bits are still in it, and only this reading leaves them out.
+It is **unresolved**. **Resolving a Denum gives the diaphoric reading:** carry
+the subtraction out, and the answer is the **value** of the row. Nothing is
+taken out of the row. The matched bits are still in it, and only this reading
+leaves them out.
 
 ```hc
 .value {.s (sides _); (s .0) - (s .1)};
@@ -586,12 +587,12 @@ Together the two readings give the Denum back, and neither gives it alone.
 ![The natural reading in grey, and the diaphoric in colour.](../hc/hotel/two-readings.png)
 
 ```hc
-; [0b00, 0b0001, 0b0011] & {sides _}
-# [[2, 0], [3, 1], [2, 2]]
-; [0b00, 0b0001, 0b0011] & {_.#}
+; [0b00, 0b0001, 0b0111] & {sides _}
+# [[2, 0], [3, 1], [1, 3]]
+; [0b00, 0b0001, 0b0111] & {_.#}
 # [2, 4, 4]
-; [0b00, 0b0001, 0b0011] & {value _}
-# [2, 2, 0]
+; [0b00, 0b0001, 0b0111] & {value _}
+# [2, 2, -2]
 ```
 
 The first two rows share a diaphoric reading, and the last two a natural one.

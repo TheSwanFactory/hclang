@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="405"
   viewBox="0 0 960 405" role="img" aria-labelledby="title desc">
-  <title id="title">Resolve a Denum without erasing it</title>
+  <title id="title">Resolving gives the diaphoric reading</title>
   <desc
     id="desc">Opposites cancel in the reading; the paired encounters remain.</desc>
   <defs>
@@ -12,7 +12,7 @@
   <rect width="960" height="405" fill="#fff" />
   <g font-family="Arial, Helvetica, sans-serif">
     <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
-      text-anchor="middle">Resolve a Denum without erasing it</text>
+      text-anchor="middle">Resolving gives the diaphoric reading</text>
     <rect x="116.0" y="91.0" width="40" height="40" rx="3" fill="#fff"
       stroke="#abb8c5" stroke-width="1.5" />
     <circle cx="136.0" cy="111" r="8.4" fill="#000" stroke="none"

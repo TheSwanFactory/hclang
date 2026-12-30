@@ -161,11 +161,11 @@ The mathematics of these is right, and the text is crowded:
 - **6.2 The Denum** (`denum.svg`)\
   Sort the bits by kind and count each. The order is forgotten, and nothing
   else.
-- **6.2.1 The opposite of a number** (`resolve.svg`)\
+- **6.2.1 Resolving a Denum gives the diaphoric reading** (`resolve.svg`)\
   Pair off opposites. What is left is the integer, and the pairs are still
   there.
 - **6.2.2 One Denum, two readings** (`two-readings.svg`)\
-  Read three rows both ways, side by side: `0b00`, `0b0001` and `0b0011`. The
+  Read three rows both ways, side by side: `0b00`, `0b0001` and `0b0111`. The
   first two share a diaphoric reading, and the last two a natural one.\
   Model: `swp-008.svg` and `swp-010.svg`
 - **6.3 Multiplication is the cartesian product** (`copies.svg`)\

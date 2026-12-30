@@ -706,11 +706,12 @@ Denum: how many bits it has of each kind, `p` of `0b0` and `m` of `0b1`. It is
 # [[2, 1], [2, 1], [0, 2]]
 ```
 
-#### 6.2.1 The opposite of a number
+#### 6.2.1 Resolving a Denum gives the diaphoric reading
 
-To resolve a Denum, let opposites cancel. Pair off: a bit cancels its opposite,
-if one is still held, and any other bit is held. What is left is nested, each
-bit around the rest. No number is used.
+To **resolve** a Denum, let opposites cancel. What is left is the **diaphoric
+reading**. Pair off: a bit cancels its opposite, if one is still held, and any
+other bit is held. What is left is nested, each bit around the rest. No number
+is used.
 
 ![Pair off opposites. What is left is the integer.](hotel/resolve.png)
 
@@ -762,8 +763,8 @@ A Denum has two readings:
 
 - The **natural reading** is its total, `p + m`, and forgets which kind each bit
   was.
-- The **diaphoric reading** is its difference, `p - m`, and forgets how many
-  pairs cancelled.
+- The **diaphoric reading** is its difference, `p - m`, which is what resolving
+  gives. It forgets how many pairs cancelled.
 
 Together they give `p` and `m` back, and neither does alone. The first two rows
 here share a diaphoric reading, and the last two a natural one.
@@ -771,12 +772,12 @@ here share a diaphoric reading, and the last two a natural one.
 ![Natural in grey, and diaphoric in colour.](hotel/two-readings.png)
 
 ```
-; [0b00, 0b0001, 0b0011] & {sides _}
-# [[2, 0], [3, 1], [2, 2]]
-; [0b00, 0b0001, 0b0011] & {_.#}
+; [0b00, 0b0001, 0b0111] & {sides _}
+# [[2, 0], [3, 1], [1, 3]]
+; [0b00, 0b0001, 0b0111] & {_.#}
 # [2, 4, 4]
-; [0b00, 0b0001, 0b0011] & {value _}
-# [2, 2, 0]
+; [0b00, 0b0001, 0b0111] & {value _}
+# [2, 2, -2]
 ```
 
 ### 6.3 Multiplication is the cartesian product
