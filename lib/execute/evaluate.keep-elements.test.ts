@@ -128,7 +128,9 @@ describe("evaluate: `xs |& f` keeps the elements `f` does not deny (#655)", () =
       .toMatch(/^\$!\.unsettled/);
     expect(claim("([0b1, 0b0] |& {a}) = [0b1, 0b0]"))
       .toMatch(/^\$!\.unsettled/);
-    expect(claim("([a] |& {<>}) = [a]")).toMatch(/^\$!\.unsettled/);
+    // This does not turn on `a`: whatever it is, it is kept (spec a35/11c).
+    expect(claim("([a] |& {<>}) = [a]")).toBe("<>");
+    expect(claim("([a] |& {_ = 0b0}) = [a]")).toMatch(/^\$!\.sometimes/);
     expect(claim("([1, 2, 3] |& {_ .> 1}) = [2, 3]")).toBe("<>");
   });
 });

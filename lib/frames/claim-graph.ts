@@ -64,10 +64,12 @@ type Node = { op: string; parts: number[]; at: number };
 
 /**
  * The operators whose answer is a list: one written with elements, what `&`,
- * `|&|` or `&|&` answers, and lists joined. A row of Bits is no list, but
- * like one it is never nil, which is all that is asked here.
+ * `|&|` or `&|&` answers, what `|&` keeps, and lists joined. A row of Bits is
+ * no list, and nor is a count, but like one it is never nil, which is all that
+ * is asked here.
  */
-const LIST = /^(list|joined|kept:.*|each:.*|row:.*)$/;
+const LIST =
+  /^(list|joined|kept:.*|each:.*|row:.*|count:.*|filter|shuffled:.*)$/;
 
 /** What each name of a law is taken to be. */
 type Reading = ReadonlyMap<Term, Term>;
@@ -179,6 +181,8 @@ export class ClaimGraph {
     return (term.parts.length === 0 && term.op !== "list") ||
       term.op === "fault" ||
       term.op === "source" ||
+      // Lists that are `=` need not have the same elements.
+      term.op === "occurs" ||
       term.op.startsWith("elem:");
   }
 

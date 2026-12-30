@@ -956,10 +956,15 @@ and `+|` work on a row and one bit, and on two rows of one grain, bit by bit. A
 list of single pieces folded into the empty row of their grain, as
 `(xs & {_}) | 0b`, is the row with those pieces. And `xs + ys`, of two rows of
 one grain, is the pieces of `xs` and then those of `ys` (spec a35/11), so what
-is done to each piece is done to each part. Two lists join in the same way.
-Counting with `.#` has no rule, and neither have bytes. A schema is written in
-angle brackets: `.xs B` gives the name a default and no schema, so a claim of it
-is `$!.unsettled`.
+is done to each piece is done to each part. Two lists join in the same way. A
+row of bytes has no rule.
+
+A claim may count such a row or list, with `.#` or with `|&` and then `.#`. How
+often a value occurs in it is an unknown whole number, and a count is worked out
+as a sum of products of those (spec a35/11c). So `(xs + ys).#` is
+`xs.# + (ys.#)`, and `(xs &|& ys).#` is `xs.# * (ys.#)`. Counts work with `+`,
+`-`, `*` and `=`. A schema is written in angle brackets: `.xs B` gives the name
+a default and no schema, so a claim of it is `$!.unsettled`.
 
 A claim may fold a list with no length into an object that declares `apply_`, as
 `(xs & {_}) | (Tally ())`. It is settled by induction (spec a31/09): it is
@@ -1021,6 +1026,8 @@ settled as a fold into the object is, and the name holds what it held.
 # [(), ()]
 ; [{(xs + ys).! = (xs.! + ys.!)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {(xs + 0b1) = xs} ?~ (.xs <0b0.<>>)]
 # [<>, ()]
+; [{(xs &|& ys).# = (ys.# * (xs.#))} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {((xs |& {_ = 0b1}).# + ((xs |& {_ = 0b0}).#)) = (xs.#)} ?~ (.xs <0b0.<>>)]
+# [<>, <>]
 ; {xs.! = xs} ?~ (.xs <0b0.<>>)
 # $!.sometimes { xs .! = xs } <> (.xs 0b) () (.xs 0b0)
 ; 1 ~ <>
