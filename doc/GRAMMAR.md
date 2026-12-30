@@ -210,7 +210,9 @@ complete at a colon with or without intervening space.
   Denum. Arithmetic completes loads only when needed. An empty array and the
   canonical empty Denum are both unit terminals of Size 1. An aggregate may
   declare its own `.#` and `.##` as members holding a Count or a closure
-  answering one. Declared Size makes the aggregate a weighted terminal. Raw
+  answering one. Declared Size makes the aggregate a weighted terminal. A
+  declared Size of zero is answered as 1, unless the aggregate states a positive
+  rank, `.*%`; then it is 0, and a list of such children has Size 0. Raw
   Denumeration is a native observation, not a declared member. Errors propagate,
   including cycles and nonfinite quantities. After the dot, `#` is an operator
   character, so an operator run such as `.##%`, `.#####` or `.#+` is one name,

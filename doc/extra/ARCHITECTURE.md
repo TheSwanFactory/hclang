@@ -1156,9 +1156,15 @@ promotes up the ladder and comes down through `castRatio` and the rung's
 exact value of a finite host number, which arithmetic never asks for;
 `FrameBits.castFrom` keeps the bits and takes the grain. An answer of `null` is
 `$!.cast-domain`, and `undefined` leaves the application to what it was, so no
-receiver asks what kind its argument is. A count is also what the language
-answers when it counts: a scheme handler's completed fold answers what it wrote,
-and `make_context` turns a host's digit string into a count.
+receiver asks what kind its argument is. An aggregate that declares its own
+application, such as a Denum, asks `castOfDeclared` in place of `castOf`: there
+a type answers the value when it has that type and `$!.cast-domain` otherwise,
+so the declared rule never receives a type
+([a33/12d](../../spec/a33-shannons-hotel/12d-Ternary-the-denum-fixed.md)). The
+same record has the one exception to the floor of a declared Size: a receiver
+that states a positive rank, `.*%`, may have the Size 0. A count is also what
+the language answers when it counts: a scheme handler's completed fold answers
+what it wrote, and `make_context` turns a host's digit string into a count.
 
 A count and a FrameInt are distinct types, as a FrameInt and a FrameDecimal are.
 `=` and ordering compare values across rungs, so `2 = (5 - 3)` holds, while `==`

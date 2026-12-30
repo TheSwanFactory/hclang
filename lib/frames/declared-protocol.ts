@@ -213,7 +213,7 @@ export function observationDeclaredBy(
   // A member holding a value is the answer itself (spec a21/20). What a
   // member holds does not decide whether it is found.
   if (!declared.value.isClass("FrameLazy")) {
-    return countOrRefusal(declared.value.referent(), key);
+    return countOrRefusal(declared.value.referent(), key, receiver);
   }
   const active = observing.get(receiver) ?? new Set<string>();
   if (active.has(key)) return Frame.error(`$!.cyclic-observation .${key}`);
@@ -231,7 +231,7 @@ export function observationDeclaredBy(
     active.delete(key);
     if (active.size === 0) observing.delete(receiver);
   }
-  return countOrRefusal(answer, key);
+  return countOrRefusal(answer, key, receiver);
 }
 
 /**
@@ -239,15 +239,24 @@ export function observationDeclaredBy(
  * whether it is one, and it is answered as a Count whatever rung declared it,
  * so `.# {3 - 1}` declares what `.# {2}` does (spec a32/01, 2.1). A Count of
  * zero is valid, and a Size of zero is one: a present frame has at least that.
+ * The exception is a receiver that states a positive rank, `.*%`. Its Size
+ * counts entries, and it may hold none: a ranked Denum of zero has the Size 0
+ * (spec a33/12d).
  */
-export function countOrRefusal(answer: Frame, key: string): Frame {
+export function countOrRefusal(
+  answer: Frame,
+  key: string,
+  receiver?: Frame,
+): Frame {
   const failure = answer.observationError();
   if (failure) return failure;
   const count = answer.countValue();
   if (count === undefined) {
     return Frame.error(`$!.declared-observation .${key}`);
   }
-  return Frame.count(key === Frame.kLEAVES && count === 0n ? 1n : count);
+  const floored = key === Frame.kLEAVES && count === 0n &&
+    !statesPositiveRank(receiver);
+  return Frame.count(floored ? 1n : count);
 }
 
 /**
@@ -267,4 +276,10 @@ export function applyDeclared(
   const result = bound.call(argument);
   if (inquiry()?.standsIn(result)) throw new Unsettled("apply");
   return result.is.void ? unchanged : result;
+}
+
+/** Whether `receiver` states a rank, `.*%`, that is a count above zero. */
+function statesPositiveRank(receiver: Frame | undefined): boolean {
+  const rank = receiver?.get("*%").referent().countValue();
+  return rank !== undefined && rank > 0n;
 }

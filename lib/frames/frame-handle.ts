@@ -307,6 +307,9 @@ export class FrameHandle extends Frame {
     // whether it writes the target or answers an updated copy, and a nil
     // answer leaves the accumulator as it was (`applyDeclared`, in
     // `declared-protocol.ts`).
+    // A value applied to a type is cast to it (spec a34), and writes nothing.
+    const cast = argument.referent().castOfDeclared(this.target);
+    if (cast !== undefined) return cast;
     const effect = methodEffect(declared.key);
     if (effect.mutating && this.mutable) this.writeTarget();
     const result = new BoundMethod(

@@ -347,9 +347,10 @@ These are the whole numbers.
 ; cases |& failing((.xs, .ys)^{((xs + ys) = []) = ([xs, ys] = [[], []])}) .#
 # 0
 ```
-**The diaphoric number** of a strip is how many bits it has of each kind: `p`
+**The Denum** of a strip is how many bits it has of each kind: `p`
 of `0b0` and `m` of `0b1`. It is `p - m`, with the subtraction not carried
-out. It forgets the order of the bits, and nothing else.
+out, so a Denum is unresolved. It forgets the order of the bits, and nothing
+else.
 ```
 .tally (.xs, .x)^{(xs |& {_ = x}).#};
 .sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
@@ -425,15 +426,15 @@ Nothing was chosen.
 ; {(multiply [xs & {0b1}, ys & {0b1}]) = ((multiply [xs, ys]) & {0b0})} ?~ (.xs Strip, .ys Strip)
 # <>
 ```
-**One diaphoric number, two readings.** The natural reading is its total,
-`p + m`, and forgets which kind each bit was. The resolved reading is its
+**One Denum, two readings.** The natural reading is its total,
+`p + m`, and forgets which kind each bit was. The diaphoric reading is its
 difference, `p - m`, and forgets how many pairs cancelled. Together they give
 `p` and `m` back, and neither does alone. Say another strip has `q` and `n`.
 The encounters of the two fall into four blocks, of `pq`, `pn`, `mq` and
 `mn`. The first and last compare to `0b0`, and the middle two to `0b1`. So
-the product reads `(p + m)(q + n)` naturally and `(p - m)(q - n)` resolved:
+the product reads `(p + m)(q + n)` naturally and `(p - m)(q - n)` diaphorically:
 each reading of a product is the product of the readings. `counted` is that
-bookkeeping, and it needs only the two diaphoric numbers.
+bookkeeping, and it needs only the two Denums.
 ```
 .counted (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
 ; cases |& failing((.xs, .ys)^{(sides (multiply [xs, ys])) = (counted [sides xs, sides ys])}) .#
@@ -560,7 +561,7 @@ A law that always turns does not agree.
 ; {(times [turning, at-home xs, at-home ys]) = (at-home (multiply [xs, ys]))} ?~ (.xs Strip, .ys Strip)
 # $!.sometimes...
 ```
-`level` is then the resolved reading. That is counted.
+`level` is then the diaphoric reading. That is counted.
 ```
 ; cases |& failing((.xs, .ys)^{(level [at-home xs, at-home ys]) = ((settle xs) = (settle ys))}) .#
 # 0
@@ -1041,16 +1042,16 @@ north is a quarter turn.
 ; [point walk, point (times [cayley, [north], walk])]
 # [[3, 4], [-4, 3]]
 ```
-**The diaphoric number of rank 2.** A walk has a count at each of the four
+**The Denum of rank 2.** A walk has a count at each of the four
 Xorridors of Floor 2: so many steps east, north, east turned about and north
 turned about. Call them `A`, `B`, `C` and `D`. That is `A + Bi - C - Di` with
 nothing subtracted, as `p - m` was at rank 1. `point` resolves it, to `A - C`
-and `B - D`. Going north and back changes the diaphoric number, and not the
+and `B - D`. Going north and back changes the Denum, and not the
 point.
 ```
 .moves [east, north, turned east, turned north];
-.diaphoric {.xs _; moves & {tally [xs, _]}};
-; [moves & {as-xorridor _}, diaphoric walk, diaphoric (walk + [north, turned north]), point (walk + [north, turned north])]
+.denum {.xs _; moves & {tally [xs, _]}};
+; [moves & {as-xorridor _}, denum walk, denum (walk + [north, turned north]), point (walk + [north, turned north])]
 # [[0b00, 0b01, 0b10, 0b11], [3, 4, 0, 0], [3, 5, 0, 1], [3, 4]]
 ```
 **The sign rule.** To meet, two walks must know where each pair of steps
@@ -1063,12 +1064,11 @@ changes nothing, so that is the one thing left open. `still` says east, and
 `cayley` says east turned about. Under `still`, two walks that are not level
 with nothing meet and leave nothing.
 ```
-; [still, cayley] & {diaphoric (times [_, [east, north], [east, turned north]])}
+; [still, cayley] & {denum (times [_, [east, north], [east, turned north]])}
 # [[1, 1, 1, 1], [2, 1, 0, 1]]
 ```
-Given the rule, the diaphoric number of two walks met needs only their two
-diaphoric numbers. Nothing is subtracted, and the order of the steps is not
-used. `counted` did this at rank 1, and `around` does it at rank 2. Its first
+Given the rule, the Denum of two walks met needs only their two Denums.
+Nothing is subtracted, and the order of the steps is not used. `counted` did this at rank 1, and `around` does it at rank 2. Its first
 line is where the rule shows: north with north turned about lands east. Its
 third is the other half: north with north lands east turned about. That is
 counted, on every two walks of up to two steps.
@@ -1080,9 +1080,9 @@ counted, on every two walks of up to two steps.
   (((a .0) * (b .2)) + ((a .2) * (b .0))) + (((a .1) * (b .1)) + ((a .3) * (b .3))),
   (((a .0) * (b .3)) + ((a .3) * (b .0))) + (((a .1) * (b .2)) + ((a .2) * (b .1)))
 ]};
-; [(walks &|& walks).#, (walks &|& walks) |& failing((.xs, .ys)^{(diaphoric (times [cayley, xs, ys])) = (around [diaphoric xs, diaphoric ys])}) .#]
+; [(walks &|& walks).#, (walks &|& walks) |& failing((.xs, .ys)^{(denum (times [cayley, xs, ys])) = (around [denum xs, denum ys])}) .#]
 # [441, 0]
-; walks |& failing{.n (diaphoric _); (point _) = [(n .0) - (n .2), (n .1) - (n .3)]} .#
+; walks |& failing{.n (denum _); (point _) = [(n .0) - (n .2), (n .1) - (n .3)]} .#
 # 0
 ```
 **North is an orientation.** The rule comes before it: north met with north,
@@ -1122,7 +1122,7 @@ so both work at every rank. At rank 1 `flip-identity` is the negative.
 **What does not depend on the choice.** What is read off a walk must be the
 same whichever history we called north. A walk can meet a copy of itself as
 it is, which is `own`, or the conjugate of the copy, which is `measure`. Each
-product has a natural reading and a resolved one. The opposite choice does
+product has a natural reading and a diaphoric one. The opposite choice does
 one thing to a walk: it turns about its part away from the Identity. So it
 leaves alone every count, and every part at the Identity.
 ```
@@ -1145,14 +1145,14 @@ cancel. What is left is 25, which is 9 + 16: **the sum of two squares, which
 is Pythagoras' theorem.** It was not looked for. It is the one product that
 the opposite choice leaves alone whole.
 ```
-; [diaphoric (measure walk), diaphoric (own walk)]
+; [denum (measure walk), denum (own walk)]
 # [[25, 12, 0, 12], [9, 24, 16, 0]]
 ```
 Without the conjugate the two blocks of 12 land the same way round and do not
 cancel, and the 16 land at the Identity turned around.
 
-The 49 is the total of a diaphoric number, and belongs to the strip. The 25
-is what it resolves to, and belongs to the number. A longer walk to the same
+The 49 is the natural reading of a Denum, and belongs to the strip. The 25
+is its diaphoric reading, and belongs to the number. A longer walk to the same
 point has another total, and the same 25.
 ```
 .longer (walk + [north, turned north]);
@@ -1604,23 +1604,84 @@ law can be read from what Merge keeps.
 ```
 ## Checking the checks: the Denum
 
-HC's ranked Denum multiplies by its own code. Give each history one unit at
+**HC's own Denum is the Denum of each step.** `hc/denum.hc` keeps the loads
+and never the strip. It is counted here against the strips, the empty one
+included. A strip is first written as one row of Bits: `row` joins the bits of
+a strip of rank 1, and `rank2` joins the histories of a walk and regroups that
+row two bits to an entry (spec a34). `counts` lists the loads.
+```
+KD <- './hc/denum.hc';
+.Denum (KD.Denum);
+.counts {KD.loads-of _};
+.row {_ | 0b};
+.rank1 {Denum (row _)};
+.rank2 {Denum ((row (_ & {as-xorridor _})) (0c.<>))};
+; [row [0b0, 0b0, 0b1], counts (rank1 [0b0, 0b0, 0b1]), (rank1 [0b0, 0b0, 0b1]).####, counts (rank1 [])]
+# [0b001, [2, 1], [1], [0, 0]]
+; [(row (walk & {as-xorridor _})) (0c.<>), counts (rank2 walk), (rank2 walk).####, counts (rank2 [])]
+# [0c0001111, [3, 4, 0, 0], [3, 4], [0, 0, 0, 0]]
+```
+**Its loads are the Denum, and its two readings are the readings.** The
+natural reading is the number of entries (a33/11d): `.#` of the strip, and
+`.##` of the Denum, which is the total of its loads. `.####` is the diaphoric
+reading. That is counted on all 15 strips and all 21 walks.
+```
+; strips |& failing{[counts (rank1 _), (rank1 _).##, (rank1 _).####] = [sides _, _.#, [value _]]} .#
+# 0
+; walks |& failing{[counts (rank2 _), (rank2 _).##, (rank2 _).####] = [denum _, _.#, point _]} .#
+# 0
+```
+**Zero has no entry.** The empty strip reads 0, and so does its Denum, at
+every rank. A product with it has no entry either: 7 times 0 is 0.
+```
+; [[].#, (rank1 []).##, (rank2 []).##, (rank2 walk).##]
+# [0, 0, 0, 7]
+; [(times [cayley, walk, []]).#, ((rank2 walk) * (rank2 [])).##, ((rank2 walk) * (rank2 [])).####]
+# [0, 0, [0, 0]]
+```
+**Join, meet and conjugate need only the loads.** The Denum of a sum, of a
+product and of a conjugate is counted against the strips, with the natural
+reading of each. The natural reading adds, multiplies and stays.
+```
+; cases |& failing((.xs, .ys)^{.d ((rank1 xs) + (rank1 ys)); [counts d, d.##] = [sides (xs + ys), xs.# + (ys.#)]}) .#
+# 0
+; cases |& failing((.xs, .ys)^{.d ((rank1 xs) * (rank1 ys)); [counts d, d.##] = [sides (multiply [xs, ys]), xs.# * (ys.#)]}) .#
+# 0
+; (walks &|& walks) |& failing((.xs, .ys)^{.d ((rank2 xs) * (rank2 ys)); [counts d, d.##] = [denum (times [cayley, xs, ys]), xs.# * (ys.#)]}) .#
+# 0
+; walks |& failing{.d ((rank2 _).conjugate ()); [counts d, d.##] = [denum (conjugate _), _.#]} .#
+# 0
+```
+**Two ranks add at the higher (a33/11a).** `.uprank` gives each entry the
+Identity for the axis bit it lacks, so the bit `s` becomes the history
+`[0b0, s]`, and no entry is lost. `+` and `*` uprank the lower Denum first.
+That is counted, on every strip of up to three bits with every walk of up to
+two steps.
+```
+.lifted {_ & {[0b0, _]}};
+; strips |& failing{.d ((rank1 _).uprank 2); [counts d, d.##] = [denum (lifted _), _.#]} .#
+# 0
+; (strips &|& walks) |& failing((.xs, .ys)^{(counts ((rank1 xs) + (rank2 ys))) = (denum ((lifted xs) + ys))}) .#
+# 0
+; (strips &|& walks) |& failing((.xs, .ys)^{(counts ((rank1 xs) * (rank2 ys))) = (denum (times [cayley, lifted xs, ys]))}) .#
+# 0
+```
+**Every pair of Xorridors, up to rank 4.** HC's ranked Denum multiplies by its own code. Give each history one unit at
 its Xorridor and side, newest bit most significant, and the raw loads of the
 Denum product match the strip product for every pair of Xorridors. A Denum of
 rank r has one load for each Xorridor of Floor r, which is one for each entry
 a number of rank r can have. So the two ranks are the same, and `slots1` to
 `slots4` are named by them.
 ```
-KD <- './hc/denum.hc';
 .newest {(Bit &|& _) & {(_ .1) (_ .0)}};
 .slots1 (newest floor0);
 .slots2 (newest slots1);
 .slots3 (newest slots2);
 .slots4 (newest slots3);
 .loads (.slots, .xs)^{(slots & {tally [xs, [_, 0b0]]}) + (slots & {tally [xs, [_, 0b1]]})};
-.denum (.slots, .xs)^{KD.Denum ((loads [slots, xs]) | [.*% ((slots .0).# + 1);])};
+.unit-denum (.slots, .xs)^{Denum ((loads [slots, xs]) | [.*% ((slots .0).# + 1);])};
 .receives (.law, .slots, .xs, .ys)^{
-  (KD.loads-of ((denum [slots, xs]) * (denum [slots, ys]))) = (loads [slots, (times [law, xs, ys])])
+  (KD.loads-of ((unit-denum [slots, xs]) * (unit-denum [slots, ys]))) = (loads [slots, (times [law, xs, ys])])
 };
 .refused (.law, .slots)^{(slots &|& slots) |& failing{receives [law, slots, [stay (_ .0)], [stay (_ .1)]]} .#};
 ; [slots1, slots2, slots3, slots4] & {refused [cayley, _]}

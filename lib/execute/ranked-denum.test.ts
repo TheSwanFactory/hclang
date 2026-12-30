@@ -26,7 +26,7 @@ Deno.test("002.11: ranked construction, normalized zero, and raw observation", (
   const z = denum(0n, 1n, []);
   expect(tryDenumState(z)).toEqual(state(0n, 1n, [0n, 0n]));
   expect(tryDenumState(z.sizeFor("###"))).toEqual(state(0n, 1n, [0n, 0n]));
-  expect(z.sizeFor("##").toString()).toBe("1");
+  expect(z.sizeFor("##").toString()).toBe("0");
   expect(z.sizeFor("####").toString()).toBe("[0]");
   const a = denum(3n, 2n, [3n, 0n, 1n, 0n]);
   expect(a.sizeFor("##").toString()).toBe("4");
@@ -148,4 +148,77 @@ Deno.test("#623: a child's own members are its own; the type alone decides", () 
   const outside = denum(0n, 1n, [3n, 5n]);
   (outside as FrameArray).collect(new FrameArray([]));
   expect(tryDenumState(outside)).toBeUndefined();
+});
+
+Deno.test("a33/12d: a ranked Denum of zero has the Size 0, and rank zero keeps its floor", () => {
+  const zero = denum(0n, 2n, []);
+  const seven = denum(0n, 2n, [3n, 4n, 0n, 0n]);
+  expect(zero.sizeFor("##").toString()).toBe("0");
+  // 7 times 0 is 0: a product with zero has no entry either.
+  expect(value("($$.a * $$.b).##", seven, zero).toString()).toBe("0");
+  expect(value("($$.a + $$.b).##", seven, zero).toString()).toBe("7");
+  // Nested, zero adds nothing to the Size of what holds it.
+  expect(new FrameArray([zero, seven]).sizeFor("##").toString()).toBe("7");
+  // Rank zero is an occurrence Denum, and a present frame has Size one.
+  expect(constructDenum([]).sizeFor("##").toString()).toBe("1");
+  expect(constructDenum([count(0n)]).sizeFor("##").toString()).toBe("1");
+  // Any other aggregate that declares a Size of zero still reads one.
+  expect(value("[.## 0].##").toString()).toBe("1");
+  expect(value("[.*% 0; .## 0].##").toString()).toBe("1");
+});
+
+Deno.test("a34: a Denum applied to a type is cast, and appends nothing", () => {
+  const a = denum(0n, 1n, [1n, 3n]);
+  // It is the value of its own type, through a name or not.
+  expect(tryDenumState(value("$$.a ($$.a.<>)", a))).toEqual(
+    state(0n, 1n, [1n, 3n]),
+  );
+  expect(tryDenumState(value(".d $$.a; d (d.<>)", a))).toEqual(
+    state(0n, 1n, [1n, 3n]),
+  );
+  // No other type has a value that equals it.
+  for (const type of ["0c.<>", "0.<>", "“”.<>"]) {
+    expect(value(`$$.a (${type})`, a).toString()).toMatch(/^\$!\.cast-domain /);
+    expect(value(`.d $$.a; d (${type})`, a).toString()).toMatch(
+      /^\$!\.cast-domain /,
+    );
+  }
+  expect(tryDenumState(a)).toEqual(state(0n, 1n, [1n, 3n]));
+  // Apply to a value is as it was: its Size is the next child, which the rank
+  // routes to address 0.
+  expect(tryDenumState(value("$$.a 7", a))).toEqual(state(1n, 1n, [8n, 3n]));
+  // A list that collects holds a type as it holds anything else.
+  expect(value("[1, 3] (0c.<>)").toString()).toBe("[1, 3, (0c).<>]");
+});
+
+Deno.test("a33/12e: the receiver's rank decides a declared zero Size, however it is reached", () => {
+  // Inherited, or delegated onward to the same declaration: one answer.
+  const classes = ".p [.## 0;]; .a_ [.*% 1;]; .a_.^ p; " +
+    ".b_ [.*% 1; .## {.. .##};]; .b_.^ p; ";
+  expect(value(classes + "[p.##, a_.##, b_.##]").toString()).toBe("[1, 0, 0]");
+  // A value or a closure, with children or without: any frame that states a
+  // positive rank. No frame is asked whether it is a Denum.
+  expect(
+    value("[[.*% 1; .## 0].##, [.*% 1; .## {0}].##, [.*% 1; .## 0; 7].##]")
+      .toString(),
+  ).toBe("[0, 0, 0]");
+  expect(value("[[.## 0].##, [.*% 0; .## 0].##, [].##]").toString()).toBe(
+    "[1, 1, 1]",
+  );
+  // Size adds, so a list of zero-weight children has the Size 0.
+  const zero = denum(0n, 2n, []);
+  expect(new FrameArray([zero]).sizeFor("##").toString()).toBe("0");
+  expect(new FrameArray([zero, zero]).sizeFor("##").toString()).toBe("0");
+});
+
+Deno.test("a34: any aggregate that declares its application is cast by a type", () => {
+  const rec = ".rec [.apply {7};]; ";
+  expect(value(rec + "rec (rec.<>)").toString()).toBe("[.apply { 7 };]");
+  expect(value(rec + "rec (0c.<>)").toString()).toMatch(/^\$!\.cast-domain /);
+  expect(value(rec + "rec 3").toString()).toBe("7");
+  // A Denum has the type of a list too, and the cast answers it as it is.
+  const d = denum(0n, 1n, [1n, 3n]);
+  expect(tryDenumState(value("$$.a ([].<>)", d))).toEqual(
+    state(0n, 1n, [1n, 3n]),
+  );
 });

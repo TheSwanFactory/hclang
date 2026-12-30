@@ -181,11 +181,12 @@ kind: the load at an address is the number of entries whose bits spell it.
 
 ```
 The class supplies rank zero. Represented Size is the numerical sum of the
-loads floored at one, not the structural Size of the stored zeros.
+loads, not the structural Size of the stored zeros. At rank zero it is floored
+at one. At a positive rank it is the number of entries, and zero has none.
 ```
 .denum-class [
     .*% 0;
-    .## {.s (load_sum (_^ & {_})); (s = 0) ? {1} : {s}};
+    .## {.s (load_sum (_^ & {_})); ((s + (_^ .*%)) = 0) ? {1} : {s}};
     # Applying a Frame appends its Size as the next child. The rank routes it
     # to its address. A Size that is not a Count is answered as it is.
     .apply_ {.s (_.##); .k ((_^ & {_}).#);
@@ -434,6 +435,29 @@ axis.
 # [4, 4, [1, 1]]
 ; [(Denum 0b01).##, (Denum 0b01).####]
 # [2, [0]]
+```
+
+Zero has no entry, so its Natural reading is 0, whether it was read from an
+empty row or is a product with one. At rank zero the Size keeps its floor.
+
+```
+; [(Denum 0b).##, (Denum 0c).##, ((Denum 0c0113) * (Denum 0c)).##, [Denum 0c, Denum 0c0113].##]
+# [0, 0, 0, 4]
+; [(Denum []).##, (Denum [0]).##]
+# [1, 1]
+```
+
+A Denum applied to a type is cast to it (spec a34). A Denum is the value of
+its own type, and no other type has a value that equals it. `uprank` is no
+cast, and neither is Apply, which appends a load.
+
+```
+; “” ((Denum 0c0113) ((Denum 0c0113).<>))
+# “Denum [.*% 2; 1, 2, 0, 1]”
+; (Denum 0b0111) (0c.<>)
+# $!.cast-domain...
+; “” ((Denum 0b0111) 7)
+# “Denum [.*% 1; 1, 3, 7]”
 ```
 
 ## Uprank

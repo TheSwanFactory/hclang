@@ -1555,6 +1555,17 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * The cast of `value` that this answers when this is a type and `value`
+   * declares its own application (spec a34). Undefined for anything but a
+   * type, so the declared application runs.
+   *
+   * @ignore
+   */
+  public castOfDeclared(_value: Frame): Frame | undefined {
+    return undefined;
+  }
+
+  /**
    * The value of this frame's type that equals `value`, as `=` compares them.
    * Null when no value of the type equals it, and undefined when this kind
    * casts nothing of that kind. A cast never changes what `=` answers.
