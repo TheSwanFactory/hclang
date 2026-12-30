@@ -500,8 +500,8 @@ number of rank 2 with four entries, which are the four Xorridors of Floor 2.
 # [<>, <>, <>]
 ```
 Here a number of rank 5 is a list of its entries, such as
-`[0b01000, 0b00101]`. Lists join with `+` and pair with `&|&` as rows do, and `0 xs` is the empty one of either kind. So everything below serves
-both.
+`[0b01000, 0b00101]`. Lists join with `+` and pair with `&|&` as rows do, and
+`0 xs` is the empty one of either kind. So everything below serves both.
 
 **The first bit of an entry is still its bit,** and says which way round it
 is. `rest` is the bits after it, a Xorridor of Floor `r - 1`, which says where
@@ -812,7 +812,8 @@ exchanges.
 So this is the claim that no other turn notices: any turn that does agrees with
 `cayley` on all three. **It is a conjecture.** It is vacted on Floor 2, and
 argued in symbols for every Floor, both further on in this step. It is not yet
-vacted on every Floor: HC has no rule yet for calling a turn that stands for any.
+vacted on every Floor: HC has no rule yet for calling a turn that stands for
+any.
 ```
 .marks-of (.law, .x, .y, .z)^{[
   law [x, x], (law [x, y]) = (law [y, x]), alike [law, x, y, z]
