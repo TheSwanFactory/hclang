@@ -58,6 +58,45 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
       ]);
     });
 
+    it("takes as many decimal places as the ratio needs, and no more", () => {
+      expectRows([
+        ["(1 / 8) (0.0.<>)", "0.125"],
+        ["(0 - (3 / 40)) (0.0.<>)", "-0.075"],
+        ["(1 / 7) (0.0.<>)", "$!.cast-domain 1/7 (0.0).<>"],
+        [
+          "(((0.5 ** 1001) ((1 / 3).<>)) (0.0.<>)) == (0.5 ** 1001)",
+          "<>",
+        ],
+      ]);
+    });
+
+    it("goes to the inexact rung as the nearest number, which may round", () => {
+      expectRows([
+        [".N (1 / 1.0).<>; 9007199254740993 N", "9007199254740992"],
+        [".N (1 / 1.0).<>; (9007199254740993 N) = 9007199254740993", "<>"],
+        [".N (1 / 1.0).<>; (2 ** 2000) N", "Infinity"],
+        [".N (1 / 1.0).<>; (1 / 3) N", "0.3333333333333333"],
+      ]);
+    });
+
+    it("comes down from the inexact rung by the number's exact value", () => {
+      expectRows([
+        ["(2 / 1.0) (0.<>)", "2"],
+        ["(1 / 2.0) (0.0.<>)", "0.5"],
+        ["(1 / 2.0) ((1 / 3).<>)", "1/2"],
+        ["(2 / 1.0) ((1 / 3).<>)", "2/1"],
+        ["(1 / 3.0) (0.<>)", "$!.cast-domain 0.3333333333333333 (0).<>"],
+        [
+          ".N (1 / 1.0).<>; ((2 ** 2000) N) (0.<>)",
+          "$!.cast-domain Infinity (0).<>",
+        ],
+        [
+          ".N (1 / 1.0).<>; (0.1 N) (0.0.<>)",
+          "0.1000000000000000055511151231257827021181583404541015625",
+        ],
+      ]);
+    });
+
     it("always equals the value it was cast from", () => {
       expectRows([
         ["(2 (0.0.<>)) = 2", "<>"],
@@ -83,6 +122,18 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
       expectRows([
         ["0b111 (0c0.<>)", "$!.cast-domain 0b111 (0c0).<>"],
         ["0b1 (\\0\\.<>)", "$!.cast-domain 0b1 (\\0\\).<>"],
+      ]);
+    });
+
+    it("become the empty Bits of the type when empty, which read back", () => {
+      expectRows([
+        ["\\0\\ (0c0.<>)", "0c"],
+        ["\\0\\ (0c.<>)", "0c"],
+        ["[\\0\\ (0b.<>), \\0\\ (0o.<>), \\0\\ (0x.<>)]", "[0b, 0o, 0x]"],
+        ["0c (\\0\\.<>)", "\\0\\"],
+        ["(\\0\\ (0c.<>)) == 0c", "<>"],
+        ["(\\0\\ (0c.<>)) = \\0\\", "<>"],
+        ["0b0111 (0c.<>)", "0c13"],
       ]);
     });
 

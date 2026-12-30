@@ -41,7 +41,8 @@ The rungs are count, int, decimal, rational and number.
 | `(0 - 2) (0.<>)`   | `$!.cast-domain -2 (0).<>`    | no count is negative             |
 | `(1 / 3) (0.0.<>)` | `$!.cast-domain 1/3 (0.0).<>` | no finite decimal equals 1/3     |
 
-A cast never rounds. `.#` is still the operation that drops a fraction.
+A cast between exact rungs never rounds. `.#` is still the operation that drops
+a fraction.
 
 A cast up the ladder always answers. `/` answers a whole ratio as an int, so
 `4 / 2` is `2`; that is how `/` simplifies its own answer, and it does not say
@@ -52,6 +53,27 @@ back as any rational does.
 A whole number cast to decimal is written with one place, `2.0`, because a
 decimal with no place would print as the count does. A ratio cast to decimal
 takes the fewest places that hold it exactly.
+
+### The inexact rung
+
+The last rung, number, is inexact: `1 / 3.0` is `0.3333333333333333`. `=`
+compares an exact number with an inexact one by taking the exact one to the
+nearest number first. The cast follows `=` in both directions.
+
+| Cast, with `.N (1 / 1.0).<>` | Answer                                     | Why                                |
+| ---------------------------- | ------------------------------------------ | ---------------------------------- |
+| `9007199254740993 N`         | `9007199254740992`                         | the nearest number, which `=` it   |
+| `(2 ** 2000) N`              | `Infinity`                                 | the nearest number is past the end |
+| `(2 / 1.0) (0.<>)`           | `2`, a count                               | the number is exactly 2            |
+| `(1 / 2.0) (0.0.<>)`         | `0.5`                                      | the number is exactly 1/2          |
+| `(1 / 3.0) (0.<>)`           | `$!.cast-domain 0.3333333333333333 (0).<>` | it is no whole number              |
+| `((2 ** 2000) N) (0.<>)`     | `$!.cast-domain Infinity (0).<>`           | `Infinity` has no exact value      |
+
+So this is the one rung a cast up can round at, because every value there is a
+rounded one. Coming down never rounds: a finite number is exactly a whole number
+over a power of two, and the cast reads that value. `(0.1 N) (0.0.<>)` is
+therefore `0.1000000000000000055511151231257827021181583404541015625`, the
+number `0.1 N` really is, and not `0.1`.
 
 ## Bits
 
@@ -70,6 +92,12 @@ grain.
 
 Three bits are not a whole number of two-bit pieces, so the last row is refused.
 The cast never pads: padding would answer Bits that do not equal the ones given.
+
+Each grain has its own empty Bits, spelled by the sigil alone: `0b`, `0c`, `0o`,
+`0x`, and `\0\` for bytes. They are equal under `=` and distinct under `==`, as
+any Bits of two grains are. So the empty Bits cast like the rest: `\0\ (0c.<>)`
+is `0c`, and it reads back. The sigil alone also writes the type without a dummy
+digit: `0c.<>` is `0c0.<>`.
 
 ## What does not change
 

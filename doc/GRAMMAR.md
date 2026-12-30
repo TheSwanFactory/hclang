@@ -117,7 +117,8 @@ Reading the current instant is a grant rather than a literal. It is spelled
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
 - **Binary, quaternary, octal and hex**: `0b101`, `0c13`, `0o755`, `0xDEADBEEF`.
   Any other letter right after a leading `0` is reserved for a base, so it is a
-  lexical error (`0q1`, `0X5`), as is a sigil with no digit after it (`0x`)
+  lexical error (`0q1`, `0X5`). A sigil with no digit after it is the empty Bits
+  of that grain: `0b`, `0c`, `0o`, `0x`, beside `\0\` for bytes
 - **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits and
   nibbles respectively, each written as the whole is
 

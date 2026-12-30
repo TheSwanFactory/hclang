@@ -174,7 +174,7 @@ describe("execute: error texts (spec a32/01, section 1)", () => {
     it("when the source cannot be read", () => {
       expectRows([
         ["$c", "$!.lex-dollar-form $c"],
-        ["0b", "$!.lex-blob-digit 0b"],
+        ["0t", "$!.lex-blob-base 0t"],
         ["'unterminated", "$!.lex-unterminated 'unterminated"],
       ]);
       // The text ran on to the end of the input, so the line end is in it.
@@ -197,7 +197,6 @@ describe("execute: error texts (spec a32/01, section 1)", () => {
         "$c",
         "$!!",
         "name$x",
-        "0b",
         "0t1",
         "'unterminated",
         "''",

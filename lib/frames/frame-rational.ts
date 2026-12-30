@@ -55,6 +55,11 @@ export class FrameRational extends FrameNumeric {
     this.spelling = spelling ?? `${this.numerator}/${this.denominator}`;
   }
 
+  /** Every ratio is on this rung, a whole one included (spec a34). */
+  protected override ofRatio(numerator: bigint, denominator: bigint): Frame {
+    return new FrameRational(numerator, denominator);
+  }
+
   public override exactInt(max?: bigint): bigint | Frame {
     if (this.denominator !== 1n) {
       return Frame.error(`$!.exact-integer-required ${subjectOf(this)}`);

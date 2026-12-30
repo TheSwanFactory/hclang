@@ -201,7 +201,7 @@ describe("Prompt.repl", () => {
 
   it("loses only the unreadable line of a read that holds several", async () => {
     const out = new FrameArray([]);
-    const prompt = new Scripted(["1 + 2\n0b\n3 + 4", "5"], out);
+    const prompt = new Scripted(["1 + 2\n0t\n3 + 4", "5"], out);
     const error = console.error;
     const reported: string[] = [];
     console.error = (...args: unknown[]) => reported.push(args.join(" "));
@@ -212,7 +212,7 @@ describe("Prompt.repl", () => {
     }
     expect(out.asArray().map(String)).toEqual(["3", "7", "5"]);
     expect(reported).toEqual([
-      "HCEval.finish.failed: $!.lex-blob-digit 0b",
+      "HCEval.finish.failed: $!.lex-blob-base 0t",
     ]);
     expect(prompt.refused).toBe(true);
   });

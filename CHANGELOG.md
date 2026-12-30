@@ -13,8 +13,14 @@
   at grain 2. When no value of the type equals it, the answer is
   `$!.cast-domain`, naming the value and the type: `2.5 (0.<>)` and
   `0b111 (0c0.<>)` are refused. Numbers cast to numeric types and Bits to types
-  of Bits. Before, a number applied to a numeric type was `$!.repetition-domain`
-  and Bits applied to a type of Bits were `$!.bit-domain`.
+  of Bits. Before, these applications were refused, with an error that depended
+  on the value.
+
+- **Breaking: a base sigil with no digit spells the empty Bits of its grain.**
+  `0b`, `0c`, `0o` and `0x` are values, beside `\0\` for bytes, where each was
+  `$!.lex-blob-digit`. They are equal under `=` and distinct under `==`. A Count
+  applied to one is a piece at its grain, so `0c 3` is `0c3`. Zero of Bits is
+  now the empty Bits of their grain: `0 0b101` is `0b`, where it was `\0\`.
 
 ## v0.92.1 2026-12-29
 

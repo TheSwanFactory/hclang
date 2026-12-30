@@ -1147,11 +1147,13 @@ that is not negative answers with its value, whichever operation answered it
 and repetition is `FrameInt.repeat`. No other rung is a count, so a whole
 decimal is refused as a fraction is: `2.0` is not cast to `2` (a32/07, 5). The
 Count type is the rung itself, and is asked of the class, as a Denum's loads
-are. The one cast is the one a program writes, a value applied to a type
-([a34](../../spec/a34-a-value-applied-to-a-type-is-cast.md)). The value's
-`apply` asks the argument `Frame.castOf`, which only a `FrameType` answers, by
-asking its representative `castFrom`. `FrameNumeric.castFrom` promotes up the
-ladder and comes down through `exactRatio` and the rung's `ofRatio`;
+are. No numeric type casts implicitly; a program casts a number by applying it
+to a type ([a34](../../spec/a34-a-value-applied-to-a-type-is-cast.md)). The
+value's `apply` asks the argument `Frame.castOf`, which only a `FrameType`
+answers, by asking its representative `castFrom`. `FrameNumeric.castFrom`
+promotes up the ladder and comes down through `castRatio` and the rung's
+`ofRatio`; `castRatio` is `exactRatio`, except that `FrameNumber` answers the
+exact value of a finite host number, which arithmetic never asks for;
 `FrameBits.castFrom` keeps the bits and takes the grain. An answer of `null` is
 `$!.cast-domain`, and `undefined` leaves the application to what it was, so no
 receiver asks what kind its argument is. A count is also what the language
@@ -1191,14 +1193,16 @@ Joining two values takes the greatest common divisor of their grains, so the
 result depends on the types alone and its print is exact. Applied to any other
 value, `FrameBits.apply` takes in what has bits (#663): text as one byte for
 each character, a list as each element applied in turn, and a nonnegative
-integer as one piece at the receiver's grain, which must fit in a piece. Empty
-Bits have no grain, so a piece is one bit there. What has no bits is refused
-with `$!.bit-domain`, where the receiver once answered itself and dropped the
-argument. `orderAgainst` orders two Bits bit by bit over their shared width, the
-shorter first, so the grain does not count (a32/01, 4.1); the ordering operators
-ask it of any left operand, and `Frame` answers that it has no order. `=`
-compares bits and width; the grain is part of `valueType()`, so `==` compares it
-too ([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
+integer as one piece at the receiver's grain, which must fit in a piece. A sigil
+alone spells the empty Bits of its grain (`0c`), and a piece joins them at that
+grain; a byte has no digit, so a piece is one bit on the empty bytes `\0\`. What
+has no bits is refused with `$!.bit-domain`, where the receiver once answered
+itself and dropped the argument. `orderAgainst` orders two Bits bit by bit over
+their shared width, the shorter first, so the grain does not count (a32/01,
+4.1); the ordering operators ask it of any left operand, and `Frame` answers
+that it has no order. `=` compares bits and width; the grain is part of
+`valueType()`, so `==` compares it too
+([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
 
 Every bit layout has one whole match, `matchWhole`: the blob, start to end,
 against the layout. A layout applied alone, an option of a choice and a field

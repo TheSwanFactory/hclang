@@ -31,16 +31,17 @@ describe("FrameBits syntax", () => {
     }
   });
 
-  it("refuses a base sigil with no digit after it", () => {
+  it("reads a base sigil with no digit as the empty Bits of its grain", () => {
     for (const sigil of ["b", "c", "o", "x"]) {
-      expect(scan(" ", sigil)).toEqual({
-        disposition: ScanDisposition.Error,
-        message: `$!.lex-blob-digit 0${sigil}`,
-      });
-      expect(FrameBits.SYNTAX.finish(sigil)).toEqual({
-        disposition: ScanDisposition.Error,
-        message: `$!.lex-blob-digit 0${sigil}`,
-      });
+      expect(scan(" ", sigil).disposition).toEqual(
+        ScanDisposition.CompleteRedispatch,
+      );
+      expect(FrameBits.SYNTAX.finish(sigil).disposition).toEqual(
+        ScanDisposition.CompleteRedispatch,
+      );
+      expect(FrameBits.fromLiteral(`0${sigil}`).toString()).toEqual(
+        `0${sigil}`,
+      );
     }
     expect(FrameBits.SYNTAX.finish("x1").disposition).toEqual(
       ScanDisposition.CompleteRedispatch,
@@ -198,7 +199,7 @@ describe("FrameBits", () => {
 
   it("repeats by its own rule, and orders against Bits alone", () => {
     expect(bits("0x5f").repetitionFor(2n).toString()).toEqual("0x5f5f");
-    expect(bits("0x5f").repetitionFor(0n).toString()).toEqual("\\0\\");
+    expect(bits("0x5f").repetitionFor(0n).toString()).toEqual("0x");
     expect(FrameBits.empty().repetitionFor(3n).toString()).toEqual("\\0\\");
     expect(bits("0b1").repetitionFor(1_000_001n).toString()).toEqual(
       "$!.size-budget 1000001",

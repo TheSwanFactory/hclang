@@ -19,9 +19,6 @@ const DECIMAL_SOURCE = /^([+-]?)(\d+)(?:\.(\d+))?$/;
 /** Maximum decimal scale whose power-of-ten denominator fits the bit budget. */
 const EXACT_POWER_SCALE_LIMIT = 301_029n;
 
-/** The most decimal places a cast from a ratio writes before it gives up. */
-const DECIMAL_CAST_SCALE = 1000;
-
 function powerOfTen(scale: number): bigint {
   return 10n ** BigInt(scale);
 }
@@ -113,18 +110,26 @@ export class FrameDecimal extends FrameNumeric {
       : cast;
   }
 
-  /** A ratio is a decimal when its reduced denominator divides a power of ten. */
+  /**
+   * A ratio is a decimal when its reduced denominator has no prime factor but
+   * 2 and 5. The fewest places that hold it are the larger of the two counts.
+   */
   protected override ofRatio(
     numerator: bigint,
     denominator: bigint,
   ): Frame | null {
-    for (let scale = 0; scale <= DECIMAL_CAST_SCALE; scale++) {
-      const scaled = numerator * powerOfTen(scale);
-      if (scaled % denominator === 0n) {
-        return FrameDecimal.fromParts(scaled / denominator, scale);
-      }
-    }
-    return null;
+    const reduced = new FrameRational(numerator, denominator);
+    let rest = reduced.denominator;
+    let twos = 0;
+    let fives = 0;
+    for (; rest % 2n === 0n; rest /= 2n) twos++;
+    for (; rest % 5n === 0n; rest /= 5n) fives++;
+    if (rest !== 1n) return null;
+    const scale = Math.max(twos, fives);
+    return FrameDecimal.fromParts(
+      reduced.numerator * powerOfTen(scale) / reduced.denominator,
+      scale,
+    );
   }
 
   protected override ratioParts(): readonly [bigint, bigint] {

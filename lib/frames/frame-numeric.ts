@@ -294,16 +294,23 @@ export abstract class FrameNumeric extends FrameAtom {
   /**
    * The number on this rung that equals `value`. A lower rung is promoted, as
    * arithmetic promotes it. A higher one comes down only when its exact value
-   * is on this rung, so `2.0` is the count `2` and `2.5` is none. An inexact
-   * number equals no exact one here, or its inexactness would be hidden.
+   * is on this rung, so `2.0` is the count `2` and `2.5` is none.
    */
   public override castFrom(value: Frame): Frame | null | undefined {
     // kind test: only a number on the ladder has a rung to move between.
     if (!(value instanceof FrameNumeric)) return undefined;
     if (this.rank == null || value.rank == null) return undefined;
     if (value.rank <= this.rank) return value.promoteTo(this.rank);
-    const ratio = value.exactRatio();
+    const ratio = value.castRatio();
     return ratio ? this.ofRatio(ratio[0], ratio[1]) : null;
+  }
+
+  /**
+   * The exact ratio a cast reads this number as, or null when it has none. It
+   * is `exactRatio` for every exact rung.
+   */
+  protected castRatio(): readonly [bigint, bigint] | null {
+    return this.exactRatio();
   }
 
   /**
