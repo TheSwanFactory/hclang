@@ -224,31 +224,25 @@ it in both Rooms.
 # <>
 
 ```
-Exchange them in one Room only, and it is not so of every two Rooms. Every
-bit of the Xorridor turns, whichever of the two it was.
+Exchange them in one Room only, and every bit of the Xorridor turns, whichever
+of the two Rooms it was.
 
 > Note: `.!` of a row turns every bit.
 ```
 
-; {(xorridor [opposite p, q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
-# $!.sometimes...
 ; {(xorridor [opposite p, q]) = (xorridor [p, q]).!} ?~ (.p Room, .q Room)
 # <>
 ; {(xorridor [opposite p, q]) = (xorridor [p, opposite q])} ?~ (.p Room, .q Room)
 # <>
 
 ```
-**A Xorridor has a label, and a Room has none.** The label is its bits: for
-each Contrast, the same or different. Nothing in it was chosen, and it joins
-every two Rooms that differ just so. A Room has no bits, and no Room comes
-first. One Xorridor of a Floor is unlike the rest: the Identity, where
-nothing differs. It is the Xorridor from every Room to itself. `home` answers
-it, as a row of `0b0`. That name is from an earlier account, which called one
-Room home.
+A Xorridor joins every two Rooms that differ just so. One Xorridor of a Floor
+is unlike the rest: the **Identity**, where nothing differs. It is the Xorridor
+from every Room to itself. `identity` answers it, as a row of `0b0`.
 ```
 
-.home {_ & {0b0} | 0b};
-; {(xorridor [r, r]) = (home r)} ?~ (.r Room)
+.identity {_ & {0b0} | 0b};
+; {(xorridor [r, r]) = (identity r)} ?~ (.r Room)
 # <>
 
 ```
@@ -505,13 +499,12 @@ none either.
 rows of one kind of bit, and the product says which kind. Rows of `0b0`
 multiply to a row of `0b0`. Rows of `0b1` do not multiply to a row of
 `0b1`. So `0b0` is the bit of the whole numbers, and `0b1` is the negative.
-Nothing was chosen. `home` answers a row of `0b0`, as long as the one it is
-given.
+Nothing was chosen.
 ```
 
-; {(multiply [home xs, home ys]) = (home (multiply [xs, ys]))} ?~ (.xs Bits, .ys Bits)
+; {(multiply [identity xs, identity ys]) = (identity (multiply [xs, ys]))} ?~ (.xs Bits, .ys Bits)
 # <>
-; {(multiply [(home xs).!, (home ys).!]) = (home (multiply [xs, ys]))} ?~ (.xs Bits, .ys Bits)
+; {(multiply [(identity xs).!, (identity ys).!]) = (identity (multiply [xs, ys]))} ?~ (.xs Bits, .ys Bits)
 # <>
 
 ```
@@ -827,17 +820,17 @@ whatever that member is. HC runs the turn once, on bits that stand for any.
 
 A Xorridor of an older Floor is a row of any length. `older` takes it one
 Floor up as the same in the new Contrast, and `newer` as different. So `e` is
-`newer (home r)`.
+`newer (identity r)`.
 ```
 
 .older {(_ & {_}) + [0b0] | 0b};
 .newer {(_ & {_}) + [0b1] | 0b};
-.with-home (.law, .r)^{[law [home r, r], law [r, home r]] = [0b0, 0b0]};
-.alone (.law, .r)^{.e (newer (home r)); (law [e, e]) = 0b1};
-.with-one (.law, .r)^{.e (newer (home r)); .x (older r);
-  ((law [e, x]) = (law [x, e])) = (r = (home r))
+.with-identity (.law, .r)^{[law [identity r, r], law [r, identity r]] = [0b0, 0b0]};
+.alone (.law, .r)^{.e (newer (identity r)); (law [e, e]) = 0b1};
+.with-one (.law, .r)^{.e (newer (identity r)); .x (older r);
+  ((law [e, x]) = (law [x, e])) = (r = (identity r))
 };
-; {with-home [cayley, r]} ?~ (.r Bits)
+; {with-identity [cayley, r]} ?~ (.r Bits)
 # <>
 ; {alone [cayley, r]} ?~ (.r Bits)
 # <>
@@ -861,11 +854,11 @@ as a row, and HC can settle more about one.
 .alike (.law, .x, .y, .z)^{
   ((law [x, y]) +^ (law [apart [x, y], z])) = ((law [y, z]) +^ (law [x, apart [y, z]]))
 };
-.close {.ps _; .h (home ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
+.close {.ps _; .h (identity ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
 .ways ([older, newer] &|& [older, newer]);
-.with-first (.law, .ps)^{(ways & (.f, .g)^{alike [law, newer (home ps), f (lefts ps), g (rights ps)]}) = (ways & {close ps})};
-.with-second (.law, .ps)^{(ways & (.f, .g)^{alike [law, f (lefts ps), newer (home ps), g (rights ps)]}) = (ways & {close ps})};
-.with-third (.law, .ps)^{(ways & (.f, .g)^{alike [law, f (lefts ps), g (rights ps), newer (home ps)]}) = (ways & {close ps})};
+.with-first (.law, .ps)^{(ways & (.f, .g)^{alike [law, newer (identity ps), f (lefts ps), g (rights ps)]}) = (ways & {close ps})};
+.with-second (.law, .ps)^{(ways & (.f, .g)^{alike [law, f (lefts ps), newer (identity ps), g (rights ps)]}) = (ways & {close ps})};
+.with-third (.law, .ps)^{(ways & (.f, .g)^{alike [law, f (lefts ps), g (rights ps), newer (identity ps)]}) = (ways & {close ps})};
 ; {with-third [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
 
@@ -907,7 +900,7 @@ ask of `e` first and second, since the third then follows, as shown below.
 ```
 
 .laws [
-  (.law, .ps)^{with-home [law, lefts ps]},
+  (.law, .ps)^{with-identity [law, lefts ps]},
   (.law, .ps)^{alone [law, lefts ps]},
   (.law, .ps)^{with-one [law, lefts ps]},
   heredity, with-first, with-second
@@ -931,7 +924,7 @@ even after exchanges.
 .split (.x, .y)^{(cayley [x, y]) +^ ((x |&| y) | (Shared ())).turns};
 ; {(heredity [split, xs |&| ys]) ? {with-first [split, xs |&| ys]}} ?~ (.xs Bits, .ys Bits)
 # <>
-; [{alone [split, r]} ?~ (.r Bits), {with-one [split, r]} ?~ (.r Bits), {with-home [split, r]} ?~ (.r Bits)]
+; [{alone [split, r]} ?~ (.r Bits), {with-one [split, r]} ?~ (.r Bits), {with-identity [split, r]} ?~ (.r Bits)]
 # [<>, <>, ()]
 
 ```
@@ -942,7 +935,7 @@ even after exchanges.
   @turns (p +& q); @left (p +| i); @right (q +| j);
 }]};
 .shifted (.x, .y)^{(cayley [x, y]) +^ ((x |&| y) | (Shifted ())).turns};
-; [{with-home [shifted, r]} ?~ (.r Bits), {alone [shifted, r]} ?~ (.r Bits), {with-one [shifted, r]} ?~ (.r Bits)]
+; [{with-identity [shifted, r]} ?~ (.r Bits), {alone [shifted, r]} ?~ (.r Bits), {with-one [shifted, r]} ?~ (.r Bits)]
 # [<>, <>, <>]
 ; {with-first [shifted, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
@@ -960,7 +953,7 @@ older Xorridors alone, nothing shows.
 .crossed (.x, .y)^{(cayley [x, y]) +^ ((x |&| y) | (Crossed ())).turns};
 ; {heredity [crossed, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
-.older-first (.law, .ps)^{(alike [law, newer (home ps), older (lefts ps), older (rights ps)]) = (close ps)};
+.older-first (.law, .ps)^{(alike [law, newer (identity ps), older (lefts ps), older (rights ps)]) = (close ps)};
 ; {older-first [crossed, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
 ; {with-first [crossed, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
@@ -1480,18 +1473,18 @@ way round. At rank 2 the order did not matter, and nothing showed.
 
 ```
 **That is so at every rank.** Two entries meet at one Xorridor in either order,
-so only the first bit is in question. `left-home` is `0b1` for a Xorridor that
-is not the Identity, which is where the conjugate turns an entry about.
+so only the first bit is in question. `not-identity` is `0b1` for a Xorridor
+that is not the Identity, which is where the conjugate turns an entry about.
 `reverses` compares the first bit of the conjugate of two entries met with that
 of their conjugates met the other way round. `still` does not pass.
 ```
 
 .Leave {[.left 0b0; .apply_ {@left (left +| _);}]};
-.left-home {((_ & {_}) | (Leave ())).left};
-; [left-home 0b010, left-home 0b00, left-home 0b]
+.not-identity {((_ & {_}) | (Leave ())).left};
+; [not-identity 0b010, not-identity 0b00, not-identity 0b]
 # [0b1, 0b0, 0b0]
 .reverses (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  ((law [p, q]) +^ (left-home (apart [p, q]))) = (((law [q, p]) +^ (left-home p)) +^ (left-home q))
+  ((law [p, q]) +^ (not-identity (apart [p, q]))) = (((law [q, p]) +^ (not-identity p)) +^ (not-identity q))
 };
 ; {reverses [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
@@ -1666,7 +1659,7 @@ Identity, met with itself, comes back the same way round. And Heredity, from
 step 7.
 ```
 
-; {((cayley [r, r]) = 0b0) = (r = (home r))} ?~ (.r Bits)
+; {((cayley [r, r]) = 0b0) = (r = (identity r))} ?~ (.r Bits)
 # <>
 
 ```
@@ -1678,7 +1671,7 @@ https://app.quilt.bio/b/protology/packages/occurrence/figure/tree/210b2794ff8eb4
 `q` on one Floor, and take each up a Floor, as the same in the new Contrast
 or as different. There are four cases. Heredity is the first. These are the
 other three, and together they say what the turn is on the next Floor,
-whatever the Floor. `left-home` is from rank 3 above.
+whatever the Floor. `not-identity` is from rank 3 above.
 ```
 
 .second-leaves (.law, .ps)^{.p (lefts ps); .q (rights ps);
@@ -1687,12 +1680,12 @@ whatever the Floor. `left-home` is from rank 3 above.
 ; {second-leaves [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
 .first-leaves (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  (law [newer p, older q]) = ((law [p, q]) +^ (left-home q))
+  (law [newer p, older q]) = ((law [p, q]) +^ (not-identity q))
 };
 ; {first-leaves [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
 .both-leave (.law, .ps)^{.p (lefts ps); .q (rights ps);
-  (law [newer p, newer q]) = ((law [q, p]) +^ (left-home q)).!
+  (law [newer p, newer q]) = ((law [q, p]) +^ (not-identity q)).!
 };
 ; {both-leave [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>

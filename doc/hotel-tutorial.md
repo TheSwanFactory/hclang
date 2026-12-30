@@ -708,13 +708,12 @@ to the next. It gives the two answers found above.
 
 Does `e` times `e` turn on every Floor? Take any Xorridor `r`. Replace every bit
 by `0b0`, which gives the Identity of its Floor, and put a `0b1` on the end.
-That is `e`, one Floor up. The Identity is named `home` here. The name is older
-than this page, and `hc/hotel.hc` keeps it.
+That is `e`, one Floor up. In the box, `identity` answers the Identity.
 
 ```hc
-.home {_ & {0b0} | 0b};
+.identity {_ & {0b0} | 0b};
 .newer {(_ & {_}) + [0b1] | 0b};
-.alone (.law, .r)^{.e (newer (home r)); (law [e, e]) = 0b1};
+.alone (.law, .r)^{.e (newer (identity r)); (law [e, e]) = 0b1};
 ; {alone [cayley, r]} ?~ (.r Bits)
 # <>
 ; {alone [still, r]} ?~ (.r Bits)
@@ -1553,7 +1552,7 @@ Identity, or they are the same. `:` is "or".
 };
 ; {heredity [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)
 # <>
-.close {.ps _; .h (home ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
+.close {.ps _; .h (identity ps); (((lefts ps) = h) : ((rights ps) = h)) : ((lefts ps) = (rights ps))};
 .order (.law, .ps)^{.p (lefts ps); .q (rights ps);
   ((law [p, q]) = (law [q, p])) = (close ps)
 };
