@@ -156,12 +156,13 @@ The Room of Floor 0 takes no state. It is Root, the empty list.
 # [<>, 0]
 
 ```
-Every Room has two above it, one for each state of the Contrast that the next
-Floor adds. That is a States Tree, and its levels are the Floors of the
-Hotel. **Floor `k` is the Rooms that take `k` states,** and there are `2^k` of
-them. Floor 0 is Root alone. Floor 1 has two Rooms, Floor 2 has four, and
-each Floor has twice as many as the one below. All the Rooms of a Floor share
-its Contrasts.
+### 2.4 Every Room has two above it
+
+There is one for each state of the Contrast that the next Floor adds. That is a
+States Tree, and its levels are the Floors of the Hotel. **Floor `k` is the
+Rooms that take `k` states,** and there are `2^k` of them. Floor 0 is Root
+alone. Floor 1 has two Rooms, Floor 2 has four, and each Floor has twice as
+many as the one below. All the Rooms of a Floor share its Contrasts.
 ```
 
 .above {[_ + [<>], _ + [[]]]};
@@ -557,8 +558,10 @@ A Denum has two readings:
 
 Together they give `p` and `m` back, and neither does alone.
 
-Say another row has `q` and `n`. The encounters of the two fall into four
-blocks:
+### 5.7 Each reading of a product is the product of the readings
+
+Say one row has `p` and `m`, and another has `q` and `n`. The encounters of the
+two fall into four blocks:
 
 - `pq` and `mn` compare to `0b0`.
 - `pn` and `mq` compare to `0b1`.
@@ -568,8 +571,8 @@ So the product has these two readings:
 - `(p + m)(q + n)` naturally
 - `(p - m)(q - n)` diaphorically
 
-Each reading of a product is the product of the readings. `counted` is that
-bookkeeping, and it needs only the two Denums.
+The first is the product of the two totals, and the second of the two
+differences. `counted` is that bookkeeping, and it needs only the two Denums.
 ```
 
 .counted (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
@@ -577,7 +580,7 @@ bookkeeping, and it needs only the two Denums.
 # 0
 
 ```
-### 5.7 Why multiply by comparing
+### 5.8 Why multiply by comparing
 
 Going out and back must not matter to a product. There are 16 ways to answer
 two bits with one. Only two keep `0b01` at nothing when it meets either bit,
@@ -609,25 +612,33 @@ a control, a rule that ignores the left side fails.
 # 180
 
 ```
-### 5.8 Shadows
+### 5.9 Shadows
 
 A Xorridor is itself a row of bits, so it writes an integer too. That is its
 shadow: the Contrasts it is the same in, less those it differs in. Each Floor
-casts a row of Pascal's triangle: Floor `k`, the row of `k + 1` numbers. On
-Floor 3, Xorridors one bit apart are the edges of a cube, each counted from
-both ends, and each edge changes the shadow by two.
+casts a row of Pascal's triangle: Floor `k`, the row of `k + 1` numbers.
 ```
 
 .shadow {value _};
 .census {.s (_ & {shadow _}); ([4, 3, 2, 1, 0, -1, -2, -3, -4] & {tally [s, _]}) |& {_ .> 0}};
 ; [floor0, floor1, floor2, floor3, floor4] & {census _}
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+
+```
+### 5.10 Floor 3 is a cube
+
+On Floor 3, Xorridors one bit apart are the edges of a cube, each counted from
+both ends, and each edge changes the shadow by two.
+```
+
 .edges ((floor3 &|& floor3) |& (.x, .y)^{(tally [x +^ y, 0b1]) = 1});
 .steps-by {.k _; (edges |& (.x, .y)^{((shadow x) - (shadow y)) ~ [k, -k]}).#};
 ; [edges.#, steps-by 2, steps-by 1]
 # [24, 24, 0]
 
 ```
+### 5.11 What the shadow forgets
+
 The shadow forgets which Contrast is which, and on one Floor that is all it
 forgets. Exchange two places, and four Xorridors of Floor 3 change, and no
 shadow does. So the shadow forgets the geometry. Two Xorridors can cast the
@@ -702,11 +713,12 @@ It says which way round the entry is. Three functions follow from that:
 > - A value before a type is cast to it: `(_.<>)` writes the answer in the
 >   digits it was given
 
-When two entries meet, they are compared, as in step 4. The meeting may also
-turn, which turns the answer about. Whether it does depends on where the two
-are. A law answers that, with one bit. `still` is the law that never turns.
-Numbers still meet by pairing every entry of one with every entry of the
-other.
+### 6.2 When two entries meet, the answer may turn
+
+The two are compared, as in step 4. The meeting may also turn, which turns the
+answer about. Whether it does depends on where the two are. A law answers that,
+with one bit. `still` is the law that never turns. Numbers still meet by
+pairing every entry of one with every entry of the other.
 ```
 
 .meet (.law, .p, .q)^{((law [rest p, rest q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
@@ -730,7 +742,7 @@ one way round cancel those the other way round. Nothing is deleted.
 # [0b111111, <>]
 
 ```
-### 6.2 With nowhere to go, this is step 4
+### 6.3 With nowhere to go, this is step 4
 
 At rank 1 every entry is at the Identity of Floor 0, its one Xorridor. Two bits
 are four pairs, and `still` meets each of them in its comparison. So meeting is
@@ -752,7 +764,7 @@ does not agree, unless one row is empty.
 # 0
 
 ```
-### 6.3 Without a turn, the Xorridors add nothing new
+### 6.4 Without a turn, the Xorridors add nothing new
 
 Two entries can meet in either order, and three in either grouping. `orders`
 and `groups` count the times that makes a difference. With `still` it never
