@@ -25,6 +25,19 @@
   `{((p |&| q) & (.s, .t)^{s - t} | 0b) ~ <0b0.<>>} ?~ (.p <[<<>, []>]>, .q <[<<>, []>]>)`,
   which is `<>`. It was `$!.unsettled`.
 
+## v0.96.1 2026-12-29
+
+- **`?~` no longer answers `<>` where a list keeps an operator's error** (#714).
+  An operator in a claim may error for some values, or for all. Where the error
+  is the claim's own, the claim is not about those values. Where a list or `&`
+  keeps it, the claim still answers for them, and that was not looked at. So
+  `{[((n +| <>) = n) ? 0b0 : 0b0] = [0b0]} ?~ (.n <0b0, 0b1>)` was `<>`, though
+  every call answers `()`. It is now `$!.unsettled`, and the same claim made
+  with `&` is `$!.sometimes`. A claim is settled as before where its operators
+  answer for every value, as `n +^ 0b1` does for an `n` of `<0b0, 0b1>`. Some
+  claims were `<>` or `()` rightly and are now `$!.unsettled`: an operator in
+  them may error, and it is not shown that the claim holds then too.
+
 ## v0.96.0 2026-12-29
 
 - **Breaking: `[]` is a no, and the opposite of `<>`.** `<>.!` is now `[]`,

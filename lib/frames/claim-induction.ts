@@ -83,6 +83,39 @@ export class Induction {
     return this.induct(asked, parts, [...sames.values()], elements);
   }
 
+  /**
+   * What is known of the parts of `fold`, whatever list was folded: the types
+   * they have, and those that stay as they start (spec a35/02d).
+   */
+  public static facts(
+    known: Knowledge,
+    solver: ClaimSolver,
+    fold: OpenFold,
+    types: readonly Term[],
+  ): readonly Term[] {
+    const induction = new Induction(known, solver, [fold], types);
+    const lists = listsOf(fold.source);
+    const elements = new Set(known.terms.drawn(fold.source, "0"));
+    if (
+      ![...lists].every((list) => induction.speaksOfElements(list)) ||
+      !induction.standsAlone(fold, lists, elements)
+    ) return [];
+    const runs = new Runs(known, fold.parts, elements);
+    return new ListSoFar(known, solver, fold.parts, [], elements)
+      .knowing(induction.simpleFacts(fold.parts, runs)).all;
+  }
+
+  /** That a part has a type, or stays as it starts, unless `runs` break it. */
+  private simpleFacts(parts: readonly Part[], runs: Runs): Term[] {
+    const { terms } = this.known;
+    return [
+      ...parts.flatMap(({ now }) =>
+        this.types.map((type) => terms.of("~", now, type))
+      ),
+      ...parts.map(({ now, empty }) => terms.of("=", now, empty)),
+    ].filter((fact) => !runs.seen(fact).has(false));
+  }
+
   /** A list's type may speak of its elements and of nothing else. */
   private speaksOfElements(list: Term): boolean {
     const type = list.type;
@@ -167,11 +200,10 @@ export class Induction {
 
     // Each kind of fact makes the next kind smaller to state and to prove.
     let list = new ListSoFar(this.known, this.solver, states, sames, elements);
-    const types = states.flatMap(({ now }) =>
-      this.types.map((type) => terms.of("~", now, type))
-    );
-    const still = states.map(({ now, empty }) => terms.of("=", now, empty));
-    list = list.knowing(likely([...types, ...still, ...list.linked()]));
+    list = list.knowing([
+      ...this.simpleFacts(states, runs),
+      ...likely(list.linked()),
+    ]);
     list = list.knowing(likely(list.pairs()));
     const now = new Set(states.map((part) => part.now));
     const ofLists = [...subterms(asked)].filter((term) =>
@@ -212,6 +244,15 @@ class ListSoFar {
   public keeps(claim: Term): boolean {
     const read = this.read(claim);
     return this.holdsOfEmpty(read) && this.passes(read, [read]);
+  }
+
+  /** All that was found to hold, with what was found to be the same said too. */
+  public get all(): Term[] {
+    const { terms } = this.known;
+    return [
+      ...this.facts,
+      ...[...this.reading].map(([part, as]) => terms.of("=", part, as)),
+    ];
   }
 
   /** That where two pairs of lists are the same, a third pair is too. */
