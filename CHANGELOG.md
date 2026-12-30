@@ -7,6 +7,11 @@
 
 ## v0.97.2 2026-12-30
 
+- **The Hotel is told in ten steps, with pictures.** `hc/hotel.hc` and
+  `doc/hotel-tutorial.md` build addition and multiplication from rows of bits,
+  and derive the sign rule, the Denum, the conjugate, magnitude and angle.
+  `hc/hotel.md` is a copy of the file to read, and `hc/hotel/` holds its
+  pictures.
 - **`?~` settles a claim that joins two rows of Bits, or two lists.** The pieces
   of `xs + ys` are those of `xs` and then those of `ys`, so
   `{(xs + ys).! = (xs.! + ys.!)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>)` is `<>`. It
