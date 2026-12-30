@@ -1,0 +1,199 @@
+# Pictures for Shannon's Hotel
+
+These are the sections of [hotel.hc](../hotel.hc) that need a picture, in order,
+with at most one picture each. The caption says what the picture must show. The
+section has the content: use its own examples, so that a reader can check the
+picture against the claims beside it.
+
+The models are the figures of the
+[white paper](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md),
+in its
+[figures folder](https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/figures/).
+Where one comes close, it is named after the caption. The others are new.
+
+## Style
+
+The white paper's figures were made at different times and do not all match.
+Follow the newest ones, whose names begin with `011.10b`:
+
+- **Background:** white, with dark blue text and one short line under the
+  drawing.
+- **States of a Contrast:** yellow for `<>` and blue for `[]`. A letter says
+  which Contrast it is: A, B, C. A bar over the letter marks the blue state.
+- **Bits of a Xorridor:** a black circle on white for `0b0`, the same. A white
+  square on green for `0b1`, different.
+- **Order:** the oldest Contrast is on the left of a row, and at the bottom of a
+  column.
+- **Entries (step 6 on):** leave a gap after the first bit, which is the sign.
+  The rest is a Xorridor.
+
+Some words differ from the paper's. Write "same" and "different" for the two
+bits, since a Contrast here is the thing with two states. Write "Denum" for the
+paper's "Diaphoric Pair". Do not number the Rooms or put one first.
+
+Save each picture in this folder as an SVG, under the file name given.
+
+## Step 1: Start with Contrast
+
+- **1. Start with Contrast** (`contrast.svg`)\
+  One thing, two states. Neither comes first.\
+  Model: the left panel of `011.10b-Prod-core.svg`
+- **1.1 Contrast precedes orientation** (`exchange-states.svg`)\
+  Exchange the two states everywhere, and same stays same, different stays
+  different.\
+  Model: `011.10b-Prod-floor-one-comparisons.svg`
+
+## Step 2: Rooms and Floors
+
+- **2. Rooms and Floors** (`re-entry.svg`)\
+  Return to one Contrast as often as you like: it is only ever in two states.\
+  Model: the right panel of `011.10b-Prod-core.svg`
+- **2.1 A distinct Contrast earns each Floor** (`floors.svg`)\
+  Each Floor keeps the Contrasts below it and adds one of its own.
+- **2.2 A Room takes one state of each Contrast of its Floor** (`room.svg`)\
+  A Room is the whole column, not its top box.\
+  Model: one column of `011.02c-Prod-room-full-histories.svg`
+- **2.4 Every Room has two above it** (`room-tower.svg`)\
+  From Root up, every Floor has twice as many Rooms as the one below.\
+  Model: `011.02b-Prod-room-tower-distinct-refinements.svg`
+
+## Step 3: Compare Rooms via Xorridors
+
+- **3. Compare Rooms via Xorridors** (`xorridor.svg`)\
+  Lay two Rooms side by side. The Xorridor says where they differ.
+- **3.1 `xorridor` does not depend on which state is which** (`opposite.svg`)\
+  Exchange the states in both Rooms, and the Xorridor is unchanged. Exchange
+  them in one, and every bit of it turns.
+- **3.2 The Identity** (`identity.svg`)\
+  One Xorridor joins many pairs of Rooms. The Identity joins every Room to
+  itself.\
+  Model: `011.10b-Prod-two-tubes.svg`
+- **3.3 Xorridors compose** (`compose.svg`)\
+  Three Rooms make a triangle: any two of its Xorridors compose to the third.
+- **3.4 From here on the Hotel is its Xorridors** (`xorridor-tower.svg`)\
+  The second tower: every row of bits, on every Floor.\
+  Model: `011.03a-Prod-xorridor-full-histories.svg`
+- **Interlude: The Fano plane** (`fano.svg`)\
+  Seven points, seven lines, three points to a line. Nobody put it there.\
+  Model: `swp-004.svg`
+
+## Step 4: Add and multiply Xorridors
+
+- **4. Add and multiply Xorridors** (`multiply.svg`)\
+  Pair, compose, flatten: every bit of one row meets every bit of the other.\
+  Model: `swp-006.svg`
+- **4.1 A product of Xorridors is a Xorridor** (`turn-both.svg`)\
+  Turn one row about, and the product is turned about. Turn both, and it is as
+  it was.
+- **4.2 The Floors multiply** (`floors-multiply.svg`)\
+  Floors 2 and 3 add to Floor 5 and multiply to Floor 6.\
+  Model: `swp-005.svg`
+
+## Step 5: Read a row as a number
+
+- **5.1 The natural reading** (`natural.svg`)\
+  Ignore the kind of bit and count. These are the whole numbers.
+- **5.2 The Denum** (`denum.svg`)\
+  Sort the bits by kind and count each. The order is forgotten, and nothing
+  else.
+- **5.3 Resolve the Denum** (`resolve.svg`)\
+  Pair off opposites. What is left is the integer, and the pairs are still
+  there.
+- **5.4 Two sizes** (`length-and-rank.svg`)\
+  Length is how many entries. Rank is how many bits in each.
+- **5.5 The whole numbers fix the sign** (`sign.svg`)\
+  Same times same is all same. Different times different is all same too. So
+  `0b0` is the positive one.\
+  Model: `swp-007.svg`
+- **5.6 One Denum, two readings** (`two-readings.svg`)\
+  One Denum gives a total and a difference. Each forgets something, and the two
+  together give it back.\
+  Model: `swp-010.svg`
+- **5.7 Each reading of a product is the product of the readings**
+  (`four-blocks.svg`)\
+  Four blocks of encounters: two land on same, and two on different.\
+  Model: `swp-009.svg`
+- **5.9 Shadows** (`shadows.svg`)\
+  Drop each Xorridor onto the number line, and the Floors stack up as Pascal's
+  triangle.\
+  Model: `swp-011.svg`
+- **5.10 Floor 3 is a cube** (`cube.svg`)\
+  Eight Xorridors are the corners of a cube. Stood on one corner, each edge
+  changes the shadow by two.\
+  Model: `swp-013.svg`
+- **5.11 What the shadow forgets** (`forgotten.svg`)\
+  Two Xorridors with one shadow. Compare each with the same third, and the
+  shadows part.\
+  Model: `swp-012.svg`
+
+## Step 6: Give each sign a Xorridor
+
+- **6. Give each sign a Xorridor** (`entries.svg`)\
+  The same bits, cut into entries of one, two, three, four or five.
+- **6.1 The first bit of an entry is still its bit** (`entry.svg`)\
+  The first bit says which way round. The rest says where.
+- **6.2 When two entries meet, the answer may turn** (`meet.svg`)\
+  Compare the two entries. Then the law decides whether to turn the first bit.
+
+## Step 7: Let the turn notice when Xorridors differ
+
+- **7. Let the turn notice when Xorridors differ** (`noticing.svg`)\
+  Three ways to notice the newest step: by itself, with one other Xorridor, and
+  with two.
+- **7.1 A turn that follows the Xorridors** (`turn-fold.svg`)\
+  Two Xorridors go in a pair of bits at a time. One turn comes out.
+- **7.8 A tree of reference choices** (`reference-tree.svg`)\
+  Clear the newest set bit to find the parent. Every Xorridor of Floor 3 hangs
+  from the Identity.
+
+## Step 8: Climb the ladder
+
+- **8. Climb the ladder** (`ladder.svg`)\
+  Five rungs above counting: integers, complex numbers, quaternions, octonions,
+  sedenions. Each shows one new thing, and the last takes one away.
+- **8.2 Rank 2: a step away, taken twice, comes back turned around**
+  (`four-steps.svg`)\
+  Two steps turn you around. Four bring you back.
+- **8.2.1 Rank 2 is a plane** (`plane.svg`)\
+  Three steps east and four north. Meet one step north, and the walk makes a
+  quarter turn.
+- **8.2.2 The Denum of rank 2** (`detour.svg`)\
+  Go north and back on the way. The Denum changes, and the point does not.
+- **8.2.3 The sign rule** (`sign-rule.svg`)\
+  North meets north on the east axis. The rule says at which end.
+- **8.2.4 North is an orientation** (`choose-north.svg`)\
+  East is fixed. Which way is north is our choice, and the opposite choice works
+  as well.
+- **8.2.5 What does not depend on the choice** (`forty-nine.svg`)\
+  A square of 49 encounters. The two blocks of 12 cancel, and 9 + 16 is left.
+- **Interlude: Pythagoras' theorem** (`pythagoras.svg`)\
+  A walk, its quarter turn, and the two joined: 25 + 25 = 50.
+- **8.3 Rank 3: order** (`order.svg`)\
+  Round the triangle one way, two steps meet in the third. The other way, they
+  meet in it turned about.
+- **8.3.3 Which opposite choices leave the turn as written** (`eight-ways.svg`)\
+  Eight ways to choose are the corners of a cube. Every other corner leaves the
+  turn as written.
+- **8.4 Rank 4: grouping** (`grouping.svg`)\
+  On the Fano plane, grouping matters for three points exactly when they are not
+  on one line.\
+  Model: `swp-004.svg`
+- **8.5 Rank 5: undo ends** (`zero-divisors.svg`)\
+  Two numbers, neither zero. Their four encounters cancel in pairs, and nothing
+  is left.
+- **8.7.3 The four cases are the four terms** (`doubling.svg`)\
+  Cut each number in two, and the four blocks are the four terms of the
+  Cayley-Dickson product.
+
+## Checking the checks
+
+- **A.1 Clifford** (`two-laws.svg`)\
+  Two laws on Floor 3, side by side. They differ in 16 of the 64 squares.
+- **B.5 Two ranks add at the higher** (`uprank.svg`)\
+  The integers are the east axis of the plane, so an integer can join a walk.
+
+## Sections with no picture
+
+The sections not listed argue in words or symbols, or repeat a picture that is
+already here. If one of them turns out to need a picture, add it above. If a
+section turns out to need two, split the section in `hotel.hc` first.
