@@ -210,6 +210,9 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["((h - s) +^ (h - t)) = (s - t)", "<>"],
         ["s = t", SOME],
         ["s ? {s = <>} : {s = []}", "<>"],
+        ["s.!", SOME],
+        ["s.! = []", SOME],
+        ["s.! = ()", "()"],
       ]);
     });
 
@@ -1452,6 +1455,30 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(100);
     expect(examples).toBeGreaterThan(60);
+  });
+
+  it("of any two values of a type that lists `[]` (spec a35/04)", () => {
+    const resumed = seed;
+    const { settled, wrong } = sweep(
+      300,
+      ["Contrast", "Three", "Nos", "Side"],
+      VALUES,
+      ["a", "b"],
+      () => {
+        const made = value(2, ["a", "b"]);
+        const claim = pick([
+          () => value(1, ["a", "b"]),
+          () => `${made} = ${near(made)}`,
+          () => `${made} = ${pick(["[]", "()", "<>"])}`,
+          () => test(2, ["a", "b"]),
+        ])();
+        return random() < 0.5 ? claim : claim.replaceAll("()", "[]");
+      },
+      `${TYPES} .Contrast <<>, []>; .Three <<>, (), []>; .Nos <(), []>;`,
+    );
+    seed = resumed;
+    expect(wrong).toEqual([]);
+    expect(settled).toBeGreaterThan(60);
   });
 
   it("of a fold of any list of its types into any object", () => {

@@ -286,7 +286,13 @@ export class ClaimGraph {
     if (op === "!" && answer && this.answers.has(first)) {
       // An answer is one of two, so its opposite says which. The opposite of
       // `<>` is `[]`, and the answer it came from was `<>` (spec a35/04).
-      const other = answer.denies() ? this.known.yes : this.noAt(first);
+      // A value that is known already is left as it is: it may be either no,
+      // and its own opposite is worked out below.
+      const other = answer.denies()
+        ? this.known.yes
+        : this.values.has(first)
+        ? undefined
+        : this.noAt(first);
       if (other) this.join(first, this.place(other));
     }
     if (op === "choice") {
