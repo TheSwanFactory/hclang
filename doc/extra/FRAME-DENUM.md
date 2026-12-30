@@ -10,7 +10,10 @@ The HC class in [denum.hc](../../hc/denum.hc) implements the
 - .## reads ordinary recursive positive terminal Size; Denums read the sum of
   numerical loads, directly and when nested. At rank zero that sum is floored at
   one. At a positive rank it is not: a ranked Denum of zero has the Size 0
-  ([a33/12d](../../spec/a33-shannons-hotel/12d-Ternary-the-denum-fixed.md)).
+  ([a33/12d](../../spec/a33-shannons-hotel/12d-Ternary-the-denum-fixed.md)). The
+  rule is not the Denum's alone. Any frame that states a positive rank, `.*%`,
+  may declare a Size of zero, and Size adds, so a list of such children has the
+  Size 0. An empty frame still has the Size 1 ([LANGUAGE](../LANGUAGE.md)).
 - .### constructs the raw Denum. A genuine Denum reconstructs its rank and
   children. An ordinary Frame answers the rank-zero Denum of its children's
   Sizes; an ordinary empty Frame and scalar Count zero observe Count 0, Size 1,

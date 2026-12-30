@@ -1310,12 +1310,32 @@ without descending into their candidate graphs.
 `.###` answers the raw Denum of the host, with each immediate child's
 **complete** Size as a load. A Denum stores no Count; its Count is its number of
 loads. The loads are never padded by observation. A ranked Denum,
-`Denum [.*% r; …]`, wraps its loads onto 2 ** r addresses, and ranks never
-convert implicitly. The canonical empty Denum, like an ordinary empty Frame, has
-Count 0 and unit terminal Size 1. Denum Size is the numerical load total. At
-rank zero it is floored at one; a ranked Denum of zero has Size 0. See
-[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed
-observation of the host or of a child propagates unchanged. No closure
+`Denum [.*% r; …]`, wraps its loads onto 2 ** r addresses. Two Denums of
+different positive ranks combine at the higher rank, and rank zero never
+converts. The canonical empty Denum, like an ordinary empty Frame, has Count 0
+and unit terminal Size 1. Denum Size is the numerical load total. See
+[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits.
+
+A Size of zero comes about in two ways, and in no other. Each is decided by what
+a frame states, and never by what kind of frame it is.
+
+- **A declared Size of zero, on a frame that states a positive rank.** A frame
+  with `.*% 1` or more counts entries, and may have none. So a ranked Denum of
+  zero has Size 0. On any other frame a declared Size of zero is answered as 1,
+  whether it is a value or a closure, inherited or reached through `..`.
+- **A list whose children all have Size 0.** Size adds, so the total is 0.
+
+An empty frame is neither: it declares nothing and has no children, and its Size
+is 1.
+
+```hc
+; [[.*% 1; .## 0].##, [.*% 1; .## {0}].##, [.## 0].##, [.*% 0; .## 0].##]
+# [0, 0, 1, 1]
+; [[[.*% 1; .## 0]].##, [[.*% 1; .## 0], [.*% 1; .## 0]].##, [].##, [[]].##]
+# [0, 0, 1, 1]
+```
+
+A failed observation of the host or of a child propagates unchanged. No closure
 execution, resource read, stream consumption or schema match is needed for these
 observations. `.#` keeps its nil/all application behavior, and a leading
 receiverless `.##` is an address. A runtime error short-circuits evaluation as

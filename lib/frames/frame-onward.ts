@@ -76,7 +76,8 @@ class OnwardHandle extends FrameHandle {
     const runs = found instanceof BoundMethod &&
       found.receiverFrame() === receiver;
     const answer = runs ? found.call(Frame.nil) : found;
-    return countOrRefusal(answer.referent(), key);
+    // The rank is the receiver's, as it is when the size is inherited.
+    return countOrRefusal(answer.referent(), key, receiver.referent());
   }
 
   /** `.!` is looked for as any name is, and a closure found runs at once. */

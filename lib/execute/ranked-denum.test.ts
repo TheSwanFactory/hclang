@@ -190,3 +190,35 @@ Deno.test("a34: a Denum applied to a type is cast, and appends nothing", () => {
   // A list that collects holds a type as it holds anything else.
   expect(value("[1, 3] (0c.<>)").toString()).toBe("[1, 3, (0c).<>]");
 });
+
+Deno.test("a33/12e: the receiver's rank decides a declared zero Size, however it is reached", () => {
+  // Inherited, or delegated onward to the same declaration: one answer.
+  const classes = ".p [.## 0;]; .a_ [.*% 1;]; .a_.^ p; " +
+    ".b_ [.*% 1; .## {.. .##};]; .b_.^ p; ";
+  expect(value(classes + "[p.##, a_.##, b_.##]").toString()).toBe("[1, 0, 0]");
+  // A value or a closure, with children or without: any frame that states a
+  // positive rank. No frame is asked whether it is a Denum.
+  expect(
+    value("[[.*% 1; .## 0].##, [.*% 1; .## {0}].##, [.*% 1; .## 0; 7].##]")
+      .toString(),
+  ).toBe("[0, 0, 0]");
+  expect(value("[[.## 0].##, [.*% 0; .## 0].##, [].##]").toString()).toBe(
+    "[1, 1, 1]",
+  );
+  // Size adds, so a list of zero-weight children has the Size 0.
+  const zero = denum(0n, 2n, []);
+  expect(new FrameArray([zero]).sizeFor("##").toString()).toBe("0");
+  expect(new FrameArray([zero, zero]).sizeFor("##").toString()).toBe("0");
+});
+
+Deno.test("a34: any aggregate that declares its application is cast by a type", () => {
+  const rec = ".rec [.apply {7};]; ";
+  expect(value(rec + "rec (rec.<>)").toString()).toBe("[.apply { 7 };]");
+  expect(value(rec + "rec (0c.<>)").toString()).toMatch(/^\$!\.cast-domain /);
+  expect(value(rec + "rec 3").toString()).toBe("7");
+  // A Denum has the type of a list too, and the cast answers it as it is.
+  const d = denum(0n, 1n, [1n, 3n]);
+  expect(tryDenumState(value("$$.a ([].<>)", d))).toEqual(
+    state(0n, 1n, [1n, 3n]),
+  );
+});
