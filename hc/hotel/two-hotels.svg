@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360"
+  viewBox="0 0 960 360" role="img" aria-labelledby="title desc">
+  <title id="title">Two Hotels, with different Contrasts</title>
+  <desc id="desc">Each bit stands between the two states it compares.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="360" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Two Hotels, with different Contrasts</text>
+    <text x="270" y="92" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Two Rooms of one Hotel</text>
+    <text x="690" y="92" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Two Rooms of another</text>
+    <line x1="244" y1="146" x2="244" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="296" y1="146" x2="296" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <rect class="room" x="218.5" y="114.5" width="103" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="220" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="244" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="272" y="116" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="296" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="289.5" y1="123.5" x2="302.5" y2="123.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect class="room" x="218.5" y="218.5" width="103" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="220" y="220" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="244" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="272" y="220" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="296" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="227" y="169" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="244" cy="186" r="7.14" fill="#000" />
+    <rect x="279" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="288.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <line x1="638" y1="146" x2="638" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="690" y1="146" x2="690" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <line x1="742" y1="146" x2="742" y2="226" stroke="#abb8c5"
+      stroke-width="2.4" />
+    <rect class="room" x="612.5" y="114.5" width="155" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="614" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="638" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="666" y="116" width="48" height="36" rx="3" fill="#FFD51D" />
+    <text x="690" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <rect x="718" y="116" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="742" y="141.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="735.5" y1="123.5" x2="748.5" y2="123.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect class="room" x="612.5" y="218.5" width="155" height="39" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="614" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="638" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="631.5" y1="227.5" x2="644.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="666" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="690" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">D</text>
+    <line x1="683.5" y1="227.5" x2="696.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="718" y="220" width="48" height="36" rx="3" fill="#0866ED" />
+    <text x="742" y="245.5" font-size="20" font-weight="700"
+      text-anchor="middle" fill="#000">E</text>
+    <line x1="735.5" y1="227.5" x2="748.5" y2="227.5" stroke="#000"
+      stroke-width="2" stroke-linecap="round" />
+    <rect x="621" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="630.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="673" y="169" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="682.86" y="178.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="725" y="169" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="742" cy="186" r="7.14" fill="#000" />
+    <text x="270" y="284" font-size="18" font-weight="700" text-anchor="middle"
+      fill="#172b44">Xorridor 0b01</text>
+    <text x="690" y="284" font-size="18" font-weight="700" text-anchor="middle"
+      fill="#172b44">Xorridor 0b110</text>
+    <text x="480" y="336" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Each bit stands between the two states it compares.</text>
+  </g>
+</svg>

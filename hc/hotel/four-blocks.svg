@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="417"
+  viewBox="0 0 960 417" role="img" aria-labelledby="title desc">
+  <title id="title">Four blocks of encounters</title>
+  <desc id="desc">Two blocks land on same, and two on different.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="417" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Four blocks of encounters</text>
+    <text x="526" y="86" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Second row</text>
+    <text x="395" y="126" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#172b44">q same</text>
+    <text x="645" y="126" font-size="21" font-weight="400" text-anchor="middle"
+      fill="#172b44">n different</text>
+    <text x="80" y="167" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">First row</text>
+    <text x="198" y="200" font-size="20" font-weight="600" text-anchor="middle"
+      fill="#172b44">p same</text>
+    <rect x="283" y="155" width="224" height="76" rx="6" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="312.0" y="176.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="329" cy="193" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="427" y="201" font-size="27" font-weight="700" text-anchor="middle"
+      fill="#172b44">pq</text>
+    <rect x="533" y="155" width="224" height="76" rx="6" fill="#edf6f1"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="562.0" y="176.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="571.86" y="185.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <text x="677" y="201" font-size="27" font-weight="700" text-anchor="middle"
+      fill="#172b44">pn</text>
+    <text x="198" y="291" font-size="20" font-weight="600" text-anchor="middle"
+      fill="#172b44">m different</text>
+    <rect x="283" y="246" width="224" height="76" rx="6" fill="#edf6f1"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="312.0" y="267.0" width="34" height="34" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="321.86" y="276.86" width="14.28" height="14.28" rx="0" fill="white"
+      stroke="#000" stroke-width="1.1424" />
+    <text x="427" y="292" font-size="27" font-weight="700" text-anchor="middle"
+      fill="#172b44">mq</text>
+    <rect x="533" y="246" width="224" height="76" rx="6" fill="#f2f5f8"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="562.0" y="267.0" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="579" cy="284" r="7.14" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="677" y="292" font-size="27" font-weight="700" text-anchor="middle"
+      fill="#172b44">mn</text>
+    <text x="480" y="359" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">Denum = (pq + mn, pn + mq)</text>
+    <text x="480.0" y="393" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Two blocks land on same, and two on different.</text>
+  </g>
+</svg>

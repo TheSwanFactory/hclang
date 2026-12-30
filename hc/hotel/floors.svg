@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="365"
+  viewBox="0 0 960 365" role="img" aria-labelledby="title desc">
+  <title id="title">Each Floor adds a distinct Contrast</title>
+  <desc
+    id="desc">Every Floor keeps the Contrasts below it and adds one of its own.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="365" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Each Floor adds a distinct Contrast</text>
+    <text x="220" y="91" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Floor 1</text>
+    <rect x="153.0" y="257.0" width="62" height="48" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="184" y="290.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="225.0" y="257.0" width="62" height="48" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="256" y="290.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="247.36" y1="268.04" x2="264.64" y2="268.04" stroke="#000"
+      stroke-width="2.736" stroke-linecap="round" />
+    <line x1="308" y1="281" x2="390" y2="281" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="480" y="91" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Floor 2</text>
+    <rect x="413.0" y="257.0" width="62" height="48" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="444" y="290.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="485.0" y="257.0" width="62" height="48" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="516" y="290.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="507.36" y1="268.04" x2="524.64" y2="268.04" stroke="#000"
+      stroke-width="2.736" stroke-linecap="round" />
+    <rect x="413.0" y="195.0" width="62" height="48" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="444" y="228.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="485.0" y="195.0" width="62" height="48" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="516" y="228.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="507.36" y1="206.04" x2="524.64" y2="206.04" stroke="#000"
+      stroke-width="2.736" stroke-linecap="round" />
+    <line x1="568" y1="281" x2="650" y2="281" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="740" y="91" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Floor 3</text>
+    <rect x="673.0" y="257.0" width="62" height="48" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="704" y="290.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="745.0" y="257.0" width="62" height="48" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="776" y="290.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <line x1="767.36" y1="268.04" x2="784.64" y2="268.04" stroke="#000"
+      stroke-width="2.736" stroke-linecap="round" />
+    <rect x="673.0" y="195.0" width="62" height="48" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="704" y="228.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="745.0" y="195.0" width="62" height="48" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="776" y="228.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="767.36" y1="206.04" x2="784.64" y2="206.04" stroke="#000"
+      stroke-width="2.736" stroke-linecap="round" />
+    <rect x="673.0" y="133.0" width="62" height="48" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="704" y="166.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect x="745.0" y="133.0" width="62" height="48" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="776" y="166.6" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="767.36" y1="144.04" x2="784.64" y2="144.04" stroke="#000"
+      stroke-width="2.736" stroke-linecap="round" />
+    <text x="480.0" y="341" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Every Floor keeps the Contrasts below it and adds one of its own.</text>
+  </g>
+</svg>
