@@ -162,7 +162,7 @@ Deno.test("spec 16: ranked signed arithmetic answers one load per address", () =
   }
 });
 
-Deno.test("spec 16: subtraction and conjugation refuse outside the opposite", () => {
+Deno.test("spec 16: subtraction refuses outside the opposite, and a rank has a conjugate", () => {
   const a = denumOf([3n, 1n, 5n]);
   const e = denumOf([]);
   const s = ranked([3n, 1n]);
@@ -170,10 +170,14 @@ Deno.test("spec 16: subtraction and conjugation refuse outside the opposite", ()
     expect(answerRanked(source, { a, e }), source)
       .toEqual("$!!.occurrence-denum-domain");
   }
-  for (const source of ["$$.s - $$.s", "($$.s).conjugate ()"]) {
-    expect(answerRanked(source, { s }), source)
-      .toEqual("$!!.denum-rank-domain");
-  }
+  expect(answerRanked("$$.s - $$.s", { s }))
+    .toEqual("$!!.denum-rank-domain");
+  // A ranked Denum has a conjugate (a33/11b): at rank one it is the Denum.
+  expect(tryDenumState(run("($$.s).conjugate ()", { s })))
+    .toEqual({ phase: 0n, rank: 1n, loads: [3n, 1n] });
+  const plane = ranked([3n, 4n, 5n, 6n]);
+  expect(tryDenumState(run("($$.p).conjugate ()", { p: plane }))?.loads)
+    .toEqual(conjugate([3n, 4n, 5n, 6n]));
   expect(answerRanked("$$.opposite $$.a", { a }))
     .toEqual("$!!.denum-rank-domain");
   expect(tryDenumState(run("$$.opposite $$.s", { s })))

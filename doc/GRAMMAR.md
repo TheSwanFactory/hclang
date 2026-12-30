@@ -250,8 +250,10 @@ All mathematical operators can use optional `.` prefix:
 - Two rank-zero Denums use the same natural `+` and `*`: concatenate loads or
   repeat the right loads, counting the emitted loads. Two Denums of the same
   rank add and multiply their loads by address, the product by the signed BSP
-  rule. Subtraction and conjugation need a rank. Mixed Denum products refuse.
-  See [FRAME-DENUM](extra/FRAME-DENUM.md).
+  rule. Two Denums of different positive ranks combine at the higher rank, with
+  the lower one upranked to it (`d.uprank s`). Subtraction and conjugation need
+  a rank, and rank zero refuses a ranked Denum. See
+  [FRAME-DENUM](extra/FRAME-DENUM.md).
 - Division: `/` or `./`. Two numbers divide exactly (`7 / 2` is `7/2`). An array
   or group divided by a positive count n is dealt into n channels, element i to
   channel i mod n, and answers the `RotorRouter` of those channels:

@@ -60,7 +60,7 @@ Deno.test("#623: ranked merge and BSP product answer one load per address", () =
   ).referent();
   expect(tryDenumState(next)).toEqual(state(1n, 1n, [32n, 41n]));
 });
-Deno.test("002.11: full receiver units, merge is not replay, mixed ranks refuse", () => {
+Deno.test("002.11: full receiver units, merge is not replay, mixed ranks uprank", () => {
   const a = denum(0n, 1n, [3n, 5n]);
   const z = denum(0n, 1n, []);
   const e = denum(0n, 1n, [1n, 0n]);
@@ -84,9 +84,21 @@ Deno.test("002.11: full receiver units, merge is not replay, mixed ranks refuse"
   expect(tryDenumState(value("$$.a * $$.b", raw, e))).toEqual(
     tryDenumState(raw),
   );
-  const mixed = denum(0n, 2n, []);
+  // Two positive ranks combine at the higher: the lower is upranked (a33/11a).
+  const higher = denum(0n, 2n, [1n, 2n, 0n, 1n]);
+  expect(tryDenumState(value("$$.a + $$.b", a, higher))).toEqual(
+    state(0n, 2n, [4n, 2n, 5n, 1n]),
+  );
+  expect(tryDenumState(value("$$.b + $$.a", a, higher))).toEqual(
+    state(0n, 2n, [4n, 2n, 5n, 1n]),
+  );
+  expect(tryDenumState(value("$$.a * $$.b", a, higher))).toEqual(
+    state(0n, 2n, [3n, 11n, 5n, 13n]),
+  );
+  // Rank zero has no ends, so it still refuses a ranked Denum.
+  const natural = constructDenum([count(3n), count(1n)]);
   for (const op of ["+", "*"]) {
-    expect(value(`$$.a ${op} $$.b`, a, mixed).toString()).toContain(
+    expect(value(`$$.a ${op} $$.b`, a, natural).toString()).toContain(
       "denum-rank-domain",
     );
   }
