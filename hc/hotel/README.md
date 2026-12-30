@@ -179,6 +179,12 @@ The mathematics of these is right, and the text is crowded:
 - **6.5 The laws of arithmetic hold of Denums** (`four-blocks.svg`)\
   Four blocks of encounters: two land on same, and two on different.\
   Model: `swp-009.svg`
+- **6A. Interlude: The inverted pyramid of integers** (`pyramid.svg`)\
+  One row for each Denum, Floors 0 to 4, Floor 0 at the bottom. The natural
+  reading is the height, in grey, and the diaphoric reading is the place across,
+  in green. The bits that cancel are faded, so each column keeps the same bits.
+  `shadows.svg` in step 10 counts the Xorridors at each place.\
+  Model: `swp-011.svg`
 
 ## Step 7: Give each sign a Xorridor
 

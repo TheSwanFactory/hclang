@@ -945,6 +945,49 @@ differences. `counted` is that bookkeeping, and it needs only the two Denums.
 # 0
 ```
 
+### 6A. Interlude: The inverted pyramid of integers
+
+Put every Denum in its place. Its height is its natural reading, `p + m`, and
+how far across it stands is its diaphoric reading, `p - m`. A row of `k` bits is
+a Xorridor of Floor `k`, so the heights are the Floors.
+
+![The inverted pyramid of integers.](hotel/pyramid.png)
+
+Floor `k` has `k + 1` places, one for each number of `0b1` from 0 to `k`. The
+places are two apart, because turning one `0b0` into `0b1` takes 1 from `p` and
+gives it to `m`. So even Floors have the even integers, and odd Floors the odd
+ones.
+
+```
+.places {.vs (_ & {value _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] |& {_ ~ vs}};
+; [floor0, floor1, floor2, floor3, floor4] & {places _}
+# [[0], [1, -1], [2, 0, -2], [3, 1, -1, -3], [4, 2, 0, -2, -4]]
+```
+
+Go up a column by adding `0b01`. The natural reading grows by two, and the
+integer stays. So every integer has a lowest row, and rows above it without end.
+
+```
+; [0b0, 0b010, 0b01010] & {[_.#, value _]}
+# [[1, 1], [3, 1], [5, 1]]
+; lower |& failing{[(_ + 0b01).#, value (_ + 0b01)] = [_.# + 2, value _]} .#
+# 0
+```
+
+To resolve a Denum is to go down its column to the lowest row. There, every bit
+is of one kind, and nothing is left to cancel. Those rows are the two edges of
+the pyramid.
+
+```
+; [(settle 0b01010) = (settle 0b0), (settle 0b0111) = (settle 0b11)]
+# [<>, <>]
+; [0b000, 0b00, 0b0, 0b, 0b1, 0b11, 0b111] & {value _}
+# [3, 2, 1, 0, -1, -2, -3]
+```
+
+**The integers are the two edges of the pyramid.** They meet at the point, Floor
+0, where the empty row is zero.
+
 ## 7. Give each sign a Xorridor
 
 So far an entry is one bit, and the numbers are of rank 1. Now let an entry be
@@ -2116,8 +2159,10 @@ bits it has, and 0 stands for any pair of zeros.
 ## 10. The numbers are a shadow of the Hotel
 
 A Xorridor is itself a row of bits, so it writes an integer too. That is its
-shadow: the Contrasts it is the same in, less those it differs in. Each Floor
-casts a row of Pascal's triangle: Floor `k`, the row of `k + 1` numbers.
+shadow: the Contrasts it is the same in, less those it differs in. The pyramid
+of 6A has one place for each Denum. Count the Xorridors that share each place,
+and each Floor is a row of Pascal's triangle: Floor `k`, the row of `k + 1`
+numbers.
 
 ![The Floors stack up as Pascal's triangle.](hotel/shadows.png)
 

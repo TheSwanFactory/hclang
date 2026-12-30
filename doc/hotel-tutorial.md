@@ -714,6 +714,46 @@ order of the bits. That is algebra, and it holds of every two rows. Here
 # [4, 5]
 ```
 
+### 6A. Interlude: The inverted pyramid of integers
+
+A Denum has two readings, so give it a place on a chart. Its height is the
+natural reading, `p + m`. How far across it stands is the diaphoric reading,
+`p - m`.
+
+![The inverted pyramid of integers.](../hc/hotel/pyramid.png)
+
+A row of `k` bits is a Xorridor of Floor `k`, so the heights are the Floors.
+`places` lists the integers on one Floor.
+
+```hc
+.places {.vs (_ & {value _}); [4, 3, 2, 1, 0, -1, -2, -3, -4] |& {_ ~ vs}};
+; [floor0, floor1, floor2, floor3, floor4] & {places _}
+# [[0], [1, -1], [2, 0, -2], [3, 1, -1, -3], [4, 2, 0, -2, -4]]
+```
+
+**Floor `k` has `k + 1` places, two apart.** Turn one `0b0` into `0b1`, and `p`
+loses 1 while `m` gains 1, so `p - m` drops by 2. Even Floors have the even
+integers, and odd Floors the odd ones.
+
+**Adding `0b01` goes straight up.** The count grows by 2 and the integer stays.
+Here is the column above 1, with the count of each row and then its value.
+
+```hc
+; [0b0, 0b010, 0b01010] & {[_.#, value _]}
+# [[1, 1], [3, 1], [5, 1]]
+```
+
+**Resolving goes straight down.** It stops when every bit is of one kind, for
+then nothing is left to cancel. Those rows are the two edges of the pyramid.
+
+```hc
+; [0b000, 0b00, 0b0, 0b, 0b1, 0b11, 0b111] & {value _}
+# [3, 2, 1, 0, -1, -2, -3]
+```
+
+So each integer has exactly one row on an edge. **The integers are the two edges
+of the pyramid,** and they meet at the point, where the empty row is zero.
+
 ## 7. Give each sign a Xorridor
 
 In step 6 an entry was one bit, and that bit was a sign: +1 or -1. An entry can
@@ -1505,9 +1545,11 @@ shadow.
 # [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
 ```
 
-That is Pascal's triangle, one row for each Floor. The reason is that a Xorridor
-of Floor `k` has `k` bits, and its shadow depends only on how many of them are
-`0b1`. The number of ways to choose which ones is a binomial coefficient.
+These are the places of the pyramid in 6A, now with the number of Xorridors that
+share each. That is Pascal's triangle, one row for each Floor. The reason is
+that a Xorridor of Floor `k` has `k` bits, and its shadow depends only on how
+many of them are `0b1`. The number of ways to choose which ones is a binomial
+coefficient.
 
 ![The Floors stack up as Pascal's triangle.](../hc/hotel/shadows.png)
 
