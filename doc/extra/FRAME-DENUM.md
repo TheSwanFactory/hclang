@@ -55,14 +55,15 @@ is written as one load per address, at phase zero; the operands' phases do not
 reach it. A sum's load total is the sum of the totals and a product's the
 product, which is what the retired 002.11 phase laws recorded.
 
-Two different positive ranks combine at the higher one: `+` and `*` cast the
-lower Denum first. `cast [d, s]` reads a ranked Denum at the higher rank s. An
+Two different positive ranks combine at the higher one: `+` and `*` uprank the
+lower Denum first. `d.uprank s` answers a ranked Denum at the higher rank s. An
 entry of rank r is r bits, the first for the end and the rest for the axis, and
-the cast gives it ID for the axis bits it lacks. So the load at address i moves
-to address i times 2 ** (s - r), and no load is lost. A cast to a lower rank
-refuses, and so does a cast from rank zero. Rank zero has no ends, so it refuses
-a ranked Denum in `+` and `*`. This replaces the 002.11 rule that rank
-conversion is excluded
+upranking gives it ID for the axis bits it lacks. So the load at address i moves
+to address i times 2 ** (s - r), zeroes fill the rest, and no load is lost. Rank
+is a property of the Denum and no part of its type, so this is a method that
+answers a new Denum; it is what a33/11a calls the cast. A lower rank refuses,
+and so does rank zero. Rank zero has no ends, so it refuses a ranked Denum in
+`+` and `*`. This replaces the 002.11 rule that rank conversion is excluded
 ([a33/11a](../../spec/a33-shannons-hotel/11a-Ternary-adding-casts-to-the-larger-grain.md)).
 
 `.conjugate ()` on a positive rank exchanges the two ends of every axis but the

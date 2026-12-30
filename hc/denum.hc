@@ -10,8 +10,8 @@ written as one load per address.
 The third hash answers a raw Denum (Shtuka 002.11).
 
 A Denum is unresolved: it keeps every load. `Denum` also reads a Xorridor, a
-row of bits, at its grain. `cast` reads a ranked Denum at a higher rank, and
-`+` and `*` cast before they combine two positive ranks. `.conjugate ()`
+row of bits, at its grain. `.uprank s` answers a ranked Denum at the higher
+rank s, and `+` and `*` uprank before they combine two positive ranks. `.conjugate ()`
 exchanges the two ends of every axis but the first (spec a33/11 to 11e).
 ```
 
@@ -141,20 +141,17 @@ A rank-zero tally has no antipodes and refuses.
 .mixed_flop {.a _; .d (a .0); .x (a .1);
   (([] + x) & {_.##}) | (natural (d & {_}))};
 ```
-A **cast** reads a ranked Denum at a higher rank (spec a33/11a). An entry of
-rank r is r bits: the first says which end, and the rest say which axis. The
-cast gives each entry ID for the axis bits it lacks, and those come last. So the
-load at address i moves to address i times `2 ** (s - r)`, and every other
-address holds 0. No load is lost. A cast to a lower rank would have to drop
-loads, and rank zero has no ends, so both refuse.
+**Uprank** answers a ranked Denum at a higher rank (spec a33/11a). An entry of
+rank r is r bits: the first says which end, and the rest say which axis.
+Upranking gives each entry ID for the axis bits it lacks, and those come last.
+So the load at address i moves to address i times `2 ** (s - r)`, and every
+other address holds 0. No load is lost. A lower rank would have to drop loads,
+and rank zero has no ends, so both refuse. Rank is a property of the Denum, so
+this answers a new Denum and changes no type.
 ```
-.cast-loads {.a _; .w (a .0); .k (a .1); w &| {[_] + (((k - 1).#) [0])}};
+.uprank-loads {.a _; .w (a .0); .k (a .1); w &| {[_] + (((k - 1).#) [0])}};
 .lifted {.a _; .d (a .0); .s (a .1);
-  ranked [s, cast-loads [(loads-of d), (2 ** (s - (d .*%)))]]};
-.cast {.a _; .d (a .0); .s (a .1);
-  (is-denum d) ? {
-    ((is-count s) ? {((d .*%) .> 0) ? {s .>= (d .*%)}}) ? {lifted [d, s]} : {$!!.denum-rank-domain}
-  } : {$!!.invalid-denum}};
+  ranked [s, uprank-loads [(loads-of d), (2 ** (s - (d .*%)))]]};
 .higher {.a _; ((a .0) .>= (a .1)) ? {a .0} : {a .1}};
 ```
 The **conjugate** of a ranked Denum exchanges the two ends of every later axis
@@ -200,7 +197,7 @@ loads floored at one, not the structural Size of the stored zeros.
     # Natural arithmetic on raw-shadow-shaped Denum pairs.
     .+ {.x _; .d _^; (is-denum x) ? {
       ((d .*%) = (x .*%)) ? {((d .*%) = 0) ? {occurrence_add [d, x]} : {ranked_add [d, x]}} : {
-        # Two positive ranks: cast the lower to the higher, then merge.
+        # Two positive ranks: uprank the lower to the higher, then merge.
         .s (higher [(d .*%), (x .*%)]);
         (((d .*%) * (x .*%)) = 0) ? {$!!.denum-rank-domain} : {ranked_add [(lifted [d, s]), (lifted [x, s])]}}
     } : {((d .*%) = 0) ? {mixed_flop [d, x]} : {$!!.denum-rank-domain}}};
@@ -212,6 +209,8 @@ loads floored at one, not the structural Size of the stored zeros.
     .- {.x _; .d _^; ((d .*%) = 0) ? {
       (is-denum x) ? {$!!.occurrence-denum-domain} : {(d & {_}) - x}
     } : {$!!.denum-rank-domain}};
+    .uprank {.s _; .d _^;
+      ((is-count s) ? {((d .*%) .> 0) ? {s .>= (d .*%)}}) ? {lifted [d, s]} : {$!!.denum-rank-domain}};
     .conjugate {.d _^; ((d .*%) = 0) ? {$!!.occurrence-denum-domain} : {conjugate-of [(loads-of d), (d .*%)]}};
     # The text is the constructor applied to the Denum as written, its
     # children and, when ranked, its rank, as a plain array.
@@ -436,27 +435,28 @@ axis.
 # [2, [0]]
 ```
 
-## The cast
+## Uprank
 
-`cast [d, s]` reads a ranked Denum at the higher rank s. The load at address i
-moves to address i times `2 ** (s - r)`, so no load is lost and the Natural
-reading is unchanged. Casting in two steps is casting in one.
+`d.uprank s` answers a ranked Denum at the higher rank s. The load at address i
+moves to address i times `2 ** (s - r)`, and zeroes fill the rest, so no load
+is lost and the Natural reading is unchanged. Upranking in two steps is
+upranking in one.
 
 ```
-; “” (cast [Denum [.*% 1; 3, 1], 2])
+; “” ((Denum [.*% 1; 3, 1]).uprank 2)
 # “Denum [.*% 2; 3, 0, 1, 0]”
-; “” (cast [Denum 0b0010, 3])
+; “” ((Denum 0b0010).uprank 3)
 # “Denum [.*% 3; 3, 0, 0, 0, 1, 0, 0, 0]”
-; (cast [cast [Denum 0b0010, 2], 3]) = (cast [Denum 0b0010, 3])
+; (((Denum 0b0010).uprank 2).uprank 3) = ((Denum 0b0010).uprank 3)
 # <>
-; [(Denum 0b0010).##, (cast [Denum 0b0010, 3]).##, (cast [Denum 0b0010, 3]).####]
+; [(Denum 0b0010).##, ((Denum 0b0010).uprank 3).##, ((Denum 0b0010).uprank 3).####]
 # [4, 4, [2, 0, 0, 0]]
-; [cast [Denum 0c13, 1], cast [Denum [3, 1], 2], cast [[3, 1], 2]]
-# [$!!.denum-rank-domain, $!!.denum-rank-domain, $!!.invalid-denum]
+; [(Denum 0c13).uprank 1, (Denum [3, 1]).uprank 2, (Denum 0c13).uprank 2.5]
+# [$!!.denum-rank-domain, $!!.denum-rank-domain, $!!.denum-rank-domain]
 ```
 
 Two Denums of different positive ranks are combined at the higher rank: `+` and
-`*` cast the lower one first (spec a33/11a). Rank zero has no ends, so it still
+`*` uprank the lower one first (spec a33/11a). Rank zero has no ends, so it still
 refuses a ranked Denum.
 
 ```
@@ -505,11 +505,11 @@ units of ranks 3 and 4. `unit [t, i]` has one load, at address i.
 ; .units3 ((upto 8) &|& (upto 8)); .units4 ((upto 16) &|& (upto 16));
 ```
 
-**Heredity.** A cast keeps its signs: casting a product is the product of the
-casts.
+**Heredity.** Upranking keeps the signs: the uprank of a product is the product
+of the upranks.
 
 ```
-; (units3 |& {.a _; (same [cast [(unit [3, a .0]) * (unit [3, a .1]), 4], (cast [unit [3, a .0], 4]) * (cast [unit [3, a .1], 4])]).!}).#
+; (units3 |& {.a _; (same [((unit [3, a .0]) * (unit [3, a .1])).uprank 4, ((unit [3, a .0]).uprank 4) * ((unit [3, a .1]).uprank 4)]).!}).#
 # 0
 ```
 
