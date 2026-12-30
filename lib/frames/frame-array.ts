@@ -367,6 +367,10 @@ export class FrameArray extends FrameList {
   public override apply(argument: Frame, _parameter: Frame): Frame {
     const declared = this.applicationMethod();
     if (declared) {
+      // A value applied to a type is cast to it (spec a34). A list that
+      // collects holds a type as it holds anything else.
+      const cast = argument.referent().castOfDeclared(this);
+      if (cast !== undefined) return cast;
       const bound = new BoundMethod(
         declared.method as FrameLazy,
         this,

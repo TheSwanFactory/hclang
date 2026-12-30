@@ -8,7 +8,9 @@ The HC class in [denum.hc](../../hc/denum.hc) implements the
 - .# reads occurrence Count. A Denum stores no Count: its Count is its number of
   children (#623).
 - .## reads ordinary recursive positive terminal Size; Denums read the sum of
-  numerical loads, floored at one, directly and when nested.
+  numerical loads, directly and when nested. At rank zero that sum is floored at
+  one. At a positive rank it is not: a ranked Denum of zero has the Size 0
+  ([a33/12d](../../spec/a33-shannons-hotel/12d-Ternary-the-denum-fixed.md)).
 - .### constructs the raw Denum. A genuine Denum reconstructs its rank and
   children. An ordinary Frame answers the rank-zero Denum of its children's
   Sizes; an ordinary empty Frame and scalar Count zero observe Count 0, Size 1,
@@ -25,9 +27,13 @@ The rank is the grain, and the load at an address is the number of pieces that
 spell it: `Denum 0c0113` is `Denum [.*% 2; 1, 2, 0, 1]`. The same bits at
 another grain have another Denum. A Denum is unresolved. Its Natural reading is
 `.##`, the number of entries, and its Diaphoric reading is `.####`, with the two
-ends of each axis cancelled. The one exception is a Xorridor with no entries:
-`.##` is a Size, and a Size is floored at one, so `(Denum 0b).##` is `1` though
-its loads are `[0, 0]`.
+ends of each axis cancelled. A Xorridor with no entries reads 0: `(Denum 0b).##`
+is `0`, and so is the `.##` of any product with it.
+
+A Denum applied to a type is cast to it
+([a34](../../spec/a34-a-value-applied-to-a-type-is-cast.md)): it is answered
+when it has that type, and any other type answers `$!.cast-domain`. `uprank` is
+no cast.
 
 ## Receiving state
 

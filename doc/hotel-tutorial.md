@@ -1210,16 +1210,20 @@ never the strip. HC writes an entry of two bits as one digit after `0c`: 0 for
 KD <- './hc/denum.hc';
 .Denum (KD.Denum);
 .z (Denum 0c0001111);
-; [((walk & {as-xorridor _}) | 0b) = 0c0001111, z & {_}, z.####]
-# [<>, [3, 4, 0, 0], [3, 4]]
-; [(z * (z.conjugate ())) & {_}, (z * (z.conjugate ())).####, ((Denum 0b001) + z) & {_}, ((Denum 0b001) * z).####]
-# [[25, 12, 0, 12], [25, 0], [5, 4, 1, 0], [3, 4]]
+; [((walk & {as-xorridor _}) | 0b) = 0c0001111, z & {_}, z.##, z.####]
+# [<>, [3, 4, 0, 0], 7, [3, 4]]
+; [(z * (z.conjugate ())) & {_}, (z * (z.conjugate ())).##, (z * (z.conjugate ())).####]
+# [[25, 12, 0, 12], 49, [25, 0]]
+; [((Denum 0b001) + z) & {_}, ((Denum 0b001) * z).####, (z * (Denum 0c)).##]
+# [[5, 4, 1, 0], [3, 4], 0]
 ```
 
 The first line brings in a file that comes with HC, and the second takes the
-name `Denum` from it. `& {_}` lists the counts a Denum holds, and `.####` is its
-diaphoric reading. `+` joins, `*` multiplies under `cayley`, and both uprank
-first when the ranks differ. These are the numbers this page found on strips.
+name `Denum` from it. `& {_}` lists the counts a Denum holds. `.##` is its
+natural reading and `.####` is its diaphoric reading. `+` joins, `*` multiplies
+under `cayley`, and both uprank first when the ranks differ. `0c` is the row of
+no entries, which is zero, and 7 times 0 has no entries. These are the numbers
+this page found on strips.
 
 This sequence is known. It is the **Cayley-Dickson construction**, named after
 Arthur Cayley and Leonard Dickson. There, a number of one rank is a pair of
@@ -1381,30 +1385,30 @@ them.
 
 ## Appendix A: the signs in one place
 
-| Sign                 | What it means                                           |
-| -------------------- | ------------------------------------------------------- |
-| `.x 5;`              | give the name `x` to 5                                  |
-| `@x 6`               | inside a function, change what an outer `x` holds       |
-| `<>` and `()`        | yes and no                                              |
-| `0b0`, `0b1`         | the two bits; `0b011` is a row of three, `\0\` of none  |
-| `Denum 0c13`         | HC's count of each kind of two-bit entry in a row       |
-| `[1, 2]`, `[]`       | a list, and an empty list                               |
-| `xs .0`, `xs.#`      | the first member of `xs`, and how many it has           |
-| `{_ * 2}`            | a function; `_` is whatever it is given                 |
-| `.a^{a * 2}`         | the same function, with its input named                 |
-| `(.a, .b)^{a - b}`   | a function of two inputs                                |
-| `test ? this : that` | `this` if the test is yes, and otherwise `that`         |
-| `x = y`              | are they the same?                                      |
-| `x.!`                | the opposite of `x`                                     |
-| `x - y`              | the difference between two states, or two numbers       |
-| `x +^ y`             | XOR, place by place: `0b1` where the bits differ        |
-| `x +& y`             | `0b1` where both are                                    |
-| `x + y`              | add two numbers, or join two lists                      |
-| `<0b0, 0b1>`         | a **schema**, which lists what is allowed               |
-| `<^F>`               | the schema of whatever `F` makes                        |
-| `<[T]>`              | the schema of a list of `T`s, of any length             |
-| `x ~ T`              | is `x` allowed by the schema `T`, or a member of a list |
-| `{claim} ?~ (.x T)`  | does the claim hold of every `x` that `T` allows?       |
+| Sign                           | What it means                                                |
+| ------------------------------ | ------------------------------------------------------------ |
+| `.x 5;`                        | give the name `x` to 5                                       |
+| `@x 6`                         | inside a function, change what an outer `x` holds            |
+| `<>` and `()`                  | yes and no                                                   |
+| `0b0`, `0b1`                   | the two bits; `0b011` is a row of three, `\0\` of none       |
+| `Denum 0c13`, `d.##`, `d.####` | HC's Denum of a row of two-bit entries, and its two readings |
+| `[1, 2]`, `[]`                 | a list, and an empty list                                    |
+| `xs .0`, `xs.#`                | the first member of `xs`, and how many it has                |
+| `{_ * 2}`                      | a function; `_` is whatever it is given                      |
+| `.a^{a * 2}`                   | the same function, with its input named                      |
+| `(.a, .b)^{a - b}`             | a function of two inputs                                     |
+| `test ? this : that`           | `this` if the test is yes, and otherwise `that`              |
+| `x = y`                        | are they the same?                                           |
+| `x.!`                          | the opposite of `x`                                          |
+| `x - y`                        | the difference between two states, or two numbers            |
+| `x +^ y`                       | XOR, place by place: `0b1` where the bits differ             |
+| `x +& y`                       | `0b1` where both are                                         |
+| `x + y`                        | add two numbers, or join two lists                           |
+| `<0b0, 0b1>`                   | a **schema**, which lists what is allowed                    |
+| `<^F>`                         | the schema of whatever `F` makes                             |
+| `<[T]>`                        | the schema of a list of `T`s, of any length                  |
+| `x ~ T`                        | is `x` allowed by the schema `T`, or a member of a list      |
+| `{claim} ?~ (.x T)`            | does the claim hold of every `x` that `T` allows?            |
 
 `x +| y` is `0b1` where either bit is. `x .< y` and `x .> y` ask whether `x` is
 less or more than `y`, and `p : q` is "p or q". A branch in braces runs only if

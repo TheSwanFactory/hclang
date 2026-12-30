@@ -5,8 +5,19 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
-## v0.94.1 2026-12-29
+## v0.95.0 2026-12-29
 
+- **Breaking: a ranked Denum of zero has the Size 0.** `.##` of a Denum of
+  positive rank is the total of its loads, which is its Natural reading, the
+  number of entries. It was floored at one, so `(Denum 0b).##` was `1`, and so
+  was the `.##` of any product with zero. Both are now `0`. A Denum of rank zero
+  and every other frame keep the floor: `(Denum []).##` and `[.## 0].##` are
+  still `1`.
+- **Breaking: a Denum applied to a type is cast to it.** It is answered when it
+  has that type, and any other type answers `$!.cast-domain`:
+  `(Denum 0b0111) (0c.<>)` appended a load of 1 and said nothing. The same holds
+  of every aggregate that declares its own application. A list that collects
+  still holds a type as it holds anything else.
 - **The Hotel names the Denum.** `doc/hotel-tutorial.md` and `hc/hotel.hc` now
   say Denum for the unresolved counts of a strip, and natural reading and
   diaphoric reading for the two ways to read it; they said "diaphoric number",
@@ -15,7 +26,7 @@
   names the requirements on the law: Identity, Conjugation, Independence and
   Heredity. It shows HC's own `Denum` once, at the end of the ladder.
   `hc/hotel.hc` counts HC's Denum against its own strips, the empty one
-  included, in 13 new claims. Nothing in the language changed.
+  included, in 13 new claims.
 
 ## v0.94.0 2026-12-29
 

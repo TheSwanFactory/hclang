@@ -74,6 +74,20 @@ export class FrameType extends Frame implements FrameMatcher {
       : cast;
   }
 
+  /**
+   * The cast of a value whose application is its own declared rule, such as a
+   * Denum. Such a value has no other use for a type, so the rule of a34 is
+   * whole: a value that has this type already is answered, and any other is
+   * `$!.cast-domain`.
+   */
+  public override castOfDeclared(value: Frame): Frame {
+    const cast = this.castOf(value);
+    if (cast) return cast;
+    return this.matches(value)
+      ? value
+      : Frame.error(`$!.cast-domain ${subjectOf(value)} ${subjectOf(this)}`);
+  }
+
   public override toString(): string {
     return `(${this.representative.toString()}).<>`;
   }

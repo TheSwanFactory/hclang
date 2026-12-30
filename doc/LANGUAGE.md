@@ -1312,9 +1312,10 @@ without descending into their candidate graphs.
 loads. The loads are never padded by observation. A ranked Denum,
 `Denum [.*% r; …]`, wraps its loads onto 2 ** r addresses, and ranks never
 convert implicitly. The canonical empty Denum, like an ordinary empty Frame, has
-Count 0 and unit terminal Size 1. Denum Size is the numerical load total floored
-at one. See [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A
-failed observation of the host or of a child propagates unchanged. No closure
+Count 0 and unit terminal Size 1. Denum Size is the numerical load total. At
+rank zero it is floored at one; a ranked Denum of zero has Size 0. See
+[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits. A failed
+observation of the host or of a child propagates unchanged. No closure
 execution, resource read, stream consumption or schema match is needed for these
 observations. `.#` keeps its nil/all application behavior, and a leading
 receiverless `.##` is an address. A runtime error short-circuits evaluation as

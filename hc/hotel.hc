@@ -1608,13 +1608,11 @@ law can be read from what Merge keeps.
 and never the strip. It is counted here against the strips, the empty one
 included. A strip is first written as one row of Bits: `row` joins the bits of
 a strip of rank 1, and `rank2` joins the histories of a walk and regroups that
-row two bits to an entry (spec a34). `counts` lists the loads, and `total`
-adds them.
+row two bits to an entry (spec a34). `counts` lists the loads.
 ```
 KD <- './hc/denum.hc';
 .Denum (KD.Denum);
 .counts {KD.loads-of _};
-.total {KD.load_sum (counts _)};
 .row {_ | 0b};
 .rank1 {Denum (row _)};
 .rank2 {Denum ((row (_ & {as-xorridor _})) (0c.<>))};
@@ -1624,35 +1622,34 @@ KD <- './hc/denum.hc';
 # [0c0001111, [3, 4, 0, 0], [3, 4], [0, 0, 0, 0]]
 ```
 **Its loads are the Denum, and its two readings are the readings.** The
-natural reading is the number of entries (a33/11d), so it is `.#` of the
-strip, and the total of the loads equals it. `.####` is the diaphoric
+natural reading is the number of entries (a33/11d): `.#` of the strip, and
+`.##` of the Denum, which is the total of its loads. `.####` is the diaphoric
 reading. That is counted on all 15 strips and all 21 walks.
 ```
-; strips |& failing{[counts (rank1 _), total (rank1 _), (rank1 _).####] = [sides _, _.#, [value _]]} .#
+; strips |& failing{[counts (rank1 _), (rank1 _).##, (rank1 _).####] = [sides _, _.#, [value _]]} .#
 # 0
-; walks |& failing{[counts (rank2 _), total (rank2 _), (rank2 _).####] = [denum _, _.#, point _]} .#
+; walks |& failing{[counts (rank2 _), (rank2 _).##, (rank2 _).####] = [denum _, _.#, point _]} .#
 # 0
 ```
-**`.##` is a Size, and not the natural reading.** A Size is floored at one,
-so it reads 1 where the strip has no entry. A product with the empty strip
-has no entry either: 7 times 0 is 0, and its Size is 1.
+**Zero has no entry.** The empty strip reads 0, and so does its Denum, at
+every rank. A product with it has no entry either: 7 times 0 is 0.
 ```
-; [[].#, total (rank1 []), (rank1 []).##, (rank2 walk).##]
-# [0, 0, 1, 7]
-; [(times [cayley, walk, []]).#, total ((rank2 walk) * (rank2 [])), ((rank2 walk) * (rank2 [])).##]
-# [0, 0, 1]
+; [[].#, (rank1 []).##, (rank2 []).##, (rank2 walk).##]
+# [0, 0, 0, 7]
+; [(times [cayley, walk, []]).#, ((rank2 walk) * (rank2 [])).##, ((rank2 walk) * (rank2 [])).####]
+# [0, 0, [0, 0]]
 ```
 **Join, meet and conjugate need only the loads.** The Denum of a sum, of a
-product and of a conjugate is counted against the strips, with the total of
-each. The natural reading adds, multiplies and stays.
+product and of a conjugate is counted against the strips, with the natural
+reading of each. The natural reading adds, multiplies and stays.
 ```
-; cases |& failing((.xs, .ys)^{.d ((rank1 xs) + (rank1 ys)); [counts d, total d] = [sides (xs + ys), xs.# + (ys.#)]}) .#
+; cases |& failing((.xs, .ys)^{.d ((rank1 xs) + (rank1 ys)); [counts d, d.##] = [sides (xs + ys), xs.# + (ys.#)]}) .#
 # 0
-; cases |& failing((.xs, .ys)^{.d ((rank1 xs) * (rank1 ys)); [counts d, total d] = [sides (multiply [xs, ys]), xs.# * (ys.#)]}) .#
+; cases |& failing((.xs, .ys)^{.d ((rank1 xs) * (rank1 ys)); [counts d, d.##] = [sides (multiply [xs, ys]), xs.# * (ys.#)]}) .#
 # 0
-; (walks &|& walks) |& failing((.xs, .ys)^{.d ((rank2 xs) * (rank2 ys)); [counts d, total d] = [denum (times [cayley, xs, ys]), xs.# * (ys.#)]}) .#
+; (walks &|& walks) |& failing((.xs, .ys)^{.d ((rank2 xs) * (rank2 ys)); [counts d, d.##] = [denum (times [cayley, xs, ys]), xs.# * (ys.#)]}) .#
 # 0
-; walks |& failing{.d ((rank2 _).conjugate ()); [counts d, total d] = [denum (conjugate _), _.#]} .#
+; walks |& failing{.d ((rank2 _).conjugate ()); [counts d, d.##] = [denum (conjugate _), _.#]} .#
 # 0
 ```
 **Two ranks add at the higher (a33/11a).** `.uprank` gives each entry the
@@ -1662,7 +1659,7 @@ That is counted, on every strip of up to three bits with every walk of up to
 two steps.
 ```
 .lifted {_ & {[0b0, _]}};
-; strips |& failing{.d ((rank1 _).uprank 2); [counts d, total d] = [denum (lifted _), _.#]} .#
+; strips |& failing{.d ((rank1 _).uprank 2); [counts d, d.##] = [denum (lifted _), _.#]} .#
 # 0
 ; (strips &|& walks) |& failing((.xs, .ys)^{(counts ((rank1 xs) + (rank2 ys))) = (denum ((lifted xs) + ys))}) .#
 # 0
