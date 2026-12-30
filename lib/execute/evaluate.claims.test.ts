@@ -808,6 +808,135 @@ describe("evaluate: a claim about what a constructor makes (spec a31/18)", () =>
   });
 });
 
+describe("evaluate: a claim about a count (spec a35/11, a35/11c)", () => {
+  const COUNTS = `.B (0b0.<>); .C (0c0.<>); .Bit <0b0, 0b1>;
+.mul (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y} | 0b};
+.tally (.xs, .x)^{(xs |& {_ = x}).#};
+.sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
+.value {.s (sides _); (s .0) - (s .1)};
+.counted (.a, .b)^{
+  [(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]
+};`;
+  const THREE = ".xs <B>, .ys <B>, .zs <B>";
+
+  it("adds for what is joined, and multiplies for pairs", () => {
+    asked(COUNTS, THREE, [
+      ["(xs + ys).# = (xs.# + (ys.#))", "<>"],
+      ["(xs + ys).# = (ys + xs).#", "<>"],
+      ["(xs + 0b01).# = (xs.# + 2)", "<>"],
+      ["(mul [xs, ys]).# = (xs.# * (ys.#))", "<>"],
+      ["(mul [xs, ys + zs]).# = ((mul [xs, ys]).# + ((mul [xs, zs]).#))", "<>"],
+      ["(xs & {_.!}).# = (xs.#)", "<>"],
+      ["(xs + 0b1).# = (xs.#)", "()"],
+      ["(xs + xs).# = 3", "()"],
+      ["(xs + xs).# = 2", SOME],
+      ["(xs + ys).# = (xs.# * (ys.#))", SOME],
+      ["(xs + ys).# = (xs.#)", SOME],
+      ["xs.# = (ys.#)", SOME],
+      // As many pairs as the shorter has, and as many bits as the longer.
+      ["(xs |&| ys).# = (xs.#)", SOME],
+      ["(xs +^ ys).# = (xs.#)", SOME],
+    ]);
+  });
+
+  it("is a sum over the kinds of piece, of how often each occurs", () => {
+    asked(COUNTS, THREE, [
+      ["(((sides xs) .0) + ((sides xs) .1)) = (xs.#)", "<>"],
+      ["(sides (xs.!)) = [(sides xs) .1, (sides xs) .0]", "<>"],
+      ["(sides (xs + ys)) = (sides (ys + xs))", "<>"],
+      ["(sides (mul [xs, ys])) = (sides (mul [ys, xs]))", "<>"],
+      ["(sides (mul [xs, ys])) = (counted [sides xs, sides ys])", "<>"],
+      [
+        "(sides (mul [mul [xs, ys], zs])) = (sides (mul [xs, mul [ys, zs]]))",
+        "<>",
+      ],
+      ["(value (xs + (ys.!))) = ((value xs) - (value ys))", "<>"],
+      ["(value (mul [xs, ys])) = ((value xs) * (value ys))", "<>"],
+      ["(value (xs + (xs.!))) = 0", "<>"],
+      ["(-(value xs)) = (value (xs.!))", "<>"],
+      ["((value xs) = (value ys)) = ((value (xs + (ys.!))) = 0)", "<>"],
+      ["(value (xs + 0b0)) = (value xs)", "()"],
+      ["(value xs) = (xs.#)", SOME],
+      ["(sides xs) = (sides (xs.!))", SOME],
+      ["(sides (mul [xs, ys])) = (sides (xs + ys))", SOME],
+      // A Denum is not the row, since the order is forgotten.
+      ["((sides xs) = (sides ys)) = (xs = ys)", SOME],
+    ]);
+    asked(COUNTS, ".xs <C>, .ys <C>", [
+      [
+        "(0c0123 & {tally [xs + ys, _]}) = (0c0123 & {tally [ys + xs, _]})",
+        "<>",
+      ],
+      [
+        "((xs |& {_ ~ <0c0, 0c1>}).# + ((xs |& {_ ~ <0c2, 0c3>}).#)) = (xs.#)",
+        "<>",
+      ],
+      [
+        "((xs |& {_ ~ <0c0, 0c1>}).# + ((xs |& {_ ~ <0c1, 0c2>}).#)) = (xs.#)",
+        SOME,
+      ],
+    ]);
+  });
+
+  it("does not depend on an order, where the order is not known", () => {
+    asked(COUNTS, THREE, [
+      [
+        "(sides (mul [zs, xs + ys])) = (sides ((mul [zs, xs]) + (mul [zs, ys])))",
+        "<>",
+      ],
+      [
+        "(sides (mul [xs + zs, xs + ys])) = (sides (mul [xs + ys, xs + zs]))",
+        "<>",
+      ],
+      ["(mul [zs, xs + ys]) ~ <B>", "<>"],
+      ["(mul [zs, xs + ys]) = ((mul [zs, xs]) + (mul [zs, ys]))", SOME],
+      // Two orders that are not known are not one order.
+      ["(mul [zs, xs + ys]) = (mul [zs, ys + xs])", SOME],
+      ["((mul [zs, xs + ys]) +^ (mul [zs, xs + ys])) = 0b", SOME],
+    ]);
+  });
+
+  it("is of a list too, and of one whose elements are not listed", () => {
+    const LISTS = `${COUNTS} .Law <.?+ [{_ = (_.!).!}];>;`;
+    asked(LISTS, ".ps <[Bit]>, .qs <[Law]>, .rs <[Law]>", [
+      ["(ps & {_}).# = (ps.#)", "<>"],
+      ["((ps |& {_ = 0b0}).# + ((ps |& {_ = 0b1}).#)) = (ps.#)", "<>"],
+      ["(qs &|& rs).# = (rs.# * (qs.#))", "<>"],
+      ["(qs |& {<>}).# = (qs.#)", "<>"],
+      ["(qs |& {()}).# = 0", "<>"],
+      // What lists no value is not said to have none.
+      ["qs.# = 0", SOME],
+      ["(qs |& {_ = <>}).# = (qs.#)", SOME],
+    ]);
+  });
+
+  it("is a number: not nil, not a no, and of no type that is asked", () => {
+    asked(COUNTS, THREE, [
+      ["xs.# = ()", "()"],
+      ["(xs.# ? {1} : {2}) = 1", "<>"],
+      ["(xs.# : {2}) = (xs.#)", "<>"],
+      ["xs.# ~ <0, 1>", SOME],
+      ["((xs.#).!) = (xs.#)", OPEN],
+      ["(xs.# / 2) = (xs.# / 2)", OPEN],
+    ]);
+    expect(answer(`${COUNTS} {xs.# + 1} ?~ (.xs <B>)`)).toContain(
+      "$!.type-error",
+    );
+  });
+
+  it("is not of what a law says, nor of a list that keeps an error", () => {
+    // `1 +^ 0b1` errors, and the list keeps that as an element.
+    asked(".Odds <[<0b0, 1>]>;", ".os Odds", [
+      ["(os & {_ +^ 0b1}).# = (os.#)", OPEN],
+      ["(os |& {(_ +^ 0b1) = 0b1}).# = (os.#)", OPEN],
+      // One test that errors is the whole answer, though both sides are alike.
+      ["[(os |& {(_ +^ 0b1) = (_ +^ 0b1)}).#] = [os.#]", SOME],
+    ]);
+    // A law is read of any one value, and not of how many it has in it.
+    asked(".Sized <.?+ [{_ .# = 1}];>;", ".s Sized", [["s.# = 1", OPEN]]);
+  });
+});
+
 describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
   const ROWS = `.B (0b0.<>); .C (0c0.<>); .Bit <0b0, 0b1>; .Strip <[Bit]>;
 .multiply (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y}};
@@ -1116,14 +1245,15 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
     );
   });
 
-  it("leaves counting to no rule, and bytes too", () => {
-    asked(ROWS, ".xs <B>, .ys <B>", [
-      ["(xs & {_}) .# = (xs .#)", OPEN],
+  it("leaves bytes to no rule, and an order that is not known", () => {
+    asked(ROWS, ".xs <0b0.<>>, .ys <0b0.<>>, .zs <0b0.<>>", [
+      ["(mul [zs, xs + ys]) = (mul [zs, xs + ys])", OPEN],
     ]);
-    asked("", ".xs <\\00\\.<>>", [["(xs & {_}) = (xs & {_})", "<>"], [
-      "xs.!.! = xs",
-      OPEN,
-    ]]);
+    asked("", ".xs <\\00\\.<>>", [
+      ["(xs & {_}) = (xs & {_})", "<>"],
+      ["xs.!.! = xs", OPEN],
+      ["(xs + xs) = (xs + xs)", OPEN],
+    ]);
   });
 });
 
@@ -1790,6 +1920,101 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(rows.settled).toBeGreaterThan(120);
     expect(rows.examples).toBeGreaterThan(80);
     expect(lists.settled).toBeGreaterThan(40);
+  });
+
+  // Spec a35/11c: how many there are, and how often each occurs.
+  it("of counts of rows and lists", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 35;
+    const GIVEN = `.B (0b0.<>); .C (0c0.<>); .Two <0b0, 0b1>; .Loose <0b1, ()>;
+.Law <.?+ [{_ = (_.!).!}];>; .tally (.xs, .x)^{(xs |& {_ = x}).#};`;
+    const ROWS = "0b 0b0 0b1 0b01 0b10 0b011 0c 0c1 0c20 0c012".split(" ");
+    const LISTS = "[] [0b0] [0b1] [0b0,0b1] [0b1,0b1,0b0] [()] [0b1,()]".split(
+      " ",
+    );
+    const name = (): string => pick(["p", "p", "q"]);
+    const some = (depth: number): string => {
+      if (depth === 0) return random() < 0.85 ? name() : pick(["0b01", "0c1"]);
+      const next = (): string => some(depth - 1);
+      return pick([
+        () => `(${next()} + ${next()})`,
+        () => `(${next()} + ${pick(["0b1", "[0b1]", "[0b0,0b1]"])})`,
+        () => `(${next()}.!)`,
+        () => `(${next()} & {${pick(["_", "_.!", "0b0"])}})`,
+        () => `((${next()} |&| ${next()}) & (.x, .y)^{x +^ y})`,
+        () => `((${next()} &|& ${next()}) & (.x, .y)^{x +^ y})`,
+        () => `((${next()} &|& ${next()}) & (.x, .y)^{x +& y} | 0b)`,
+        () => `(${next()} ${pick(["+^", "+&"])} ${next()})`,
+        () => `(${next()} & {.x _; ${name()} & {_ +^ x} | 0b} | 0b)`,
+      ])();
+    };
+    const TESTS = "_=0b0 _=0b1 _=0b1 _=_.! _=0c2 _~<0b0,0b1> _~<0c0,0c1> _ ()"
+      .split(" ");
+    const count = (list: string): string =>
+      random() < 0.3
+        ? `(${list}.#)`
+        : `((${list} |& {${pick(TESTS).replace("=", " = ")}}).#)`;
+    const claim = (): string => {
+      const [a, b, c] = [some(0), some(pick([0, 1])), some(0)];
+      const one = pick(["0b0", "0b1", "0b1", "0c2"]);
+      const of = (list: string): string => `(tally [${list}, ${one}])`;
+      const cross = (x: string, y: string): string =>
+        `((${x} &|& ${y}) & (.x, .y)^{x +^ y} | 0b)`;
+      return pick([
+        () => `${of(`(${a} + ${b})`)} = (${of(a)} + ${of(pick([b, b, c]))})`,
+        () => `((${a} + ${b}).#) = ((${pick([a, c])}.#) + (${b}.#))`,
+        () =>
+          `((${a} &|& ${b}).#) = ((${b}.#) ${pick(["*", "*", "+"])} (${a}.#))`,
+        () => `((${a} ${pick(["|&|", "&|&"])} ${b}).#) = (${a}.#)`,
+        () => `${of(cross(a, b))} = ${of(cross(b, a))}`,
+        () =>
+          `${of(cross(c, `(${a} + ${b})`))} = (${of(cross(c, a))} + ${
+            of(cross(c, pick([a, b, b])))
+          })`,
+        () =>
+          `${of(cross(a, b))} = ((${of(a)} * (tally [${b}, 0b0])) + ((tally [${
+            pick([a, b])
+          }, 0b0]) * ${of(b)}))`,
+        () =>
+          `(${a}.#) = ((tally [${a}, 0b0]) + (tally [${
+            pick([a, a, c])
+          }, 0b1]))`,
+        () => `${count(some(1))} = ${count(some(1))}`,
+        () => `(${count(a)} = ${count(b)}) = (${count(b)} = ${count(a)})`,
+        () =>
+          `(${count(some(1))} + ${pick(["1", "2"])}) = ${
+            pick(["0", "1", "2", count(a)])
+          }`,
+        () =>
+          `(${count(a)} + ${count(a)}) = ${
+            pick(["1", "2", "3", `(2 * ${count(a)})`])
+          }`,
+        () => `(${count(a)} - ${count(b)}) = (${count(a)} - ${count(b)})`,
+        () => `(${count(some(2))} : {1}) = ${count(a)}`,
+        () => `(${some(2)} & {_}).# = (${some(1)}.#)`,
+        // Asked of each element, of which none need be there.
+        () =>
+          `(${a} & {.x _; tally [${b}, x]}) = (${a} & {.x _; tally [${
+            pick([b, c])
+          }, x]})`,
+      ])();
+    };
+    const names = ["p", "q"];
+    const rows = sweep(900, ["<B>", "<B>", "<C>"], ROWS, names, claim, GIVEN);
+    const lists = sweep(
+      500,
+      ["<[Two]>", "<[Two]>", "<[Loose]>", "<[Law]>", "<[Law]>"],
+      LISTS,
+      names,
+      claim,
+      GIVEN,
+    );
+    seed = resumed;
+    expect([...rows.wrong, ...lists.wrong]).toEqual([]);
+    expect(rows.settled).toBeGreaterThan(200);
+    expect(rows.examples).toBeGreaterThan(300);
+    expect(lists.settled).toBeGreaterThan(80);
   });
 
   // Spec a35/06: what is gathered into a row need only be shown to be a piece.

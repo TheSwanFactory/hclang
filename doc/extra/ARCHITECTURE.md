@@ -304,13 +304,15 @@ again.
 **Joined lists** (spec a35/11, a35/11b). `xs + ys` is a `StandInJoined`: its
 segments in order, each a list with no length or a run of known elements. `&` is
 done to each segment. `&|&` goes through what is joined on its left one segment
-after another; what is joined on its right settles nothing, since any one
-element on the left goes through all of it. Two joined lists are compared, and
-zipped, while they are **in step**: segments are as long when their elements
-come from one source, or when both are known. `=` compares what is in step from
-the start, then from the end, and asks one question of what is left between. A
-fold goes on from one segment to the next. Nil on the right of `+` is dropped,
-so a list that may hold nil is not joined there.
+after another. Any one element on the left goes through all of what is joined on
+its right, so those pairs are in an order that is not known: a
+`StandInShuffled`, told apart from every other list, of which only what does not
+depend on the order is settled. Two joined lists are compared, and zipped, while
+they are **in step**: segments are as long when their elements come from one
+source, or when both are known. `=` compares what is in step from the start,
+then from the end, and asks one question of what is left between. A fold goes on
+from one segment to the next. Nil on the right of `+` is dropped, so a list that
+may hold nil is not joined there.
 
 **Rows of Bits** (spec a35/02, a35/02b). A name whose schema is a type of Bits
 with a digit grain, 1 to 5, is a `StandInRow`: the list of its pieces, with no
@@ -339,6 +341,18 @@ the three operators answer for a piece is a piece, so a list of them folds to a
 row too. Grain 5, spelled `0v`, sets two limits: a claim about two of its rows
 takes 1057 graphs (`MAX_GRAPHS`), and its 32 pieces are all among the examples
 (`MAX_VALUES`) ([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)).
+
+**Counts** (spec a35/11, a35/11c, `claim-count.ts`). `.#` of a list with no
+length is a `StandInCount`, and holds a `Count`: a sum of products of
+occurrences. An occurrence is a term, `occurs`, of a source and one value for
+each element drawn from it, and stands for a whole number that is not below 0.
+What `|&` keeps is a `StandInFilter`, of which only the count is known: each way
+that the elements may be is given to the solver with the test, and the
+occurrences of those it keeps are added. A cart multiplies. A source whose type
+lists no values, or lists none that can be given, is counted whole. Two counts
+have one term when they are one sum, and `=` asks whether their difference is 0.
+An occurrence is a leaf of the graph, since lists that are `=` need not have the
+same elements. No count is taken while a law is read.
 
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
 `()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
@@ -433,7 +447,7 @@ These are deliberately not concluded:
   row.
 - Rows of two grains are not joined, since `+` cuts one of them again. Nor is a
   row joined to a list.
-- Nothing is known of `xs.#`, or of a row of bytes, whose pieces are one of 256.
+- Nothing is known of a row of bytes, whose pieces are one of 256.
 - An operator is a function of `=` only if it is listed as `PURE`. `~` is one
   only for a type whose terms are plain values and whose laws were all read.
 - A law about a whole list need not hold of a shorter one, so a type with one

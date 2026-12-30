@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.97.3 2026-12-30
+
+- **`?~` settles a claim that counts a row of Bits, or a list.** `.#` of a list
+  with no length, and of what `|&` keeps of it, is worked out as a sum of
+  products. So `{(xs + ys).# = (xs.# + (ys.#))} ?~ (.xs <0b0.<>>, .ys <0b0.<>>)`
+  is `<>`, and so is the claim that the Denum of a product does not depend on
+  the order of its rows. Both were `$!.unsettled`.
+- **`?~` settles more about `xs &|& (ys + zs)`.** Its type, its opposite and its
+  counts are settled, though the order of its pairs is not known.
+
 ## v0.97.2 2026-12-30
 
 - **`?~` settles a claim that joins two rows of Bits, or two lists.** The pieces

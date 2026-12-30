@@ -29,6 +29,7 @@ import { Frame } from "./frame.ts";
 import { FrameArray } from "./frame-array.ts";
 import { FrameBits, type Grain } from "./frame-bits.ts";
 import { FrameHandle } from "./frame-handle.ts";
+import { FrameInt } from "./frame-int.ts";
 import { FrameLazy } from "./frame-lazy.ts";
 import { FrameListType } from "./frame-list-type.ts";
 import { FrameParentType } from "./frame-parent-type.ts";
@@ -53,6 +54,7 @@ import {
   type Term,
   Terms,
 } from "./claim-term.ts";
+import { Count } from "./claim-count.ts";
 import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
 import { Induction, type OpenFold } from "./claim-induction.ts";
@@ -77,6 +79,9 @@ const PURE: ReadonlySet<string> = new Set(["-", "+^", "+&", "+|"]);
 
 /** The operators that work on Bits bit by bit, and so on each piece. */
 const BITWISE: ReadonlySet<string> = new Set(["+^", "+&", "+|"]);
+
+/** How many ways the elements a count is over may be taken. */
+const MAX_WAYS = 1024;
 
 /** The operators that read the elements of both sides. */
 const PAIRING: ReadonlySet<string> = new Set(["|&|", "&|&"]);
@@ -217,8 +222,8 @@ class StandIn extends Frame {
     return this.refuse("its elements");
   }
 
-  public override sizeFor(): Frame {
-    return this.refuse("its size");
+  public override sizeFor(key: string): Frame {
+    return this.asked.sizeOf(this, key);
   }
 
   public override nativeSize(): bigint {
@@ -482,6 +487,66 @@ class StandInRow extends StandIn {
   }
 }
 
+/** A whole number counted from lists with no length (spec a35/11). */
+class StandInCount extends StandIn {
+  constructor(term: Term, asked: Asked, public readonly count: Count) {
+    super(term, asked);
+  }
+
+  public override opposite(): Frame {
+    throw new Unsettled("the opposite of a count");
+  }
+
+  public override moved(from: number, to: number, side: string): Frame {
+    const { terms } = this.asked;
+    return this.asked.counted(
+      this.count.mapped((term) => terms.moved(term, from, to, side)),
+    );
+  }
+}
+
+/** What `|&` keeps of a list with no length. Only how many is known of it. */
+class StandInFilter extends StandIn {
+  constructor(term: Term, asked: Asked, public readonly size: Frame) {
+    super(term, asked);
+  }
+
+  public override moved(from: number, to: number, side: string): Frame {
+    return new StandInFilter(
+      this.asked.terms.moved(this.term, from, to, side),
+      this.asked,
+      this.asked.moved(this.size, from, to, side),
+    );
+  }
+
+  public override sizeFor(key: string): Frame {
+    return key === Frame.kCOUNT ? this.size : super.sizeFor(key);
+  }
+}
+
+/**
+ * A list whose elements are those of `inner`, in an order that is not known
+ * (spec a35/11c). It is told apart from every other, so it is `=` only to
+ * itself. What does not depend on the order is known of it.
+ */
+class StandInShuffled extends StandIn {
+  constructor(term: Term, asked: Asked, public readonly inner: Frame) {
+    super(term, asked);
+  }
+
+  public override moved(from: number, to: number, side: string): Frame {
+    return new StandInShuffled(
+      this.asked.terms.moved(this.term, from, to, side),
+      this.asked,
+      this.asked.moved(this.inner, from, to, side),
+    );
+  }
+
+  public override sizeFor(key: string): Frame {
+    return this.asked.sizeOf(this.inner, key);
+  }
+}
+
 /** What `.!` answers for `value`, as `compute` asks it. */
 const oppositeOf = (value: Frame): Frame =>
   value.referent().opposite() ?? Frame.error("$!.name-missing .!");
@@ -498,6 +563,10 @@ const segmentsOf = (value: Frame): readonly Segment[] | undefined =>
       : value.elements().length === 0
       ? []
       : [value.elements()]);
+
+/** `value`, in some order when its own is not known. */
+const orderedAnyhow = (value: Frame): Frame =>
+  value instanceof StandInShuffled ? value.inner : value;
 
 /** Whether `list` is known to hold something. */
 const holdsSome = (list: readonly Segment[] | undefined): boolean =>
@@ -564,6 +633,14 @@ function inStepAtEnd(
   };
 }
 
+/** The pieces of Bits that is a whole number of them, as a list. */
+const piecesOfBits = (bits: FrameBits, grain: Grain): FrameArray =>
+  known(
+    bits.bitLength() === 0
+      ? []
+      : new FrameBits(bits.unsignedValue(), bits.bitLength(), grain).elements(),
+  );
+
 /** One claim under way. */
 class Asked implements Inquiry, Knowledge {
   public readonly terms = new Terms();
@@ -587,6 +664,10 @@ class Asked implements Inquiry, Knowledge {
   private inLaw = false;
   /** Whether what stands for an element of a list is being made. */
   private inElement = false;
+  /** The counts met so far, by the term that stands for each. */
+  private readonly counts = new Map<Term, Count>();
+  /** How many lists were met whose order is not known. */
+  private shuffles = 0;
   /** How many element-by-element calls this is inside. */
   private depth = 0;
   /** The steps under way, outermost first, and the faults met in each. */
@@ -676,6 +757,7 @@ class Asked implements Inquiry, Knowledge {
     if (list) return holdsSome(list);
     // A row of Bits is no list, so an empty one is not a no.
     if (answer instanceof StandInRow) return true;
+    if (answer instanceof StandInCount) return true;
     return !isAnswer(answer.term) && this.isEmpty(answer.term) === false &&
       [this.yes, this.no].every((side) =>
         this.solver.settle(
@@ -699,6 +781,9 @@ class Asked implements Inquiry, Knowledge {
 
   /** What the operator `op` answers for `value` alone. */
   public operated(op: string, value: StandIn): Frame {
+    if (value instanceof StandInCount && op === "neg") {
+      return this.counted(value.count.opposite(), false);
+    }
     const term = this.terms.of(op, value.term);
     // An answer is one of two, and each has an opposite.
     const isValue = op === "!" && isAnswer(value.term);
@@ -809,6 +894,253 @@ class Asked implements Inquiry, Knowledge {
       : operation("|", pieces, new FrameBits(0n, 0, grain));
   }
 
+  /** `list`, in an order that is not known, unless there is only one. */
+  private shuffled(list: Frame): Frame {
+    const inner = orderedAnyhow(list);
+    if (!this.isOpen(inner)) throw new Unsettled("an order");
+    const op = `shuffled:${this.shuffles++}`;
+    return new StandInShuffled(
+      this.terms.of(op, this.wholeTerm(inner)),
+      this,
+      inner,
+    );
+  }
+
+  /** What stands for `count`, or the number it is. */
+  public counted(count: Count, whole = true): Frame {
+    const { value } = count;
+    if (value !== undefined) {
+      return whole && value >= 0n ? Frame.count(value) : new FrameInt(value);
+    }
+    const term = this.countTerm(count);
+    return new StandInCount(term, this, count);
+  }
+
+  /**
+   * The term of `count`. Its operator says which sum of products it is, so two
+   * counts have one term when they are one sum.
+   */
+  private countTerm(count: Count): Term {
+    const { value, products } = count;
+    if (value !== undefined) return this.termOf(this.counted(count));
+    const parts = [...new Set(products.flatMap((each) => each.of))];
+    const spelled = products.map(({ times, of }) =>
+      [times, ...of.map((term) => parts.indexOf(term))].join("*")
+    );
+    const term = this.terms.of(`count:${spelled.join("+")}`, ...parts);
+    this.counts.set(term, count);
+    return term;
+  }
+
+  /** `value` as a count, when it is a whole number. */
+  private countOf(value: Frame | undefined): Count | undefined {
+    if (value instanceof StandInCount) return value.count;
+    // Other rungs of numbers, as a ratio, are not whole.
+    return value instanceof FrameInt && isPlainValue(value)
+      ? Count.known(value.data)
+      : undefined;
+  }
+
+  /** What an operator answers for whole numbers of which one is counted. */
+  private reckon(key: string, left: Frame, right: Frame): Frame {
+    if (key === "=") {
+      return this.standIn(
+        this.equal(this.wholeTerm(left), this.wholeTerm(right)),
+      );
+    }
+    const [one, other] = [this.countOf(left), this.countOf(right)];
+    if (!one || !other) throw new Unsettled(key);
+    const answer = key === "+"
+      ? one.plus(other)
+      : key === "-"
+      ? one.plus(other.opposite())
+      : key === "*"
+      ? one.times(other)
+      : undefined;
+    if (!answer) throw new Unsettled(key);
+    return this.counted(answer, key !== "-");
+  }
+
+  /** The question whether two terms are `=`, of which one is a count. */
+  private equalCounts(left: Term, right: Term): Term {
+    // No number is nil.
+    if (left === this.no || right === this.no) return this.no;
+    const [one, other] = [left, right].map((term) =>
+      this.counts.get(term) ?? this.countOf(term.value)
+    );
+    if (!one || !other) return this.terms.of("=", left, right);
+    const apart = one.plus(other.opposite()).reduced();
+    if (apart.value !== undefined) {
+      return apart.value === 0n ? this.yes : this.no;
+    }
+    if (apart.isNeverZero()) return this.no;
+    // `a = b` and `b + c = a + c` are one question.
+    return this.terms.of(
+      "=",
+      this.countTerm(apart),
+      this.termOf(Frame.count(0n)),
+    );
+  }
+
+  /** `.#` of a list with no length, or of a row of Bits. */
+  public sizeOf(value: Frame, key: string): Frame {
+    if (key !== Frame.kCOUNT || this.inLaw) throw new Unsettled("its size");
+    if (value instanceof StandInRow) return this.sizeOf(value.pieces, key);
+    if (value instanceof StandInPiece) return Frame.count(1n);
+    if (value instanceof StandIn && !value.asList()) {
+      // A name is known to be a list only by its type.
+      if (value instanceof StandInShuffled) return value.sizeFor(key);
+      const type = value.term.type?.value;
+      if (!type || !(plainType(type) instanceof FrameListType)) {
+        throw new Unsettled("its size");
+      }
+      return this.counted(this.kept(value.opened(this.depth).source));
+    }
+    let count = Count.known(0n);
+    for (const segment of segmentsOf(value)!) {
+      if (segment instanceof StandInKept) throw new Unsettled("its size");
+      count = count.plus(
+        segment instanceof StandInList
+          ? this.kept(segment.source)
+          : Count.known(BigInt(segment.length)),
+      );
+    }
+    return this.counted(count);
+  }
+
+  /** `xs |& f`: how many elements `f` does not deny, since that is asked. */
+  private filter(
+    list: Frame,
+    receiver: Frame,
+    receiverState?: ReceiverState,
+  ): Frame | undefined {
+    if (this.inLaw || !schemaPredicateOf(receiver)) throw new Unsettled("|&");
+    const pieces = orderedAnyhow(
+      list instanceof StandInRow ? list.pieces : list,
+    );
+    if (!(pieces instanceof StandIn)) return undefined;
+    const answers = operation("&", pieces, receiver, receiverState);
+    let size = Count.known(0n);
+    for (
+      const segment of segmentsOf(answers) ?? [answers as StandInList]
+    ) {
+      if (segment instanceof StandInKept) throw new Unsettled("|&");
+      if (segment instanceof StandInList) {
+        size = size.plus(this.kept(segment.source, segment));
+        continue;
+      }
+      const kept = segment.filter((answer) => {
+        const failed = answer.referent().isError();
+        if (failed || this.isOpen(answer)) throw new Unsettled("|&");
+        return !answer.referent().denies();
+      });
+      size = size.plus(Count.known(BigInt(kept.length)));
+    }
+    return new StandInFilter(
+      this.terms.of(
+        "filter",
+        this.wholeTerm(list),
+        this.wholeTerm(answers),
+      ),
+      this,
+      this.counted(size),
+    );
+  }
+
+  /**
+   * How many elements a source hands out, or how many of them `test` keeps:
+   * the sum, over the values an element may be, of how often it is that one.
+   */
+  private kept(source: Term, test?: StandInList): Count {
+    const depth = test?.depth ?? this.depth;
+    let count = Count.known(0n);
+    for (const { given, times } of this.ways(source, `${depth}`)) {
+      if (!test || this.keeps(test.element, given)) count = count.plus(times);
+    }
+    return count;
+  }
+
+  /** Whether `answer` is not denied, for the elements that are `given`. */
+  private keeps(answer: Frame, given: readonly Term[]): boolean {
+    const value = answer.referent();
+    if (!this.isOpen(value)) return !value.denies();
+    const term = this.termOf(value);
+    if (!isAnswer(term)) throw new Unsettled("|&");
+    const elements = new Set(
+      [term, ...given].flatMap((each) => [...freeElements(each)]),
+    );
+    const { solver, terms } = this;
+    if (solver.follows(term, given, elements)) return true;
+    if (solver.follows(terms.of("!", term), given, elements)) return false;
+    throw new Unsettled("|&");
+  }
+
+  /**
+   * The values that the elements drawn from `source` may be, all of them, and
+   * how often they are those. A cart draws each pair, so there it is a product.
+   * What lists no values is counted whole.
+   */
+  private ways(
+    source: Term,
+    tag: string,
+  ): readonly { given: readonly Term[]; times: Count }[] {
+    const { terms } = this;
+    if (source.op === "cart") {
+      const [ones, others] = ["L", "R"].map((side, at) =>
+        this.ways(source.parts[at], tag + side)
+      );
+      if (ones.length * others.length > MAX_WAYS) {
+        throw new Unsettled("a count");
+      }
+      return ones.flatMap((one) =>
+        others.map((other) => {
+          const times = one.times.times(other.times);
+          if (!times) throw new Unsettled("a count");
+          return { given: [...one.given, ...other.given], times };
+        })
+      );
+    }
+    const from = source.op === "zip" || source.op === "spread"
+      ? source.parts
+      : [source];
+    const listed = from.map((each) => this.valuesIn(each));
+    if (listed.some((values) => !values)) {
+      return [{ given: [], times: Count.occurs(terms.of("occurs", source)) }];
+    }
+    const drawn = terms.drawn(source, tag);
+    let taken: Term[][] = [[]];
+    for (const values of listed) {
+      taken = taken.flatMap((some) => values!.map((value) => [...some, value]));
+      if (taken.length > MAX_WAYS) throw new Unsettled("a count");
+    }
+    return taken.map((values) => ({
+      given: values.map((value, at) => terms.of("=", drawn[at], value)),
+      times: Count.occurs(terms.of("occurs", source, ...values)),
+    }));
+  }
+
+  /** The values an element of the list `source` may be, no two of them `=`. */
+  private valuesIn(source: Term): readonly Term[] | undefined {
+    const type = source.type?.value;
+    if (!type) return undefined;
+    const grain = bitsGrainOf(type);
+    const list = plainType(type);
+    const element = grain !== undefined
+      ? this.pieceType(grain)
+      : list instanceof FrameListType
+      ? plainType(list.element)
+      : undefined;
+    if (!element || !this.listsValues(element)) return undefined;
+    const values: Term[] = [];
+    for (const value of this.listedBy(this.typeTerm(element))) {
+      if (!values.some((each) => this.same(each.value!, value.value!))) {
+        values.push(value);
+      }
+    }
+    // A type of laws alone lists nothing, which is not to say it has no value.
+    return values.length === 0 ? undefined : values;
+  }
+
   /** The list with these segments, one after another. */
   public joined(segments: readonly Segment[]): Frame {
     const merged: Segment[] = [];
@@ -837,6 +1169,9 @@ class Asked implements Inquiry, Knowledge {
   public admits(type: Frame, value: Frame): boolean | undefined {
     const held = value.referent();
     if (!this.isOpen(held)) return undefined;
+    if (held instanceof StandInCount) {
+      throw new Unsettled("the type of a count");
+    }
     const plain = plainType(type);
     if (plain instanceof FrameParentType || plain instanceof FrameListType) {
       return held instanceof StandIn
@@ -864,7 +1199,7 @@ class Asked implements Inquiry, Knowledge {
       if (yes === no) return yes;
       throw new Unsettled("a type");
     }
-    const list = value.asList();
+    const list = listOf(orderedAnyhow(value));
     if (!list) throw new Unsettled("a type");
     if (type instanceof FrameParentType) return false;
     const elements = list.flatMap((segment) => this.anyOf(segment));
@@ -920,6 +1255,10 @@ class Asked implements Inquiry, Knowledge {
         ? this.branch(key, left, right, receiverState)
         : undefined;
     }
+    if (left instanceof StandInCount || right instanceof StandInCount) {
+      return this.reckon(key, left, right);
+    }
+    if (key === "|&") return this.filter(left, right, receiverState);
     const rowed = this.operateOnRow(key, left, right);
     if (rowed) return rowed;
     if (key === "=") {
@@ -1079,6 +1418,14 @@ class Asked implements Inquiry, Knowledge {
    */
   public equal(left: Term, right: Term): Term {
     if (left === right) return this.yes;
+    if (this.counts.has(left) || this.counts.has(right)) {
+      return this.equalCounts(left, right);
+    }
+    const [ones, others] = [
+      this.piecesTerm(left, right),
+      this.piecesTerm(right, left),
+    ];
+    if (ones && others) return this.equal(ones, others);
     if (left.op !== "list" || right.op !== "list") {
       return left.value && right.value
         ? this.same(left.value, right.value) ? this.yes : this.no
@@ -1093,6 +1440,22 @@ class Asked implements Inquiry, Knowledge {
         ? same
         : this.terms.of("choice", same, rest, this.no);
     }, this.yes);
+  }
+
+  /**
+   * The list of the pieces of a row of Bits, to be compared with `other`: when
+   * both are rows of one grain, or one is and the other is Bits it may be.
+   */
+  private piecesTerm(row: Term, other: Term): Term | undefined {
+    const op = row.op.startsWith("row:") ? row.op : other.op;
+    if (!op.startsWith("row:")) return undefined;
+    if (row.op === op) return row.parts[0];
+    const { value } = row;
+    const grain = Number(op.slice("row:".length)) as Grain;
+    if (!(value instanceof FrameBits) || value.bitLength() % grain !== 0) {
+      return undefined;
+    }
+    return this.termOf(piecesOfBits(value, grain));
   }
 
   /** `frame` with its elements moved from one depth to another. */
@@ -1113,6 +1476,7 @@ class Asked implements Inquiry, Knowledge {
     // Bits are not nil, whether a row or one piece.
     if (
       frame.referent() instanceof StandInRow ||
+      frame.referent() instanceof StandInCount ||
       this.pieceGrain(frame) !== undefined
     ) return false;
     const term = this.termOf(frame);
@@ -1136,6 +1500,8 @@ class Asked implements Inquiry, Knowledge {
       const list = new FrameArray([...values]);
       return this.terms.value(`list ${this.termOf(list).id}`, list);
     }
+    // Nothing runs these. What a count is made of is never one value.
+    if (/^(count:|filter$|shuffled:)/.test(op)) return undefined;
     const [left, right] = values;
     if (op === "joined") {
       return values.every((value) => isPlainList(value))
@@ -1595,7 +1961,10 @@ class Asked implements Inquiry, Knowledge {
     const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
     // A row of Bits is neither nil nor a list, and a list with a known
     // element holds something, so neither is a no.
-    if (left instanceof StandInRow || holdsSome(left.asList())) {
+    if (
+      left instanceof StandInRow || left instanceof StandInCount ||
+      holdsSome(left.asList())
+    ) {
       return key === "?" ? run : left;
     }
     // Only nil is `=` to `()`, so that is what `:` asks, of an answer as of
@@ -1621,6 +1990,9 @@ class Asked implements Inquiry, Knowledge {
       return plain.match(value).matched ? Frame.all : Frame.nil;
     }
     if (this.isMade(value)) throw new Unsettled("the type of an object");
+    if (value instanceof StandInCount) {
+      throw new Unsettled("the type of a count");
+    }
     const asked = this.membership(value, plain);
     return asked === this.yes ? Frame.all : this.standIn(asked);
   }
@@ -1635,6 +2007,11 @@ class Asked implements Inquiry, Knowledge {
     // `&` hands out the pieces of a row as it does the elements of a list.
     if (list instanceof StandInRow) {
       return operation("&", list.pieces, receiver, receiverState);
+    }
+    if (list instanceof StandInShuffled) {
+      return this.shuffled(
+        operation("&", list.inner, receiver, receiverState),
+      );
     }
     if (!(list instanceof StandIn)) return undefined;
     const step = (element: Frame): Frame =>
@@ -1652,6 +2029,9 @@ class Asked implements Inquiry, Knowledge {
 
   /** `list` with `step` done to each of its elements, as `&` does it. */
   public mapped(list: Frame, step: (element: Frame) => Frame): Frame {
+    if (list instanceof StandInShuffled) {
+      return this.shuffled(this.mapped(list.inner, step));
+    }
     const segments = segmentsOf(list);
     if (!segments) return this.mapEach(list as StandIn, step);
     return this.joined(
@@ -1742,17 +2122,22 @@ class Asked implements Inquiry, Knowledge {
       }
       return this.pairOpen(key, left, right);
     }
-    return this.joined(
-      key === "&|&" ? this.crossed(one, other) : this.zipped(one, other),
-    );
+    if (key !== "&|&") return this.joined(this.zipped(one, other));
+    // The pairs that any one element on the left is in go through the whole of
+    // the right. So when that is joined, so are the pairs, but in another order.
+    return other.length > 1 && one.some((each) => each instanceof StandInList)
+      ? this.shuffled(
+        this.joined(other.flatMap((right) => this.crossed(one, [right]))),
+      )
+      : this.joined(this.crossed(one, other));
   }
 
   /**
    * Every pair of an element of `one` and an element of `other`, in order. What
    * is joined on the left is gone through one list after the other, so its
    * pairs are joined too. Any one element on the left goes through the whole of
-   * the right, so there a list with no length is paired with one list, or with
-   * one element.
+   * the right, so a list with no length is paired here with one list, or with
+   * one element, and `other` is then one segment.
    */
   private crossed(
     one: readonly Segment[],
@@ -1770,7 +2155,6 @@ class Asked implements Inquiry, Knowledge {
         );
       }
       const [right] = other;
-      if (other.length > 1) throw new Unsettled("&|&");
       if (right instanceof StandInList) {
         return [this.pairOpen("&|&", left, right)];
       }
@@ -1923,7 +2307,8 @@ class Asked implements Inquiry, Knowledge {
     value: Frame,
   ): { grain: Grain; segments: readonly Segment[] } | undefined {
     if (value instanceof StandInRow) {
-      return { grain: value.grain, segments: segmentsOf(value.pieces)! };
+      const segments = segmentsOf(value.pieces);
+      return segments && { grain: value.grain, segments };
     }
     if (value instanceof FrameBits) {
       const { grain } = value;
@@ -1985,6 +2370,14 @@ class Asked implements Inquiry, Knowledge {
     // A row folded into it is the row.
     if (list instanceof StandInRow) {
       return list.grain === grain ? list : undefined;
+    }
+    if (list instanceof StandInShuffled) {
+      const row = this.gathered(list.inner, receiver);
+      // One row may give its pieces to many places, and then no part of what is
+      // gathered is a part of `inner` in another order. Its pieces still are.
+      return row instanceof StandInRow
+        ? this.rowOf(grain, this.shuffled(row.pieces))
+        : undefined;
     }
     const gathered: Segment[] = [];
     for (const segment of segmentsOf(list) ?? [undefined]) {
@@ -2139,7 +2532,8 @@ class Asked implements Inquiry, Knowledge {
 
   /** Whether two rows are as wide, since their pieces are in step throughout. */
   private asWide(one: StandInRow, other: StandInRow): boolean {
-    let [ones, others] = [one, other].map((row) => segmentsOf(row.pieces)!);
+    let [ones, others] = [one, other].map((row) => segmentsOf(row.pieces));
+    if (!ones || !others) return false;
     for (let next = inStep(ones, others); next; next = inStep(ones, others)) {
       ({ ones, others } = next);
     }
@@ -2155,10 +2549,11 @@ class Asked implements Inquiry, Knowledge {
    * shorter. Joined rows are paired only when they are in step throughout.
    */
   private pairsOf(one: StandInRow, other: StandInRow): Frame | undefined {
+    const lists = [one, other].map(({ pieces }) => pieces);
+    if (lists.some((list) => list instanceof StandInShuffled)) return undefined;
     if (one.grain !== 1 || this.asWide(one, other)) {
       return operation("|&|", one.pieces, other.pieces);
     }
-    const lists = [one, other].map(({ pieces }) => pieces);
     if (!lists.every((list) => list instanceof StandInList)) return undefined;
     const at = (depth: number, side: string): Opened[] =>
       lists.map((list) => list.opened(depth, side));
@@ -2184,13 +2579,7 @@ class Asked implements Inquiry, Knowledge {
     if (other instanceof FrameBits) {
       // Bits that are no whole number of pieces are no row of this grain.
       if (other.bitLength() % row.grain !== 0) return Frame.nil;
-      const cut = new FrameBits(
-        other.unsignedValue(),
-        other.bitLength(),
-        row.grain,
-      );
-      const pieces = cut.bitLength() === 0 ? [] : cut.elements();
-      return operation("=", row.pieces, new FrameArray(pieces));
+      return operation("=", row.pieces, piecesOfBits(other, row.grain));
     }
     return other === Frame.nil || other === Frame.all || isPlainList(other) ||
         listOf(other)
