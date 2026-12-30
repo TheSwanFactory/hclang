@@ -2,58 +2,70 @@
   viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
   <title id="title">Rank 1: all four multiplications</title>
   <desc
-    id="desc">Times 1 stays. Times −1 turns you around, and doing it twice brings you back.</desc>
+    id="desc">The boxes are the entries. The arrows are the multiplication: stay, or turn around.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
-      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
     </marker>
   </defs>
   <rect width="960" height="400" fill="#fff" />
   <g font-family="Arial, Helvetica, sans-serif">
     <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
       fill="#172b44">Rank 1: all four multiplications</text>
-    <line x1="200" y1="212" x2="400" y2="212" stroke="#abb8c5"
+    <text x="240" y="96" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">Multiply by 1</text>
+    <line x1="148" y1="184" x2="332" y2="184" stroke="#abb8c5"
       stroke-width="2" />
-    <path d="M394 182C360 108 240 108 206 182" fill="none" stroke="#172b44"
-      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
-    <path d="M206 242C240 316 360 316 394 242" fill="none" stroke="#172b44"
-      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
-    <text x="300" y="118" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#52667c">× −1</text>
-    <text x="300" y="322" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#52667c">× −1</text>
-    <path d="M426 200C484 160 484 264 427 225" fill="none" stroke="#172b44"
-      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
-    <path d="M174 224C116 264 116 160 173 199" fill="none" stroke="#172b44"
-      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
-    <text x="498" y="220" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#52667c">× 1</text>
-    <text x="102" y="220" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#52667c">× 1</text>
-    <rect x="177" y="189" width="46" height="46" rx="6" fill="#eef2f6"
+    <path d="M357 172C414 134 414 234 358 197" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M123 196C66 234 66 134 122 171" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="126" y="162" width="44" height="44" rx="6" fill="#eef2f6"
       stroke="#abb8c5" stroke-width="1.5" />
-    <rect x="182" y="194" width="36" height="36" rx="3" fill="#20C565" />
-    <rect x="192.44" y="204.44" width="15.12" height="15.12" fill="white"
+    <rect x="131" y="167" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="140.86" y="176.86" width="14.28" height="14.28" fill="white"
       stroke="#000" stroke-width="1.15" />
-    <rect x="377" y="189" width="46" height="46" rx="6" fill="#eef2f6"
+    <rect x="310" y="162" width="44" height="44" rx="6" fill="#eef2f6"
       stroke="#abb8c5" stroke-width="1.5" />
-    <rect x="382" y="194" width="36" height="36" rx="3" fill="#fff"
+    <rect x="315" y="167" width="34" height="34" rx="3" fill="#fff"
       stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="400" cy="212" r="7.56" fill="#000" />
-    <text x="192" y="266" font-size="24" font-weight="700" text-anchor="middle"
+    <circle cx="332" cy="184" r="7.14" fill="#000" />
+    <text x="134" y="236" font-size="24" font-weight="700" text-anchor="middle"
       fill="#172b44">−1</text>
-    <text x="408" y="266" font-size="24" font-weight="700" text-anchor="middle"
+    <text x="346" y="236" font-size="24" font-weight="700" text-anchor="middle"
       fill="#172b44">1</text>
-    <text x="730" y="148" font-size="26" font-weight="700" text-anchor="middle"
-      fill="#172b44">1 × 1 = 1</text>
-    <text x="730" y="196" font-size="26" font-weight="700" text-anchor="middle"
-      fill="#172b44">1 × −1 = −1</text>
-    <text x="730" y="244" font-size="26" font-weight="700" text-anchor="middle"
-      fill="#172b44">−1 × 1 = −1</text>
-    <text x="730" y="292" font-size="26" font-weight="700" text-anchor="middle"
-      fill="#172b44">−1 × −1 = 1</text>
+    <text x="240" y="294" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">1 <tspan fill="#7c3aed">* 1</tspan> = 1</text>
+    <text x="240" y="330" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1 <tspan fill="#7c3aed">* 1</tspan> = −1</text>
+    <text x="720" y="96" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">Multiply by −1</text>
+    <line x1="628" y1="184" x2="812" y2="184" stroke="#abb8c5"
+      stroke-width="2" />
+    <path d="M806 156C776 112 664 112 635 156" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <path d="M634 212C664 256 776 256 805 212" fill="none" stroke="#7c3aed"
+      stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="606" y="162" width="44" height="44" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="611" y="167" width="34" height="34" rx="3" fill="#20C565" />
+    <rect x="620.86" y="176.86" width="14.28" height="14.28" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="790" y="162" width="44" height="44" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="795" y="167" width="34" height="34" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="812" cy="184" r="7.14" fill="#000" />
+    <text x="614" y="236" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <text x="826" y="236" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="720" y="294" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">1 <tspan fill="#7c3aed">* −1</tspan> = −1</text>
+    <text x="720" y="330" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1 <tspan fill="#7c3aed">* −1</tspan> = 1</text>
     <text x="480" y="376" font-size="19" font-weight="400" text-anchor="middle"
-      fill="#52667c">Times 1 stays. Times −1 turns you around, and doing it twice brings you back.</text>
+      fill="#52667c">The boxes are the entries. The arrows are the multiplication: stay, or turn around.</text>
   </g>
 </svg>

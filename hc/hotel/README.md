@@ -35,6 +35,8 @@ Follow the newest ones, whose names begin with `011.10b`:
   that cancel, but keeps them.
 - **Order:** the oldest Contrast is on the left of a row, and at the bottom of a
   column.
+- **Multiplication:** write `*`, as the text does. A cross looks like the entry
+  `x`.
 - **Entries (step 7 on):** an entry is one whole Xorridor. Draw its bits
   together in one box, with no gap after the first.
 
@@ -64,7 +66,6 @@ The mathematics of these is right, and the text is crowded:
 - `pythagoras.svg`: the 8 on the vertical axis touches the title, and the label
   `(−1, 7)` crosses the axis.
 - `uprank.svg`: the vertical axis runs into the line under the drawing.
-- `plane.svg`: the label `× i` sits on an arrow and on the axis.
 - `grouping.svg`: say which points are x, y and z, since the signs on the right
   depend on their order. Leave a space between `(xy)z` and `x(yz)`.
 - `sign-rule.svg`, `choose-north.svg`, `order.svg`, `grouping.svg`,
@@ -172,8 +173,8 @@ The mathematics of these is right, and the text is crowded:
   Model: `swp-008.svg` and `swp-010.svg`
 - **6.3 Multiplication is the cartesian product** (`copies.svg`)\
   Each bit of the first row adds a line: the second row for `0b0`, and its
-  opposite for `0b1`. Show `0b00 × 0b001` as two copies, `0b001001` (value 2),
-  beside `0b01 × 0b001` as a copy and its opposite, `0b001110` (value 0).
+  opposite for `0b1`. Show `0b00 * 0b001` as two copies, `0b001001` (value 2),
+  beside `0b01 * 0b001` as a copy and its opposite, `0b001110` (value 0).
 - **6.4 The sign rule is composition** (`sign.svg`)\
   Same times same is all same. Different times different is all same too. So
   `0b0` is the positive one.\
@@ -220,8 +221,9 @@ The mathematics of these is right, and the text is crowded:
   Five rungs above counting: integers, complex numbers, quaternions, octonions,
   sedenions. Each shows one new thing, and the last takes one away.
 - **9.1 Rank 1: the integers** (`two-steps.svg`)\
-  One axis, and all four multiplications. Times 1 is a loop that stays, and
-  times -1 goes to the other end.
+  One axis, and all four multiplications, in a panel for each multiplier. Times
+  1 stays, and times -1 goes to the other end. The entries are boxes. Whatever
+  is an operation, arrow or text, is in purple, here and in `four-steps.svg`.
 - **9.2 Rank 2: can a square be negative?** (`four-steps.svg`)\
   Two axes, and all sixteen multiplications, in a panel for each multiplier.
   Times 1 stays, times `i` is a quarter turn, times -1 a half turn, and times
