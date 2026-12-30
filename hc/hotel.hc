@@ -214,10 +214,10 @@ a Xorridor where something actually differs.
 # [0b, 0b0, 0b1]
 
 ```
-**It does not depend on which state is which.** Exchange the two states
-everywhere, and the Xorridor is unchanged. Each bit compares one Contrast, so
-the same is true if we exchange them in only some Contrasts, as long as we do
-it in both Rooms.
+Crucially, **`xorridor` does not depend on which state is which.** Exchange the
+two states everywhere, and the Xorridor is unchanged. Each bit compares one
+Contrast, so the same is true if we exchange them in only some Contrasts, as
+long as we do it in both Rooms.
 ```
 
 ; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
