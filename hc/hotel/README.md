@@ -63,15 +63,13 @@ The mathematics of these is right, and the text is crowded:
 - `forty-nine.svg`: the line under the title runs into the title.
 - `pythagoras.svg`: the 8 on the vertical axis touches the title, and the label
   `(−1, 7)` crosses the axis.
-- `four-steps.svg`: an arrowhead covers a bit of `i`, and `−i` touches the line
-  under the drawing.
 - `uprank.svg`: the vertical axis runs into the line under the drawing.
 - `plane.svg`: the label `× i` sits on an arrow and on the axis.
 - `grouping.svg`: say which points are x, y and z, since the signs on the right
   depend on their order. Leave a space between `(xy)z` and `x(yz)`.
-- `four-steps.svg`, `sign-rule.svg`, `choose-north.svg`, `order.svg`,
-  `grouping.svg`, `zero-divisors.svg` and `uprank.svg`: close the gap after the
-  first bit of each entry, and put each entry in one box.
+- `sign-rule.svg`, `choose-north.svg`, `order.svg`, `grouping.svg`,
+  `zero-divisors.svg` and `uprank.svg`: close the gap after the first bit of
+  each entry, and put each entry in one box.
 - `order.svg`: say "axes" for "Xorridors" in the line under the drawing, and
   "the Identity's axis" for "the Identity".
 
@@ -221,8 +219,12 @@ The mathematics of these is right, and the text is crowded:
 - **9. Climb the ladder** (`ladder.svg`)\
   Five rungs above counting: integers, complex numbers, quaternions, octonions,
   sedenions. Each shows one new thing, and the last takes one away.
+- **9.1 Rank 1: the integers** (`two-steps.svg`)\
+  One axis. Each step multiplies by -1: one turns you around, and two bring you
+  back. Draw it like `four-steps.svg`, which is the same at rank 2.
 - **9.2 Rank 2: can a square be negative?** (`four-steps.svg`)\
-  Two steps turn you around. Four bring you back.
+  Two axes. Each step multiplies by `i`: two turn you around, and four bring you
+  back.
 - **9.2.1 Rank 2 is a plane** (`plane.svg`)\
   Three steps east and four north. Meet one step north, and the walk makes a
   quarter turn.

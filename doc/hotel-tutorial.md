@@ -1021,6 +1021,18 @@ There is one axis, the Identity's. Each entry is +1 or -1, and the Identity
 never turns. These are the integers of step 6, where the whole numbers fixed
 which is which.
 
+Multiply 1 by -1, over and over. One step gives -1, and the next gives 1 again.
+
+```hc
+; [times [cayley, 0b0, 0b1], times [cayley, 0b1, 0b1]]
+# [0b1, 0b0]
+```
+
+![One step turns you around. Two bring you back.](../hc/hotel/two-steps.png)
+
+So 1 and -1 both have the square 1. No step at rank 1, taken twice, turns you
+around.
+
 ### 9.2 Rank 2: can a square be negative?
 
 There are two axes, labelled `0b0` and `0b1`. Apply the law to `0b1` with `0b1`.

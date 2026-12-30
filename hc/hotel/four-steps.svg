@@ -1,80 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420"
-  viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
-  <title id="title">Four north steps under multiplication</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="460"
+  viewBox="0 0 960 460" role="img" aria-labelledby="title desc">
+  <title id="title">Rank 2: four steps around two axes</title>
   <desc
-    id="desc">Two meetings turn the sign around. Four return to the Identity.</desc>
+    id="desc">Each step multiplies by i. Two steps turn you around. Four bring you back.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
       <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
     </marker>
   </defs>
-  <rect width="960" height="420" fill="#fff" />
+  <rect width="960" height="460" fill="#fff" />
   <g font-family="Arial, Helvetica, sans-serif">
-    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
-      text-anchor="middle">Four north steps under multiplication</text>
-    <rect x="408.5" y="214.5" width="31" height="31" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="424.0" cy="230" r="6.51" fill="#000" stroke="none"
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Rank 2: four steps around two axes</text>
+    <line x1="422.0" y1="232.0" x2="178.0" y2="232.0" stroke="#abb8c5"
       stroke-width="2" />
-    <rect x="454.5" y="214.5" width="31" height="31" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="470.0" cy="230" r="6.51" fill="#000" stroke="none"
+    <line x1="300.0" y1="110.0" x2="300.0" y2="354.0" stroke="#abb8c5"
       stroke-width="2" />
-    <text x="515" y="237" font-size="21" font-weight="700" text-anchor="middle"
-      fill="#172b44">1</text>
-    <rect x="296.5" y="102.5" width="31" height="31" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="312.0" cy="118" r="6.51" fill="#000" stroke="none"
-      stroke-width="2" />
-    <rect x="342.5" y="102.5" width="31" height="31" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="351.49" y="111.49" width="13.02" height="13.02" rx="0" fill="white"
-      stroke="#000" stroke-width="1.0416" />
-    <text x="335" y="93" font-size="21" font-weight="700" text-anchor="middle"
-      fill="#172b44">i</text>
-    <rect x="184.5" y="214.5" width="31" height="31" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="193.49" y="223.49" width="13.02" height="13.02" rx="0" fill="white"
-      stroke="#000" stroke-width="1.0416" />
-    <rect x="230.5" y="214.5" width="31" height="31" rx="3" fill="#fff"
-      stroke="#abb8c5" stroke-width="1.5" />
-    <circle cx="246.0" cy="230" r="6.51" fill="#000" stroke="none"
-      stroke-width="2" />
-    <text x="155" y="237" font-size="21" font-weight="700" text-anchor="middle"
-      fill="#172b44">−1</text>
-    <rect x="296.5" y="326.5" width="31" height="31" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="305.49" y="335.49" width="13.02" height="13.02" rx="0" fill="white"
-      stroke="#000" stroke-width="1.0416" />
-    <rect x="342.5" y="326.5" width="31" height="31" rx="3" fill="#20C565"
-      stroke="none" stroke-width="1.5" />
-    <rect x="351.49" y="335.49" width="13.02" height="13.02" rx="0" fill="white"
-      stroke="#000" stroke-width="1.0416" />
-    <text x="335" y="378" font-size="21" font-weight="700" text-anchor="middle"
-      fill="#172b44">−i</text>
-    <path d="M442 203 Q422 130 378 122" stroke="#172b44" stroke-width="2.6"
-      fill="none" stroke-linecap="round" stroke-linejoin="round"
-      marker-end="url(#arrow)" />
-    <path d="M292 122 Q248 130 228 203" stroke="#172b44" stroke-width="2.6"
-      fill="none" stroke-linecap="round" stroke-linejoin="round"
-      marker-end="url(#arrow)" />
-    <path d="M228 257 Q248 330 292 338" stroke="#172b44" stroke-width="2.6"
-      fill="none" stroke-linecap="round" stroke-linejoin="round"
-      marker-end="url(#arrow)" />
-    <path d="M378 338 Q422 330 442 257" stroke="#172b44" stroke-width="2.6"
-      fill="none" stroke-linecap="round" stroke-linejoin="round"
-      marker-end="url(#arrow)" />
-    <text x="335" y="236" font-size="25" font-weight="700" text-anchor="middle"
+    <rect x="266" y="212" width="68" height="40" fill="#fff" />
+    <text x="300" y="241" font-size="26" font-weight="700" text-anchor="middle"
       fill="#52667c">× i</text>
-    <text x="690" y="145" font-size="25" font-weight="600" text-anchor="middle"
+    <path d="M414.6 190.3A122 122 0 0 0 353.5 122.3" fill="none"
+      stroke="#172b44" stroke-width="2.4" stroke-linecap="round"
+      marker-end="url(#arrow)" />
+    <rect x="383" y="211" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="388" y="216" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="404" cy="232" r="6.72" fill="#000" />
+    <rect x="424" y="216" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="440" cy="232" r="6.72" fill="#000" />
+    <text x="484" y="241" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <path d="M246.5 122.3A122 122 0 0 0 185.4 190.3" fill="none"
+      stroke="#172b44" stroke-width="2.4" stroke-linecap="round"
+      marker-end="url(#arrow)" />
+    <rect x="261" y="89" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="266" y="94" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="282" cy="110" r="6.72" fill="#000" />
+    <rect x="302" y="94" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="311.28" y="103.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="300" y="78" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">i</text>
+    <path d="M185.4 273.7A122 122 0 0 0 246.5 341.7" fill="none"
+      stroke="#172b44" stroke-width="2.4" stroke-linecap="round"
+      marker-end="url(#arrow)" />
+    <rect x="139" y="211" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="144" y="216" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="153.28" y="225.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="180" y="216" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="196" cy="232" r="6.72" fill="#000" />
+    <text x="116" y="241" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <path d="M353.5 341.7A122 122 0 0 0 414.6 273.7" fill="none"
+      stroke="#172b44" stroke-width="2.4" stroke-linecap="round"
+      marker-end="url(#arrow)" />
+    <rect x="261" y="333" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="266" y="338" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="275.28" y="347.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="302" y="338" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="311.28" y="347.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="300" y="402" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">−i</text>
+    <text x="700" y="169" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">1 × i = i</text>
+    <text x="700" y="217" font-size="26" font-weight="700" text-anchor="middle"
       fill="#172b44">i × i = −1</text>
-    <text x="690" y="213" font-size="25" font-weight="600" text-anchor="middle"
-      fill="#172b44">i × (−1) = −i</text>
-    <text x="690" y="281" font-size="25" font-weight="600" text-anchor="middle"
-      fill="#172b44">i × (−i) = 1</text>
-    <text x="480.0" y="396" font-size="19" font-weight="400"
-      text-anchor="middle"
-      fill="#52667c">Two meetings turn the sign around. Four return to the Identity.</text>
+    <text x="700" y="265" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1 × i = −i</text>
+    <text x="700" y="313" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">−i × i = 1</text>
+    <text x="480" y="436" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Each step multiplies by i. Two steps turn you around. Four bring you back.</text>
   </g>
 </svg>
