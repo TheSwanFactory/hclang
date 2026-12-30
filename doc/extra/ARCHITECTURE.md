@@ -337,6 +337,28 @@ any one element, the claim is not settled, since a call answers a list with that
 error in it. If every call that was tried then errors, the first of those errors
 is the answer (spec a31/20).
 
+**Errors** (spec a35/02d, `claim-faults.ts`). A stand-in is a value, but an
+operator on it may error for some of the values it stands for. A claim is not
+about values for which it errors itself. A list, `&` or a fold's state may keep
+the error, though, and the claim then answers for those values. So an operator
+that may error is a **fault**, and `everyWay` runs the claim again for each way
+that some of its faults error. Each run must answer an error, or what the claim
+answered without one. Nothing lists what keeps an error: whatever does, does so
+when it is run. The error is a `FaultError`, of which only its operator is
+known.
+
+A step of `&`, `|&|` or `&|&` errors for some elements and not for others, so
+its faults are its own. A list that may hold an error is a `StandInKept`, whose
+term holds what the step answers in every way. Two are `=` when they are alike
+in each. Folding one into Bits answers its error, so that is a fault of the
+fold.
+
+An operator is no fault where it is known to answer a value: its types list
+values and it answers for each, or a law speaks of it, and a law of several
+names is trusted between any two (a31/08). For the state of a fold, induction
+finds the types of the parts first (`Induction.facts`), and the operators in a
+step are asked with those. More than 64 ways leaves the claim unsettled.
+
 **What is known without asking.** Three things are known of a term by how it was
 made, and need no law. A name is of the type it was declared with, so whether it
 is of that type is `<>` though one of the type's laws cannot be read; a
@@ -379,12 +401,7 @@ These are deliberately not concluded:
   grain no row is one bit, two rows are as wide or the step errors, and the
   pairs are a zip's.
 - Two rows are not known to be as wide. An operator on two rows of two widths
-  errors, and a claim is not about values for which it errors, but that holds
-  only when the operator's error is the claim's. A list keeps it, `&` puts it in
-  the list it answers, and `$!` may handle it. So a claim that settles is run
-  again with each such operator erroring (`settled`, a35/02c). If any run
-  answers something other than an error, those operators are opaque: the same
-  rows answer the same, and nothing else is known.
+  errors, and is a fault, as said above.
 - Rows of two grains are not paired, though `0b0110 +^ 0c12` answers: their
   pieces are not as wide. Nor is a row tied to a list name. A name of `<[T]>` is
   a list and not Bits (a31/18), so it is of no type of Bits and is `=` to no

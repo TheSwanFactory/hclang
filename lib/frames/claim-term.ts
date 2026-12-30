@@ -29,9 +29,10 @@ const TAGGED = /^(each|elem):(\d+)([LR]*)$/;
 
 /**
  * The terms that are always `<>` or `()`. `answer` holds a name and is nothing
- * HC runs: it stands for an answer that is not known yet.
+ * HC runs: it stands for an answer that is not known yet. Neither is `value?`,
+ * which asks whether its part is a value and not an error.
  */
-const ANSWERS: ReadonlySet<string> = new Set(["=", "~", "answer"]);
+const ANSWERS: ReadonlySet<string> = new Set(["=", "~", "answer", "value?"]);
 
 /** Builds and keeps the terms of one inquiry. */
 export class Terms {

@@ -64,7 +64,7 @@ type Node = { op: string; parts: number[]; at: number };
  * `|&|` or `&|&` answers, and a list made longer. A row of Bits is no list, but
  * like one it is never nil, which is all that is asked here.
  */
-const LIST = /^(list|longer|each:.*|row:.*)$/;
+const LIST = /^(list|longer|kept:.*|each:.*|row:.*)$/;
 
 /** What each name of a law is taken to be. */
 type Reading = ReadonlyMap<Term, Term>;
@@ -77,6 +77,8 @@ export class ClaimGraph {
   private readonly values = new Map<number, Frame>();
   private readonly types = new Map<number, Set<Term>>();
   private readonly answers = new Set<number>();
+  /** What a law speaks of, which is then a value and not an error. */
+  private readonly spoken = new Set<number>();
   private readonly nodes: Node[] = [];
   private table = new Map<string, number>();
   private readonly placed = new Map<Term, number>();
@@ -121,7 +123,7 @@ export class ClaimGraph {
   /** The answers spoken of whose value is not known, oldest first. */
   public undecided(): Term[] {
     return [...this.placed.keys()].filter((term) =>
-      isAnswer(term) && term.op !== "choice" && term.op !== "!" &&
+      isAnswer(term) && !["choice", "!", "value?"].includes(term.op) &&
       this.valueOf(term) === undefined
     );
   }
@@ -172,6 +174,7 @@ export class ClaimGraph {
   /** A name, a value, an element or a source is told apart by its term. */
   private isLeaf(term: Term): boolean {
     return (term.parts.length === 0 && term.op !== "list") ||
+      term.op === "fault" ||
       term.op === "source" ||
       term.op.startsWith("elem:");
   }
@@ -218,6 +221,7 @@ export class ClaimGraph {
     if (value) this.setValue(to, value);
     for (const type of this.types.get(from) ?? []) this.addType(to, type);
     if (this.answers.has(from)) this.answers.add(to);
+    if (this.spoken.has(from)) this.spoken.add(to);
     this.age(to, this.oldest.get(from)!);
   }
 
@@ -277,6 +281,10 @@ export class ClaimGraph {
     }
     // A list that is taken to be nil is taken to be what it cannot be.
     if (LIST.test(op) && answer?.is.void) this.impossible = true;
+    if (op === "value?") {
+      if (this.isValue(first)) this.join(at, this.place(this.known.yes));
+      return;
+    }
     if (op === "~" && answer && !answer.is.void) {
       this.addType(first, this.typeAt(second));
     }
@@ -292,6 +300,8 @@ export class ClaimGraph {
       return;
     }
     if (op.startsWith("each:")) return this.deriveBodies(op, parts, at);
+    // Nothing runs these: they say what a list is.
+    if (op === "fault" || op.startsWith("kept:")) return;
     // A list with nothing in it is a value, `[]`. A name has no parts either.
     if (parts.length === 0 && op !== "list") return;
     const values = parts.map((part) => this.values.get(this.find(part)));
@@ -311,6 +321,15 @@ export class ClaimGraph {
           this.values.get(this.find(same))?.is.void === true;
       })
     ) this.join(at, this.place(this.known.no));
+  }
+
+  /**
+   * Whether the class `at` is known to be a value and not an error: it is one
+   * value, it has a type, or a law speaks of it. An operator on values that are
+   * known is run, and what errors is then none of these.
+   */
+  private isValue(at: number): boolean {
+    return this.values.has(at) || this.types.has(at) || this.spoken.has(at);
   }
 
   private isNil(at: number): boolean {
@@ -454,8 +473,24 @@ export class ClaimGraph {
   }
 
   private record(body: Term, always: boolean): void {
+    this.speakOf(body);
     if (body.op === "=" && always) this.equate(body.parts[0], body.parts[1]);
     else this.equate(body, always ? this.known.yes : this.known.no);
+  }
+
+  /**
+   * A law answers `<>` or `()`, and so nothing errors that it would answer the
+   * error of. A list keeps an error, and one way of a choice may not be taken.
+   */
+  private speakOf(term: Term): void {
+    const at = this.place(term);
+    if (!this.spoken.has(at)) {
+      this.spoken.add(at);
+      this.changed = true;
+    }
+    if (LIST.test(term.op) || this.isLeaf(term)) return;
+    const parts = term.op === "choice" ? term.parts.slice(0, 1) : term.parts;
+    for (const part of parts) this.speakOf(part);
   }
 
   /** The class of `term` as `reading` takes its names, if it is spoken of. */
