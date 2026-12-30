@@ -19,9 +19,9 @@ building on the work of [André Weil](https://en.wikipedia.org/wiki/André_Weil)
 and
 [Peter Scholze](https://mathoverflow.net/questions/508398/how-far-is-scholzes-vision-for-shtuka-over-operatornamespec-mathbbz-f).
 
-In this tutorial you will build something called Shannon's Hotel, and show how
-it generates arithmetic and geometry simply by collecting and comparing three
-things: Contrast, Orientation and Re-Entry ("CORE").
+In this tutorial you will build something called **Shannon's Hotel**, and show
+how it generates arithmetic and geometry simply by collecting and comparing
+three things: Contrast, Orientation and Re-Entry ("CORE").
 
 Instead of
 [17 million lines of Lean](https://leanprover-community.github.io/blog/posts/riemann-hypothesis/),
@@ -34,7 +34,7 @@ geometry.
 Does this count as an absolute shtuka?
 [When you have built it](#so-is-it-a-shtuka), judge for yourself.
 
-## 1. A Contrast has two states
+## 1. Start with Contrast
 
 A **Contrast** is a thing with two states. A state can answer two questions:
 what the other state is, and whether another state is the same as it. A coin is
@@ -47,7 +47,7 @@ first.
 .Contrast (.mark <<>, []>)^{[
   .^ Contrast;
   .! {Contrast ((mark = <>) ? [] : <>)};
-  .- .t^{(mark = (t .0)) ? 0b0 : 0b1};
+  .- .m^{(mark = (m .0)) ? 0b0 : 0b1};
   mark
 ]};
 .heads (Contrast <>); .tails (Contrast []);
