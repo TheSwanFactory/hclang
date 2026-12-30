@@ -2,21 +2,37 @@
 
 ## Is all of mathematics a shadow of constructive states?
 
-Start with something that has two states. Never ask which state is which. Ask
-only whether two states are the same or different.
+Start with something that has two states. Don't ask which state is which. Ask
+only whether two states are the same or different, and keep track of the answer.
+Then ask again, over and over.
 
-**Numbers may not be where mathematics begins.** That one question, asked again
-and again, gives the whole numbers, the integers, a square root of -1 and the
-number systems above them, with the reasons for their rules: why a negative
-times a negative is positive, and why Pythagoras' theorem holds. No number is
-assumed at the start. So numbers may be a **shadow** of a larger structure,
-which some mathematicians call an **absolute shtuka**. We think Shannon's Hotel
-is one. [When you have built it](#so-is-it-a-shtuka), judge for yourself.
+**This could be where mathematics begins.**
 
-You need school algebra and no programming. Every box has been run, in a
-language called HC. A line that begins with `;` asks something, and the next
-line, which begins with `#`, is what HC answered.
-[Appendix A](#appendix-a-the-signs-in-one-place) lists every sign.
+Everything else, from the whole numbers and the integers to a square root of -1
+and even Euclidean geometry, might simply be the shadow of states constructed
+from oriented Contrasts.
+
+The idea that numbers might be the shadow of something else gained traction in
+December 2026 under the name
+**[absolute shtuka](https://www.mindstudio.ai/blog/anthropic-shtuka-math-discovery)**,
+building on the work of [André Weil](https://en.wikipedia.org/wiki/André_Weil)
+and
+[Peter Scholze](https://mathoverflow.net/questions/508398/how-far-is-scholzes-vision-for-shtuka-over-operatornamespec-mathbbz-f).
+
+In this tutorial you will build something called Shannon's Hotel, and show how
+it generates arithmetic and geometry simply by collecting and comparing three
+things: Contrast, Orientation and Re-Entry ("CORE").
+
+Instead of
+[17 million lines of Lean](https://leanprover-community.github.io/blog/posts/riemann-hypothesis/),
+all of this is written in a tiny language called
+[Homoiconic C](https://github.com/TheSwanFactory/hclang) (HC), which you can
+[run in your browser](https://theswanfactory.github.io/hclang/). You don't need
+to be a programmer, though it helps to know a little high school algebra and
+geometry.
+
+Does this count as an absolute shtuka?
+[When you have built it](#so-is-it-a-shtuka), judge for yourself.
 
 ## 1. A Contrast has two states
 
@@ -42,12 +58,15 @@ first.
 # [0b1, 0b1]
 ```
 
-Square brackets make a list, so the second box asks two things at once.
-`heads - tails` is the difference of the two states. It is `0b1`, because they
-are different. `heads.!` is the opposite of `heads`, so the second answer is the
-difference of the two opposites. The two differences are equal. **Exchange the
-two states everywhere, and no difference changes.** The whole construction rests
-on that fact.
+In a box, a line that begins with `;` asks something, and the line after it,
+which begins with `#`, is what HC answered.
+[Appendix A](#appendix-a-the-signs-in-one-place) lists every sign. Square
+brackets make a list, so the second box asks two things at once. `heads - tails`
+is the difference of the two states. It is `0b1`, because they are different.
+`heads.!` is the opposite of `heads`, so the second answer is the difference of
+the two opposites. The two differences are equal. **Exchange the two states
+everywhere, and no difference changes.** The whole construction rests on that
+fact.
 
 Now the definition. A dot gives a name to something, so the first box makes
 three names. `Contrast` makes states: give it a mark, and it answers the state
