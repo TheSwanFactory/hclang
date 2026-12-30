@@ -552,17 +552,13 @@ is its answer for `xs` and its answer for `ys`, put together. Rows are put
 together by concatenation, and counts by adding. If two such operations agree
 on each single bit, then they agree on every row.
 
-That reason covers rows of every length. HC does not yet settle such claims for
-every length, so they are counted here, and in step 6. `lower` is every
-Xorridor of Floors 0 to 3, and `cases` is every two of them.
+HC knows this of every row: the bits of `xs + ys` are the bits of `xs`, and
+then those of `ys`. So steps 5 and 6 can ask most of their claims with `?~`, of
+rows of any length.
 ```
 
-.lower (floor0 + floor1 + floor2 + floor3);
-.cases (lower &|& lower);
-; [lower.#, cases.#]
-# [15, 225]
-; cases |& failing((.xs, .ys)^{(xs + ys) ~ Bits}) .#
-# 0
+; {(xs + ys) ~ Bits} ?~ (.xs Bits, .ys Bits)
+# <>
 
 ```
 Concatenation comes from Rooms. `p + q` is a Room that takes the states of
@@ -616,14 +612,10 @@ Two facts say what the product of any two rows is:
 The first row is built from bits, so nothing else is needed.
 ```
 
-; lower |& failing{[cartesian [0b0, _], cartesian [0b1, _]] = [_, _.!]} .#
-# 0
-.small (floor0 + floor1 + floor2);
-.threes ((small &|& small) &|& small);
-; threes |& failing{.x (_ .0 .0); .y (_ .0 .1); .z (_ .1);
-  (cartesian [x + y, z]) = ((cartesian [x, z]) + (cartesian [y, z]))
-} .#
-# 0
+; {[cartesian [0b0, ys], cartesian [0b1, ys]] = [ys, ys.!]} ?~ (.ys Bits)
+# <>
+; {(cartesian [xs + ys, zs]) = ((cartesian [xs, zs]) + (cartesian [ys, zs]))} ?~ (.xs Bits, .ys Bits, .zs Bits)
+# <>
 
 ```
 #### 5.2.1 The pairs are a rectangle
@@ -638,8 +630,8 @@ composition.
 .diagonal {(_ && {_}) & (.i, .row)^{row i} | 0b};
 ; [rectangle [0b011, 0b110], rectangle [0b011, 0b110] | 0b, diagonal (rectangle [0b011, 0b110])]
 # [[0b110, 0b001, 0b001], 0b110001001, 0b101]
-; cases |& failing{(rectangle _ | 0b) = (cartesian _)} .#
-# 0
+; {(rectangle [xs, ys] | 0b) = (cartesian [xs, ys])} ?~ (.xs Bits, .ys Bits)
+# <>
 ; [floor1, floor2, floor3] & {(_ &|& _) |& failing{(diagonal (rectangle _)) = ((_ .0) +^ (_ .1))} .#}
 # [0, 0, 0]
 
@@ -710,10 +702,10 @@ row.
 ![Two bits and three bits make five.](hotel/natural.png)
 ```
 
-; cases |& failing((.xs, .ys)^{(xs + ys).# = (xs.# + (ys.#))}) .#
-# 0
-; cases |& failing((.xs, .ys)^{((xs + ys) = 0b) = ([xs, ys] = [0b, 0b])}) .#
-# 0
+; {(xs + ys).# = (xs.# + (ys.#))} ?~ (.xs Bits, .ys Bits)
+# <>
+; {((xs + ys) = 0b) = ([xs, ys] = [0b, 0b])} ?~ (.xs Bits, .ys Bits)
+# <>
 
 ```
 This is the **natural reading** of a row. It does not ask which bit is which.
@@ -740,10 +732,10 @@ each bit, in any order, depends only on the Denum.
 
 ; [sides 0b0, sides 0b1]
 # [[1, 0], [0, 1]]
-; cases |& failing((.xs, .ys)^{.a (sides xs); .b (sides ys);
+; {.a (sides xs); .b (sides ys);
   (sides (xs + ys)) = [(a .0) + (b .0), (a .1) + (b .1)]
-}) .#
-# 0
+} ?~ (.xs Bits, .ys Bits)
+# <>
 
 ```
 #### 6.2.1 Resolving a Denum gives the diaphoric reading
@@ -768,8 +760,17 @@ is used.
 **The opposite of a number is its row turned about.** The two add to a row that
 settles to nothing. That row is not equal to nothing. It comes to zero, and it
 happened.
+
+HC does not settle a claim about `settle` for rows of every length, since what
+it holds is a list inside a list. So those claims are counted, on rows of up to
+3 bits. `lower` is every Xorridor of Floors 0 to 3, and `cases` is every two of
+them.
 ```
 
+.lower (floor0 + floor1 + floor2 + floor3);
+.cases (lower &|& lower);
+; [lower.#, cases.#]
+# [15, 225]
 ; lower |& failing{(settle (_ + _.!)) = (settle 0b)} .#
 # 0
 ; [(settle 0b01) = (settle 0b), 0b01 = 0b]
@@ -779,7 +780,7 @@ happened.
 So rows write the **integers**, and to subtract a number is to add its
 opposite. HC's own numbers appear only to check that. `value` is how many bits
 are `0b0`, less how many are `0b1`, and `unmatched` counts what `settle`
-leaves. They are one number. Here `3 - 5` is `-2`.
+leaves. They are one number on every row counted. Here `3 - 5` is `-2`.
 ```
 
 .value {.s (sides _); (s .0) - (s .1)};
@@ -791,10 +792,20 @@ leaves. They are one number. Here `3 - 5` is `-2`.
 # 0
 ; cases |& failing((.xs, .ys)^{((settle xs) = (settle ys)) = ((value xs) = (value ys))}) .#
 # 0
-; cases |& failing((.xs, .ys)^{.r (xs + ys); .v ((value xs) + (value ys)); [unmatched r, value r] = [v, v]}) .#
+; cases |& failing((.xs, .ys)^{(unmatched (xs + ys)) = ((value xs) + (value ys))}) .#
 # 0
-; cases |& failing((.xs, .ys)^{(value (xs + ys.!)) = ((value xs) - (value ys))}) .#
-# 0
+
+```
+`value` is made of counts, so its claims are asked of every row. A row and its
+opposite come to 0, sums add, and to add an opposite is to subtract.
+```
+
+; {(value (xs + xs.!)) = 0} ?~ (.xs Bits)
+# <>
+; {(value (xs + ys)) = ((value xs) + (value ys))} ?~ (.xs Bits, .ys Bits)
+# <>
+; {(value (xs + ys.!)) = ((value xs) - (value ys))} ?~ (.xs Bits, .ys Bits)
+# <>
 
 ```
 #### 6.2.2 One Denum, two readings
@@ -843,9 +854,11 @@ The counts multiply, and so do the integers. A product with the empty row is
 empty.
 ```
 
-; cases |& failing((.xs, .ys)^{(cartesian [xs, ys]).# = (xs.# * (ys.#))}) .#
-# 0
-; cases |& failing((.xs, .ys)^{.r (cartesian [xs, ys]); .v ((value xs) * (value ys)); [unmatched r, value r] = [v, v]}) .#
+; {(cartesian [xs, ys]).# = (xs.# * (ys.#))} ?~ (.xs Bits, .ys Bits)
+# <>
+; {(value (cartesian [xs, ys])) = ((value xs) * (value ys))} ?~ (.xs Bits, .ys Bits)
+# <>
+; cases |& failing((.xs, .ys)^{(unmatched (cartesian [xs, ys])) = ((value xs) * (value ys))}) .#
 # 0
 ; [0b.#, 0b0.#, cartesian [0b, 0b01], cartesian [0b01, 0b]]
 # [0, 1, 0b, 0b]
@@ -925,7 +938,7 @@ That is a row of 4 bits, so the tables are Floor 4.
 # [16, [0b0110, 0b1001]]
 
 ```
-Over every pair of rows, XOR passes and so does its opposite. As
+Over every pair of rows in `cases`, XOR passes and so does its opposite. As
 a control, a rule that ignores the left side fails.
 ```
 
@@ -950,24 +963,35 @@ Denum.
 # [[3, 3], [3, 3]]
 
 ```
-So the laws of arithmetic hold of numbers, and not of rows. When the first row
-is a sum, the product distributes over it bit for bit, as 5.2 says. When the
-second row is a sum, the bits can come in another order. They do in 104 of the
-343 below. The Denum is the same in all of them.
+So the laws of arithmetic hold of numbers, and not of rows. Each is asked here
+of the Denums of any rows. The order of a sum does not matter, nor the order of
+a product.
 ```
 
-; [threes.#, threes |& failing{.x (_ .0 .0); .y (_ .0 .1); .z (_ .1);
-  (cartesian [z, x + y]) = ((cartesian [z, x]) + (cartesian [z, y]))
-} .#]
-# [343, 104]
-; threes |& failing{.x (_ .0 .0); .y (_ .0 .1); .z (_ .1);
-  (sides (cartesian [z, x + y])) = (sides ((cartesian [z, x]) + (cartesian [z, y])))
-} .#
-# 0
-; cases |& failing((.x, .y)^{
-  [sides (x + y), sides (cartesian [x, y])] = [sides (y + x), sides (cartesian [y, x])]
-}) .#
-# 0
+; {(sides (xs + ys)) = (sides (ys + xs))} ?~ (.xs Bits, .ys Bits)
+# <>
+; {(sides (cartesian [xs, ys])) = (sides (cartesian [ys, xs]))} ?~ (.xs Bits, .ys Bits)
+# <>
+
+```
+Nor does it matter how a product of three is grouped.
+```
+
+; {(sides (cartesian [cartesian [xs, ys], zs])) = (sides (cartesian [xs, cartesian [ys, zs]]))} ?~ (.xs Bits, .ys Bits, .zs Bits)
+# <>
+
+```
+A product distributes over a sum. When the first row is the sum, it does so bit
+for bit, as 5.2 says. When the second row is the sum, the bits can come in
+another order, and the Denum is still the same.
+```
+
+; {(cartesian [xs, ys + zs]) = ((cartesian [xs, ys]) + (cartesian [xs, zs]))} ?~ (.xs Bits, .ys Bits, .zs Bits)
+# $!.sometimes...
+; {(sides (cartesian [xs, ys + zs])) = (sides ((cartesian [xs, ys]) + (cartesian [xs, zs])))} ?~ (.xs Bits, .ys Bits, .zs Bits)
+# <>
+; [cartesian [0b00, 0b0 + 0b1], (cartesian [0b00, 0b0]) + (cartesian [0b00, 0b1])]
+# [0b0101, 0b0011]
 
 ```
 The Denum is all that arithmetic needs. The Denums of a sum add. For a product,
@@ -989,8 +1013,8 @@ differences. `counted` is that bookkeeping, and it needs only the two Denums.
 ```
 
 .counted (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
-; cases |& failing((.xs, .ys)^{(sides (cartesian [xs, ys])) = (counted [sides xs, sides ys])}) .#
-# 0
+; {(sides (cartesian [xs, ys])) = (counted [sides xs, sides ys])} ?~ (.xs Bits, .ys Bits)
+# <>
 
 ```
 ### 6A. Interlude: The inverted pyramid of integers
@@ -1019,8 +1043,8 @@ end.
 
 ; [0b0, 0b010, 0b01010] & {[_.#, value _]}
 # [[1, 1], [3, 1], [5, 1]]
-; lower |& failing{[(_ + 0b01).#, value (_ + 0b01)] = [_.# + 2, value _]} .#
-# 0
+; {[(xs + 0b01).#, value (xs + 0b01)] = [xs.# + 2, value xs]} ?~ (.xs Bits)
+# <>
 
 ```
 To resolve a Denum is to go down its column to the lowest row. There, every
@@ -2417,7 +2441,7 @@ both ends, and each edge changes the shadow by two.
 ### 10.2 The reading respects construction
 
 The number of a concatenation is the sum of the two numbers, and the number of
-a cartesian product is their product. Step 6 counted both.
+a cartesian product is their product. Step 6 asked both of every row.
 
 ### 10.3 The reading does not respect composition
 

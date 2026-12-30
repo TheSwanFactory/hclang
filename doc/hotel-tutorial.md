@@ -432,6 +432,15 @@ together by concatenation, and counts by adding. Then its answers for single
 bits fix its answer for every row. So one fact about bits can settle rows of
 every length.
 
+```hc
+.Bits <0b0.<>>;
+; {(xs + ys) ~ Bits} ?~ (.xs Bits, .ys Bits)
+# <>
+```
+
+`0b0.<>` is the type of `0b0`, which is the type of every row of bits. So `Bits`
+allows a row of any length, as `Room` allowed a Room of any Floor.
+
 **Concatenation comes from Rooms.** Make a Room that has the states of a Room of
 each Hotel, one after the other. The Xorridor between two such Rooms is the
 concatenation of the two Xorridors.
@@ -474,6 +483,13 @@ Two facts say what the cartesian product of any two rows is.
 
 The first row is built from bits, so nothing else is needed.
 
+```hc
+; {[cartesian [0b0, ys], cartesian [0b1, ys]] = [ys, ys.!]} ?~ (.ys Bits)
+# <>
+; {(cartesian [xs + ys, zs]) = ((cartesian [xs, zs]) + (cartesian [ys, zs]))} ?~ (.xs Bits, .ys Bits, .zs Bits)
+# <>
+```
+
 **The encounters are a rectangle.** Write a line for each bit of `0b01`, and a
 column for each bit of `0b110`. That is 2 lines and 3 columns, so there are 6
 encounters. The lengths multiply.
@@ -492,23 +508,21 @@ cartesian product of the two Xorridors.
 
 ![Two tables of Rooms, and the table of their Xorridors.](../hc/hotel/cartesian.png)
 
-`hc/hotel.hc` builds the Rooms of 5.1 and 5.2, and counts both facts.
+`hc/hotel.hc` builds the Rooms of 5.1 and 5.2. It checks both facts for every
+pair of Rooms of Floor 2 with every pair of Floor 3.
 
 **Replace every bit of one row by its opposite,** and every bit of the cartesian
 product is replaced by its opposite. Do it to both rows, and the product is as
 it was. `.!` of a row turns each of its bits.
 
 ```hc
-.Bits <0b0.<>>;
 ; {(cartesian [xs.!, ys]) = (cartesian [xs, ys]).!} ?~ (.xs Bits, .ys Bits)
 # <>
 ; {(cartesian [xs.!, ys.!]) = (cartesian [xs, ys])} ?~ (.xs Bits, .ys Bits)
 # <>
 ```
 
-`0b0.<>` is the type of `0b0`, which is the type of every row of bits. So `Bits`
-allows a row of any length, as `Room` allowed a Room of any Floor. The next step
-uses both answers.
+The next step uses both answers.
 
 ![Turn one row about, and then both.](../hc/hotel/turn-both.png)
 
@@ -526,6 +540,8 @@ is zero. **Adding is putting one row after the other.** A row of 2 and a row of
 ```hc
 ; [0b01.#, 0b110.#, (0b01 + 0b110).#]
 # [2, 3, 5]
+; {(xs + ys).# = (xs.# + (ys.#))} ?~ (.xs Bits, .ys Bits)
+# <>
 ```
 
 This is the **natural reading** of a row. It counts the bits, and does not ask
@@ -645,31 +661,22 @@ copy and one opposite.
 # [[0b001, 0b110], 0]
 ```
 
-HC can try many pairs. The next box takes every pair of rows up to three bits
-long, and counts the failures. `failing` reverses a test, so the filter keeps
-the cases that went wrong. `lower` is every Xorridor of Floors 0 to 3. That is
-15 rows, and the first is the empty one.
+The values of a sum add, and those of a product multiply. So do the counts of a
+product.
 
 ```hc
-.failing (.test)^{{(test _).!}};
-.lower (floor0 + floor1 + floor2 + floor3);
-.cases (lower &|& lower);
-; cases.#
-# 225
-; cases |& failing((.xs, .ys)^{(value (xs + ys)) = ((value xs) + (value ys))}) .#
-# 0
-; cases |& failing((.xs, .ys)^{(value (cartesian [xs, ys])) = ((value xs) * (value ys))}) .#
-# 0
-; cases |& failing((.xs, .ys)^{(cartesian [xs, ys]).# = (xs.# * (ys.#))}) .#
-# 0
+; {(value (xs + ys)) = ((value xs) + (value ys))} ?~ (.xs Bits, .ys Bits)
+# <>
+; {(value (cartesian [xs, ys])) = ((value xs) * (value ys))} ?~ (.xs Bits, .ys Bits)
+# <>
+; {(cartesian [xs, ys]).# = (xs.# * (ys.#))} ?~ (.xs Bits, .ys Bits)
+# <>
 ```
 
-There are 225 pairs and no failures. That count is about those 225 pairs and no
-others. The reason it holds of every pair is that a row is built from bits. The
-Denum of a product respects concatenation in both rows, as 6.5 shows. So the
-four products of single bits fix them all. The answers from `?~` were about
-every case at once. [Appendix B](#appendix-b-how-hc-knows) says how HC can know
-that.
+Those answers are about every two rows at once. The reason is that a row is
+built from bits. The Denum of a product respects concatenation in both rows, as
+6.5 shows. So the four products of single bits fix them all.
+[Appendix B](#appendix-b-how-hc-knows) says how HC can know that.
 
 ### 6.4 The sign rule is composition
 
@@ -709,7 +716,18 @@ Denum is the same.
 ```
 
 So `a * b = b * a` is true of numbers, and not of rows. The other laws you know
-are true of numbers too.
+are true of numbers too. Here are three of them, asked of the Denums of any
+rows: `a * b = b * a`, `(a * b) * c = a * (b * c)`, and
+`a * (b + c) = a * b + a * c`.
+
+```hc
+; {(sides (cartesian [xs, ys])) = (sides (cartesian [ys, xs]))} ?~ (.xs Bits, .ys Bits)
+# <>
+; {(sides (cartesian [cartesian [xs, ys], zs])) = (sides (cartesian [xs, cartesian [ys, zs]]))} ?~ (.xs Bits, .ys Bits, .zs Bits)
+# <>
+; {(sides (cartesian [xs, ys + zs])) = (sides ((cartesian [xs, ys]) + (cartesian [xs, zs])))} ?~ (.xs Bits, .ys Bits, .zs Bits)
+# <>
+```
 
 **The Denum is all that arithmetic needs.** For a sum, the counts of each kind
 add. For a product, suppose the Denum of the first row is `[p, m]`, and of the
@@ -945,6 +963,7 @@ Opposites still cancel, but only on the same axis, as `x` cancels `-x` and not
 
 ```hc
 .about {_ & {turned _} | (0 _)};
+.failing (.test)^{{(test _).!}};
 .level (.xs, .ys)^{
   .all (xs + (about ys));
   (all |& failing{(tally [all, _]) = (tally [all, turned _])} .#) = 0
@@ -953,10 +972,11 @@ Opposites still cancel, but only on the same axis, as `x` cancels `-x` and not
 # [0c31, <>, ()]
 ```
 
-`about` turns every entry in a row. `level` joins one row to the other turned
-about, and checks that every entry in the result appears as often as its
-opposite. `0c1` and `0c3` are opposites, so they cancel. `0c1` and `0c2` are on
-different axes, so they do not.
+`failing` reverses a test, so `|&` keeps the cases that go wrong. Counting them
+should give 0. `about` turns every entry in a row. `level` joins one row to the
+other turned about, and checks that every entry in the result appears as often
+as its opposite. `0c1` and `0c3` are opposites, so they cancel. `0c1` and `0c2`
+are on different axes, so they do not.
 
 With `still`, more axes add nothing new. The Xorridors of Floors 1, 2 and 3
 label the axes of ranks 2, 3 and 4. Here is the number of pairs of them for
@@ -1919,7 +1939,7 @@ never does. When it holds of some values and not of others, HC answers
 
 HC does not try the values one after another. It works as you do in algebra. You
 know that `x + x` is `2x` without trying a single number, because you know what
-`+` means. HC reads the claim, and the definitions it uses. Three kinds of thing
+`+` means. HC reads the claim, and the definitions it uses. Four kinds of thing
 are read on this page.
 
 **A sign of HC's own.** The two states and the two bits are part of HC, and so
@@ -1930,6 +1950,11 @@ and the schema says there is no third.
 map. So HC looks at one place and lets it stand for any place, as a letter in
 algebra stands for any number. At that place, the claim about `opposite` in step
 3 is the claim about two states in step 1.
+
+**A count.** Nobody knows how many bits `xs` has. So HC writes a letter for how
+often `0b0` occurs in it, and another for `0b1`, as 6.5 does with `p` and `m`. A
+sum of rows adds the letters, and a product multiplies them. Two counts are
+equal for all rows when the algebra makes them one expression.
 
 **A fold.** The law of step 8 does the same thing at every bit, so a claim about
 it can be settled by **induction** on the length of the rows. Show it for empty
