@@ -13,6 +13,10 @@
   digits are its entries, in `0b`, `0c`, `0o` and `0x`, so `i * i = -1` is
   `times [cayley, 0c1, 0c1]` and answers `0c2`. A number of rank 5 is a list of
   its entries. `Denum` takes the same rows.
+- **The Hotel tutorial uses `<>` and `[]` as its two states.**
+  `doc/hotel-tutorial.md` no longer builds a `Contrast` class with `heads` and
+  `tails`. A Contrast is `<<>, []>`, with HC's own `.!` and `-`, as in
+  `hc/hotel.hc`.
 - **`?~` settles a fold over rows of Bits sooner.** It now tries what it guesses
   about a fold on short rows first, as it did on short lists. One claim of the
   Hotel's takes 2.4 seconds and took 24. No answer changes.

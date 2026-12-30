@@ -37,83 +37,63 @@ Does this count as an absolute shtuka?
 ## 1. Start with Contrast
 
 A **Contrast** is a thing with two states. A state can answer two questions:
-what the other state is, and whether another state is the same as it. A coin is
-an example, so the two states are named `heads` and `tails`.
-
-The first box below defines them, and the second uses them. Look at the second
-first.
+what the other state is, and whether another state is the same as it. We write
+the two states `<>` and `[]`.
 
 ```hc
-.Contrast (.mark <<>, []>)^{[
-  .^ Contrast;
-  .! {Contrast ((mark = <>) ? [] : <>)};
-  .- .m^{(mark = (m .0)) ? 0b0 : 0b1};
-  mark
-]};
-.heads (Contrast <>); .tails (Contrast []);
-```
-
-```hc
-; [heads - tails, heads.! - tails.!]
+.Contrast <<>, []>;
+; [<>.!, [].!]
+# [[], <>]
+; [<> - [], <>.! - [].!]
 # [0b1, 0b1]
 ```
 
 In a box, a line that begins with `;` asks something, and the line after it,
 which begins with `#`, is what HC answered.
-[Appendix A](#appendix-a-the-signs-in-one-place) lists every sign. Square
-brackets make a list, so the second box asks two things at once. `heads - tails`
-is the difference of the two states. It is `0b1`, because they are different.
-`heads.!` is the opposite of `heads`, so the second answer is the difference of
-the two opposites. The two differences are equal. **Exchange the two states
-everywhere, and no difference changes.** The whole construction rests on that
-fact.
+[Appendix A](#appendix-a-the-signs-in-one-place) lists every sign.
 
-Now the definition. A dot gives a name to something, so the first box makes
-three names. `Contrast` makes states: give it a mark, and it answers the state
-with that mark. Here is what it says, line by line.
+- **The name.** A dot gives a name to something, so the first line names
+  `Contrast`. The outer angle brackets list what is allowed: `<>` or `[]`.
+- **The opposite** of a state is `.!`. Square brackets make a list, so the first
+  question asks for two opposites at once. Each state is the opposite of the
+  other.
+- **The difference** of two states is `-`. It is `0b0` if they are the same, and
+  `0b1` if they are different. Those are the two **bits**.
 
-- **The mark is one of two things.** The outer angle brackets list what is
-  allowed: `<>` or `[]`. Any two marks would do, and these are the plainest HC
-  has.
-- **Who made it.** `.^` records that this state came from `Contrast`.
-- **Its opposite,** `.!`, is the state with the other mark. Braces hold work to
-  be done when it is asked for. Read `test ? this : that` as "if the test is so,
-  this, and otherwise that".
-- **Its difference** from another state `m` is `.-`. It is `0b0` if the two
-  marks are the same, and `0b1` if they are not. Those are the two **bits**.
-- **The mark itself** is kept inside, where `m .0` can find it.
+The last question asks for the difference of the two states, and then for the
+difference of their opposites. The two differences are equal. **Exchange the two
+states everywhere, and no difference changes.** The whole construction rests on
+that fact.
 
-The second box was about one pair. The next box asks about every pair at once.
+That was about one pair. The next box asks about every pair at once.
 
 ```hc
-; {(s.! - t.!) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
+; {(s.! - t.!) = (s - t)} ?~ (.s Contrast, .t Contrast)
 # <>
 ```
 
 In braces is a claim about two states, `s` and `t`. After `?~`, we say only that
-each is something `Contrast` made, and not which state it is. The answer `<>` is
-HC's word for yes. It means **always**, whichever states they are. The word for
-no is `()`. (`<>` is also the mark we gave to `heads`. The two uses are
-separate.)
+each is a state of a `Contrast`, and not which one it is. As the answer to a
+claim, `<>` is HC's word for yes. It means **always**, whichever states they
+are. A claim that never holds is answered `()`.
 
 A claim can also hold for some values and fail for others.
 
 ```hc
-; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
-# $!.sometimes { s = t } <> (.s (Contrast <>), .t (Contrast <>)) () (.s (Contrast <>), .t (Contrast []))
+; {s = t} ?~ (.s Contrast, .t Contrast)
+# $!.sometimes { s = t } <> (.s <>, .t <>) () (.s <>, .t [])
 ```
 
 Two states are sometimes the same. HC shows a pair for which the claim holds,
-`heads` and `heads`, and a pair for which it fails, `heads` and `tails`.
+`<>` and `<>`, and a pair for which it fails, `<>` and `[]`.
 
-**Three at once.** Take three states `h`, `s` and `t`, each of them `heads` or
-`tails`. Suppose you know the difference of `h` and `s`, and the difference of
-`h` and `t`. What is the difference of `s` and `t`? Work it out before reading
-on.
+**Three at once.** Take three states `r`, `s` and `t`. Suppose you know the
+difference of `r` and `s`, and the difference of `r` and `t`. What is the
+difference of `s` and `t`? Work it out before reading on.
 
-If both are the same as `h`, they are the same as each other. If both differ
-from `h`, they are also the same, because there is only one other state. If just
-one differs from `h`, they differ. So `s` and `t` differ exactly when the two
+If both are the same as `r`, they are the same as each other. If both differ
+from `r`, they are also the same, because there is only one other state. If just
+one differs from `r`, they differ. So `s` and `t` differ exactly when the two
 known differences are unequal.
 
 `+^` compares two bits in the same way: it is `0b0` when they are equal and
@@ -121,22 +101,22 @@ known differences are unequal.
 that keeps only whether the sum is odd.
 
 ```hc
-; {((h - s) +^ (h - t)) = (s - t)} ?~ (.h <^Contrast>, .s <^Contrast>, .t <^Contrast>)
+; {((r - s) +^ (r - t)) = (s - t)} ?~ (.r Contrast, .s Contrast, .t Contrast)
 # <>
 ```
 
-For a thing with three states this fails: two states that both differ from `h`
+For a thing with three states this fails: two states that both differ from `r`
 need not be the same as each other. Everything that follows uses the fact that
 there are exactly two states.
 
 ## 2. Rooms and Floors
 
 Return to a Contrast, and it keeps its state or changes it. Here `a` starts as
-`heads` and is replaced by its opposite twice. Each state is added to a list
-called `kept`.
+`<>` and is replaced by its opposite twice. Each state is added to a list called
+`kept`.
 
 ```hc
-.a heads; .kept [a];
+.a <>; .kept [a];
 .a (a.!); .kept (kept + [a]);
 .a (a.!); .kept (kept + [a]);
 ; [a = (kept .0), kept.#]
@@ -154,21 +134,20 @@ nothing larger.
 
 **Each Floor adds one distinct Contrast.** Floor 1 has one Contrast. Floor 2 has
 that one and a second. Floor `k` has `k` of them. They are all of one kind: each
-has the states `heads` and `tails`, and `Contrast` makes them. They are
-**distinct**: the first is not the second, and a state of one is never compared
-with a state of another.
+has the states `<>` and `[]`. They are **distinct**: the first is not the
+second, and a state of one is never compared with a state of another.
 
 **A Room on Floor `k` is a list of `k` states,** one for each Contrast of the
 Floor. The place in the list says which Contrast a state belongs to.
 
 ```hc
-.Room <[^Contrast]>;
-; [[heads, tails, tails] ~ Room, [heads, 7] ~ Room]
+.Room <[Contrast]>;
+; [[<>, [], []] ~ Room, [<>, 7] ~ Room]
 # [<>, ()]
 ```
 
 `x ~ T` asks whether `x` is a `T`. The first list is a Room on Floor 3. A list
-with a 7 in it is not a Room, because `Contrast` never made a 7.
+with a 7 in it is not a Room, because 7 is not a state of a Contrast.
 
 Floor 0 has no Contrast, so its one Room is the empty list. It is called
 **Root**.
@@ -195,7 +174,7 @@ name comes from XOR.
 
 ```hc
 .xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t} | 0b};
-; xorridor [[heads, tails, tails], [heads, heads, tails]]
+; xorridor [[<>, [], []], [<>, <>, []]]
 # 0b010
 ```
 
@@ -223,7 +202,7 @@ the fact of step 1, used once for each Contrast. Both Rooms must be changed.
 Change one of them only, and the Xorridor changes at every place.
 
 ```hc
-; xorridor [[heads, tails, heads], opposite [heads, tails, heads]]
+; xorridor [[<>, [], <>], opposite [<>, [], <>]]
 # 0b111
 ```
 
@@ -232,17 +211,17 @@ at some places and not at others, as long as both Rooms are changed at the same
 places. The Xorridor is still the same. `hc/hotel.hc` asks that of every two
 Rooms.
 
-So a Room cannot be written down until we say which state is `heads`, for each
-of its Contrasts. A Xorridor can. **The Hotel is built from its Xorridors.**
+So a Room cannot be written down until we say which state is `<>`, for each of
+its Contrasts. A Xorridor can. **The Hotel is built from its Xorridors.**
 
 **A Xorridor has a label.** Here are three Rooms of Floor 3, and two of the
 Xorridors between them.
 
 ```hc
-.hhh [heads, heads, heads];
-.hth [heads, tails, heads];
-.htt [heads, tails, tails];
-; [xorridor [hhh, hth], xorridor [hhh, htt]]
+.room1 [<>, <>, <>];
+.room2 [<>, [], <>];
+.room3 [<>, [], []];
+; [xorridor [room1, room2], xorridor [room1, room3]]
 # [0b010, 0b011]
 ```
 
@@ -252,7 +231,7 @@ chosen. It does not belong to one pair of Rooms. It joins every two Rooms of
 Floor 3 that differ in the second Contrast and in no other.
 
 ```hc
-; [[hhh, hth], [htt, [heads, heads, tails]], [[tails, tails, heads], [tails, heads, heads]]] & {xorridor _}
+; [[room1, room2], [room3, [<>, <>, []]], [[[], [], <>], [[], <>, <>]]] & {xorridor _}
 # [0b010, 0b010, 0b010]
 ```
 
@@ -265,12 +244,12 @@ the Rooms have no names, and none of them comes first.
 the Xorridors from one Room to two others is the Xorridor between those two.
 
 ```hc
-; [0b010 +^ 0b011, xorridor [hth, htt]]
+; [0b010 +^ 0b011, xorridor [room2, room3]]
 # [0b001, 0b001]
 ```
 
-For each Contrast, that is the three states of step 1, with the state in `hhh`
-as `h`. The XOR of the Identity and a Xorridor is that Xorridor, and the XOR of
+For each Contrast, that is the three states of step 1, with the state in `room1`
+as `r`. The XOR of the Identity and a Xorridor is that Xorridor, and the XOR of
 a Xorridor and itself is the Identity.
 
 From here on we work with Xorridors. A Xorridor of Floor `k` has `k` bits, one
@@ -604,12 +583,13 @@ turn. The simplest law, `still`, never turns.
 # 0o21
 ```
 
-`meet` multiplies two entries under a law. In the first line `0o1` is `0b001`
-and `0o7` is `0b111`. The XOR of the Xorridors `0b01` and `0b11` is `0b10`, and
-the XOR of the sign bits is `0b1`. Together that is `0b110`, which is `0o6`.
-`times` multiplies two numbers as `multiply` did two rows of bits: every entry
-in one meets every entry in the other, and the answers are gathered into a row.
-`0 xs` is the empty row with digits like those of `xs`.
+`meet` multiplies two entries under a law. Read `test ? this : that` as "if the
+test is so, this, and otherwise that". In the first line `0o1` is `0b001` and
+`0o7` is `0b111`. The XOR of the Xorridors `0b01` and `0b11` is `0b10`, and the
+XOR of the sign bits is `0b1`. Together that is `0b110`, which is `0o6`. `times`
+multiplies two numbers as `multiply` did two rows of bits: every entry in one
+meets every entry in the other, and the answers are gathered into a row. `0 xs`
+is the empty row with digits like those of `xs`.
 
 Opposite signs still cancel, but only at the same Xorridor, as `x` cancels `-x`
 and not `-y`. Two rows are `level` when they resolve to the same thing at every
@@ -1429,7 +1409,6 @@ them.
 | `x +& y`                       | `0b1` where both are                                         |
 | `x + y`                        | add two numbers, or join two lists or two rows               |
 | `<0b0, 0b1>`                   | a **schema**, which lists what is allowed                    |
-| `<^F>`                         | the schema of whatever `F` makes                             |
 | `<[T]>`                        | the schema of a list of `T`s, of any length                  |
 | `x ~ T`                        | is `x` allowed by the schema `T`, or a member of a list      |
 | `{claim} ?~ (.x T)`            | does the claim hold of every `x` that `T` allows?            |
@@ -1485,23 +1464,20 @@ never does. When it holds of some values and not of others, HC answers
 
 HC does not try the values one after another. It works as you do in algebra. You
 know that `x + x` is `2x` without trying a single number, because you know what
-`+` means. HC has the definitions, and reads them. Three kinds of thing are read
-on this page.
+`+` means. HC reads the claim, and the definitions it uses. Three kinds of thing
+are read on this page.
 
-**A definition that asks a question.** Whichever state it is, its opposite is
+**A sign of HC's own.** The two states and the two bits are part of HC, and so
+are `.!`, `-` and `+^`. HC knows that the opposite of a state is the other one,
+and the schema says there is no third. So whichever state it is, its opposite is
 never the same state, and the opposite of its opposite always is.
 
 ```hc
-; {s = s.!} ?~ (.s <^Contrast>)
+; {s = s.!} ?~ (.s Contrast)
 # ()
-; {s = s.!.!} ?~ (.s <^Contrast>)
+; {s = s.!.!} ?~ (.s Contrast)
 # <>
 ```
-
-`Contrast` says that an opposite asks one question about the mark, so there are
-two ways through it. If the mark is `<>`, the new state gets `[]`. If it is not,
-the schema says it must be `[]`, and the new state gets `<>`. HC follows both.
-For bits there is nothing to read, because the operators on bits are part of HC.
 
 **A list of any length.** A Xorridor is made one place at a time, by a zip and a
 map. So HC looks at one place and lets it stand for any place, as a letter in
