@@ -123,16 +123,11 @@ export class FrameBits extends FrameAtom {
         return includeOrReserve(char, isBase || /\d/.test(char), lexeme);
       }
 
+      // A base sigil with no digit is complete: the empty Bits of that grain.
       const digit = DIGIT_GRAINS[source[0]]?.digit ?? /\d/;
-      if (!digit.test(char) && FrameBits.lacksDigits(source)) {
-        return FrameBits.digitMissing(lexeme);
-      }
       return includeOrReserve(char, digit.test(char), lexeme);
     },
-    finish: (source = ""): ScanResult =>
-      FrameBits.lacksDigits(source)
-        ? FrameBits.digitMissing(`${FrameBits.BITS_START}${source}`)
-        : completeAtEnd(),
+    finish: (): ScanResult => completeAtEnd(),
     fromSource: (source: string): Frame => {
       const lexeme = `${FrameBits.BITS_START}${source}`;
       return /^\d+$/.test(lexeme)
@@ -141,21 +136,14 @@ export class FrameBits extends FrameAtom {
     },
   };
 
-  /** Whether the lexeme so far is a base sigil with no digit after it. */
-  private static lacksDigits(source: string): boolean {
-    return source in DIGIT_GRAINS;
-  }
-
-  /** The lexical error for a base sigil with no digit, such as `0x`. */
-  private static digitMissing(lexeme: string): ScanResult {
-    return lexFailure("blob-digit", lexeme);
-  }
-
-  /** The value a digit literal such as `0x5f` spells, leading zeros kept. */
+  /**
+   * The value a digit literal such as `0x5f` spells, leading zeros kept. A
+   * sigil alone, such as `0x`, spells the empty Bits of its grain.
+   */
   public static fromLiteral(lexeme: string): FrameBits {
     const { grain } = DIGIT_GRAINS[lexeme[1]];
     return new FrameBits(
-      valueOfLiteral(lexeme, grain),
+      lexeme.length === 2 ? 0n : valueOfLiteral(lexeme, grain),
       (lexeme.length - 2) * grain,
       grain,
     );
@@ -187,7 +175,7 @@ export class FrameBits extends FrameAtom {
     }
   }
 
-  /** The Bits with no bits, spelled `\0\`. They have no pieces, so no grain. */
+  /** The bytes with no bits, spelled `\0\`. Each digit grain has its own. */
   public static empty(): FrameBits {
     return new FrameBits(0n, 0, 8);
   }
@@ -204,6 +192,9 @@ export class FrameBits extends FrameAtom {
     const value = argument.referent();
     // An error is answered as it is, as every operation answers one.
     if (value.isError()) return argument;
+    // Bits applied to a grain's type are cast to that grain (spec a34).
+    const cast = value.castOf(this);
+    if (cast !== undefined) return cast;
     // kind test: Bits are joined. One written as the argument arrives through
     // `called_by`, and an element of a list arrives here.
     if (value instanceof FrameBits) return this.join(value);
@@ -230,6 +221,20 @@ export class FrameBits extends FrameAtom {
     return this.refusalOf(argument);
   }
 
+  /**
+   * The same bits at this grain, when their width is a whole number of its
+   * pieces. `=` compares bits and width whatever the grain, so the cast equals
+   * what it was made from.
+   */
+  public override castFrom(value: Frame): Frame | null | undefined {
+    // kind test: only Bits have a grain to change.
+    if (!(value instanceof FrameBits)) return undefined;
+    if (value.width % this.grain !== 0) return null;
+    return value.grain === this.grain
+      ? value
+      : new FrameBits(value.value, value.width, this.grain);
+  }
+
   /** The refusal of an argument that has no bits to give these. */
   private refusalOf(argument: Frame): Frame {
     return Frame.error(
@@ -239,11 +244,11 @@ export class FrameBits extends FrameAtom {
 
   /**
    * These bits followed by `piece` as one piece at this grain, or undefined
-   * when it does not fit in one. The empty Bits have no grain, so a piece
-   * there is one bit: `\0\ 1` is `0b1`.
+   * when it does not fit in one. A byte has no digit, so a piece on the empty
+   * bytes is one bit: `\0\ 1` is `0b1`, while `0c 3` is `0c3`.
    */
   private withPiece(piece: bigint): FrameBits | undefined {
-    const grain = this.width === 0 ? 1 : this.grain;
+    const grain = this.width === 0 && this.grain === 8 ? 1 : this.grain;
     return piece < 0n || piece >= (1n << BigInt(grain))
       ? undefined
       : this.join(new FrameBits(piece, grain, grain));
@@ -255,7 +260,9 @@ export class FrameBits extends FrameAtom {
    * a32/01, 2.3), and the answer is bounded by its pieces.
    */
   public override repetitionFor(count: bigint): Frame {
-    if (count === 0n || this.width === 0) return FrameBits.empty();
+    if (count === 0n || this.width === 0) {
+      return new FrameBits(0n, 0, this.grain);
+    }
     if (exceedsBudget(BigInt(this.width / this.grain) * count)) {
       return overBudget(count);
     }

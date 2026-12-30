@@ -259,22 +259,22 @@
         },
         {
           "name": "constant.numeric.integer.hexadecimal.hclang",
-          "match": "\\b0x[0-9A-Fa-f]+\\b",
+          "match": "\\b0x[0-9A-Fa-f]*\\b",
           "comment": "Hexadecimal: 0xDEADBEEF"
         },
         {
           "name": "constant.numeric.integer.binary.hclang",
-          "match": "\\b0b[01]+\\b",
+          "match": "\\b0b[01]*\\b",
           "comment": "Binary: 0b1101"
         },
         {
           "name": "constant.numeric.integer.quaternary.hclang",
-          "match": "\\b0c[0-3]+\\b",
+          "match": "\\b0c[0-3]*\\b",
           "comment": "Quaternary: 0c13"
         },
         {
           "name": "constant.numeric.integer.octal.hclang",
-          "match": "\\b0o[0-7]+\\b",
+          "match": "\\b0o[0-7]*\\b",
           "comment": "Octal: 0o1337"
         },
         {

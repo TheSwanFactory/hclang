@@ -83,6 +83,17 @@ export class FrameCount extends FrameInt {
     return new FrameInt(this.data);
   }
 
+  /** A whole ratio that is not negative is a count. */
+  protected override ofRatio(
+    numerator: bigint,
+    denominator: bigint,
+  ): Frame | null {
+    const whole = numerator % denominator === 0n
+      ? numerator / denominator
+      : -1n;
+    return whole >= 0n ? new FrameCount(whole) : null;
+  }
+
   protected override sameRung(value: bigint): FrameInt {
     return new FrameCount(value);
   }

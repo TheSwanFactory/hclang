@@ -62,6 +62,18 @@ export class FrameType extends Frame implements FrameMatcher {
     return result.matched ? result.evidence : result.error;
   }
 
+  /**
+   * A value applied to a type is cast to it (spec a34): the answer has this
+   * type and equals the value. When none does, it is `$!.cast-domain`, naming
+   * the value and the type. The representative's kind decides what it casts.
+   */
+  public override castOf(value: Frame): Frame | undefined {
+    const cast = this.representative.castFrom(value);
+    return cast === null
+      ? Frame.error(`$!.cast-domain ${subjectOf(value)} ${subjectOf(this)}`)
+      : cast;
+  }
+
   public override toString(): string {
     return `(${this.representative.toString()}).<>`;
   }

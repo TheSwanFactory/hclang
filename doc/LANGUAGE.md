@@ -333,21 +333,43 @@ multiplication or bounded repetition. Repeated text joins its copies, so
 aggregate of the same kind, keeping its properties once, so `3 [1, 2]` is
 `[1, 2, 1, 2, 1, 2]`. A schema repeats every term, so it matches what its
 literal written n times matches. Zero of a value is its own empty self: `0 “ab”`
-is `“”`, `0 [1, 2]` is `[]` and `0 0b101` is the empty Bits `\0\`. An object
-that declares `apply` is applied repeatedly instead. Any integer that is not
-negative repeats, whichever operation answered it, and a decimal does not, so
-`2.0 “ab”` is refused ([What a count is](GRAMMAR.md#mathematical-operators)).
-Anything else has nothing to repeat, a closure and `<>` among them, and is
-`$!.repetition-domain`, naming the count and the value. An answer of more than
-1,000,000 elements is refused as `$!.size-budget`, naming the count
-([Limits](GRAMMAR.md#limits)). A count prints as the same integer does. Numeric
-`=` compares values across ranks, while `==` and `===` compare exact types, so a
-count and an integer are distinct: `2 = (5 - 3)` holds, but `2 == (5 - 3)` is
-nil, as `3 == 3.0` is. A numeric runtime type from `.<>` admits a value from its
-own rung or any lower one on the ladder count, int, decimal, rational, number,
-and a schema binds that value unchanged: `5 ~ (0 - 1).<>` is `<>`, and
-`.d <1.5.<>> 3` binds the count `3`, so `1 / d` is `1/3`. A type never admits a
-higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
+is `“”`, `0 [1, 2]` is `[]` and `0 0b101` is `0b`, the empty Bits of that grain.
+An object that declares `apply` is applied repeatedly instead. Any integer that
+is not negative repeats, whichever operation answered it, and a decimal does
+not, so `2.0 “ab”` is refused
+([What a count is](GRAMMAR.md#mathematical-operators)). Anything else has
+nothing to repeat, a closure and `<>` among them, and is `$!.repetition-domain`,
+naming the count and the value. An answer of more than 1,000,000 elements is
+refused as `$!.size-budget`, naming the count ([Limits](GRAMMAR.md#limits)). A
+count prints as the same integer does. Numeric `=` compares values across ranks,
+while `==` and `===` compare exact types, so a count and an integer are
+distinct: `2 = (5 - 3)` holds, but `2 == (5 - 3)` is nil, as `3 == 3.0` is. A
+numeric runtime type from `.<>` admits a value from its own rung or any lower
+one on the ladder count, int, decimal, rational, number, and a schema binds that
+value unchanged: `5 ~ (0 - 1).<>` is `<>`, and `.d <1.5.<>> 3` binds the count
+`3`, so `1 / d` is `1/3`. A type never admits a higher rung, so `2.<>` does not
+match `5 - 3`, whatever its value.
+
+A number applied to a numeric type is cast to it
+([a34](../spec/a34-a-value-applied-to-a-type-is-cast.md)): the answer is the
+value of that type that equals the number. So `2 (0.0.<>)` is the decimal `2.0`
+and `2.0 (0.<>)` is the count `2`. When no value of the type equals it, the
+answer is `$!.cast-domain`, naming the number and the type. A type that is not
+numeric is still nothing to repeat. A cast between exact rungs never rounds. The
+number rung is inexact, so a cast to it answers the nearest number, as `=`
+compares there, and a cast down from it reads the number's exact value:
+`(2 / 1.0) (0.<>)` is `2`, and `(1 / 3.0) (0.<>)` is refused.
+
+```hc
+; [2 (0.0.<>), 2.0 (0.<>), (4 / 8) (0.0.<>), 0.5 ((1 / 3).<>)]
+# [2.0, 2, 0.5, 1/2]
+; [2.5 (0.<>), (0 - 2) (0.<>), (1 / 3) (0.0.<>)]
+# [$!.cast-domain 2.5 (0).<>, $!.cast-domain -2 (0).<>, $!.cast-domain 1/3 (0.0).<>]
+; [(2 (0.0.<>)) = 2, (2 (0.0.<>)) == 2.0]
+# [<>, <>]
+; .N (1 / 1.0).<>; [9007199254740993 N, (2 / 1.0) (0.<>), (1 / 2.0) (0.0.<>)]
+# [9007199254740992, 2, 0.5]
+```
 
 ```hc
 ; 1 / 3
@@ -365,7 +387,7 @@ higher rung, so `2.<>` does not match `5 - 3`, whatever its value.
 ; [3 0b101, 3 \1\a]
 # [0b101101101, \3\aaa]
 ; [0 “ab”, 0 [1, 2], 0 0b101]
-# [“”, [], \0\]
+# [“”, [], 0b]
 ; [3 {_ + 1}, 3 <>]
 # [$!.repetition-domain 3 { _ + 1 }, $!.repetition-domain 3 <>]
 ; [(5 - 3) “ab”, 2.0 “ab”, 2.5 “ab”]
@@ -434,8 +456,9 @@ human-readable document.
 - `0b101`, `0c13`, `0o755`, `0xDEADBEEF`
 
 Any other letter right after a leading `0` is reserved for a base HC does not
-have yet, so `0q1` and `0X5` are lexical errors. So is a sigil with no digit
-after it, such as `0x`. A space keeps the product: `0 q1` is zero times `q1`.
+have yet, so `0q1` and `0X5` are lexical errors. A sigil with no digit after it,
+such as `0x`, is the empty Bits of its grain. A space keeps the product: `0 q1`
+is zero times `q1`.
 
 ```hc
 ; \5\Bytes
@@ -474,11 +497,27 @@ and text `+` bits joins the pieces as they print.
 Bits applied to a value take in what has bits (#663). Bits are joined, as above.
 Text gives one byte for each character, and a list gives each of its elements in
 turn, so `b [x, y]` is `(b x) y`. A Count is one piece at the receiver's grain,
-so it must fit in one: `0x5 1` is `0x51`, and `0x5 16` is refused. Empty Bits
-have no grain, so a Count applied to `\0\` is one bit. Nil adds nothing.
+so it must fit in one: `0x5 1` is `0x51`, and `0x5 16` is refused. A sigil with
+no digit spells the empty Bits of its grain, so `0c 3` is `0c3`. A byte has no
+digit, so a Count applied to the empty bytes `\0\` is one bit. Nil adds nothing.
 Anything else is `$!.bit-domain`, naming the Bits and the argument: a number
 that is no Count, a Count too large for a piece, a character too large for a
-byte, `<>`, a closure or a type.
+byte, `<>`, a closure or a type that is not a type of Bits.
+
+Bits applied to a type of Bits are cast to it
+([a34](../spec/a34-a-value-applied-to-a-type-is-cast.md)): the same bits, cut
+into pieces at the type's grain. The cast equals the Bits it came from under
+`=`. The empty Bits cast to the empty Bits of the type: `\0\ (0c.<>)` is `0c`.
+Bits whose width is no whole number of those pieces are `$!.cast-domain`.
+
+```hc
+; [0b0111 (0c0.<>), 0c13 (0b0.<>), 0xff (0c0.<>), 0b001111101111 (0o0.<>)]
+# [0c13, 0b0111, 0c3333, 0o1757]
+; [0b111 (0c0.<>), (0b0111 (0c0.<>)) = 0b0111]
+# [$!.cast-domain 0b111 (0c0).<>, <>]
+; [\0\ (0c.<>), 0c 3, 0c = \0\, 0c == 0b]
+# [0c, 0c3, <>, ()]
+```
 
 ```hc
 ; [0x5 “a”, \1\a “bc”, 0b101 [1, 0], 0b1 [[1, 0], 0b11, “a”]]

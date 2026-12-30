@@ -1,0 +1,166 @@
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
+import { execute } from "./execute.ts";
+
+/** Each program with the text it answers. */
+type Rows = readonly (readonly [program: string, answer: string])[];
+
+/** The last line a program prints, which is its answer. */
+const last = (program: string): string =>
+  execute(program).split("\n").at(-1) ?? "";
+
+const expectRows = (rows: Rows): void => {
+  for (const [program, answer] of rows) {
+    expect(last(program), program).toEqual(answer);
+  }
+};
+
+describe("execute: a value applied to a type is cast to it (spec a34)", () => {
+  describe("a number", () => {
+    it("goes up the ladder to the type's rung", () => {
+      expectRows([
+        ["2 (0.0.<>)", "2.0"],
+        ["2 ((0 - 1).<>)", "2"],
+        ["(2 ((0 - 1).<>)) == (5 - 3)", "<>"],
+        ["(0 - 2) (0.0.<>)", "-2.0"],
+        ["0.5 ((1 / 3).<>)", "1/2"],
+        ["2 ((1 / 3).<>)", "2/1"],
+        ["2.0 ((1 / 3).<>)", "2/1"],
+        ["(2 ((1 / 3).<>)) = (4 / 2)", "<>"],
+        ["(2 ((1 / 3).<>)) + (1 / 3)", "7/3"],
+        ["(2 ((1 / 3).<>)) (0.<>)", "2"],
+      ]);
+    });
+
+    it("comes down when a value of the lower rung equals it", () => {
+      expectRows([
+        ["2.0 (0.<>)", "2"],
+        ["(2.0 (0.<>)) == 2", "<>"],
+        ["(4 / 2) (0.<>)", "2"],
+        ["(0 - 2.0) ((0 - 1).<>)", "-2"],
+        ["(4 / 8) (0.0.<>)", "0.5"],
+      ]);
+    });
+
+    it("stays itself at its own rung", () => {
+      expectRows([
+        ["2 (7.<>)", "2"],
+        ["2.50 (0.5.<>)", "2.50"],
+        ["(1 / 3) ((2 / 3).<>)", "1/3"],
+      ]);
+    });
+
+    it("is refused when no value of the type equals it", () => {
+      expectRows([
+        ["2.5 (0.<>)", "$!.cast-domain 2.5 (0).<>"],
+        ["(0 - 2) (0.<>)", "$!.cast-domain -2 (0).<>"],
+        ["(1 / 3) (0.0.<>)", "$!.cast-domain 1/3 (0.0).<>"],
+      ]);
+    });
+
+    it("takes as many decimal places as the ratio needs, and no more", () => {
+      expectRows([
+        ["(1 / 8) (0.0.<>)", "0.125"],
+        ["(0 - (3 / 40)) (0.0.<>)", "-0.075"],
+        ["(1 / 7) (0.0.<>)", "$!.cast-domain 1/7 (0.0).<>"],
+        [
+          "(((0.5 ** 1001) ((1 / 3).<>)) (0.0.<>)) == (0.5 ** 1001)",
+          "<>",
+        ],
+      ]);
+    });
+
+    it("goes to the inexact rung as the nearest number, which may round", () => {
+      expectRows([
+        [".N (1 / 1.0).<>; 9007199254740993 N", "9007199254740992"],
+        [".N (1 / 1.0).<>; (9007199254740993 N) = 9007199254740993", "<>"],
+        [".N (1 / 1.0).<>; (2 ** 2000) N", "Infinity"],
+        [".N (1 / 1.0).<>; (1 / 3) N", "0.3333333333333333"],
+      ]);
+    });
+
+    it("comes down from the inexact rung by the number's exact value", () => {
+      expectRows([
+        ["(2 / 1.0) (0.<>)", "2"],
+        ["(1 / 2.0) (0.0.<>)", "0.5"],
+        ["(1 / 2.0) ((1 / 3).<>)", "1/2"],
+        ["(2 / 1.0) ((1 / 3).<>)", "2/1"],
+        ["(1 / 3.0) (0.<>)", "$!.cast-domain 0.3333333333333333 (0).<>"],
+        [
+          ".N (1 / 1.0).<>; ((2 ** 2000) N) (0.<>)",
+          "$!.cast-domain Infinity (0).<>",
+        ],
+        [
+          ".N (1 / 1.0).<>; (0.1 N) (0.0.<>)",
+          "0.1000000000000000055511151231257827021181583404541015625",
+        ],
+      ]);
+    });
+
+    it("always equals the value it was cast from", () => {
+      expectRows([
+        ["(2 (0.0.<>)) = 2", "<>"],
+        ["(2.0 (0.<>)) = 2.0", "<>"],
+        ["((4 / 8) (0.0.<>)) = (1 / 2)", "<>"],
+      ]);
+    });
+  });
+
+  describe("Bits", () => {
+    it("are regrouped at the type's grain", () => {
+      expectRows([
+        ["0b0111 (0c0.<>)", "0c13"],
+        ["0c13 (0b0.<>)", "0b0111"],
+        ["0b001111101111 (0o0.<>)", "0o1757"],
+        ["0xff (0c0.<>)", "0c3333"],
+        ["(0xff (\\0\\.<>)) == \\1\\ÿ", "<>"],
+        ["0c13 (0c0.<>)", "0c13"],
+      ]);
+    });
+
+    it("are refused when their width is no whole number of pieces", () => {
+      expectRows([
+        ["0b111 (0c0.<>)", "$!.cast-domain 0b111 (0c0).<>"],
+        ["0b1 (\\0\\.<>)", "$!.cast-domain 0b1 (\\0\\).<>"],
+      ]);
+    });
+
+    it("become the empty Bits of the type when empty, which read back", () => {
+      expectRows([
+        ["\\0\\ (0c0.<>)", "0c"],
+        ["\\0\\ (0c.<>)", "0c"],
+        ["[\\0\\ (0b.<>), \\0\\ (0o.<>), \\0\\ (0x.<>)]", "[0b, 0o, 0x]"],
+        ["0c (\\0\\.<>)", "\\0\\"],
+        ["(\\0\\ (0c.<>)) == 0c", "<>"],
+        ["(\\0\\ (0c.<>)) = \\0\\", "<>"],
+        ["0b0111 (0c.<>)", "0c13"],
+      ]);
+    });
+
+    it("keep their bits, so the cast equals them and differs only in grain", () => {
+      expectRows([
+        ["(0b0111 (0c0.<>)) = 0b0111", "<>"],
+        ["(0b0111 (0c0.<>)) == 0b0111", ""],
+        ["(0b0111 (0c0.<>)) == 0c13", "<>"],
+      ]);
+    });
+  });
+
+  it("works through a name that holds the type", () => {
+    expectRows([
+      [".T 0.0.<>; .f {_ T}; [f 3, 1 T]", "[3.0, 1.0]"],
+    ]);
+  });
+
+  it("leaves every other application as it was", () => {
+    expectRows([
+      ["3 (0c0.<>)", "$!.repetition-domain 3 (0c0).<>"],
+      ["2 (“”.<>)", "$!.repetition-domain 2 (“”).<>"],
+      ["0c13 (0.<>)", "$!.bit-domain 0c13 (0).<>"],
+      ["3 <1, 2>", "<1, 2, 1, 2, 1, 2>"],
+      ["2 3", "6"],
+      ["0c1 3", "0c13"],
+      ["(0.0.<>) 2", "2"],
+    ]);
+  });
+});

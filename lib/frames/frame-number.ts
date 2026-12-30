@@ -49,6 +49,18 @@ export class FrameNumber extends FrameNumeric {
     return null;
   }
 
+  /**
+   * A finite host number is exactly a whole number over a power of two. Only a
+   * cast asks for it: arithmetic keeps an inexact number inexact.
+   */
+  protected override castRatio(): readonly [bigint, bigint] | null {
+    if (!Number.isFinite(this.data)) return null;
+    let whole = this.data;
+    let denominator = 1n;
+    for (; !Number.isInteger(whole); whole *= 2) denominator *= 2n;
+    return [BigInt(whole), denominator];
+  }
+
   protected override inexactResult(value: number): Frame {
     return new FrameNumber(value);
   }

@@ -99,6 +99,39 @@ export class FrameDecimal extends FrameNumeric {
     return new FrameRational(this.numerator, powerOfTen(this.scale));
   }
 
+  /**
+   * A cast to a decimal is written with a fraction, so the count `2` is `2.0`
+   * and not a decimal that prints as an integer does.
+   */
+  public override castFrom(value: Frame): Frame | null | undefined {
+    const cast = super.castFrom(value);
+    return cast instanceof FrameDecimal && cast.scale === 0
+      ? FrameDecimal.fromParts(cast.numerator * 10n, 1)
+      : cast;
+  }
+
+  /**
+   * A ratio is a decimal when its reduced denominator has no prime factor but
+   * 2 and 5. The fewest places that hold it are the larger of the two counts.
+   */
+  protected override ofRatio(
+    numerator: bigint,
+    denominator: bigint,
+  ): Frame | null {
+    const reduced = new FrameRational(numerator, denominator);
+    let rest = reduced.denominator;
+    let twos = 0;
+    let fives = 0;
+    for (; rest % 2n === 0n; rest /= 2n) twos++;
+    for (; rest % 5n === 0n; rest /= 5n) fives++;
+    if (rest !== 1n) return null;
+    const scale = Math.max(twos, fives);
+    return FrameDecimal.fromParts(
+      reduced.numerator * powerOfTen(scale) / reduced.denominator,
+      scale,
+    );
+  }
+
   protected override ratioParts(): readonly [bigint, bigint] {
     return [this.numerator, powerOfTen(this.scale)];
   }

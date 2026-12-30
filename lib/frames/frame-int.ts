@@ -213,6 +213,16 @@ export class FrameInt extends FrameNumeric {
     return FrameDecimal.fromParts(this.data, 0);
   }
 
+  /** A whole ratio is an integer, whatever its sign. */
+  protected override ofRatio(
+    numerator: bigint,
+    denominator: bigint,
+  ): Frame | null {
+    return numerator % denominator === 0n
+      ? new FrameInt(numerator / denominator)
+      : null;
+  }
+
   protected override ratioParts(): readonly [bigint, bigint] {
     return [this.data, 1n];
   }

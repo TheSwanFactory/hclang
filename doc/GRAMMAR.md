@@ -117,7 +117,8 @@ Reading the current instant is a grant rather than a literal. It is spelled
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
 - **Binary, quaternary, octal and hex**: `0b101`, `0c13`, `0o755`, `0xDEADBEEF`.
   Any other letter right after a leading `0` is reserved for a base, so it is a
-  lexical error (`0q1`, `0X5`), as is a sigil with no digit after it (`0x`)
+  lexical error (`0q1`, `0X5`). A sigil with no digit after it is the empty Bits
+  of that grain: `0b`, `0c`, `0o`, `0x`, beside `\0\` for bytes
 - **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits and
   nibbles respectively, each written as the whole is
 
@@ -310,7 +311,9 @@ move a key or to declare a size, any integer that is not negative is one,
 whichever operation answered it, so `3 - 1` and `4 / 2` each do what `2` does. A
 fraction or a negative number is refused, and so is a whole decimal: `2.0` is
 not cast to a count. The Count type is narrower, and admits only the rung:
-`(3 - 1) ~ <2 .<>>` is nil.
+`(3 - 1) ~ <2 .<>>` is nil. A program casts by applying the value to a type
+([a34](../spec/a34-a-value-applied-to-a-type-is-cast.md)): `2.0 (0.<>)` is the
+count `2`.
 
 ```hc
 ; [(3 - 1) “ab”, (4 / 2) “ab”, ([1, 2, 3, 4] / (3 - 1)).channels]

@@ -5,6 +5,22 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.93.0 2026-12-29
+
+- **A value applied to a type is cast to it.** The answer is the value of that
+  type that equals the one given: `2 (0.0.<>)` is the decimal `2.0`,
+  `2.0 (0.<>)` is the count `2`, and `0b0111 (0c0.<>)` is `0c13`, the same bits
+  at grain 2. When no value of the type equals it, the answer is
+  `$!.cast-domain`, naming the value and the type: `2.5 (0.<>)` and
+  `0b111 (0c0.<>)` are refused. Numbers cast to numeric types and Bits to types
+  of Bits. Before, these applications were refused, with an error that depended
+  on the value.
+- **Breaking: a base sigil with no digit spells the empty Bits of its grain.**
+  `0b`, `0c`, `0o` and `0x` are values, beside `\0\` for bytes, where each was
+  `$!.lex-blob-digit`. They are equal under `=` and distinct under `==`. A Count
+  applied to one is a piece at its grain, so `0c 3` is `0c3`. Zero of Bits is
+  now the empty Bits of their grain: `0 0b101` is `0b`, where it was `\0\`.
+
 ## v0.92.2 2026-12-29
 
 - **A value prints in full after a print that exhausted the host stack.** The
