@@ -31,8 +31,11 @@ import {
 
 /** How many times one claim may be called. */
 const MAX_CALLS = 300;
-/** How many values of one schema are tried. */
-const MAX_VALUES = 24;
+/**
+ * How many values of one schema are tried. The 32 pieces of grain 5 are among
+ * them, with the empty row and a few rows of two pieces.
+ */
+const MAX_VALUES = 40;
 /** The most elements a list that is tried has. */
 const MAX_LENGTH = 3;
 
@@ -160,7 +163,9 @@ function candidatesOf(type: Frame): readonly Example[] {
   if (type instanceof FrameListType) return listsOf(type.element);
   if (type instanceof FrameType) {
     const sample = type.sample();
-    if (sample instanceof FrameBits && sample.grain <= 4) return rowsOf(sample);
+    if (sample instanceof FrameBits && sample.hasDigits()) {
+      return rowsOf(sample);
+    }
   }
   if (type instanceof FrameSchema) {
     const matcher = type.compiledMatcher();

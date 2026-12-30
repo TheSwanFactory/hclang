@@ -115,12 +115,13 @@ Reading the current instant is a grant rather than a literal. It is spelled
 ### BLOBs (Binary Large Objects)
 
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
-- **Binary, quaternary, octal and hex**: `0b101`, `0c13`, `0o755`, `0xDEADBEEF`.
-  Any other letter right after a leading `0` is reserved for a base, so it is a
-  lexical error (`0q1`, `0X5`). A sigil with no digit after it is the empty Bits
-  of that grain: `0b`, `0c`, `0o`, `0x`, beside `\0\` for bytes
-- **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits and
-  nibbles respectively, each written as the whole is
+- **Binary, quaternary, octal, hex and base 32**: `0b101`, `0c13`, `0o755`,
+  `0xDEADBEEF`, `0v012v`. Any other letter right after a leading `0` is reserved
+  for a base, so it is a lexical error (`0q1`, `0X5`). A sigil with no digit
+  after it is the empty Bits of that grain: `0b`, `0c`, `0o`, `0x`, `0v`, beside
+  `\0\` for bytes
+- **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits,
+  nibbles and five bits respectively, each written as the whole is
 
 ### Resources
 
@@ -1068,7 +1069,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 ### Binary Literals
 
 - `\...\` - Raw bytes
-- `0b...`, `0c...`, `0o...`, `0x...` - Explicit-base blobs
+- `0b...`, `0c...`, `0o...`, `0x...`, `0v...` - Explicit-base blobs
 - `0` and any other letter - Reserved for a base, and a lexical error
 
 ### Operators

@@ -23,7 +23,7 @@ const shown = (frames: Frame[]): string[] => frames.map((f) => f.toString());
 
 describe("FrameBits syntax", () => {
   it("reserves every letter that spells no base (#705)", () => {
-    for (const char of ["t", "s", "q", "B", "X", "é"]) {
+    for (const char of ["t", "s", "q", "w", "B", "X", "V", "é"]) {
       expect(scan(char, "")).toEqual({
         disposition: ScanDisposition.Error,
         message: `$!.lex-blob-base 0${char}`,
@@ -32,7 +32,7 @@ describe("FrameBits syntax", () => {
   });
 
   it("reads a base sigil with no digit as the empty Bits of its grain", () => {
-    for (const sigil of ["b", "c", "o", "x"]) {
+    for (const sigil of ["b", "c", "o", "x", "v"]) {
       expect(scan(" ", sigil).disposition).toEqual(
         ScanDisposition.CompleteRedispatch,
       );
@@ -57,6 +57,9 @@ describe("FrameBits syntax", () => {
       ["c13", "3", "4"],
       ["o7", "7", "8"],
       ["xF", "a", "G"],
+      ["v8", "v", "w"],
+      ["vv", "V", "W"],
+      ["v", "0", "."],
     ];
 
     cases.forEach(([source, valid, invalid]) => {
@@ -81,6 +84,8 @@ describe("FrameBits", () => {
         "0o017",
         "0x00abc",
         "0xDEAD",
+        "0v00v",
+        "0v0123456789ABCDEFGHIJKLMNOPQRSTUV",
       ]
     ) {
       expect(bits(lexeme).toString()).toEqual(lexeme.toLowerCase());
@@ -102,6 +107,7 @@ describe("FrameBits", () => {
       [bits("0c13"), ["0c1", "0c3"], "4"],
       [bits("0o17"), ["0o1", "0o7"], "6"],
       [bits("0x5f"), ["0x5", "0xf"], "8"],
+      [bits("0v5v"), ["0v5", "0vv"], "10"],
       [bytes("Hi"), ["\\1\\H", "\\1\\i"], "16"],
       [bytes("\u0000\u00ff"), ["\\1\\\u0000", "\\1\\\u00ff"], "16"],
     ];
@@ -136,6 +142,8 @@ describe("FrameBits", () => {
     expect(holds(bits("0x5"), bits("0b0101"))).toBe(true);
     expect(holds(bits("0c13"), bits("0b0111"))).toBe(true);
     expect(holds(bits("0b01001000"), bytes("H"))).toBe(true);
+    expect(holds(bits("0v85"), bits("0b0100000101"))).toBe(true);
+    expect(holds(bits("0v1"), bits("0b1"))).toBe(false);
     expect(holds(bits("0b01"), bits("0b1"))).toBe(false);
     // Five bits used to print, and so to compare, as the eight of `0x0b`.
     const five = bits("0x5").call(bits("0b1"));
@@ -151,6 +159,8 @@ describe("FrameBits", () => {
     expect(holds(bits("0x5"), bits("0b0101"))).toBe(false);
     expect(holds(bits("0c13"), bits("0c13"))).toBe(true);
     expect(holds(bits("0c13"), bits("0x7"))).toBe(false);
+    expect(holds(bits("0vv"), bits("0vV"))).toBe(true);
+    expect(holds(bits("0vv"), bits("0b11111"))).toBe(false);
     expect(holds(bits("0x5f").at(0), bits("0x5"))).toBe(true);
   });
 
@@ -167,6 +177,12 @@ describe("FrameBits", () => {
       [bytes("H"), bits("0c1"), "0c10201"],
       [bits("0c1"), bits("0o7"), "0b01111"],
       [bits("0c1"), bits("0b1"), "0b011"],
+      [bits("0v8"), bits("0v5"), "0v85"],
+      [bits("0v1"), bits("0b1"), "0b000011"],
+      [bits("0v1"), bits("0c3"), "0b0000111"],
+      [bits("0o7"), bits("0v1"), "0b11100001"],
+      [bits("0v1"), bits("0xf"), "0b000011111"],
+      [bits("0v1"), bytes("H"), "0b0000101001000"],
       [bytes("H"), bytes("i"), "\\2\\Hi"],
       [bytes(""), bytes("i"), "\\1\\i"],
     ];
@@ -183,6 +199,10 @@ describe("FrameBits", () => {
     expect(value.call(new FrameInt(1n)).toString()).toEqual("0b0011");
     expect(bits("0x5").call(new FrameCount(1n)).toString()).toEqual("0x51");
     expect(bits("0x5").call(new FrameCount(15n)).toString()).toEqual("0x5f");
+    expect(bits("0v").call(new FrameCount(31n)).toString()).toEqual("0vv");
+    expect(bits("0v").call(new FrameCount(32n)).toString()).toEqual(
+      "$!.bit-domain 0v 32",
+    );
     expect(value.toString()).toEqual("0b001");
     // One that does not fit in a piece is refused, and so is a negative.
     expect(value.call(new FrameCount(2n)).toString()).toEqual(

@@ -113,6 +113,9 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
         ["0c13 (0b0.<>)", "0b0111"],
         ["0b001111101111 (0o0.<>)", "0o1757"],
         ["0xff (0c0.<>)", "0c3333"],
+        ["0b0100000101 (0v.<>)", "0v85"],
+        ["0v85 (0b.<>)", "0b0100000101"],
+        ["\\5\\Bytes (0v.<>)", "0v89sn8pbj"],
         ["(0xff (\\0\\.<>)) == \\1\\ÿ", "<>"],
         ["0c13 (0c0.<>)", "0c13"],
       ]);
@@ -121,6 +124,7 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
     it("are refused when their width is no whole number of pieces", () => {
       expectRows([
         ["0b111 (0c0.<>)", "$!.cast-domain 0b111 (0c0).<>"],
+        ["0b111 (0v.<>)", "$!.cast-domain 0b111 (0v).<>"],
         ["0b1 (\\0\\.<>)", "$!.cast-domain 0b1 (\\0\\).<>"],
       ]);
     });
@@ -130,6 +134,7 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
         ["\\0\\ (0c0.<>)", "0c"],
         ["\\0\\ (0c.<>)", "0c"],
         ["[\\0\\ (0b.<>), \\0\\ (0o.<>), \\0\\ (0x.<>)]", "[0b, 0o, 0x]"],
+        ["\\0\\ (0v.<>)", "0v"],
         ["0c (\\0\\.<>)", "\\0\\"],
         ["(\\0\\ (0c.<>)) == 0c", "<>"],
         ["(\\0\\ (0c.<>)) = \\0\\", "<>"],
