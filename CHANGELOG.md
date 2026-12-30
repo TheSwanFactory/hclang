@@ -26,6 +26,9 @@
   `{(xs ? {1} : {2}) = 1}` was `<>` and is now `$!.sometimes`, because `?` reads
   an empty list as a no.
 - **A claim that answers `[]` has said no.** It was a `$!.type-error`.
+- **The Hotel's Contrast is a type and not a class.** `hc/hotel.hc` says
+  `.Contrast <<>, []>`, and `.!` and `-` are HC's own. The names `heads` and
+  `tails` are gone from it.
 
 ## v0.95.1 2026-12-29
 

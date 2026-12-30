@@ -166,5 +166,7 @@ no as `?` does, and so do the laws `.?+` and `.?-`.
 
 - `deno task test`: the library's 358 tests, the 46 documents and the rest pass.
 - The boxes above: all claims answer as shown.
-- **Not done:** `doc/hotel-tutorial.md` and `hc/hotel.hc` still build the
-  Contrast as a class. Section 3 is what they would become.
+- **`hc/hotel.hc`** now says `.Contrast <<>, []>`, with no class, no `heads` and
+  no `tails`. Its other steps are as they were: 214 claims pass, none fails, and
+  the one that was unimplemented still is.
+- **Not done:** `doc/hotel-tutorial.md` still builds the Contrast as a class.

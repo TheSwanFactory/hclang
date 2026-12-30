@@ -42,63 +42,60 @@ error. A count is an observation of the cases in it, and of no others.
 ```
 ## 1. Begin with a name
 
-A Contrast can go one of two ways. Two marks tell the ways apart: `<>`, and
-`[]`, which holds nothing. `Contrast` keeps a mark, and answers a side that
-knows two things. `.!` is its opposite, the side with the other mark. `.-` is
-the difference between it and another side, which is a bit: `0b0` for the
-same, and `0b1` for different.
+A Contrast can go one of two ways, and HC has a name for each side: `<>`, and
+`[]`, which holds nothing. HC already knows two things about them. `.!` answers
+the opposite side. `-` answers the difference between two, which is a bit:
+`0b0` for the same, and `0b1` for different. So a Contrast is only said to have
+those two sides.
 ```
-.Contrast (.mark <<>, []>)^{[
-  .^ Contrast;
-  .! {Contrast ((mark = <>) ? [] : <>)};
-  .- .t^{(mark = (t .0)) ? 0b0 : 0b1};
-  mark
-]};
-.heads (Contrast <>); .tails (Contrast []);
-; [heads.! = tails, heads - tails, tails - tails]
-# [<>, 0b1, 0b0]
+.Contrast <<>, []>;
+; [<>.!, [].!, <> - [], [] - []]
+# [[], <>, 0b1, 0b0]
 ```
-`<^Contrast>` is the schema of what `Contrast` makes. So a claim can name a
-side and not say which. Nothing more is stated about a side anywhere. What
-holds of every side follows from the four lines above.
+A claim can name a side as a `Contrast` and not say which. Nothing more is
+stated about a side anywhere. What holds of every side follows from the
+opposite and the difference.
 ```
-; [{s = s.!.!} ?~ (.s <^Contrast>), {s = s.!} ?~ (.s <^Contrast>)]
+; [{s = s.!.!} ?~ (.s Contrast), {s = s.!} ?~ (.s Contrast)]
 # [<>, ()]
-; {(s - s) = 0b0} ?~ (.s <^Contrast>)
+; {(s - s) = 0b0} ?~ (.s Contrast)
 # <>
-; {(s - s.!) = 0b1} ?~ (.s <^Contrast>)
+; {(s - s.!) = 0b1} ?~ (.s Contrast)
 # <>
-; {(s - t) = (t - s)} ?~ (.s <^Contrast>, .t <^Contrast>)
+; {(s - t) = (t - s)} ?~ (.s Contrast, .t Contrast)
 # <>
-; {s = t} ?~ (.s <^Contrast>, .t <^Contrast>)
-# $!.sometimes { s = t } <> (.s (Contrast <>), .t (Contrast <>)) () (.s (Contrast <>), .t (Contrast []))
+; {s = t} ?~ (.s Contrast, .t Contrast)
+# $!.sometimes { s = t } <> (.s <>, .t <>) () (.s <>, .t [])
 ```
-**Contrast precedes orientation.** Which mark is which was our choice. What
-does not depend on it is whether two sides differ. Exchange both, and the
+**Contrast precedes orientation.** Which side is `<>` was our choice.
+What does not depend on it is whether two sides differ. Exchange both, and the
 difference is unchanged.
 ```
-; {(s.! - t.!) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
+; {(s.! - t.!) = (s - t)} ?~ (.s Contrast, .t Contrast)
 # <>
 ```
 Differences add up. `+^` compares two bits as minus compares two sides.
 ```
-; {((s - t) +^ (t - u)) = (s - u)} ?~ (.s <^Contrast>, .t <^Contrast>, .u <^Contrast>)
+; {((s - t) +^ (t - u)) = (s - u)} ?~ (.s Contrast, .t Contrast, .u Contrast)
 # <>
 ```
 This is where it matters that there are only two sides: with a third, `s` could
 differ from `t`, and `t` from `u`, and that would not say whether `s` and
-`u` do. `Loose` has three marks, and is otherwise the same.
+`u` do. `Loose` has three sides, and `loosely` is the difference of two.
 ```
-.Loose (.mark <1, 2, 3>)^{[.^ Loose; .- .t^{(mark = (t .0)) ? 0b0 : 0b1}; mark]};
-; {((k - l) +^ (l - m)) = (k - m)} ?~ (.k <^Loose>, .l <^Loose>, .m <^Loose>)
-# $!.sometimes { ((k - l) +^ (l - m)) = (k - m) } <> (.k (Loose 1), .l (Loose 1), .m (Loose 1)) () (.k (Loose 1), .l (Loose 2), .m (Loose 3))
+.Loose <1, 2, 3>;
+.loosely (.s, .t)^{(s = t) ? 0b0 : 0b1};
+; {((loosely [k, l]) +^ (loosely [l, m])) = (loosely [k, m])} ?~ (.k Loose, .l Loose, .m Loose)
+# $!.sometimes...
+; [loosely [1, 2], loosely [2, 3], loosely [1, 3]]
+# [0b1, 0b1, 0b1]
 ```
 ## 2. Earn each Floor with a distinct Contrast
 
 A Contrast alone is a light switch. Return to it, and it keeps its side or
-changes it. `heads` is used here, and `tails` would tell the same story.
+changes it. `<>` is used here, and `[]` would tell the same story.
 ```
-; .a heads; .kept [a];
+; .a <>; .kept [a];
 ; .a (a.!); .kept (kept + [a]);
 ; .a (a.!); .kept (kept + [a]);
 ; [a = (kept .0), kept.#]
@@ -110,15 +107,15 @@ back to it. It earns no Floor.
 
 **A distinct Contrast earns each Floor.** Floor 1 has one Contrast, and each
 Floor above it adds one more, so Floor `k` has `k`. They are one kind of
-Contrast: `Contrast` makes the sides of every one. They are distinct, and
+Contrast: each has the sides `<>` and `[]`. They are distinct, and
 their place tells them apart. A side of one is never compared with a side of
 another.
 
 **A Room takes one side of each Contrast of its Floor,** held as one list of
 sides, in the order the Floors added them. The schema gives it no length.
 ```
-.Room <[^Contrast]>;
-; [[heads, tails, tails] ~ Room, [heads, 7] ~ Room]
+.Room <[Contrast]>;
+; [[<>, [], []] ~ Room, [<>, 7] ~ Room]
 # [<>, ()]
 ```
 **With no Contrast there is nothing to take.** That Room is Root, the empty
@@ -135,7 +132,7 @@ them. Floor 0 is Root alone. Floor 1 has two Rooms, Floor 2 has four, and
 each Floor has twice as many as the one below. All the Rooms of a Floor share
 its Contrasts.
 ```
-.above {[_ + [heads], _ + [tails]]};
+.above {[_ + [<>], _ + [[]]]};
 .rooms0 [root];
 .rooms1 (rooms0 &| {above _});
 .rooms2 (rooms1 &| {above _});
@@ -151,7 +148,7 @@ its Contrasts.
 Two Rooms of one Floor compare side by side, since the two sides at one place
 belong to one Contrast. The answer is the Xorridor between them: one bit for
 each Contrast, which says whether they differ there. So a Xorridor can be
-told to someone who does not know which mark is which, and a Room cannot.
+told to someone who does not know which side is which, and a Room cannot.
 ```
 .xorridor (.p, .q)^{(p |&| q) & (.a, .b)^{a - b}};
 .opposite {_ & {_.!}};
@@ -162,7 +159,7 @@ Root is alone on Floor 0. It has one Xorridor, to itself, where nothing
 differs. That is the Identity, and Root's is empty. Floor 1 is the first with
 a Xorridor where something does.
 ```
-; [xorridor [root, root], xorridor [[heads], [heads]], xorridor [[heads], [tails]]]
+; [xorridor [root, root], xorridor [[<>], [<>]], xorridor [[<>], [[]]]]
 # [[], [0b0], [0b1]]
 ```
 **It does not depend on which side is which.** Exchange the two sides
@@ -172,7 +169,7 @@ separately. `marks` is a third Room, which says where.
 ```
 ; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
 # <>
-.exchange (.side, .k)^{((k .0) = <>) ? {side.!} : side};
+.exchange (.side, .k)^{(k = <>) ? {side.!} : side};
 .marked-by (.p, .q, .marks)^{((p |&| q) |&| marks) & (.pair, .k)^{(exchange [pair .0, k]) - (exchange [pair .1, k])}};
 .unmarked-by (.p, .q, .marks)^{((p |&| q) |&| marks) & (.pair, .k)^{(pair .0) - (pair .1)}};
 ; {(marked-by [p, q, marks]) = (unmarked-by [p, q, marks])} ?~ (.p Room, .q Room, .marks Room)
@@ -659,7 +656,7 @@ So a turn never needs to know which side is which. It is a law about two
 Xorridors, and not about the Rooms they lead to. Here the same two Rooms are
 reached from two different ones.
 ```
-; [{(turn-from [cayley, [s], [s.!], [s.!]]) = 0b1} ?~ (.s <^Contrast>), {(turn-from [cayley, [s.!], [s.!], [s.!]]) = 0b0} ?~ (.s <^Contrast>)]
+; [{(turn-from [cayley, [s], [s.!], [s.!]]) = 0b1} ?~ (.s Contrast), {(turn-from [cayley, [s.!], [s.!], [s.!]]) = 0b0} ?~ (.s Contrast)]
 # [<>, <>]
 ```
 **On every Floor.** A claim about a fold is settled by induction: it is
