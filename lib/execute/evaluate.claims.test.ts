@@ -251,6 +251,12 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       expect(answer(`${quads} .f (.xs <[Quad]>)^{${gathered}}; f [0b01, 0b10]`))
         .toBe("()");
       asked(quads, ".xs <[Quad]>", [[gathered, OPEN]]);
+      // Nor when the type lists the pieces itself.
+      const listed = ".Listed <0c0, 0c1, 0c2, 0c3>;";
+      expect(
+        answer(`${listed} .f (.xs <[Listed]>)^{${gathered}}; f [0b01, 0b10]`),
+      ).toBe("()");
+      asked(listed, ".xs <[Listed]>", [[gathered, OPEN]]);
     });
 
     it("are not a row of Bits, nor a list that holds something", () => {
@@ -1608,13 +1614,13 @@ describe("evaluate: a claim never says what a call denies", () => {
     seed = 719;
     const GIVEN =
       `.Side <<>, []>; .Mix <<>, [], 1>; .Loose <<>, (), 0b1>; .Wide <0b0, 0b1, 0b01>;
-.Bit <.?+ {_ ~ <0b0, 0b1>};>; .Quad <.?+ {_ ~ <0c0, 0c1, 0c2, 0c3>};>;
+.Bit <.?+ {_ ~ <0b0, 0b1>};>; .Quad <.?+ {_ ~ <0c0, 0c1, 0c2, 0c3>};>; .Listed <0c0, 0c1, 0c2, 0c3>;
 .Sides <[Side]>; .Mixes <[Mix]>; .Looses <[Loose]>; .Bits <[Bit]>; .Quads <[Quad]>;`;
     const MEMBERS =
       "[] [<>] [[]] [<>,[]] [[],[]] [1,<>] [0b1,<>] [0b0] [0b1,0b0] [0b01] [0b01,0b10] [0c1] [0c2,0c0] [0c0]"
         .split(" ");
     const TYPES =
-      "Sides Sides Sides Mixes Looses <[Wide]> <[Wide]> <[Bit]> <[Bit]> <[Quad]> <[Quad]>"
+      "Sides Sides Sides Mixes Looses <[Wide]> <[Wide]> <[Bit]> <[Bit]> <[Quad]> <[Quad]> <[Listed]> <[Listed]>"
         .split(" ");
     const { settled, examples, wrong } = sweep(
       500,

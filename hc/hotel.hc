@@ -17,66 +17,6 @@ Each section below is one step, and uses only the steps before it. Two
 last sections check the checks. Every name is short for native operators.
 The Denum is imported at the end.
 
-## How to read the checks
-
-A line that begins with `;` is a claim, and the line after it is its
-answer. There are two kinds.
-
-**Asked.** A claim in braces is asked with `?~`, of the names on its right.
-Each name may be given a schema, and has no value. The answer is `<>` when the
-claim is always so, and `()` when it is never so. That covers every case at
-once: every Room, however long. When it is so of some and not of others, the
-answer is `$!.sometimes`, with one of each: after `<>`, names for which it is
-so, and after `()`, names for which it is not. When HC cannot tell, it does
-not guess. It answers `$!.unsettled`.
-
-**Counted.** What cannot be asked yet is counted, on the first few Floors.
-`xs |& {test}` keeps what passes a test, and `.!` turns an answer round: `<>.!`
-is `[]`, and `().!` is `<>`. `()` and `[]` are both a no, and `|&` drops both.
-So `failing{test}` keeps what does not hold, and its count should be 0. A broken
-test says neither yes nor no, so there is no count, and the answer is its
-error. A count is an observation of the cases in it, and of no others.
-```
-.failing (.test)^{{(test _).!}};
-; [[1, 2] |& failing{_ = _} .#, [1, 2] |& failing{_ = 1} .#, [1, 2] |& failing{nosuch _} .#]
-# [0, 1, $!.name-missing .nosuch]
-```
-A fact is **vacted** when HC has asked it or counted it here. It is as wide as
-what was asked or counted. In an answer, `...` at the end hides the rest: the
-answer begins with what is before it.
-
-## What you need to know of HC
-
-`doc/LANGUAGE.md` has all of this at length. `xs` and `ys` are lists here, or
-rows of bits.
-
-- **Bits.** `0b011` is a row of three bits, and `0b` is the row of none. A row
-  hands out its bits as a list hands out its members, and `+` joins two.
-- **Bit by bit.** `x +^ y` is `0b1` where the two differ, `x +& y` where both
-  are `0b1`, and `x +| y` where either is.
-- **Pairs.** `xs |&| ys` is a zip: it pairs the members at matching places.
-  `xs &|& ys` pairs every member of one with every member of the other.
-- **Map, flat map and fold.** `xs & {f}` answers `f` of each member. `xs &| {f}`
-  joins those answers into one list. `xs | r` feeds the members to `r` one at a
-  time, so `xs | 0b` gathers bits into a row.
-- **Places.** `xs && {_}` gives each member with the name of its place, as
-  `[.0, 0b1]`.
-- **Types.** `<a, b>` allows `a` and `b`. `<[T]>` allows a list of `T`s, of any
-  length, and none. `x.<>` is the type of `x`. `x ~ T` asks whether `T` allows
-  `x`, and `x ~ xs` whether `x` is in `xs`.
-- **Laws.** `<.?+ laws;>` allows whatever every one of its laws holds of.
-- **Casts.** A value before a type is written as that type. `0b0111 (0c.<>)` is
-  `0c13`: the same bits, in digits of two.
-```
-; [0b01 + 0b1, 0b0011 +^ 0b0101, 0b0011 +& 0b0101, 0b0011 +| 0b0101]
-# [0b011, 0b0110, 0b0001, 0b0111]
-; [[1, 2] |&| [3, 4], [1, 2] &|& [3, 4]]
-# [[[1, 3], [2, 4]], [[1, 3], [1, 4], [2, 3], [2, 4]]]
-; [[1, 2] & {[_, _]}, [1, 2] &| {[_, _]}, [0b0, 0b1] | 0b, 0b01 && {_}]
-# [[[1, 1], [2, 2]], [1, 1, 2, 2], 0b01, [[.0, 0b0], [.1, 0b1]]]
-; [1 ~ <1, 2>, [1, 2, 1] ~ <[<1, 2>]>, 3 ~ [1, 2], 2 ~ <.?+ {_ .> 1};>, 0b0111 (0c.<>)]
-# [<>, <>, (), <>, 0c13]
-```
 ## 1. Start with Contrast
 
 A Contrast is a thing with two states, and HC has a name for each: `<>`, and
@@ -89,6 +29,9 @@ those two states.
 ; [<>.!, [].!, <> - [], [] - []]
 # [[], <>, 0b1, 0b0]
 ```
+A line that begins with `;` is a claim, and the line after it is its answer.
+`<a, b>` is a type that allows `a` and `b`.
+
 A claim can name a state as a `Contrast` and not say which. Nothing more is
 stated about a state anywhere. What holds of every state follows from the
 opposite and the difference.
@@ -104,6 +47,11 @@ opposite and the difference.
 ; {s = t} ?~ (.s Contrast, .t Contrast)
 # $!.sometimes { s = t } <> (.s <>, .t <>) () (.s <>, .t [])
 ```
+`{claim} ?~ (.s T)` asks a claim of every `s` that `T` allows, at once. `<>` is
+always, and `()` is never. `$!.sometimes` shows one of each: after `<>`, names
+for which it is so, and after `()`, names for which it is not. When HC cannot
+tell, it does not guess, and answers `$!.unsettled`.
+
 **Contrast precedes orientation.** Which state is `<>` was our choice.
 What does not depend on it is whether two states differ. Exchange both, and the
 difference is unchanged.
@@ -127,6 +75,8 @@ differ from `t`, and `t` from `u`, and that would not say whether `s` and
 ; [loosely [1, 2], loosely [2, 3], loosely [1, 3]]
 # [0b1, 0b1, 0b1]
 ```
+`...` at the end of an answer hides the rest of it.
+
 ## 2. Rooms and Floors
 
 A Contrast alone is a light switch. Return to it, and it keeps its state or
@@ -138,6 +88,8 @@ changes it. `<>` is used here, and `[]` would tell the same story.
 ; [a = (kept .0), kept.#]
 # [<>, 3]
 ```
+`+` joins two lists, `.0` is the first place in one, and `.#` is its length.
+
 `a` is back where it began. That is Re-Entry: a return to one Contrast. It
 can go on forever, and the Contrast is only ever in two states. Step 8 comes
 back to it. It earns no Floor.
@@ -155,6 +107,9 @@ states, in the order the Floors added them. The schema gives it no length.
 ; [[<>, [], []] ~ Room, [<>, 7] ~ Room]
 # [<>, ()]
 ```
+`<[T]>` allows a list of `T`s, of any length. `x ~ T` asks whether `T` allows
+`x`.
+
 **With no Contrast there is nothing to take.** That Room is Root, the empty
 list.
 ```
@@ -176,9 +131,19 @@ its Contrasts.
 .rooms3 (rooms2 &| {above _});
 ; [rooms0, rooms1, rooms2, rooms3] & {_.#}
 # [1, 2, 4, 8]
+.failing (.test)^{{(test _).!}};
 ; (rooms0 + rooms1 + rooms2 + rooms3) |& failing{_ ~ Room} .#
 # 0
+; [[1, 2] |& failing{_ = _} .#, [1, 2] |& failing{_ = 1} .#, [1, 2] |& failing{nosuch _} .#]
+# [0, 1, $!.name-missing .nosuch]
 ```
+`xs & {f}` answers `f` of each member, and `xs &| {f}` joins those answers into
+one list. `xs |& {test}` keeps what passes: `()` and `[]` are both a no. `.!`
+turns an answer round, so `failing{test}` keeps what does not hold, and its count
+should be 0. A test that only errors has no count.
+
+What HC cannot be asked yet is counted like this, on the first few Floors. A
+count is about the cases in it, and no others.
 
 ## 3. Compare Rooms
 
@@ -189,14 +154,16 @@ told to someone who does not know which state is which, and a Room cannot.
 
 **A Xorridor is a row of bits,** and HC writes one as `0b` and then the bits:
 `0b01` is the same in the first Contrast and different in the second. The
-empty row is `0b`, and `| 0b` gathers a list of bits into a row. In `xorridor`,
-`p |&| q` is the zip that pairs the two Rooms' states, Contrast by Contrast.
+empty row is `0b`, and `| 0b` gathers a list of bits into a row.
 ```
 .xorridor (.p, .q)^{(p |&| q) & (.a, .b)^{a - b} | 0b};
 .opposite {_ & {_.!}};
 ; {(xorridor [p, q]) = (xorridor [q, p])} ?~ (.p Room, .q Room)
 # <>
 ```
+`p |&| q` is a zip: it pairs the members at matching places, here Contrast by
+Contrast.
+
 Root is alone on Floor 0. It has one Xorridor, to itself, where nothing
 differs. That is the Identity, and Root's is empty. Floor 1 is the first with
 a Xorridor where something does.
@@ -271,6 +238,8 @@ row is the empty one, `0b`.
 ; [floor0, floor1, floor2, floor3, floor4] & {_.#}
 # [1, 2, 4, 8, 16]
 ```
+A row written before a bit takes it on at the end, as in `_ 0b0`.
+
 From any one Room, the Xorridors to the Rooms of its Floor are every Xorridor
 of the Floor, each once. Here they are from the first Room of each Floor.
 From another Room they come in another order.
@@ -291,6 +260,9 @@ third, and any two of the three compare to the other.
 ; pairs |& failing((.x, .y)^{((x +^ y) ~ points) ? {(x +^ (x +^ y)) = y}}) .#
 # 0
 ```
+`xs &|& ys` pairs every member of one with every member of the other. Of a list
+or a row, `x ~ xs` asks whether `x` is in it.
+
 A line is its three points, in Floor order. There are seven, with three
 through every point, and any two distinct lines share exactly one.
 ```
@@ -313,6 +285,8 @@ whatever two Rooms it is between, and its length is its Floor.
 ; {(xorridor [p, q]) ~ Bits} ?~ (.p Room, .q Room)
 # <>
 ```
+`x.<>` is the type of `x`.
+
 Add two rows by joining them, with `+`. Multiply them in three stages.
 **Pair:** every bit of one meets every bit of the other. **Compose:** each
 pair is compared. **Flatten:** the answers are read in order into one row.
@@ -551,10 +525,6 @@ count at every rank in one way.
 is. `rest` is the bits after it, a Xorridor of Floor `r - 1`, which says where
 it is. `turned` turns the first bit about, and leaves the rest. `about` turns
 every entry of a number.
-
-In both, `0b + _` writes the entry in bits. `rest` lists the bits with their
-places, keeps those not at `.0`, and gathers what is left. `turned` ends with a
-cast, `(_.<>)`, which writes the answer in the digits it was given.
 ```
 .rest {
   .places ((0b + _) && {_});
@@ -568,6 +538,11 @@ cast, `(_.<>)`, which writes the answer in the digits it was given.
 ; [about 0b001, about 0c0123, about 0v8l, about [0b01000, 0b10101]]
 # [0b110, 0c2301, 0vo5, [0b11000, 0b00101]]
 ```
+`0b + _` writes an entry in bits. `xs && {_}` gives each member with the name of
+its place, as `[.0, 0b1]`, so `rest` can leave out the one at `.0`. A value
+before a type is cast to it: `(_.<>)` writes the answer in the digits it was
+given.
+
 When two entries meet, they are compared, as in step 4. The meeting may also
 turn, which turns the answer about. Whether it does depends on where the two
 are. A law answers that, with one bit. `still` is the law that never turns.
@@ -660,6 +635,9 @@ them zipped, and so only as far as the shorter.
 }]};
 .turn (.swap, .gather, .mark, .x, .y)^{((x |&| y) | (Stepper [swap, gather, mark])).state .0};
 ```
+`x +& y` is `0b1` where both bits are. `xs | (F ())` is the fold: it hands the
+members one at a time to `.apply_`, and `@` changes what is kept.
+
 `cayley` swaps when the right bit is `0b1`, and remembers whether a Xorridor
 has left the Identity: whether any of its bits was `0b1`.
 
@@ -675,6 +653,8 @@ bits were `0b1`. It is Clifford's law.
 ; floor2 & {.x _; floor2 & {cayley [x, _]} | 0b}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
+`x +| y` is `0b1` where either bit is.
+
 With its settings written in, `cayley` is a shorter fold, `Walk`. The Hotel
 tutorial uses that one, and the two agree however long the rows are.
 ```
@@ -806,6 +786,8 @@ ask of `e` first and second, since the third then follows, as shown below.
 ; [still, cayley, marked] & {_ ~ Notices}
 # [(), <>, ()]
 ```
+`<.?+ laws;>` is the type of whatever every one of its laws holds of.
+
 **What the type must ask.** Three things are easy to leave out, and each time
 another turn gets in. Each of these passes all the rest, and is not `cayley`,
 even after exchanges.
@@ -862,10 +844,10 @@ to three. Two turns that agree on all three are one turn, after some
 exchanges.
 
 So this is the claim that no other turn notices: any turn that does agrees with
-`cayley` on all three. **It is a conjecture.** It is vacted on Floor 2, and
-argued in symbols for every Floor, both further on in this step. It is not yet
-vacted on every Floor: HC has no rule yet for calling a turn that stands for
-any.
+`cayley` on all three. **It is a conjecture.** It is vacted on Floor 2, which
+means that HC has asked it or counted it there, and it is argued in symbols for
+every Floor. Both are further on in this step. It is not yet vacted on every
+Floor: HC has no rule yet for calling a turn that stands for any.
 ```
 .marks-of (.law, .x, .y, .z)^{[
   law [x, x], (law [x, y]) = (law [y, x]), alike [law, x, y, z]
@@ -1162,8 +1144,8 @@ to tell them apart.
 # [0c2, 0c2, 0c3]
 ```
 We called the one whose first bit is `0b0` north. That orientation was
-chosen, and not found. The opposite choice calls the other one north. `conjugate` makes the
-opposite choice at every Xorridor that is not the Identity: it turns an
+chosen, and not found. The opposite choice calls the other one north.
+`conjugate` makes the opposite choice at every Xorridor that is not the Identity: it turns an
 entry about wherever its Xorridor has a `0b1`. Here that is one Xorridor.
 Twice is as it was. It respects meeting: there are four single steps, the
 four Xorridors of Floor 2, and each two of them meet alike before it and

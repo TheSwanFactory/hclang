@@ -1322,11 +1322,18 @@ class Asked implements Inquiry, Knowledge {
     return { names: [name], body, always: true };
   }
 
-  /** The grain of the pieces `type` lists, when it lists nothing else. */
+  /**
+   * The grain of the pieces `type` lists, when it lists nothing else and any
+   * value it admits is such a piece. A value is admitted by `=`, which ignores
+   * the grain, so `<0c0, 0c1>` admits `0b01`, which is two pieces of grain 1.
+   * What is `=` to one bit is one bit wide, and has no other grain.
+   */
   private listedPiece(type: Frame): Grain | undefined {
     if (!this.listsValues(type)) return undefined;
     const grains = type.asArray().map((each) => this.pieceGrain(each));
-    return grains.every((grain) => grain === grains[0]) ? grains[0] : undefined;
+    return grains.length > 0 && grains.every((grain) => grain === 1)
+      ? 1
+      : undefined;
   }
 
   /** The grain of `frame`, when it is known to be one piece of Bits. */

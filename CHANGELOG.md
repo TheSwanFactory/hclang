@@ -23,6 +23,11 @@
   row gathered from differences settles, such as
   `{((p |&| q) & (.s, .t)^{s - t} | 0b) ~ <0b0.<>>} ?~ (.p <[<<>, []>]>, .q <[<<>, []>]>)`,
   which is `<>`. It was `$!.unsettled`.
+- **`?~` no longer reads a type of wider digits as one digit.** `<0c0, 0c1>`
+  allows whatever is `=` to one of its members, so it allows `0b01`, which is
+  two digits of `0b`. A claim that gathered such values into `0c` was `<>` where
+  a call answered `()`, and is now `$!.unsettled`. Types that list `0b0` and
+  `0b1` are settled as before.
 
 ## v0.97.0 2026-12-30
 

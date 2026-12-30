@@ -42,3 +42,25 @@ of v0.44.1 still needs `doc/LANGUAGE.md` for the reasons.
 
 `hc/hotel.hc`: 218 claims pass, none fails, and the conjecture is unimplemented.
 The tutorial: 111 pass.
+
+## 4. No prologue
+
+Ruled by the Executive after this record was first pushed: no background
+prologue. A sign gets one line of explanation just after it is first used.
+
+So "What you need to know of HC" is gone from `hc/hotel.hc`, and so is "How to
+read the checks". What they said is now in lines after the boxes that first use
+each sign, from `;` in step 1 to `.?+` in step 7. `failing` is defined at the
+first count, in step 2, and "vacted" is explained where it is first said. This
+replaces items 1, 2, 3, 4 and 7 of section 2, as far as where things are said.
+
+With the four claims of the preamble gone, `hc/hotel.hc` has 214 claims that
+pass, none that fails, and the conjecture.
+
+## 5. A listed type of wider digits
+
+`?~` also took a name of the type `<0c0, 0c1, 0c2, 0c3>` as one piece of `0c`.
+Its test is `=`, which ignores the grain, so it admits `0b01`, which is two
+pieces of `0b`. `?~` could then answer `<>` where a call answered `()`. This was
+so on `master` too. A listed type now stands for one piece at grain 1 only, as
+in `isPiece`.
