@@ -43,5 +43,7 @@ wide only when as many pieces were added to both.
 
 The sweep of 02d drew no law that keeps an error, no two folds into objects and
 no wide rows made longer. It now draws all three. On the code that was reviewed
-it finds 187 calls that deny a claim, and now none, on this and on 24 other
-random streams. No claim of the older sweeps is lost beyond the 25 of 02d.
+it finds 186 calls that deny a claim, and now none, on this and on 24 other
+random streams. The sweep as it was reviewed finds 211 on v0.96.0, which is the
+number to repeat, and not the 187 that 02d gives for its first form. No claim of
+the older sweeps is lost beyond the 25 of 02d.
