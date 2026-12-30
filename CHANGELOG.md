@@ -9,10 +9,9 @@
 
 - **The Hotel is written on rows of Bits.** `hc/hotel.hc` and
   `doc/hotel-tutorial.md` no longer have a `Strip`, a history or `pack`. A
-  Xorridor is a row of bits, as `0b010`. A number of rank 1 to 4 is a row whose
-  digits are its entries, in `0b`, `0c`, `0o` and `0x`, so `i * i = -1` is
-  `times [cayley, 0c1, 0c1]` and answers `0c2`. A number of rank 5 is a list of
-  its entries. `Denum` takes the same rows.
+  Xorridor is a row of bits, as `0b010`. A number is a row whose digits are its
+  entries, in `0b`, `0c`, `0o`, `0x` and `0v` for ranks 1 to 5, so `i * i = -1`
+  is `times [cayley, 0c1, 0c1]` and answers `0c2`. `Denum` takes the same rows.
 - **The Hotel tutorial uses `<>` and `[]` as its two states.**
   `doc/hotel-tutorial.md` no longer builds a `Contrast` class with `heads` and
   `tails`. A Contrast is `<<>, []>`, with HC's own `.!` and `-`, as in

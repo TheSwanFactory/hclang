@@ -491,17 +491,19 @@ Xorridor.
 So far an entry is one bit, and the numbers are of rank 1. Now let an entry
 be longer: a Xorridor of Floor `r`, for a number of rank `r`. HC has rows for
 that, and they differ in how many bits each entry has: one in `0b`, two in
-`0c`, three in `0o` and four in `0x`. A digit is one entry. So `0c0123` is a
-number of rank 2 with four entries, which are the four Xorridors of Floor 2.
+`0c`, three in `0o`, four in `0x` and five in `0v`. A digit is one entry. So
+`0c0123` is a number of rank 2 with four entries, which are the four Xorridors
+of Floor 2.
 ```
 ; [0c0123.#, 0c0123 & {0b + _}, (0c0123 & {_}) = floor2]
 # [4, [0b00, 0b01, 0b10, 0b11], <>]
 ; [(0c0123 & {_}) = floor2, (0o01234567 & {_}) = floor3, (0x0123456789abcdef & {_}) = floor4]
 # [<>, <>, <>]
 ```
-Here a number of rank 5 is a list of its entries, such as
-`[0b01000, 0b00101]`. Lists join with `+` and pair with `&|&` as rows do, and
-`0 xs` is the empty one of either kind. So everything below serves both.
+A number can also be a list of its entries, as `[0b01000, 0b00101]` is for
+`0v85`. Lists join with `+` and pair with `&|&` as rows do, and `0 xs` is the
+empty one of either kind. So everything below serves both. Step 8 uses lists to
+count at every rank in one way.
 
 **The first bit of an entry is still its bit,** and says which way round it
 is. `rest` is the bits after it, a Xorridor of Floor `r - 1`, which says where
@@ -511,10 +513,10 @@ every entry of a number.
 .rest {((0b + _) && {_} |& {((_ .0) = .0).!}) & {_ .1} | 0b};
 .turned {(((0b + _) .0).! + (rest _)) (_.<>)};
 .about {_ & {turned _} | (0 _)};
-; [0b1, 0c1, 0o5, 0b01000] & {[rest _, turned _]}
-# [[0b, 0b0], [0b1, 0c3], [0b01, 0o1], [0b1000, 0b11000]]
-; [about 0b001, about 0c0123, about [0b01000, 0b10101]]
-# [0b110, 0c2301, [0b11000, 0b00101]]
+; [0b1, 0c1, 0o5, 0v8] & {[rest _, turned _]}
+# [[0b, 0b0], [0b1, 0c3], [0b01, 0o1], [0b1000, 0vo]]
+; [about 0b001, about 0c0123, about 0v8l, about [0b01000, 0b10101]]
+# [0b110, 0c2301, 0vo5, [0b11000, 0b00101]]
 ```
 When two entries meet, they are compared, as in step 4. The meeting may also
 turn, which turns the answer about. Whether it does depends on where the two
@@ -525,8 +527,8 @@ other.
 .meet (.law, .p, .q)^{((law [rest p, rest q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
 .times (.law, .xs, .ys)^{(xs &|& ys) & {meet [law, _ .0, _ .1]} | (0 xs)};
 .still (.p, .q)^{0b0};
-; [meet [still, 0o1, 0o7], times [still, 0o12, 0o3], times [still, [0b01000, 0b00101], [0b01010]]]
-# [0o6, 0o21, [0b00010, 0b01111]]
+; [meet [still, 0o1, 0o7], times [still, 0o12, 0o3], times [still, 0v85, 0va]]
+# [0o6, 0o21, 0v2f]
 ```
 `level` reads two numbers as the same when, at every Xorridor, the entries
 one way round cancel those the other way round. Nothing is deleted.
@@ -1360,10 +1362,11 @@ entry and of two, at its Xorridors.
 ```
 .back (.law, .xs)^{xs & {.p _; .r (rest p); ((law [r, r]) = 0b1) ? {turned p} : {p}} | (0 xs)};
 .undone (.law, .xs, .p)^{
-  .copies (xs & {p});
+  .one ([p] | (0 xs));
+  .copies (xs & {p} | (0 xs));
   .bs (back [law, xs]);
-  (level [(times [law, bs, (times [law, xs, [p]])]), copies]) ? {
-    level [(times [law, (times [law, [p], xs]), bs]), copies]
+  (level [(times [law, bs, (times [law, xs, one])]), copies]) ? {
+    level [(times [law, (times [law, one, xs]), bs]), copies]
   }
 };
 .steps {_ & {[0b0 + _]}};
@@ -1380,10 +1383,10 @@ entry and of two, at its Xorridors.
 At rank 5 a single entry can still be undone. But two numbers, neither
 one empty, can meet and leave nothing.
 ```
-.first [0b01000, 0b00101];
-.second [0b01010, 0b00111];
-; [level [(times [cayley, first, second]), []], undone [cayley, first, second .0]]
-# [<>, ()]
+.first 0v85;
+.second 0va7;
+; [times [cayley, first, second], level [(times [cayley, first, second]), 0v], undone [cayley, first, second .0]]
+# [0vifv2, <>, ()]
 ; failures [cayley, steps, floor4]
 # 0
 ```

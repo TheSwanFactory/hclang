@@ -526,7 +526,7 @@ has none either.
 In step 5 an entry of rank 1 was one bit, and that bit was a sign: +1 or -1. An
 entry of a higher rank is longer: a Xorridor of Floor 2 or above. HC has rows
 for those too. In `0b` each digit is an entry of one bit, in `0c` two bits, in
-`0o` three and in `0x` four.
+`0o` three, in `0x` four and in `0v` five.
 
 ```hc
 ; 0c0123 & {0b + _}
@@ -1136,16 +1136,18 @@ four-square identity of Euler and the eight-square identity of Degen.
 Put the two parts together. If neither factor is 0, neither squared length is 0.
 Then the squared length of the product is not 0, so the product is not 0.
 
-At rank 5 the first part still holds, and the second fails. A number of rank 5
-is written here as a list of its entries. `times` and `conjugate` work on a list
-as they do on a row.
+At rank 5 the first part still holds, and the second fails. An entry of five
+bits is a digit after `0v`. The digits after 9 are `a` to `v`, and `0vv` is
+`0b11111`.
 
 ```hc
-.first [0b01000, 0b00101];
-.second [0b01010, 0b00111];
+.first 0v85;
+.second 0va7;
 ; times [cayley, first, second]
-# [0b10010, 0b01111, 0b11111, 0b00010]
-; level [(times [cayley, first, second]), []]
+# 0vifv2
+; times [cayley, first, second] & {rest _}
+# [0b0010, 0b1111, 0b1111, 0b0010]
+; level [(times [cayley, first, second]), 0v]
 # <>
 ; [first, second, times [cayley, first, second]] & {part [times [cayley, _, conjugate _], 0b0000]}
 # [2, 2, 0]
@@ -1390,31 +1392,31 @@ them.
 
 ## Appendix A: the signs in one place
 
-| Sign                           | What it means                                                |
-| ------------------------------ | ------------------------------------------------------------ |
-| `.x 5;`                        | give the name `x` to 5                                       |
-| `@x 6`                         | inside a function, change what an outer `x` holds            |
-| `<>` and `()`                  | yes and no                                                   |
-| `0b0`, `0b1`                   | the two bits; `0b011` is a row of three, `0b` of none        |
-| `0c13`, `0o7`, `0xf`           | rows whose digits are entries of two, three and four bits    |
-| `xs (0c.<>)`                   | the bits of `xs`, written in digits of two                   |
-| `Denum 0c13`, `d.##`, `d.####` | HC's Denum of a row of two-bit entries, and its two readings |
-| `[1, 2]`, `[]`                 | a list, and an empty list                                    |
-| `xs .0`, `xs.#`                | the first member of `xs`, and how many it has                |
-| `{_ * 2}`                      | a function; `_` is whatever it is given                      |
-| `.a^{a * 2}`                   | the same function, with its input named                      |
-| `(.a, .b)^{a - b}`             | a function of two inputs                                     |
-| `test ? this : that`           | `this` if the test is yes, and otherwise `that`              |
-| `x = y`                        | are they the same?                                           |
-| `x.!`                          | the opposite of `x`, and for a row, of each of its bits      |
-| `x - y`                        | the difference between two states, or two numbers            |
-| `x +^ y`                       | XOR, place by place: `0b1` where the bits differ             |
-| `x +& y`                       | `0b1` where both are                                         |
-| `x + y`                        | add two numbers, or join two lists or two rows               |
-| `<0b0, 0b1>`                   | a **schema**, which lists what is allowed                    |
-| `<[T]>`                        | the schema of a list of `T`s, of any length                  |
-| `x ~ T`                        | is `x` allowed by the schema `T`, or a member of a list      |
-| `{claim} ?~ (.x T)`            | does the claim hold of every `x` that `T` allows?            |
+| Sign                           | What it means                                                   |
+| ------------------------------ | --------------------------------------------------------------- |
+| `.x 5;`                        | give the name `x` to 5                                          |
+| `@x 6`                         | inside a function, change what an outer `x` holds               |
+| `<>` and `()`                  | yes and no                                                      |
+| `0b0`, `0b1`                   | the two bits; `0b011` is a row of three, `0b` of none           |
+| `0c13`, `0o7`, `0xf`, `0vv`    | rows whose digits are entries of two, three, four and five bits |
+| `xs (0c.<>)`                   | the bits of `xs`, written in digits of two                      |
+| `Denum 0c13`, `d.##`, `d.####` | HC's Denum of a row of two-bit entries, and its two readings    |
+| `[1, 2]`, `[]`                 | a list, and an empty list                                       |
+| `xs .0`, `xs.#`                | the first member of `xs`, and how many it has                   |
+| `{_ * 2}`                      | a function; `_` is whatever it is given                         |
+| `.a^{a * 2}`                   | the same function, with its input named                         |
+| `(.a, .b)^{a - b}`             | a function of two inputs                                        |
+| `test ? this : that`           | `this` if the test is yes, and otherwise `that`                 |
+| `x = y`                        | are they the same?                                              |
+| `x.!`                          | the opposite of `x`, and for a row, of each of its bits         |
+| `x - y`                        | the difference between two states, or two numbers               |
+| `x +^ y`                       | XOR, place by place: `0b1` where the bits differ                |
+| `x +& y`                       | `0b1` where both are                                            |
+| `x + y`                        | add two numbers, or join two lists or two rows                  |
+| `<0b0, 0b1>`                   | a **schema**, which lists what is allowed                       |
+| `<[T]>`                        | the schema of a list of `T`s, of any length                     |
+| `x ~ T`                        | is `x` allowed by the schema `T`, or a member of a list         |
+| `{claim} ?~ (.x T)`            | does the claim hold of every `x` that `T` allows?               |
 
 `x +| y` is `0b1` where either bit is. `x .< y` and `x .> y` ask whether `x` is
 less or more than `y`, and `p : q` is "p or q". A branch in braces runs only if

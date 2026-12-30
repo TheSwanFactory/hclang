@@ -153,3 +153,7 @@ In the tutorial, say that `Walk` and `value` are named differently in
   `hc/hotel.hc`, `Walk` and `value` are now the tutorial's. The fold with
   settings is `Stepper`, and the count of what `settle` leaves is `unmatched`.
   Its claims about sums and products are made of both `value` and `unmatched`.
+- **Rank 5 is written in rows,** now that HC has `0v` (v0.97.0). Both files
+  write `first` as `0v85` and `second` as `0va7`, and `hc/hotel.hc` prints their
+  product, `0vifv2`. That was one of the seven examples of section 3. Lists stay
+  where `hc/hotel.hc` counts at several ranks in one way.
