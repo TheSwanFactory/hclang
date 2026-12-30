@@ -15,9 +15,11 @@ with affine (Fano) and metric (complex) geometry for free.
 7. Let the turn notice when Xorridors differ.
 8. Climb the ladder.
 
-Each section below is one step, and uses only the steps before it. Two last
-sections, A and B, check the checks. Every name is short for native operators.
-The Denum is imported at the end.
+Each section below is one step, and uses only the steps before it. Two
+interludes show the geometry that comes for free: the Fano plane, after step 3,
+and Pythagoras' theorem, after rank 2 in step 8. Two last sections, A and B,
+check the checks. Every name is short for native operators. The Denum is
+imported at the end.
 
 ## 1. Start with Contrast
 
@@ -299,7 +301,7 @@ From another Room they come in another order.
 # [0b11, 0b10, 0b01, 0b00]
 
 ```
-### 3.5 The Fano plane
+### Interlude: The Fano plane
 
 Floor 3 has eight Xorridors, and seven of them are not the Identity. Those
 seven are points. Two distinct points compare to a third, and any two of the
@@ -1008,7 +1010,7 @@ older Xorridors alone, nothing shows.
 Each costs the numbers something at rank 3: two of them, neither level with
 nothing, meet and leave nothing. With `cayley` that waits for rank 5.
 
-### 7.6 The only one
+### 7.6 The conjecture: no other turn notices
 
 Exchange the two ways round at a Xorridor that is not the Identity, and a turn
 still notices just what it did. So a turn is only told up to that. Which way
@@ -1038,9 +1040,11 @@ Floor: HC has no rule yet for calling a turn that stands for any.
 ```
 If it holds, the requirements pick out one arithmetic.
 
-So this part is counted on one Floor, and then argued. The laws are the same
-six. `counted-on` counts where they fail, for every two Xorridors of a Floor.
-They add the new step themselves, so from Floor 1 they reach Floor 2.
+### 7.7 The conjecture, counted on Floor 2
+
+The laws are the same six. `counted-on` counts where they fail, for every two
+Xorridors of a Floor. They add the new step themselves, so from Floor 1 they
+reach Floor 2.
 ```
 
 .counted-on (.law, .fl)^{(laws &|& (fl &|& fl)) |& failing{.says (_ .0); says [law, (_ .1 .0) |&| (_ .1 .1)]} .#};
@@ -1086,7 +1090,7 @@ the three things above, for every three Xorridors. `split` does not.
 # [0, 0, 32]
 
 ```
-### 7.7 A tree of reference choices
+### 7.8 A tree of reference choices
 
 On one Floor, go from each Xorridor to its parent by clearing its newest set
 bit. For example, `101` goes to `100` and then to the Identity. Every Xorridor
@@ -1132,7 +1136,7 @@ this way. Reverse the walk and even the first example fails. Changing
 # ()
 
 ```
-### 7.8 The only one on every Floor, by symbols
+### 7.9 The conjecture, argued on every Floor in symbols
 
 Let x and y stand for any older Xorridors, and e for the newest step. The tree
 gives Z(e,x) = 0. Exchange gives Z(x,e) = 0 directly for every older x by
@@ -1402,13 +1406,13 @@ Of the first product only the part at the Identity is left alone: -7, which
 is 9 - 16. The second has no part away from the Identity, and is left alone
 whole.
 
-The walk has 7 steps, 3 east and 4 north, so either product is a square of 7
-by 7 encounters. With the conjugate they fall into four blocks. East with
-east is 9, and north with turned north is 16, and both land at the Identity.
-The other two are 12 each, and land away from it, one each way round. Those
-cancel. What is left is 25, which is 9 + 16: **the sum of two squares, which
-is Pythagoras' theorem.** It was not looked for. It is the one product that
-the opposite choice leaves alone whole.
+The walk has 7 steps, 3 east and 4 north, so either product is a square of 7 by
+7 encounters. With the conjugate they fall into four blocks. East with east is
+9, and north with turned north is 16, and both land at the Identity. The other
+two are 12 each, and land away from it, one each way round. Those cancel. What
+is left is 25, which is 9 + 16: **the sum of two squares.** It was not looked
+for. It is the one product that the opposite choice leaves alone whole. The
+interlude below takes it to Pythagoras' theorem.
 ```
 
 ; [denum (measure walk), denum (own walk)]
@@ -1428,16 +1432,17 @@ point has another total, and the same 25.
 # [[[3, 4], 49, [25, 0]], [[3, 4], 81, [25, 0]]]
 
 ```
+### Interlude: Pythagoras' theorem
 
 Let two walks meet as `measure` does, and the east part says how far they
-agree. Two walks, neither level with nothing, are at right angles when it is
-0. That is a definition, made of meeting and nothing else, and a walk and its
-quarter turn fit it. A quarter turn of both changes nothing, and the reading
-of a product is the product of the readings. Join two walks, and the reading
-is the two readings and twice how far they agree. So for two walks at right
-angles the reading of the two joined is the two readings, added. **That is
-Pythagoras' theorem.** These are counted, on every walk of up to two steps.
-So is the natural reading, which is the square of the length.
+agree. Two walks, neither level with nothing, are at right angles when it is 0.
+That is a definition, made of meeting and nothing else, and a walk and its
+quarter turn fit it. A quarter turn of both changes nothing, and the reading of
+a product is the product of the readings. Join two walks, and the reading is
+the two readings and twice how far they agree. So for two walks at right angles
+the reading of the two joined is the two readings, added. **That is Pythagoras'
+theorem.** These are counted, on every walk of up to two steps. So is the
+natural reading, which is the square of the length.
 ```
 
 .across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
