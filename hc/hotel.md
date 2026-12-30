@@ -47,8 +47,10 @@ We define Contrast as a type that has only those two states.
 
 ```
 .Contrast <<>, []>;
-; [<>.!, [].!, <> - [], [] - []]
-# [[], <>, 0b1, 0b0]
+; [<>.!, [].!]
+# [[], <>]
+; [<> - <>, <> - [], [] - <>, [] - []]
+# [0b0, 0b1, 0b1, 0b0]
 ```
 
 > Note: A line beginning with `;` is a claim, and the line after it is its
