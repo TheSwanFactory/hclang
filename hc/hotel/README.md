@@ -135,8 +135,9 @@ The mathematics of these is right, and the text is crowded:
   Model: `swp-005.svg`
 - **5.2 The cartesian product** (`multiply.svg`)\
   Pair, compose, flatten: every bit of one row meets every bit of the other.
-  Draw the six pairs in one line. Each flows straight down to its composed bit,
-  and that to its digit in `0b110001`.\
+  Draw the six pairs in one line, under the bits that make them: a bit of `0b01`
+  heads each group of three, and a bit of `0b110` heads each column. Each flows
+  straight down to its composed bit, and that to its digit in `0b110001`.\
   Model: `swp-006.svg`
 - **5.2.2 It comes from Rooms** (`cartesian.svg`)\
   Three tables with what is multiplied along the edges: a Room of each Hotel,
