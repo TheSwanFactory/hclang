@@ -48,9 +48,8 @@ opposite and the difference.
 # $!.sometimes { s = t } <> (.s <>, .t <>) () (.s <>, .t [])
 ```
 `{claim} ?~ (.s T)` asks a claim of every `s` that `T` allows, at once. `<>` is
-always, and `()` is never. `$!.sometimes` shows one of each: after `<>`, names
-for which it is so, and after `()`, names for which it is not. When HC cannot
-tell, it does not guess, and answers `$!.unsettled`.
+always, and `()` is never. `$!.sometimes` shows one for which it is so, and one
+for which it is not. When HC cannot tell, it answers `$!.unsettled`.
 
 **Contrast precedes orientation.** Which state is `<>` was our choice.
 What does not depend on it is whether two states differ. Exchange both, and the
@@ -137,13 +136,9 @@ its Contrasts.
 ; [[1, 2] |& failing{_ = _} .#, [1, 2] |& failing{_ = 1} .#, [1, 2] |& failing{nosuch _} .#]
 # [0, 1, $!.name-missing .nosuch]
 ```
-`xs & {f}` answers `f` of each member, and `xs &| {f}` joins those answers into
-one list. `xs |& {test}` keeps what passes: `()` and `[]` are both a no. `.!`
-turns an answer round, so `failing{test}` keeps what does not hold, and its count
-should be 0. A test that only errors has no count.
-
-What HC cannot be asked yet is counted like this, on the first few Floors. A
-count is about the cases in it, and no others.
+`xs & {f}` maps, and `xs &| {f}` joins the answers into one list. `xs |& {test}`
+keeps what passes: `()` and `[]` are both a no. So `failing{test}` keeps what
+does not, and its count should be 0, for the cases in it and no others.
 
 ## 3. Compare Rooms
 
@@ -276,6 +271,8 @@ through every point, and any two distinct lines share exactly one.
 ; (lines &|& lines) |& failing{((_ .0) = (_ .1)) ? {(shared _) = 3} : {(shared _) = 1}} .#
 # 0
 ```
+This is the smallest projective plane. It comes back at ranks 3 and 4.
+
 ## 4. Add and multiply Xorridors
 
 `Bits` is the schema of a row of bits, of any length. Every Xorridor is one,
@@ -502,6 +499,8 @@ Xorridor.
 ; [shadow 0b010, shadow 0b100, shadow (0b010 +^ 0b100), shadow (0b100 +^ 0b100)]
 # [1, 1, -1, 3]
 ```
+So the integers are a shadow of the Hotel.
+
 ## 6. Give each sign a Xorridor
 
 So far an entry is one bit, and the numbers are of rank 1. Now let an entry
@@ -653,7 +652,8 @@ bits were `0b1`. It is Clifford's law.
 ; floor2 & {.x _; floor2 & {cayley [x, _]} | 0b}
 # [0b0000, 0b0110, 0b0011, 0b0101]
 ```
-`x +| y` is `0b1` where either bit is.
+`x +| y` is `0b1` where either bit is. `cayley` is the sign rule of
+Cayley-Dickson, which doubles a number system by taking pairs. Step 8 shows it.
 
 With its settings written in, `cayley` is a shorter fold, `Walk`. The Hotel
 tutorial uses that one, and the two agree however long the rows are.
@@ -858,6 +858,8 @@ Floor: HC has no rule yet for calling a turn that stands for any.
 ; {same-marks [law, (xs |&| ys) |&| zs]} ?~ (.law Notices, .xs Bits, .ys Bits, .zs Bits)
 # $!.unimplemented <>
 ```
+If it holds, the requirements pick out one arithmetic.
+
 So this part is counted on one Floor, and then argued. The laws are the same
 six. `counted-on` counts where they fail, for every two Xorridors of a Floor.
 They add the new step themselves, so from Floor 1 they reach Floor 2.
@@ -1051,6 +1053,8 @@ after.
 ; [times [cayley, 0c1, 0c1], times [cayley, 0c1, 0c2], times [cayley, 0c1, 0c3]]
 # [0c2, 0c3, 0c0]
 ```
+So `0c1` is `i`, and these are the complex numbers with integer parts.
+
 That step is Re-Entry. A window is the last two states, and they are the
 same or different. Return and choose again. Recurrence keeps that
 comparison, and Recursion reverses it. Recursion takes four steps to come
@@ -1262,6 +1266,8 @@ that show it, on Floors 1, 2 and 3.
 ; floors & {orders [cayley, _]}
 # [0, 6, 42]
 ```
+These are the quaternions, and they are not commutative.
+
 **An orientation at each Xorridor but the Identity.** At the Identity the way
 round is fixed. At every other Xorridor, which of its two entries begins with
 `0b0` was chosen, as north was. Rank 2 has one such Xorridor, rank 3
@@ -1365,6 +1371,10 @@ grouping holds exactly for the others.
 ```
 ; floors & {groups [cayley, _]}
 # [0, 0, 168]
+```
+These are the octonions, and they are not associative. `timely` asks whether
+grouping shows exactly when three Xorridors diverge.
+```
 .diverge {(_ |& failing{0b1 ~ _} .#) = 0};
 .quiet (.same, .xs)^{(same - (diverge xs)) = 0b1};
 .three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
@@ -1422,6 +1432,8 @@ one empty, can meet and leave nothing.
 ; failures [cayley, steps, floor4]
 # 0
 ```
+These are the sedenions, and `first` and `second` are zero divisors.
+
 The reading of a walk met with its conjugate says why this waits for rank 5.
 It is squares added, so it is 0 only for a walk level with nothing. Through
 rank 4 the reading of two walks met is the product of their readings, so two
@@ -1732,6 +1744,8 @@ two steps.
 ; (lower &|& walks) |& failing((.xs, .ys)^{(counts ((Denum xs) * (Denum ys))) = (denum (times [cayley, lifted xs, ys]))}) .#
 # 0
 ```
+So an integer is also a complex number.
+
 **Every pair of Xorridors, up to Floor 4.** HC's ranked Denum multiplies by its
 own code. A Denum of rank `r` has one load for each Xorridor of Floor `r`,
 which is one for each entry a number of rank `r` can have. So the two ranks are
