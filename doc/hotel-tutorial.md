@@ -1049,13 +1049,12 @@ Identity. Turn.
 `0c1` is on the axis labelled `0b1`. Times itself, it is `0c2`, which is -1.
 
 An entry of rank 2 is one of the four Xorridors of Floor 2, so it is one of the
-four digits. `moves` is all four. `east` and `north` are one from each axis, the
-two with the first bit `0b0`. They are named for the plane that comes next.
+four digits. `moves` is all four. Its first two are one from each axis, and the
+last two are their opposites.
 
 ```hc
-.east 0c0; .north 0c1;
 .moves 0c0123;
-; moves = (east + north + (turned east) + (turned north))
+; moves = (0c0 + 0c1 + (turned 0c0) + (turned 0c1))
 # <>
 ```
 
@@ -1080,7 +1079,7 @@ rank 1. Everything else is new. Times `i` is a quarter turn, and times `-i` is a
 quarter turn back. Two quarter turns are a half turn, which is times -1.
 
 **Which way `i` turns is our choice.** Exchange `i` and `-i`, and the picture
-turns the other way. In both, `i * i` is -1. Section 9.4 comes back to this.
+turns the other way. In both, `i * i` is -1.
 
 **A count at each entry.** Say a row of rank 2 has `A` entries at 1, `B` at `i`,
 `C` at -1 and `D` at `-i`. Those four counts are its **Denum**, as `[p, m]` was
@@ -1115,9 +1114,56 @@ turns, and it is -1. Here is `(1 + i)(1 - i)` under each.
 Under `still` the product resolves to 0, and neither factor does. Under `cayley`
 it resolves to 2.
 
-![North meets north on the east axis.](../hc/hotel/sign-rule.png)
+![The label gives the axis, and the law gives the end.](../hc/hotel/sign-rule.png)
 
-### 9.3 Rank 2 is a plane
+### 9.3 The conjugate swaps the names `i` and `-i`
+
+`i` is a number whose square is -1. But so is `-i`.
+
+```hc
+; [times [cayley, 0c1, 0c1], times [cayley, 0c3, 0c3]]
+# [0c2, 0c2]
+```
+
+Nothing tells the two apart but their names, and we gave them those. So swap the
+two names, and leave 1 and -1 alone. What was `a + bi` is now `a - bi`, which is
+called the **conjugate** of `a + bi`.
+
+![Swap the names i and -i, and that is the conjugate.](../hc/hotel/conjugate.png)
+
+Does it change any multiplication? `breaks` takes a change and a row of entries.
+It counts the products of two of those entries that come out differently after
+the change. There are 16 products to try.
+
+```hc
+.conjugate {_ & {.p _; (0b1 ~ (axis p)) ? {turned p} : {p}} | (0 _)};
+.breaks (.f, .es)^{(es &|& es) |& failing((.p, .q)^{(f (times [cayley, p, q])) = (times [cayley, f p, f q])}) .#};
+; conjugate moves
+# 0c0321
+; breaks [conjugate, moves]
+# 0
+```
+
+It changes none: **the conjugate of a product is the product of the
+conjugates.** `0b1 ~ (axis p)` asks whether the label of `p`'s axis has a `0b1`
+in it, which is so exactly when it is not the Identity. So `conjugate` turns
+every entry that is not on the axis of 1 and -1, and it works at every rank.
+
+Now swap the names 1 and -1 instead. Those two can be told apart, since
+multiplying by 1 changes nothing. All 16 products break.
+
+```hc
+.flip-identity {_ & {.p _; (0b1 ~ (axis p)) ? {p} : {turned p}} | (0 _)};
+; breaks [flip-identity, moves]
+# 16
+```
+
+So on the axis of 1 and -1 the orientation is fixed. On the axis of `i` it is
+**our choice**. We wrote `i` for the entry with the first bit `0b0`, and the
+**opposite choice** is as good. With the choice made, the first bit of an entry
+is its **sign bit**.
+
+### 9.4 Rank 2 is a plane
 
 Plot `a + bi` at the point `(a, b)`. `part` reads one coordinate: of the entries
 on the axis `r`, how many have the first bit `0b0`, less how many have `0b1`.
@@ -1128,7 +1174,7 @@ on the axis `r`, how many have the first bit `0b0`, less how many have `0b1`.
 .point {[part [_, 0b0], part [_, 0b1]]};
 ; point walk
 # [3, 4]
-; point (times [cayley, north, walk])
+; point (times [cayley, 0c1, walk])
 # [-4, 3]
 ```
 
@@ -1137,62 +1183,21 @@ first one rotated by a quarter turn about `(0, 0)`. So multiplying by `i` is a
 rotation by 90 degrees. Doing it twice is a rotation by 180 degrees, which sends
 every point to its negative. That is `i * i = -1` as geometry.
 
-![Meet one step north, and the walk makes a quarter turn.](../hc/hotel/plane.png)
-
-### 9.4 `i` is a choice
-
-`0c1` and `0c3` are different entries, and we did not choose that. Each is -1
-times the other, and both have the square -1.
-
-```hc
-; [times [cayley, 0c1, 0c1], times [cayley, 0c3, 0c3]]
-# [0c2, 0c2]
-; times [cayley, 0c2, 0c1]
-# 0c3
-```
-
-On the Identity's axis, 1 is told from -1 by what it does: multiplying by 1
-changes nothing. No whole number is on the axis of `i`, so nothing there says
-which of the two is the positive one. We wrote `i` for the entry with the first
-bit `0b0`. **That is a choice of orientation, and we made it.** With that choice
-made, the first bit of an entry is its **sign bit**. The sign was carried from
-the Identity's axis, where the whole numbers fix it, to an axis where nothing
-does. Once `i` is chosen, `-i` is fixed: it is -1 times `i`.
-
-The **opposite choice** writes `i` for the other entry. `conjugate` makes the
-opposite choice on every axis but the Identity's: it turns every entry there. At
-rank 2 that is one axis, so `conjugate` sends `a + bi` to `a - bi`. That number
-is called the **conjugate** of `a + bi`. For comparison, `flip-identity` turns
-every entry that is on the Identity's axis. `breaks` takes such a change and a
-row of entries. It counts the products of two of those entries that come out
-differently after the change. Here there are 16 products.
-
-![Which way is north is our choice.](../hc/hotel/choose-north.png)
-
-```hc
-.conjugate {_ & {.p _; (0b1 ~ (axis p)) ? {turned p} : {p}} | (0 _)};
-.flip-identity {_ & {.p _; (0b1 ~ (axis p)) ? {p} : {turned p}} | (0 _)};
-.breaks (.f, .es)^{(es &|& es) |& failing((.p, .q)^{(f (times [cayley, p, q])) = (times [cayley, f p, f q])}) .#};
-; conjugate moves
-# 0c0321
-; [breaks [conjugate, moves], breaks [flip-identity, moves]]
-# [0, 16]
-```
-
-`0b1 ~ (axis p)` asks whether the label of `p`'s axis has a `0b1` in it, which
-is so exactly when it is not the Identity.
-
-Flipping the sign on the Identity's axis breaks all 16 products, because that
-sign was fixed and not chosen. The opposite choice breaks none: the conjugate of
-a product is the product of the conjugates. So the multiplication of rank 2 does
-not use the orientation. It enters only when a number is read as `a + bi`.
+![Times i, the walk makes a quarter turn.](../hc/hotel/plane.png)
 
 ### 9.5 What does not depend on the choice?
 
-Whatever we read off a number should be the same whichever entry we called `i`.
-Multiply `3 + 4i` by a copy of itself in two ways: by itself, which is `own`,
-and by its conjugate, which is `measure`. Read each product in the two ways of
-step 6. Do the same starting from the conjugate.
+Whatever we read off a number should be the same after `i` and `-i` are
+exchanged. So multiply a number by its conjugate:
+
+- The exchange turns each factor into the other. So it leaves the product as it
+  was, since order does not matter at rank 2.
+- The exchange also turns the part at `i` into its opposite.
+- A part that is its own opposite is 0. **So the product has no part at `i`, and
+  is an integer.**
+
+`measure` multiplies a number by its conjugate. For comparison, `own` multiplies
+it by itself. Try both on `3 + 4i`, and then on its conjugate.
 
 ```hc
 .own {times [cayley, _, _]};
@@ -1203,10 +1208,8 @@ step 6. Do the same starting from the conjugate.
 # [[49, [25, 0]], [49, [25, 0]]]
 ```
 
-The opposite choice changes the sign of the part at `i`. So it leaves alone
-every count, and every part at 1. In the first product only -7 survives, which
-is `9 - 16`. The second survives whole, and **it is 25, which is
-`3 * 3 + 4 * 4`.**
+`own` has a part at `i`, and the exchange changes its sign. `measure` has none.
+**It is 25, which is `3 * 3 + 4 * 4`.**
 
 Here is where it comes from. `3 + 4i` has 7 entries, so the product is a square
 of 7 by 7 encounters, as in step 5. Its Denum counts them by where they land: at
@@ -1262,7 +1265,7 @@ definition. It uses the multiplication and nothing else.
 ```hc
 .across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
 .squared {across [_, _]};
-; [across [walk, walk], across [walk, times [cayley, north, walk]]]
+; [across [walk, walk], across [walk, times [cayley, 0c1, walk]]]
 # [25, 0]
 ```
 
@@ -1282,7 +1285,7 @@ length of the sum is the sum of the squared lengths. That is Pythagoras'
 theorem,** for the triangle with the sides `u`, `v` and `u + v`.
 
 ```hc
-.quarter (times [cayley, north, walk]);
+.quarter (times [cayley, 0c1, walk]);
 ; [squared walk, squared quarter, squared (walk + quarter), point (walk + quarter)]
 # [25, 25, 50, [-1, 7]]
 ```
@@ -1305,7 +1308,7 @@ of them.
 .walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
 ; (walks &|& walks).#
 # 441
-; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, north, xs], times [cayley, north, ys]]) = (across [xs, ys])}) .#
+; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, 0c1, xs], times [cayley, 0c1, ys]]) = (across [xs, ys])}) .#
 # 0
 ; (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#
 # 0

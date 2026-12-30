@@ -114,7 +114,7 @@
     <text x="775" y="210" font-size="19" font-weight="700" text-anchor="middle"
       fill="#172b44">(1, 1)</text>
     <text x="674" y="117" font-size="21" font-weight="700" text-anchor="middle"
-      fill="#172b44">Integers lie on the east axis</text>
+      fill="#172b44">Integers lie on the axis of 1</text>
     <line x1="432" y1="367" x2="492" y2="367" stroke="#172b44"
       stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
     <text x="480.0" y="446" font-size="19" font-weight="400"

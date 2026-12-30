@@ -525,15 +525,15 @@
     <rect x="351" y="248" width="301" height="156" rx="5" fill="none"
       stroke="#172b44" stroke-width="2" />
     <text x="424" y="63" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">Conjugate: 3 east, 4 south</text>
+      fill="#172b44">3 − 4i</text>
     <text x="750" y="174" font-size="21" font-weight="700" text-anchor="start"
-      fill="#172b44">9 east</text>
+      fill="#172b44">9 at 1</text>
     <text x="750" y="212" font-size="21" font-weight="600" text-anchor="start"
-      fill="#172b44">12 south</text>
+      fill="#172b44">12 at −i</text>
     <text x="750" y="289" font-size="21" font-weight="600" text-anchor="start"
-      fill="#172b44">12 north</text>
+      fill="#172b44">12 at i</text>
     <text x="750" y="374" font-size="21" font-weight="700" text-anchor="start"
-      fill="#172b44">16 east</text>
+      fill="#172b44">16 at 1</text>
     <text x="480" y="450" font-size="25" font-weight="700" text-anchor="middle"
       fill="#172b44">Denum (25, 12, 0, 12)   →   (25, 0)</text>
     <text x="480.0" y="492" font-size="19" font-weight="400"

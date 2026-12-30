@@ -35,6 +35,8 @@ Follow the newest ones, whose names begin with `011.10b`:
   that cancel, but keeps them.
 - **Order:** the oldest Contrast is on the left of a row, and at the bottom of a
   column.
+- **Directions:** name entries `1`, `-1`, `i` and `-i`, and never by the
+  compass.
 - **Multiplication:** write `*`, as the text does. A cross looks like the entry
   `x`.
 - **Entries (step 7 on):** an entry is one whole Xorridor. Draw its bits
@@ -68,9 +70,8 @@ The mathematics of these is right, and the text is crowded:
 - `uprank.svg`: the vertical axis runs into the line under the drawing.
 - `grouping.svg`: say which points are x, y and z, since the signs on the right
   depend on their order. Leave a space between `(xy)z` and `x(yz)`.
-- `sign-rule.svg`, `choose-north.svg`, `order.svg`, `grouping.svg`,
-  `zero-divisors.svg` and `uprank.svg`: close the gap after the first bit of
-  each entry, and put each entry in one box.
+- `order.svg`, `grouping.svg`, `zero-divisors.svg` and `uprank.svg`: close the
+  gap after the first bit of each entry, and put each entry in one box.
 - `order.svg`: say "axes" for "Xorridors" in the line under the drawing, and
   "the Identity's axis" for "the Identity".
 
@@ -228,16 +229,15 @@ The mathematics of these is right, and the text is crowded:
   Two axes, and all sixteen multiplications, in a panel for each multiplier: 1
   and -1 first, as at rank 1, and then `i` and `-i`. Say that which way `i`
   turns is our choice.
-- **9.2.1 Rank 2 is a plane** (`plane.svg`)\
-  Three steps east and four north. Meet one step north, and the walk makes a
-  quarter turn.
-- **9.2.2 The Denum of rank 2** (`detour.svg`)\
-  Go north and back on the way. The Denum changes, and the point does not.
-- **9.2.3 The sign rule at rank 2** (`sign-rule.svg`)\
-  North meets north on the east axis. The rule says at which end.
-- **9.2.4 North is an orientation** (`choose-north.svg`)\
-  East is fixed. Which way is north is our choice, and the opposite choice works
-  as well.
+- **9.2.1 The conjugate swaps the names `i` and `-i`** (`conjugate.svg`)\ The
+  same four boxes twice, in the same places. Only the names `i` and `-i` are
+  swapped, so `3 + 4i` becomes `3 - 4i`.
+- **9.2.2 Rank 2 is a plane** (`plane.svg`)\
+  Three steps of 1 and four of `i`. Times `i`, the walk makes a quarter turn.
+- **9.2.3 The Denum of rank 2** (`detour.svg`)\
+  Add `i` and `-i` on the way. The Denum changes, and the point does not.
+- **9.2.4 The sign rule at rank 2** (`sign-rule.svg`)\
+  `i * i` is on the axis of 1 and -1. The law says at which end.
 - **9.2.5 What does not depend on the choice** (`forty-nine.svg`)\
   A square of 49 encounters. The two blocks of 12 cancel, and 9 + 16 is left.
 - **9A. Interlude: Pythagoras' theorem** (`pythagoras.svg`)\
@@ -288,7 +288,8 @@ The mathematics of these is right, and the text is crowded:
 - **B.1 Clifford** (`two-laws.svg`)\
   Two laws on Floor 3, side by side. They differ in 16 of the 64 squares.
 - **C.5 Two ranks add at the higher** (`uprank.svg`)\
-  The integers are the east axis of the plane, so an integer can join a walk.
+  The integers are the axis of 1 and -1 in the plane, so an integer can join a
+  walk.
 
 ## Sections with no picture
 

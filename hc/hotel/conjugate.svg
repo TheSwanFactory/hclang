@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="444"
+  viewBox="0 0 960 444" role="img" aria-labelledby="title desc">
+  <title id="title">The conjugate swaps the names i and −i</title>
+  <desc
+    id="desc">The boxes stay where they are, and so do 1 and −1. Every multiplication still holds.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="444" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">The conjugate swaps the names i and −i</text>
+    <text x="230" y="84" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Our names</text>
+    <line x1="138" y1="212" x2="322" y2="212" stroke="#abb8c5"
+      stroke-width="2" />
+    <line x1="230" y1="120" x2="230" y2="304" stroke="#abb8c5"
+      stroke-width="2" />
+    <rect x="283" y="191" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="288" y="196" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="304" cy="212" r="6.72" fill="#000" />
+    <rect x="324" y="196" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="340" cy="212" r="6.72" fill="#000" />
+    <text x="378" y="221" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="99" y="191" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="104" y="196" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="113.28" y="205.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="140" y="196" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="156" cy="212" r="6.72" fill="#000" />
+    <text x="78" y="221" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <rect x="191" y="99" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="196" y="104" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="212" cy="120" r="6.72" fill="#000" />
+    <rect x="232" y="104" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="241.28" y="113.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="292" y="130" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#172b44">i</text>
+    <rect x="191" y="283" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="196" y="288" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="205.28" y="297.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="232" y="288" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="241.28" y="297.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="292" y="314" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#172b44">−i</text>
+    <text x="730" y="84" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">Swap two names</text>
+    <line x1="638" y1="212" x2="822" y2="212" stroke="#abb8c5"
+      stroke-width="2" />
+    <line x1="730" y1="120" x2="730" y2="304" stroke="#abb8c5"
+      stroke-width="2" />
+    <rect x="783" y="191" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="788" y="196" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="804" cy="212" r="6.72" fill="#000" />
+    <rect x="824" y="196" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="840" cy="212" r="6.72" fill="#000" />
+    <text x="878" y="221" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <rect x="599" y="191" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="604" y="196" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="613.28" y="205.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="640" y="196" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="656" cy="212" r="6.72" fill="#000" />
+    <text x="578" y="221" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <rect x="691" y="99" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="696" y="104" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="712" cy="120" r="6.72" fill="#000" />
+    <rect x="732" y="104" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="741.28" y="113.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="792" y="130" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">−i</text>
+    <rect x="691" y="283" width="78" height="42" rx="6" fill="#eef2f6"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="696" y="288" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="705.28" y="297.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="732" y="288" width="32" height="32" rx="3" fill="#20C565" />
+    <rect x="741.28" y="297.28" width="13.44" height="13.44" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="792" y="314" font-size="28" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">i</text>
+    <path d="M432 212H528" fill="none" stroke="#7c3aed" stroke-width="2.4"
+      stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="330" y="374" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">3 + 4i</text>
+    <text x="480" y="374" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">becomes</text>
+    <text x="630" y="374" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">3 − 4i</text>
+    <text x="480" y="420" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">The boxes stay where they are, and so do 1 and −1. Every multiplication still holds.</text>
+  </g>
+</svg>

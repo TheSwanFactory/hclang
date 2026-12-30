@@ -1523,72 +1523,106 @@ four of rank 1. Times `i` is a quarter turn, and four of them come back to
 `0c0`. That is Re-Entry.
 
 Which way that turn goes is our choice. Exchange `i` and `-i`, and the picture
-turns the other way. In both, `i * i` is -1. 9.2.4 takes this up.
+turns the other way. In both, `i * i` is -1.
 
-#### 9.2.1 Rank 2 is a plane
+#### 9.2.1 The conjugate swaps the names `i` and `-i`
 
-Read `0c0` as a step east, and `0c1` as a step north. A row is a walk, and
-`point` says where it ends: one integer for each axis. Nothing was chosen for
-its centre, which is the walk that comes to nothing. Meeting one step north is a
-quarter turn. `part` reads one of the integers: the entries of one orientation
-on the axis `r`, less those of the other.
+Nothing tells `i` from `-i`. They are the two ends of one axis, and the square
+of each is -1. Only the names differ, and we gave them. So swap the two names,
+and leave 1 and -1 alone. That is the **conjugate**. What was `a + bi` is now
+`a - bi`, and twice is as it was.
 
-![Meet one step north, and the walk makes a quarter turn.](hotel/plane.png)
+It changes no multiplication: the conjugate of a product is the product of the
+conjugates. `breaks` counts the times that fails, over the sixteen.
+
+![Swap the names i and -i, and that is the conjugate.](hotel/conjugate.png)
 
 ```
-.east 0c0; .north 0c1;
+.moves 0c0123;
+.conjugate {_ & {.p _; (0b1 ~ (axis p)) ? {turned p} : {p}} | (0 _)};
+.breaks (.f, .es)^{(es &|& es) |& failing((.p, .q)^{(f (times [cayley, p, q])) = (times [cayley, f p, f q])}) .#};
+; [times [cayley, 0c1, 0c1], times [cayley, 0c3, 0c3]]
+# [0c2, 0c2]
+; [conjugate moves, (conjugate (conjugate moves)) = moves]
+# [0c0321, <>]
+; breaks [conjugate, moves]
+# 0
+```
+
+Swap the names 1 and -1 instead, and all sixteen break. Those two can be told
+apart, since times 1 changes nothing.
+
+```
+.flip-identity {_ & {.p _; (0b1 ~ (axis p)) ? {p} : {turned p}} | (0 _)};
+; breaks [flip-identity, moves]
+# 16
+```
+
+So which end of the axis is called `i` is an **orientation**. We chose it, and
+the **opposite choice** is as good. Both functions ask only whether the label of
+an axis has a `0b1`, so they work at every rank. There `conjugate` makes the
+opposite choice on every axis but the Identity's.
+
+#### 9.2.2 Rank 2 is a plane
+
+A row of rank 2 is a **walk** in a plane, where each entry is one step. `point`
+says where it ends: `(a, b)`, for `a + bi`. Nothing was chosen for the centre,
+which is the number 0. Times `i` is a quarter turn. `part` reads one of the two
+integers: the entries of one orientation on the axis `r`, less those of the
+other.
+
+![Times i, the walk makes a quarter turn.](hotel/plane.png)
+
+```
 .part (.xs, .r)^{(tally [xs, 0b0 + r]) - (tally [xs, 0b1 + r])};
 .point {[part [_, 0b0], part [_, 0b1]]};
 .walk 0c0001111;
-; [point walk, times [cayley, north, walk], point (times [cayley, north, walk])]
+; [point walk, times [cayley, 0c1, walk], point (times [cayley, 0c1, walk])]
 # [[3, 4], 0c1112222, [-4, 3]]
 ```
 
-#### 9.2.2 The Denum of rank 2
+#### 9.2.3 The Denum of rank 2
 
 A walk has a count at each of the four Xorridors of Floor 2, which are the four
 digits `0c0123`:
 
-- `A` steps east
-- `B` steps north
-- `C` steps east turned about
-- `D` steps north turned about
+- `A` at 1
+- `B` at `i`
+- `C` at -1
+- `D` at `-i`
 
 That is `A + Bi - C - Di` with nothing subtracted, as `p - m` was at rank 1.
-`point` resolves it, to `A - C` and `B - D`. Going north and back changes the
-Denum, and not the point.
+`point` resolves it, to `A - C` and `B - D`. Adding `i` and then `-i` changes
+the Denum, and not the point.
 
 ![The Denum changes, and the point does not.](hotel/detour.png)
 
 ```
-.moves 0c0123;
 .denum {.xs _; moves & {tally [xs, _]}};
 ; [denum walk, denum (walk + 0c13), point (walk + 0c13)]
 # [[3, 4, 0, 0], [3, 5, 0, 1], [3, 4]]
-; [turned east, turned north, 0c13 = (north + (turned north))]
+; [turned 0c0, turned 0c1, 0c13 = (0c1 + (turned 0c1))]
 # [0c2, 0c3, <>]
 ```
 
-#### 9.2.3 The sign rule at rank 2
+#### 9.2.4 The sign rule at rank 2
 
-To meet, two walks must know where each pair of steps lands. That takes two
-answers:
+To multiply two entries takes two answers:
 
-- The composition of the two labels says on which axis: east and its opposite,
-  or north and its opposite.
+- The composition of their labels says on which axis the product is.
 - A sign rule says at which end, and that is the orientation.
 
-At rank 1 there is one axis and no turn. At rank 2 the composition puts north
-met with north on the axis of east, and does not say at which end. Meeting east
-changes nothing, so that is the one thing left open:
+At rank 1 there is one axis and no turn. At rank 2 the composition puts `i * i`
+on the axis of 1 and -1, and does not say at which end. Times 1 changes nothing,
+so that is the one thing left open:
 
-- `still` says east. Then `1 + i` times `1 - i` is zero, as in 7.6.
-- `cayley` says east turned about, so `i * i` is -1. That is what step 8 asked:
-  a turn must notice the newest step by itself.
+- `still` says 1. Then `1 + i` times `1 - i` is zero, as in 7.6.
+- `cayley` says -1. That is what step 8 asked: a turn must notice the newest
+  step by itself.
 
 So the rule at rank 1 is forced by counting, and this one by noticing.
 
-![North meets north on the east axis.](hotel/sign-rule.png)
+![The label gives the axis, and the law gives the end.](hotel/sign-rule.png)
 
 ```
 ; [still, cayley] & {denum (times [_, 0c01, 0c03])}
@@ -1602,9 +1636,8 @@ So the rule at rank 1 is forced by counting, and this one by noticing.
 Given the rule, the Denum of two walks met needs only their two Denums. Nothing
 is subtracted, and the order of the steps is not used. `counted` did this at
 rank 1, and `around` does it at rank 2. Its first line is where the rule shows:
-north with north turned about lands east. Its third is the other half: north
-with north lands east turned about. That is counted, on every two walks of up to
-two steps.
+`i` with `-i` lands at 1. Its third is the other half: `i` with `i` lands at -1.
+That is counted, on every two walks of up to two steps.
 
 ```
 .walks ([0c] + (moves & {_}) + ((moves &|& moves) & {(_ .0) + (_ .1)}));
@@ -1620,61 +1653,16 @@ two steps.
 # 0
 ```
 
-#### 9.2.4 North is an orientation
-
-The sign rule comes before the orientation: north met with north, and north
-turned about met with itself, both land east turned about. `0c1` and `0c3` are
-different Xorridors of Floor 2, and that was not chosen. On the Identity's axis
-the orientation is fixed, as it was at rank 1. On the other axis nothing fixes
-it. Each of its two entries is the other turned about, and they meet themselves
-alike. No whole number is there to tell them apart.
-
-![Which way is north is our choice.](hotel/choose-north.png)
-
-```
-; [times [cayley, 0c1, 0c1], times [cayley, 0c3, 0c3], times [cayley, 0c2, 0c1]]
-# [0c2, 0c2, 0c3]
-```
-
-We called the one whose first bit is `0b0` north. That orientation was chosen,
-and not found. The opposite choice calls the other one north. `conjugate` makes
-the opposite choice on every axis but the Identity's: it turns an entry about
-wherever the label of its axis has a `0b1`. Here that is one axis. Twice is as
-it was. It respects meeting: there are four single steps, the four Xorridors of
-Floor 2, and each two of them meet alike before it and after. Walks meet one
-step at a time, so what holds of every two steps holds of every two walks. So at
-rank 2 meeting does not use the orientation, which enters only where a walk is
-read as a point. `flip-identity` turns an entry about on the Identity's axis
-instead, where the orientation was fixed and not chosen, and no two steps meet
-alike. Both ask only whether the label has a `0b1`, so both work at every rank.
-At rank 1 `flip-identity` is the negative.
-
-One entry is a number too, the row of that one entry, so `breaks` meets the
-entries of a row two at a time.
-
-```
-.conjugate {_ & {.p _; (0b1 ~ (axis p)) ? {turned p} : {p}} | (0 _)};
-.flip-identity {_ & {.p _; (0b1 ~ (axis p)) ? {p} : {turned p}} | (0 _)};
-.breaks (.f, .es)^{(es &|& es) |& failing((.p, .q)^{(f (times [cayley, p, q])) = (times [cayley, f p, f q])}) .#};
-; [conjugate moves, (conjugate (conjugate moves)) = moves]
-# [0c0321, <>]
-; [breaks [conjugate, moves], breaks [flip-identity, moves]]
-# [0, 16]
-; [flip-identity 0b01, flip-identity 0o01, conjugate 0o01]
-# [0b10, 0o41, 0o05]
-```
-
 #### 9.2.5 What does not depend on the choice
 
-What is read off a walk must be the same whichever entry we called north. A walk
-can meet a copy of itself in two ways:
+What is read off a number must be the same after `i` and `-i` are exchanged. So
+multiply a number by its conjugate. The exchange turns `n` times its conjugate
+into the conjugate times `n`, which is the same product, since order does not
+matter at rank 2. So its part at `i` is its own opposite, and that is 0. An
+integer is left.
 
-- `own` meets the copy as it is.
-- `measure` meets the conjugate of the copy.
-
-Each product has a natural reading and a diaphoric one. The opposite choice does
-one thing to a walk: it turns about its part off the Identity's axis. So it
-leaves alone every count, and every part on that axis.
+- `measure` multiplies a number by its conjugate.
+- `own` multiplies it by itself, and does have a part at `i`.
 
 ![The two blocks of 12 cancel, and 9 + 16 is left.](hotel/forty-nine.png)
 
@@ -1687,30 +1675,29 @@ leaves alone every count, and every part on that axis.
 # [[49, [25, 0]], [49, [25, 0]]]
 ```
 
-So the opposite choice leaves alone:
+So the exchange leaves alone:
 
 - only the part of `own` on the Identity's axis: -7, which is 9 - 16
 - the whole of `measure`, which has no part off that axis
 
-The walk has 7 steps, 3 east and 4 north, so either product is a square of 7 by
-7 encounters. With the conjugate they fall into four blocks:
+The walk has 7 steps: 3 of them are 1, and 4 are `i`. So either product is a
+square of 7 by 7 encounters. With the conjugate they fall into four blocks:
 
-- East with east is 9, and lands at 1.
-- North with turned north is 16, and lands at 1.
-- The other two are 12 each, and land on the other axis, one at each end. Those
-  cancel.
+- 1 with 1 is 9, and lands at 1.
+- `i` with `-i` is 16, and lands at 1.
+- The other two are 12 each, and land at `i` and at `-i`. Those cancel.
 
 What is left is 25, which is 9 + 16: **the sum of two squares.** It was not
-looked for. It is the one product that the opposite choice leaves alone whole.
-The interlude below takes it to Pythagoras' theorem.
+looked for. Of the two products, it is the one that the exchange leaves alone
+whole. The interlude below takes it to Pythagoras' theorem.
 
 ```
 ; [denum (measure walk), denum (own walk)]
 # [[25, 12, 0, 12], [9, 24, 16, 0]]
 ```
 
-Without the conjugate the two blocks of 12 land at the same end and do not
-cancel, and the 16 land at -1.
+Without the conjugate the two blocks of 12 both land at `i` and do not cancel,
+and the 16 land at -1.
 
 The two numbers are two readings of one Denum:
 
@@ -1727,10 +1714,10 @@ A longer walk to the same point has another total, and the same 25.
 
 ### 9A. Interlude: Pythagoras' theorem
 
-Let two walks meet as `measure` does, and the east part says how far they agree.
-Two walks, neither level with nothing, are at right angles when it is 0. That is
-a definition, made of meeting and nothing else, and a walk and its quarter turn
-fit it. Three things hold:
+Let two walks meet as `measure` does, and its part on the Identity's axis says
+how far they agree. Two walks, neither level with nothing, are at right angles
+when it is 0. That is a definition, made of meeting and nothing else, and a walk
+and its quarter turn fit it. Three things hold:
 
 - A quarter turn of both walks changes nothing.
 - The reading of a product is the product of the readings.
@@ -1747,7 +1734,7 @@ length.
 ```
 .across (.xs, .ys)^{part [times [cayley, xs, conjugate ys], 0b0]};
 .squared {across [_, _]};
-; [across [walk, walk], across [walk, times [cayley, north, walk]]]
+; [across [walk, walk], across [walk, times [cayley, 0c1, walk]]]
 # [25, 0]
 ; [walks.#, walks |& failing{(point (own _)) = (point (own (conjugate _)))} .#, walks |& failing{(part [own _, 0b0]) = (part [own (conjugate _), 0b0])} .#, walks |& failing{(point (measure _)) = (point (measure (conjugate _)))} .#]
 # [21, 8, 0, 0]
@@ -1755,13 +1742,13 @@ length.
 # 0
 ; walks |& failing{(measure _).# = (_.# * (_.#))} .#
 # 0
-; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, north, xs], times [cayley, north, ys]]) = (across [xs, ys])}) .#
+; (walks &|& walks) |& failing((.xs, .ys)^{(across [times [cayley, 0c1, xs], times [cayley, 0c1, ys]]) = (across [xs, ys])}) .#
 # 0
 ; [(walks &|& walks).#, (walks &|& walks) |& failing((.xs, .ys)^{(squared (times [cayley, xs, ys])) = ((squared xs) * (squared ys))}) .#]
 # [441, 0]
 ; (walks &|& walks) |& failing((.xs, .ys)^{(squared (xs + ys)) = (((squared xs) + (squared ys)) + (2 * (across [xs, ys])))}) .#
 # 0
-.quarter (times [cayley, north, walk]);
+.quarter (times [cayley, 0c1, walk]);
 ; [squared walk, squared quarter, squared (walk + quarter), point (walk + quarter)]
 # [25, 25, 50, [-1, 7]]
 ```
@@ -1798,7 +1785,7 @@ These are the quaternions, and they are not commutative.
 #### 9.3.1 An orientation on every axis but the Identity's
 
 On the Identity's axis the orientation is fixed. On every other axis, which of
-its two entries begins with `0b0` was chosen, as north was. Rank 2 has one such
+its two entries begins with `0b0` was chosen, as `i` was. Rank 2 has one such
 axis, rank 3 has three, and rank 4 has seven.
 
 `away` is the labels of the three at rank 3. `exchanged` takes a turn, and

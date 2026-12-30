@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="452"
   viewBox="0 0 960 452" role="img" aria-labelledby="title desc">
   <title id="title">A detour changes the Denum, not the point</title>
-  <desc id="desc">Go north and back: the extra pair stays in the Denum.</desc>
+  <desc id="desc">i and −i cancel at the point, and stay in the Denum.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
@@ -95,7 +95,7 @@
     <line x1="641" y1="376" x2="641" y2="88.5" stroke="#172b44" stroke-width="2"
       stroke-linecap="round" marker-end="url(#arrow)" />
     <text x="710" y="86" font-size="22" font-weight="700" text-anchor="middle"
-      fill="#172b44">Add north and back</text>
+      fill="#172b44">Add i and −i</text>
     <line x1="641" y1="330" x2="687" y2="330" stroke="#172b44" stroke-width="3"
       stroke-linecap="round" marker-end="url(#arrow)" />
     <line x1="687" y1="330" x2="733" y2="330" stroke="#172b44" stroke-width="3"
@@ -122,6 +122,6 @@
       fill="#172b44">Denum (3, 5, 0, 1)</text>
     <text x="480.0" y="428" font-size="19" font-weight="400"
       text-anchor="middle"
-      fill="#52667c">Go north and back: the extra pair stays in the Denum.</text>
+      fill="#52667c">i and −i cancel at the point, and stay in the Denum.</text>
   </g>
 </svg>

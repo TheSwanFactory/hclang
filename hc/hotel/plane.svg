@@ -2,7 +2,7 @@
   viewBox="0 0 960 494" role="img" aria-labelledby="title desc">
   <title id="title">A walk and its quarter turn</title>
   <desc
-    id="desc">Three east and four north become four west and three north.</desc>
+    id="desc">Times i, 3 + 4i becomes −4 + 3i.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
       orient="auto">
@@ -130,6 +130,6 @@
       fill="#172b44">0c0001111   →   0c1112222</text>
     <text x="480.0" y="470" font-size="19" font-weight="400"
       text-anchor="middle"
-      fill="#52667c">Three east and four north become four west and three north.</text>
+      fill="#52667c">Times i, 3 + 4i becomes −4 + 3i.</text>
   </g>
 </svg>
