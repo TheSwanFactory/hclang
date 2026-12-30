@@ -178,8 +178,8 @@ its Contrasts.
 
 Now, that example cheated by assigning numbers and sequence to Rooms. In
 reality, Rooms are defined purely by their Contrasts and states, without any
-inherent order or labeling. The identity of a Room comes solely from which
-states it takes for each Contrast, and nothing else.
+inherent order or labeling. What a Room is comes solely from which state it
+takes for each Contrast, and nothing else.
 
 If we want to earn the whole numbers, we need something more concrete.
 
@@ -188,7 +188,7 @@ belong to one Contrast. The answer is the "Xorridor" (XOR Corridor) between
 them: one bit for each Contrast, which says whether they differ there. Because
 Contrast is well-defined, we can explicitly label Xorridors by the Contrasts
 they correspond to. However, the behavior of the Xorridors is determined
-entirely by the states of the Rooms they connect, and not by any external
+entirely by where the states of the two Rooms differ, and not by any external
 labeling or ordering of the Rooms.
 
 > Note: A Xorridor is a row of bits, and HC writes one as `0b` and then the
