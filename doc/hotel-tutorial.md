@@ -214,8 +214,7 @@ Change one of them only, and the Xorridor changes at every place.
 
 The Contrasts are distinct, so the states of each can be exchanged separately:
 at some places and not at others, as long as both Rooms are changed at the same
-places. The Xorridor is still the same. `hc/hotel.hc` asks that of every two
-Rooms.
+places. The Xorridor is still the same.
 
 So a Room cannot be written down until we say which state is `<>`, for each of
 its Contrasts. A Xorridor can. **The Hotel is built from its Xorridors.**

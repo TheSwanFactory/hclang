@@ -207,7 +207,7 @@ labeling or ordering of the Rooms.
 
 Root is alone on Floor 0. It has one Xorridor, to itself, where nothing
 differs. That is the Identity, and Root's is empty. Floor 1 is the first with
-a Xorridor where something does.
+a Xorridor where something actually differs.
 ```
 
 ; [xorridor [root, root], xorridor [[<>], [<>]], xorridor [[<>], [[]]]]
@@ -215,21 +215,12 @@ a Xorridor where something does.
 
 ```
 **It does not depend on which state is which.** Exchange the two states
-everywhere, and the Xorridor is unchanged. So it is if they are exchanged at
-any Contrasts you like, in both Rooms: distinct Contrasts are exchanged
-separately. `marks` is a third Room, which says where.
+everywhere, and the Xorridor is unchanged. Each bit compares one Contrast, so
+the same is true if we exchange them in only some Contrasts, as long as we do
+it in both Rooms.
 ```
 
 ; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
-# <>
-.exchange (.state, .k)^{(k = <>) ? {state.!} : state};
-.marked-by (.p, .q, .marks)^{
-  ((p |&| q) |&| marks) & (.pair, .k)^{(exchange [pair .0, k]) - (exchange [pair .1, k])}
-};
-.unmarked-by (.p, .q, .marks)^{
-  ((p |&| q) |&| marks) & (.pair, .k)^{(pair .0) - (pair .1)}
-};
-; {(marked-by [p, q, marks]) = (unmarked-by [p, q, marks])} ?~ (.p Room, .q Room, .marks Room)
 # <>
 
 ```
