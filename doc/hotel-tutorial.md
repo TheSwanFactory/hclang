@@ -446,11 +446,11 @@ concatenation of the two Xorridors.
 # 0b110001
 ```
 
+![Pair, compose, flatten.](../hc/hotel/multiply.png)
+
 **The encounters are a rectangle.** Write a line for each bit of `0b01`, and a
 column for each bit of `0b110`. That is 2 lines and 3 columns, so there are 6
 encounters. The lengths multiply.
-
-![Pair, compose, flatten.](../hc/hotel/multiply.png)
 
 ```hc
 .rectangle (.xs, .ys)^{xs & {_ +^ ys}};
