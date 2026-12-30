@@ -1048,8 +1048,6 @@ Identity. Turn.
 
 `0c1` is on the axis labelled `0b1`. Times itself, it is `0c2`, which is -1.
 
-![Two steps turn you around. Four bring you back.](../hc/hotel/four-steps.png)
-
 An entry of rank 2 is one of the four Xorridors of Floor 2, so it is one of the
 four digits. `moves` is all four. `east` and `north` are one from each axis, the
 two with the first bit `0b0`. They are named for the plane that comes next.
@@ -1065,6 +1063,20 @@ Write 1 for `0c0`. It is the Identity, and multiplying by it changes nothing.
 Then `0c2` is -1, as at rank 1. Write `i` for `0c1`. The box before this one
 says `i * i = -1`, and no integer has that square. `0c3` is -1 times `i`, so it
 is `-i`. The digits 0, 1, 2 and 3 are the powers of `i`.
+
+There are four entries, so there are sixteen multiplications. Here is a row for
+each entry on the left, times 1, `i`, -1 and `-i` in turn.
+
+```hc
+; moves & {.x _; moves & {times [cayley, x, _]} | 0c}
+# [0c0123, 0c1230, 0c2301, 0c3012]
+```
+
+![All sixteen multiplications of 1, i, -1 and -i.](../hc/hotel/four-steps.png)
+
+Each row is the one before it, moved along by one. Times 1 changes nothing.
+Times `i` moves every entry on by one, and times -1 by two. Four steps of `i`
+bring you back to where you began.
 
 **A count at each entry.** Say a row of rank 2 has `A` entries at 1, `B` at `i`,
 `C` at -1 and `D` at `-i`. Those four counts are its **Denum**, as `[p, m]` was

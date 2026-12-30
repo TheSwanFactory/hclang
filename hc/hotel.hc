@@ -1516,16 +1516,20 @@ not the Identity's. Taken twice, it comes back turned around, because the turn
 notices it. The step away is `0c1`, which is `0b01`. Twice, it is `0c2`, which
 is `0b10`, and that is -1.
 
-![Two steps turn you around. Four bring you back.](hotel/four-steps.png)
+![All sixteen multiplications of 1, i, -1 and -i.](hotel/four-steps.png)
 ```
 
-; [times [cayley, 0c1, 0c1], times [cayley, 0c1, 0c2], times [cayley, 0c1, 0c3]]
-# [0c2, 0c3, 0c0]
+; times [cayley, 0c1, 0c1]
+# 0c2
+; 0c0123 & {.x _; 0c0123 & {times [cayley, x, _]} | 0c}
+# [0c0123, 0c1230, 0c2301, 0c3012]
 
 ```
-So `0c1` is `i`, and these are the complex numbers with integer parts.
-
-Four such steps come back to `0c0`. That is Re-Entry.
+So `0c1` is `i`, and these are the complex numbers with integer parts. The last
+answer is all sixteen multiplications of `1`, `i`, `-1` and `-i`, with a row for
+each entry on the left. Each row is the one before it, moved along by one: to
+multiply by `i` is a quarter turn. Four of them come back to `0c0`. That is
+Re-Entry.
 
 #### 9.2.1 Rank 2 is a plane
 

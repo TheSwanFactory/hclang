@@ -223,8 +223,9 @@ The mathematics of these is right, and the text is crowded:
   One axis, and all four multiplications. Times 1 is a loop that stays, and
   times -1 goes to the other end.
 - **9.2 Rank 2: can a square be negative?** (`four-steps.svg`)\
-  Two axes. Each step multiplies by `i`: two turn you around, and four bring you
-  back.
+  Two axes, and all sixteen multiplications, in a panel for each multiplier.
+  Times 1 stays, times `i` is a quarter turn, times -1 a half turn, and times
+  `-i` a quarter turn back.
 - **9.2.1 Rank 2 is a plane** (`plane.svg`)\
   Three steps east and four north. Meet one step north, and the walk makes a
   quarter turn.
