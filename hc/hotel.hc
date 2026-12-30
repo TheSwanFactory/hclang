@@ -4,13 +4,13 @@
 
 Eight steps lead from one name to the integral Cayley-Dickson ladder:
 
-1. Begin with a name.
-2. Earn each Floor with a distinct Contrast.
+1. Start with Contrast.
+2. Rooms and Floors.
 3. Compare Rooms.
 4. Add and multiply Xorridors.
-5. Read a row in two ways.
+5. Read a row as a number.
 6. Give each sign a Xorridor.
-7. Let the turn notice when Xorridors diverge.
+7. Let the turn notice when Xorridors differ.
 8. Climb the ladder.
 
 Each section below is one step, and uses only the steps before it. Two
@@ -31,8 +31,9 @@ so, and after `()`, names for which it is not. When HC cannot tell, it does
 not guess. It answers `$!.unsettled`.
 
 **Counted.** What cannot be asked yet is counted, on the first few Floors.
-`xs |& {test}` keeps what passes a test, and `.!` turns an answer round. So
-`failing{test}` keeps what does not hold, and its count should be 0. A broken
+`xs |& {test}` keeps what passes a test, and `.!` turns an answer round: `<>.!`
+is `[]`, and `().!` is `<>`. `()` and `[]` are both a no, and `|&` drops both.
+So `failing{test}` keeps what does not hold, and its count should be 0. A broken
 test says neither yes nor no, so there is no count, and the answer is its
 error. A count is an observation of the cases in it, and of no others.
 ```
@@ -40,20 +41,56 @@ error. A count is an observation of the cases in it, and of no others.
 ; [[1, 2] |& failing{_ = _} .#, [1, 2] |& failing{_ = 1} .#, [1, 2] |& failing{nosuch _} .#]
 # [0, 1, $!.name-missing .nosuch]
 ```
-## 1. Begin with a name
+A fact is **vacted** when HC has asked it or counted it here. It is as wide as
+what was asked or counted. In an answer, `...` at the end hides the rest: the
+answer begins with what is before it.
 
-A Contrast can go one of two ways, and HC has a name for each side: `<>`, and
+## What you need to know of HC
+
+`doc/LANGUAGE.md` has all of this at length. `xs` and `ys` are lists here, or
+rows of bits.
+
+- **Bits.** `0b011` is a row of three bits, and `0b` is the row of none. A row
+  hands out its bits as a list hands out its members, and `+` joins two.
+- **Bit by bit.** `x +^ y` is `0b1` where the two differ, `x +& y` where both
+  are `0b1`, and `x +| y` where either is.
+- **Pairs.** `xs |&| ys` is a zip: it pairs the members at matching places.
+  `xs &|& ys` pairs every member of one with every member of the other.
+- **Map, flat map and fold.** `xs & {f}` answers `f` of each member. `xs &| {f}`
+  joins those answers into one list. `xs | r` feeds the members to `r` one at a
+  time, so `xs | 0b` gathers bits into a row.
+- **Places.** `xs && {_}` gives each member with the name of its place, as
+  `[.0, 0b1]`.
+- **Types.** `<a, b>` allows `a` and `b`. `<[T]>` allows a list of `T`s, of any
+  length, and none. `x.<>` is the type of `x`. `x ~ T` asks whether `T` allows
+  `x`, and `x ~ xs` whether `x` is in `xs`.
+- **Laws.** `<.?+ laws;>` allows whatever every one of its laws holds of.
+- **Casts.** A value before a type is written as that type. `0b0111 (0c.<>)` is
+  `0c13`: the same bits, in digits of two.
+```
+; [0b01 + 0b1, 0b0011 +^ 0b0101, 0b0011 +& 0b0101, 0b0011 +| 0b0101]
+# [0b011, 0b0110, 0b0001, 0b0111]
+; [[1, 2] |&| [3, 4], [1, 2] &|& [3, 4]]
+# [[[1, 3], [2, 4]], [[1, 3], [1, 4], [2, 3], [2, 4]]]
+; [[1, 2] & {[_, _]}, [1, 2] &| {[_, _]}, [0b0, 0b1] | 0b, 0b01 && {_}]
+# [[[1, 1], [2, 2]], [1, 1, 2, 2], 0b01, [[.0, 0b0], [.1, 0b1]]]
+; [1 ~ <1, 2>, [1, 2, 1] ~ <[<1, 2>]>, 3 ~ [1, 2], 2 ~ <.?+ {_ .> 1};>, 0b0111 (0c.<>)]
+# [<>, <>, (), <>, 0c13]
+```
+## 1. Start with Contrast
+
+A Contrast is a thing with two states, and HC has a name for each: `<>`, and
 `[]`, which holds nothing. HC already knows two things about them. `.!` answers
-the opposite side. `-` answers the difference between two, which is a bit:
+the opposite state. `-` answers the difference between two, which is a bit:
 `0b0` for the same, and `0b1` for different. So a Contrast is only said to have
-those two sides.
+those two states.
 ```
 .Contrast <<>, []>;
 ; [<>.!, [].!, <> - [], [] - []]
 # [[], <>, 0b1, 0b0]
 ```
-A claim can name a side as a `Contrast` and not say which. Nothing more is
-stated about a side anywhere. What holds of every side follows from the
+A claim can name a state as a `Contrast` and not say which. Nothing more is
+stated about a state anywhere. What holds of every state follows from the
 opposite and the difference.
 ```
 ; [{s = s.!.!} ?~ (.s Contrast), {s = s.!} ?~ (.s Contrast)]
@@ -67,21 +104,21 @@ opposite and the difference.
 ; {s = t} ?~ (.s Contrast, .t Contrast)
 # $!.sometimes { s = t } <> (.s <>, .t <>) () (.s <>, .t [])
 ```
-**Contrast precedes orientation.** Which side is `<>` was our choice.
-What does not depend on it is whether two sides differ. Exchange both, and the
+**Contrast precedes orientation.** Which state is `<>` was our choice.
+What does not depend on it is whether two states differ. Exchange both, and the
 difference is unchanged.
 ```
 ; {(s.! - t.!) = (s - t)} ?~ (.s Contrast, .t Contrast)
 # <>
 ```
-Differences add up. `+^` compares two bits as minus compares two sides.
+Differences add up. `+^` compares two bits as minus compares two states.
 ```
 ; {((s - t) +^ (t - u)) = (s - u)} ?~ (.s Contrast, .t Contrast, .u Contrast)
 # <>
 ```
-This is where it matters that there are only two sides: with a third, `s` could
+This is where it matters that there are only two states: with a third, `s` could
 differ from `t`, and `t` from `u`, and that would not say whether `s` and
-`u` do. `Loose` has three sides, and `loosely` is the difference of two.
+`u` do. `Loose` has three states, and `loosely` is the difference of two.
 ```
 .Loose <1, 2, 3>;
 .loosely (.s, .t)^{(s = t) ? 0b0 : 0b1};
@@ -90,9 +127,9 @@ differ from `t`, and `t` from `u`, and that would not say whether `s` and
 ; [loosely [1, 2], loosely [2, 3], loosely [1, 3]]
 # [0b1, 0b1, 0b1]
 ```
-## 2. Earn each Floor with a distinct Contrast
+## 2. Rooms and Floors
 
-A Contrast alone is a light switch. Return to it, and it keeps its side or
+A Contrast alone is a light switch. Return to it, and it keeps its state or
 changes it. `<>` is used here, and `[]` would tell the same story.
 ```
 ; .a <>; .kept [a];
@@ -107,12 +144,12 @@ back to it. It earns no Floor.
 
 **A distinct Contrast earns each Floor.** Floor 1 has one Contrast, and each
 Floor above it adds one more, so Floor `k` has `k`. They are one kind of
-Contrast: each has the sides `<>` and `[]`. They are distinct, and
-their place tells them apart. A side of one is never compared with a side of
+Contrast: each has the states `<>` and `[]`. They are distinct, and
+their place tells them apart. A state of one is never compared with a state of
 another.
 
-**A Room takes one side of each Contrast of its Floor,** held as one list of
-sides, in the order the Floors added them. The schema gives it no length.
+**A Room takes one state of each Contrast of its Floor,** held as one list of
+states, in the order the Floors added them. The schema gives it no length.
 ```
 .Room <[Contrast]>;
 ; [[<>, [], []] ~ Room, [<>, 7] ~ Room]
@@ -125,9 +162,9 @@ list.
 ; [root ~ Room, root.#]
 # [<>, 0]
 ```
-Every Room has two above it, one for each side of the Contrast that the next
+Every Room has two above it, one for each state of the Contrast that the next
 Floor adds. That is a States Tree, and its levels are the Floors of the
-Hotel. **Floor `k` is the Rooms that take `k` sides,** and there are `2^k` of
+Hotel. **Floor `k` is the Rooms that take `k` states,** and there are `2^k` of
 them. Floor 0 is Root alone. Floor 1 has two Rooms, Floor 2 has four, and
 each Floor has twice as many as the one below. All the Rooms of a Floor share
 its Contrasts.
@@ -145,14 +182,15 @@ its Contrasts.
 
 ## 3. Compare Rooms
 
-Two Rooms of one Floor compare side by side, since the two sides at one place
+Two Rooms of one Floor compare side by side, since the two states at one place
 belong to one Contrast. The answer is the Xorridor between them: one bit for
 each Contrast, which says whether they differ there. So a Xorridor can be
-told to someone who does not know which side is which, and a Room cannot.
+told to someone who does not know which state is which, and a Room cannot.
 
 **A Xorridor is a row of bits,** and HC writes one as `0b` and then the bits:
 `0b01` is the same in the first Contrast and different in the second. The
-empty row is `0b`, and `| 0b` gathers a list of bits into a row.
+empty row is `0b`, and `| 0b` gathers a list of bits into a row. In `xorridor`,
+`p |&| q` is the zip that pairs the two Rooms' states, Contrast by Contrast.
 ```
 .xorridor (.p, .q)^{(p |&| q) & (.a, .b)^{a - b} | 0b};
 .opposite {_ & {_.!}};
@@ -166,16 +204,20 @@ a Xorridor where something does.
 ; [xorridor [root, root], xorridor [[<>], [<>]], xorridor [[<>], [[]]]]
 # [0b, 0b0, 0b1]
 ```
-**It does not depend on which side is which.** Exchange the two sides
+**It does not depend on which state is which.** Exchange the two states
 everywhere, and the Xorridor is unchanged. So it is if they are exchanged at
 any Contrasts you like, in both Rooms: distinct Contrasts are exchanged
 separately. `marks` is a third Room, which says where.
 ```
 ; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
 # <>
-.exchange (.side, .k)^{(k = <>) ? {side.!} : side};
-.marked-by (.p, .q, .marks)^{((p |&| q) |&| marks) & (.pair, .k)^{(exchange [pair .0, k]) - (exchange [pair .1, k])}};
-.unmarked-by (.p, .q, .marks)^{((p |&| q) |&| marks) & (.pair, .k)^{(pair .0) - (pair .1)}};
+.exchange (.state, .k)^{(k = <>) ? {state.!} : state};
+.marked-by (.p, .q, .marks)^{
+  ((p |&| q) |&| marks) & (.pair, .k)^{(exchange [pair .0, k]) - (exchange [pair .1, k])}
+};
+.unmarked-by (.p, .q, .marks)^{
+  ((p |&| q) |&| marks) & (.pair, .k)^{(pair .0) - (pair .1)}
+};
 ; {(marked-by [p, q, marks]) = (unmarked-by [p, q, marks])} ?~ (.p Room, .q Room, .marks Room)
 # <>
 ```
@@ -300,8 +342,8 @@ one about, and the product is turned about. Turn both, and it is as it was.
 ; {(multiply [xs.!, ys.!]) = (multiply [xs, ys])} ?~ (.xs Bits, .ys Bits)
 # <>
 ```
-So the two bits are not alike here, as the two sides were in step 3. There,
-sides go in and bits come out, and the sides can be exchanged alone. Here
+So the two bits are not alike here, as the two states were in step 3. There,
+states go in and bits come out, and the states can be exchanged alone. Here
 bits go in and bits come out. Turn both rows about, and the product is the
 same one, and not that one turned about. Step 5 uses this.
 ```
@@ -331,7 +373,7 @@ counted. `lower` is every Xorridor of Floors 0 to 3.
 The white paper multiplies in these three stages, in its section 4.
 https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md
 
-## 5. Read a row in two ways
+## 5. Read a row as a number
 
 **Naturally,** count every bit. Sums add the counts and products
 multiply them, and nothing added to something ever comes to nothing.
@@ -509,8 +551,16 @@ count at every rank in one way.
 is. `rest` is the bits after it, a Xorridor of Floor `r - 1`, which says where
 it is. `turned` turns the first bit about, and leaves the rest. `about` turns
 every entry of a number.
+
+In both, `0b + _` writes the entry in bits. `rest` lists the bits with their
+places, keeps those not at `.0`, and gathers what is left. `turned` ends with a
+cast, `(_.<>)`, which writes the answer in the digits it was given.
 ```
-.rest {((0b + _) && {_} |& {((_ .0) = .0).!}) & {_ .1} | 0b};
+.rest {
+  .places ((0b + _) && {_});
+  .after (places |& {((_ .0) = .0).!});
+  after & {_ .1} | 0b
+};
 .turned {(((0b + _) .0).! + (rest _)) (_.<>)};
 .about {_ & {turned _} | (0 _)};
 ; [0b1, 0c1, 0o5, 0v8] & {[rest _, turned _]}
@@ -572,7 +622,7 @@ the Xorridors of one Floor, and `0b0 + x` is an entry at `x`.
 ; floors & {[orders [still, _], groups [still, _]]}
 # [[0, 0], [0, 0], [0, 0]]
 ```
-## 7. Let the turn notice when Xorridors diverge
+## 7. Let the turn notice when Xorridors differ
 
 Meeting the Identity changes nothing, so a turn never turns there. Other
 Xorridors diverge when none of them is the Identity, and no comparison among
@@ -654,17 +704,17 @@ So is `marked`, with its own settings written in.
 ; {(marked [xs, ys]) = ((xs |&| ys) | (Clifford ())).turns} ?~ (.xs Bits, .ys Bits)
 # <>
 ```
-**No side is named.** A turn takes two Xorridors. Take both from one Room,
-`start`, to two others, so that three Rooms are in it. Exchange the two sides
+**No state is named.** A turn takes two Xorridors. Take both from one Room,
+`start`, to two others, so that three Rooms are in it. Exchange the two states
 in all three, and the turn is unchanged, however long they are.
 ```
 .turn-from (.law, .start, .p, .q)^{law [xorridor [start, p], xorridor [start, q]]};
 ; {(turn-from [cayley, opposite r, opposite p, opposite q]) = (turn-from [cayley, r, p, q])} ?~ (.r Room, .p Room, .q Room)
 # <>
 ```
-So a turn never needs to know which side is which. It is a law about two
+So a turn never needs to know which state is which. It is a law about two
 Xorridors, and not about the Rooms they lead to. Here the same two Rooms are
-reached from two different ones, for each of the two sides.
+reached from two different ones, for each of the two states.
 ```
 ; [<>, []] & {.s _; [turn-from [cayley, [s], [s.!], [s.!]], turn-from [cayley, [s.!], [s.!], [s.!]]]}
 # [[0b1, 0b0], [0b1, 0b0]]
@@ -753,8 +803,8 @@ ask of `e` first and second, since the third then follows, as shown below.
 ];
 .asked (.law, .says)^{{says [law, xs |&| ys]} ?~ (.xs Bits, .ys Bits)};
 .Notices <.?+ (laws & {.says _; {.law _; asked [law, says]}});>;
-; “” ([still, cayley, marked] & {_ ~ Notices})
-# “[(), <>, ()]”
+; [still, cayley, marked] & {_ ~ Notices}
+# [(), <>, ()]
 ```
 **What the type must ask.** Three things are easy to leave out, and each time
 another turn gets in. Each of these passes all the rest, and is not `cayley`,
@@ -798,8 +848,8 @@ older Xorridors alone, nothing shows.
 # $!.sometimes...
 ; [cayley, split, shifted, crossed] & {.law _; floor2 & {law [_, _]} | 0b}
 # [0b0111, 0b1110, 0b0100, 0b0110]
-; “” ([split, shifted, crossed] & {_ ~ Notices})
-# “[(), (), ()]”
+; [split, shifted, crossed] & {_ ~ Notices}
+# [(), (), ()]
 ```
 **The only one.** Exchange the two ways round at a Xorridor that is not the
 Identity, and a turn still notices just what it did. So a turn is only told
@@ -1111,8 +1161,8 @@ to tell them apart.
 ; [times [cayley, 0c1, 0c1], times [cayley, 0c3, 0c3], times [cayley, 0c2, 0c1]]
 # [0c2, 0c2, 0c3]
 ```
-We called the one whose first bit is `0b0` north. That orientation was chosen, and not
-found. The opposite choice calls the other one north. `conjugate` makes the
+We called the one whose first bit is `0b0` north. That orientation was
+chosen, and not found. The opposite choice calls the other one north. `conjugate` makes the
 opposite choice at every Xorridor that is not the Identity: it turns an
 entry about wherever its Xorridor has a `0b1`. Here that is one Xorridor.
 Twice is as it was. It respects meeting: there are four single steps, the
@@ -1396,8 +1446,9 @@ rank 4 the reading of two walks met is the product of their readings, so two
 walks that are not level with nothing cannot meet and leave nothing. That
 product rule is a known result, used here and not derived: the four-square
 identity of Euler at rank 3, and the eight-square identity of Degen at rank
-4. It is counted on a sample at each rank. At rank 5 each of the two numbers
-above reads 2, and their meeting reads 0 and not 4. `numbers3` has two entries
+4. Hurwitz's theorem says that such a rule exists only for sums of 1, 2, 4 or 8
+squares. It is counted on a sample at each rank. At rank 5 each of the two
+numbers above reads 2, and their meeting reads 0 and not 4. `numbers3` has two entries
 in each number, the second turned about or not. `numbers4` has two, not turned
 about, and `threes4` has three, at the three points of a line.
 ```
@@ -1606,8 +1657,8 @@ its error, and none of them a count.
 **None of them is a member.** The type of step 7 refuses every turn in this
 section, the one that only errors among them.
 ```
-; “” ([unmarked, only-swap, only-any, astray, drifting, broken] & {_ ~ Notices})
-# “[(), (), (), (), (), ()]”
+; [unmarked, only-swap, only-any, astray, drifting, broken] & {_ ~ Notices}
+# [(), (), (), (), (), ()]
 ```
 **The whole Xorridors are needed.** The fold reads the two zipped, and for
 two Xorridors on one Floor the zip loses nothing. Their newest bits alone are
@@ -1653,7 +1704,7 @@ KD <- './hc/denum.hc';
 # [[3, 4, 0, 0], [3, 4], [0, 0, 0, 0]]
 ```
 **Its loads are the Denum, and its two readings are the readings.** The
-natural reading is the number of entries (a33/11d): `.#` of the row, and
+natural reading is the number of entries: `.#` of the row, and
 `.##` of the Denum, which is the total of its loads. `.####` is the diaphoric
 reading. That is counted on all 15 rows of `lower` and all 21 walks.
 ```
@@ -1683,7 +1734,7 @@ reading of each. The natural reading adds, multiplies and stays.
 ; walks |& failing{.d ((Denum _).conjugate ()); [counts d, d.##] = [denum (conjugate _), _.#]} .#
 # 0
 ```
-**Two ranks add at the higher (a33/11a).** `.uprank` gives each entry the
+**Two ranks add at the higher.** `.uprank` gives each entry the
 Identity for the axis bit it lacks, so the bit `s` becomes the entry `s` and
 then `0b0`, and no entry is lost. `+` and `*` uprank the lower Denum first.
 That is counted, on every row of up to three bits with every walk of up to
