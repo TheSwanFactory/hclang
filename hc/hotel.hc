@@ -1657,6 +1657,8 @@ round. `still` does not pass.
 # $!.sometimes...
 
 ```
+#### 8.3.3 Which opposite choices leave the turn as written
+
 There are 8 ways to make opposite choices at three Xorridors:
 
 - An even number of them leaves the turn as it is written.
@@ -1686,7 +1688,7 @@ on the line.
 # [0, 0, 0, 0, 0, 0, 0]
 
 ```
-#### 8.3.3 What no choice changes
+#### 8.3.4 What no choice changes
 
 Let a walk of any rank meet its conjugate. Two facts say what comes out:
 
