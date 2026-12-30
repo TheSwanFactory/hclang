@@ -1494,15 +1494,15 @@ product is the one of step 6, and two bits meet in their composition. Those are
 the four pairs of bits. Which orientation is negative was fixed in step 6, by
 the whole numbers.
 
-Multiply 1 by -1, over and over. One step turns you around, and two bring you
-back. So both entries have the square 1, and no step taken twice is -1. That is
-what rank 2 adds.
+There are four multiplications. Times 1, an entry stays as it is. Times -1, it
+turns about, and doing that twice brings it back. So both entries have the
+square 1, and neither has the square -1. That is what rank 2 adds.
 
-![One step turns you around. Two bring you back.](hotel/two-steps.png)
+![All four multiplications of 1 and -1.](hotel/two-steps.png)
 ```
 
-; [times [cayley, 0b0, 0b1], times [cayley, 0b1, 0b1]]
-# [0b1, 0b0]
+; (0b01 &|& 0b01) & {times [cayley, _ .0, _ .1]}
+# [0b0, 0b1, 0b1, 0b0]
 ; (0b01 &|& 0b01) & {[meet [cayley, _ .0, _ .1], (_ .0) +^ (_ .1)]}
 # [[0b0, 0b0], [0b1, 0b1], [0b1, 0b1], [0b0, 0b0]]
 ; cases |& failing((.xs, .ys)^{(times [cayley, xs, ys]) = (cartesian [xs, ys])}) .#

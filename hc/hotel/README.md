@@ -220,8 +220,8 @@ The mathematics of these is right, and the text is crowded:
   Five rungs above counting: integers, complex numbers, quaternions, octonions,
   sedenions. Each shows one new thing, and the last takes one away.
 - **9.1 Rank 1: the integers** (`two-steps.svg`)\
-  One axis. Each step multiplies by -1: one turns you around, and two bring you
-  back. Draw it like `four-steps.svg`, which is the same at rank 2.
+  One axis, and all four multiplications. Times 1 is a loop that stays, and
+  times -1 goes to the other end.
 - **9.2 Rank 2: can a square be negative?** (`four-steps.svg`)\
   Two axes. Each step multiplies by `i`: two turn you around, and four bring you
   back.
