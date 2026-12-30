@@ -423,8 +423,17 @@ are different ones.
 # 0b01110
 ```
 
-**It comes from Rooms.** Make a Room that has the states of a Room of each
-Hotel, one after the other. The Xorridor between two such Rooms is the
+**A row is built from bits.** Every row is the empty row, one bit, or two rows
+concatenated. Nothing else is a row.
+
+Say that an operation **respects concatenation** when its answer for `xs + ys`
+is its answer for `xs` and its answer for `ys`, put together. Rows are put
+together by concatenation, and counts by adding. Then its answers for single
+bits fix its answer for every row. So one fact about bits can settle rows of
+every length.
+
+**Concatenation comes from Rooms.** Make a Room that has the states of a Room of
+each Hotel, one after the other. The Xorridor between two such Rooms is the
 concatenation of the two Xorridors.
 
 ![Join the Rooms, and their Xorridors join.](../hc/hotel/concatenate.png)
@@ -457,6 +466,13 @@ Every further bit of the first row adds another line to the table. `0b0` meets
 ; cartesian [0b01, 0b110]
 # 0b110001
 ```
+
+Two facts say what the cartesian product of any two rows is.
+
+- `0b0` gives the second row, and `0b1` gives it with every bit turned.
+- It respects concatenation in its first row. Each bit adds its own line.
+
+The first row is built from bits, so nothing else is needed.
 
 **The encounters are a rectangle.** Write a line for each bit of `0b01`, and a
 column for each bit of `0b110`. That is 2 lines and 3 columns, so there are 6
@@ -535,6 +551,10 @@ pass a test. So `tally` counts how often something appears, and `sides` is the
 Denum.
 
 ![Sort the bits by kind, and count each.](../hc/hotel/denum.png)
+
+**The Denum respects concatenation.** One bit counts one of its own kind, and
+the counts of a sum add. So whatever is read off a row by adding one amount for
+each bit, in any order, depends only on the Denum.
 
 **Let opposites cancel.** Match each `0b0` with a `0b1`, until one kind runs
 out. Say `0b0` counts +1 and `0b1` counts -1. Section 6.4 says why it must be
@@ -644,9 +664,12 @@ the cases that went wrong. `lower` is every Xorridor of Floors 0 to 3. That is
 # 0
 ```
 
-There are 225 pairs and no failures. That is a count, so it is about those 225
-pairs and no others. The answers from `?~` were about every case at once.
-[Appendix B](#appendix-b-how-hc-knows) says how HC can know that.
+There are 225 pairs and no failures. That count is about those 225 pairs and no
+others. The reason it holds of every pair is that a row is built from bits. The
+Denum of a product respects concatenation in both rows, as 6.5 shows. So the
+four products of single bits fix them all. The answers from `?~` were about
+every case at once. [Appendix B](#appendix-b-how-hc-knows) says how HC can know
+that.
 
 ### 6.4 The sign rule is composition
 
@@ -868,6 +891,23 @@ in `k + 1` places. The rows in one place have the same Denum, with the entries
 in another order. So the multiplicity is the number of ways to choose which
 entries are `0b1`, which is called a binomial coefficient. Only the orientation
 was used, so all of this is the same on any axis.
+
+**The Denum is what is left when the order is forgotten.** At rank `r` it has
+one count for each of the `2^r` entries. So the rank says how many counts there
+are, and the length is their total. The multiplicity is how many rows have that
+Denum.
+
+At rank 1 the length and the integer give the Denum back. From rank 2 up they do
+not. `0c02` is an entry and its opposite on one axis, and `0c13` is the same on
+the other. Both have the length 2, and both cancel to nothing. Their Denums
+differ.
+
+```hc
+; [0c02, 0c13] & {.xs _; 0c0123 & {tally [xs, _]}}
+# [[1, 0, 1, 0], [0, 1, 0, 1]]
+```
+
+So the Denum holds more than its two readings do.
 
 **One sign rule.** To multiply two entries, compose them. That composes the
 labels of their axes, and it composes their orientations, which is the sign rule

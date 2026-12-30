@@ -508,7 +508,8 @@ lands turned about. That is how a square can be negative.
 
 Composition takes two Xorridors of one Floor, and answers one of that Floor. Two
 more operations take any two rows, and build a longer one: concatenation and the
-cartesian product.
+cartesian product. The white paper builds both in its section 4.
+https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md
 
 Both are determined by Rooms, as composition was. Take two Rooms from one Hotel,
 and two from another. Their Contrasts are not the same ones, so no place of one
@@ -540,8 +541,30 @@ built is what `join` makes of the two Xorridors, and counts the times it is not.
 # 0b01110
 ```
 
-It comes from Rooms. `p + q` is a Room that takes the states of both. The
-Xorridor between two such Rooms is the concatenation of the two Xorridors.
+**A row is built from bits.** Every row is the empty row, one bit, or two rows
+concatenated. Nothing else is a row.
+
+So some operations are known on every row as soon as they are known on one bit.
+Say that an operation **respects concatenation** when its answer for `xs + ys`
+is its answer for `xs` and its answer for `ys`, put together. Rows are put
+together by concatenation, and counts by adding. If two such operations agree on
+each single bit, then they agree on every row.
+
+That reason covers rows of every length. HC does not yet settle such claims for
+every length, so they are counted here, and in step 6. `lower` is every Xorridor
+of Floors 0 to 3, and `cases` is every two of them.
+
+```
+.lower (floor0 + floor1 + floor2 + floor3);
+.cases (lower &|& lower);
+; [lower.#, cases.#]
+# [15, 225]
+; cases |& failing((.xs, .ys)^{(xs + ys) ~ Bits}) .#
+# 0
+```
+
+Concatenation comes from Rooms. `p + q` is a Room that takes the states of both.
+The Xorridor between two such Rooms is the concatenation of the two Xorridors.
 
 ![Join the Rooms, and their Xorridors join.](hotel/concatenate.png)
 
@@ -582,6 +605,24 @@ Every further bit of the first row adds another line to the table. `0b0` meets
 # 0b110001
 ```
 
+Two facts say what the product of any two rows is:
+
+- `0b0` gives the second row, and `0b1` gives it turned about.
+- The product respects concatenation in its first row.
+
+The first row is built from bits, so nothing else is needed.
+
+```
+; lower |& failing{[cartesian [0b0, _], cartesian [0b1, _]] = [_, _.!]} .#
+# 0
+.small (floor0 + floor1 + floor2);
+.threes ((small &|& small) &|& small);
+; threes |& failing{.x (_ .0 .0); .y (_ .0 .1); .z (_ .1);
+  (cartesian [x + y, z]) = ((cartesian [x, z]) + (cartesian [y, z]))
+} .#
+# 0
+```
+
 #### 5.2.1 The pairs are a rectangle
 
 `rectangle` answers the encounters with a row for each bit of the first, where
@@ -594,6 +635,8 @@ composition.
 .diagonal {(_ && {_}) & (.i, .row)^{row i} | 0b};
 ; [rectangle [0b011, 0b110], rectangle [0b011, 0b110] | 0b, diagonal (rectangle [0b011, 0b110])]
 # [[0b110, 0b001, 0b001], 0b110001001, 0b101]
+; cases |& failing{(rectangle _ | 0b) = (cartesian _)} .#
+# 0
 ; [floor1, floor2, floor3] & {(_ &|& _) |& failing{(diagonal (rectangle _)) = ((_ .0) +^ (_ .1))} .#}
 # [0, 0, 0]
 ```
@@ -650,26 +693,6 @@ it is as it was.
 # <>
 ```
 
-### 5.3 The cases that are counted
-
-HC does not yet settle what concatenates two rows of any length, or that the
-rectangle read in order is `cartesian`. So those, and all of the next step, are
-counted. `lower` is every Xorridor of Floors 0 to 3.
-
-```
-.lower (floor0 + floor1 + floor2 + floor3);
-.cases (lower &|& lower);
-; [lower.#, cases.#]
-# [15, 225]
-; cases |& failing((.xs, .ys)^{(xs + ys) ~ Bits}) .#
-# 0
-; cases |& failing{(rectangle _ | 0b) = (cartesian _)} .#
-# 0
-```
-
-The white paper builds both in its section 4.
-https://app.quilt.bio/b/protology/packages/math/shtuka/tree/41ddecb49869f13562328c9db4b3a6b0b4ed0df58dbb28a4e0a8fd7e7454af9e/final/shtuka-white-paper.md
-
 ## 6. Xorridor arithmetic
 
 Read a row that step 5 built as a number.
@@ -704,6 +727,19 @@ Denum: how many bits it has of each kind, `p` of `0b0` and `m` of `0b1`. It is
 .sides {[(tally [_, 0b0]), (tally [_, 0b1])]};
 ; [sides 0b001, sides 0b010, sides 0b11]
 # [[2, 1], [2, 1], [0, 2]]
+```
+
+**The Denum respects concatenation.** One bit counts one of its own kind, and
+the counts of a sum add. So whatever is read off a row by adding one amount for
+each bit, in any order, depends only on the Denum.
+
+```
+; [sides 0b0, sides 0b1]
+# [[1, 0], [0, 1]]
+; cases |& failing((.xs, .ys)^{.a (sides xs); .b (sides ys);
+  (sides (xs + ys)) = [(a .0) + (b .0), (a .1) + (b .1)]
+}) .#
+# 0
 ```
 
 #### 6.2.1 Resolving a Denum gives the diaphoric reading
@@ -810,12 +846,22 @@ empty.
 # [0, 1, 0b, 0b]
 ```
 
+**Four products of single bits fix every product of two numbers.** The Denum of
+a product respects concatenation in both of its rows, and both are built from
+bits. For the first row that is 5.2. For the second it is 6.5, where the bits
+come in another order and the Denum is the same.
+
+```
+; (0b01 &|& 0b01) & {sides (cartesian _)}
+# [[1, 0], [0, 1], [0, 1], [1, 0]]
+```
+
 ### 6.4 The sign rule is composition
 
 Nothing is chosen here. It follows in three steps:
 
-1. **`0b0` is 1, and `0b1` is -1.** `0b0` says "the same". A row times `0b0` is
-   that row, and a row times `0b1` is its opposite.
+1. **`0b0` is 1, and `0b1` is -1.** `0b0` says "the same". `0b0` times a row is
+   that row, and `0b1` times a row is its opposite. That was asked in 5.2.
 2. **Turn one row about, and the product turns about.** So `-a * b` is
    `-(a * b)`. That was asked in 5.2.3, of rows of any length.
 3. **Turn both, and it turns twice,** which is not at all. So `-a * -b` is
@@ -824,8 +870,6 @@ Nothing is chosen here. It follows in three steps:
 ![Different times different is the same.](hotel/sign.png)
 
 ```
-; lower |& failing{[cartesian [0b0, _], cartesian [0b1, _]] = [_, _.!]} .#
-# 0
 ; (0b01 &|& 0b01) & {cartesian _}
 # [0b0, 0b1, 0b1, 0b0]
 ; [value (cartesian [0b11, 0b111]), value (cartesian [0b00, 0b111])]
@@ -901,17 +945,16 @@ Denum.
 # [[3, 3], [3, 3]]
 ```
 
-So the laws of arithmetic hold of numbers, and not of rows. A product
-distributes over a sum on the left bit for bit. On the right the bits come in
-another order, and the Denum is the same.
+So the laws of arithmetic hold of numbers, and not of rows. When the first row
+is a sum, the product distributes over it bit for bit, as 5.2 says. When the
+second row is a sum, the bits can come in another order. They do in 104 of the
+343 below. The Denum is the same in all of them.
 
 ```
-.small (floor0 + floor1 + floor2);
-.threes ((small &|& small) &|& small);
-; threes |& failing{.x (_ .0 .0); .y (_ .0 .1); .z (_ .1);
-  (cartesian [x + y, z]) = ((cartesian [x, z]) + (cartesian [y, z]))
-} .#
-# 0
+; [threes.#, threes |& failing{.x (_ .0 .0); .y (_ .0 .1); .z (_ .1);
+  (cartesian [z, x + y]) = ((cartesian [z, x]) + (cartesian [z, y]))
+} .#]
+# [343, 104]
 ; threes |& failing{.x (_ .0 .0); .y (_ .0 .1); .z (_ .1);
   (sides (cartesian [z, x + y])) = (sides ((cartesian [z, x]) + (cartesian [z, y])))
 } .#
@@ -1128,6 +1171,25 @@ another order. So the multiplicity counts the orders, and the integer forgets
 them.
 
 Only the orientation was used here, and so it is the same on any axis.
+
+**The Denum is what is left when the order is forgotten.** At rank `r` it has
+one count for each of the `2^r` entries. So the rank says how many counts there
+are, and the length is their total. The multiplicity is how many rows have that
+Denum.
+
+At rank 1 the length and the integer give the Denum back. From rank 2 up they do
+not. `0c02` is an entry and its opposite on one axis, and `0c13` is the same on
+the other. Both have the length 2, and both cancel to nothing. Their Denums
+differ.
+
+```
+; [turned 0c0, turned 0c1]
+# [0c2, 0c3]
+; [0c02, 0c13] & {.xs _; 0c0123 & {tally [xs, _]}}
+# [[1, 0, 1, 0], [0, 1, 0, 1]]
+```
+
+So the Denum holds more than its two readings do.
 
 ### 7.4 One sign rule
 
