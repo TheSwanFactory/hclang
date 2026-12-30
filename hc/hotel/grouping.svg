@@ -1,0 +1,320 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520"
+  viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">Grouping on the Fano plane</title>
+  <desc
+    id="desc">Grouping matters for three distinct non-Identity points exactly when they are not collinear.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="520" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Grouping on the Fano plane</text>
+    <text x="255" y="81" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">On one line</text>
+    <line x1="398" y1="370.96000000000004" x2="112" y2="370.96000000000004"
+      stroke="#172b44" stroke-width="3.8" stroke-linecap="round" />
+    <line x1="398" y1="370.96000000000004" x2="255" y2="125" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="398" y1="370.96000000000004" x2="183.5" y2="247.98000000000002"
+      stroke="#abb8c5" stroke-width="2" stroke-linecap="round" />
+    <line x1="112" y1="370.96000000000004" x2="255" y2="125" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="112" y1="370.96000000000004" x2="326.5" y2="247.98000000000002"
+      stroke="#abb8c5" stroke-width="2" stroke-linecap="round" />
+    <line x1="255.0" y1="370.96000000000004" x2="255" y2="125" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <circle cx="255" cy="288.97333333333336" r="82.082" fill="none"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="211.5" y="103" width="87" height="45" rx="7" fill="white"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="217.5" y="113.5" width="23" height="23" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="224.17" y="120.17" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="243.5" y="113.5" width="23" height="23" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="255.0" cy="125" r="4.83" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="269.5" y="113.5" width="23" height="23" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="281.0" cy="125" r="4.83" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="68.5" y="348.96000000000004" width="87" height="45" rx="7"
+      fill="white" stroke="#172b44" stroke-width="2" />
+    <rect x="74.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="86.0" cy="370.96000000000004" r="4.83" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="100.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="107.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="126.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="138.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="354.5" y="348.96000000000004" width="87" height="45" rx="7"
+      fill="white" stroke="#172b44" stroke-width="2" />
+    <rect x="360.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="372.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="386.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="398.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="412.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="419.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="140.0" y="225.98000000000002" width="87" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="146.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="152.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="172.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="178.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="198.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="209.5" cy="247.98000000000002" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="283.0" y="225.98000000000002" width="87" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="289.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="295.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="315.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="326.5" cy="247.98000000000002" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="341.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="347.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="211.5" y="348.96000000000004" width="87" height="45" rx="7"
+      fill="white" stroke="#172b44" stroke-width="2" />
+    <rect x="217.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="229.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="243.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="250.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="269.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="276.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="211.5" y="266.97333333333336" width="87" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="217.5" y="277.47333333333336" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="224.17" y="284.1433333333334" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="243.5" y="277.47333333333336" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="250.17" y="284.1433333333334" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="269.5" y="277.47333333333336" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="276.17" y="284.1433333333334" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <text x="255" y="416" font-size="19" font-weight="600" text-anchor="middle"
+      fill="#172b44">(xy)z        x(yz)</text>
+    <rect x="106.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="119.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="147.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="160.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="176.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="189.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="205.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="218.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="255" y="458" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">=</text>
+    <rect x="278.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="291.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="319.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="332.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="348.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="361.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="377.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="390.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="705" y="81" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Not on one line</text>
+    <line x1="848" y1="370.96000000000004" x2="562" y2="370.96000000000004"
+      stroke="#abb8c5" stroke-width="2" stroke-linecap="round" />
+    <line x1="848" y1="370.96000000000004" x2="705" y2="125" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="848" y1="370.96000000000004" x2="633.5" y2="247.98000000000002"
+      stroke="#abb8c5" stroke-width="2" stroke-linecap="round" />
+    <line x1="562" y1="370.96000000000004" x2="705" y2="125" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="562" y1="370.96000000000004" x2="776.5" y2="247.98000000000002"
+      stroke="#abb8c5" stroke-width="2" stroke-linecap="round" />
+    <line x1="705.0" y1="370.96000000000004" x2="705" y2="125" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <circle cx="705" cy="288.97333333333336" r="82.082" fill="none"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="661.5" y="103" width="87" height="45" rx="7" fill="white"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="667.5" y="113.5" width="23" height="23" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="674.17" y="120.17" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="693.5" y="113.5" width="23" height="23" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="705.0" cy="125" r="4.83" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="719.5" y="113.5" width="23" height="23" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="731.0" cy="125" r="4.83" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="518.5" y="348.96000000000004" width="87" height="45" rx="7"
+      fill="white" stroke="#172b44" stroke-width="2" />
+    <rect x="524.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="536.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="550.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="557.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="576.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="588.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="804.5" y="348.96000000000004" width="87" height="45" rx="7"
+      fill="white" stroke="#172b44" stroke-width="2" />
+    <rect x="810.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="822.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="836.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="848.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="862.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="869.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="590.0" y="225.98000000000002" width="87" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="596.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="602.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="622.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="628.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="648.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="659.5" cy="247.98000000000002" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="733.0" y="225.98000000000002" width="87" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="739.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="745.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="765.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="776.5" cy="247.98000000000002" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="791.0" y="236.48000000000002" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="797.67" y="243.15" width="9.66" height="9.66" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="661.5" y="348.96000000000004" width="87" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="667.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#fff" stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="679.0" cy="370.96000000000004" r="4.83" fill="#000"
+      stroke="none" stroke-width="2" />
+    <rect x="693.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="700.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="719.5" y="359.46000000000004" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="726.17" y="366.13000000000005" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="661.5" y="266.97333333333336" width="87" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="667.5" y="277.47333333333336" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="674.17" y="284.1433333333334" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="693.5" y="277.47333333333336" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="700.17" y="284.1433333333334" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="719.5" y="277.47333333333336" width="23" height="23" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="726.17" y="284.1433333333334" width="9.66" height="9.66" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <text x="705" y="416" font-size="19" font-weight="600" text-anchor="middle"
+      fill="#172b44">(xy)z        x(yz)</text>
+    <rect x="556.5" y="437.0" width="26" height="26" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="564.04" y="444.54" width="10.92" height="10.92" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="597.5" y="437.0" width="26" height="26" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="605.04" y="444.54" width="10.92" height="10.92" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="626.5" y="437.0" width="26" height="26" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="634.04" y="444.54" width="10.92" height="10.92" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="655.5" y="437.0" width="26" height="26" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="663.04" y="444.54" width="10.92" height="10.92" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <text x="705" y="458" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">≠</text>
+    <rect x="728.5" y="437.0" width="26" height="26" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="741.5" cy="450" r="5.46" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="769.5" y="437.0" width="26" height="26" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="777.04" y="444.54" width="10.92" height="10.92" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="798.5" y="437.0" width="26" height="26" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="806.04" y="444.54" width="10.92" height="10.92" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="827.5" y="437.0" width="26" height="26" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="835.04" y="444.54" width="10.92" height="10.92" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <text x="480.0" y="496" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Grouping matters for three distinct non-Identity points exactly when they are not collinear.</text>
+  </g>
+</svg>

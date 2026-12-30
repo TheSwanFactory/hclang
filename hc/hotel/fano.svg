@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="490"
+  viewBox="0 0 960 490" role="img" aria-labelledby="title desc">
+  <title id="title">The Fano plane of Floor 3</title>
+  <desc
+    id="desc">Seven points, seven lines, three points to a line. And one left over.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="490" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">The Fano plane of Floor 3</text>
+    <line x1="845" y1="411.0" x2="495" y2="411.0" stroke="#172b44"
+      stroke-width="3.8" stroke-linecap="round" />
+    <line x1="845" y1="411.0" x2="670" y2="110" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="845" y1="411.0" x2="582.5" y2="260.5" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="495" y1="411.0" x2="670" y2="110" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="495" y1="411.0" x2="757.5" y2="260.5" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="670.0" y1="411.0" x2="670" y2="110" stroke="#abb8c5"
+      stroke-width="2" stroke-linecap="round" />
+    <circle cx="670" cy="310.66666666666663" r="100.44999999999999" fill="none"
+      stroke="#abb8c5" stroke-width="2" />
+    <rect x="619.0" y="88" width="102" height="45" rx="7" fill="white"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="625.0" y="96.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="633.12" y="104.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="656.0" y="96.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="670.0" cy="110" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="687.0" y="96.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="701.0" cy="110" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="444.0" y="389.0" width="102" height="45" rx="7" fill="white"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="450.0" y="397.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="464.0" cy="411.0" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="481.0" y="397.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="489.12" y="405.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="512.0" y="397.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="526.0" cy="411.0" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="794.0" y="389.0" width="102" height="45" rx="7" fill="white"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="800.0" y="397.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="814.0" cy="411.0" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="831.0" y="397.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="845.0" cy="411.0" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="862.0" y="397.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="870.12" y="405.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="531.5" y="238.5" width="102" height="45" rx="7" fill="white"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="537.5" y="246.5" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="545.62" y="254.62" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="568.5" y="246.5" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="576.62" y="254.62" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="599.5" y="246.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="613.5" cy="260.5" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="706.5" y="238.5" width="102" height="45" rx="7" fill="white"
+      stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="712.5" y="246.5" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="720.62" y="254.62" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="743.5" y="246.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="757.5" cy="260.5" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="774.5" y="246.5" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="782.62" y="254.62" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="619.0" y="389.0" width="102" height="45" rx="7" fill="white"
+      stroke="#172b44" stroke-width="2" />
+    <rect x="625.0" y="397.0" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="639.0" cy="411.0" r="5.88" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="656.0" y="397.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="664.12" y="405.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="687.0" y="397.0" width="28" height="28" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="695.12" y="405.12" width="11.76" height="11.76" rx="0" fill="white"
+      stroke="#000" stroke-width="1" />
+    <rect x="619.0" y="288.66666666666663" width="102" height="45" rx="7"
+      fill="white" stroke="#abb8c5" stroke-width="1.2" />
+    <rect x="625.0" y="296.66666666666663" width="28" height="28" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="633.12" y="304.78666666666663" width="11.76" height="11.76" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="656.0" y="296.66666666666663" width="28" height="28" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="664.12" y="304.78666666666663" width="11.76" height="11.76" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <rect x="687.0" y="296.66666666666663" width="28" height="28" rx="3"
+      fill="#20C565" stroke="none" stroke-width="1.5" />
+    <rect x="695.12" y="304.78666666666663" width="11.76" height="11.76" rx="0"
+      fill="white" stroke="#000" stroke-width="1" />
+    <text x="213" y="112" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Any two make a third</text>
+    <rect x="161.0" y="149.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="177.0" cy="165" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="197.0" y="149.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="213.0" cy="165" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="233.0" y="149.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="242.28" y="158.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <text x="213" y="205.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b001</text>
+    <rect x="161.0" y="208.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="177.0" cy="224" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="197.0" y="208.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="206.28" y="217.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="233.0" y="208.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="249.0" cy="224" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <text x="213" y="264.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b010</text>
+    <rect x="161.0" y="290.0" width="32" height="32" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="177.0" cy="306" r="6.72" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="197.0" y="290.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="206.28" y="299.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <rect x="233.0" y="290.0" width="32" height="32" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="242.28" y="299.28" width="13.44" height="13.44" rx="0" fill="white"
+      stroke="#000" stroke-width="1.0752" />
+    <text x="213" y="346.0" font-size="18" font-weight="400"
+      text-anchor="middle" fill="#52667c">0b011</text>
+    <text x="128" y="229" font-size="27" font-weight="600" text-anchor="middle"
+      fill="#172b44">+^</text>
+    <line x1="143" y1="268" x2="283" y2="268" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+
+    <text x="480.0" y="466" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Seven points, seven lines, three points to a line. And one left over.</text>
+    <rect x="805" y="88" width="102" height="45" rx="7" fill="white"
+      stroke="#172b44" stroke-width="2" stroke-dasharray="6 5" />
+    <rect x="810" y="96.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="824" cy="110.5" r="5.88" fill="#000" />
+    <rect x="842" y="96.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="856" cy="110.5" r="5.88" fill="#000" />
+    <rect x="874" y="96.5" width="28" height="28" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="888" cy="110.5" r="5.88" fill="#000" />
+    <text x="856" y="158" font-size="17" font-weight="700" text-anchor="middle"
+      fill="#172b44">0b000, the Identity</text>
+    <text x="856" y="180" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#52667c">on no line, for now</text>
+  </g>
+</svg>

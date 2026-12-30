@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="411"
+  viewBox="0 0 960 411" role="img" aria-labelledby="title desc">
+  <title id="title">Meet around a triangle in either order</title>
+  <desc
+    id="desc">Reversing two distinct non-Identity Xorridors reverses the sign.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="411" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Meet around a triangle in either order</text>
+    <line x1="165.65" y1="246.37" x2="243.14999999999998" y2="155.87"
+      stroke="#172b44" stroke-width="2.6" stroke-linecap="round"
+      marker-end="url(#arrow)" />
+    <line x1="320.65" y1="148.63" x2="398.15" y2="239.13" stroke="#172b44"
+      stroke-width="2.6" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="368.7" y1="288.0" x2="213.70000000000002" y2="288.0"
+      stroke="#172b44" stroke-width="2.6" stroke-linecap="round"
+      marker-end="url(#arrow)" />
+    <rect x="216" y="82" width="138" height="50" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="222.0" y="89.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="240.0" cy="107" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="273.0" y="89.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="291.0" cy="107" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="312.0" y="89.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="322.44" y="99.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="61" y="263" width="138" height="50" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="67.0" y="270.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="85.0" cy="288" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="118.0" y="270.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="128.44" y="280.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="157.0" y="270.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="175.0" cy="288" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="371" y="263" width="138" height="50" rx="6" fill="white"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="377.0" y="270.0" width="36" height="36" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="395.0" cy="288" r="7.56" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="428.0" y="270.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="438.44" y="280.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <rect x="467.0" y="270.0" width="36" height="36" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="477.44" y="280.44" width="15.12" height="15.12" rx="0" fill="white"
+      stroke="#000" stroke-width="1.2096" />
+    <text x="702" y="104" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0o1 * 0o2</text>
+    <rect x="629.0" y="122.0" width="42" height="42" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="641.18" y="134.18" width="17.64" height="17.64" rx="0" fill="white"
+      stroke="#000" stroke-width="1.4112" />
+    <rect x="687.0" y="122.0" width="42" height="42" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="699.18" y="134.18" width="17.64" height="17.64" rx="0" fill="white"
+      stroke="#000" stroke-width="1.4112" />
+    <rect x="733.0" y="122.0" width="42" height="42" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="745.18" y="134.18" width="17.64" height="17.64" rx="0" fill="white"
+      stroke="#000" stroke-width="1.4112" />
+    <text x="702" y="188" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0o7</text>
+    <text x="702" y="220" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">0o2 * 0o1</text>
+    <rect x="629.0" y="238.0" width="42" height="42" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="650.0" cy="259" r="8.82" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="687.0" y="238.0" width="42" height="42" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="699.18" y="250.18" width="17.64" height="17.64" rx="0" fill="white"
+      stroke="#000" stroke-width="1.4112" />
+    <rect x="733.0" y="238.0" width="42" height="42" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="745.18" y="250.18" width="17.64" height="17.64" rx="0" fill="white"
+      stroke="#000" stroke-width="1.4112" />
+    <text x="702" y="304" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">0o3</text>
+    <text x="480.0" y="387" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Reversing two distinct non-Identity Xorridors reverses the sign.</text>
+  </g>
+</svg>

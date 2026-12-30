@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="492"
+  viewBox="0 0 960 492" role="img" aria-labelledby="title desc">
+  <title id="title">The conjugate product has the angle between them</title>
+  <desc
+    id="desc">Divide 5 + 5i by √50. What is left is the cosine and the sine.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="492" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">The conjugate product has the angle between them</text>
+    <line x1="110.0" y1="384.0" x2="110.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="194.0" y1="384.0" x2="194.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="278.0" y1="384.0" x2="278.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="362.0" y1="384.0" x2="362.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="110.0" y1="384.0" x2="362.0" y2="384.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="110.0" y1="300.0" x2="362.0" y2="300.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="110.0" y1="216.0" x2="362.0" y2="216.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="110.0" y1="132.0" x2="362.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="110.0" y1="384.0" x2="362.0" y2="384.0" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="110.0" y1="384.0" x2="110.0" y2="132.0" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" />
+    <path d="M110 384L181.6 348.2A80 80 0 0 0 135.3 308.1Z" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2" />
+    <line x1="110.0" y1="384.0" x2="278.0" y2="300.0" stroke="#172b44"
+      stroke-width="4" stroke-linecap="round" />
+    <circle cx="278" cy="300" r="6" fill="#172b44" />
+    <line x1="110.0" y1="384.0" x2="194.0" y2="132.0" stroke="#16855b"
+      stroke-width="4" stroke-linecap="round" />
+    <circle cx="194" cy="132" r="6" fill="#16855b" />
+    <text x="320" y="307" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">2 + i</text>
+    <text x="244" y="158" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#16855b">1 + 3i</text>
+    <text x="198" y="290" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">45°</text>
+    <line x1="590.0" y1="384.0" x2="590.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="640.4" y1="384.0" x2="640.4" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="690.8" y1="384.0" x2="690.8" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="741.2" y1="384.0" x2="741.2" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="791.6" y1="384.0" x2="791.6" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="842.0" y1="384.0" x2="842.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="590.0" y1="384.0" x2="842.0" y2="384.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="590.0" y1="333.6" x2="842.0" y2="333.6" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="590.0" y1="283.2" x2="842.0" y2="283.2" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="590.0" y1="232.8" x2="842.0" y2="232.8" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="590.0" y1="182.4" x2="842.0" y2="182.4" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="590.0" y1="132.0" x2="842.0" y2="132.0" stroke="#dfe5eb"
+      stroke-width="1" stroke-linecap="round" />
+    <line x1="590.0" y1="384.0" x2="842.0" y2="384.0" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" />
+    <line x1="590.0" y1="384.0" x2="590.0" y2="132.0" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" />
+    <path d="M590 384L670.0 384.0A80 80 0 0 0 646.6 327.4Z" fill="#efe7fd"
+      stroke="#7c3aed" stroke-width="2" />
+    <line x1="590.0" y1="384.0" x2="842.0" y2="132.0" stroke="#7c3aed"
+      stroke-width="4" stroke-linecap="round" />
+    <circle cx="842.0" cy="132.0" r="6" fill="#7c3aed" />
+    <text x="892" y="139" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">5 + 5i</text>
+    <text x="694" y="350" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">45°</text>
+    <text x="236" y="96" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#172b44">The two numbers</text>
+    <text x="716" y="96" font-size="20" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">(1 + 3i) * (2 − i)</text>
+    <text x="236" y="424" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">magnitudes √5 and √10</text>
+    <text x="716" y="424" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">magnitude √50, the two multiplied</text>
+    <text x="480" y="468" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">Divide 5 + 5i by √50. What is left is the cosine and the sine.</text>
+  </g>
+</svg>

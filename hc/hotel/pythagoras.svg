@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="492"
+  viewBox="0 0 960 492" role="img" aria-labelledby="title desc">
+  <title id="title">A walk, its quarter turn, and the sum</title>
+  <desc id="desc">The two walks are perpendicular: 25 + 25 = 50.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="492" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">A walk, its quarter turn, and the sum</text>
+    <line x1="262" y1="429" x2="262" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="303" y1="429" x2="303" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="344" y1="429" x2="344" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="385" y1="429" x2="385" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="426" y1="429" x2="426" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="467" y1="429" x2="467" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="508" y1="429" x2="508" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="549" y1="429" x2="549" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="590" y1="429" x2="590" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="631" y1="429" x2="631" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="672" y1="429" x2="672" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="713" y1="429" x2="713" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="429" x2="713" y2="429" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="388" x2="713" y2="388" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="347" x2="713" y2="347" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="306" x2="713" y2="306" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="265" x2="713" y2="265" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="224" x2="713" y2="224" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="183" x2="713" y2="183" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="142" x2="713" y2="142" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="101" x2="713" y2="101" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="60" x2="713" y2="60" stroke="#dfe5eb" stroke-width="1"
+      stroke-linecap="round" />
+    <line x1="262" y1="388" x2="723.25" y2="388" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="508" y1="429" x2="508" y2="49.75" stroke="#172b44"
+      stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="262" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-6</text>
+    <text x="303" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-5</text>
+    <text x="344" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-4</text>
+    <text x="385" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-3</text>
+    <text x="426" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-2</text>
+    <text x="467" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">-1</text>
+    <text x="549" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">1</text>
+    <text x="590" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">2</text>
+    <text x="631" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">3</text>
+    <text x="672" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">4</text>
+    <text x="713" y="405" font-size="14" font-weight="400" text-anchor="middle"
+      fill="#52667c">5</text>
+    <text x="501" y="424" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">-1</text>
+    <text x="501" y="342" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">1</text>
+    <text x="501" y="301" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">2</text>
+    <text x="501" y="260" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">3</text>
+    <text x="501" y="219" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">4</text>
+    <text x="501" y="178" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">5</text>
+    <text x="501" y="137" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">6</text>
+    <text x="501" y="96" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">7</text>
+    <text x="501" y="55" font-size="14" font-weight="400" text-anchor="end"
+      fill="#52667c">8</text>
+    <line x1="508" y1="388" x2="631" y2="224" stroke="#172b44"
+      stroke-width="3.7" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="631" y1="224" x2="467" y2="101" stroke="#172b44"
+      stroke-width="3.7" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="508" y1="388" x2="344" y2="265" stroke="#16825d"
+      stroke-width="3.7" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="344" y1="265" x2="467" y2="101" stroke="#16825d"
+      stroke-width="3.7" stroke-linecap="round" marker-end="url(#arrow)" />
+    <line x1="508" y1="388" x2="467" y2="101" stroke="#52667c" stroke-width="3"
+      stroke-linecap="round" stroke-dasharray="6 4" marker-end="url(#arrow)" />
+    <circle cx="631" cy="224" r="5" fill="#172b44" stroke="none"
+      stroke-width="2" />
+    <text x="668" y="210" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">(3, 4)</text>
+    <circle cx="344" cy="265" r="5" fill="#172b44" stroke="none"
+      stroke-width="2" />
+    <text x="311" y="252" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">(−4, 3)</text>
+    <circle cx="467" cy="101" r="5" fill="#172b44" stroke="none"
+      stroke-width="2" />
+    <text x="519" y="93" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">(−1, 7)</text>
+    <path d="M520 372 L504 360 L492 376" stroke="#172b44" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="827" y="157" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">|walk|² = 25</text>
+    <text x="827" y="194" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">|quarter|² = 25</text>
+    <text x="827" y="232" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#172b44">|joined|² = 50</text>
+    <text x="480.0" y="468" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">The two walks are perpendicular: 25 + 25 = 50.</text>
+  </g>
+</svg>

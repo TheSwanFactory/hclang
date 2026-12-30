@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="404"
+  viewBox="0 0 960 404" role="img" aria-labelledby="title desc">
+  <title id="title">A Xorridor leads from a Room to a Room</title>
+  <desc
+    id="desc">Keep a state where the bit is same; take its opposite where different.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="404" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">A Xorridor leads from a Room to a Room</text>
+    <text x="230" y="87" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Room</text>
+    <text x="476" y="87" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Xorridor</text>
+    <text x="730" y="87" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Room</text>
+    <rect class="room" x="186.5" y="146.5" width="87" height="165" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="188.0" y="258.0" width="84" height="52" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="230" y="294.4" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="188.0" y="203.0" width="84" height="52" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="230" y="239.4" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <line x1="220.64" y1="214.96" x2="239.36" y2="214.96" stroke="#000"
+      stroke-width="2.964" stroke-linecap="round" />
+    <rect x="188.0" y="148.0" width="84" height="52" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="230" y="184.4" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <rect class="room" x="686.5" y="146.5" width="87" height="165" rx="4"
+      fill="#fff" stroke="#172b44" stroke-width="3" />
+    <rect x="688.0" y="258.0" width="84" height="52" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="730" y="294.4" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">A</text>
+    <rect x="688.0" y="203.0" width="84" height="52" rx="3" fill="#FFD51D"
+      stroke="none" stroke-width="1.5" />
+    <text x="730" y="239.4" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">B</text>
+    <rect x="688.0" y="148.0" width="84" height="52" rx="3" fill="#0866ED"
+      stroke="none" stroke-width="1.5" />
+    <text x="730" y="184.4" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#000">C</text>
+    <line x1="720.64" y1="159.96" x2="739.36" y2="159.96" stroke="#000"
+      stroke-width="2.964" stroke-linecap="round" />
+    <rect x="449.5" y="257.5" width="53" height="53" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="476" cy="284" r="11.129999999999999" fill="#000" stroke="none"
+      stroke-width="2" />
+    <line x1="280" y1="284" x2="441" y2="284" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="512" y1="284" x2="680" y2="284" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="590" y="273" font-size="19" font-weight="600" text-anchor="middle"
+      fill="#172b44">keep</text>
+    <rect x="449.5" y="202.5" width="53" height="53" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="464.87" y="217.87" width="22.259999999999998"
+      height="22.259999999999998" rx="0" fill="white" stroke="#000"
+      stroke-width="1.7808" />
+    <line x1="280" y1="229" x2="441" y2="229" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="512" y1="229" x2="680" y2="229" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="590" y="218" font-size="19" font-weight="600" text-anchor="middle"
+      fill="#172b44">opposite</text>
+    <rect x="449.5" y="147.5" width="53" height="53" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="464.87" y="162.87" width="22.259999999999998"
+      height="22.259999999999998" rx="0" fill="white" stroke="#000"
+      stroke-width="1.7808" />
+    <line x1="280" y1="174" x2="441" y2="174" stroke="#abb8c5" stroke-width="2"
+      stroke-linecap="round" />
+    <line x1="512" y1="174" x2="680" y2="174" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="590" y="163" font-size="19" font-weight="600" text-anchor="middle"
+      fill="#172b44">opposite</text>
+    <text x="476" y="344" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b011 (read upward)</text>
+    <text x="480.0" y="380" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Keep a state where the bit is same; take its opposite where different.</text>
+  </g>
+</svg>

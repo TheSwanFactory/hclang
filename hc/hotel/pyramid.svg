@@ -1,0 +1,251 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="548"
+  viewBox="0 0 960 548" role="img" aria-labelledby="title desc">
+  <title id="title">The inverted pyramid of integers</title>
+  <desc
+    id="desc">One row for each Denum. The faded bits cancel, and what is left is the same all the way up a column.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="548" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">The inverted pyramid of integers</text>
+    <rect x="24" y="66" width="104" height="370" rx="10" fill="#eef2f6" />
+    <rect x="136" y="446" width="800" height="50" rx="10" fill="#e9f6ee" />
+    <text x="76" y="88" font-size="17" font-weight="700" text-anchor="middle"
+      fill="#52667c">Natural</text>
+    <text x="76" y="479" font-size="18" font-weight="700" text-anchor="middle"
+      fill="#138a5b">Diaphoric</text>
+    <line x1="192" y1="136" x2="192" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="192" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−4</text>
+    <line x1="278" y1="202" x2="278" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="278" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−3</text>
+    <line x1="364" y1="136" x2="364" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="364" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−2</text>
+    <line x1="450" y1="202" x2="450" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="450" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">−1</text>
+    <line x1="536" y1="136" x2="536" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="536" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">0</text>
+    <line x1="622" y1="202" x2="622" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="622" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+1</text>
+    <line x1="708" y1="136" x2="708" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="708" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+2</text>
+    <line x1="794" y1="202" x2="794" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="794" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+3</text>
+    <line x1="880" y1="136" x2="880" y2="442" stroke="#abb8c5"
+      stroke-width="1.5" stroke-dasharray="5 6" />
+    <text x="880" y="480" font-size="24" font-weight="700" text-anchor="middle"
+      fill="#138a5b">+4</text>
+    <text x="76" y="409" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">0</text>
+    <rect x="517" y="382" width="38" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <text x="536" y="407" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#52667c">0b</text>
+    <text x="76" y="343" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">1</text>
+    <rect x="603" y="316" width="38" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="611" y="323" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="622" cy="334" r="4.62" fill="#000" />
+    <rect x="431" y="316" width="38" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="439" y="323" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="445.38" y="329.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="76" y="277" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">2</text>
+    <rect x="678" y="250" width="60" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="684" y="257" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="695" cy="268" r="4.62" fill="#000" />
+    <rect x="710" y="257" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="721" cy="268" r="4.62" fill="#000" />
+    <rect x="506" y="250" width="60" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <g opacity="0.3">
+      <rect x="512" y="257" width="22" height="22" rx="3" fill="#fff"
+        stroke="#abb8c5" stroke-width="1.5" />
+      <circle cx="523" cy="268" r="4.62" fill="#000" />
+    </g>
+    <g opacity="0.3">
+      <rect x="538" y="257" width="22" height="22" rx="3" fill="#20C565" />
+      <rect x="544.38" y="263.38" width="9.24" height="9.24" fill="white"
+        stroke="#000" stroke-width="1.15" />
+    </g>
+    <rect x="334" y="250" width="60" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="340" y="257" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="346.38" y="263.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="366" y="257" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="372.38" y="263.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="76" y="211" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">3</text>
+    <rect x="751" y="184" width="86" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="757" y="191" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="768" cy="202" r="4.62" fill="#000" />
+    <rect x="783" y="191" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="794" cy="202" r="4.62" fill="#000" />
+    <rect x="809" y="191" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="820" cy="202" r="4.62" fill="#000" />
+    <rect x="579" y="184" width="86" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <g opacity="0.3">
+      <rect x="585" y="191" width="22" height="22" rx="3" fill="#fff"
+        stroke="#abb8c5" stroke-width="1.5" />
+      <circle cx="596" cy="202" r="4.62" fill="#000" />
+    </g>
+    <g opacity="0.3">
+      <rect x="611" y="191" width="22" height="22" rx="3" fill="#20C565" />
+      <rect x="617.38" y="197.38" width="9.24" height="9.24" fill="white"
+        stroke="#000" stroke-width="1.15" />
+    </g>
+    <rect x="637" y="191" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="648" cy="202" r="4.62" fill="#000" />
+    <rect x="407" y="184" width="86" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <g opacity="0.3">
+      <rect x="413" y="191" width="22" height="22" rx="3" fill="#fff"
+        stroke="#abb8c5" stroke-width="1.5" />
+      <circle cx="424" cy="202" r="4.62" fill="#000" />
+    </g>
+    <g opacity="0.3">
+      <rect x="439" y="191" width="22" height="22" rx="3" fill="#20C565" />
+      <rect x="445.38" y="197.38" width="9.24" height="9.24" fill="white"
+        stroke="#000" stroke-width="1.15" />
+    </g>
+    <rect x="465" y="191" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="471.38" y="197.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="235" y="184" width="86" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="241" y="191" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="247.38" y="197.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="267" y="191" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="273.38" y="197.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="293" y="191" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="299.38" y="197.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="76" y="145" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#52667c">4</text>
+    <rect x="824" y="118" width="112" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="830" y="125" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="841" cy="136" r="4.62" fill="#000" />
+    <rect x="856" y="125" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="867" cy="136" r="4.62" fill="#000" />
+    <rect x="882" y="125" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="893" cy="136" r="4.62" fill="#000" />
+    <rect x="908" y="125" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="919" cy="136" r="4.62" fill="#000" />
+    <rect x="652" y="118" width="112" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <g opacity="0.3">
+      <rect x="658" y="125" width="22" height="22" rx="3" fill="#fff"
+        stroke="#abb8c5" stroke-width="1.5" />
+      <circle cx="669" cy="136" r="4.62" fill="#000" />
+    </g>
+    <g opacity="0.3">
+      <rect x="684" y="125" width="22" height="22" rx="3" fill="#20C565" />
+      <rect x="690.38" y="131.38" width="9.24" height="9.24" fill="white"
+        stroke="#000" stroke-width="1.15" />
+    </g>
+    <rect x="710" y="125" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="721" cy="136" r="4.62" fill="#000" />
+    <rect x="736" y="125" width="22" height="22" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="747" cy="136" r="4.62" fill="#000" />
+    <rect x="480" y="118" width="112" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <g opacity="0.3">
+      <rect x="486" y="125" width="22" height="22" rx="3" fill="#fff"
+        stroke="#abb8c5" stroke-width="1.5" />
+      <circle cx="497" cy="136" r="4.62" fill="#000" />
+    </g>
+    <g opacity="0.3">
+      <rect x="512" y="125" width="22" height="22" rx="3" fill="#20C565" />
+      <rect x="518.38" y="131.38" width="9.24" height="9.24" fill="white"
+        stroke="#000" stroke-width="1.15" />
+    </g>
+    <g opacity="0.3">
+      <rect x="538" y="125" width="22" height="22" rx="3" fill="#fff"
+        stroke="#abb8c5" stroke-width="1.5" />
+      <circle cx="549" cy="136" r="4.62" fill="#000" />
+    </g>
+    <g opacity="0.3">
+      <rect x="564" y="125" width="22" height="22" rx="3" fill="#20C565" />
+      <rect x="570.38" y="131.38" width="9.24" height="9.24" fill="white"
+        stroke="#000" stroke-width="1.15" />
+    </g>
+    <rect x="308" y="118" width="112" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <g opacity="0.3">
+      <rect x="314" y="125" width="22" height="22" rx="3" fill="#fff"
+        stroke="#abb8c5" stroke-width="1.5" />
+      <circle cx="325" cy="136" r="4.62" fill="#000" />
+    </g>
+    <g opacity="0.3">
+      <rect x="340" y="125" width="22" height="22" rx="3" fill="#20C565" />
+      <rect x="346.38" y="131.38" width="9.24" height="9.24" fill="white"
+        stroke="#000" stroke-width="1.15" />
+    </g>
+    <rect x="366" y="125" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="372.38" y="131.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="392" y="125" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="398.38" y="131.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="136" y="118" width="112" height="36" rx="6" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <rect x="142" y="125" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="148.38" y="131.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="168" y="125" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="174.38" y="131.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="194" y="125" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="200.38" y="131.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <rect x="220" y="125" width="22" height="22" rx="3" fill="#20C565" />
+    <rect x="226.38" y="131.38" width="9.24" height="9.24" fill="white"
+      stroke="#000" stroke-width="1.15" />
+    <text x="480" y="524" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#52667c">One row for each Denum. The faded bits cancel, and what is left is the same all the way up a column.</text>
+  </g>
+</svg>

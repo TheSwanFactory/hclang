@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="350"
+  viewBox="0 0 960 350" role="img" aria-labelledby="title desc">
+  <title id="title">Count each kind: the Denum</title>
+  <desc id="desc">The order is forgotten, and nothing else.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="350" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Count each kind: the Denum</text>
+    <rect x="142.0" y="91.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="162.0" cy="111" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="186.0" y="91.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="206.0" cy="111" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="230.0" y="91.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="241.6" y="102.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="310" y1="111" x2="384" y2="111" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="416.0" y="91.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="436.0" cy="111" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="460.0" y="91.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="480.0" cy="111" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="504.0" y="91.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="515.6" y="102.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="571" y1="111" x2="644" y2="111" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="775" y="119" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">(2, 1)</text>
+    <rect x="142.0" y="176.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="162.0" cy="196" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="186.0" y="176.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="197.6" y="187.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <rect x="230.0" y="176.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="250.0" cy="196" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <line x1="310" y1="196" x2="384" y2="196" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="416.0" y="176.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="436.0" cy="196" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="460.0" y="176.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="480.0" cy="196" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="504.0" y="176.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="515.6" y="187.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="571" y1="196" x2="644" y2="196" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="775" y="204" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">(2, 1)</text>
+    <rect x="164.0" y="261.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="175.6" y="272.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <rect x="208.0" y="261.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="219.6" y="272.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="310" y1="281" x2="384" y2="281" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="438.0" y="261.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="449.6" y="272.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <rect x="482.0" y="261.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="493.6" y="272.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="571" y1="281" x2="644" y2="281" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="775" y="289" font-size="25" font-weight="700" text-anchor="middle"
+      fill="#172b44">(0, 2)</text>
+    <text x="206" y="77" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Xorridor</text>
+    <text x="480" y="77" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Sort by kind</text>
+    <text x="775" y="77" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#172b44">Denum</text>
+    <text x="480.0" y="326" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">The order is forgotten, and nothing else.</text>
+  </g>
+</svg>

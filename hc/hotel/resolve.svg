@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="405"
+  viewBox="0 0 960 405" role="img" aria-labelledby="title desc">
+  <title id="title">Resolving gives the diaphoric reading</title>
+  <desc
+    id="desc">Opposites cancel in the reading; the paired encounters remain.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#172b44" />
+    </marker>
+  </defs>
+  <rect width="960" height="405" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" fill="#172b44"
+      text-anchor="middle">Resolving gives the diaphoric reading</text>
+    <rect x="116.0" y="91.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="136.0" cy="111" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="160.0" y="91.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="180.0" cy="111" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="204.0" y="91.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="215.6" y="102.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="275" y1="111" x2="360" y2="111" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="401.0" y="92.0" width="38" height="38" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="420.0" cy="111" r="7.9799999999999995" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="443.0" y="92.0" width="38" height="38" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="454.02" y="103.02" width="15.959999999999999"
+      height="15.959999999999999" rx="0" fill="white" stroke="#000"
+      stroke-width="1.2768" />
+    <path d="M397 86 V78 H485 V86" stroke="#abb8c5" stroke-width="2" fill="none"
+      stroke-linecap="round" stroke-linejoin="round" />
+    <text x="441" y="151" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">one pair</text>
+    <rect x="546.0" y="92.0" width="38" height="38" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="565.0" cy="111" r="7.9799999999999995" fill="#000" stroke="none"
+      stroke-width="2" />
+    <line x1="627" y1="111" x2="694" y2="111" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="790" y="119" font-size="29" font-weight="700" text-anchor="middle"
+      fill="#172b44">+1</text>
+    <rect x="138.0" y="191.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="149.6" y="202.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <rect x="182.0" y="191.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="193.6" y="202.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="275" y1="211" x2="360" y2="211" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="465.0" y="192.0" width="38" height="38" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="476.02" y="203.02" width="15.959999999999999"
+      height="15.959999999999999" rx="0" fill="white" stroke="#000"
+      stroke-width="1.2768" />
+    <rect x="507.0" y="192.0" width="38" height="38" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="518.02" y="203.02" width="15.959999999999999"
+      height="15.959999999999999" rx="0" fill="white" stroke="#000"
+      stroke-width="1.2768" />
+    <line x1="627" y1="211" x2="694" y2="211" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="790" y="219" font-size="29" font-weight="700" text-anchor="middle"
+      fill="#172b44">−2</text>
+    <rect x="138.0" y="291.0" width="40" height="40" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="158.0" cy="311" r="8.4" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="182.0" y="291.0" width="40" height="40" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="193.6" y="302.6" width="16.8" height="16.8" rx="0" fill="white"
+      stroke="#000" stroke-width="1.344" />
+    <line x1="275" y1="311" x2="360" y2="311" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <rect x="401.0" y="292.0" width="38" height="38" rx="3" fill="#fff"
+      stroke="#abb8c5" stroke-width="1.5" />
+    <circle cx="420.0" cy="311" r="7.9799999999999995" fill="#000" stroke="none"
+      stroke-width="2" />
+    <rect x="443.0" y="292.0" width="38" height="38" rx="3" fill="#20C565"
+      stroke="none" stroke-width="1.5" />
+    <rect x="454.02" y="303.02" width="15.959999999999999"
+      height="15.959999999999999" rx="0" fill="white" stroke="#000"
+      stroke-width="1.2768" />
+    <path d="M397 286 V278 H485 V286" stroke="#abb8c5" stroke-width="2"
+      fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="441" y="351" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#52667c">one pair</text>
+    <text x="565" y="318" font-size="23" font-weight="400" text-anchor="middle"
+      fill="#52667c">0b</text>
+    <line x1="627" y1="311" x2="694" y2="311" stroke="#172b44"
+      stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)" />
+    <text x="790" y="319" font-size="29" font-weight="700" text-anchor="middle"
+      fill="#172b44">0</text>
+    <text x="480.0" y="381" font-size="19" font-weight="400"
+      text-anchor="middle"
+      fill="#52667c">Opposites cancel in the reading; the paired encounters remain.</text>
+  </g>
+</svg>
