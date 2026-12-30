@@ -950,14 +950,16 @@ value.
 A name whose schema is a type of Bits, as `<0b0.<>>` is, stands for a row with
 no length (spec a35/02). Each piece of it is one of the pieces of its grain:
 `0b0` or `0b1` at grain 1, and 4, 8, 16 and 32 at grains 2, 3, 4 and 5. It is a
-row and not a list, so it is of its own type and is `=` to no list. Three things
+row and not a list, so it is of its own type and is `=` to no list. Four things
 are known of it. Its opposite is the row of its pieces' opposites. `+^`, `+&`
-and `+|` work on a row and one bit, and on two rows of one grain, bit by bit.
-And a list of single pieces folded into the empty row of their grain, as
-`(xs & {_}) | 0b`, is the row with those pieces. Joining with `+` and counting
-with `.#` have no rule, and neither have bytes. A schema is written in angle
-brackets: `.xs B` gives the name a default and no schema, so a claim of it is
-`$!.unsettled`.
+and `+|` work on a row and one bit, and on two rows of one grain, bit by bit. A
+list of single pieces folded into the empty row of their grain, as
+`(xs & {_}) | 0b`, is the row with those pieces. And `xs + ys`, of two rows of
+one grain, is the pieces of `xs` and then those of `ys` (spec a35/11), so what
+is done to each piece is done to each part. Two lists join in the same way.
+Counting with `.#` has no rule, and neither have bytes. A schema is written in
+angle brackets: `.xs B` gives the name a default and no schema, so a claim of it
+is `$!.unsettled`.
 
 A claim may fold a list with no length into an object that declares `apply_`, as
 `(xs & {_}) | (Tally ())`. It is settled by induction (spec a31/09): it is
@@ -1017,6 +1019,8 @@ settled as a fold into the object is, and the name holds what it held.
 # [<>, <>, <>]
 ; [{(xs & {_}) = xs} ?~ (.xs <0b0.<>>), {xs ~ <0c0.<>>} ?~ (.xs <0b0.<>>)]
 # [(), ()]
+; [{(xs + ys).! = (xs.! + ys.!)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {(xs + 0b1) = xs} ?~ (.xs <0b0.<>>)]
+# [<>, ()]
 ; {xs.! = xs} ?~ (.xs <0b0.<>>)
 # $!.sometimes { xs .! = xs } <> (.xs 0b) () (.xs 0b0)
 ; 1 ~ <>

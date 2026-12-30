@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.97.2 2026-12-30
+
+- **`?~` settles a claim that joins two rows of Bits, or two lists.** The pieces
+  of `xs + ys` are those of `xs` and then those of `ys`, so
+  `{(xs + ys).! = (xs.! + ys.!)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>)` is `<>`. It
+  was `$!.unsettled`. What is done to each piece, `&|&` with a joined row on its
+  left, rows gathered into one row, and a row folded into an object are settled
+  too. Counting with `.#` still is not.
+
 ## v0.97.1 2026-12-30
 
 - **The Hotel is written on rows of Bits.** `hc/hotel.hc` and

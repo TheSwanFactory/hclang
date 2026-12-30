@@ -301,6 +301,17 @@ of what `C` makes is a list of `C`'s arguments, mapped. An element that is an
 object holds code, which cannot be renumbered for another depth, so it is made
 again.
 
+**Joined lists** (spec a35/11, a35/11b). `xs + ys` is a `StandInJoined`: its
+segments in order, each a list with no length or a run of known elements. `&` is
+done to each segment. `&|&` goes through what is joined on its left one segment
+after another; what is joined on its right settles nothing, since any one
+element on the left goes through all of it. Two joined lists are compared, and
+zipped, while they are **in step**: segments are as long when their elements
+come from one source, or when both are known. `=` compares what is in step from
+the start, then from the end, and asks one question of what is left between. A
+fold goes on from one segment to the next. Nil on the right of `+` is dropped,
+so a list that may hold nil is not joined there.
+
 **Rows of Bits** (spec a35/02, a35/02b). A name whose schema is a type of Bits
 with a digit grain, 1 to 5, is a `StandInRow`: the list of its pieces, with no
 length, and its grain. A piece is a `StandInPiece`, and the type has one law,
@@ -311,20 +322,23 @@ they do a list's elements, and answer a list. Three rules tie a row to its
 pieces, in `opposite`, `operateOnRow` and `gathered`. The opposite of a row is
 the row of its pieces' opposites. `+^`, `+&` and `+|` of a row and one bit, or
 of two rows of one grain, are the row of that operator on each piece. A list of
-single pieces of one grain, folded into the empty Bits of that grain, is the row
-with those pieces; anything else folded into Bits is a term nothing is known of.
-An element need not be made as a piece. For the empty Bits of grain 1, `isPiece`
-asks the solver whether each element is always one bit, as the difference of two
-sides is (a35/06). That is a question asked inside the one being settled. It is
-asked of grain 1 only: `=` ignores the grain, so `0b01` is `=` to a piece of
-grain 2 and is two pieces of grain 1. For the same reason a name whose type
-lists pieces is a `StandInPiece` at grain 1 only (`listedPiece`). Two rows of
-one grain are `=` when their pieces are. A row is of its own type, of no other
-grain's, and is `=` to no list. What `.!` and the three operators answer for a
-piece is a piece, so a list of them folds to a row too. Grain 5, spelled `0v`,
-sets two limits: a claim about two of its rows takes 1057 graphs (`MAX_GRAPHS`),
-and its 32 pieces are all among the examples (`MAX_VALUES`)
-([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)).
+pieces and rows of one grain, folded into the empty Bits of that grain, is the
+row with those pieces, one after another; anything else folded into Bits is a
+term nothing is known of. When each element is a row, the pieces come from a
+`cart` of the list and that row, and each row must then be made from the same
+list. `+` of two rows of one grain joins their pieces, and a row folded into an
+object hands it its pieces. An element need not be made as a piece. For the
+empty Bits of grain 1, `isPiece` asks the solver whether each element is always
+one bit, as the difference of two sides is (a35/06). That is a question asked
+inside the one being settled. It is asked of grain 1 only: `=` ignores the
+grain, so `0b01` is `=` to a piece of grain 2 and is two pieces of grain 1. For
+the same reason a name whose type lists pieces is a `StandInPiece` at grain 1
+only (`listedPiece`). Two rows of one grain are `=` when their pieces are. A row
+is of its own type, of no other grain's, and is `=` to no list. What `.!` and
+the three operators answer for a piece is a piece, so a list of them folds to a
+row too. Grain 5, spelled `0v`, sets two limits: a claim about two of its rows
+takes 1057 graphs (`MAX_GRAPHS`), and its 32 pieces are all among the examples
+(`MAX_VALUES`) ([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)).
 
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
 `()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
@@ -417,8 +431,9 @@ These are deliberately not concluded:
   pieces are not as wide. Nor is a row tied to a list name. A name of `<[T]>` is
   a list and not Bits (a31/18), so it is of no type of Bits and is `=` to no
   row.
-- Nothing is known of `xs + ys` or `xs.#` for a row, of a row folded into an
-  object, or of a row of bytes, whose pieces are one of 256.
+- Rows of two grains are not joined, since `+` cuts one of them again. Nor is a
+  row joined to a list.
+- Nothing is known of `xs.#`, or of a row of bytes, whose pieces are one of 256.
 - An operator is a function of `=` only if it is listed as `PURE`. `~` is one
   only for a type whose terms are plain values and whose laws were all read.
 - A law about a whole list need not hold of a shorter one, so a type with one
