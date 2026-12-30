@@ -25,7 +25,9 @@ The rank is the grain, and the load at an address is the number of pieces that
 spell it: `Denum 0c0113` is `Denum [.*% 2; 1, 2, 0, 1]`. The same bits at
 another grain have another Denum. A Denum is unresolved. Its Natural reading is
 `.##`, the number of entries, and its Diaphoric reading is `.####`, with the two
-ends of each axis cancelled.
+ends of each axis cancelled. The one exception is a Xorridor with no entries:
+`.##` is a Size, and a Size is floored at one, so `(Denum 0b).##` is `1` though
+its loads are `[0, 0]`.
 
 ## Receiving state
 
