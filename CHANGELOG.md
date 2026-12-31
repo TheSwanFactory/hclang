@@ -11,8 +11,8 @@
   `hc/hotel.hc` and `doc/hotel-tutorial.md` counted their claims on rows of up
   to 3 bits. They now ask them with `?~`: that counts, Denums and integers add
   and multiply, that a product may be taken in either order and grouped either
-  way, and that it distributes over a sum. Only claims about `settle` are still
-  counted there.
+  way, and that it distributes over a sum. Claims about `settle` are still
+  counted, and so are the checks of Rooms and of the diagonal in step 5.
 
 ## v0.97.3 2026-12-30
 
