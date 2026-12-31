@@ -42,7 +42,7 @@ A **Contrast** is a thing with two states. A state can answer two questions:
 what the other state is, and whether another state is the same as it. We write
 the two states `<>` and `[]`.
 
-![One thing, two states. Neither comes first.](../hc/hotel/contrast.png)
+![One thing, two states. Neither comes first.](../hc/hotel/contrast.svg)
 
 > In the pictures a letter names a Contrast, and a bar over it marks `[]`.
 
@@ -119,7 +119,7 @@ For a thing with three states this fails: two states that both differ from `r`
 need not be the same as each other. Everything that follows uses the fact that
 there are exactly two states.
 
-![Exchange the two states, and same stays same.](../hc/hotel/exchange-states.png)
+![Exchange the two states, and same stays same.](../hc/hotel/exchange-states.svg)
 
 ## 2. Rooms and Floors
 
@@ -144,14 +144,14 @@ Contrast is called **Re-Entry**. It can go on for as long as we like, and the
 list grows. But the Contrast is only ever in one of its two states, so Re-Entry
 alone builds nothing larger.
 
-![Return to one Contrast: it is only ever in two states.](../hc/hotel/re-entry.png)
+![Return to one Contrast: it is only ever in two states.](../hc/hotel/re-entry.svg)
 
 **Each Floor adds one distinct Contrast.** Floor 1 has one Contrast. Floor 2 has
 that one and a second. Floor `k` has `k` of them. They are all of one kind: each
 has the states `<>` and `[]`. They are **distinct**: the first is not the
 second, and a state of one is never compared with a state of another.
 
-![Each Floor adds one Contrast of its own.](../hc/hotel/floors.png)
+![Each Floor adds one Contrast of its own.](../hc/hotel/floors.svg)
 
 **A Room on Floor `k` is a list of `k` states,** one for each Contrast of the
 Floor. The place in the list says which Contrast a state belongs to.
@@ -165,7 +165,7 @@ Floor. The place in the list says which Contrast a state belongs to.
 `x ~ T` asks whether `x` is a `T`. The first list is a Room on Floor 3. A list
 with a 7 in it is not a Room, because 7 is not a state of a Contrast.
 
-![A Room is the whole column, not its top box.](../hc/hotel/room.png)
+![A Room is the whole column, not its top box.](../hc/hotel/room.svg)
 
 Floor 0 has no Contrast, so its one Room is the empty list. It is called
 **Root**.
@@ -196,7 +196,7 @@ begin with it, one for each state of the Contrast which that Floor adds. Floor 1
 has two Rooms, Floor 2 has four, and Floor `k` has `2^k`. All the Rooms of a
 Floor share its Contrasts.
 
-![Every Floor has twice as many Rooms as the one below.](../hc/hotel/room-tower.png)
+![Every Floor has twice as many Rooms as the one below.](../hc/hotel/room-tower.svg)
 
 The Rooms on all the Floors together are the Hotel. It is named after Claude
 Shannon, who showed that information can be measured in bits.
@@ -222,7 +222,7 @@ is given. Last, `| 0b` gathers the bits into one row. It starts with `0b`, which
 is the row of no bits, and puts one bit on at a time. Programmers call that a
 **fold**.
 
-![The Xorridor says where two Rooms differ.](../hc/hotel/xorridor.png)
+![The Xorridor says where two Rooms differ.](../hc/hotel/xorridor.svg)
 
 > A black circle is `0b0`, and a white square on green is `0b1`. A column is
 > read upward, oldest Contrast first.
@@ -242,7 +242,7 @@ the fact of step 1, used once for each Contrast. Both Rooms must be replaced.
 Replace only one, and every bit changes. The Contrasts are distinct, so the
 states of each can be replaced separately, and the Xorridor is still the same.
 
-![Replace both Rooms by their opposites, or only one.](../hc/hotel/opposite.png)
+![Replace both Rooms by their opposites, or only one.](../hc/hotel/opposite.svg)
 
 So a Room cannot be written down until we say which state is `<>`, for each of
 its Contrasts. A Xorridor can. **The Hotel is built from its Xorridors.**
@@ -272,7 +272,7 @@ is the same Xorridor for every Room of the Floor, and it is called the
 **Identity**. So one Xorridor of a Floor is unlike the others, and no Room is:
 the Rooms have no names, and none of them comes first.
 
-![The Identity joins every Room to itself.](../hc/hotel/identity.png)
+![The Identity joins every Room to itself.](../hc/hotel/identity.svg)
 
 From here on we work with Xorridors. A Xorridor of Floor `k` has `k` bits, one
 for each Contrast, and every row of `k` bits is one. So a Floor has as many
@@ -298,7 +298,7 @@ Xorridor, from Root to itself. It is the empty row `0b`.
 goes on the end. `&|` does that for every Xorridor on a Floor, and joins the
 answers into one list.
 
-![Every row of bits, on every Floor.](../hc/hotel/xorridor-tower.png)
+![Every row of bits, on every Floor.](../hc/hotel/xorridor-tower.svg)
 
 ## 4. Xorridor algebra
 
@@ -313,7 +313,7 @@ the state. Where it is `0b1`, take the opposite state. `walk` does that.
 
 Read `test ? this : that` as "if the test is so, this, and otherwise that".
 
-![A Xorridor leads from a Room to one Room.](../hc/hotel/walk.png)
+![A Xorridor leads from a Room to one Room.](../hc/hotel/walk.svg)
 
 **Xorridors compose.** Go from Room `A` to Room `B`, and from `B` on to `C`. The
 Xorridor from `A` to `C` is the **composition** of the other two. `from` builds
@@ -332,7 +332,7 @@ Three Xorridors, one after another, compose to one as well. In the picture, set
 out upward and turn left three times. You arrive where the one Xorridor on your
 right leads. **Three lefts make a right.**
 
-![Three lefts make a right.](../hc/hotel/compose.png)
+![Three lefts make a right.](../hc/hotel/compose.svg)
 
 ```hc
 ; [room1, room2, room3] & {(walk [walk [walk [_, 0b011], 0b110], 0b001]) = (walk [_, 0b100])}
@@ -348,7 +348,7 @@ right leads. **Three lefts make a right.**
 | different  | same       | different  |
 | different  | different  | same       |
 
-![Different, then different, is the same.](../hc/hotel/xor-table.png)
+![Different, then different, is the same.](../hc/hotel/xor-table.svg)
 
 The last line holds because there are only two states: leave a state twice, and
 you are back in it. The table is XOR. It is the fact about three states in step
@@ -389,7 +389,7 @@ point is on three lines. This is the **Fano plane**, the smallest projective
 plane. It was not put in. It comes from composing Xorridors, and it needs no
 Room to be chosen. It comes back at rank 4.
 
-![Seven points, seven lines, and one Xorridor left over.](../hc/hotel/fano.png)
+![Seven points, seven lines, and one Xorridor left over.](../hc/hotel/fano.svg)
 
 **One Xorridor is left over.** The Identity, `0b000`, is on no line, and no two
 different points compose to it. But compose any point with itself, and there it
@@ -412,7 +412,7 @@ two ways to make a longer row from any two rows, and both come from Rooms. Take
 two Rooms from one Hotel, and two from another. The Contrasts of the two Hotels
 are different ones.
 
-![Two Rooms from each of two Hotels.](../hc/hotel/two-hotels.png)
+![Two Rooms from each of two Hotels.](../hc/hotel/two-hotels.svg)
 
 ### 5.1 Concatenation
 
@@ -445,7 +445,7 @@ allows a row of any length, as `Room` allowed a Room of any Floor.
 each Hotel, one after the other. The Xorridor between two such Rooms is the
 concatenation of the two Xorridors.
 
-![Join the Rooms, and their Xorridors join.](../hc/hotel/concatenate.png)
+![Join the Rooms, and their Xorridors join.](../hc/hotel/concatenate.svg)
 
 ### 5.2 The cartesian product
 
@@ -464,7 +464,7 @@ concatenation of the two Xorridors.
 # 0b001
 ```
 
-![Pair, compose, flatten.](../hc/hotel/multiply.png)
+![Pair, compose, flatten.](../hc/hotel/multiply.svg)
 
 Every further bit of the first row adds another line to the table. `0b0` meets
 `0b110` and gives `0b110`, so `0b01` gives that and then `0b001`.
@@ -506,7 +506,7 @@ differ. Write one Room down the side of a table and the other across the top,
 and each cell is one of those states. The Xorridor between two such Rooms is the
 cartesian product of the two Xorridors.
 
-![Two tables of Rooms, and the table of their Xorridors.](../hc/hotel/cartesian.png)
+![Two tables of Rooms, and the table of their Xorridors.](../hc/hotel/cartesian.svg)
 
 `hc/hotel.hc` builds the Rooms of 5.1 and 5.2. It checks both facts for every
 pair of Rooms of Floor 2 with every pair of Floor 3.
@@ -524,7 +524,7 @@ it was. `.!` of a row turns each of its bits.
 
 The next step uses both answers.
 
-![Turn one row about, and then both.](../hc/hotel/turn-both.png)
+![Turn one row about, and then both.](../hc/hotel/turn-both.svg)
 
 ## 6. Xorridor arithmetic
 
@@ -547,7 +547,7 @@ is zero. **Adding is putting one row after the other.** A row of 2 and a row of
 This is the **natural reading** of a row. It counts the bits, and does not ask
 which is which.
 
-![Two bits and three bits make five.](../hc/hotel/natural.png)
+![Two bits and three bits make five.](../hc/hotel/natural.svg)
 
 ### 6.2 The Denum, and the opposite of a number
 
@@ -566,7 +566,7 @@ that is what a number is: a row with the order forgotten.
 pass a test. So `tally` counts how often something appears, and `sides` is the
 Denum.
 
-![Sort the bits by kind, and count each.](../hc/hotel/denum.png)
+![Sort the bits by kind, and count each.](../hc/hotel/denum.svg)
 
 **The Denum respects concatenation.** One bit counts one of its own kind, and
 the counts of a sum add. So whatever is read off a row by adding one amount for
@@ -608,7 +608,7 @@ A row can have the value 0 without being the empty row.
 So a row holds more than its value. Two different rows can have the same value,
 and the Hotel keeps them apart.
 
-![Pair off opposites. What is left is the integer.](../hc/hotel/resolve.png)
+![Pair off opposites. What is left is the integer.](../hc/hotel/resolve.svg)
 
 Here are the Denum of `0b010` and its two readings, and what each one forgets.
 
@@ -620,7 +620,7 @@ Here are the Denum of `0b010` and its two readings, and what each one forgets.
 
 Together the two readings give the Denum back, and neither gives it alone.
 
-![The natural reading in grey, and the diaphoric in colour.](../hc/hotel/two-readings.png)
+![The natural reading in grey, and the diaphoric in colour.](../hc/hotel/two-readings.svg)
 
 ```hc
 ; [0b00, 0b0001, 0b0111] & {sides _}
@@ -652,7 +652,7 @@ That is the definition of the product of two numbers, and it is the cartesian
 product. Here 2 times 1 is two copies of `0b001`. Then `1 - 1` times 1 is one
 copy and one opposite.
 
-![Each bit adds a copy, or its opposite.](../hc/hotel/copies.png)
+![Each bit adds a copy, or its opposite.](../hc/hotel/copies.svg)
 
 ```hc
 ; [rectangle [0b00, 0b001], value (cartesian [0b00, 0b001])]
@@ -701,7 +701,7 @@ Step 5 asked the second and third of rows of any length.
 For single bits, the rule of signs is the table of step 4. **A negative times a
 negative is positive, because different, then different, is the same.**
 
-![Different times different is the same.](../hc/hotel/sign.png)
+![Different times different is the same.](../hc/hotel/sign.svg)
 
 ### 6.5 The laws of arithmetic hold of Denums
 
@@ -748,7 +748,7 @@ product is `[pq + mn, pn + mq]`, and it needs only the two Denums, and not the
 order of the bits. That is algebra, and it holds of every two rows. Here
 `p = 2`, `m = 1`, `q = 1` and `n = 2`.
 
-![Four blocks: two land on same, and two on different.](../hc/hotel/four-blocks.png)
+![Four blocks: two land on same, and two on different.](../hc/hotel/four-blocks.svg)
 
 ```hc
 ; sides (cartesian [0b001, 0b011])
@@ -761,7 +761,7 @@ A Denum has two readings, so give it a place on a chart. Its height is the
 natural reading, `p + m`. How far across it stands is the diaphoric reading,
 `p - m`.
 
-![The inverted pyramid of integers.](../hc/hotel/pyramid.png)
+![The inverted pyramid of integers.](../hc/hotel/pyramid.svg)
 
 A row of `k` bits is a Xorridor of Floor `k`, so the heights are the Floors.
 `places` lists the integers on one Floor.
@@ -812,7 +812,7 @@ and in `0v` five.
 `0c0123` has four entries, and the first line writes each of them in bits. The
 bits are the same as those of `0b00011011`, which has eight entries of one bit.
 
-![The same bits, cut into entries of different ranks.](../hc/hotel/entries.png)
+![The same bits, cut into entries of different ranks.](../hc/hotel/entries.svg)
 
 **Length and rank.** A row of **entries** writes a number, and it has two sizes.
 
@@ -827,7 +827,7 @@ In general the entries a number of rank `r` can have are the Xorridors of Floor
 nothing to write but how many there are. Nothing cancels there, so the length is
 the number. Those are the whole numbers.
 
-![Length is how many entries, and rank how many bits in each.](../hc/hotel/length-and-rank.png)
+![Length is how many entries, and rank how many bits in each.](../hc/hotel/length-and-rank.svg)
 
 **Entries come in opposite pairs.** At rank 1, `0b1` is -1. At every rank, -1 is
 `0b1` and then only `0b0`. Compose an entry with -1, and you get its
@@ -836,7 +836,7 @@ the number. Those are the whole numbers.
 - An **axis** is an entry and its opposite, taken together.
 - The **orientation** of an entry is which of those two it is.
 
-![Entries come in opposite pairs, and each pair is an axis.](../hc/hotel/entry.png)
+![Entries come in opposite pairs, and each pair is an axis.](../hc/hotel/entry.svg)
 
 Rank 1 has one axis, which is 1 and -1. Rank 2 has four entries, so it has two
 axes, and rank 3 has four.
@@ -886,7 +886,7 @@ integer goes up by 1. If it is `0b1`, the integer goes down by 1. So each place
 at one length leads to two at the next, and that generates the inverted pyramid
 of 6A from the point up.
 
-![Each longer row is one step to either side.](../hc/hotel/multiplicity.png)
+![Each longer row is one step to either side.](../hc/hotel/multiplicity.svg)
 
 At one length, more than one row can write the same integer. How many do is its
 **multiplicity**. At length 2, `0b01` and `0b10` both write 0, so 0 has the
@@ -956,7 +956,7 @@ turn it. `times` multiplies two numbers as `cartesian` did two rows of bits:
 every entry in one meets every entry in the other, and the answers are gathered
 into a row. `0 xs` is the empty row with digits like those of `xs`.
 
-![Compose two entries, and the law decides the turn.](../hc/hotel/meet.png)
+![Compose two entries, and the law decides the turn.](../hc/hotel/meet.svg)
 
 Opposites still cancel, but only on the same axis, as `x` cancels `-x` and not
 `-y`. Two rows are `level` when they resolve to the same thing on every axis.
@@ -1027,7 +1027,7 @@ second and third are what **Conjugation** asks of `e`, and the fourth is what
 **Independence** asks of it. [Appendix C](#appendix-c-more-about-the-law) asks
 them of the law.
 
-![Three ways to notice the newest step.](../hc/hotel/noticing.png)
+![Three ways to notice the newest step.](../hc/hotel/noticing.svg)
 
 There is such a law. It is defined by working back from the last bits. Write the
 left Xorridor above the right one. Let `i` be the last bit of the upper row and
@@ -1104,7 +1104,7 @@ Xorridors of Floor `r - 1` label the axes. Rank 0 only counts. From rank 1 up,
 each rank answers one question about multiplication. Try to answer each before
 you read on.
 
-![Five rungs above counting.](../hc/hotel/ladder.png)
+![Five rungs above counting.](../hc/hotel/ladder.svg)
 
 ### 9.1 Rank 1: what can be built with the Identity alone?
 
@@ -1120,7 +1120,7 @@ order `1 * 1`, `1 * -1`, `-1 * 1` and `-1 * -1`.
 # [0b0, 0b1, 0b1, 0b0]
 ```
 
-![All four multiplications of 1 and -1.](../hc/hotel/two-steps.png)
+![All four multiplications of 1 and -1.](../hc/hotel/two-steps.svg)
 
 Times 1, an entry stays. Times -1, it turns about, and doing that twice brings
 it back. So 1 and -1 both have the square 1, and nothing at rank 1 has the
@@ -1163,7 +1163,7 @@ four in that order.
 # [0c0213, 0c2031, 0c1320, 0c3102]
 ```
 
-![All sixteen multiplications of 1, -1, i and -i.](../hc/hotel/four-steps.png)
+![All sixteen multiplications of 1, -1, i and -i.](../hc/hotel/four-steps.svg)
 
 The first two rows begin `02` and `20`. Those are the four multiplications of
 rank 1. Everything else is new. Times `i` takes 1 to `i`, then to -1, then to
@@ -1190,7 +1190,7 @@ integer parts, also called the Gaussian integers.
 `walk` has three entries at 1 and four at `i`. Join `i` and `-i` to it, and the
 Denum is another one. Both have the diaphoric reading `3 + 4i`.
 
-![The Denum changes, and the point does not.](../hc/hotel/detour.png)
+![The Denum changes, and the point does not.](../hc/hotel/detour.svg)
 
 **Why must it be -1?** The label `0b1` composed with itself is the Identity, so
 `i * i` is on the axis of 1 and -1. Multiplying by 1 changes nothing, so this is
@@ -1206,7 +1206,7 @@ turns, and it is -1. Here is `(1 + i)(1 - i)` under each.
 Under `still` the product resolves to 0, and neither factor does. Under `cayley`
 it resolves to 2.
 
-![The label gives the axis, and the law gives the end.](../hc/hotel/sign-rule.png)
+![The label gives the axis, and the law gives the end.](../hc/hotel/sign-rule.svg)
 
 ### 9.3 The conjugate swaps the names `i` and `-i`
 
@@ -1221,7 +1221,7 @@ Nothing tells the two apart but their names, and we gave them those. So swap the
 two names, and leave 1 and -1 alone. What was `a + bi` is now `a - bi`, which is
 called the **conjugate** of `a + bi`.
 
-![Swap the names i and -i, and that is the conjugate.](../hc/hotel/conjugate.png)
+![Swap the names i and -i, and that is the conjugate.](../hc/hotel/conjugate.svg)
 
 Does it change any multiplication? `breaks` takes a change and a row of entries.
 It counts the products of two of those entries that come out differently after
@@ -1271,7 +1271,7 @@ Now there are two ways to multiply a number by another.
 # [0c0231, 0c2013, 0c1302, 0c3120]
 ```
 
-![Every entry times itself is 1, once the second is conjugated.](../hc/hotel/two-ways.png)
+![Every entry times itself is 1, once the second is conjugated.](../hc/hotel/two-ways.svg)
 
 Look down the diagonal, where each entry is multiplied by itself. The ordinary
 squares are 1, 1, -1 and -1. The conjugate ones are all 1.
@@ -1330,7 +1330,7 @@ land: at 1, `i`, -1 and `-i`.
 The two blocks of 12 have opposite signs, so they cancel. What is left is
 9 + 16. In symbols, `(a + bi)(a - bi)` is `a * a + b * b`.
 
-![The two blocks of 12 cancel, and 9 + 16 is left.](../hc/hotel/forty-nine.png)
+![The two blocks of 12 cancel, and 9 + 16 is left.](../hc/hotel/forty-nine.svg)
 
 **That sum of two squares is the squared magnitude of `a + bi`.** Its square
 root is the **magnitude**. The squared magnitude of `3 + 4i` is 25, and its
@@ -1380,7 +1380,7 @@ is `1 + 3i`, with `shallow`, which is `2 + i`.
 
 By hand, `(1 + 3i)(2 - i)` is `2 - i + 6i + 3`, which is `5 + 5i`.
 
-![The angle from 2 + i to 1 + 3i is the angle from 1 to 5 + 5i.](../hc/hotel/angle.png)
+![The angle from 2 + i to 1 + 3i is the angle from 1 to 5 + 5i.](../hc/hotel/angle.svg)
 
 Magnitudes multiply, so we already know the magnitude of the product. It is the
 magnitude of `u` times the magnitude of `v`. Divide the product by it. What is
@@ -1443,7 +1443,7 @@ Plot `a + bi` at the point `(a, b)`, and join it to `(0, 0)`.
 # [-4, 3]
 ```
 
-![Times i, the walk makes a quarter turn.](../hc/hotel/plane.png)
+![Times i, the walk makes a quarter turn.](../hc/hotel/plane.svg)
 
 ### 9A. Interlude: Pythagoras' theorem
 
@@ -1484,7 +1484,7 @@ theorem,** for the triangle with the sides `u`, `v` and `u + v`.
 The triangle has its corners at `(0, 0)`, `(3, 4)` and `(-1, 7)`. Two sides have
 the squared magnitude 25, and they are at right angles. The third has 50.
 
-![A walk, its quarter turn, and the two joined.](../hc/hotel/pythagoras.png)
+![A walk, its quarter turn, and the two joined.](../hc/hotel/pythagoras.svg)
 
 **Counted.** Two things hold in all 441 pairs of `walks`.
 
@@ -1534,7 +1534,7 @@ These are the two products worked out in step 8. `i * j` is `k`, and `j * i` is
 which William Rowan Hamilton found in 1843. They are used to compute rotations
 in three dimensions.
 
-![Round the triangle one way, and the other way.](../hc/hotel/order.png)
+![Round the triangle one way, and the other way.](../hc/hotel/order.svg)
 
 At rank 2 the opposite choice changed no product. Here one opposite choice does.
 Write `j` for the other entry on its axis, which is `0o5`, and keep `i` and `k`.
@@ -1615,7 +1615,7 @@ point, in 7 ways. Choose a different second point, in 6 ways. Choose a third
 that is not on the line through those two, in 4 ways. `7 * 6 * 4` is 168. The
 grouping matters exactly when the three points do not lie on one line.
 
-![Grouping matters for three points not on one line.](../hc/hotel/grouping.png)
+![Grouping matters for three points not on one line.](../hc/hotel/grouping.svg)
 
 ### 9.10 Rank 5: can a product be zero when neither factor is?
 
@@ -1691,7 +1691,7 @@ product is zero. Each factor has the squared magnitude 2, and the product has 0
 and not 4. Such numbers are called **zero divisors**. So among the numbers of
 rank 5, the **sedenions**, you cannot solve an equation by factoring.
 
-![Four encounters cancel in pairs, and nothing is left.](../hc/hotel/zero-divisors.png)
+![Four encounters cancel in pairs, and nothing is left.](../hc/hotel/zero-divisors.svg)
 
 ### 9.11 The ranks together
 
@@ -1724,7 +1724,7 @@ called **uprank**.
 `0b001` is the integer 1, and `(0c.<>)` writes a row in digits of two bits.
 `walk` is `3 + 4i`. Their sum is `4 + 4i` and their product is `3 + 4i`.
 
-![An integer can join a walk in the plane.](../hc/hotel/uprank.png)
+![An integer can join a walk in the plane.](../hc/hotel/uprank.svg)
 
 **The Denum is the number.** A sum, a product, a conjugate and an uprank each
 need only the Denums of the rows they are made from, and not the order of the
@@ -1783,7 +1783,7 @@ counts how many of its Xorridors have each shadow.
 
 That is Pascal's triangle again, one row for each Floor.
 
-![The Floors stack up as Pascal's triangle.](../hc/hotel/shadows.png)
+![The Floors stack up as Pascal's triangle.](../hc/hotel/shadows.svg)
 
 So the shadow keeps how many Contrasts differ, and forgets which ones. **Forget
 which Contrast is which, and the shadow is all that is left of a Xorridor.**
@@ -1806,7 +1806,7 @@ only. Compose each with `0b100`, and the shadows differ.
 So the shadow of a composition cannot be worked out from the two shadows. The
 integer 1 does not tell those two Xorridors apart, and the Hotel does.
 
-![Two Xorridors with one shadow part when composed.](../hc/hotel/forgotten.png)
+![Two Xorridors with one shadow part when composed.](../hc/hotel/forgotten.svg)
 
 Arithmetic is what steps 5 and 6 keep of the Hotel, and the algebra of step 4 is
 what they lose. Every integer is the value of some row, and the integers do not
@@ -1980,7 +1980,7 @@ Here is the whole law on Floor 2. Each row is a left Xorridor, and each column a
 right one, in the order `0b00`, `0b01`, `0b10`, `0b11`. The first row and the
 first column are the Identity, and they never turn.
 
-![Two Xorridors go in, and one turn comes out.](../hc/hotel/turn-fold.png)
+![Two Xorridors go in, and one turn comes out.](../hc/hotel/turn-fold.svg)
 
 ```hc
 ; floor2 & {.x _; floor2 & {cayley [x, _]}}
@@ -2021,7 +2021,7 @@ it. Here is another. `marked` is Clifford's law, which belongs to a different
 family of number systems. It never swaps the rows. And it does not ask whether
 the lower row has any `0b1`, but whether it has an odd number of them.
 
-![Two laws on Floor 3, side by side.](../hc/hotel/two-laws.png)
+![Two laws on Floor 3, side by side.](../hc/hotel/two-laws.svg)
 
 ```hc
 .Clifford {[
