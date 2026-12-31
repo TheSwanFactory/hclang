@@ -470,8 +470,10 @@ These are deliberately not concluded:
   would be read as it was before the fold. An unmarked name withholds the write,
   so a fold through one is a fold into the object it holds.
 
-`evaluate.claims.test.ts` asks random claims and calls each one that is settled
-on every listed member of its types.
+`evaluate.claims.sweep.test.ts` asks random claims and calls each one that is
+settled on every listed member of its types. Its seeds are fixed, so it says
+something new only when the code has changed, and it is slow. So `test:lib`
+leaves it out, and CI runs it only before publishing a release.
 
 `hostNamespace` in `lib/execute/host-namespace.ts`, shared by the CLI and
 `HCLang`, lays the bundled `hc/` files of `lib/bundle/hc-bundle.ts` over the
