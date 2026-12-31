@@ -170,7 +170,7 @@ A **Xorridor** is a row of bits, and its grain is the width of one entry (spec
 a33/11). Its Denum has that grain as its rank, and counts the entries of each
 kind: the load at an address is the number of entries whose bits spell it.
 ```
-.grain-of {((_.<>).*%) $! {0}};
+.grain-of {.g (((_.<>).*%) $! {0}); (is-count g) ? {g} : {0}};
 .entry-address {.e _;
   .acc [.n 0; .apply_ {@n ((2 * (_^ .n)) + ((_ = 0b1) ? {1} : {0}))};];
   ((0b + e) | acc) .n};
@@ -251,8 +251,8 @@ a rank that is not a Count, or anything that is not an array.
 # “Denum [.*% 1; 3, 1]”
 ; “” (Denum [.*% 1; ])
 # “Denum [.*% 1;]”
-; [(Denum [3, (0 - 1)]), (Denum [[3], 1]), (Denum 5)]
-# [$!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum]
+; [(Denum [3, (0 - 1)]), (Denum [[3], 1]), (Denum 5), (Denum <>)]
+# [$!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum]
 ; [(Denum [.*% 6; 3]).*%, ((Denum [.*% 6; 3]).####).#]
 # [6, 32]
 ; [(Denum [3, 1]).*%, (Denum [.*% 0; 3, 1]).*%, (Denum [3, 1]) = (Denum [.*% 0; 3, 1])]
