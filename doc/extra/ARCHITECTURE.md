@@ -349,13 +349,19 @@ every piece of its grain is a digit (`hasDigits`).
 length is a `StandInCount`, and holds a `Count`: a sum of products of
 occurrences. An occurrence is a term, `occurs`, of a source and one value for
 each element drawn from it, and stands for a whole number that is not below 0.
-What `|&` keeps is a `StandInFilter`, of which only the count is known: each way
-that the elements may be is given to the solver with the test, and the
-occurrences of those it keeps are added. A cart multiplies. A source whose type
-lists no values, or lists none that can be given, is counted whole. Two counts
-have one term when they are one sum, and `=` asks whether their difference is 0.
-An occurrence is a leaf of the graph, since lists that are `=` need not have the
-same elements. No count is taken while a law is read.
+Where a source has two values it is a Denum, `p` of one and `m` of the other,
+and a `Count` holds its two readings, `p + m` and `p - m` (the term `apart`), in
+place of `p` and `m`. Each reading multiplies apart from the other, so
+`(p - m) * (q - n)` is one product and not four: a Denum is resolved before it
+is multiplied (#729). `p` is half the sum of the two, so a `Count` is over a
+power of 2. `p - m` may be below 0, so whether a count is never 0 is asked in
+`p` and `m`. What `|&` keeps is a `StandInFilter`, of which only the count is
+known: each way that the elements may be is given to the solver with the test,
+and the occurrences of those it keeps are added. A cart multiplies. A source
+whose type lists no values, or lists none that can be given, is counted whole.
+Two counts have one term when they are one sum, and `=` asks whether their
+difference is 0. An occurrence is a leaf of the graph, since lists that are `=`
+need not have the same elements. No count is taken while a law is read.
 
 **Settling.** `claim-solver.ts` decides whether a term is always `<>` or always
 `()`. `claim-graph.ts` holds what is known to be `=`, and closes it under equal
