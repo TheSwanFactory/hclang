@@ -2,7 +2,7 @@
 
 **Author:** HCL (Claude, Fable 5.2), 2026-12-31\
 **Status:** A plan at a high level, asked for by the Executive: the steps from
-here to retiring the prover that is written in TypeScript. It gathers 03 to 06d
+here to retiring the prover that is written in TypeScript. It gathers 03 to 06e
 into one order. Nothing in it is ruled. Sizes are at master `247ec73`
 (v0.100.0).
 
@@ -64,33 +64,44 @@ deleted. In the order of [05](05-HCL-what-the-prover-knows.md):
   ([02](02-HCL-audit-of-the-prover.md)).
 - **Done when:** `claim.ts` names no operator outside the kernel.
 
-### Step 4. Rows and lists, in HC
+### Step 4. Rows and lists, in HC, by reading the claim
 
-This is the crux. 84 of the 135 claims are of rows of Bits, and 18 of lists. A
-row has no end, so no list of cases.
+This is the crux. About 100 of the 135 claims are of rows of Bits or of lists,
+and a row has no end, so there is no list of cases.
 
-- **A trial first**, as 06c says: `xorridor` and the three operators of Bits,
-  settled with no rule of the TypeScript prover for rows.
-- **HC is given an expression as it is applied.** Today only TypeScript is. This
-  is the extension that 06c names, and it makes a stand-in something that HC can
-  write.
-- Then: one run of a body on any one piece, and induction over a fold, written
-  in HC.
-- **Needs:** that extension, designed and ruled. And the recursion limit, or a
-  deep walk (06, section 2.4).
+[06e](06e-Ed-rows-by-reading-the-claim.md), written while this was, changes what
+I first wrote here. **HC needs no extension to be given an expression.** `&`
+over a closure gives its pieces and runs nothing, and `|` over a piece runs it.
+So HC reads the shape of a claim, and the evaluator we have runs each piece.
+06e's trial did it in 25 lines.
+
+The claims of rows are of four kinds, by 06e's count, which is near and not
+exact:
+
+| Kind                                        | Claims | How                                     |
+| ------------------------------------------- | ------ | --------------------------------------- |
+| Place by place, as `xorridor` is            | 11     | Tried in 06e, and it works              |
+| A fold that carries a state, as `cayley` is | 35     | The next trial: a step from every state |
+| `+` and the cartesian product               | 17     | Rows in pieces, and every pair          |
+| Numbers                                     | 40     | Step 6                                  |
+
+- **Needs:** the trial of a fold that carries a state (06e, section 6). And the
+  recursion limit, or a deep walk (06, section 2.4).
 - **Leaves TypeScript:** the rows of Bits, about 410 lines, and after it lists,
   joined lists and `claim-induction.ts`, 354.
-- **Done when:** the claims of the Hotel over rows settle from `hc/`.
+- **Done when:** the claims of the Hotel over rows, but for those of numbers,
+  settle from `hc/`.
 
-**If the trial fails, the plan stops here** and is thought again. Steps 1 to 3
-still stand.
+**If the trial of a fold fails, the plan stops here** and is thought again.
+Steps 1 to 3 still stand.
 
 ### Step 5. `?~` calls HC first
 
 `?~` asks `hc/prover.hc`, read from the bundle, and falls to TypeScript only for
 what HC does not take. First for listed types, then for rows as step 4 lands.
 
-- **Needs:** step 2, and by 06c the trial of step 4. A limit on the ways.
+- **Needs:** step 2, and by 06c and 06e the trials of step 4. A limit on the
+  ways. What calls `mini` asks `sure` first (06e, section 5).
 - **Leaves TypeScript:** `claim-examples.ts`, 266, as its work is done in HC.
 - **Done when:** every document answers as before, but for claims that now
   settle, which are listed.
@@ -143,35 +154,35 @@ What is left knows nothing of HC: terms, what is `=`, and what follows
 
 ## 3. What leaves, and when
 
-| File                                                                                    | Lines | Leaves at                                  |
-| --------------------------------------------------------------------------------------- | ----- | ------------------------------------------ |
-| `claim.ts`                                                                              | 2,855 | Steps 3, 4 and 6; the rest at 9            |
-| `claim-examples.ts`                                                                     | 266   | Step 5                                     |
-| `claim-induction.ts`                                                                    | 354   | Step 4                                     |
-| `claim-count.ts`                                                                        | 214   | Step 6                                     |
-| `claim-faults.ts`                                                                       | 141   | Step 7                                     |
-| `claim-term.ts`, `claim-graph.ts`, `claim-solver.ts`, `claim-runs.ts`, `claim-state.ts` | 1,154 | Step 8, or they stay                       |
-| `inquiry.ts`                                                                            | 121   | Stays, and becomes the extension of step 4 |
+| File                                                                                    | Lines | Leaves at                                   |
+| --------------------------------------------------------------------------------------- | ----- | ------------------------------------------- |
+| `claim.ts`                                                                              | 2,855 | Steps 3, 4 and 6; the rest at 9             |
+| `claim-examples.ts`                                                                     | 266   | Step 5                                      |
+| `claim-induction.ts`                                                                    | 354   | Step 4                                      |
+| `claim-count.ts`                                                                        | 214   | Step 6                                      |
+| `claim-faults.ts`                                                                       | 141   | Step 7                                      |
+| `claim-term.ts`, `claim-graph.ts`, `claim-solver.ts`, `claim-runs.ts`, `claim-state.ts` | 1,154 | Step 8, or they stay                        |
+| `inquiry.ts`                                                                            | 121   | Goes with the last of `claim.ts`, at step 9 |
 
 ## 4. What may be left in TypeScript at the end
 
-1. **The place where the evaluator hands over an expression as it is applied.**
-   It is small and agnostic already, and it is what step 4 opens to HC.
-2. **The engine**, if step 8 is ruled so.
-3. **The kernel operators themselves**, `=`, `&`, `|` and the rest, as the
+1. **The engine**, if step 8 is ruled so.
+2. **The kernel operators themselves**, `=`, `&`, `|` and the rest, as the
    evaluator runs them.
 
-None of these says what an operation means. That is the test of "retired".
+Neither says what an operation means. That is the test of "retired".
 
 ## 5. What is in the way
 
-1. **Step 4 may not work.** It rests on an extension that is not designed, and
-   on a sketch.
-2. **Speed.** A prover in HC runs on the evaluator that it asks. Nothing here is
+1. **Step 4 may not work for folds.** Place by place is shown, and it is 11
+   claims. A fold that carries a state is 35, and is not tried.
+2. **Numbers are the most claims of any kind**, 40, and wait on step 6. So step
+   6 may have to come before step 5 is worth much.
+3. **Speed.** A prover in HC runs on the evaluator that it asks. Nothing here is
    measured.
-3. **Steps 6 and 7 change HC**, and each is a design of its own, with its own
+4. **Steps 6 and 7 change HC**, and each is a design of its own, with its own
    spec.
-4. **The documents must keep their answers** through every step. Each step is
+5. **The documents must keep their answers** through every step. Each step is
    checked by the claims that are written in `hc/` and `doc/`.
 
 ## 6. The measures
@@ -200,3 +211,7 @@ From [06b](06b-HCL-a-plan-for-the-mini-prover.md), section 7, and one more:
 - The lines that leave at each step are by the files and the rough counts of 02
   and 05. They do not add up to a proof that nothing else is needed.
 - Steps 4, 6 and 7 each need a spec of their own.
+- Step 4 was written twice. The first form rested on 06c, section 4, which 06e
+  withdrew. So the last sentence of
+  [06d](06d-HCL-the-prover-module-as-written.md), section 5, is withdrawn too:
+  06a, section 6, part 2, stands.
