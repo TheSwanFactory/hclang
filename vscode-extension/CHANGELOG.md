@@ -3,7 +3,7 @@
 All notable changes to the Homoiconic C VS Code extension will be documented in
 this file.
 
-## [Unreleased]
+## [0.2.9] - 2026-12-31
 
 ### Added
 
