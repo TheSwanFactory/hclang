@@ -63,7 +63,7 @@ current instant is a harness grant, `'clock:now'`, rather than an ambient name.
 ### 3.3 BLOBs (Binary Large Objects)
 
 - Direct byte representation: `\5\Bytes`
-- Base64 encoding: `0sBASE64`
+- Base64 encoding: `0sQUJD`
 
 ## 4. Identifiers
 

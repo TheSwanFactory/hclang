@@ -15,69 +15,108 @@ import {
 } from "../scan.ts";
 
 /**
- * The width in bits of one piece. Each has a spelling: `0b`, `0c`, `0o`, `0x`,
- * `0v` and `\n\…`. The set is closed under greatest common divisor, so every
- * join has one too.
+ * The width in bits of one piece. The set is closed under greatest common
+ * divisor, so the bitwise operators always have a grain to answer at.
  */
-export type Grain = 1 | 2 | 3 | 4 | 5 | 8;
+export type Grain = 1 | 2 | 3 | 4 | 5 | 6 | 8;
+
+/**
+ * How a row of Bits is cut and written, which is its type: `==` tells two rows
+ * apart by it, and `=` does not (a29/02 §3).
+ */
+interface Base {
+  readonly grain: Grain;
+  /** What a value prints with. Bytes print by a rule of their own. */
+  readonly prefix: string;
+  /** One digit of a literal. Bytes have none. */
+  readonly digit?: RegExp;
+  /** Whether each digit counts tens, so that not every piece is one (#727). */
+  readonly decimal?: boolean;
+  /**
+   * Whether bits that do not fill a piece get their zeros at the end. Base 64
+   * does that (RFC 4648), and every other base keeps the value (#717). Another
+   * base that takes its bits drops the ones at the end that fill no piece.
+   */
+  readonly fillsEnd?: boolean;
+}
+
+/** The base each sigil spells, by the letter after the leading zero. */
+const DIGIT_BASES: Readonly<Record<string, Base>> = {
+  b: Object.freeze({ grain: 1, prefix: "0b", digit: /[01]/ }),
+  c: Object.freeze({ grain: 2, prefix: "0c", digit: /[0-3]/ }),
+  o: Object.freeze({ grain: 3, prefix: "0o", digit: /[0-7]/ }),
+  x: Object.freeze({ grain: 4, prefix: "0x", digit: /[0-9a-fA-F]/ }),
+  // Binary-coded decimal: each digit is 4 bits.
+  d: Object.freeze({ grain: 4, prefix: "0d", digit: /[0-9]/, decimal: true }),
+  // The Roman numeral five, and the last of its own digits.
+  v: Object.freeze({ grain: 5, prefix: "0v", digit: /[0-9a-vA-V]/ }),
+  // The URL-safe base 64 of RFC 4648, so zero is `A`. Its last two digits may
+  // stand in a name, where the standard `+` and `/` are operators.
+  s: Object.freeze({
+    grain: 6,
+    prefix: "0s",
+    digit: /[A-Za-z0-9_-]/,
+    fillsEnd: true,
+  }),
+};
+
+/** The base whose every piece is a value, for each grain. */
+const GRAIN_BASES: Readonly<Record<Grain, Base>> = {
+  1: DIGIT_BASES.b,
+  2: DIGIT_BASES.c,
+  3: DIGIT_BASES.o,
+  4: DIGIT_BASES.x,
+  5: DIGIT_BASES.v,
+  6: DIGIT_BASES.s,
+  8: Object.freeze({ grain: 8, prefix: "" }),
+};
+
+/** The digits of base 64, in order. */
+const BASE_64 =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 /** What a bitwise operator does to two unsigned numbers of the same width. */
 export type BitOperation = (left: bigint, right: bigint) => bigint;
-
-/** The grain a base sigil spells, and the digits that spell its pieces. */
-const DIGIT_GRAINS: Readonly<Record<string, { grain: Grain; digit: RegExp }>> =
-  {
-    b: { grain: 1, digit: /[01]/ },
-    c: { grain: 2, digit: /[0-3]/ },
-    o: { grain: 3, digit: /[0-7]/ },
-    x: { grain: 4, digit: /[0-9a-fA-F]/ },
-    // The Roman numeral five, and the last of its own digits.
-    v: { grain: 5, digit: /[0-9a-vA-V]/ },
-  };
-
-/** The prefix a value of each digit grain prints with. */
-const DIGIT_PREFIX: Readonly<Record<Exclude<Grain, 8>, string>> = {
-  1: "0b",
-  2: "0c",
-  3: "0o",
-  4: "0x",
-  5: "0v",
-};
-
-/** What `valueType()` answers: the class together with a grain (a29/02 §3). */
-const GRAIN_TYPES: Readonly<Record<Grain, object>> = {
-  1: Object.freeze({ grain: 1 }),
-  2: Object.freeze({ grain: 2 }),
-  3: Object.freeze({ grain: 3 }),
-  4: Object.freeze({ grain: 4 }),
-  5: Object.freeze({ grain: 5 }),
-  8: Object.freeze({ grain: 8 }),
-};
 
 const commonGrain = (left: number, right: number): Grain =>
   right === 0 ? left as Grain : commonGrain(right, left % right);
 
 /** `value` in `width` bits, written in digits of `digitBits` bits each. */
-const digitsOf = (value: bigint, width: number, digitBits: number): string =>
-  width === 0
-    ? ""
-    : value.toString(2 ** digitBits).padStart(width / digitBits, "0");
+const digitsOf = (value: bigint, width: number, digitBits: number): string => {
+  if (width === 0) return "";
+  if (digitBits === 6) {
+    // `toString` has no base 64, so each digit is read as two octal ones.
+    return digitsOf(value, width, 3).replace(
+      /../g,
+      (pair) => BASE_64[parseInt(pair, 8)],
+    );
+  }
+  return value.toString(2 ** digitBits).padStart(width / digitBits, "0");
+};
 
 /** One digit as the bits of its piece. */
 const bitsOf = (digit: string, grain: Grain): string =>
-  parseInt(digit, 2 ** grain).toString(2).padStart(grain, "0");
+  (grain === 6 ? BASE_64.indexOf(digit) : parseInt(digit, 2 ** grain))
+    .toString(2).padStart(grain, "0");
 
 /**
- * The number a digit literal spells. `BigInt` reads every base JavaScript
- * spells, far faster than its digits can be read one by one. Bases 4 and 32 it
- * does not, so those are written as their bits first.
+ * The bits that `digits` spell, as one number. `BigInt` reads every base
+ * JavaScript spells, far faster than its digits can be read one by one. Bases
+ * 4, 32 and 64 it does not, so those are written as their bits first.
  */
-const valueOfLiteral = (lexeme: string, grain: Grain): bigint =>
-  BigInt(
-    grain === 2 || grain === 5
-      ? `0b${lexeme.slice(2).replace(/./g, (digit) => bitsOf(digit, grain))}`
-      : lexeme,
+const valueOfDigits = (digits: string, { grain, prefix }: Base): bigint => {
+  if (digits === "") return 0n;
+  if (grain === 4) return BigInt(`0x${digits}`);
+  return BigInt(
+    grain === 1 || grain === 3
+      ? `${prefix}${digits}`
+      : `0b${digits.replace(/./g, (digit) => bitsOf(digit, grain))}`,
   );
+};
+
+/** How many bits the pieces of `grain` that hold `width` bits have. */
+const filledWidth = (width: number, grain: Grain): number =>
+  Math.ceil(width / grain) * grain;
 
 /**
  * The bytes a text gives, one for each character as the byte spelling `\1\a`
@@ -93,8 +132,9 @@ const bytesOf = (text: string): number[] | undefined => {
  *
  * It acts as an array of its pieces, each one grain wide and of the same grain,
  * so `0x5f` hands out `0x5` and `0xf`. The bits and their width are the value,
- * which `=` compares; the grain is part of the type, which `==` compares too.
- * It is immutable: a join answers a new value.
+ * which `=` compares; the base is the type, which `==` compares too. Bits that
+ * take in other Bits convert them to their own type, as a string does with what
+ * it takes in (#717). It is immutable: a join answers a new value.
  */
 export class FrameBits extends FrameAtom {
   public static readonly BITS_START = "0";
@@ -121,7 +161,7 @@ export class FrameBits extends FrameAtom {
       const lexeme = `${FrameBits.BITS_START}${source}`;
       // The leading zero admits a base sigil or a decimal digit.
       if (source === "") {
-        const isBase = Object.hasOwn(DIGIT_GRAINS, char);
+        const isBase = Object.hasOwn(DIGIT_BASES, char);
         if (!isBase && FrameBits.BASE_LETTER.test(char)) {
           return lexFailure("blob-base", `${lexeme}${char}`);
         }
@@ -129,7 +169,8 @@ export class FrameBits extends FrameAtom {
       }
 
       // A base sigil with no digit is complete: the empty Bits of that grain.
-      const digit = DIGIT_GRAINS[source[0]]?.digit ?? /\d/;
+      const base = DIGIT_BASES[source[0]];
+      const digit = base?.digit ?? /\d/;
       return includeOrReserve(char, digit.test(char), lexeme);
     },
     finish: (): ScanResult => completeAtEnd(),
@@ -146,11 +187,12 @@ export class FrameBits extends FrameAtom {
    * sigil alone, such as `0x`, spells the empty Bits of its grain.
    */
   public static fromLiteral(lexeme: string): FrameBits {
-    const { grain } = DIGIT_GRAINS[lexeme[1]];
+    const base = DIGIT_BASES[lexeme[1]];
+    const digits = lexeme.slice(2);
     return new FrameBits(
-      lexeme.length === 2 ? 0n : valueOfLiteral(lexeme, grain),
-      (lexeme.length - 2) * grain,
-      grain,
+      valueOfDigits(digits, base),
+      digits.length * base.grain,
+      base,
     );
   }
 
@@ -163,21 +205,30 @@ export class FrameBits extends FrameAtom {
     return new FrameBits(BigInt(`0x${digits || "0"}`), digits.length * 4, 8);
   }
 
+  /** How these bits are cut and written. */
+  private readonly base: Base;
+
   /**
    * @param value The bits, read as one unsigned number.
-   * @param width How many bits there are, a multiple of `grain`.
-   * @param grain The width of one piece.
+   * @param width How many bits there are, a multiple of the grain.
+   * @param base The base, or a grain for the base whose every piece is a value.
    */
   constructor(
     protected readonly value: bigint,
     protected readonly width: number,
-    public readonly grain: Grain,
+    base: Grain | Base,
     meta: Context = NilContext,
   ) {
     super(meta);
-    if (width % grain !== 0) {
-      throw new RangeError(`Invalid width for grain ${grain}: ${width}`);
+    this.base = typeof base === "number" ? GRAIN_BASES[base] : base;
+    if (width % this.grain !== 0) {
+      throw new RangeError(`Invalid width for grain ${this.grain}: ${width}`);
     }
+  }
+
+  /** The width in bits of one piece. */
+  public get grain(): Grain {
+    return this.base.grain;
   }
 
   /** The bytes with no bits, spelled `\0\`. Each digit grain has its own. */
@@ -187,11 +238,10 @@ export class FrameBits extends FrameAtom {
 
   /**
    * Bits take in what has bits, and refuse the rest (#663 ruling 3). Bits are
-   * joined. A text gives one byte for each character, as the byte spelling
-   * does. A whole number that is not negative is one piece at this grain, and
-   * must fit. A list gives each element in turn, so `b [x, y]` is `(b x) y`.
-   * Before, anything but Bits, `0` and `1` was answered in place of the bits,
-   * which were dropped with no error.
+   * converted to this type and joined. A text gives one byte for each
+   * character, as the byte spelling does. A whole number that is not negative is
+   * written in digits of this base. A list gives each element in turn, so
+   * `b [x, y]` is `(b x) y`.
    */
   public override apply(argument: Frame, parameter: Frame): Frame {
     const value = argument.referent();
@@ -209,9 +259,11 @@ export class FrameBits extends FrameAtom {
         ? this.refusalOf(argument)
         : this.join(FrameBits.fromBytes(bytes));
     }
-    // kind test: a whole number is one piece.
+    // kind test: a whole number is written in digits.
     if (value instanceof FrameInt) {
-      return this.withPiece(value.data) ?? this.refusalOf(argument);
+      return value.data < 0n
+        ? this.refusalOf(argument)
+        : this.withNumber(value.data);
     }
     // A list is what collects its argument. It gives its elements, each
     // applied in turn. A named member is not an element, so it gives nothing,
@@ -227,17 +279,21 @@ export class FrameBits extends FrameAtom {
   }
 
   /**
-   * The same bits at this grain, when their width is a whole number of its
-   * pieces. `=` compares bits and width whatever the grain, so the cast equals
+   * The same bits in this base, when each of its pieces is then a digit. `=` compares bits and width whatever the base, so the cast equals
    * what it was made from.
    */
   public override castFrom(value: Frame): Frame | null | undefined {
     // kind test: only Bits have a grain to change.
     if (!(value instanceof FrameBits)) return undefined;
+    if (value.base === this.base) return value;
     if (value.width % this.grain !== 0) return null;
-    return value.grain === this.grain
-      ? value
-      : new FrameBits(value.value, value.width, this.grain);
+    if (this.base.decimal && /[a-f]/.test(value.nibbles())) return null;
+    return new FrameBits(value.value, value.width, this.base);
+  }
+
+  /** The bits as hexadecimal digits, for a width that is a multiple of 4. */
+  private nibbles(): string {
+    return digitsOf(this.value, this.width, 4);
   }
 
   /** The refusal of an argument that has no bits to give these. */
@@ -248,32 +304,31 @@ export class FrameBits extends FrameAtom {
   }
 
   /**
-   * These bits followed by `piece` as one piece at this grain, or undefined
-   * when it does not fit in one. A byte has no digit, so a piece on the empty
-   * bytes is one bit: `\0\ 1` is `0b1`, while `0c 3` is `0c3`.
+   * These bits followed by `number`, written in as many digits of this base as
+   * it needs (#727): `0x 27` is `0x1b` and `0d 27` is `0d27`.
    */
-  private withPiece(piece: bigint): FrameBits | undefined {
-    const grain = this.width === 0 && this.grain === 8 ? 1 : this.grain;
-    return piece < 0n || piece >= (1n << BigInt(grain))
-      ? undefined
-      : this.join(new FrameBits(piece, grain, grain));
+  private withNumber(number: bigint): FrameBits {
+    const digits = this.base.decimal ? `${number}` : number.toString(2);
+    return this.base.decimal
+      ? this.followedBy(BigInt(`0x${digits}`), digits.length * 4)
+      : this.followedBy(number, filledWidth(digits.length, this.grain));
   }
 
   /**
-   * These bits `count` times over, at the same grain, as an integer repeats a
+   * These bits `count` times over, in the same base, as an integer repeats a
    * text and a list (#663 ruling 2). None of them is the empty Bits (spec
    * a32/01, 2.3), and the answer is bounded by its pieces.
    */
   public override repetitionFor(count: bigint): Frame {
     if (count === 0n || this.width === 0) {
-      return new FrameBits(0n, 0, this.grain);
+      return new FrameBits(0n, 0, this.base);
     }
     if (exceedsBudget(BigInt(this.width / this.grain) * count)) {
       return overBudget(count);
     }
     const times = Number(count);
     const digits = digitsOf(this.value, this.width, 1).repeat(times);
-    return new FrameBits(BigInt(`0b${digits}`), this.width * times, this.grain);
+    return new FrameBits(BigInt(`0b${digits}`), this.width * times, this.base);
   }
 
   /**
@@ -299,23 +354,51 @@ export class FrameBits extends FrameAtom {
   }
 
   /**
-   * These bits followed by `right`'s, at the greatest common divisor of the two
-   * grains, which divides the total width and depends on the types alone
-   * (a29/04).
+   * These bits followed by `right`'s, converted to this type (#717). They are
+   * cut at this grain, and zeros fill the last piece: `0c 0b011` is `0c03`.
+   * Bits from a base that fills at the end are the exception: what is left over
+   * there is its fill, so it is dropped, and `\0\ 0sQQ` is `\1\A`.
+   *
+   * Decimal digits are not a cut of other bits, so they are written from the
+   * number those spell. `0d` alone answers that number itself, which is how
+   * Bits are read as one: `0d 0xf` is `15` (#727).
    */
-  private join(right: FrameBits): FrameBits {
+  private join(right: FrameBits): Frame {
+    if (this.base.decimal) {
+      if (this.width === 0) return Frame.count(right.number());
+      if (!right.base.decimal && right.width > 0) {
+        return this.withNumber(right.value);
+      }
+    }
+    if (right.base.fillsEnd && !this.base.fillsEnd) {
+      const spare = right.width % this.grain;
+      return this.followedBy(right.value >> BigInt(spare), right.width - spare);
+    }
+    const width = filledWidth(right.width, this.grain);
+    const missing = this.base.fillsEnd ? width - right.width : 0;
+    return this.followedBy(right.value << BigInt(missing), width);
+  }
+
+  /** These bits followed by `width` more, which are whole pieces of this base. */
+  private followedBy(value: bigint, width: number): FrameBits {
     return new FrameBits(
-      (this.value << BigInt(right.width)) | right.value,
-      this.width + right.width,
-      commonGrain(this.grain, right.grain),
+      (this.value << BigInt(width)) | value,
+      this.width + width,
+      this.base,
     );
+  }
+
+  /** The number these bits spell, which decimal digits spell in tens. */
+  private number(): bigint {
+    return this.base.decimal ? BigInt(this.nibbles() || "0") : this.value;
   }
 
   /**
    * These bits and `right`'s, combined position by position (spec a30).
    *
    * The widths must match, and the answer has the greatest common divisor of
-   * the two grains, as a join has. A value one bit wide applies to every bit of
+   * the two grains, since neither side receives the other. It is never decimal:
+   * what an operator makes of two decimal digits need not be one. A value one bit wide applies to every bit of
    * a value of another width and leaves its grain alone, so `0x5 +^ 0b1` is
    * the nibble `0xa`.
    */
@@ -338,7 +421,8 @@ export class FrameBits extends FrameAtom {
 
   /**
    * Every bit exchanged, width and grain kept: what `.!` answers, and what
-   * `+^ 0b1` answers too (spec a31/18). The empty Bits is its own complement.
+   * `+^ 0b1` answers too (spec a31/18). That of a decimal digit need not be one,
+   * so `0d9.!` is `0x6`. The empty Bits is its own complement.
    */
   public complement(): FrameBits {
     const ones = (1n << BigInt(this.width)) - 1n;
@@ -350,9 +434,12 @@ export class FrameBits extends FrameAtom {
     return this.complement();
   }
 
-  /** Whether a piece has a digit of its own, as a byte has not. */
+  /**
+   * Whether every piece of this grain has a digit in this base. A byte has none,
+   * and `0xf` has none in `0d`.
+   */
   public hasDigits(): boolean {
-    return this.grain !== 8;
+    return this.base.digit !== undefined && !this.base.decimal;
   }
 
   /** Whether this is one bit, and so one side of a Contrast. */
@@ -375,9 +462,9 @@ export class FrameBits extends FrameAtom {
       : Frame.nil;
   }
 
-  /** The grain is part of the type, so `==` also requires the same grain. */
+  /** The base is the type, so `==` also requires the same base. */
   public override valueType(): unknown {
-    return GRAIN_TYPES[this.grain];
+    return this.base;
   }
 
   /** `.#` counts pieces. */
@@ -397,14 +484,14 @@ export class FrameBits extends FrameAtom {
   /** The pieces in order, first piece first; a single piece is itself. */
   public override elements(): Frame[] {
     if (this.width === this.grain) return [this];
-    // A byte has no digit of its own, so it is read as two hexadecimal ones.
-    const digitBits = this.grain === 8 ? 4 : this.grain;
+    // A piece is read back from digits `parseInt` knows, one or two of them.
+    const digitBits = this.grain === 8 ? 4 : this.grain === 6 ? 3 : this.grain;
     const perPiece = this.grain / digitBits;
     const digits = digitsOf(this.value, this.width, digitBits);
     return Array.from({ length: digits.length / perPiece }, (_, index) => {
       const at = index * perPiece;
       const piece = parseInt(digits.slice(at, at + perPiece), 2 ** digitBits);
-      return new FrameBits(BigInt(piece), this.grain, this.grain);
+      return new FrameBits(BigInt(piece), this.grain, this.base);
     });
   }
 
@@ -455,7 +542,7 @@ export class FrameBits extends FrameAtom {
   }
 
   public override string_prefix(): string {
-    if (this.grain !== 8) return DIGIT_PREFIX[this.grain];
+    if (this.grain !== 8) return this.base.prefix;
     const mark = FrameBits.BYTES_DELIMITER;
     return `${mark}${this.byteLength()}${mark}`;
   }

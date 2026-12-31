@@ -305,11 +305,11 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
         ["H | [.h 0x1; .t 0xa3;]", "[0x1, [0xa, 0b0011]]"],
         ["R | [.h 0x1; .ts 0xa3a4;]", "[0x1, [[0xa, 0b0011], [0xa, 0b0100]]]"],
         ["C | [.c 0xb3; .d 0x1;]", "[[0xb, 0b0011], 0x1]"],
-        // A join has the finest grain of its parts, and the same bits.
-        ["(H | [.h 0x1; .t 0xa3;]) | \\0\\", "0b000110100011"],
-        ["((H | [.h 0x1; .t 0xa3;]) | \\0\\) = 0x1a3", "<>"],
-        ["((R | [.h 0x1; .ts 0xa3a4;]) | \\0\\) = 0x1a3a4", "<>"],
-        ["(P | [.a 0x1; .b 0xab;]) | \\0\\", "0x1ab"],
+        // Bits of grain 1 take in any others whole, so none are filled (#717).
+        ["(H | [.h 0x1; .t 0xa3;]) | 0b", "0b000110100011"],
+        ["((H | [.h 0x1; .t 0xa3;]) | 0b) = 0x1a3", "<>"],
+        ["((R | [.h 0x1; .ts 0xa3a4;]) | 0b) = 0x1a3a4", "<>"],
+        ["(P | [.a 0x1; .b 0xab;]) | 0x", "0x1ab"],
       ], NEST);
     });
 
@@ -376,7 +376,7 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
       for (const [layout, blob] of layouts) {
         const parsed = last(`${NEST}[${layout} ${blob}]`);
         expect(parsed, `${layout} ${blob}`).not.toContain("$!");
-        const rebuilt = `((${layout} | (${layout} ${blob})) | \\0\\) = ${blob}`;
+        const rebuilt = `((${layout} | (${layout} ${blob})) | 0b) = ${blob}`;
         expect(last(NEST + rebuilt), `${layout} ${blob}`).toEqual("<>");
       }
     });
@@ -458,7 +458,7 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
         ["<A, B> 0x12", "[.a 0b0001; .b 0b0010;]"],
         // `A` has every field of that object too, and would pass over `.b`.
         ["<A, B> | (<A, B> 0x12)", "[0b0001, 0b0010]"],
-        ["(<A, B> | (<A, B> 0x12)) | \\0\\", "0b00010010"],
+        ["(<A, B> | (<A, B> 0x12)) | 0b", "0b00010010"],
         ["<B, A> | (<B, A> 0x12)", "[0b0001, 0b0010]"],
         ["<A, B> | (<A, B> 0x1)", "[0b0001]"],
         // An object written by hand is built the same way.
@@ -487,7 +487,7 @@ describe("execute: bit schemas (spec a32/01 8.3 to 8.7 and 8.9)", () => {
         // Both options name `.h` and `.t`, and `X` passes over `.b` in `.t`.
         ["<X, Y> 0x123", "[.h 0b0001; .t [.a 0b0010; .b 0b0011;];]"],
         ["<X, Y> | (<X, Y> 0x123)", "[0b0001, [0b0010, 0b0011]]"],
-        ["(<X, Y> | (<X, Y> 0x123)) | \\0\\", "0b000100100011"],
+        ["(<X, Y> | (<X, Y> 0x123)) | 0b", "0b000100100011"],
         ["<X, Y> | [.h 0x1; .t [.a 0x2; .b 0x3;];]", "[0x1, [0x2, 0x3]]"],
         // The elements of a repetition do the same.
         [

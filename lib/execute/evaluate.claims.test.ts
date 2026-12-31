@@ -245,17 +245,18 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       asked(rows, ".p <[Loose]>, .q <[Loose]>", [
         ["(xorridor [p, q]) ~ <0b0.<>>", OPEN],
       ]);
-      // `=` ignores the grain, so `0b01` is a `Quad` and is no piece of `0c`.
+      // `=` ignores the grain, so `0b01` is a `Quad` and is no piece of `0c`,
+      // though `0c` converts it to one (#717).
       const quads = ".Quad <.?+ {_ ~ <0c0, 0c1, 0c2, 0c3>};>;";
       const gathered = "((xs & {_}) | 0c) ~ <0c0.<>>";
       expect(answer(`${quads} .f (.xs <[Quad]>)^{${gathered}}; f [0b01, 0b10]`))
-        .toBe("()");
+        .toBe("<>");
       asked(quads, ".xs <[Quad]>", [[gathered, OPEN]]);
       // Nor when the type lists the pieces itself.
       const listed = ".Listed <0c0, 0c1, 0c2, 0c3>;";
       expect(
         answer(`${listed} .f (.xs <[Listed]>)^{${gathered}}; f [0b01, 0b10]`),
-      ).toBe("()");
+      ).toBe("<>");
       asked(listed, ".xs <[Listed]>", [[gathered, OPEN]]);
     });
 
@@ -582,7 +583,7 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
         ["(a |&| [1]) = 5", OPEN],
         ["(a |&| 5) = 5", OPEN],
         ["([a] | 0) = 0", OPEN],
-        ["([a] | \\0\\) = a", SOME],
+        ["([a] | \\0\\) = a", OPEN],
         ["(a .< 3) = <>", OPEN],
         ["(a 5) = 1", OPEN],
         ["(5 a) = 1", OPEN],
@@ -1077,8 +1078,9 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
       ["(zs | 0b) ~ <B>", "<>"],
       ["((zs | 0b) & {_}) = zs", "<>"],
       // Folded into a row of another grain, or one that is not empty, it is
-      // another row.
-      ["((xs & {_}) | 0c) ~ <B>", SOME],
+      // another row. It is of the grain it is folded into (#717), so there is
+      // no example of a `B`.
+      ["((xs & {_}) | 0c) ~ <B>", OPEN],
       ["(xs | 0b1) = xs", OPEN],
     ]);
   });

@@ -9,9 +9,12 @@ this file.
 
 - Highlight `0c`, the quaternary spelling of Bits, as a number (#705).
 - Highlight `0v`, the base-32 spelling of Bits, as a number (#715).
+- Highlight `0d`, the decimal spelling of Bits, as a number (#727).
 
 ### Changed
 
+- Highlight `0s`, the base-64 spelling of Bits, as a number like the others,
+  with the URL-safe digits `-` and `_` (#717).
 - `0X5` is no longer highlighted as a number, since the lexer refuses it (#705).
 
 ## [0.2.8] - 2026-11-09

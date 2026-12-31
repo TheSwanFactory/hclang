@@ -64,12 +64,18 @@ Deno.test("each base's digits are one number, and no other digit is (#705)", () 
   expect(first("0o17")).toEqual(`${integer}.octal.hclang`);
   expect(first("0x5f")).toEqual(`${integer}.hexadecimal.hclang`);
   expect(first("0v012vV")).toEqual(`${integer}.base32.hclang`);
+  expect(first("0d27")).toEqual(`${integer}.binary-coded-decimal.hclang`);
+  expect(first("0sQUJD-_")).toEqual(`${integer}.base64.hclang`);
+  expect(first("0d")).toEqual(`${integer}.binary-coded-decimal.hclang`);
+  expect(first("0s")).toEqual(`${integer}.base64.hclang`);
   expect(first("0b")).toEqual(`${integer}.binary.hclang`);
   expect(first("0c")).toEqual(`${integer}.quaternary.hclang`);
   expect(first("0o")).toEqual(`${integer}.octal.hclang`);
   expect(first("0x")).toEqual(`${integer}.hexadecimal.hclang`);
   expect(first("0v")).toEqual(`${integer}.base32.hclang`);
-  for (const source of ["0c4", "0c14", "0X5", "0vw", "0V1"]) {
+  for (
+    const source of ["0c4", "0c14", "0X5", "0vw", "0V1", "0d2a", "0D2", "0S"]
+  ) {
     expect(first(source)).toBeUndefined();
   }
 });

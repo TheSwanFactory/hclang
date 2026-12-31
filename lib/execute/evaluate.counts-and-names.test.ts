@@ -222,7 +222,7 @@ describe("execute: counts and names (spec a32/01 2.1, 3.1, 6.1, 6.2)", () => {
     it("and an error names it by its value", () => {
       expectRows([
         ["(-007) “a”", "$!.repetition-count -7"],
-        ["0b1 007", "$!.bit-domain 0b1 7"],
+        ["0b1 (-007)", "$!.bit-domain 0b1 -7"],
       ]);
     });
 

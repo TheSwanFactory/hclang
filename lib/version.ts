@@ -1,2 +1,2 @@
 /** The current version of the HC interpreter. */
-export const VERSION = "0.97.6";
+export const VERSION = "0.98.0";

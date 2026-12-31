@@ -23,7 +23,7 @@ const shown = (frames: Frame[]): string[] => frames.map((f) => f.toString());
 
 describe("FrameBits syntax", () => {
   it("reserves every letter that spells no base (#705)", () => {
-    for (const char of ["t", "s", "q", "w", "B", "X", "V", "é"]) {
+    for (const char of ["t", "q", "w", "B", "X", "V", "S", "D", "é"]) {
       expect(scan(char, "")).toEqual({
         disposition: ScanDisposition.Error,
         message: `$!.lex-blob-base 0${char}`,
@@ -32,7 +32,7 @@ describe("FrameBits syntax", () => {
   });
 
   it("reads a base sigil with no digit as the empty Bits of its grain", () => {
-    for (const sigil of ["b", "c", "o", "x", "v"]) {
+    for (const sigil of ["b", "c", "o", "x", "d", "v", "s"]) {
       expect(scan(" ", sigil).disposition).toEqual(
         ScanDisposition.CompleteRedispatch,
       );
@@ -60,6 +60,10 @@ describe("FrameBits syntax", () => {
       ["v8", "v", "w"],
       ["vv", "V", "W"],
       ["v", "0", "."],
+      ["d1", "9", "a"],
+      ["s", "A", "+"],
+      ["sQ", "-", "/"],
+      ["sQ", "_", "="],
     ];
 
     cases.forEach(([source, valid, invalid]) => {
@@ -71,6 +75,21 @@ describe("FrameBits syntax", () => {
         ScanDisposition.CompleteRedispatch,
       );
     });
+  });
+});
+
+describe("FrameBits base 64", () => {
+  it("ends at an operator, as every other base does (#717)", () => {
+    for (const source of ["sQUI", "x5f"]) {
+      for (const operator of ["=", "+", "/"]) {
+        expect(scan(operator, source).disposition).toEqual(
+          ScanDisposition.CompleteRedispatch,
+        );
+      }
+    }
+    for (const digit of ["-", "_"]) {
+      expect(scan(digit, "sQUI").disposition).toEqual(ScanDisposition.Consume);
+    }
   });
 });
 
@@ -90,6 +109,14 @@ describe("FrameBits", () => {
     ) {
       expect(bits(lexeme).toString()).toEqual(lexeme.toLowerCase());
     }
+    for (
+      const lexeme of [
+        "0d0027",
+        "0d",
+        "0sAAQUJD",
+        "0sABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
+      ]
+    ) expect(bits(lexeme).toString()).toEqual(lexeme);
     expect(bytes("Hi").toString()).toEqual("\\2\\Hi");
     expect(bytes("\u0000\u00ff").toString()).toEqual("\\2\\\u0000\u00ff");
     expect(bytes("").toString()).toEqual("\\0\\");
@@ -108,6 +135,8 @@ describe("FrameBits", () => {
       [bits("0o17"), ["0o1", "0o7"], "6"],
       [bits("0x5f"), ["0x5", "0xf"], "8"],
       [bits("0v5v"), ["0v5", "0vv"], "10"],
+      [bits("0d27"), ["0d2", "0d7"], "8"],
+      [bits("0sa_"), ["0sa", "0s_"], "12"],
       [bytes("Hi"), ["\\1\\H", "\\1\\i"], "16"],
       [bytes("\u0000\u00ff"), ["\\1\\\u0000", "\\1\\\u00ff"], "16"],
     ];
@@ -145,10 +174,8 @@ describe("FrameBits", () => {
     expect(holds(bits("0v85"), bits("0b0100000101"))).toBe(true);
     expect(holds(bits("0v1"), bits("0b1"))).toBe(false);
     expect(holds(bits("0b01"), bits("0b1"))).toBe(false);
-    // Five bits used to print, and so to compare, as the eight of `0x0b`.
-    const five = bits("0x5").call(bits("0b1"));
-    expect(holds(five, bits("0x0b"))).toBe(false);
-    expect(holds(five, bits("0b01011"))).toBe(true);
+    expect(holds(bits("0d27"), bits("0x27"))).toBe(true);
+    expect(holds(bits("0sQUJD"), bytes("ABC"))).toBe(true);
     expect(holds(bits("0b1"), new FrameCount(1n))).toBe(false);
   });
 
@@ -162,29 +189,34 @@ describe("FrameBits", () => {
     expect(holds(bits("0vv"), bits("0vV"))).toBe(true);
     expect(holds(bits("0vv"), bits("0b11111"))).toBe(false);
     expect(holds(bits("0x5f").at(0), bits("0x5"))).toBe(true);
+    // Two bases of one grain are two types.
+    expect(holds(bits("0d27"), bits("0x27"))).toBe(false);
+    expect(holds(bits("0d27").at(0), bits("0d2"))).toBe(true);
   });
 
-  it("joins at the greatest common divisor of the grains (a29/04)", () => {
+  it("converts the Bits it takes in to its own type (#717)", () => {
     const cases: [FrameBits, FrameBits, string][] = [
       [bits("0b10"), bits("0b1"), "0b101"],
-      [bits("0x5"), bits("0b1"), "0b01011"],
+      [bits("0c"), bits("0b0011"), "0c03"],
+      [bits("0c3"), bits("0b01"), "0c31"],
+      [bits("0b"), bits("0c03"), "0b0011"],
       [bits("0b1"), bits("0x5"), "0b10101"],
-      [bytes("H"), bits("0x5"), "0x485"],
-      [bits("0o7"), bits("0xf"), "0b1111111"],
+      [bits("0c"), bits("0x1b"), "0c0123"],
+      [bits("0x"), bits("0c03"), "0x3"],
       [bits("0o7"), bits("0o1"), "0o71"],
-      [bits("0c1"), bits("0c3"), "0c13"],
-      [bits("0c1"), bits("0xf"), "0c133"],
-      [bytes("H"), bits("0c1"), "0c10201"],
-      [bits("0c1"), bits("0o7"), "0b01111"],
-      [bits("0c1"), bits("0b1"), "0b011"],
       [bits("0v8"), bits("0v5"), "0v85"],
-      [bits("0v1"), bits("0b1"), "0b000011"],
-      [bits("0v1"), bits("0c3"), "0b0000111"],
-      [bits("0o7"), bits("0v1"), "0b11100001"],
-      [bits("0v1"), bits("0xf"), "0b000011111"],
-      [bits("0v1"), bytes("H"), "0b0000101001000"],
+      [bits("0x"), bytes("Hi"), "0x4869"],
+      [bytes(""), bits("0x4142"), "\\2\\AB"],
       [bytes("H"), bytes("i"), "\\2\\Hi"],
-      [bytes(""), bytes("i"), "\\1\\i"],
+      // Zeros on the left fill a piece, which keeps the value.
+      [bits("0c"), bits("0b1"), "0c1"],
+      [bits("0c"), bits("0b011"), "0c03"],
+      [bits("0x"), bits("0b11011"), "0x1b"],
+      [bits("0o7"), bits("0xf"), "0o717"],
+      [bytes("H"), bits("0x5"), "\\2\\H\u0005"],
+      // Nothing is taken in from Bits that have none.
+      [bits("0x5"), bits("0b"), "0x5"],
+      [bits("0x"), bits("0b"), "0x"],
     ];
     for (const [left, right, joined] of cases) {
       const before = shown([left, right]);
@@ -193,27 +225,103 @@ describe("FrameBits", () => {
     }
   });
 
-  it("appends a whole number as one piece at its grain (#663)", () => {
-    const value = bits("0b001");
-    expect(value.call(new FrameCount(0n)).toString()).toEqual("0b0010");
-    expect(value.call(new FrameInt(1n)).toString()).toEqual("0b0011");
-    expect(bits("0x5").call(new FrameCount(1n)).toString()).toEqual("0x51");
-    expect(bits("0x5").call(new FrameCount(15n)).toString()).toEqual("0x5f");
-    expect(bits("0v").call(new FrameCount(31n)).toString()).toEqual("0vv");
-    expect(bits("0v").call(new FrameCount(32n)).toString()).toEqual(
-      "$!.bit-domain 0v 32",
+  it("fills base 64 at the end, as any encoder does (#717)", () => {
+    for (const text of ["", "A", "AB", "ABC", "Hi there", "\u0000\u00ff"]) {
+      expect(bits("0s").call(bytes(text)).toString()).toEqual(
+        `0s${btoa(text).replace(/=+$/, "")}`,
+      );
+    }
+    expect(bits("0sQ").call(bits("0b011")).toString()).toEqual("0sQY");
+  });
+
+  it("drops the fill of base 64, so bytes come back (#717)", () => {
+    for (const text of ["", "A", "AB", "ABC", "Hi there", "\u0000\u00ff"]) {
+      const written = bits("0s").call(bytes(text));
+      expect(bytes("").call(written).toString()).toEqual(
+        bytes(text).toString(),
+      );
+    }
+    const cases: [string, string, string][] = [
+      ["0x", "0sQUJD", "0x414243"],
+      ["0x", "0sQ", "0x4"],
+      ["0x5", "0sQ", "0x54"],
+      // What fills no piece is dropped, whatever it holds.
+      ["0x", "0sB", "0x0"],
+      // Four bits of fill are a whole piece of hexadecimal.
+      ["0x", "0sQQ", "0x410"],
+      ["0b", "0sQQ", "0b010000010000"],
+      ["0sQ", "0sQ", "0sQQ"],
+    ];
+    for (const [left, right, answer] of cases) {
+      expect(bits(left).call(bits(right)).toString()).toEqual(answer);
+    }
+  });
+
+  it("reads Bits as a number with `0d`, which is binary-coded (#727)", () => {
+    const cases: [string, string, string][] = [
+      ["0d", "0xf", "15"],
+      ["0d", "0b0011", "3"],
+      ["0d", "0sb", "27"],
+      ["0d", "0x27", "39"],
+      ["0d", "0d0027", "27"],
+      ["0d", "0b", "0"],
+      ["0d", "0d", "0"],
+      // One with digits is given more of them.
+      ["0d2", "0d7", "0d27"],
+      ["0d2", "0d07", "0d207"],
+      ["0d1", "0xf", "0d115"],
+      ["0d1", "0b", "0d1"],
+      // Its own bits are what another base takes in.
+      ["0x", "0d27", "0x27"],
+      ["0b", "0d27", "0b00100111"],
+    ];
+    for (const [left, right, answer] of cases) {
+      expect(bits(left).call(bits(right)).toString()).toEqual(answer);
+    }
+    expect(bits("0d").call(bits("0xf"))).toBeInstanceOf(FrameCount);
+  });
+
+  it("answers a bitwise operator on decimal digits in hexadecimal", () => {
+    expect(bits("0d9").complement().toString()).toEqual("0x6");
+    expect(
+      bits("0d27").combine(bits("0d11"), (one, other) => one ^ other)
+        .toString(),
+    ).toEqual("0x36");
+    expect(
+      bits("0d9").combine(bits("0b1"), (one, other) => one ^ other).toString(),
+    ).toEqual("0x6");
+  });
+
+  it("writes a whole number in the digits of its base (#663, #727)", () => {
+    const cases: [string, bigint, string][] = [
+      ["0b001", 0n, "0b0010"],
+      ["0b001", 1n, "0b0011"],
+      ["0b", 3n, "0b11"],
+      ["0x5", 15n, "0x5f"],
+      ["0x5", 27n, "0x51b"],
+      ["0x", 27n, "0x1b"],
+      ["0c", 27n, "0c123"],
+      ["0v", 31n, "0vv"],
+      ["0v", 32n, "0v10"],
+      ["0s", 27n, "0sb"],
+      ["0d", 15n, "0d15"],
+      ["0d", 0n, "0d0"],
+      ["0d1", 15n, "0d115"],
+    ];
+    for (const [left, number, answer] of cases) {
+      expect(bits(left).call(new FrameCount(number)).toString()).toEqual(
+        answer,
+      );
+    }
+    expect(FrameBits.empty().call(new FrameCount(65n)).toString()).toEqual(
+      "\\1\\A",
     );
-    expect(value.toString()).toEqual("0b001");
-    // One that does not fit in a piece is refused, and so is a negative.
-    expect(value.call(new FrameCount(2n)).toString()).toEqual(
-      "$!.bit-domain 0b001 2",
+    expect(bytes("a").call(new FrameInt(16706n)).toString()).toEqual(
+      "\\3\\aAB",
     );
+    // A negative has no digits.
     expect(bits("0x5").call(new FrameInt(-1n)).toString()).toEqual(
       "$!.bit-domain 0x5 -1",
-    );
-    // The empty Bits have no grain, so a piece there is one bit.
-    expect(FrameBits.empty().call(new FrameCount(1n)).toString()).toEqual(
-      "0b1",
     );
   });
 

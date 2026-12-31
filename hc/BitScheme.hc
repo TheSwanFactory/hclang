@@ -323,10 +323,11 @@ same grain:
 # [<>, (), ()]
 ```
 
-Joining takes the largest grain that divides both, so the print is always exact:
+Joining converts the right side to the grain of the left, filling with zeros on
+the left when the bits do not divide evenly:
 ```
-; [0x5 0b1, \1\H 0x5, 0o7 0xf]
-# [0b01011, 0x485, 0b1111111]
+; [0x5 0b1, \1\H 0x69, 0o7 0xf]
+# [0x51, \2\Hi, 0o717]
 ```
 
 A piece is bits, not a number, so decoding says what each bit is worth and then
@@ -339,7 +340,7 @@ uses ordinary HC application and reduction. `Decode` reads grain one:
 
 The same pieces feed all element consumers. `&|&` makes Cartesian pairs of pieces
 and `|&|` zips them; `[] + bits` collects pieces, and text `+ bits` joins the
-pieces as they print. Applying an integer `0` or `1` to bits appends that bit. The
+pieces as they print. Applying an integer to bits appends its digits. The
 loads of `.###` are the widths of the pieces. The whole is a weighted Size
 terminal.
 ```
@@ -517,7 +518,7 @@ whole stream:
 ```
 ; fb-parse | [.start fb-start; .commands (op.x mvga-x op.y mvga-y);]
 # [0xf4a3b0ff3c, [[0xa, 0b0000000000000100], [0xb, 0b0000000000000010]]]
-; ((fb-parse | (fb-parse fb-bits)) | \0\) = fb-bits
+; ((fb-parse | (fb-parse fb-bits)) | 0b) = fb-bits
 # <>
 ```
 
