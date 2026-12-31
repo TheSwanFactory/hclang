@@ -224,11 +224,6 @@
     "blob-literals": {
       "patterns": [
         {
-          "name": "string.unquoted.blob.base64.hclang",
-          "match": "\\b0s[A-Za-z0-9+/=]+\\b",
-          "comment": "Base64 encoded binary data"
-        },
-        {
           "name": "string.unquoted.blob.raw.hclang",
           "match": "\\\\\\d+\\\\[^\\\\]*\\\\",
           "comment": "Raw byte strings \\length\\content\\"
@@ -281,6 +276,16 @@
           "name": "constant.numeric.integer.base32.hclang",
           "match": "\\b0v[0-9A-Va-v]*\\b",
           "comment": "Base 32: 0v012v"
+        },
+        {
+          "name": "constant.numeric.integer.base64.hclang",
+          "match": "\\b0s[A-Za-z0-9+/]*",
+          "comment": "Base 64: 0sQUJD, whose digits include + and /"
+        },
+        {
+          "name": "constant.numeric.integer.binary-coded-decimal.hclang",
+          "match": "\\b0d[0-9]*\\b",
+          "comment": "Binary-coded decimal: 0d27"
         },
         {
           "name": "constant.numeric.integer.decimal.hclang",

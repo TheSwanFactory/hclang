@@ -415,7 +415,8 @@ compares there, and a cast down from it reads the number's exact value:
 # 1.408.055.1212
 ```
 
-Explicit `0b`, `0c`, `0o`, `0x`, and `0v` forms are blobs, not numeric integers.
+Explicit `0b`, `0c`, `0o`, `0x`, `0d`, `0v` and `0s` forms are blobs, not
+numeric integers.
 
 #### Times
 
@@ -453,7 +454,7 @@ makes it trivial to represent Binary Large OBjects directly inside a
 human-readable document.
 
 - `\5\Bytes`
-- `0b101`, `0c13`, `0o755`, `0xDEADBEEF`, `0v012v`
+- `0b101`, `0c13`, `0o755`, `0xDEADBEEF`, `0d27`, `0v012v`, `0sQUJD`
 
 Any other letter right after a leading `0` is reserved for a base HC does not
 have yet, so `0q1` and `0X5` are lexical errors. A sigil with no digit after it,
@@ -468,11 +469,14 @@ is zero times `q1`.
 ```
 
 They are one type, bits indexed by _grain_: the width of one piece. `0b` has
-grain 1, `0c` 2, `0o` 3, `0x` 4, `0v` 5 and `\n\…` 8. The digits of `0c`, which
-is quaternary, are `0` to `3`. Those of `0v`, whose `v` is the Roman numeral
-five, are `0` to `9` and then `a` to `v`. A digit may be upper case, and prints
-in lower case. The value acts as an array of its pieces, each of the same grain,
-so `.#` counts pieces and `.##` counts bits.
+grain 1, `0c` 2, `0o` 3, `0x` 4, `0d` 4, `0v` 5, `0s` 6 and `\n\…` 8. The digits
+of `0c`, which is quaternary, are `0` to `3`. Those of `0v`, whose `v` is the
+Roman numeral five, are `0` to `9` and then `a` to `v`. A digit may be upper
+case, and prints in lower case. The digits of `0s` are those of base 64 (RFC
+4648), so case matters there and zero is `A`. `0d` is binary-coded decimal:
+`0d27` has the bits of `0x27`, and no digit above `9`. The value acts as an
+array of its pieces, each of the same grain, so `.#` counts pieces and `.##`
+counts bits.
 
 ```hc
 ; [0b101 & {_}, 0x5f & {_}, \2\Hi & {_}]
@@ -483,38 +487,66 @@ so `.#` counts pieces and `.##` counts bits.
 # [[0c1, 0c3], 4, <>]
 ; [0v8V & {_}, 0v012345.#, 0v012345.##, 0v85 = 0b0100000101]
 # [[0v8, 0vv], 6, 30, <>]
+; [0sQUJD & {_}, 0sQUJD.##, 0sQUJD = \3\ABC, 0d27 = 0x27, 0d27 == 0x27]
+# [[0sQ, 0sU, 0sJ, 0sD], 24, <>, <>, ()]
 ```
 
-`=` compares the bits and their width. The grain is part of the type, so `==`
-compares it too. Joining takes the greatest common divisor of the two grains,
-and text `+` bits joins the pieces as they print.
+`=` compares the bits and their width. The base is the type, so `==` compares it
+too. Bits applied to Bits convert them to their own type and join them, as a
+string does with what it is applied to
+([a29/08](../spec/a29-frame-bits/08-Ternary-the-receiver-converts.md)). Zeros
+fill a piece that the bits do not. They go on the left, which keeps the value,
+except in `0s`, which fills at the end as base 64 does.
 
 ```hc
 ; [0x5 = 0b0101, 0x5 == 0b0101, 0b01 = 0b1]
 # [<>, (), ()]
-; [0x5 0b1, 0x5 0c3, \1\H 0x5, \1\H \1\i]
-# [0b01011, 0c113, 0x485, \2\Hi]
-; [0v8 0v5, 0v8 0c1]
-# [0v85, 0b0100001]
+; [0x5 0b1, 0x5 0c3, \1\H 0x69, \1\H \1\i]
+# [0x51, 0x53, \2\Hi, \2\Hi]
+; [0c 0b0011, 0b 0c03, 0c 0b011, 0x 0b11011]
+# [0c03, 0b0011, 0c03, 0x1b]
+; [0s \3\ABC, 0s \2\AB, 0s \1\A, 0x 0sQUJD]
+# [0sQUJD, 0sQUI, 0sQQ, 0x414243]
 ; [“x” 0b10, “x” + 0b10]
 # [“x0b10”, “x0b10b0”]
 ```
 
+A fold applies its receiver to each piece in turn, so it converts and fills each
+one, and `+` does the same. Start from `0b` to put rows of several grains
+together as they are.
+
+```hc
+; [0c 0b0011, 0b0011 | 0c, 0c + 0b0011]
+# [0c03, 0c0011, 0c0011]
+; ([0b101, 0x5, 0c1] | 0b) = 0b101010101
+# <>
+```
+
+`0d` is how Bits are read as a number. Applied to Bits, it answers the number
+they spell and not a row, so arithmetic can use it. Once it has digits, it is
+given the digits of that number.
+
+```hc
+; [0d 0xf, 0d 0b0011, (0d 0xf) + 1, 0d 0d27]
+# [15, 3, 16, 27]
+; [0d2 0d7, 0d1 0xf, 0x 0d27, 0x (0d 0x1b)]
+# [0d27, 0d115, 0x27, 0x1b]
+```
+
 Bits applied to a value take in what has bits (#663). Bits are joined, as above.
 Text gives one byte for each character, and a list gives each of its elements in
-turn, so `b [x, y]` is `(b x) y`. A Count is one piece at the receiver's grain,
-so it must fit in one: `0x5 1` is `0x51`, and `0x5 16` is refused. A sigil with
-no digit spells the empty Bits of its grain, so `0c 3` is `0c3`. A byte has no
-digit, so a Count applied to the empty bytes `\0\` is one bit. Nil adds nothing.
-Anything else is `$!.bit-domain`, naming the Bits and the argument: a number
-that is no Count, a Count too large for a piece, a character too large for a
-byte, `<>`, a closure or a type that is not a type of Bits.
+turn, so `b [x, y]` is `(b x) y`. A Count is written in the digits of the
+receiver's base, as many as it needs: `0x5 1` is `0x51`, `0x 27` is `0x1b` and
+`0d 27` is `0d27`. Nil adds nothing. Anything else is `$!.bit-domain`, naming
+the Bits and the argument: a number that is no Count, a character too large for
+a byte, `<>`, a closure or a type that is not a type of Bits.
 
 Bits applied to a type of Bits are cast to it
 ([a34](../spec/a34-a-value-applied-to-a-type-is-cast.md)): the same bits, cut
 into pieces at the type's grain. The cast equals the Bits it came from under
 `=`. The empty Bits cast to the empty Bits of the type: `\0\ (0c.<>)` is `0c`.
-Bits whose width is no whole number of those pieces are `$!.cast-domain`.
+Bits whose width is no whole number of those pieces are `$!.cast-domain`: a cast
+never fills. So are Bits with a piece that is no digit, as `0x1b (0d.<>)` has.
 
 ```hc
 ; [0b0111 (0c0.<>), 0c13 (0b0.<>), 0xff (0c0.<>), 0b001111101111 (0o0.<>)]
@@ -524,16 +556,20 @@ Bits whose width is no whole number of those pieces are `$!.cast-domain`.
 ; [\0\ (0c.<>), 0c 3, 0c = \0\, 0c == 0b]
 # [0c, 0c3, <>, ()]
 ; [0b0100000101 (0v.<>), 0b111 (0v.<>), 0v 31, 0v 32]
-# [0v85, $!.cast-domain 0b111 (0v).<>, 0vv, $!.bit-domain 0v 32]
+# [0v85, $!.cast-domain 0b111 (0v).<>, 0vv, 0v10]
+; [\3\ABC (0s.<>), 0x27 (0d.<>), 0x1b (0d.<>)]
+# [0sQUJD, 0d27, $!.cast-domain 0x1b (0d).<>]
 ```
 
 ```hc
 ; [0x5 “a”, \1\a “bc”, 0b101 [1, 0], 0b1 [[1, 0], 0b11, “a”]]
 # [0x561, \3\abc, 0b10110, 0b1101101100001]
-; [0x5 1, 0xf 0, 0o7 5, \0\ 1, 0b101 ()]
-# [0x51, 0xf0, 0o75, 0b1, 0b101]
-; [0x5 16, 0b101 1.5, 0b101 <>, 0b101 “€”]
-# [$!.bit-domain 0x5 16, $!.bit-domain 0b101 1.5, $!.bit-domain 0b101 <>, $!.bit-domain 0b101 “€”]
+; [0x5 1, 0xf 0, 0o7 5, \0\ 65, 0b101 ()]
+# [0x51, 0xf0, 0o75, \1\A, 0b101]
+; [0x 27, 0b 3, 0x5 27, 0d 27]
+# [0x1b, 0b11, 0x51b, 0d27]
+; [0x5 (-1), 0b101 1.5, 0b101 <>, 0b101 “€”]
+# [$!.bit-domain 0x5 -1, $!.bit-domain 0b101 1.5, $!.bit-domain 0b101 <>, $!.bit-domain 0b101 “€”]
 ```
 
 Bits order as text does: place by place from the first bit, and a proper prefix
@@ -957,7 +993,8 @@ list of single pieces folded into the empty row of their grain, as
 `(xs & {_}) | 0b`, is the row with those pieces. And `xs + ys`, of two rows of
 one grain, is the pieces of `xs` and then those of `ys` (spec a35/11), so what
 is done to each piece is done to each part. Two lists join in the same way. A
-row of bytes has no rule.
+row of bytes has no rule, nor has one of `0d`, and two rows of `0s` have too
+many pairs of pieces to be worked on together.
 
 A claim may count such a row or list, with `.#` or with `|&` and then `.#`. How
 often a value occurs in it is an unknown whole number, and a count is worked out

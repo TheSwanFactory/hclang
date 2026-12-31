@@ -26,7 +26,7 @@ describe("bit operators +&, +| and +^ (a30)", () => {
     ]);
   });
 
-  it("answer the common grain, as a join does", () => {
+  it("answer the common grain, unlike a join", () => {
     answers([
       ["0x5 +^ 0x3", "0x6"],
       ["0x5 +^ 0b0011", "0b0110"],
