@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520"
+  viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">One rule, and one choice</title>
+  <desc
+    id="desc">The multiplication table of 1, i, j and k. Times 1 fills seven cells, the boxes fill the diagonal, one is chosen, and the boxes fill the other five.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="520" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">One rule, and one choice</text>
+    <text x="480" y="498" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">The row says the first number, and the column the second. Read down the diagonal: 1, −1, −1, −1.</text>
+    <text x="174.0" y="98" font-size="22" font-weight="400" text-anchor="middle"
+      fill="#172b44">1</text>
+    <text x="106" y="164.0" font-size="22" font-weight="400"
+      text-anchor="middle" fill="#172b44">1</text>
+    <rect x="130" y="112" width="88" height="88" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="174.0" y="165.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">1</text>
+    <rect x="218" y="112" width="88" height="88" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="262.0" y="165.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">i</text>
+    <rect x="306" y="112" width="88" height="88" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="350.0" y="165.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">j</text>
+    <rect x="394" y="112" width="88" height="88" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="438.0" y="165.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">k</text>
+    <text x="262.0" y="98" font-size="22" font-weight="400" text-anchor="middle"
+      fill="#172b44">i</text>
+    <text x="106" y="252.0" font-size="22" font-weight="400"
+      text-anchor="middle" fill="#172b44">i</text>
+    <rect x="130" y="200" width="88" height="88" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="174.0" y="253.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">i</text>
+    <rect x="218" y="200" width="88" height="88" fill="#f7c6c0" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="262.0" y="253.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−1</text>
+    <rect x="306" y="200" width="88" height="88" fill="#f6d365" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="350.0" y="253.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">k</text>
+    <rect x="394" y="200" width="88" height="88" fill="#fdf0c2" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="438.0" y="253.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−j</text>
+    <text x="350.0" y="98" font-size="22" font-weight="400" text-anchor="middle"
+      fill="#172b44">j</text>
+    <text x="106" y="340.0" font-size="22" font-weight="400"
+      text-anchor="middle" fill="#172b44">j</text>
+    <rect x="130" y="288" width="88" height="88" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="174.0" y="341.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">j</text>
+    <rect x="218" y="288" width="88" height="88" fill="#fdf0c2" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="262.0" y="341.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−k</text>
+    <rect x="306" y="288" width="88" height="88" fill="#f7c6c0" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="350.0" y="341.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−1</text>
+    <rect x="394" y="288" width="88" height="88" fill="#fdf0c2" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="438.0" y="341.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">i</text>
+    <text x="438.0" y="98" font-size="22" font-weight="400" text-anchor="middle"
+      fill="#172b44">k</text>
+    <text x="106" y="428.0" font-size="22" font-weight="400"
+      text-anchor="middle" fill="#172b44">k</text>
+    <rect x="130" y="376" width="88" height="88" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="174.0" y="429.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">k</text>
+    <rect x="218" y="376" width="88" height="88" fill="#fdf0c2" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="262.0" y="429.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">j</text>
+    <rect x="306" y="376" width="88" height="88" fill="#fdf0c2" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="350.0" y="429.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−i</text>
+    <rect x="394" y="376" width="88" height="88" fill="#f7c6c0" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="438.0" y="429.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−1</text>
+    <rect x="570" y="122" width="36" height="36" fill="#eef2f6" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="624" y="138" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">Times 1</text>
+    <text x="624" y="164" font-size="18" font-weight="400" text-anchor="start"
+      fill="#53667c">nothing changes</text>
+    <rect x="570" y="212" width="36" height="36" fill="#f7c6c0" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="624" y="228" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">Forced</text>
+    <text x="624" y="254" font-size="18" font-weight="400" text-anchor="start"
+      fill="#53667c">every other square is −1</text>
+    <rect x="570" y="302" width="36" height="36" fill="#f6d365" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="624" y="318" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">The one choice</text>
+    <text x="624" y="344" font-size="18" font-weight="400" text-anchor="start"
+      fill="#53667c">which end of the axis is k</text>
+    <rect x="570" y="392" width="36" height="36" fill="#fdf0c2" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="624" y="408" font-size="21" font-weight="700" text-anchor="start"
+      fill="#172b44">Forced by the choice</text>
+    <text x="624" y="434" font-size="18" font-weight="400" text-anchor="start"
+      fill="#53667c">and j * i = −k</text>
+  </g>
+</svg>

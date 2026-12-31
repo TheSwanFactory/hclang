@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470"
+  viewBox="0 0 960 470" role="img" aria-labelledby="title desc">
+  <title id="title">One number, two readings</title>
+  <desc
+    id="desc">The squares of w, x, y and z. Times itself, one has a plus sign and three have a minus sign. Times its conjugate, all four have plus signs.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="470" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">One number, two readings</text>
+    <text x="480" y="448" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">The four squares are the same. Only the signs differ.</text>
+    <text x="480" y="78" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">w + xi + yj + zk</text>
+    <text x="330" y="118" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">1</text>
+    <text x="450" y="118" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">i</text>
+    <text x="570" y="118" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">j</text>
+    <text x="690" y="118" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">k</text>
+    <text x="210" y="118" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">axis</text>
+    <text x="262" y="186" font-size="20" font-weight="700" text-anchor="end"
+      fill="#172b44">Times itself</text>
+    <rect x="278" y="140" width="104" height="104" fill="#cfe3f7"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="330" y="188" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <text x="330" y="224" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">w * w</text>
+    <rect x="398" y="140" width="104" height="104" fill="#fbdcb4"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="450" y="188" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">−</text>
+    <text x="450" y="224" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">x * x</text>
+    <rect x="518" y="140" width="104" height="104" fill="#fbdcb4"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="570" y="188" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">−</text>
+    <text x="570" y="224" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">y * y</text>
+    <rect x="638" y="140" width="104" height="104" fill="#fbdcb4"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="690" y="188" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">−</text>
+    <text x="690" y="224" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">z * z</text>
+    <text x="770" y="200" font-size="24" font-weight="700" text-anchor="start"
+      fill="#7c3aed">3+1</text>
+    <text x="262" y="324" font-size="20" font-weight="700" text-anchor="end"
+      fill="#172b44">Times its conjugate</text>
+    <rect x="278" y="278" width="104" height="104" fill="#cfe3f7"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="330" y="326" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <text x="330" y="362" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">w * w</text>
+    <rect x="398" y="278" width="104" height="104" fill="#cfe3f7"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="450" y="326" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <text x="450" y="362" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">x * x</text>
+    <rect x="518" y="278" width="104" height="104" fill="#cfe3f7"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="570" y="326" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <text x="570" y="362" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">y * y</text>
+    <rect x="638" y="278" width="104" height="104" fill="#cfe3f7"
+      stroke="#172b44" stroke-width="1.5" rx="6" />
+    <text x="690" y="326" font-size="34" font-weight="700" text-anchor="middle"
+      fill="#172b44">+</text>
+    <text x="690" y="362" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#172b44">z * z</text>
+    <text x="770" y="338" font-size="24" font-weight="700" text-anchor="start"
+      fill="#7c3aed">the sphere</text>
+  </g>
+</svg>
