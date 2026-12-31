@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.97.5 2026-12-30
+
+- **The Hotel settles the four-square and eight-square identities.** Section 9.5
+  of `hc/hotel.hc` cited them as known results and counted them on samples. It
+  now asks them with `?~`, of every two numbers of ranks 3 and 4, and HC answers
+  `<>`.
+- **Geometry from one box.** `doc/one-box.md` is a short page that gets the
+  plane and 3+1 from XOR and one rule about signs.
+
 ## v0.97.4 2026-12-30
 
 - **The Hotel asks its arithmetic of rows of any length.** Steps 5 and 6 of

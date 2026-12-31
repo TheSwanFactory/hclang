@@ -239,7 +239,8 @@ It shows in every number. Take `w + xi + yj + zk`:
 
 The second reading is the sphere: all the numbers of one magnitude. It closes,
 because magnitudes still multiply. That is Euler's four-square identity, and HC
-settles it for every two numbers.
+settles it for every two numbers. Section 9.5 of [the Hotel](../hc/hotel.md)
+settles the one for eight squares.
 
 ```hc
 ; {.u (number [as, bs, cs, ds]); .v (number [es, fs, gs, hs]);

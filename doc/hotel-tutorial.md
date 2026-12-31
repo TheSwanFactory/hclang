@@ -1657,12 +1657,11 @@ part holds at every rank, and it is the same under every opposite choice, since
 an opposite choice changes the sign of a part and not its square.
 
 **Second part: the squared magnitude of a product.** Through rank 4, the squared
-magnitude of a product is the product of the squared magnitudes. This page uses
-that result and does not derive it. For rank 2 it was counted above. For ranks 3
-and 4 it is known as the four-square identity of Euler and the eight-square
-identity of Degen, and `hc/hotel.hc` counts it on samples. **Hurwitz's theorem**
-says that such a rule exists only for sums of 1, 2, 4 or 8 squares, which are
-ranks 1 to 4.
+magnitude of a product is the product of the squared magnitudes. For rank 2 it
+was counted above. For ranks 3 and 4 it is the four-square identity of Euler and
+the eight-square identity of Degen. `hc/hotel.hc` asks both of every two
+numbers, and HC answers `<>`. **Hurwitz's theorem** says that such a rule exists
+only for sums of 1, 2, 4 or 8 squares, which are ranks 1 to 4.
 
 Put the two parts together. If neither factor is 0, neither squared magnitude
 is 0. Then the squared magnitude of the product is not 0, so the product is

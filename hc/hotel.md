@@ -2230,30 +2230,72 @@ is 0 only for a walk level with nothing. Through rank 4 the squared magnitude of
 a product is the product of the squared magnitudes, so two walks that are not
 level with nothing cannot meet and leave nothing.
 
-That product rule is a known result, used here and not derived:
+At rank 3 that is the four-square identity of Euler, and at rank 4 it is the
+eight-square identity of Degen. HC settles both, for every two numbers. Here a
+number is its parts: one integer for each axis, and each integer is the `value`
+of a row. `product` adds up, for each axis, every meeting that lands on it.
 
-- At rank 3 it is the four-square identity of Euler.
-- At rank 4 it is the eight-square identity of Degen.
-- Hurwitz's theorem says that such a rule exists only for sums of 1, 2, 4 or 8
-  squares.
+```
+.Sum {[.total 0; .apply_ {@total (total + _);}]};
+.sum {(_ | (Sum ())).total};
+.product (.law, .fl, .us, .vs)^{
+  .all ((fl |&| us) &|& (fl |&| vs));
+  fl & {.d _; sum (all & (.p, .q)^{
+    ((p .0 +^ (q .0)) = d) ? {(p .1 * (q .1)) * (((law [p .0, q .0]) = 0b1) ? {-1} : {1})} : {0}
+  })}
+};
+.magnitude2 {sum (_ & {_ * _})};
+.multiply (.law, .fl, .us, .vs)^{
+  (magnitude2 (product [law, fl, us, vs])) = ((magnitude2 us) * (magnitude2 vs))
+};
+; {.us ([as, bs, cs, ds] & {value _}); .vs ([es, fs, gs, hs] & {value _});
+  multiply [cayley, floor2, us, vs]
+} ?~ (.as Bits, .bs Bits, .cs Bits, .ds Bits, .es Bits, .fs Bits, .gs Bits, .hs Bits)
+# <>
+; {.us ([as, bs, cs, ds, es, fs, gs, hs] & {value _}); .vs ([is, js, ks, ls, ms, ns, os, ps] & {value _});
+  multiply [cayley, floor3, us, vs]
+} ?~ (
+  .as Bits, .bs Bits, .cs Bits, .ds Bits, .es Bits, .fs Bits, .gs Bits, .hs Bits,
+  .is Bits, .js Bits, .ks Bits, .ls Bits, .ms Bits, .ns Bits, .os Bits, .ps Bits
+)
+# <>
+```
 
-It is counted on a sample at each rank:
+Without a turn it is not so.
+
+```
+; {.us ([as, bs, cs, ds] & {value _}); .vs ([es, fs, gs, hs] & {value _});
+  multiply [still, floor2, us, vs]
+} ?~ (.as Bits, .bs Bits, .cs Bits, .ds Bits, .es Bits, .fs Bits, .gs Bits, .hs Bits)
+# $!.sometimes...
+```
+
+The parts of a product of two rows are the `product` of their parts. That is
+counted on a sample at each rank:
 
 - `numbers3` has two entries in each number, the second turned about or not.
 - `numbers4` has two, not turned about.
 - `threes4` has three, on the axes labelled by the three points of a line.
 
-At rank 5 each of the two numbers above reads 2, and their meeting reads 0 and
-not 4.
-
 ```
+.parts-on (.fl, .xs)^{fl & {part [xs, _]}};
+.agree-on (.fl, .xs, .ys)^{
+  (parts-on [fl, times [cayley, xs, ys]]) = (product [cayley, fl, parts-on [fl, xs], parts-on [fl, ys]])
+};
 .numbers3 ((0o0123 &|& 0o01234567) & {(_ .0) + (_ .1)});
 .numbers4 ((0x01234567 &|& 0x01234567) & {(_ .0) + (_ .1)});
 .threes4 (lines & {(_ & {0b0 + _} | 0b) (0x.<>)});
-; [(numbers3 &|& numbers3).#, (numbers3 &|& numbers3) |& failing((.xs, .ys)^{(length2 [times [cayley, xs, ys], 0b00]) = ((length2 [xs, 0b00]) * (length2 [ys, 0b00]))}) .#]
+; [(numbers3 &|& numbers3).#, (numbers3 &|& numbers3) |& failing((.xs, .ys)^{agree-on [floor2, xs, ys]}) .#]
 # [1024, 0]
-; [(numbers4 &|& threes4).#, (numbers4 &|& threes4) |& failing((.xs, .ys)^{(length2 [times [cayley, xs, ys], 0b000]) = ((length2 [xs, 0b000]) * (length2 [ys, 0b000]))}) .#]
+; [(numbers4 &|& threes4).#, (numbers4 &|& threes4) |& failing((.xs, .ys)^{agree-on [floor3, xs, ys]}) .#]
 # [448, 0]
+```
+
+Hurwitz's theorem, a known result used here and not derived, says that such a
+rule exists only for sums of 1, 2, 4 or 8 squares. At rank 5 each of the two
+numbers above reads 2, and their meeting reads 0 and not 4.
+
+```
 ; [first, second, times [cayley, first, second]] & {length2 [_, 0b0000]}
 # [2, 2, 0]
 ```
