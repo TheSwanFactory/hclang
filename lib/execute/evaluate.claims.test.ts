@@ -1082,7 +1082,7 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
 
   it("is worked on bit by bit, with another row or with one bit", () => {
     asked(ROWS, ".xs <B>, .ys <B>, .ws <C>", [
-      ["(xs +^ ys) = (ys +^ xs)", "<>"],
+      ["(xs +| ys) = (ys +| xs)", "<>"],
       ["(xs +& ys) = (ys +& xs)", "<>"],
       ["(xs +^ xs) = (xs +& (xs.!))", "<>"],
       ["(xs +| 0b1) = (xs +| (xs.!))", "<>"],
@@ -1114,46 +1114,19 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
     ]);
   });
 
-  // `+^` fills the shorter with zeros on the left, and never errors (#733).
-  it("is contrasted with a row of any width", () => {
-    const zipped = "((xs |&| ys) & (.x, .y)^{x +^ y})";
+  // `+^` fills the shorter row with zeros (#733), which no rule here says. So it
+  // is settled of rows that are as wide, and is not settled of others.
+  it("is contrasted with a row that is known to be as wide", () => {
     for (const [type, empty] of [["<B>", "0b"], ["<C>", "0c"]]) {
-      asked(ROWS, `.xs ${type}, .ys ${type}, .zs ${type}, .us Strip`, [
-        ["(xs +^ ys) = (ys +^ xs)", "<>"],
-        ["((xs +^ ys) +^ zs) = (xs +^ (ys +^ zs))", "<>"],
+      asked(ROWS, `.xs ${type}, .ys ${type}, .a <0b0, 0b1>`, [
         [`(xs +^ xs) = ((xs & {${empty}0}) | ${empty})`, "<>"],
-        ["((xs +^ ys) +^ (ys +^ zs)) = ((xs +^ zs) +^ (ys +^ ys))", "<>"],
-        ["[xs +^ ys] = [ys +^ xs]", "<>"],
-        ["(us & {xs +^ ys}) = (us & {ys +^ xs})", "<>"],
-        // The zeros that fill a row are no part of its opposite.
-        ["((xs +^ ys).!) = ((xs.!) +^ ys)", SOME],
-        ["(xs.! +^ ys.!) = (xs +^ ys)", SOME],
-        // Nor is what is contrasted twice as short as it was.
-        ["((xs +^ ys) +^ ys) = xs", SOME],
-        [`(xs +^ ys) = (${zipped} | ${empty})`, SOME],
+        [`(xs +^ (xs & {${empty}0} | ${empty})) = xs`, "<>"],
+        ["(xs +^ xs.!) = (xs.! +^ xs)", "<>"],
+        ["(xs +^ ys) = (xs +^ ys)", "<>"],
+        ["(xs +^ ys) = (ys +^ xs)", OPEN],
+        ["(xs +^ a) = (a +^ xs)", type === "<B>" ? OPEN : SOME],
       ]);
     }
-    // What is so of each bit of a row is not so of the zeros that fill it.
-    asked(ROWS, ".xs <B>, .ys <B>", [
-      [
-        "((xs = (xs & {0b1} | 0b)) ? {(((xs.!) +^ ys) = (((xs.!) +^ ys) +^ (xs +^ xs))) ? {1} : {2}} : {1}) = 1",
-        "<>",
-      ],
-    ]);
-  });
-
-  it("is contrasted with one bit at its last place only", () => {
-    asked(ROWS, ".xs <B>, .ws <C>, .a <0b0, 0b1>, .b <0b0, 0b1>, .ys <B>", [
-      ["(xs +^ 0b1) = (xs.!)", SOME],
-      ["(xs +^ a) = (a +^ xs)", "<>"],
-      ["((xs +^ a) +^ b) = ((xs +^ b) +^ a)", "<>"],
-      ["((xs +^ a) +^ ys) = ((xs +^ ys) +^ a)", "<>"],
-      ["((ws +^ a) +^ 0b1) = (ws +^ a.!)", "<>"],
-      ["((xs +^ a) +^ a) = xs", SOME],
-      // The answer is in the base of the left.
-      ["(ws +^ a) ~ <C>", "<>"],
-      ["(a +^ ws) = (ws +^ a)", SOME],
-    ]);
   });
 
   it("is the row it is known to be, when its pieces are known", () => {
@@ -1170,7 +1143,7 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
 
   it("is itself inside a step, and at either side of a pairing", () => {
     asked(ROWS, ".xs <B>, .ys <B>, .ws <C>", [
-      ["(xs & {ys +^ _}) = (xs & {_ +^ ys})", "<>"],
+      ["(xs & {ys +& _}) = (xs & {_ +& ys})", "<>"],
       ["(xs & {.o _; ys & {o +^ _}}) = (xs & {.o _; ys & {_ +^ o}})", "<>"],
       [
         "((xs &|& xs) & (.x, .y)^{ws +^ (x +^ y)}) = ((xs &|& xs) & (.x, .y)^{ws +^ (y +^ x)})",
@@ -1180,7 +1153,7 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
         "((xs &|& xs) & (.x, .y)^{ws +& (x +^ y)}) = ((xs &|& xs) & (.x, .y)^{(y +^ x) +& ws})",
         "<>",
       ],
-      ["(((xs = ys) ? {0b0} : {0b1}) +^ xs) ~ <B>", "<>"],
+      ["(((xs = ys) ? {0b0} : {0b1}) +| xs) ~ <B>", "<>"],
       ["((xs & {(_ = 0b0) ? {0b1} : {0b0}}) | 0b) = (xs.!)", "<>"],
       ["((xs & {ys}) &|& xs) = ((xs & {ys.!.!}) &|& xs)", OPEN],
     ]);
@@ -1247,7 +1220,7 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
         [`((xs & {_}) | ${sigil}) = xs`, "<>"],
         ["(xs & {_}) = xs", "()"],
         ["xs ~ <0c0.<>>", "()"],
-        ["(xs +^ ys) = (ys +^ xs)", "<>"],
+        ["(xs +| ys) = (ys +| xs)", "<>"],
         ["((xs +& ys).!) = ((xs.!) +| (ys.!))", "<>"],
         ["(xs +^ ys) = xs", SOME],
       ]);

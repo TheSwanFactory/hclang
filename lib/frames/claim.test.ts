@@ -68,7 +68,6 @@ describe("claim: what stands for a value says what it is", () => {
       // A list of pieces, folded into the empty row, is a row of them.
       ["((xs & {a +^ b}) | 0b) ~ (0b0.<>)", "<>"],
       ["((xs & {a +^ b}) | 0b) = ((xs & {b +^ a}) | 0b)", "<>"],
-      ["((xs & {0c1 +^ a}) | 0c) ~ (0c0.<>)", "<>"],
       ["((xs & {a +| 0c1}) | 0c) ~ (0c0.<>)", "<>"],
       // So is an element that a law says is one, and the difference of two.
       ["((xs & {_}) | 0b) ~ (0b0.<>)", "<>"],

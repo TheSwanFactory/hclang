@@ -182,8 +182,6 @@ export class ClaimGraph {
     return (term.parts.length === 0 && term.op !== "list") ||
       term.op === "fault" ||
       term.op === "source" ||
-      // Whether a row has a piece at one place is no question about the piece.
-      term.op === "answer" ||
       // Lists that are `=` need not have the same elements.
       term.op === "occurs" ||
       term.op === APART ||

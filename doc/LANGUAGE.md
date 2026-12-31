@@ -624,12 +624,13 @@ when they are not. An object may declare its own.
 
 Two rows are contrasted place by place, and the answer is a row of Bits. Bits
 are "exclusive or", in the base of the left side, and the shorter is filled with
-zeros on the left. Two texts go by character, and two lists by member, over the
-part that both have.
+zeros on the left. If the left side is decimal the answer is `0x`, since it need
+not be a decimal digit. Two texts go by character, and two lists by member, over
+the part that both have.
 
 ```hc
-; [0b0011 +^ 0b0101, 0b101 +^ 0b1, 0x53 +^ 0x33, 0x5 +^ 0b0011]
-# [0b0110, 0b100, 0x60, 0x6]
+; [0b0011 +^ 0b0101, 0b101 +^ 0b1, 0x53 +^ 0x33, 0x5 +^ 0b0011, 0d9 +^ 0d1]
+# [0b0110, 0b100, 0x60, 0x6, 0x8]
 ; [“abc” +^ “abd”, “ab” +^ “abc”]
 # [0b001, 0b00]
 ; [[<>, [], <>] +^ [<>, <>, <>], [<>, [], <>] +^ [<>]]
@@ -637,17 +638,26 @@ part that both have.
 ```
 
 If either list has a list in it, the answer is a list, with one contrast for
-each place. A single value and a list are not equal, so their contrast is `0b1`.
-`[]` is a state as well as a list with nothing in it, so it is compared whole:
-`[] +^ []` is `0b0`.
+each place. Inside a list only two lists go on place by place. Any other pair is
+compared whole, so a text or Bits in a list is one value. A single value and a
+list are not equal, so their contrast is `0b1`.
 
 ```hc
 ; [[<>, []], [<>]] +^ [[<>, <>], [[]]]
 # [0b01, 0b1]
 ; [<>, [<>, []]] +^ [[<>], <>]
 # [0b1, 0b1]
-; [[] +^ [], [] +^ [<>]]
+; [[<>], “abc”] +^ [[<>], “abd”]
 # [0b0, 0b1]
+```
+
+`[]` is a state as well as a list with nothing in it, so it is compared whole,
+and not over the part that both have. An empty text and empty Bits are no
+states, so they have no such step.
+
+```hc
+; [[] +^ [], [<>] +^ [], [<>, <>] +^ [<>], “a” +^ “”]
+# [0b0, 0b1, 0b0, 0b]
 ```
 
 A byte payload holds one byte per character. A character that does not fit in a
@@ -1043,9 +1053,10 @@ A name whose schema is a type of Bits, as `<0b0.<>>` is, stands for a row with
 no length (spec a35/02). Each piece of it is one of the pieces of its grain:
 `0b0` or `0b1` at grain 1, and 4, 8, 16 and 32 at grains 2, 3, 4 and 5. It is a
 row and not a list, so it is of its own type and is `=` to no list. Four things
-are known of it. Its opposite is the row of its pieces' opposites. `+^`, `+&`
-and `+|` work on a row and one bit, and on two rows of one grain, bit by bit. A
-list of single pieces folded into the empty row of their grain, as
+are known of it. Its opposite is the row of its pieces' opposites. `+&` and `+|`
+work on a row and one bit, and on two rows of one grain, bit by bit. `+^` works
+so on two rows that are as wide, as `xs` and `xs.!` are, and is not settled of
+others. A list of single pieces folded into the empty row of their grain, as
 `(xs & {_}) | 0b`, is the row with those pieces. And `xs + ys`, of two rows of
 one grain, is the pieces of `xs` and then those of `ys` (spec a35/11), so what
 is done to each piece is done to each part. Two lists join in the same way. A
@@ -1113,8 +1124,10 @@ settled as a fold into the object is, and the name holds what it held.
 # [<>, $!.unsettled { s .! ~ Sized }]
 ; [{((xs & {_}) + []) = (xs & {_})} ?~ (.xs Flips), {((xs & {_}) : {2}) = (xs & {_})} ?~ (.xs Flips), {(xs & {_}) = ()} ?~ (.xs Flips)]
 # [<>, <>, ()]
-; [{xs.!.! = xs} ?~ (.xs <0b0.<>>), {(xs +^ ys) = (ys +^ xs)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {((xs & {_.!}) | 0c) = (xs.!)} ?~ (.xs <0c0.<>>)]
+; [{xs.!.! = xs} ?~ (.xs <0b0.<>>), {(xs +| ys) = (ys +| xs)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {((xs & {_.!}) | 0c) = (xs.!)} ?~ (.xs <0c0.<>>)]
 # [<>, <>, <>]
+; [{(xs +^ xs.!) = (xs.! +^ xs)} ?~ (.xs <0b0.<>>), {(xs +^ ys) = (ys +^ xs)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>)]
+# [<>, $!.unsettled { (xs +^ ys) = (ys +^ xs) }]
 ; [{(xs & {_}) = xs} ?~ (.xs <0b0.<>>), {xs ~ <0c0.<>>} ?~ (.xs <0b0.<>>)]
 # [(), ()]
 ; [{(xs + ys).! = (xs.! + ys.!)} ?~ (.xs <0b0.<>>, .ys <0b0.<>>), {(xs + 0b1) = xs} ?~ (.xs <0b0.<>>)]

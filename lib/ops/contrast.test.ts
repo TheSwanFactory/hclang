@@ -70,6 +70,19 @@ describe("contrast +^ (#733)", () => {
     ]);
   });
 
+  it("takes a text or Bits in a list as one value, whatever is beside it", () => {
+    answers([
+      ["[“abc”] +^ [“abd”]", "0b1"],
+      ["[[<>], “abc”] +^ [[<>], “abd”]", "[0b0, 0b1]"],
+      ["[0b101] +^ [0b100]", "0b1"],
+      ["[[<>], 0b101] +^ [[<>], 0b100]", "[0b0, 0b1]"],
+      ["[[<>], 0b101] +^ [[<>], 0b101]", "[0b0, 0b0]"],
+      ["[[“abc”, 1], “a”] +^ [[“abd”, 1], [“a”]]", "[0b10, 0b1]"],
+      // A list keeps an error at its place.
+      ["[[<>], nosuch] +^ [[<>], 1]", "[0b0, $!.name-missing .nosuch]"],
+    ]);
+  });
+
   it("is of two whole values when their kinds are not one", () => {
     answers([
       ["[<> +^ [<>], [<>] +^ <>, [0b1] +^ 0b1]", "[0b1, 0b1, 0b1]"],

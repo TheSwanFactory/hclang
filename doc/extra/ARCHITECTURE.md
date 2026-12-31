@@ -323,9 +323,9 @@ takes an element of `<[T]>`. `&`, `|&|` and `&|&` hand out a row's pieces as
 they do a list's elements, and answer a list. Three rules tie a row to its
 pieces, in `opposite`, `operateOnRow` and `gathered`. The opposite of a row is
 the row of its pieces' opposites. `+&` and `+|` of a row and one bit, or of two
-rows of one grain, are the row of that operator on each piece. `+^` is too, with
-the shorter row filled. A list of pieces and rows of one grain, folded into the
-empty Bits of that grain, is the row with those pieces, one after another;
+rows of one grain, are the row of that operator on each piece. So is `+^` of two
+rows known to be as wide. A list of pieces and rows of one grain, folded into
+the empty Bits of that grain, is the row with those pieces, one after another;
 anything else folded into Bits is a term nothing is known of. When each element
 is a row, the pieces come from a `cart` of the list and that row, and each row
 must then be made from the same list. `+` of two rows of one grain joins their
@@ -347,14 +347,10 @@ pieces are taken pair by pair. `0d` has no such row, since not every piece of
 its grain is a digit (`hasDigits`).
 
 **Contrast** (#733, `lib/ops/contrast.ts`). `x +^ y` has an answer for any two
-values, so its term is never a fault. Two rows not known to be as wide are
-paired from the right by `filledPairsOf`. Their source is a `fill` of the two,
-as long as the longer. Any piece of a row there is one of its own or a zero, as
-an `answer` term says that nothing is known of. The term is left out where the
-type already lists a value that gives zero. Each list is `filled` in that
-source, so what a claim states of the elements of a row is not taken to be so of
-the zeros. A row and one bit are paired the same way, the bit being a row of one
-piece. A row whose type states laws and lists no values is not paired.
+values, so its term is never a fault, and an object is contrasted by whether the
+other is `=` to it. That `+^` fills the shorter row is said by the operator
+alone. It is not said again here, so `+^` of rows is worked on only when they
+are as wide (`asWide`), and a claim about others is not settled (#738).
 
 **Counts** (spec a35/11, a35/11c, `claim-count.ts`). `.#` of a list with no
 length is a `StandInCount`, and holds a `Count`: a sum of products of
@@ -462,7 +458,7 @@ These are deliberately not concluded:
 - Two rows are not known to be as wide. `+&` or `+|` of two rows of two widths
   errors, and is a fault, as said above. `+^` never errors: it fills the shorter
   with zeros on the left (#733).
-- Rows of two grains are not paired, though `0b0110 +^ 0c12` answers: their
+- Rows of two grains are not paired, though `0b0110 +| 0c12` answers: their
   pieces are not as wide. Nor is a row tied to a list name. A name of `<[T]>` is
   a list and not Bits (a31/18), so it is of no type of Bits and is `=` to no
   row.

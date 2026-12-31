@@ -37,6 +37,19 @@ const charactersOf = (left: Frame, right: Frame): string[][] | undefined =>
     ? [left, right].map((each) => [...each.characterContent()])
     : undefined;
 
+/** Whether two values are `=`, or the error of the first that is one. */
+const sameness = (left: Frame, right: Frame): Frame =>
+  [left, right].find((side) => side.isError()) ?? left.equals(right);
+
+/**
+ * The contrast at one place of a list that holds a list. Only two lists go on
+ * place by place. A text or Bits in a list is one value, whatever is beside it.
+ */
+const placeOf = (left: Frame, right: Frame): Frame =>
+  elementsOf(left) && elementsOf(right)
+    ? Contrast(left, right)
+    : rowOf([sameness(left, right)]);
+
 /**
  * `+^`, the contrast of two values (#733): `0b0` when they are `=`, and `0b1`
  * when not. Two Bits, two texts or two lists are contrasted place by place. If
@@ -61,12 +74,6 @@ export const Contrast = (source: Frame, block: Frame): Frame => {
   const [ones, others] = [elementsOf(left), elementsOf(right)];
   if (!ones || !others) return rowOf([left.equals(right)]);
   return [...ones, ...others].some(elementsOf)
-    ? new FrameArray(paired(ones, others, Contrast))
-    : rowOf(
-      paired(
-        ones,
-        others,
-        (a, b) => [a, b].find((each) => each.isError()) ?? a.equals(b),
-      ),
-    );
+    ? new FrameArray(paired(ones, others, placeOf))
+    : rowOf(paired(ones, others, sameness));
 };

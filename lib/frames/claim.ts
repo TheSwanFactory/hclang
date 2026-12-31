@@ -673,11 +673,6 @@ class Asked implements Inquiry, Knowledge {
   /** The steps under way, outermost first, and the faults met in each. */
   private steps: Step[] = [];
   private readonly pieceTypes = new Map<Grain, Frame>();
-  /**
-   * Where the one piece of a row of one bit comes from (`filledPairsOf`). That it
-   * holds one is not stated, so what is concluded holds of any length.
-   */
-  private readonly single = this.terms.name();
   /** What is known of the parts of each fold, once it was asked. */
   private readonly facts = new Map<OpenFold, readonly Term[]>();
   /** Whether each term is known to be a value, whatever its names are. */
@@ -1108,7 +1103,7 @@ class Asked implements Inquiry, Knowledge {
         })
       );
     }
-    const from = ["zip", "spread", "fill"].includes(source.op)
+    const from = source.op === "zip" || source.op === "spread"
       ? source.parts
       : [source];
     const listed = from.map((each) => this.valuesIn(each));
@@ -1298,7 +1293,7 @@ class Asked implements Inquiry, Knowledge {
       const grain = BITWISE.has(key)
         ? this.pieceOf(key, left, right)
         : undefined;
-      // Any two values have a contrast.
+      // Any two values have a contrast (#733).
       if (grain === undefined && key === "+^") return this.standIn(term);
       // Two pieces of one grain are as wide, so the operator answers.
       return grain === undefined
@@ -1870,8 +1865,7 @@ class Asked implements Inquiry, Knowledge {
     const [one, other] = [this.pieceGrain(left), this.pieceGrain(right)];
     if (one === undefined || other === undefined) return undefined;
     if (one === other) return one;
-    // A narrower right side is filled to one piece of the left's grain.
-    if (key === "+^") return one > other ? one : undefined;
+    if (key === "+^") return undefined;
     return one === 1 ? other : other === 1 ? one : undefined;
   }
 
@@ -2545,18 +2539,17 @@ class Asked implements Inquiry, Knowledge {
     if (!one && !other) return undefined;
     if (key === "=") return this.sameRow(one ?? other!, one ? right : left);
     if (!BITWISE.has(key)) return undefined;
+    // `+^` fills the shorter row (#733), which no rule here says.
+    if (key === "+^" && !(one && other && this.asWide(one, other))) {
+      return undefined;
+    }
     if (one && other) {
       if (one.grain !== other.grain) return undefined;
       if (this.inLaw) return undefined;
-      const fills = key === "+^" && !this.asWide(one, other);
-      const pairs = fills
-        ? this.filledPairsOf(one, other)
-        : this.pairsOf(one, other);
+      const pairs = this.pairsOf(one, other);
       if (!pairs) return undefined;
       const term = this.terms.of(key, one.term, other.term);
-      const failed = fills || this.asWide(one, other)
-        ? undefined
-        : this.fault(term);
+      const failed = this.asWide(one, other) ? undefined : this.fault(term);
       return failed ?? this.rowOf(
         one.grain,
         this.mapped(pairs, (pair) => {
@@ -2568,18 +2561,6 @@ class Asked implements Inquiry, Knowledge {
     const row = (one ?? other)!;
     const bit = one ? right : left;
     if (this.pieceGrain(bit) !== 1) return undefined;
-    // `+^` takes one bit to the last place only, and answers in the left's base.
-    if (key === "+^") {
-      if (this.inLaw || (other && other.grain !== 1)) return undefined;
-      const pairs = this.filledPairsOf(row, bit);
-      return pairs && this.rowOf(
-        row.grain,
-        this.mapped(pairs, (pair) => {
-          const [piece, last] = pair.elements();
-          return operation(key, piece, last);
-        }),
-      );
-    }
     return this.rowOf(
       row.grain,
       this.mapped(
@@ -2626,94 +2607,6 @@ class Asked implements Inquiry, Knowledge {
       this.terms.spread(ends[0].source, ends[1].source),
       pairOf(ends),
       (depth, side) => pairOf(at(depth, side)),
-    );
-  }
-
-  /**
-   * The pieces of two rows of one grain, pair by pair from the right, where the
-   * shorter is filled with zeros (#733). One bit is a row of one piece. Undefined
-   * unless each row is one list whose values are listed, or a zero might not be
-   * one of them.
-   */
-  private filledPairsOf(
-    one: StandInRow,
-    other: Frame,
-  ): Frame | undefined {
-    const isListed = (source: Term): boolean =>
-      ["zip", "spread", "fill", "cart"].includes(source.op)
-        ? source.parts.every(isListed)
-        : (source.op === "filled" ? source.parts[0] : source) === this.single ||
-          this.valuesIn(source) !== undefined;
-    const lists = [one, other].flatMap((side) => {
-      const pieces = side instanceof StandInRow
-        ? side.pieces
-        : new StandInList(this, this.depth, this.single, side, () => side);
-      // One list, and not several joined, nor one in an order that is not known.
-      const isOne = pieces instanceof StandInList ||
-        (pieces instanceof StandIn && !pieces.asList() &&
-          !(pieces instanceof StandInShuffled));
-      return isOne && isListed(pieces.opened(this.depth).source)
-        ? [pieces]
-        : [];
-    });
-    if (lists.length < 2) return undefined;
-    const grains = [one, other].map((side) =>
-      side instanceof StandInRow ? side.grain : 1
-    );
-    const pairOf = (depth: number, side: string): Frame =>
-      new FrameArray(
-        lists.map((list, at) =>
-          this.filledPiece(
-            list.opened(depth, side),
-            `${depth}${side}`,
-            grains[at],
-          )
-        ),
-      );
-    const [left, right] = lists.map((list) => list.opened(this.depth).source);
-    return new StandInList(
-      this,
-      this.depth,
-      this.terms.fill(left, right),
-      pairOf(this.depth, ""),
-      pairOf,
-    );
-  }
-
-  /**
-   * Any one piece of a row that is filled: one of its own, or a zero. When some
-   * element of what the row is made from gives a zero, any one of its own may be
-   * that already. Otherwise whether there is one is asked, and not known.
-   */
-  private filledPiece(
-    { source, element }: Opened,
-    tag: string,
-    grain: Grain,
-  ): Frame {
-    const { terms } = this;
-    const filled = terms.filled(source);
-    const drawn = terms.drawn(filled, tag);
-    const own = terms.bound(
-      this.termOf(element),
-      new Map(terms.drawn(source, tag).map((each, at) => [each, drawn[at]])),
-    );
-    const zero = this.termOf(new FrameBits(0n, grain, grain));
-    const absent = new Map([
-      ...drawn.flatMap((each) =>
-        (this.valuesIn(each.parts[0]) ?? []).slice(0, 1).map((value) =>
-          [each, value] as const
-        )
-      ),
-      ...[...subterms(own)].filter(({ op }) => op === "answer").map((each) =>
-        [each, this.no] as const
-      ),
-    ]);
-    const without = terms.of("=", terms.bound(own, absent), zero);
-    return this.piece(
-      this.solver.follows(without, [], new Set())
-        ? own
-        : terms.of("choice", terms.of("answer", ...drawn), own, zero),
-      grain,
     );
   }
 
