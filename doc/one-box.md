@@ -39,7 +39,7 @@ in `0b1` when they differ.
 it does. The four answers above it are the sign rule of the line. The last one
 says that -1 times -1 is 1, because **different, then different, is the same**.
 
-![Different times different is the same.](../hc/hotel/sign.png)
+![Different times different is the same.](../hc/hotel/sign.svg)
 
 ## 2. The box
 
@@ -75,7 +75,7 @@ turns about.
 Multiply `1 + i` by `1 - i`. That is four meetings, in a box. They land on two
 axes, and each diagonal of the box lands on one.
 
-![When i times i is 1, both diagonals cancel. When it is -1, one cancels and the other adds.](one-box/rule.png)
+![When i times i is 1, both diagonals cancel. When it is -1, one cancels and the other adds.](one-box/rule.svg)
 
 ```hc
 ; [plus-one, minus-one] & {product [_, [1, 1], [1, -1]]}
@@ -125,7 +125,7 @@ and then back to 1. The circle closes.
 # [[-4, 3], 25, 25]
 ```
 
-![Times i, four times, comes back to where it began.](one-box/circle.png)
+![Times i, four times, comes back to where it began.](one-box/circle.svg)
 
 **Times `i` is a quarter turn, of every number.** It keeps the magnitude. Do it
 twice, and the number is its own opposite.
@@ -206,7 +206,7 @@ or `-k`. That is which end of the axis we call `k`, so it is ours to choose, as
 # [[0, 0, 0, -1], [0, -1, 0, 0], [0, 0, -1, 0]]
 ```
 
-![Times 1 fills seven cells, the boxes fill the diagonal, and one choice fills the rest.](one-box/twelve.png)
+![Times 1 fills seven cells, the boxes fill the diagonal, and one choice fills the rest.](one-box/twelve.svg)
 
 These are Hamilton's quaternions. No table of signs was brought in. There was
 one rule, and one choice.
@@ -222,7 +222,7 @@ It shows in every number. Take `w + xi + yj + zk`:
 - Times its **conjugate**, `w - xi - yj - zk`, it is `w*w + x*x + y*y + z*z`,
   which is the squared magnitude. Nothing is left on the other three axes.
 
-![The same four squares, with the signs of 3+1 and the signs of the sphere.](one-box/readings.png)
+![The same four squares, with the signs of 3+1 and the signs of the sphere.](one-box/readings.svg)
 
 ```hc
 ; .conjugate {[_ .0, -(_ .1), -(_ .2), -(_ .3)]};
@@ -261,7 +261,7 @@ Each is also twice as long, since the squared magnitude of `u` is 2.
 # [[2, 0, 0, 0], [0, 2, 0, 0], [0, 0, 0, 2], [0, 0, -2, 0]]
 ```
 
-![A quarter turn about the axis of i takes j to k.](one-box/turn.png)
+![A quarter turn about the axis of i takes j to k.](one-box/turn.svg)
 
 Whatever `u` is, the part of `v` on the axis of 1 is only scaled. So the other
 three axes turn among themselves, and **the one stays apart from the three.**
