@@ -5,6 +5,27 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.100.0 2026-12-31
+
+- **`+^` contrasts any two values** (#733). It is `0b0` when they are equal and
+  `0b1` when they are not, so `<> +^ []` is `0b1` and `3 +^ 3` is `0b0`. Two
+  lists are contrasted by member and two texts by character, over the part that
+  both have: `“abc” +^ “abd”` is `0b001`. Lists of lists keep their shape. A
+  type may declare its own `.+^`.
+- **`-` is for numbers only.** Between two states or two bits it used to answer
+  their difference, and now it is refused: `<> - []` is `$!.flop-domain -`.
+  Write `<> +^ []`. A type may still declare its own `.-`.
+- **`+^` of Bits fills the shorter with zeros on the left**, and answers in the
+  base of the left side. `0b101 +^ 0b1` was `0b010`, one bit applied to every
+  place, and is now `0b100`. Write `x.!` to turn every bit, and
+  `ys & {x +^ _} | 0b` to apply one bit `x` to each. Two widths used to be
+  refused. `+&` and `+|` are unchanged.
+- `() +^ []` is `0b1`, since the two are not equal, where `() - []` was `0b0`.
+  To compare two answers, either of which may be a no, compare their opposites:
+  `x.! = y.!`.
+- HC settles claims about `+^` of rows of any two lengths, such as
+  `((xs +^ ys) +^ zs) = (xs +^ (ys +^ zs))`.
+
 ## v0.99.0 2026-12-31
 
 - **A type of Bits answers its grain as `.*%`** (#730). `(0x.<>).*%` is `4` and

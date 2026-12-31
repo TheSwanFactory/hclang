@@ -41,11 +41,14 @@ export class Terms {
 
   /** The term for `op` applied to `parts`. */
   public of(op: string, ...parts: readonly Term[]): Term {
-    const ordered = op === "=" || op === "zip" || op === "spread"
+    const ordered = op === "=" || op === "zip" || op === "spread" ||
+        op === "fill"
       ? [...parts].sort((a, b) => a.id - b.id)
       : parts;
     const key = `${op}(${ordered.map((part) => part.id).join()})`;
-    return this.keep(key, { op, parts: ordered });
+    // What is filled has elements of the same type.
+    const type = op === "filled" ? parts[0].type : undefined;
+    return this.keep(key, { op, parts: ordered, type });
   }
 
   /** The term for a value that `key` tells apart from every other. */
@@ -83,13 +86,36 @@ export class Terms {
   }
 
   /**
+   * Where the pieces of two rows come from when the shorter is filled with
+   * zeros on the left, as `+^` fills it (#733). It is as long as the longer.
+   * Each side is `filled`, so what is known of an element of a row is not taken
+   * to be so of a zero that stands where the row has none.
+   */
+  public fill(left: Term, right: Term): Term {
+    const sources = new Set(
+      [left, right].map((from) => this.filled(from)).flatMap((from) =>
+        from.op === "fill" ? from.parts : [from]
+      ),
+    );
+    return this.of("fill", ...sources);
+  }
+
+  /** `source` with each list it draws on filled. */
+  public filled(source: Term): Term {
+    if (source.op === "filled") return source;
+    return ["zip", "spread", "fill", "cart"].includes(source.op)
+      ? this.of(source.op, ...source.parts.map((from) => this.filled(from)))
+      : this.of("filled", source);
+  }
+
+  /**
    * One element of each list that `source` draws on, which are together what
    * one call of a body is given. They exist only if `source` holds something.
    *
    * @param tag The tag of the `each` that draws them.
    */
   public drawn(source: Term, tag: string): Term[] {
-    if (source.op === "zip" || source.op === "spread") {
+    if (source.op === "zip" || source.op === "spread" || source.op === "fill") {
       return source.parts.flatMap((from) => this.drawn(from, tag));
     }
     if (source.op === "cart") {

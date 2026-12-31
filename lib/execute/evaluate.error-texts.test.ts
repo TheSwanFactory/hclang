@@ -20,16 +20,16 @@ describe("execute: error texts (spec a32/01, section 1)", () => {
         ["2 ** “a”", "$!.numeric-domain ** 2 “a”"],
         ["[1, 2] %% 2", "$!.numeric-domain %% [1, 2] 2"],
         ["1.5 “c”", "$!.repetition-domain 1.5"],
-        ["1.5 +^ 2", "$!.bit-domain +^ 1.5 2"],
-        ["0x5 +^ “a”", "$!.bit-domain +^ 0x5 “a”"],
+        ["1.5 +| 2", "$!.bit-domain +| 1.5 2"],
+        ["0x5 +| “a”", "$!.bit-domain +| 0x5 “a”"],
         ["2 ** 1000000", "$!.numeric-range ** 2"],
       ]);
     });
 
     it("so two equal numbers give two equal errors", () => {
       expect(execute("(-(-1)) = 1")).toEqual("<>");
-      expect(execute("[1 +^ 1, (-(-1)) +^ (-(-1))]")).toEqual(
-        "[$!.bit-domain +^ 1 1, $!.bit-domain +^ 1 1]",
+      expect(execute("[1 +| 1, (-(-1)) +| (-(-1))]")).toEqual(
+        "[$!.bit-domain +| 1 1, $!.bit-domain +| 1 1]",
       );
     });
 

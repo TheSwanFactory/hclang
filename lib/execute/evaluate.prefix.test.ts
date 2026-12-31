@@ -195,7 +195,7 @@ describe("a sign (spec a30/07)", () => {
       ["-0xf0", refused("-")],
       ["-\\0\\", refused("-")],
       ["0o17.!", "0o60"],
-      ["0b1 - 0b1", "0b0"],
+      ["0b1 - 0b1", "$!.flop-domain -"],
       [".x 0b01; x -0b1", "$!.flop-domain -"],
       ["+0b1", refused("+")],
     ]);
@@ -213,17 +213,18 @@ describe("a sign (spec a30/07)", () => {
     ]);
   });
 
-  it("between two sides answers the bit that is their difference (a31/08)", () => {
+  it("is of two numbers, and between two states is refused (#733)", () => {
+    const states = ["0b1 - 0b0", "0b1 - 0b1", "<> - ()", "<> - []", "[] - []"];
+    const others = ["0b01 - 0b10", "\\0\\ - \\0\\", "0b1 - <>", "0b1 - 1"];
     answers([
-      ["[0b1 - 0b0, 0b1 - 0b1, 0b0 - 0b0]", "[0b1, 0b0, 0b0]"],
-      ["[<> - (), <> - <>, () - ()]", "[0b1, 0b0, 0b0]"],
+      ...[...states, ...others, "() - 1"].map((each): [string, string] => [
+        each,
+        "$!.flop-domain -",
+      ]),
       ["[1 - -1, 1 - 1]", "[2, 0]"],
-      ["0b01 - 0b10", "$!.flop-domain -"],
-      ["\\0\\ - \\0\\", "$!.flop-domain -"],
-      ["0b1 - <>", "$!.flop-domain -"],
-      ["0b1 - 1", "$!.flop-domain -"],
-      ["() - 1", "$!.flop-domain -"],
-      ["(([<>, ()] |&| [(), ()]) & (.a, .b)^{a - b}) | 0b", "0b10"],
+      ["(([<>, ()] |&| [(), ()]) & (.a, .b)^{a +^ b}) | 0b", "0b10"],
+      // A type may still say what its own difference is.
+      [".o [.- {42}; 1]; o - o", "42"],
     ]);
   });
 

@@ -322,28 +322,39 @@ length, and its grain. A piece is a `StandInPiece`, and the type has one law,
 takes an element of `<[T]>`. `&`, `|&|` and `&|&` hand out a row's pieces as
 they do a list's elements, and answer a list. Three rules tie a row to its
 pieces, in `opposite`, `operateOnRow` and `gathered`. The opposite of a row is
-the row of its pieces' opposites. `+^`, `+&` and `+|` of a row and one bit, or
-of two rows of one grain, are the row of that operator on each piece. A list of
-pieces and rows of one grain, folded into the empty Bits of that grain, is the
-row with those pieces, one after another; anything else folded into Bits is a
-term nothing is known of. When each element is a row, the pieces come from a
-`cart` of the list and that row, and each row must then be made from the same
-list. `+` of two rows of one grain joins their pieces, and a row folded into an
-object hands it its pieces. An element need not be made as a piece. For the
-empty Bits of grain 1, `isPiece` asks the solver whether each element is always
-one bit, as the difference of two sides is (a35/06). That is a question asked
-inside the one being settled. It is asked of grain 1 only: `=` ignores the
-grain, so `0b01` is `=` to a piece of grain 2 and is two pieces of grain 1. For
-the same reason a name whose type lists pieces is a `StandInPiece` at grain 1
-only (`listedPiece`). Two rows of one grain are `=` when their pieces are. A row
-is of its own type, of no other grain's, and is `=` to no list. What `.!` and
-the three operators answer for a piece is a piece, so a list of them folds to a
-row too. Grain 5, spelled `0v`, sets two limits: a claim about two of its rows
-takes 1057 graphs (`MAX_GRAPHS`), and its 32 pieces are all among the examples
-(`MAX_VALUES`) ([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)).
-Grain 6, spelled `0s`, is past both, so a claim about two of its rows is not
-settled where the pieces are taken pair by pair. `0d` has no such row, since not
-every piece of its grain is a digit (`hasDigits`).
+the row of its pieces' opposites. `+&` and `+|` of a row and one bit, or of two
+rows of one grain, are the row of that operator on each piece. `+^` is too, with
+the shorter row filled. A list of pieces and rows of one grain, folded into the
+empty Bits of that grain, is the row with those pieces, one after another;
+anything else folded into Bits is a term nothing is known of. When each element
+is a row, the pieces come from a `cart` of the list and that row, and each row
+must then be made from the same list. `+` of two rows of one grain joins their
+pieces, and a row folded into an object hands it its pieces. An element need not
+be made as a piece. For the empty Bits of grain 1, `isPiece` asks the solver
+whether each element is always one bit, as the contrast of two states is
+(a35/06). That is a question asked inside the one being settled. It is asked of
+grain 1 only: `=` ignores the grain, so `0b01` is `=` to a piece of grain 2 and
+is two pieces of grain 1. For the same reason a name whose type lists pieces is
+a `StandInPiece` at grain 1 only (`listedPiece`). Two rows of one grain are `=`
+when their pieces are. A row is of its own type, of no other grain's, and is `=`
+to no list. What `.!` and the three operators answer for a piece is a piece, so
+a list of them folds to a row too. Grain 5, spelled `0v`, sets two limits: a
+claim about two of its rows takes 1057 graphs (`MAX_GRAPHS`), and its 32 pieces
+are all among the examples (`MAX_VALUES`)
+([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)). Grain 6, spelled
+`0s`, is past both, so a claim about two of its rows is not settled where the
+pieces are taken pair by pair. `0d` has no such row, since not every piece of
+its grain is a digit (`hasDigits`).
+
+**Contrast** (#733, `lib/ops/contrast.ts`). `x +^ y` has an answer for any two
+values, so its term is never a fault. Two rows not known to be as wide are
+paired from the right by `filledPairsOf`. Their source is a `fill` of the two,
+as long as the longer. Any piece of a row there is one of its own or a zero, as
+an `answer` term says that nothing is known of. The term is left out where the
+type already lists a value that gives zero. Each list is `filled` in that
+source, so what a claim states of the elements of a row is not taken to be so of
+the zeros. A row and one bit are paired the same way, the bit being a row of one
+piece. A row whose type states laws and lists no values is not paired.
 
 **Counts** (spec a35/11, a35/11c, `claim-count.ts`). `.#` of a list with no
 length is a `StandInCount`, and holds a `Count`: a sum of products of
@@ -442,14 +453,15 @@ These are deliberately not concluded:
 - Equal lists say something of an element only when there is one. Both may be
   empty.
 - An operator on two rows of grain 1 is not the zip of their pieces. A row of
-  one bit is spread over every bit of the other, so `0b01 +^ 0b1` is `0b10`: the
+  one bit is spread over every bit of the other, so `0b01 +| 0b1` is `0b11`: the
   answer is as long as the longer row, where a zip is as long as the shorter.
   The pairs therefore come from a `spread` of the two rows, which is another
   source than their `zip`, and nothing says the two are as long. At another
   grain no row is one bit, two rows are as wide or the step errors, and the
   pairs are a zip's.
-- Two rows are not known to be as wide. An operator on two rows of two widths
-  errors, and is a fault, as said above.
+- Two rows are not known to be as wide. `+&` or `+|` of two rows of two widths
+  errors, and is a fault, as said above. `+^` never errors: it fills the shorter
+  with zeros on the left (#733).
 - Rows of two grains are not paired, though `0b0110 +^ 0c12` answers: their
   pieces are not as wide. Nor is a row tied to a list name. A name of `<[T]>` is
   a list and not Bits (a31/18), so it is of no type of Bits and is `=` to no
@@ -1313,13 +1325,14 @@ where it fills. Two bases may share a grain, as `0x` and `0d` do. A join
 converts the right side to the receiver's base and fills its last piece with
 zeros, on the left in every base but `0s` (a29/08). `0d` alone answers a Count
 instead. The bitwise operators have no receiver, so they take the greatest
-common divisor of the two grains, at the base whose every piece is a value.
-Applied to any other value, `FrameBits.apply` takes in what has bits (#663):
-text as one byte for each character, a list as each element applied in turn, and
-a nonnegative integer in as many digits of the receiver's base as it needs. A
-sigil alone spells the empty Bits of its base (`0c`). What has no bits is
-refused with `$!.bit-domain`, where the receiver once answered itself and
-dropped the argument. `orderAgainst` orders two Bits bit by bit over their
+common divisor of the two grains, at the base whose every piece is a value. `+^`
+is not one of them: it answers in the base of its left side, filled as a join
+fills (#733). Applied to any other value, `FrameBits.apply` takes in what has
+bits (#663): text as one byte for each character, a list as each element applied
+in turn, and a nonnegative integer in as many digits of the receiver's base as
+it needs. A sigil alone spells the empty Bits of its base (`0c`). What has no
+bits is refused with `$!.bit-domain`, where the receiver once answered itself
+and dropped the argument. `orderAgainst` orders two Bits bit by bit over their
 shared width, the shorter first, so the grain does not count (a32/01, 4.1); the
 ordering operators ask it of any left operand, and `Frame` answers that it has
 no order. `=` compares bits and width; the base is `valueType()`, so `==`

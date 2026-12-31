@@ -50,7 +50,7 @@ the two states `<>` and `[]`.
 .Contrast <<>, []>;
 ; [<>.!, [].!]
 # [[], <>]
-; [<> - [], <>.! - [].!]
+; [<> +^ [], <>.! +^ [].!]
 # [0b1, 0b1]
 ```
 
@@ -63,8 +63,8 @@ which begins with `#`, is what HC answered.
 - **The opposite** of a state is `.!`. Square brackets make a list, so the first
   question asks for two opposites at once. Each state is the opposite of the
   other.
-- **The difference** of two states is `-`. It is `0b0` if they are the same, and
-  `0b1` if they are different. Those are the two **bits**.
+- **The difference** of two states is `+^`. It is `0b0` if they are the same,
+  and `0b1` if they are different. Those are the two **bits**.
 
 The last question asks for the difference of the two states, and then for the
 difference of their opposites. The two differences are equal. **Exchange the two
@@ -74,7 +74,7 @@ that fact.
 That was about one pair. The next box asks about every pair at once.
 
 ```hc
-; {(s.! - t.!) = (s - t)} ?~ (.s Contrast, .t Contrast)
+; {(s.! +^ t.!) = (s +^ t)} ?~ (.s Contrast, .t Contrast)
 # <>
 ```
 
@@ -106,12 +106,12 @@ from `r`, they are also the same, because there is only one other state. If just
 one differs from `r`, they differ. So `s` and `t` differ exactly when the two
 known differences are unequal.
 
-`+^` compares two bits in the same way: it is `0b0` when they are equal and
-`0b1` when they are not. Its usual name is **XOR**. It is also addition of bits
-that keeps only whether the sum is odd.
+A difference is a bit, and `+^` compares two bits in the same way: it is `0b0`
+when they are equal and `0b1` when they are not. Its usual name is **XOR**. It
+is also addition of bits that keeps only whether the sum is odd.
 
 ```hc
-; {((r - s) +^ (r - t)) = (s - t)} ?~ (.r Contrast, .s Contrast, .t Contrast)
+; {((r +^ s) +^ (r +^ t)) = (s +^ t)} ?~ (.r Contrast, .s Contrast, .t Contrast)
 # <>
 ```
 
@@ -208,7 +208,7 @@ between them is the row of their differences, one bit for each Contrast. The
 name comes from XOR.
 
 ```hc
-.xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t} | 0b};
+.xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s +^ t} | 0b};
 ; xorridor [[<>, [], []], [<>, <>, []]]
 # 0b010
 ```
@@ -495,7 +495,7 @@ column for each bit of `0b110`. That is 2 lines and 3 columns, so there are 6
 encounters. The lengths multiply.
 
 ```hc
-.rectangle (.xs, .ys)^{xs & {_ +^ ys}};
+.rectangle (.xs, .ys)^{xs & {.x _; ys & {x +^ _} | 0b}};
 ; rectangle [0b01, 0b110]
 # [0b110, 0b001]
 ```
@@ -1878,8 +1878,8 @@ them.
 | `test ? this : that`           | `this` if the test is yes, and otherwise `that`                 |
 | `x = y`                        | are they the same?                                              |
 | `x.!`                          | the opposite of `x`, and for a row, of each of its bits         |
-| `x - y`                        | the difference between two states, or two numbers               |
-| `x +^ y`                       | XOR, place by place: `0b1` where the bits differ                |
+| `x - y`                        | the difference between two numbers                              |
+| `x +^ y`                       | XOR: `0b1` if two states or bits differ, place by place in rows |
 | `x +& y`                       | `0b1` where both are                                            |
 | `x + y`                        | add two numbers, or join two lists or two rows                  |
 | `<0b0, 0b1>`                   | a **schema**, which lists what is allowed                       |
@@ -1942,8 +1942,8 @@ know that `x + x` is `2x` without trying a single number, because you know what
 are read on this page.
 
 **A sign of HC's own.** The two states and the two bits are part of HC, and so
-are `.!`, `-` and `+^`. HC knows that the opposite of a state is the other one,
-and the schema says there is no third.
+are `.!` and `+^`. HC knows that the opposite of a state is the other one, and
+the schema says there is no third.
 
 **A list of any length.** A Xorridor is made one place at a time, by a zip and a
 map. So HC looks at one place and lets it stand for any place, as a letter in

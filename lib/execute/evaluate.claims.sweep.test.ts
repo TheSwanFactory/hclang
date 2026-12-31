@@ -95,6 +95,7 @@ describe("evaluate: a claim never says what a call denies", () => {
       [/\((\S+) - (\S+)\)/, "($2 - $1)"],
       [/\((\S+) \+\^ (\S+)\)/, "($2 +^ $1)"],
       [/\((\S+) - (\S+)\)/, "(($1.!) - ($2.!))"],
+      [/\((\S+) \+\^ (\S+)\)/, "(($1.!) +^ ($2.!))"],
       [/\ba\b/, "((a.!).!)"],
       [/\{_\}/, "{(_.!).!}"],
       [/\bp\b/, "q"],
@@ -653,19 +654,19 @@ describe("evaluate: a claim never says what a call denies", () => {
         const row = (): string => {
           const name = pick(["p", "q"]);
           const step = pick([
-            "s - t",
-            "s - t",
-            "t - s",
-            "s.! - t.!",
-            "(s - t).!",
-            "(s - t) +^ (t - s)",
+            "s +^ t",
+            "s +^ t",
+            "t +^ s",
+            "s.! +^ t.!",
+            "(s +^ t).!",
+            "(s +^ t) +^ (t +^ s)",
             "s +^ t",
           ]);
           return pick([
             `((p ${pick(["|&|", "&|&"])} q) & (.s, .t)^{${step}} | ${empty})`,
             `((${name} & {_}) | ${empty})`,
             `((${name} & {_}) | ${empty})`,
-            `(${name} & {_ - ${pick(["<>", "[]", "0b1"])}} | ${empty})`,
+            `(${name} & {_ +^ ${pick(["<>", "[]", "0b1"])}} | ${empty})`,
           ]);
         };
         const one = row();
@@ -673,7 +674,7 @@ describe("evaluate: a claim never says what a call denies", () => {
           `${one} ~ <${empty}0.<>>`,
           `${one} ~ <${empty}0.<>>`,
           `${one} = ${row()}`,
-          `${one} = ${one.replace("s - t", "t - s")}`,
+          `${one} = ${one.replace("s +^ t", "t +^ s")}`,
           `${one}.! = ${row()}`,
           `(${one} +^ ${row()}) = ${row()}`,
           `[${one}] = [${row()}]`,
@@ -688,6 +689,111 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(wrong).toEqual([]);
     expect(settled).toBeGreaterThan(80);
     expect(examples).toBeGreaterThan(50);
+  });
+
+  // #733: `+^` fills the shorter row with zeros on the left, takes one bit to
+  // the last place, and answers for any two values.
+  it("of the contrast of two rows, and of any two values", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 733;
+    const GIVEN =
+      `.B (0b0.<>); .C (0c0.<>); .Two <0b0, 0b1>; .Side <<>, []>; .Mix <<>, [], (), 1, 2, “ab”, 0b1>;
+.Room <[Side]>; .Rooms <[Room]>; .Mixes <[Mix]>; .Text <“ab”, “ac”, “a”, “”>; .Texts <[Text]>;`;
+    const ROWS =
+      "0b 0b0 0b1 0b00 0b01 0b10 0b011 0b100 0b0110 0c 0c0 0c1 0c3 0c12 0c302"
+        .split(" ");
+    const VALUES =
+      "<> [] () 1 2 “ab” “ac” “a” “” 0b0 0b1 [<>] [[]] [<>,[]] [[],<>,<>] [[<>]] [[<>,[]],[]] [[[]],[<>]] [1,<>] [(),[]] [“ab”] [“a”,“”]"
+        .split(" ");
+    const row = (depth: number): string => {
+      if (depth === 0) return pick(["p", "p", "q", "q", "0b1", "0b0", "0c1"]);
+      const next = (): string => row(depth - 1);
+      return pick([
+        () => `(${next()} +^ ${next()})`,
+        () => `(${next()} +^ ${next()})`,
+        () => `(${next()} +^ ${next()})`,
+        () => `(${next()}.!)`,
+        () => `(${next()} & {_ +^ ${pick(["q", "0b1"])}} | 0b)`,
+        () => `(p & {q +^ _} | 0b)`,
+        () => `(${next()} & {0b0} | ${pick(["0b", "0c"])})`,
+      ])();
+    };
+    const rowClaim = (): string => {
+      const [a, b, c] = [row(1), row(0), row(0)];
+      const made = row(2);
+      return pick([
+        () => `((${a} +^ ${b}) +^ ${c}) = ((${a} +^ ${c}) +^ ${b})`,
+        () => `((${a} +^ ${b}) +^ ${c}) = (${a} +^ (${b} +^ ${c}))`,
+        () => `((${a} +^ ${b}) +^ ${b}) = ${a}`,
+        () => `(${a} +^ ${b}) = (${b} +^ ${a})`,
+        () => `(${a} +^ ${a}) = (${a} & {0b0} | 0b)`,
+        () => `((${a} +^ ${b}).!) = ((${a}.!) +^ ${b})`,
+        () => `(${a} +^ ${b}).# = (${pick([a, b])}.#)`,
+        () => `(${a} +^ ${b}) = ((${a} |&| ${b}) & (.x, .y)^{x +^ y} | 0b)`,
+        () => `(${a} +^ ${b}) ~ ${pick(["<B>", "<C>", "Two"])}`,
+        () => `(p & {${a} +^ ${b}}) = (p & {${b} +^ ${a}})`,
+        () => `((${a} +^ ${b}) |& {_ = 0b1}).# = (${pick([a, b])}.#)`,
+        () => `${made} = ${made.replace(/\((\S+) \+\^ (\S+)\)/, "($2 +^ $1)")}`,
+        () => `${made} = ${row(2)}`,
+      ])();
+    };
+    const any = (depth: number): string => {
+      if (depth === 0) return pick(["p", "q", "p", "q", "<>", "[]", "0b1"]);
+      const next = (): string => any(depth - 1);
+      return pick([
+        () => `(${next()} +^ ${next()})`,
+        () => `(${next()} +^ ${next()})`,
+        () => `(${next()} & {_ +^ ${pick(["<>", "[]", "q"])}})`,
+        () => `((p |&| q) & (.x, .y)^{x +^ y})`,
+        () => `((p &|& q) & (.x, .y)^{(x +^ y) = 0b0})`,
+      ])();
+    };
+    const anyClaim = (): string => {
+      const [a, b, c] = [any(0), any(0), any(0)];
+      const made = any(pick([1, 2]));
+      return pick([
+        () => `(${a} +^ ${b}) = (${b} +^ ${a})`,
+        () => `((${a} +^ ${b}) +^ (${b} +^ ${c})) = (${a} +^ ${c})`,
+        () => `((${a} +^ ${b}) = 0b0) = (${a} = ${b})`,
+        () => `(${a} +^ ${b}) = ((${a} = ${b}) ? 0b0 : 0b1)`,
+        () => `(${a} +^ ${b}) = ((${a} |&| ${b}) & (.x, .y)^{x +^ y} | 0b)`,
+        () => `(${a} +^ ${a}) = ${pick(["0b0", `(${a} & {0b0} | 0b)`])}`,
+        () => `(${made}) ~ ${pick(["<0b0, 0b1>", "<B>"])}`,
+        () => `${made} = ${made.replace(/\((\S+) \+\^ (\S+)\)/, "($2 +^ $1)")}`,
+        () => `${made} = ${any(1)}`,
+      ])();
+    };
+    const names = ["p", "q"];
+    const rows = sweep(
+      450,
+      ["<B>", "<B>", "<C>", "Two"],
+      ROWS,
+      names,
+      rowClaim,
+      GIVEN,
+    );
+    const values = sweep(
+      450,
+      "Side Side Mix Text Room Room Rooms Mixes Texts".split(" "),
+      VALUES,
+      names,
+      anyClaim,
+      GIVEN,
+    );
+    seed = resumed;
+    expect([...rows.wrong, ...values.wrong]).toEqual([]);
+    console.log(
+      "733",
+      rows.settled,
+      rows.examples,
+      values.settled,
+      values.examples,
+    );
+    expect(rows.settled).toBeGreaterThan(60);
+    expect(rows.examples).toBeGreaterThan(60);
+    expect(values.settled).toBeGreaterThan(60);
+    expect(values.examples).toBeGreaterThan(60);
   });
 
   // Spec a35/02d: an operator may error for some of the values that a type
@@ -1105,7 +1211,7 @@ describe("evaluate: a claim never says what a call denies", () => {
           `(${name}.!)`,
           `((${name}.!).!)`,
           `(${name} - ${pick(names)})`,
-          `((${name}.!) - (${pick(names)}.!))`,
+          `((${name}.!) +^ (${pick(names)}.!))`,
           `(${name} .${pick([0, 1])})`,
           own().replace(/\b[mn]\b/g, `(${name} .0)`),
         ]);

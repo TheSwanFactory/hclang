@@ -1079,7 +1079,8 @@ A single name with a schema is written tight, like `.n^{…}`, because
 ### Operators
 
 - Math: `+`, `-`, `*`, `/`, `%%`, `**` (`+` and `-` also have unary forms)
-- Bits: `+&`, `+|`, `+^` (and, or, exclusive or)
+- Bits: `+&`, `+|` (and, or)
+- Contrast: `+^` (of any two values; of Bits, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
 - Logic: `.!` for the opposite, `?`, `:`, and `{claim} ?~ (names)`
 - Functional: `&`, `|`, `&|`, `|&`, `&&`, `||`

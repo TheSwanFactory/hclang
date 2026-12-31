@@ -4,9 +4,9 @@ import type { ICurryFunction } from "./frame-curry.ts";
 import { subjectOf } from "../frames/error-subject.ts";
 
 /**
- * A bitwise operator (spec a30). An operand that is already an error is the
- * answer, left first, as for arithmetic. Any other operand that is not bits is
- * refused by name, a Count included, since a Count has no width.
+ * `+&` or `+|`, which work on Bits alone (spec a30). An operand that is already
+ * an error is the answer, left first, as for arithmetic. Any other operand that
+ * is not bits is refused by name, a Count included, since a Count has no width.
  */
 const bitwise =
   (operator: string, operation: BitOperation): ICurryFunction =>
@@ -28,6 +28,3 @@ export const BitAnd = bitwise("+&", (left, right) => left & right);
 
 /** `+|`: a bit is set where either side sets it. */
 export const BitOr = bitwise("+|", (left, right) => left | right);
-
-/** `+^`: a bit is set where the two sides differ. */
-export const BitXor = bitwise("+^", (left, right) => left ^ right);
