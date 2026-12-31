@@ -95,6 +95,7 @@ describe("evaluate: a claim never says what a call denies", () => {
       [/\((\S+) - (\S+)\)/, "($2 - $1)"],
       [/\((\S+) \+\^ (\S+)\)/, "($2 +^ $1)"],
       [/\((\S+) - (\S+)\)/, "(($1.!) - ($2.!))"],
+      [/\((\S+) \+\^ (\S+)\)/, "(($1.!) +^ ($2.!))"],
       [/\ba\b/, "((a.!).!)"],
       [/\{_\}/, "{(_.!).!}"],
       [/\bp\b/, "q"],
@@ -653,19 +654,19 @@ describe("evaluate: a claim never says what a call denies", () => {
         const row = (): string => {
           const name = pick(["p", "q"]);
           const step = pick([
-            "s - t",
-            "s - t",
-            "t - s",
-            "s.! - t.!",
-            "(s - t).!",
-            "(s - t) +^ (t - s)",
+            "s +^ t",
+            "s +^ t",
+            "t +^ s",
+            "s.! +^ t.!",
+            "(s +^ t).!",
+            "(s +^ t) +^ (t +^ s)",
             "s +^ t",
           ]);
           return pick([
             `((p ${pick(["|&|", "&|&"])} q) & (.s, .t)^{${step}} | ${empty})`,
             `((${name} & {_}) | ${empty})`,
             `((${name} & {_}) | ${empty})`,
-            `(${name} & {_ - ${pick(["<>", "[]", "0b1"])}} | ${empty})`,
+            `(${name} & {_ +^ ${pick(["<>", "[]", "0b1"])}} | ${empty})`,
           ]);
         };
         const one = row();
@@ -673,7 +674,7 @@ describe("evaluate: a claim never says what a call denies", () => {
           `${one} ~ <${empty}0.<>>`,
           `${one} ~ <${empty}0.<>>`,
           `${one} = ${row()}`,
-          `${one} = ${one.replace("s - t", "t - s")}`,
+          `${one} = ${one.replace("s +^ t", "t +^ s")}`,
           `${one}.! = ${row()}`,
           `(${one} +^ ${row()}) = ${row()}`,
           `[${one}] = [${row()}]`,
@@ -1105,7 +1106,7 @@ describe("evaluate: a claim never says what a call denies", () => {
           `(${name}.!)`,
           `((${name}.!).!)`,
           `(${name} - ${pick(names)})`,
-          `((${name}.!) - (${pick(names)}.!))`,
+          `((${name}.!) +^ (${pick(names)}.!))`,
           `(${name} .${pick([0, 1])})`,
           own().replace(/\b[mn]\b/g, `(${name} .0)`),
         ]);

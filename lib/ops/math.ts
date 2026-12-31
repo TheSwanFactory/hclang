@@ -1,6 +1,5 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
-import { FrameBits } from "../frames/frame-bits.ts";
 import { FrameNumeric } from "../frames/frame-numeric.ts";
 import { FrameArray } from "../frames/frame-array.ts";
 import { FrameCount } from "../frames/frame-count.ts";
@@ -180,38 +179,16 @@ export const Add = (source: Frame, block: Frame): Frame =>
       },
     );
 
-/** Whether a value is an answer: `<>`, or a no, which is `()` or `[]`. */
-const isAnswer = (value: Frame): boolean =>
-  value === Frame.all || value.denies();
-
 /**
- * The difference between two sides, which is a bit: `0b0` when they are the
- * same and `0b1` when they differ (spec a31/08). The sides are two single bits
- * or two answers. Any other pair has no such difference.
- */
-const sideDifference = (left: Frame, right: Frame): Frame | undefined => {
-  // kind test: a side is a single bit or an answer (a31/08 §1).
-  const bits = left instanceof FrameBits && right instanceof FrameBits;
-  const sides = bits
-    ? left.isSingle() && right.isSingle()
-    : isAnswer(left) && isAnswer(right);
-  if (!sides) return undefined;
-  // Two answers are the same when both are yes or both are a no (a35/04).
-  const same = bits ? left.isEqualTo(right) : left.denies() === right.denies();
-  return FrameBits.fromLiteral(same ? "0b0" : "0b1");
-};
-
-/**
- * Two numbers subtract, and two sides answer the bit that is their difference.
- * Any other pair without a declared operator is refused.
+ * Two numbers subtract, and so do two element keys. Any other pair without a
+ * declared operator is refused: the difference of two states is `+^` (#733).
  */
 export const Subtract = (source: Frame, block: Frame): Frame =>
   keyMinus(source, block) ?? arithmetic(
     source,
     block,
     (left, right) => left.subtract(right),
-    (left, right) =>
-      sideDifference(left, right) ?? Frame.error("$!.flop-domain -"),
+    () => Frame.error("$!.flop-domain -"),
   );
 
 /**

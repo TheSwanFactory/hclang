@@ -52,7 +52,7 @@ We define Contrast as a type that has only those two states.
 .Contrast <<>, []>;
 ; [<>.!, [].!]
 # [[], <>]
-; [<> - <>, <> - [], [] - <>, [] - []]
+; [<> +^ <>, <> +^ [], [] +^ <>, [] +^ []]
 # [0b0, 0b1, 0b1, 0b0]
 
 ```
@@ -68,11 +68,11 @@ opposite and the difference.
 # ()
 ; {s = s.!.!} ?~ (.s Contrast)
 # <>
-; {(s - s) = 0b0} ?~ (.s Contrast)
+; {(s +^ s) = 0b0} ?~ (.s Contrast)
 # <>
-; {(s - s.!) = 0b1} ?~ (.s Contrast)
+; {(s +^ s.!) = 0b1} ?~ (.s Contrast)
 # <>
-; {(s - t) = (t - s)} ?~ (.s Contrast, .t Contrast)
+; {(s +^ t) = (t +^ s)} ?~ (.s Contrast, .t Contrast)
 # <>
 ; {s = t} ?~ (.s Contrast, .t Contrast)
 # $!.sometimes { s = t } <> (.s <>, .t <>) () (.s <>, .t [])
@@ -93,14 +93,15 @@ states differ. Exchange both, and the difference is unchanged.
 ![Exchange the two states, and same stays same.](hotel/exchange-states.svg)
 ```
 
-; {(s.! - t.!) = (s - t)} ?~ (.s Contrast, .t Contrast)
+; {(s.! +^ t.!) = (s +^ t)} ?~ (.s Contrast, .t Contrast)
 # <>
 
 ```
-Differences add up. `+^` compares two bits as minus compares two states.
+Differences add up. A difference is a bit, and `+^` compares two bits as it
+compares two states.
 ```
 
-; {((s - t) +^ (t - u)) = (s - u)} ?~ (.s Contrast, .t Contrast, .u Contrast)
+; {((s +^ t) +^ (t +^ u)) = (s +^ u)} ?~ (.s Contrast, .t Contrast, .u Contrast)
 # <>
 
 ```
@@ -255,7 +256,7 @@ labeling or ordering of the Rooms.
 > is read upward, oldest Contrast first.
 ```
 
-.xorridor (.p, .q)^{(p |&| q) & (.a, .b)^{a - b} | 0b};
+.xorridor (.p, .q)^{(p |&| q) & (.a, .b)^{a +^ b} | 0b};
 .opposite {_ & {_.!}};
 ; {(xorridor [p, q]) = (xorridor [q, p])} ?~ (.p Room, .q Room)
 # <>
@@ -271,8 +272,14 @@ a Xorridor where something actually differs.
 
 ; [xorridor [root, root], xorridor [[<>], [<>]], xorridor [[<>], [[]]]]
 # [0b, 0b0, 0b1]
+; [root +^ root, [<>] +^ [<>], [<>] +^ [[]], [<>, [], []] +^ [<>, <>, []]]
+# [0b0, 0b0, 0b1, 0b010]
 
 ```
+> Note: Root is `[]`, which is also a state. For Rooms with a Contrast,
+> `p +^ q` is their Xorridor in one step. For Root it compares one state, and
+> answers `0b0` where the Xorridor is empty.
+
 ### 3.1 `xorridor` does not depend on which state is which
 
 The opposite of a Room has the opposite of every state. Crucially, replace both
@@ -432,8 +439,8 @@ On every Floor, take any three Rooms. The Xorridor between two of them is the
 XOR of their Xorridors from the third, whichever Room the third is.
 ```
 
-.through (.r, .p, .q)^{((r |&| p) |&| q) & (.pair, .c)^{((pair .0) - (pair .1)) +^ ((pair .0) - c)}};
-.direct (.r, .p, .q)^{((r |&| p) |&| q) & (.pair, .c)^{(pair .1) - c}};
+.through (.r, .p, .q)^{((r |&| p) |&| q) & (.pair, .c)^{((pair .0) +^ (pair .1)) +^ ((pair .0) +^ c)}};
+.direct (.r, .p, .q)^{((r |&| p) |&| q) & (.pair, .c)^{(pair .1) +^ c}};
 ; {(through [r, p, q]) = (direct [r, p, q])} ?~ (.r Room, .p Room, .q Room)
 # <>
 
@@ -626,7 +633,7 @@ the cartesian product. For two Xorridors of one Floor, its diagonal is their
 composition.
 ```
 
-.rectangle (.xs, .ys)^{xs & {_ +^ ys}};
+.rectangle (.xs, .ys)^{xs & {.x _; ys & {x +^ _} | 0b}};
 .diagonal {(_ && {_}) & (.i, .row)^{row i} | 0b};
 ; [rectangle [0b011, 0b110], rectangle [0b011, 0b110] | 0b, diagonal (rectangle [0b011, 0b110])]
 # [[0b110, 0b001, 0b001], 0b110001001, 0b101]
@@ -650,7 +657,7 @@ Xorridors.
 ![Two tables of Rooms, and the table of their Xorridors.](hotel/cartesian.svg)
 ```
 
-.both (.p, .q)^{(p &|& q) & (.s, .t)^{((s - t) = 0b0) ? {<>} : {[]}}};
+.both (.p, .q)^{(p &|& q) & (.s, .t)^{((s +^ t) = 0b0) ? {<>} : {[]}}};
 ; both [[<>, []], [<>, <>, []]]
 # [<>, <>, [], [], [], <>]
 ; both [[<>, <>], [[], [], []]]
@@ -2166,7 +2173,7 @@ grouping shows exactly when three Xorridors diverge.
 ```
 
 .diverge {(_ |& failing{0b1 ~ _} .#) = 0};
-.quiet (.same, .xs)^{(same - (diverge xs)) = 0b1};
+.quiet (.same, .xs)^{(same +^ (diverge xs)) = 0b1};
 .three (.a, .b, .c)^{[a, b, c, a +^ b, a +^ c, b +^ c, (a +^ b) +^ c]};
 .timely (.p, .q, .r)^{quiet [regroup [cayley, p, q, r], three [p, q, r]]};
 ; ((floor3 &|& floor3) &|& floor3) |& failing{timely [_ .0 .0, _ .0 .1, _ .1]} .#

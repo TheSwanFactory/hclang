@@ -1290,7 +1290,11 @@ class Asked implements Inquiry, Knowledge {
     // reaches here has none of this spelling.
     if (PURE.has(key) && !made) {
       const term = this.terms.of(key, this.termOf(left), this.termOf(right));
-      const grain = BITWISE.has(key) ? this.pieceOf(left, right) : undefined;
+      const grain = BITWISE.has(key)
+        ? this.pieceOf(key, left, right)
+        : undefined;
+      // Any two values have a contrast (#733).
+      if (grain === undefined && key === "+^") return this.standIn(term);
       // Two pieces of one grain are as wide, so the operator answers.
       return grain === undefined
         ? this.fault(term) ?? this.standIn(term)
@@ -1298,6 +1302,7 @@ class Asked implements Inquiry, Knowledge {
     }
     const each = this.eachWay(key, left, right, receiverState);
     if (each) return each;
+    if (key === "+^") return this.contrastOfMade(left, right);
     if (key === "~") return this.member(left, right);
     if (key === "&") return this.map(left, right, receiverState);
     if (PAIRING.has(key)) return this.pair(key, left, right);
@@ -1320,6 +1325,14 @@ class Asked implements Inquiry, Knowledge {
       return this.joinedRow(left, right) ?? this.longer(left, right);
     }
     throw new Unsettled(key);
+  }
+
+  /** An object is contrasted as one value, by whether the other is `=` to it. */
+  private contrastOfMade(left: Frame, right: Frame): Frame {
+    const same = operation("=", left, right).referent();
+    const [alike, apart] = ["0b0", "0b1"].map(FrameBits.fromLiteral);
+    if (same instanceof StandIn) return this.choice(same.term, alike, apart);
+    return same.isError() ? same : same.denies() ? apart : alike;
   }
 
   /** What `key` answers for each value of a side that is one of several. */
@@ -1848,10 +1861,11 @@ class Asked implements Inquiry, Knowledge {
    * The grain of what a bitwise operator answers for two pieces of one grain,
    * or for a piece and one bit, which is applied to every bit of the piece.
    */
-  private pieceOf(left: Frame, right: Frame): Grain | undefined {
+  private pieceOf(key: string, left: Frame, right: Frame): Grain | undefined {
     const [one, other] = [this.pieceGrain(left), this.pieceGrain(right)];
     if (one === undefined || other === undefined) return undefined;
     if (one === other) return one;
+    if (key === "+^") return undefined;
     return one === 1 ? other : other === 1 ? one : undefined;
   }
 
@@ -2525,6 +2539,10 @@ class Asked implements Inquiry, Knowledge {
     if (!one && !other) return undefined;
     if (key === "=") return this.sameRow(one ?? other!, one ? right : left);
     if (!BITWISE.has(key)) return undefined;
+    // `+^` fills the shorter row (#733), which no rule here says.
+    if (key === "+^" && !(one && other && this.asWide(one, other))) {
+      return undefined;
+    }
     if (one && other) {
       if (one.grain !== other.grain) return undefined;
       if (this.inLaw) return undefined;

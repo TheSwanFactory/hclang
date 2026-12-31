@@ -189,16 +189,16 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
 
   describe("the two built-in sides, `<>` and `[]` (spec a35/04)", () => {
     const given = ".Contrast <<>, []>; .Room <[Contrast]>; " +
-      ".xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t}}; " +
+      ".xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s +^ t}}; " +
       ".opposite {_ & {_.!}};";
 
     it("have an opposite and a difference, with nothing defined", () => {
       asked(given, ".h Contrast, .s Contrast, .t Contrast", [
         ["s.!.! = s", "<>"],
         ["s.! = s", "()"],
-        ["(s - s.!) = 0b1", "<>"],
-        ["(s.! - t.!) = (s - t)", "<>"],
-        ["((h - s) +^ (h - t)) = (s - t)", "<>"],
+        ["(s +^ s.!) = 0b1", "<>"],
+        ["(s.! +^ t.!) = (s +^ t)", "<>"],
+        ["((h +^ s) +^ (h +^ t)) = (s +^ t)", "<>"],
         ["s = t", SOME],
         ["s ? {s = <>} : {s = []}", "<>"],
         ["s.!", SOME],
@@ -225,16 +225,17 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
 
     it("have differences that are gathered into a row of Bits", () => {
       const rows = `.Contrast <<>, []>; .Room <[Contrast]>; .Loose <<>, [], 1>;
-.xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s - t} | 0b}; .opposite {_ & {_.!}};`;
+.xorridor (.p, .q)^{(p |&| q) & (.s, .t)^{s +^ t} | 0b}; .opposite {_ & {_.!}};`;
       asked(rows, ".p Room, .q Room", [
         ["(xorridor [p, q]) ~ <0b0.<>>", "<>"],
         ["(xorridor [opposite p, q]) = (xorridor [p, q]).!", "<>"],
         ["(xorridor [p, p]) = (p & {0b0} | 0b)", "<>"],
         ["(xorridor [p, q]) = (xorridor [p, p])", SOME],
       ]);
-      // Not where a difference may be something else, or an error.
+      // Any two values have a contrast, which is a bit.
       asked(rows, ".p <[Loose]>, .q <[Loose]>", [
-        ["(xorridor [p, q]) ~ <0b0.<>>", OPEN],
+        ["(xorridor [p, q]) ~ <0b0.<>>", "<>"],
+        ["(xorridor [p, p]) = (p & {0b0} | 0b)", "<>"],
       ]);
       // `=` ignores the grain, so `0b01` is a `Quad` and is no piece of `0c`,
       // though `0c` converts it to one (#717).
@@ -279,15 +280,15 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
   describe("two sides", () => {
     it("differ by a bit, which is what one law says", () => {
       asked(SIDE, ".a Side, .b Side", [
-        ["(a - a) = 0b0", "<>"],
-        ["(a - a.!) = 0b1", "<>"],
-        ["(a - a.!) = 0b0", "()"],
-        ["(a.! - b.!) = (a - b)", "<>"],
-        ["(a - b) = (b - a)", "<>"],
-        ["(a.! - b) = (a - b.!)", "<>"],
-        ["(a - b) = 0b0", SOME],
+        ["(a +^ a) = 0b0", "<>"],
+        ["(a +^ a.!) = 0b1", "<>"],
+        ["(a +^ a.!) = 0b0", "()"],
+        ["(a.! +^ b.!) = (a +^ b)", "<>"],
+        ["(a +^ b) = (b +^ a)", "<>"],
+        ["(a.! +^ b) = (a +^ b.!)", "<>"],
+        ["(a +^ b) = 0b0", SOME],
         // 0b1 and <> differ, and are not opposites.
-        ["(a.! - b) = (a - b)", OPEN],
+        ["(a.! +^ b) = (a +^ b)", SOME],
       ]);
     });
 
@@ -302,13 +303,13 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
 
   describe("a list with no value", () => {
     const given = `${ROOM}
-.xorridor (.p, .q)^{((p |&| q) & (.a, .b)^{a - b}) | \\0\\};
+.xorridor (.p, .q)^{((p |&| q) & (.a, .b)^{a +^ b}) | \\0\\};
 .opposite {_ & {_.!}};`;
 
     it("is settled for any one of its elements", () => {
       asked(given, ".p Room, .q Room", [
         ["(p & {(_.!).!}) = (p & {_})", "<>"],
-        ["(p & {_ - _.!}) = (p & {0b1})", "<>"],
+        ["(p & {_ +^ _.!}) = (p & {0b1})", "<>"],
         ["(xorridor [opposite p, opposite q]) = (xorridor [p, q])", "<>"],
         ["(xorridor [p, q]) = (xorridor [q, p])", "<>"],
       ]);
@@ -744,7 +745,7 @@ describe("evaluate: a claim about what a constructor makes (spec a31/18)", () =>
   it("is of a list of them", () => {
     asked(
       `${COIN} .Room <[^Coin]>; .flip {_ & {_.!}};
-.diff (.p, .q)^{(p |&| q) & (.x, .y)^{x - y}};`,
+.diff (.p, .q)^{(p |&| q) & (.x, .y)^{x +^ y}};`,
       ".p Room, .q Room",
       [
         ["(diff [flip p, flip q]) = (diff [p, q])", "<>"],
@@ -960,12 +961,15 @@ describe("evaluate: a claim about a count (spec a35/11, a35/11c)", () => {
   });
 
   it("is not of what a law says, nor of a list that keeps an error", () => {
-    // `1 +^ 0b1` errors, and the list keeps that as an element.
+    // `1 +& 0b1` errors, and the list keeps that as an element.
     asked(".Odds <[<0b0, 1>]>;", ".os Odds", [
-      ["(os & {_ +^ 0b1}).# = (os.#)", OPEN],
-      ["(os |& {(_ +^ 0b1) = 0b1}).# = (os.#)", OPEN],
+      ["(os & {_ +& 0b1}).# = (os.#)", OPEN],
+      ["(os |& {(_ +& 0b1) = 0b0}).# = (os.#)", OPEN],
       // One test that errors is the whole answer, though both sides are alike.
-      ["[(os |& {(_ +^ 0b1) = (_ +^ 0b1)}).#] = [os.#]", SOME],
+      ["[(os |& {(_ +& 0b1) = (_ +& 0b1)}).#] = [os.#]", SOME],
+      // `1 +^ 0b1` is a bit.
+      ["(os & {_ +^ 0b1}).# = (os.#)", "<>"],
+      ["[(os |& {(_ +^ 0b1) = (_ +^ 0b1)}).#] = [os.#]", "<>"],
     ]);
     // A law is read of any one value, and not of how many it has in it.
     asked(".Sized <.?+ [{_ .# = 1}];>;", ".s Sized", [["s.# = 1", OPEN]]);
@@ -1078,35 +1082,51 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
 
   it("is worked on bit by bit, with another row or with one bit", () => {
     asked(ROWS, ".xs <B>, .ys <B>, .ws <C>", [
-      ["(xs +^ ys) = (ys +^ xs)", "<>"],
+      ["(xs +| ys) = (ys +| xs)", "<>"],
       ["(xs +& ys) = (ys +& xs)", "<>"],
       ["(xs +^ xs) = (xs +& (xs.!))", "<>"],
-      ["(xs +^ 0b1) = (xs.!)", "<>"],
-      ["(0b1 +^ ws) = (ws.!)", "<>"],
+      ["(xs +| 0b1) = (xs +| (xs.!))", "<>"],
+      ["(0b1 +& ws) = ws", "<>"],
       ["(ws +^ ws.!) = (ws +| ws.!)", "<>"],
       ["(xs +^ ys) = xs", SOME],
-      // Rows of two grains are worked on where they are as wide.
-      ["(xs +^ ws) = (ws +^ xs)", OPEN],
+      // Rows of two grains are worked on, and `+^` answers in the left's.
+      ["(xs +& ws) = (ws +& xs)", OPEN],
+      ["(xs +^ ws) = (ws +^ xs)", SOME],
     ]);
   });
 
-  // One bit is spread over every bit of the other row, so the answer is as
-  // long as the longer row. A zip is as long as the shorter.
+  // One bit is spread over every bit of the other row by `+&` and `+|`, so the
+  // answer is as long as the longer row. A zip is as long as the shorter.
   it("is not zipped with a row of one bit, which is spread over it", () => {
-    const zipped = "((xs |&| ys) & (.x, .y)^{x +^ y})";
+    const zipped = "((xs |&| ys) & (.x, .y)^{x +& y})";
     asked(ROWS, ".xs <B>, .ys <B>", [
-      [`((xs +^ ys) & {_}) = ${zipped}`, SOME],
-      [`(xs +^ ys) = (${zipped} | 0b)`, SOME],
+      [`((xs +& ys) & {_}) = ${zipped}`, SOME],
+      [`(xs +& ys) = (${zipped} | 0b)`, SOME],
     ]);
     expect(
       answer(
-        `${ROWS} .f (.xs <B>, .ys <B>)^{(xs +^ ys) = (${zipped} | 0b)}; [f [0b01, 0b10], f [0b01, 0b1]]`,
+        `${ROWS} .f (.xs <B>, .ys <B>)^{(xs +& ys) = (${zipped} | 0b)}; [f [0b01, 0b10], f [0b01, 0b1]]`,
       ),
     ).toBe("[<>, ()]");
     // At another grain no row is one bit, so two rows are as wide or error.
     asked(ROWS, ".xs <C>, .ys <C>", [
-      [`(xs +^ ys) = (${zipped} | 0c)`, "<>"],
+      [`(xs +& ys) = (${zipped} | 0c)`, "<>"],
     ]);
+  });
+
+  // `+^` fills the shorter row with zeros (#733), which no rule here says. So it
+  // is settled of rows that are as wide, and is not settled of others.
+  it("is contrasted with a row that is known to be as wide", () => {
+    for (const [type, empty] of [["<B>", "0b"], ["<C>", "0c"]]) {
+      asked(ROWS, `.xs ${type}, .ys ${type}, .a <0b0, 0b1>`, [
+        [`(xs +^ xs) = ((xs & {${empty}0}) | ${empty})`, "<>"],
+        [`(xs +^ (xs & {${empty}0} | ${empty})) = xs`, "<>"],
+        ["(xs +^ xs.!) = (xs.! +^ xs)", "<>"],
+        ["(xs +^ ys) = (xs +^ ys)", "<>"],
+        ["(xs +^ ys) = (ys +^ xs)", OPEN],
+        ["(xs +^ a) = (a +^ xs)", type === "<B>" ? OPEN : SOME],
+      ]);
+    }
   });
 
   it("is the row it is known to be, when its pieces are known", () => {
@@ -1123,13 +1143,17 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
 
   it("is itself inside a step, and at either side of a pairing", () => {
     asked(ROWS, ".xs <B>, .ys <B>, .ws <C>", [
-      ["(xs & {ys +^ _}) = (xs & {_ +^ ys})", "<>"],
+      ["(xs & {ys +& _}) = (xs & {_ +& ys})", "<>"],
       ["(xs & {.o _; ys & {o +^ _}}) = (xs & {.o _; ys & {_ +^ o}})", "<>"],
       [
-        "((xs &|& xs) & (.x, .y)^{ws +^ (x +^ y)}) = ((xs &|& xs) & (.x, .y)^{(y +^ x) +^ ws})",
+        "((xs &|& xs) & (.x, .y)^{ws +^ (x +^ y)}) = ((xs &|& xs) & (.x, .y)^{ws +^ (y +^ x)})",
         "<>",
       ],
-      ["(((xs = ys) ? {0b0} : {0b1}) +^ xs) ~ <B>", "<>"],
+      [
+        "((xs &|& xs) & (.x, .y)^{ws +& (x +^ y)}) = ((xs &|& xs) & (.x, .y)^{(y +^ x) +& ws})",
+        "<>",
+      ],
+      ["(((xs = ys) ? {0b0} : {0b1}) +| xs) ~ <B>", "<>"],
       ["((xs & {(_ = 0b0) ? {0b1} : {0b0}}) | 0b) = (xs.!)", "<>"],
       ["((xs & {ys}) &|& xs) = ((xs & {ys.!.!}) &|& xs)", OPEN],
     ]);
@@ -1140,35 +1164,37 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
     asked(ROWS, ".zs Strip", [
       [`${longer}.! = (((zs & {_.!}) + [0b0]) | 0b)`, "<>"],
       [`(${longer} & {_}) = (zs + [0b1])`, "<>"],
-      [`(0b1 +^ ${longer}) = (${longer}.!)`, "<>"],
+      [`(0b1 +& ${longer}) = ${longer}`, "<>"],
       // Two such rows are as wide, since they are in step throughout.
       [`(${longer} +^ ${longer}) = (((zs & {0b0}) + [0b0]) | 0b)`, "<>"],
-      [`(${longer} +^ (zs | 0b)) = (zs | 0b)`, SOME],
+      [`(${longer} +& (zs | 0b)) = (zs | 0b)`, SOME],
+      // Never so, since it is longer. Not in step, so that is not followed.
+      [`(${longer} +^ (zs | 0b)) = (zs | 0b)`, OPEN],
     ]);
   });
 
-  // Two rows of two widths error. Where that is the claim's own error, the
+  // `+&` of two rows of two widths errors. Where that is the claim's own error, the
   // claim is not about them. Where a list or `$!` keeps it, a call answers.
   it("is not taken to be as wide as another where the error is kept (a35/02c)", () => {
     for (const type of ["<B>", "<C>"]) {
       asked(ROWS, `.xs ${type}, .ys ${type}, .zs Strip`, [
-        ["(xs +^ ys) = (ys +^ xs)", "<>"],
-        ["((xs +^ ys) & {_}) = ((ys +^ xs) & {_})", "<>"],
-        ["((xs +^ ys).!) = ((xs.!) +^ ys)", "<>"],
-        ["(xs & {xs +^ ys}) = (xs & {ys +^ xs})", SOME],
-        ["(zs & {(xs +^ ys) = xs}) = (zs & {xs = (ys +^ xs)})", SOME],
-        ["[xs +^ ys] = [ys +^ xs]", SOME],
-        ["([0b1] + [xs +^ ys]) = ([0b1] + [ys +^ xs])", SOME],
-        ["((xs +^ ys) $! {0b1}) = ((ys +^ xs) $! {0b0})", SOME],
+        ["(xs +& ys) = (ys +& xs)", "<>"],
+        ["((xs +& ys) & {_}) = ((ys +& xs) & {_})", "<>"],
+        ["((xs +& ys).!) = ((xs.!) +| (ys.!))", "<>"],
+        ["(xs & {xs +& ys}) = (xs & {ys +& xs})", SOME],
+        ["(zs & {(xs +& ys) = xs}) = (zs & {xs = (ys +& xs)})", SOME],
+        ["[xs +& ys] = [ys +& xs]", SOME],
+        ["([0b1] + [xs +& ys]) = ([0b1] + [ys +& xs])", SOME],
+        ["((xs +& ys) $! {0b1}) = ((ys +& xs) $! {0b0})", SOME],
         // One operator on the same rows errors alike, kept or not.
-        ["(xs & {xs +^ ys}) = (xs & {xs +^ ys})", "<>"],
+        ["(xs & {xs +& ys}) = (xs & {xs +& ys})", "<>"],
         // Always so, since the test errors first. That is not followed.
-        ["((xs +^ ys) = (ys +^ xs)) ? {[xs +& ys] = [ys +& xs]}", OPEN],
+        ["((xs +& ys) = (ys +& xs)) ? {[xs +| ys] = [ys +| xs]}", OPEN],
       ]);
     }
     expect(
       answer(
-        `${ROWS} .f (.xs <B>, .ys <B>)^{(xs & {xs +^ ys}) = (xs & {ys +^ xs})}; [f [0b01, 0b10], f [0b00, 0b011]]`,
+        `${ROWS} .f (.xs <B>, .ys <B>)^{(xs & {xs +& ys}) = (xs & {ys +& xs})}; [f [0b01, 0b10], f [0b00, 0b011]]`,
       ),
     ).toBe("[<>, ()]");
   });
@@ -1194,7 +1220,7 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
         [`((xs & {_}) | ${sigil}) = xs`, "<>"],
         ["(xs & {_}) = xs", "()"],
         ["xs ~ <0c0.<>>", "()"],
-        ["(xs +^ ys) = (ys +^ xs)", "<>"],
+        ["(xs +| ys) = (ys +| xs)", "<>"],
         ["((xs +& ys).!) = ((xs.!) +| (ys.!))", "<>"],
         ["(xs +^ ys) = xs", SOME],
       ]);
@@ -1241,7 +1267,7 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
     asked(ROWS, ".xs <B>, .ys <B>, .zs <B>", [
       ["((xs + ys).!) = ((xs.!) + (ys.!))", "<>"],
       ["((xs + ys) & {_}) = ((xs & {_}) + (ys & {_}))", "<>"],
-      ["(0b1 +^ (xs + ys)) = ((xs + ys).!)", "<>"],
+      ["(0b1 +& (xs + ys)) = (xs + ys)", "<>"],
       ["((xs + ys) +^ (xs + ys)) = (((xs + ys) & {0b0}) | 0b)", "<>"],
       // Not in step, so nothing says which pieces meet.
       ["((xs + ys) +^ (ys + xs)) ~ <B>", OPEN],
@@ -1256,8 +1282,8 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
       ["(mul [xs, 0b0]) = xs", "<>"],
       ["[mul [0b, ys], mul [xs, 0b]] = [0b, 0b]", "<>"],
       ["(mul [xs + zs, ys]) = ((mul [xs, ys]) + (mul [zs, ys]))", "<>"],
-      ["((xs & {_ +^ ys}) | 0b) = (mul [xs, ys])", "<>"],
-      ["((ys & {_ +^ xs}) | 0b) = (mul [xs, ys])", SOME],
+      ["(xs & {.x _; ys & {x +^ _} | 0b} | 0b) = (mul [xs, ys])", "<>"],
+      ["(ys & {.y _; xs & {_ +^ y} | 0b} | 0b) = (mul [xs, ys])", SOME],
       // Joined on the right, the bits come in another order.
       ["(mul [ys, xs + zs]) = ((mul [ys, xs]) + (mul [ys, zs]))", SOME],
       // One list for each element is not one source for them all.
@@ -1334,7 +1360,7 @@ describe("evaluate: a claim whose operators may error (spec a35/02d, #714)", () 
       ["(xs & {(_ +^ n) = _}) = (xs & {n = 0b0})", "<>"],
     ]);
     // A law says that two sides differ by a bit, for any two.
-    asked(SIDE, ".a Side, .b Side", [["[a - b] = [b - a]", "<>"]]);
+    asked(SIDE, ".a Side, .b Side", [["[a +^ b] = [b +^ a]", "<>"]]);
   });
 
   it("is settled by what a fold keeps so, though its state is a list", () => {
@@ -1390,7 +1416,7 @@ describe("evaluate: a claim whose operators may error (spec a35/02d, #714)", () 
 
   it("is not settled when more may error than is tried", () => {
     const names = "abcdefgh".split("");
-    const sums = names.map((name) => `${name} +^ 0b1`).join(", ");
+    const sums = names.map((name) => `${name} +& 0b1`).join(", ");
     asked("", names.map((name) => `.${name}`).join(", "), [
       [`[${sums}] = [${sums}]`, OPEN],
     ]);
@@ -1512,6 +1538,7 @@ describe("evaluate: claims that the sweeps found", () => {
   const TALLY = ".Law <.?+ [{_ = (_.!).!}];>;";
   const SUM = ".Sum {[.n 0b0; .apply_ {.b _; @n (n +^ b);}]};";
   const XOR = "(.x, .y)^{x +^ y}";
+  const AND = "(.x, .y)^{x +& y}";
 
   it("of rows, and of what is made of their pieces", () => {
     asked(ROWS, ".p <C>, .q <B>", [
@@ -1536,7 +1563,7 @@ describe("evaluate: claims that the sweeps found", () => {
   it("of lists, joined and counted and folded", () => {
     asked(`${ROWS} ${TALLY} ${SUM}`, ".p <[Loose]>, .q <[Two]>", [
       [
-        `((p + ((p &|& q) & ${XOR})).#) = ((p.#) + (((p &|& q) & ${XOR}).#))`,
+        `((p + ((p &|& q) & ${AND})).#) = ((p.#) + (((p &|& q) & ${AND}).#))`,
         OPEN,
       ],
       [
@@ -1558,7 +1585,7 @@ describe("evaluate: claims that the sweeps found", () => {
     const one = "(((a = 0b1) ? {0b1} : {b}).!)";
     asked(given, ".a Four, .b Not", [[`${one} = ${one}`, "<>"]]);
     asked(given, ".a Two, .b Bit", [
-      ["(((a = 0b1).!) ? {[a, b] .1} : {a - ()}) ~ Bit", OPEN],
+      ["(((a = 0b1).!) ? {[a, b] .1} : {a +& ()}) ~ Bit", OPEN],
     ]);
   });
 
@@ -1578,7 +1605,7 @@ describe("evaluate: claims that the sweeps found", () => {
     );
     asked(
       `${given} ${
-        object("[(), <>]", "{.i _; ", "[t.!, ((i +^ t) - ([t, i] .1))]")
+        object("[(), <>]", "{.i _; ", "[t.!, ((i +^ t) +& ([t, i] .1))]")
       }`,
       ".xs States",
       [
@@ -1586,7 +1613,7 @@ describe("evaluate: claims that the sweeps found", () => {
       ],
     );
     asked(
-      `${given} ${object("[0b1, 0b0]", "(.i, .j)^{", "[(i - 0b0), i]")}`,
+      `${given} ${object("[0b1, 0b0]", "(.i, .j)^{", "[(i +& 0b1), i]")}`,
       ".xs Threes",
       [
         ["((((xs & {_}) |&| (xs & {_})) | (Obj ())).st .0) = 0b1", SOME],

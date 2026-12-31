@@ -94,7 +94,7 @@ export const SOME = "$!.sometimes";
 export const FLIP = ".Flip <.?+ {_ = (_.!).!}; .?- {_ = _.!};>;";
 /** Types that claims are asked of, each with its laws. */
 export const SIDE =
-  ".Side <.?+ [{_ = (_.!).!}, {_.! ~ Side}, (.a, .b)^{(a - b) = ((a = b) ? 0b0 : 0b1)}]; .?- {_ = _.!};>;";
+  ".Side <.?+ [{_ = (_.!).!}, {_.! ~ Side}, (.a, .b)^{(a +^ b) = ((a = b) ? 0b0 : 0b1)}]; .?- {_ = _.!};>;";
 export const ROOM = `${SIDE} .Room <.?+ {(_ & {_ ~ Side}) = (_ & {<>})};>;`;
 export const BIT =
   ".Bit <.?+ [{_ = (_.!).!}, {_.! ~ Bit}, (.a, .b)^{(a +^ b) ~ Bit}, {(0b0 +^ _) = _}, (.a, .b)^{(a +^ b) = (b +^ a)}, (.a, .b)^{(a.! +^ b) = (a +^ b).!}, {(_ +^ _) = 0b0}]; 0b0, 0b1>;";

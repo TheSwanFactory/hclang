@@ -403,9 +403,9 @@ export class FrameBits extends FrameAtom {
    *
    * The widths must match, and the answer has the greatest common divisor of
    * the two grains, since neither side receives the other. It is never decimal:
-   * what an operator makes of two decimal digits need not be one. A value one bit wide applies to every bit of
-   * a value of another width and leaves its grain alone, so `0x5 +^ 0b1` is
-   * the nibble `0xa`.
+   * what an operator makes of two decimal digits need not be one. A value one
+   * bit wide applies to every bit of a value of another width and leaves its
+   * grain alone, so `0x5 +| 0b1` is the nibble `0xf`.
    */
   public combine(right: FrameBits, operation: BitOperation): Frame {
     if (this.width === right.width) {
@@ -425,9 +425,21 @@ export class FrameBits extends FrameAtom {
   }
 
   /**
-   * Every bit exchanged, width and grain kept: what `.!` answers, and what
-   * `+^ 0b1` answers too (spec a31/18). That of a decimal digit need not be one,
-   * so `0d9.!` is `0x6`. The empty Bits is its own complement.
+   * The bits at which these and `right` differ, in the base of these (#733).
+   * The narrower is filled with zeros on the left, and so is a last piece, since
+   * a row of bits is contrasted as a number is. The grain is kept. It is never
+   * decimal, as for `combine`.
+   */
+  public contrast(right: FrameBits): FrameBits {
+    const { grain } = this;
+    const width = Math.ceil(Math.max(this.width, right.width) / grain) * grain;
+    return new FrameBits(this.value ^ right.value, width, grain);
+  }
+
+  /**
+   * Every bit exchanged, width and grain kept: what `.!` answers, and what `+^`
+   * answers for as many ones. That of a decimal digit need not be one, so
+   * `0d9.!` is `0x6`. The empty Bits is its own complement.
    */
   public complement(): FrameBits {
     const ones = (1n << BigInt(this.width)) - 1n;
@@ -445,11 +457,6 @@ export class FrameBits extends FrameAtom {
    */
   public hasDigits(): boolean {
     return this.base.digit !== undefined && !this.base.decimal;
-  }
-
-  /** Whether this is one bit, and so one side of a Contrast. */
-  public isSingle(): boolean {
-    return this.width === 1;
   }
 
   /** This single bit repeated to `other`'s width, at `other`'s grain. */

@@ -9,19 +9,19 @@ goes on from here.
 ## A constructor
 
 The two marks are `<>` and `[]`. `Contrast` is a closure that keeps a mark and
-answers an object. The object says what its opposite is, `.!`, and what the
-difference between it and another is, `.-`. It names `Contrast` as its parent.
+answers an object. The object says what its opposite is, `.!`, and names
+`Contrast` as its parent. `+^` needs no member: it is `0b0` when two values
+are equal, and `0b1` when they are not.
 ```
 .Contrast (.mark <<>, []>)^{[
   .^ Contrast;
   .! {Contrast ((mark = <>) ? [] : <>)};
-  .- .t^{(mark = (t .0)) ? 0b0 : 0b1};
   mark
 ]};
 .heads (Contrast <>); .tails (Contrast []);
 ; [heads.! = tails, tails.! = heads]
 # [<>, <>]
-; [heads - heads, heads - tails, tails - heads, tails - tails]
+; [heads +^ heads, heads +^ tails, tails +^ heads, tails +^ tails]
 # [0b0, 0b1, 0b1, 0b0]
 ; Contrast 7
 # $!invalid-argument-list...
@@ -62,7 +62,7 @@ coin names the coin as its parent, so it is not one.
 It is a test of the parent, and no contract about behaviour. Anything may name
 a parent, and answer as it likes.
 ```
-; .fake [.^ Contrast; .- {42}; <>]; [fake ~ <^Contrast>, fake - fake]
+; .fake [.^ Contrast; .+^ {42}; <>]; [fake ~ <^Contrast>, fake +^ fake]
 # [<>, 42]
 ```
 It differs from `<Contrast>`. A closure in a schema is a test, so that admits
@@ -97,7 +97,7 @@ the claim always holds, and `()` when it never does.
 # ()
 ; {s = s.!.!} ?~ (.s <^Contrast>)
 # <>
-; {(s.! - t.!) = (s - t)} ?~ (.s <^Contrast>, .t <^Contrast>)
+; {(s.! +^ t.!) = (s +^ t)} ?~ (.s <^Contrast>, .t <^Contrast>)
 # <>
 ```
 When it is so for some and not for others, HC shows one of each. When it
@@ -116,7 +116,7 @@ A list has no length, so the answer covers every one.
 `?~` is about what `Contrast` makes, and not about whatever else passes the
 parent test. So `fake` is no exception to this.
 ```
-; {(s - s) = 0b0} ?~ (.s <^Contrast>)
+; {(s +^ s) = 0b0} ?~ (.s <^Contrast>)
 # <>
 ```
 A claim about no names is run as it stands. It must answer yes or no.

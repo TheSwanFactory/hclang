@@ -357,6 +357,19 @@ describe("FrameBits", () => {
     }
   });
 
+  it("contrasts bits of any widths, in its own base (#733)", () => {
+    const cases: [string, string, string][] = [
+      ["0b101", "0b1", "0b100"],
+      ["0x5", "0b0011", "0x6"],
+      ["0x5", "0b10011", "0x16"],
+      ["0b", "0c12", "0b0110"],
+      ["0c", "0b", "0c"],
+    ];
+    for (const [left, right, expected] of cases) {
+      expect(bits(left).contrast(bits(right)).toString()).toEqual(expected);
+    }
+  });
+
   it("reports and slices its exact bit width without mutation", () => {
     const value = bits("0b00101");
     expect(value.bitLength()).toEqual(5);

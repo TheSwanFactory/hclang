@@ -567,7 +567,7 @@ the axis of the product of the other two.
 ; .e (unit [4, 1]);
 ; .free {.a _; .x ((a .0) %% 8); .y ((a .1) %% 8); (([x, y, xor [x, y]] |& {(_ = 0) : (_ = 1)}).#) = 0};
 ; .alike {.a _; .x (unit [4, a .0]); .y (unit [4, a .1]); same [e * (x * y), (e * x) * y]};
-; (units4 |& {((alike _) - (free _)) = 0b0}).#
+; (units4 |& {((alike _) +^ (free _)) = 0b0}).#
 # 0
 ; (units4 |& {free _}).#
 # 96

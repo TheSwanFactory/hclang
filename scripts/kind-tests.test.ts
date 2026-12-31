@@ -15,9 +15,10 @@ import { expect } from "@std/expect";
  */
 const EXPECTED: Record<string, number> = {
   "bits.ts": 2, // both operands are bits
+  "contrast.ts": 3, // both operands are bits, or texts of one type
   "frame-curry.ts": 1,
   "iterators.ts": 9,
-  "math.ts": 11, // two for the difference of two sides (a31/08)
+  "math.ts": 9,
   "membership.ts": 1,
   "type-operations.ts": 4,
 };
