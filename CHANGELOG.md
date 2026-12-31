@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.97.4 2026-12-30
+
+- **The Hotel asks its arithmetic of rows of any length.** Steps 5 and 6 of
+  `hc/hotel.hc` and `doc/hotel-tutorial.md` counted their claims on rows of up
+  to 3 bits. They now ask them with `?~`: that counts, Denums and integers add
+  and multiply, that a product may be taken in either order and grouped either
+  way, and that it distributes over a sum. Claims about `settle` are still
+  counted, and so are the checks of Rooms and of the diagonal in step 5.
+
 ## v0.97.3 2026-12-30
 
 - **`?~` settles a claim that counts a row of Bits, or a list.** `.#` of a list
