@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540"
+  viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">A quarter turn about the axis of i</title>
+  <desc
+    id="desc">A sphere with the axis of i upright. The axes of j and k lie across it, and j turns to k.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="540" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">A quarter turn about the axis of i</text>
+    <text x="480" y="518" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">The axis of 1 stays where it is too, and it is not in the picture: it is apart from these three.</text>
+    <text x="480" y="78" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">Multiply by 1 + i on the left, and by 1 − i on the right.</text>
+    <circle cx="480" cy="280" r="165" fill="#f7f9fb" stroke="#a9b8c6"
+      stroke-width="2" />
+    <path d="M315 280A165 50 0 0 1 645 280" fill="none" stroke="#a9b8c6"
+      stroke-width="2" stroke-dasharray="6 6" />
+    <path d="M315 280A165 50 0 0 0 645 280" fill="none" stroke="#a9b8c6"
+      stroke-width="2" />
+    <path d="M480 445V115" fill="none" stroke="#172b44" stroke-width="3" />
+    <circle cx="480" cy="115" r="7" fill="#172b44" />
+    <circle cx="480" cy="445" r="7" fill="#172b44" />
+    <text x="498" y="107" font-size="22" font-weight="700" text-anchor="start"
+      fill="#172b44">i stays</text>
+    <text x="498" y="467" font-size="20" font-weight="400" text-anchor="start"
+      fill="#172b44">−i stays</text>
+    <path d="M398 323L562 237" fill="none" stroke="#172b44" stroke-width="2" />
+    <path d="M623 305L337 255" fill="none" stroke="#172b44" stroke-width="2" />
+    <path
+      d="M423.6 327.0L439.6 328.5L456.1 329.5L472.8 330.0L489.6 329.9L506.3 329.4L522.7 328.3L538.7 326.7L554.1 324.7L568.7 322.2L582.3 319.2L595.0 315.9L606.4 312.1"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <path
+      d="M635.0 297.1L640.0 292.2L643.3 287.2L644.8 282.2L644.7 277.1L642.9 272.0L639.4 267.1L634.2 262.2L627.4 257.6L619.2 253.1L609.4 249.0L598.4 245.2L586.1 241.7"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <path
+      d="M536.4 233.0L520.4 231.5L503.9 230.5L487.2 230.0L470.4 230.1L453.7 230.6L437.3 231.7L421.3 233.3L405.9 235.3L391.3 237.8L377.7 240.8L365.0 244.1L353.6 247.9"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <path
+      d="M325.0 262.9L320.0 267.8L316.7 272.8L315.2 277.8L315.3 282.9L317.1 288.0L320.6 292.9L325.8 297.8L332.6 302.4L340.8 306.9L350.6 311.0L361.6 314.8L373.9 318.3"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <circle cx="397.5" cy="323.30127018922195" r="7" fill="#172b44" />
+    <text x="387.5" y="355.30127018922195" font-size="24" font-weight="700"
+      text-anchor="middle" fill="#172b44">j</text>
+    <circle cx="622.8941916244323" cy="305.0" r="7" fill="#172b44" />
+    <text x="656.8941916244323" y="325.0" font-size="24" font-weight="700"
+      text-anchor="middle" fill="#172b44">k</text>
+    <circle cx="562.5" cy="236.69872981077808" r="7" fill="#172b44" />
+    <text x="578.5" y="222.69872981077808" font-size="24" font-weight="700"
+      text-anchor="middle" fill="#172b44">−j</text>
+    <circle cx="337.1058083755676" cy="255.0" r="7" fill="#172b44" />
+    <text x="309.1058083755676" y="249.0" font-size="24" font-weight="700"
+      text-anchor="middle" fill="#172b44">−k</text>
+  </g>
+</svg>

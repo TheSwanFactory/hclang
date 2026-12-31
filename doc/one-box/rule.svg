@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500"
+  viewBox="0 0 960 500" role="img" aria-labelledby="title desc">
+  <title id="title">One cancels, and the other adds</title>
+  <desc
+    id="desc">The four meetings of 1 + i with 1 - i, when i times i is 1 and when it is -1.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="500" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">One cancels, and the other adds</text>
+    <text x="480" y="478" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">Each diagonal lands on one axis: blue on the axis of 1, and orange on the axis of i.</text>
+    <text x="480" y="78" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">(1 + i) * (1 − i)</text>
+    <text x="260" y="118" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">if i * i = 1</text>
+    <text x="220.0" y="152" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">1</text>
+    <text x="300.0" y="152" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">−i</text>
+    <text x="158" y="212.0" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">1</text>
+    <text x="158" y="292.0" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">i</text>
+    <rect x="180" y="165" width="80" height="80" fill="#cfe3f7" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="220.0" y="214.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">1</text>
+    <rect x="260" y="165" width="80" height="80" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="300.0" y="214.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−i</text>
+    <rect x="180" y="245" width="80" height="80" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="220.0" y="294.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">i</text>
+    <rect x="260" y="245" width="80" height="80" fill="#cfe3f7" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="300.0" y="294.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−1</text>
+    <text x="260" y="360" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#172b44">1 and −1 cancel</text>
+    <text x="260" y="388" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#172b44">i and −i cancel</text>
+    <text x="260" y="426" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">0 is left</text>
+    <text x="700" y="118" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">if i * i = −1</text>
+    <text x="660.0" y="152" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">1</text>
+    <text x="740.0" y="152" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">−i</text>
+    <text x="598" y="212.0" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">1</text>
+    <text x="598" y="292.0" font-size="20" font-weight="400"
+      text-anchor="middle" fill="#172b44">i</text>
+    <rect x="620" y="165" width="80" height="80" fill="#cfe3f7" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="660.0" y="214.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">1</text>
+    <rect x="700" y="165" width="80" height="80" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="740.0" y="214.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">−i</text>
+    <rect x="620" y="245" width="80" height="80" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="660.0" y="294.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">i</text>
+    <rect x="700" y="245" width="80" height="80" fill="#cfe3f7" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="740.0" y="294.0" font-size="26" font-weight="700"
+      text-anchor="middle" fill="#172b44">1</text>
+    <text x="700" y="360" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#172b44">1 and 1 add</text>
+    <text x="700" y="388" font-size="19" font-weight="400" text-anchor="middle"
+      fill="#172b44">i and −i cancel</text>
+    <text x="700" y="426" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">2 is left</text>
+  </g>
+</svg>

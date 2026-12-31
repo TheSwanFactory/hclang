@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560"
+  viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">Along e then f, or along f then e</title>
+  <desc
+    id="desc">Where a clock at rest is after two boosts, in the two orders. Both are at time 25, and at the same distance, in different directions.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="560" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Along e then f, or along f then e</text>
+    <text x="480" y="538" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">Same time, 25, and same distance. Only the direction differs.</text>
+    <path d="M250 460H650" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <path d="M270 480V90" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <text x="666" y="467" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">e</text>
+    <text x="270" y="82" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">f</text>
+    <path d="M619.9 460A349.9 349.9 0 0 0 270 110.1" fill="none"
+      stroke="#53667c" stroke-width="1.5" stroke-dasharray="5 5" />
+    <path d="M270 460L450 160" fill="none" stroke="#7c3aed" stroke-width="3" />
+    <circle cx="450" cy="160" r="7" fill="#7c3aed" />
+    <text x="478" y="122" font-size="20" font-weight="700" text-anchor="start"
+      fill="#7c3aed">e first, then f</text>
+    <text x="478" y="147" font-size="19" font-weight="400" text-anchor="start"
+      fill="#172b44">25 + 12e + 20f</text>
+    <path d="M270 460L570 280" fill="none" stroke="#e08a1e" stroke-width="3" />
+    <circle cx="570" cy="280" r="7" fill="#e08a1e" />
+    <text x="586" y="268" font-size="20" font-weight="700" text-anchor="start"
+      fill="#e08a1e">f first, then e</text>
+    <text x="586" y="293" font-size="19" font-weight="400" text-anchor="start"
+      fill="#172b44">25 + 20e + 12f</text>
+  </g>
+</svg>
