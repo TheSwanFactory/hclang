@@ -150,14 +150,14 @@ what will be met first.
 
 ## 6. The count
 
-| Verdict    | Things                        |
-| ---------- | ----------------------------- |
-| **Kernel** | 9, and the prover's own parts |
-| **HC now** | 3                             |
-| **Try**    | 4                             |
-| **Extend** | 2                             |
-| **Flute**  | 7                             |
-| **Cost**   | 2                             |
+| Verdict    | Things                         |
+| ---------- | ------------------------------ |
+| **Kernel** | 10, and the prover's own parts |
+| **HC now** | 3                              |
+| **Try**    | 4                              |
+| **Extend** | 2                              |
+| **Flute**  | 7                              |
+| **Cost**   | 2                              |
 
 ## 7. What I take from it
 
