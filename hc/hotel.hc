@@ -44,7 +44,7 @@ HC already knows two things about them:
 
 We define Contrast as a type that has only those two states.
 
-![One thing, two states. Neither comes first.](hotel/contrast.png)
+![One thing, two states. Neither comes first.](hotel/contrast.svg)
 
 > Note: In the pictures a letter names a Contrast. A bar over it marks `[]`.
 ```
@@ -90,7 +90,7 @@ opposite and the difference.
 Which state is `<>` was our choice. What does not depend on it is whether two
 states differ. Exchange both, and the difference is unchanged.
 
-![Exchange the two states, and same stays same.](hotel/exchange-states.png)
+![Exchange the two states, and same stays same.](hotel/exchange-states.svg)
 ```
 
 ; {(s.! - t.!) = (s - t)} ?~ (.s Contrast, .t Contrast)
@@ -125,7 +125,7 @@ A Contrast alone is a light switch. Return to it, and it keeps its state or
 changes it. `keeps` lists the states it has had, oldest first. Here it changed,
 and changed back.
 
-![Return to one Contrast: it is only ever in two states.](hotel/re-entry.png)
+![Return to one Contrast: it is only ever in two states.](hotel/re-entry.svg)
 ```
 
 .keeps [<>, [], <>];
@@ -154,14 +154,14 @@ has `k`. They are one kind of Contrast: each has the states `<>` and `[]`. They
 are distinct, and their place tells them apart. A state of one is never
 compared with a state of another.
 
-![Each Floor adds one Contrast of its own.](hotel/floors.png)
+![Each Floor adds one Contrast of its own.](hotel/floors.svg)
 
 ### 2.2 A Room takes one state of each Contrast of its Floor
 
 A Room is held as one list of states, in the order the Floors added them. The
 schema gives it no length.
 
-![A Room is the whole column, not its top box.](hotel/room.png)
+![A Room is the whole column, not its top box.](hotel/room.svg)
 ```
 
 .Room <[Contrast]>;
@@ -202,7 +202,7 @@ Rooms that take `k` states,** and there are `2^k` of them. Floor 0 is Root
 alone. Floor 1 has two Rooms, Floor 2 has four, and each Floor has twice as
 many as the one below. All the Rooms of a Floor share its Contrasts.
 
-![Every Floor has twice as many Rooms as the one below.](hotel/room-tower.png)
+![Every Floor has twice as many Rooms as the one below.](hotel/room-tower.svg)
 ```
 
 .above {[_ + [<>], _ + [[]]]};
@@ -249,7 +249,7 @@ labeling or ordering of the Rooms.
 > bits: `0b01` is the same in the first Contrast and different in the second.
 > The empty row is `0b`.
 
-![The Xorridor says where two Rooms differ.](hotel/xorridor.png)
+![The Xorridor says where two Rooms differ.](hotel/xorridor.svg)
 
 > Note: A black circle is `0b0`, and a white square on green is `0b1`. A column
 > is read upward, oldest Contrast first.
@@ -280,7 +280,7 @@ Rooms by their opposites, and the Xorridor is unchanged. Each bit compares one
 Contrast, so the same is true if we replace the states of only some Contrasts,
 as long as we do it in both Rooms.
 
-![Replace both Rooms by their opposites, or only one.](hotel/opposite.png)
+![Replace both Rooms by their opposites, or only one.](hotel/opposite.svg)
 ```
 
 ; {(xorridor [opposite p, opposite q]) = (xorridor [p, q])} ?~ (.p Room, .q Room)
@@ -305,7 +305,7 @@ A Xorridor joins every two Rooms that differ just so. One Xorridor of a Floor
 is unlike the rest: the Identity, where nothing differs. It is the Xorridor
 from every Room to itself. `identity` answers it, as a row of `0b0`.
 
-![The Identity joins every Room to itself.](hotel/identity.png)
+![The Identity joins every Room to itself.](hotel/identity.svg)
 ```
 
 .identity {_ & {0b0} | 0b};
@@ -320,7 +320,7 @@ added them, and Floor `k` has every row of `k` bits. A new Floor adds a
 Contrast, and two Rooms are the same there or different: that is `next`. Floor
 0 has the Identity alone, and its row is the empty one, `0b`.
 
-![Every row of bits, on every Floor.](hotel/xorridor-tower.png)
+![Every row of bits, on every Floor.](hotel/xorridor-tower.svg)
 ```
 
 .next {[_ 0b0, _ 0b1]};
@@ -355,7 +355,7 @@ A Xorridor says how to go from one Room to another: keep the state where its
 bit is `0b0`, and take the opposite state where it is `0b1`. `walk` does that.
 From a Room, the Xorridor to another Room leads to that Room.
 
-![A Xorridor leads from a Room to one Room.](hotel/walk.png)
+![A Xorridor leads from a Room to one Room.](hotel/walk.svg)
 ```
 
 .Bits <0b0.<>>;
@@ -396,7 +396,7 @@ Go on to a fourth Room, and nothing changes: three Xorridors, one after
 another, compose to one. Set out upward and turn left three times. You arrive
 where the one Xorridor on your right leads. **Three lefts make a right.**
 
-![Three lefts make a right.](hotel/compose.png)
+![Three lefts make a right.](hotel/compose.svg)
 ```
 
 ; rooms3 |& failing{(walk [walk [walk [_, 0b011], 0b110], 0b001]) = (walk [_, 0b100])} .#
@@ -417,7 +417,7 @@ That is XOR, which HC writes `+^`. It is so from every Room, for every two
 Xorridors of Floors 1 to 3. Written as two rows, the four cases are themselves
 two Xorridors, and the answers are a third.
 
-![Different, then different, is the same.](hotel/xor-table.png)
+![Different, then different, is the same.](hotel/xor-table.svg)
 ```
 
 ; (0b0011 |&| 0b0101) & (.a, .b)^{a +^ b} | 0b
@@ -461,7 +461,7 @@ Floor 3 has eight Xorridors, and seven of them are not the Identity. Those
 seven are points. Two distinct points compose to a third, and any two of the
 three compose to the other.
 
-![Seven points, seven lines, and one Xorridor left over.](hotel/fano.png)
+![Seven points, seven lines, and one Xorridor left over.](hotel/fano.svg)
 ```
 
 .points (floor3 |& {0b1 ~ _});
@@ -517,7 +517,7 @@ Both are determined by Rooms, as composition was. Take two Rooms from one
 Hotel, and two from another. Their Contrasts are not the same ones, so no place
 of one matches a place of the other. Each pair has a Xorridor.
 
-![Two Rooms from each of two Hotels.](hotel/two-hotels.png)
+![Two Rooms from each of two Hotels.](hotel/two-hotels.svg)
 
 There are two ways to build one Room from a Room of each Hotel, and each gives
 one of the operations. `together` asks whether the Xorridor between two Rooms
@@ -565,7 +565,7 @@ Concatenation comes from Rooms. `p + q` is a Room that takes the states of
 both. The Xorridor between two such Rooms is the concatenation of the two
 Xorridors.
 
-![Join the Rooms, and their Xorridors join.](hotel/concatenate.png)
+![Join the Rooms, and their Xorridors join.](hotel/concatenate.svg)
 ```
 
 ; xorridor [[<>, []] + [<>, <>, []], [<>, <>] + [[], [], []]]
@@ -584,7 +584,7 @@ Xorridors.
 
 Rows of `k` and `l` bits have a cartesian product of `k * l` bits.
 
-![Pair, compose, flatten.](hotel/multiply.png)
+![Pair, compose, flatten.](hotel/multiply.svg)
 ```
 
 .cartesian (.xs, .ys)^{(xs &|& ys) & (.x, .y)^{x +^ y} | 0b};
@@ -647,7 +647,7 @@ the side of a table and `q` across the top, and each cell is one of its states.
 The Xorridor between two such Rooms is the cartesian product of the two
 Xorridors.
 
-![Two tables of Rooms, and the table of their Xorridors.](hotel/cartesian.png)
+![Two tables of Rooms, and the table of their Xorridors.](hotel/cartesian.svg)
 ```
 
 .both (.p, .q)^{(p &|& q) & (.s, .t)^{((s - t) = 0b0) ? {<>} : {[]}}};
@@ -677,7 +677,7 @@ first Hotel by its opposite, and the Xorridor is unchanged.
 Turn either row about, and the cartesian product is turned about. Turn both,
 and it is as it was.
 
-![Turn one row about, and then both.](hotel/turn-both.png)
+![Turn one row about, and then both.](hotel/turn-both.svg)
 ```
 
 ; {(cartesian [xs, ys]) ~ Bits} ?~ (.xs Bits, .ys Bits)
@@ -699,7 +699,7 @@ the counts add. Nothing added to something ever comes to nothing. These are the
 whole numbers of 2.2, now the count of a row of bits, and zero is the empty
 row.
 
-![Two bits and three bits make five.](hotel/natural.png)
+![Two bits and three bits make five.](hotel/natural.svg)
 ```
 
 ; {(xs + ys).# = (xs.# + (ys.#))} ?~ (.xs Bits, .ys Bits)
@@ -716,7 +716,7 @@ A number is a row with the order of its bits forgotten. What is left is its
 Denum: how many bits it has of each kind, `p` of `0b0` and `m` of `0b1`. It is
 `p - m`, with the subtraction not carried out, so a Denum is unresolved.
 
-![Sort the bits by kind, and count each.](hotel/denum.png)
+![Sort the bits by kind, and count each.](hotel/denum.svg)
 ```
 
 .tally (.xs, .x)^{(xs |& {_ = x}).#};
@@ -745,7 +745,7 @@ reading**. Pair off: a bit cancels its opposite, if one is still held, and any
 other bit is held. What is left is nested, each bit around the rest. No number
 is used.
 
-![Pair off opposites. What is left is the integer.](hotel/resolve.png)
+![Pair off opposites. What is left is the integer.](hotel/resolve.svg)
 ```
 
 .Hold {[.held []; .apply_ {
@@ -820,7 +820,7 @@ A Denum has two readings:
 Together they give `p` and `m` back, and neither does alone. The first two rows
 here share a diaphoric reading, and the last two a natural one.
 
-![Natural in grey, and diaphoric in colour.](hotel/two-readings.png)
+![Natural in grey, and diaphoric in colour.](hotel/two-readings.svg)
 ```
 
 ; [0b00, 0b0001, 0b0111] & {sides _}
@@ -843,7 +843,7 @@ row adds one line:
 
 That is a definition. The sign rule then follows from it.
 
-![Each bit adds a copy, or its opposite.](hotel/copies.png)
+![Each bit adds a copy, or its opposite.](hotel/copies.svg)
 ```
 
 ; [rectangle [0b00, 0b001], rectangle [0b01, 0b001]]
@@ -885,7 +885,7 @@ Nothing is chosen here. It follows in three steps:
 3. **Turn both, and it turns twice,** which is not at all. So `-a * -b` is
    `a * b`. That was asked there too.
 
-![Different times different is the same.](hotel/sign.png)
+![Different times different is the same.](hotel/sign.svg)
 ```
 
 ; (0b01 &|& 0b01) & {cartesian _}
@@ -1009,7 +1009,7 @@ So the product has these two readings:
 The first is the product of the two totals, and the second of the two
 differences. `counted` is that bookkeeping, and it needs only the two Denums.
 
-![Four blocks: two land on same, and two on different.](hotel/four-blocks.png)
+![Four blocks: two land on same, and two on different.](hotel/four-blocks.svg)
 ```
 
 .counted (.a, .b)^{[(a .0 * (b .0)) + (a .1 * (b .1)), (a .0 * (b .1)) + (a .1 * (b .0))]};
@@ -1023,7 +1023,7 @@ Put every Denum in its place. Its height is its natural reading, `p + m`, and
 how far across it stands is its diaphoric reading, `p - m`. A row of `k` bits
 is a Xorridor of Floor `k`, so the heights are the Floors.
 
-![The inverted pyramid of integers.](hotel/pyramid.png)
+![The inverted pyramid of integers.](hotel/pyramid.svg)
 
 Floor `k` has `k + 1` places, one for each number of `0b1` from 0 to `k`. The
 places are two apart, because turning one `0b0` into `0b1` takes 1 from `p` and
@@ -1076,7 +1076,7 @@ that, and they differ in how many bits each entry has:
 A digit is one entry. So `0c0123` is a number of rank 2 with four entries,
 which are the four Xorridors of Floor 2.
 
-![The same bits, cut into entries of different ranks.](hotel/entries.png)
+![The same bits, cut into entries of different ranks.](hotel/entries.svg)
 ```
 
 ; [0c0123.#, 0c0123 & {0b + _}, (0c0123 & {_}) = floor2]
@@ -1107,7 +1107,7 @@ there, so the length is the number. **The natural reading is the step down to
 rank 0:** it keeps every entry and drops its bits. Step 6 says that it respects
 sums and products.
 
-![Length counts entries, and rank the bits in each.](hotel/length-and-rank.png)
+![Length counts entries, and rank the bits in each.](hotel/length-and-rank.svg)
 
 ### 7.2 Entries come in opposite pairs
 
@@ -1135,7 +1135,7 @@ Four functions follow from that:
 - `turned` answers the opposite of an entry.
 - `about` turns every entry of a number.
 
-![Entries come in opposite pairs, and each pair is an axis.](hotel/entry.png)
+![Entries come in opposite pairs, and each pair is an axis.](hotel/entry.svg)
 ```
 
 .axis {
@@ -1178,7 +1178,7 @@ and one more entry, which has one of the two orientations:
 So each place at one length leads to two at the next. That generates the
 inverted pyramid of 6A, from the point up.
 
-![Each longer row is one step to either side.](hotel/multiplicity.png)
+![Each longer row is one step to either side.](hotel/multiplicity.svg)
 
 More than one row can write the same integer at the same length. How many do is
 its **multiplicity**. Every such row came from the place on its left, with a
@@ -1229,7 +1229,7 @@ may also turn, which turns the answer about. Whether it does depends on their
 two axes. A law is given the two labels, and answers with one bit. `still`
 never turns, and `turning` always does.
 
-![Compose two entries, and the law decides the turn.](hotel/meet.png)
+![Compose two entries, and the law decides the turn.](hotel/meet.svg)
 ```
 
 .meet (.law, .p, .q)^{((law [axis p, axis q]) = 0b1) ? {turned (p +^ q)} : {p +^ q}};
@@ -1346,7 +1346,7 @@ alone:
 - **With two Xorridors:** it notices when regrouping the three does, wherever
   `e` stands among them.
 
-![Three ways to notice the newest step.](hotel/noticing.png)
+![Three ways to notice the newest step.](hotel/noticing.svg)
 
 ### 8.1 A turn that follows the Xorridors
 
@@ -1372,7 +1372,7 @@ law:
 The two Xorridors are on one Floor: the fold reads them zipped, and so only as
 far as the shorter.
 
-![Two Xorridors go in, and one turn comes out.](hotel/turn-fold.png)
+![Two Xorridors go in, and one turn comes out.](hotel/turn-fold.svg)
 ```
 
 .step (.swapped, .here, .there, .right, .i, .j, .mark)^{
@@ -1597,7 +1597,7 @@ composition of their two labels. A turn changes the orientation of the entry
 they meet in, and never its axis. So the sign rule of step 7 now has a turn in
 it.
 
-![Five rungs above counting.](hotel/ladder.png)
+![Five rungs above counting.](hotel/ladder.svg)
 ```
 
 ; [floor1, floor2, floor3, floor4] & {(_ &|& _) |& failing((.p, .q)^{
@@ -1621,7 +1621,7 @@ There are four multiplications. Times 1, an entry stays as it is. Times -1, it
 turns about, and doing that twice brings it back. So both entries have the
 square 1, and neither has the square -1. That is what rank 2 adds.
 
-![All four multiplications of 1 and -1.](hotel/two-steps.png)
+![All four multiplications of 1 and -1.](hotel/two-steps.svg)
 ```
 
 ; (0b01 &|& 0b01) & {times [cayley, _ .0, _ .1]}
@@ -1639,7 +1639,7 @@ not the Identity's. Taken twice, it comes back turned around, because the turn
 notices it. The step away is `0c1`, which is `0b01`. Twice, it is `0c2`, which
 is `0b10`, and that is -1.
 
-![All sixteen multiplications of 1, -1, i and -i.](hotel/four-steps.png)
+![All sixteen multiplications of 1, -1, i and -i.](hotel/four-steps.svg)
 ```
 
 ; times [cayley, 0c1, 0c1]
@@ -1667,7 +1667,7 @@ and leave 1 and -1 alone. That is the **conjugate**. What was `a + bi` is now
 It changes no multiplication: the conjugate of a product is the product of the
 conjugates. `breaks` counts the times that fails, over the sixteen.
 
-![Swap the names i and -i, and that is the conjugate.](hotel/conjugate.png)
+![Swap the names i and -i, and that is the conjugate.](hotel/conjugate.svg)
 ```
 
 .moves 0c0123;
@@ -1702,7 +1702,7 @@ Now there are two ways to multiply a number by another:
 - **Ordinary multiplication** takes them both as they are.
 - **Conjugate multiplication** takes the conjugate of the second one first.
 
-![Every entry times itself is 1, once the second is conjugated.](hotel/two-ways.png)
+![Every entry times itself is 1, once the second is conjugated.](hotel/two-ways.svg)
 ```
 
 .ordinary (.xs, .ys)^{times [cayley, xs, ys]};
@@ -1742,7 +1742,7 @@ axis `r`, less those of the other. `point` resolves the Denum to both, `A - C`
 and `B - D`. They are `(a, b)`, for `a + bi`. Adding `i` and then `-i` changes
 the Denum, and not the point.
 
-![The Denum changes, and the point does not.](hotel/detour.png)
+![The Denum changes, and the point does not.](hotel/detour.svg)
 ```
 
 .denum {.xs _; moves & {tally [xs, _]}};
@@ -1783,7 +1783,7 @@ square of 7 by 7 encounters. With the conjugate they fall into four blocks:
 
 What is left is 25, which is 9 + 16: **the sum of two squares.**
 
-![The two blocks of 12 cancel, and 9 + 16 is left.](hotel/forty-nine.png)
+![The two blocks of 12 cancel, and 9 + 16 is left.](hotel/forty-nine.svg)
 ```
 
 ; [denum (conjugated [walk, walk]), denum (ordinary [walk, walk])]
@@ -1838,7 +1838,7 @@ Now take the conjugate product of two different numbers, `u` with `v`. It can
 have a part at `i`. Take `steep`, which is `1 + 3i`, with `shallow`, which is
 `2 + i`. The product is `5 + 5i`.
 
-![The angle from 2 + i to 1 + 3i is the angle from 1 to 5 + 5i.](hotel/angle.png)
+![The angle from 2 + i to 1 + 3i is the angle from 1 to 5 + 5i.](hotel/angle.svg)
 ```
 
 .steep 0c0111;
@@ -1895,7 +1895,7 @@ quarter turn back.
 Plot a walk step by step, with `point` as where it ends. Nothing was chosen for
 the centre, which is the number 0.
 
-![Times i, the walk makes a quarter turn.](hotel/plane.png)
+![Times i, the walk makes a quarter turn.](hotel/plane.svg)
 ```
 
 ; [point walk, ordinary [0c1, walk], point (ordinary [0c1, walk])]
@@ -1920,7 +1920,7 @@ nothing, so that is the one thing left open:
 
 So the rule at rank 1 is forced by counting, and this one by noticing.
 
-![The label gives the axis, and the law gives the end.](hotel/sign-rule.png)
+![The label gives the axis, and the law gives the end.](hotel/sign-rule.svg)
 ```
 
 ; [still, cayley] & {denum (times [_, 0c01, 0c03])}
@@ -1965,7 +1965,7 @@ So for two walks at right angles, the squared magnitude of the two joined is
 the two squared magnitudes, added. **That is Pythagoras' theorem.** Both are
 counted, on every two walks of up to two steps.
 
-![A walk, its quarter turn, and the two joined.](hotel/pythagoras.png)
+![A walk, its quarter turn, and the two joined.](hotel/pythagoras.svg)
 ```
 
 .across (.xs, .ys)^{part [conjugated [xs, ys], 0b0]};
@@ -1996,7 +1996,7 @@ is the first with two others. So order first shows among the numbers of rank 3.
 The count is of the ordered pairs of Xorridors that show it, on Floors 1, 2 and
 3.
 
-![Round the triangle one way, and the other way.](hotel/order.png)
+![Round the triangle one way, and the other way.](hotel/order.svg)
 ```
 
 .order (.law, .ps)^{.p (lefts ps); .q (rights ps);
@@ -2096,7 +2096,7 @@ On those axes that is all that can happen. `flip-identity` changes the
 orientation on the Identity's axis. That is no opposite choice, and it breaks
 40 pairs.
 
-![Eight ways to choose are the corners of a cube.](hotel/eight-ways.png)
+![Eight ways to choose are the corners of a cube.](hotel/eight-ways.svg)
 ```
 
 .Choose {[.made [[]]; .apply_ {.pair _; .old made; @made (old + (old & {_ + [pair]}));}]};
@@ -2154,7 +2154,7 @@ These count the ordered triples of Xorridors for which grouping matters, on
 Floors 1, 2 and 3. They are the 7 * 6 * 4 that diverge on Floor 3, and grouping
 holds exactly for the others.
 
-![Grouping matters for three points not on one line.](hotel/grouping.png)
+![Grouping matters for three points not on one line.](hotel/grouping.svg)
 ```
 
 ; floors & {groups [cayley, _]}
@@ -2236,7 +2236,7 @@ one empty, can meet and leave nothing.
 These are the sedenions, and `first` and `second` are zero divisors. Without a
 turn that happened at rank 2, in 7.7. The turn puts it off until rank 5.
 
-![Four encounters cancel in pairs. Nothing is left.](hotel/zero-divisors.png)
+![Four encounters cancel in pairs. Nothing is left.](hotel/zero-divisors.svg)
 
 The squared magnitude says why this waits for rank 5. It is squares added, so
 it is 0 only for a walk level with nothing. Through rank 4 the squared
@@ -2366,7 +2366,7 @@ So
 A Xorridor that differs in the newest Contrast is not the Identity, so
 (a, b)* = (a*, -b). These are the Cayley-Dickson product and conjugation.
 
-![The four blocks are the four terms.](hotel/doubling.png)
+![The four blocks are the four terms.](hotel/doubling.svg)
 
 #### 9.7.4 All ranks
 
@@ -2416,7 +2416,7 @@ shadow: the Contrasts it is the same in, less those it differs in. So a Floor
 is all the rows of one length, and the multiplicity of 7.3 is how many
 Xorridors share a shadow.
 
-![The Floors stack up as Pascal's triangle.](hotel/shadows.png)
+![The Floors stack up as Pascal's triangle.](hotel/shadows.svg)
 ```
 
 .shadow {value _};
@@ -2429,7 +2429,7 @@ Xorridors share a shadow.
 On Floor 3, Xorridors one bit apart are the edges of a cube, each counted from
 both ends, and each edge changes the shadow by two.
 
-![Each edge of the cube changes the shadow by two.](hotel/cube.png)
+![Each edge of the cube changes the shadow by two.](hotel/cube.svg)
 ```
 
 .edges ((floor3 &|& floor3) |& (.x, .y)^{(tally [x +^ y, 0b1]) = 1});
@@ -2450,7 +2450,7 @@ forgets. Exchange two places, and four Xorridors of Floor 3 change, and no
 shadow does. So two Xorridors can cast one shadow, and compose with the same
 third to cast different ones.
 
-![Two Xorridors with one shadow part when composed.](hotel/forgotten.png)
+![Two Xorridors with one shadow part when composed.](hotel/forgotten.svg)
 ```
 
 .swap-places {(_ .1) + (_ .0) + (_ .2)};
@@ -2637,7 +2637,7 @@ only at a newer step, so the exchange leaves every earlier tree edge settled.
 
 On Floor 2 the only such child is 11, with parent 10 and step 01.
 
-![Every Xorridor of Floor 3 hangs from the Identity.](hotel/reference-tree.png)
+![Every Xorridor of Floor 3 hangs from the Identity.](hotel/reference-tree.svg)
 ```
 
 .Align {[.held [_]; .apply_ (.new, .old)^{
@@ -2784,7 +2784,7 @@ have one. `unmarked` leaves the mark out. Count the passes directly instead.
 Zipped with its own length, a Xorridor gives each bit its distance from the
 newest.
 
-![Two laws on Floor 3, side by side.](hotel/two-laws.png)
+![Two laws on Floor 3, side by side.](hotel/two-laws.svg)
 ```
 
 .unmarked (.p, .q)^{turn [never, odd, 0b0, p, q]};
@@ -2984,7 +2984,7 @@ and stays.
 uprank the lower Denum first. That is counted, on every row of up to three bits
 with every walk of up to two steps.
 
-![An integer can join a walk in the plane.](hotel/uprank.png)
+![An integer can join a walk in the plane.](hotel/uprank.svg)
 ```
 
 .lifted {(_ & {_ + 0b0} | 0b) (0c.<>)};
