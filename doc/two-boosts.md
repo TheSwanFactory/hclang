@@ -216,12 +216,9 @@ move does.
 It is short by `2 * (b*d) * (b*d)`. That is 0 only if `b` or `d` is 0, and then
 one of the two was not a boost.
 
-Could some other number do it in place of `w`? The directions `1`, `e` and `f`
-leave only `w`, up to a multiple, and `g` refuses it. That was not settled in
-HC. A Python script,
-[candidates.py](https://app.quilt.bio/b/protology/packages/math/state/tree/fefc2325ce05ca80487b274ae195fa0ce0558c2b9b09a57760463dcbba8f56f7/issues/005-video-review-of-todays-recording/005.10c-attachments/candidates.py),
-solved it for 324 pairs of boosts, over every pair of multipliers and both
-groupings.
+Could some other number do it in place of `w`? No: no two numbers do it, however
+they are grouped. HC settles that too, for every two boosts along `e` and `f`.
+[No one move is two boosts](two-boosts/no-one-move.test.md) has the steps.
 
 ## 7. The rule that gave us space decides it
 

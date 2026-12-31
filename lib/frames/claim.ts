@@ -54,7 +54,7 @@ import {
   type Term,
   Terms,
 } from "./claim-term.ts";
-import { Count } from "./claim-count.ts";
+import { APART, Count } from "./claim-count.ts";
 import type { Knowledge, Law } from "./claim-graph.ts";
 import { ClaimSolver } from "./claim-solver.ts";
 import { Induction, type OpenFold } from "./claim-induction.ts";
@@ -921,13 +921,16 @@ class Asked implements Inquiry, Knowledge {
    * counts have one term when they are one sum.
    */
   private countTerm(count: Count): Term {
-    const { value, products } = count;
+    const { value, products, over } = count;
     if (value !== undefined) return this.termOf(this.counted(count));
     const parts = [...new Set(products.flatMap((each) => each.of))];
     const spelled = products.map(({ times, of }) =>
       [times, ...of.map((term) => parts.indexOf(term))].join("*")
     );
-    const term = this.terms.of(`count:${spelled.join("+")}`, ...parts);
+    const term = this.terms.of(
+      `count:${spelled.join("+")}/${over}`,
+      ...parts,
+    );
     this.counts.set(term, count);
     return term;
   }
@@ -1113,9 +1116,16 @@ class Asked implements Inquiry, Knowledge {
       taken = taken.flatMap((some) => values!.map((value) => [...some, value]));
       if (taken.length > MAX_WAYS) throw new Unsettled("a count");
     }
-    return taken.map((values) => ({
+    const whole = terms.of("occurs", source);
+    // Two ways are a Denum, which is held as its two readings.
+    const counts = taken.length === 2
+      ? Count.ofTwo(whole, terms.of(APART, whole, ...taken.flat()))
+      : taken.map((values) =>
+        Count.occurs(terms.of("occurs", source, ...values))
+      );
+    return taken.map((values, way) => ({
       given: values.map((value, at) => terms.of("=", drawn[at], value)),
-      times: Count.occurs(terms.of("occurs", source, ...values)),
+      times: counts[way],
     }));
   }
 

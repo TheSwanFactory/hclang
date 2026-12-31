@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.98.1 2026-12-31
+
+- **HC settles long claims about integers.** A claim that multiplied many
+  integers of any size together was `$!.unsettled`, or did not finish. HC now
+  holds each as one difference, and not as two counts, so those claims take
+  about a second.
+- **No one move is two boosts.** `doc/two-boosts.md` cited a Python script for
+  its last step. HC now settles it, for every two boosts along two axes and
+  every two multipliers.
+
 ## v0.98.0 2026-12-31
 
 - **Bits applied to Bits convert them to the receiver's type** (#717).
