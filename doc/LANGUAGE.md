@@ -476,7 +476,9 @@ case, and prints in lower case. The digits of `0s` are those of URL-safe base 64
 (RFC 4648), whose last two are `-` and `_`, so case matters there and zero is
 `A`. `0d` is binary-coded decimal: `0d27` has the bits of `0x27`, and no digit
 above `9`. The value acts as an array of its pieces, each of the same grain, so
-`.#` counts pieces and `.##` counts bits.
+`.#` counts pieces and `.##` counts bits. The type answers the grain as `.*%`,
+the rank a Denum reads its rows at. It is read from the type and cannot be set,
+and a type that is not of Bits has none.
 
 ```hc
 ; [0b101 & {_}, 0x5f & {_}, \2\Hi & {_}]
@@ -489,6 +491,8 @@ above `9`. The value acts as an array of its pieces, each of the same grain, so
 # [[0v8, 0vv], 6, 30, <>]
 ; [0sQUJD & {_}, 0sQUJD.##, 0sQUJD = \3\ABC, 0d27 = 0x27, 0d27 == 0x27]
 # [[0sQ, 0sU, 0sJ, 0sD], 24, <>, <>, ()]
+; [(0b.<>).*%, (0x.<>).*%, (0d27.<>).*%, (0s.<>).*%, (\0\.<>).*%, (0.<>).*%]
+# [1, 4, 4, 6, 8, $!.name-missing .*%]
 ```
 
 `=` compares the bits and their width. The base is the type, so `==` compares it

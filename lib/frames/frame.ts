@@ -1599,6 +1599,17 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * The rank at which values of this frame's type are read, which its type
+   * answers as `.*%` (#730). Undefined when the type has none: only Bits have,
+   * and theirs is the grain.
+   *
+   * @ignore
+   */
+  public rankOfType(): bigint | undefined {
+    return undefined;
+  }
+
+  /**
    * The count this value is, when it is an integer that is not negative, or
    * undefined when it is none. An operator that wants a count asks this, so
    * any integer is one, whichever operation answered it: `3 - 1` and `4 / 2`

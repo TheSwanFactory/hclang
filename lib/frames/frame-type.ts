@@ -1,4 +1,5 @@
 import { Frame } from "./frame.ts";
+import type { MetaFrame } from "./meta-frame.ts";
 import {
   type FrameMatcher,
   matchFailure,
@@ -91,6 +92,16 @@ export class FrameType extends Frame implements FrameMatcher {
     return this.matches(value)
       ? value
       : Frame.error(`$!.cast-domain ${subjectOf(value)} ${subjectOf(this)}`);
+  }
+
+  /**
+   * A type answers the rank its values are read at, `.*%`, when it has one
+   * (#730): `(0x.<>).*%` is `4`. It is read from the type and is not held, so
+   * it cannot be set, and every other name is as missing as before.
+   */
+  public override get_here(key: string, origin: MetaFrame = this): Frame {
+    const rank = key === "*%" ? this.representative.rankOfType() : undefined;
+    return rank === undefined ? super.get_here(key, origin) : Frame.count(rank);
   }
 
   public override toString(): string {

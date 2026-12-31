@@ -170,10 +170,7 @@ A **Xorridor** is a row of bits, and its grain is the width of one entry (spec
 a33/11). Its Denum has that grain as its rank, and counts the entries of each
 kind: the load at an address is the number of entries whose bits spell it.
 ```
-.grain-of {.x _;
-  (x ~ (0b0.<>)) ? {1} : {(x ~ (0c0.<>)) ? {2} : {(x ~ (0o0.<>)) ? {3} : {
-    (x ~ <(0x0.<>), (0d0.<>)>) ? {4} : {(x ~ (0v0.<>)) ? {5} : {
-      (x ~ (0sA.<>)) ? {6} : {(x ~ (\0\.<>)) ? {8} : {0}}}}}}}};
+.grain-of {((_.<>).*%) $! {0}};
 .entry-address {.e _;
   .acc [.n 0; .apply_ {@n ((2 * (_^ .n)) + ((_ = 0b1) ? {1} : {0}))};];
   ((0b + e) | acc) .n};
@@ -426,6 +423,8 @@ row of bits has a different Denum at each grain.
 # “Denum [.*% 2; 1, 2, 0, 1]”
 ; [(Denum 0sQQ).*%, (Denum 0sQQ).#, (Denum 0sQQ) .16, (Denum 0d27).*%]
 # [6, 64, 2, 4]
+; [0b0010, 0c0113, 0sQQ, 0d27, \1\A] & {((_.<>).*%) = ((Denum _).*%)}
+# [<>, <>, <>, <>, <>]
 ; [(Denum 0v85).*%, (Denum 0v85).#, (Denum 0v85) .8, (Denum 0v85) .5, (Denum 0v85).##]
 # [5, 32, 1, 1, 2]
 ```

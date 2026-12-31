@@ -15,6 +15,35 @@ const expectRows = (rows: Rows): void => {
   }
 };
 
+describe("execute: a type of Bits answers its grain as the rank `.*%` (#730)", () => {
+  it("answers for every base, and for a type read from any row", () => {
+    expectRows([
+      [
+        "[(0b.<>).*%, (0c.<>).*%, (0o.<>).*%, (0x.<>).*%, (0d.<>).*%, (0v.<>).*%, (0s.<>).*%, (\\0\\.<>).*%]",
+        "[1, 2, 3, 4, 4, 5, 6, 8]",
+      ],
+      ["[(0x5f.<>).*%, (0sQQ.<>).*%, (\\2\\Hi.<>).*%]", "[4, 6, 8]"],
+      [".g {(_.<>).*%}; [g 0x, g 0b, g 0d27]", "[4, 1, 4]"],
+    ]);
+  });
+
+  it("is missing of a type with no rank, and of a row itself", () => {
+    expectRows([
+      ["(0.<>).*%", "$!.name-missing .*%"],
+      ["(“”.<>).*%", "$!.name-missing .*%"],
+      ["([].<>).*%", "$!.name-missing .*%"],
+      ["0x5.*%", "$!.name-missing .*%"],
+      ["(0x.<>).!", "$!.name-missing .!"],
+    ]);
+  });
+
+  it("cannot be set", () => {
+    expectRows([
+      [".t (0x.<>); .t.*% 9; t.*%", "(($!.not-mutable .t); 4)"],
+    ]);
+  });
+});
+
 describe("execute: a value applied to a type is cast to it (spec a34)", () => {
   describe("a number", () => {
     it("goes up the ladder to the type's rung", () => {

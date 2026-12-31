@@ -296,6 +296,11 @@ export class FrameBits extends FrameAtom {
     return digitsOf(this.value, this.width, 4);
   }
 
+  /** A type of Bits is read at its grain, which is the rank of its Denum. */
+  public override rankOfType(): bigint {
+    return BigInt(this.grain);
+  }
+
   /** The refusal of an argument that has no bits to give these. */
   private refusalOf(argument: Frame): Frame {
     return Frame.error(

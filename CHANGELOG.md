@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.99.0 2026-12-31
+
+- **A type of Bits answers its grain as `.*%`** (#730). `(0x.<>).*%` is `4` and
+  `(0s.<>).*%` is `6`, for an empty row as for any other. It is the rank at
+  which `Denum` reads a row of that type. A row itself, and a type that is not
+  of Bits, still answer `$!.name-missing`.
+
 ## v0.98.0 2026-12-31
 
 - **Bits applied to Bits convert them to the receiver's type** (#717).
