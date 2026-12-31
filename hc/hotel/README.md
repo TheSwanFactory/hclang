@@ -46,11 +46,10 @@ Some words differ from the paper's. Write "same" and "different" for the two
 bits, since a Contrast here is the thing with two states. Write "Denum" for the
 paper's "Diaphoric Pair". Do not number the Rooms or put one first.
 
-Save each picture in this folder as an SVG, under the file name given, and a
-matching PNG with the same base name, 1920 pixels wide. Both documents show the
-PNG. Keep the SVG editable and regenerate the PNG after changing it. Give each
-SVG a title and description for accessibility. A picture keeps its file name
-when its section is renumbered.
+Save each picture in this folder as an SVG, under the file name given. The
+documents show the SVG, so do not add a PNG copy. Keep the SVG editable. Give
+each SVG a title and description for accessibility. A picture keeps its file
+name when its section is renumbered.
 
 ## Still to draw
 
