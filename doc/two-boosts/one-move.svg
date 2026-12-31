@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640"
+  viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Two boosts, asked as one move</title>
+  <desc
+    id="desc">What the two boosts do to the direction g, and what the one candidate move does to it, when grouping never matters and when it does.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="640" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Two boosts, asked as one move</text>
+    <text x="480" y="622" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">The two acts agree on both sides. Only the one move differs.</text>
+    <text x="480" y="78" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">What becomes of g, the direction neither boost points along?</text>
+    <text x="255" y="122" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">(e * f) * g = e * (f * g)</text>
+    <text x="255" y="148" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">grouping never matters</text>
+    <text x="102" y="250" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">two acts</text>
+    <path d="M155 290H445" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <rect x="170" y="191" width="44" height="99" fill="#cfe3f7" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="192" y="183" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">9</text>
+    <text x="192" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">g</text>
+    <text x="262" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">eg</text>
+    <text x="332" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">fg</text>
+    <text x="402" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">efg</text>
+    <text x="102" y="440" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">one move</text>
+    <path d="M155 480H445" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <rect x="170" y="381" width="44" height="99" fill="#cfe3f7" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="192" y="373" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">9</text>
+    <text x="192" y="500" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">g</text>
+    <text x="262" y="500" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">eg</text>
+    <text x="332" y="500" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">fg</text>
+    <text x="402" y="500" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">efg</text>
+    <text x="300" y="588" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">one move will do</text>
+    <text x="705" y="122" font-size="21" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">(e * f) * g = −e * (f * g)</text>
+    <text x="705" y="148" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">grouping matters</text>
+    <text x="552" y="250" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">two acts</text>
+    <path d="M605 290H895" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <rect x="620" y="191" width="44" height="99" fill="#cfe3f7" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="642" y="183" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">9</text>
+    <text x="642" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">g</text>
+    <text x="712" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">eg</text>
+    <text x="782" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">fg</text>
+    <text x="852" y="310" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">efg</text>
+    <text x="552" y="440" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">one move</text>
+    <path d="M605 480H895" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <rect x="620" y="403" width="44" height="77" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="642" y="395" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">7</text>
+    <text x="642" y="500" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">g</text>
+    <rect x="690" y="436" width="44" height="44" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="712" y="428" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">4</text>
+    <text x="712" y="500" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">eg</text>
+    <rect x="760" y="480" width="44" height="44" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="782" y="544" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">−4</text>
+    <text x="782" y="471" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">fg</text>
+    <rect x="830" y="392" width="44" height="88" fill="#fbdcb4" stroke="#172b44"
+      stroke-width="1.5" rx="0" />
+    <text x="852" y="384" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">8</text>
+    <text x="852" y="500" font-size="17" font-weight="400" text-anchor="middle"
+      fill="#53667c">efg</text>
+    <text x="750" y="588" font-size="23" font-weight="700" text-anchor="middle"
+      fill="#172b44">one move will not do</text>
+  </g>
+</svg>

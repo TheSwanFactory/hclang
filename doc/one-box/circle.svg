@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480"
+  viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
+  <title id="title">Times i, four times, comes back</title>
+  <desc
+    id="desc">1, i, -1 and -i on a circle. Each arrow multiplies by i, and goes a quarter of the way round.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="480" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">Times i, four times, comes back</text>
+    <text x="480" y="458" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">Which way round it goes is our choice of which end is i.</text>
+    <circle cx="480" cy="250" r="140" fill="none" stroke="#d5dde5"
+      stroke-width="2" />
+    <path d="M340 250H620" fill="none" stroke="#a9b8c6" stroke-width="2" />
+    <path d="M480 110V390" fill="none" stroke="#a9b8c6" stroke-width="2" />
+    <circle cx="620" cy="250" r="7" fill="#172b44" />
+    <text x="646" y="259" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">1</text>
+    <path
+      d="M617.9 225.7L614.7 211.8L610.1 198.3L604.2 185.4L597.0 173.1L588.5 161.6L579.0 151.0L568.4 141.5L556.9 133.0L544.6 125.8L531.7 119.9L518.2 115.3L504.3 112.1"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <text x="603" y="134" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">* i</text>
+    <circle cx="480" cy="110" r="7" fill="#172b44" />
+    <text x="480" y="92" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">i</text>
+    <path
+      d="M455.7 112.1L441.8 115.3L428.3 119.9L415.4 125.8L403.1 133.0L391.6 141.5L381.0 151.0L371.5 161.6L363.0 173.1L355.8 185.4L349.9 198.3L345.3 211.8L342.1 225.7"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <text x="357" y="134" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">* i</text>
+    <circle cx="340" cy="250" r="7" fill="#172b44" />
+    <text x="310" y="259" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">−1</text>
+    <path
+      d="M342.1 274.3L345.3 288.2L349.9 301.7L355.8 314.6L363.0 326.9L371.5 338.4L381.0 349.0L391.6 358.5L403.1 367.0L415.4 374.2L428.3 380.1L441.8 384.7L455.7 387.9"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <text x="357" y="380" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">* i</text>
+    <circle cx="480" cy="390" r="7" fill="#172b44" />
+    <text x="480" y="424" font-size="26" font-weight="700" text-anchor="middle"
+      fill="#172b44">−i</text>
+    <path
+      d="M504.3 387.9L518.2 384.7L531.7 380.1L544.6 374.2L556.9 367.0L568.4 358.5L579.0 349.0L588.5 338.4L597.0 326.9L604.2 314.6L610.1 301.7L614.7 288.2L617.9 274.3"
+      fill="none" stroke="#7c3aed" stroke-width="4" marker-end="url(#arrow)" />
+    <text x="603" y="380" font-size="22" font-weight="700" text-anchor="middle"
+      fill="#7c3aed">* i</text>
+  </g>
+</svg>

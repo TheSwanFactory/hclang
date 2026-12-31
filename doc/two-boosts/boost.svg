@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560"
+  viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">A boost slides along the hyperbola</title>
+  <desc
+    id="desc">A clock at rest, moved once and twice by the same boost, along the curve of numbers of size 1 and between the two light rays.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
+      orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#7c3aed" />
+    </marker>
+  </defs>
+  <rect width="960" height="560" fill="#fff" />
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="480" y="42" font-size="30" font-weight="700" text-anchor="middle"
+      fill="#172b44">A boost slides along the hyperbola</text>
+    <text x="480" y="538" font-size="18" font-weight="400" text-anchor="middle"
+      fill="#53667c">Each boost moves the clock closer to light, and it never gets there.</text>
+    <path d="M220 430H690" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <path d="M250 470V60" fill="none" stroke="#53667c" stroke-width="1.5" />
+    <text x="702" y="436" font-size="17" font-weight="400" text-anchor="start"
+      fill="#53667c">time, the axis of 1</text>
+    <text x="226" y="78" font-size="20" font-weight="400" text-anchor="middle"
+      fill="#53667c">e</text>
+    <path d="M250 430L618 62" fill="none" stroke="#e08a1e" stroke-width="3" />
+    <text x="626" y="74" font-size="18" font-weight="700" text-anchor="start"
+      fill="#e08a1e">light, 1 + e</text>
+    <path
+      d="M330.0 430.0L330.1 426.0L330.4 422.0L330.9 418.0L331.6 413.9L332.5 409.8L333.6 405.6L335.0 401.4L336.5 397.1L338.2 392.8L340.2 388.3L342.4 383.7L344.8 379.1L347.5 374.3L350.4 369.3L353.6 364.2L357.0 359.0L360.7 353.5L364.6 347.9L368.9 342.0L373.4 336.0L378.3 329.7L383.5 323.1L389.0 316.3L394.9 309.2L401.1 301.8L407.7 294.1L414.7 286.1L422.1 277.7L429.9 268.9L438.2 259.7L446.9 250.0L456.2 240.0L466.0 229.4L476.3 218.3L487.1 206.8L498.6 194.6L510.7 181.9L523.4 168.5L536.8 154.5L551.0 139.9L565.9 124.4L581.5 108.3L598.1 91.3L615.4 73.4"
+      fill="none" stroke="#7c3aed" stroke-width="3" />
+    <circle cx="330" cy="430" r="7" fill="#172b44" />
+    <text x="330" y="458" font-size="19" font-weight="700" text-anchor="middle"
+      fill="#172b44">at rest: 1</text>
+    <circle cx="383.33333333333337" cy="323.33333333333337" r="7"
+      fill="#172b44" />
+    <text x="401.33333333333337" y="337.33333333333337" font-size="19"
+      font-weight="700" text-anchor="start" fill="#172b44">once: 5 + 4e</text>
+    <circle cx="614.4444444444445" cy="74.44444444444446" r="7"
+      fill="#172b44" />
+    <text x="632.4444444444445" y="96.44444444444446" font-size="19"
+      font-weight="700" text-anchor="start"
+      fill="#172b44">twice: 41 + 40e</text>
+    <text x="600" y="250" font-size="19" font-weight="400" text-anchor="start"
+      fill="#53667c">Speed 4/5 of light, then 40/41.</text>
+    <text x="600" y="278" font-size="17" font-weight="400" text-anchor="start"
+      fill="#53667c">Points are drawn after dividing</text>
+    <text x="600" y="300" font-size="17" font-weight="400" text-anchor="start"
+      fill="#53667c">by 3 for each boost.</text>
+  </g>
+</svg>
