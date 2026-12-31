@@ -13,8 +13,8 @@ this file.
 
 ### Changed
 
-- Highlight `0s`, the base-64 spelling of Bits, as a number like the others, and
-  not its padding `=`, which HC refuses (#717).
+- Highlight `0s`, the base-64 spelling of Bits, as a number like the others,
+  with the URL-safe digits `-` and `_` (#717).
 - `0X5` is no longer highlighted as a number, since the lexer refuses it (#705).
 
 ## [0.2.8] - 2026-11-09

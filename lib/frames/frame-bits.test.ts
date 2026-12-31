@@ -61,9 +61,9 @@ describe("FrameBits syntax", () => {
       ["vv", "V", "W"],
       ["v", "0", "."],
       ["d1", "9", "a"],
-      ["s", "A", "-"],
-      ["sQ", "+", "_"],
-      ["sQ", "/", "."],
+      ["s", "A", "+"],
+      ["sQ", "-", "/"],
+      ["sQ", "_", "="],
     ];
 
     cases.forEach(([source, valid, invalid]) => {
@@ -78,15 +78,18 @@ describe("FrameBits syntax", () => {
   });
 });
 
-describe("FrameBits padding", () => {
-  it("is refused, where `=` would compare the base 64 text (#717)", () => {
-    expect(scan("=", "sQUI")).toEqual({
-      disposition: ScanDisposition.Error,
-      message: "$!.lex-blob-padding 0sQUI=",
-    });
-    expect(scan("=", "x5f").disposition).toEqual(
-      ScanDisposition.CompleteRedispatch,
-    );
+describe("FrameBits base 64", () => {
+  it("ends at an operator, as every other base does (#717)", () => {
+    for (const source of ["sQUI", "x5f"]) {
+      for (const operator of ["=", "+", "/"]) {
+        expect(scan(operator, source).disposition).toEqual(
+          ScanDisposition.CompleteRedispatch,
+        );
+      }
+    }
+    for (const digit of ["-", "_"]) {
+      expect(scan(digit, "sQUI").disposition).toEqual(ScanDisposition.Consume);
+    }
   });
 });
 
@@ -111,7 +114,7 @@ describe("FrameBits", () => {
         "0d0027",
         "0d",
         "0sAAQUJD",
-        "0sABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
+        "0sABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
       ]
     ) expect(bits(lexeme).toString()).toEqual(lexeme);
     expect(bytes("Hi").toString()).toEqual("\\2\\Hi");
@@ -133,7 +136,7 @@ describe("FrameBits", () => {
       [bits("0x5f"), ["0x5", "0xf"], "8"],
       [bits("0v5v"), ["0v5", "0vv"], "10"],
       [bits("0d27"), ["0d2", "0d7"], "8"],
-      [bits("0sa/"), ["0sa", "0s/"], "12"],
+      [bits("0sa_"), ["0sa", "0s_"], "12"],
       [bytes("Hi"), ["\\1\\H", "\\1\\i"], "16"],
       [bytes("\u0000\u00ff"), ["\\1\\\u0000", "\\1\\\u00ff"], "16"],
     ];

@@ -49,11 +49,12 @@ const DIGIT_BASES: Readonly<Record<string, Base>> = {
   d: Object.freeze({ grain: 4, prefix: "0d", digit: /[0-9]/, decimal: true }),
   // The Roman numeral five, and the last of its own digits.
   v: Object.freeze({ grain: 5, prefix: "0v", digit: /[0-9a-vA-V]/ }),
-  // Base 64 as RFC 4648 writes it, so zero is `A`.
+  // The URL-safe base 64 of RFC 4648, so zero is `A`. Its last two digits may
+  // stand in a name, where the standard `+` and `/` are operators.
   s: Object.freeze({
     grain: 6,
     prefix: "0s",
-    digit: /[A-Za-z0-9+/]/,
+    digit: /[A-Za-z0-9_-]/,
     fillsEnd: true,
   }),
 };
@@ -71,9 +72,7 @@ const GRAIN_BASES: Readonly<Record<Grain, Base>> = {
 
 /** The digits of base 64, in order. */
 const BASE_64 =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-/** What follows a base 64 text whose bits do not fill it (RFC 4648). */
-const BASE_64_PADDING = "=";
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 /** What a bitwise operator does to two unsigned numbers of the same width. */
 export type BitOperation = (left: bigint, right: bigint) => bigint;
@@ -170,10 +169,6 @@ export class FrameBits extends FrameAtom {
 
       // A base sigil with no digit is complete: the empty Bits of that grain.
       const base = DIGIT_BASES[source[0]];
-      // Read as `=`, the padding of a pasted base 64 text would compare it.
-      if (base?.fillsEnd && char === BASE_64_PADDING) {
-        return lexFailure("blob-padding", `${lexeme}${char}`);
-      }
       const digit = base?.digit ?? /\d/;
       return includeOrReserve(char, digit.test(char), lexeme);
     },

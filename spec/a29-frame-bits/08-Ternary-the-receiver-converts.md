@@ -41,10 +41,11 @@ the greatest common divisor of the two grains.
 
 ## 3. Choices made in building
 
-- **`+` and `/` are digits of `0s`,** as #717 suggested, so `0sab+0scd` is one
-  literal. A join is written with spaces.
-- **The padding `=` is refused,** as `$!.lex-blob-padding`. Read as the
-  operator, it would compare the text with whatever comes next.
+- **The last two digits of `0s` are `-` and `_`,** the URL-safe alphabet of RFC
+  4648. HC already reads both inside a name. #717 suggested `+` and `/`, but
+  those are operators, and so is the padding `=`. With `-` and `_`, `0s` ends
+  where any other number does, and no rule is made for it: `0sab+0scd` joins and
+  `0sQQ=0sQQ` compares.
 - **`?~` settles less about the two new bases.** A row of `0s` is settled, and a
   claim that takes two of them pair by pair is `$!.unsettled`, at 4096 pairs. So
   is any claim about a row of `0d`.

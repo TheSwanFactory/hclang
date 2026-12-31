@@ -65,7 +65,7 @@ Deno.test("each base's digits are one number, and no other digit is (#705)", () 
   expect(first("0x5f")).toEqual(`${integer}.hexadecimal.hclang`);
   expect(first("0v012vV")).toEqual(`${integer}.base32.hclang`);
   expect(first("0d27")).toEqual(`${integer}.binary-coded-decimal.hclang`);
-  expect(first("0sQUJD+/")).toEqual(`${integer}.base64.hclang`);
+  expect(first("0sQUJD-_")).toEqual(`${integer}.base64.hclang`);
   expect(first("0d")).toEqual(`${integer}.binary-coded-decimal.hclang`);
   expect(first("0s")).toEqual(`${integer}.base64.hclang`);
   expect(first("0b")).toEqual(`${integer}.binary.hclang`);

@@ -472,11 +472,11 @@ They are one type, bits indexed by _grain_: the width of one piece. `0b` has
 grain 1, `0c` 2, `0o` 3, `0x` 4, `0d` 4, `0v` 5, `0s` 6 and `\n\…` 8. The digits
 of `0c`, which is quaternary, are `0` to `3`. Those of `0v`, whose `v` is the
 Roman numeral five, are `0` to `9` and then `a` to `v`. A digit may be upper
-case, and prints in lower case. The digits of `0s` are those of base 64 (RFC
-4648), so case matters there and zero is `A`. `0d` is binary-coded decimal:
-`0d27` has the bits of `0x27`, and no digit above `9`. The value acts as an
-array of its pieces, each of the same grain, so `.#` counts pieces and `.##`
-counts bits.
+case, and prints in lower case. The digits of `0s` are those of URL-safe base 64
+(RFC 4648), whose last two are `-` and `_`, so case matters there and zero is
+`A`. `0d` is binary-coded decimal: `0d27` has the bits of `0x27`, and no digit
+above `9`. The value acts as an array of its pieces, each of the same grain, so
+`.#` counts pieces and `.##` counts bits.
 
 ```hc
 ; [0b101 & {_}, 0x5f & {_}, \2\Hi & {_}]

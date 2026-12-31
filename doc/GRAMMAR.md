@@ -120,8 +120,8 @@ Reading the current instant is a grant rather than a literal. It is spelled
   right after a leading `0` is reserved for a base, so it is a lexical error
   (`0q1`, `0X5`). A sigil with no digit after it is the empty Bits of that
   grain: `0b`, `0c`, `0o`, `0x`, `0d`, `0v`, `0s`, beside `\0\` for bytes
-- **Base 64**: the digits are those of RFC 4648, so `+` and `/` are digits and
-  case matters. Its padding `=` is a lexical error (`0sQUI=`)
+- **Base 64**: the digits are the URL-safe ones of RFC 4648, so `-` and `_` are
+  digits and case matters. `+`, `/` and `=` are operators, as after any number
 - **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits,
   nibbles, nibbles, five bits and six bits respectively, each written as the
   whole is

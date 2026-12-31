@@ -279,8 +279,8 @@
         },
         {
           "name": "constant.numeric.integer.base64.hclang",
-          "match": "\\b0s[A-Za-z0-9+/]*",
-          "comment": "Base 64: 0sQUJD, whose digits include + and /"
+          "match": "\\b0s[A-Za-z0-9_-]*",
+          "comment": "Base 64: 0sQUJD, whose digits include - and _"
         },
         {
           "name": "constant.numeric.integer.binary-coded-decimal.hclang",
