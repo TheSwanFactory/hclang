@@ -12,8 +12,8 @@ for code and data.
   - Comments: inline `#...#` and end-of-line `#...`
   - Strings: double-quoted `"..."` and backtick `` `...` ``
   - Numbers: integer `123`, binary `0b`, quaternary `0c`, octal `0o`, hex `0x`,
-    base 32 `0v`, exact decimal `123.456`, rational `1/3`, sequence
-    `1.408.055.1212`, quantity `9.8.m` and `9.8.kg.m.s-2`
+    decimal `0d`, base 32 `0v`, base 64 `0s`, exact decimal `123.456`, rational
+    `1/3`, sequence `1.408.055.1212`, quantity `9.8.m` and `9.8.kg.m.s-2`
   - Time literals: `%date%`, `%time%`, `%datetime%`
   - BLOB literals: raw bytes `\n\content\`, and binary, quaternary, octal, hex
     and base-32 blobs
@@ -67,7 +67,9 @@ square 5  # Returns 25
 0c13        # Quaternary
 0o1337      # Octal
 0xDEADBEEF  # Hexadecimal
+0d27        # Binary-coded decimal
 0v012v      # Base 32
+0sQUJD      # Base 64
 123.456     # Exact decimal
 1/3         # Rational
 1.408.055.1212  # Inert numeric sequence

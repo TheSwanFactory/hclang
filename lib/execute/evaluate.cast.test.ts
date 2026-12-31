@@ -118,6 +118,11 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
         ["\\5\\Bytes (0v.<>)", "0v89sn8pbj"],
         ["(0xff (\\0\\.<>)) == \\1\\ÿ", "<>"],
         ["0c13 (0c0.<>)", "0c13"],
+        ["\\3\\ABC (0s.<>)", "0sQUJD"],
+        ["0sQUJD (\\0\\.<>)", "\\3\\ABC"],
+        ["0x27 (0d.<>)", "0d27"],
+        ["0d27 (0x.<>)", "0x27"],
+        ["0b (0d.<>)", "0d"],
       ]);
     });
 
@@ -126,6 +131,9 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
         ["0b111 (0c0.<>)", "$!.cast-domain 0b111 (0c0).<>"],
         ["0b111 (0v.<>)", "$!.cast-domain 0b111 (0v).<>"],
         ["0b1 (\\0\\.<>)", "$!.cast-domain 0b1 (\\0\\).<>"],
+        ["\\1\\A (0s.<>)", "$!.cast-domain \\1\\A (0s).<>"],
+        // `b` is no decimal digit (#727).
+        ["0x1b (0d.<>)", "$!.cast-domain 0x1b (0d).<>"],
       ]);
     });
 

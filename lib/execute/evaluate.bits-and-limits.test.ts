@@ -85,16 +85,21 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
       ]);
     });
 
-    it("a Count, as one piece at the receiver's grain", () => {
+    it("a Count, in the digits of the receiver's base (#727)", () => {
       expectRows([
         ["0xf 10", "0xfa"],
         ["\\1\\a 65", "\\2\\aA"],
         ["0o7 5", "0o75"],
         ["0b101 1", "0b1011"],
         ["0b101 (2 - 1)", "0b1011"],
-        // Empty Bits have no pieces, so no grain: a Count is one bit there.
-        ["\\0\\ 1", "0b1"],
-        ["[1, 0, 1] | \\0\\", "0b101"],
+        ["\\0\\ 65", "\\1\\A"],
+        ["[1, 0, 1] | 0b", "0b101"],
+        // One that needs more digits is given them.
+        ["0b101 3", "0b10111"],
+        ["0xf 16", "0xf10"],
+        ["0x 27", "0x1b"],
+        ["\\1\\a 16706", "\\3\\aAB"],
+        ["0x 0", "0x0"],
       ]);
     });
 
@@ -104,8 +109,8 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
         ["0xf 0", "0xf0"],
         ["(\\1\\a 1) = \\2\\a\u0001", "<>"],
         ["(\\1\\a 1) .#", "2"],
-        // One bit is appended to hexadecimal by writing the bit.
-        ["0x5 0b1", "0b01011"],
+        // One bit is a digit there too.
+        ["0x5 0b1", "0x51"],
       ]);
     });
 
@@ -119,10 +124,6 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
 
     it("and refuse the rest, where the bits were dropped", () => {
       expectRows([
-        ["0b101 3", "$!.bit-domain 0b101 3"],
-        ["0xf 16", "$!.bit-domain 0xf 16"],
-        ["\\1\\a 256", "$!.bit-domain \\1\\a 256"],
-        ["\\0\\ 2", "$!.bit-domain \\0\\ 2"],
         ["0b101 1.5", "$!.bit-domain 0b101 1.5"],
         ["0b101 (0 - 1)", "$!.bit-domain 0b101 -1"],
         ["0b101 <>", "$!.bit-domain 0b101 <>"],
@@ -133,7 +134,7 @@ describe("execute: Bits and limits (#663, and spec a32/01 2.2, 2.3, 4.1, 5.1)", 
         ["0b101 “€”", "$!.bit-domain 0b101 “€”"],
         ["0b101 “😀”", "$!.bit-domain 0b101 “😀”"],
         // The first element that has no bits refuses the whole list.
-        ["0b101 [1, 2]", "$!.bit-domain 0b1011 2"],
+        ["0b101 [1, 1.5]", "$!.bit-domain 0b1011 1.5"],
       ]);
     });
 

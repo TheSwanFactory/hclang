@@ -5,6 +5,27 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.98.0 2026-12-31
+
+- **Bits applied to Bits convert them to the receiver's type** (#717).
+  `0c 0b0011` is `0c03` and `0x 0c03` is `0x3`, as `“”` makes a string of what
+  it is applied to. Before, the answer had the greatest common divisor of the
+  two grains, so it could only get finer. Zeros on the left fill a last piece:
+  `0c 0b011` is `0c03`. Bytes do the same, so **a fold that gathers bits of
+  several grains must start from `0b`, where `\0\` used to do**. A cast such as
+  `0b011 (0c.<>)` still refuses to fill.
+- **`0s` spells Bits of grain 6, in the digits of base 64** (#717). `0sQUJD` is
+  `\3\ABC`, and `0s \3\ABC` is `0sQUJD`. It fills on the right, as base 64 does,
+  and bytes drop that fill when they read it back: `\0\ 0sQQ` is `\1\A`. Its
+  digits are the URL-safe ones, with `-` and `_`, since `+`, `/` and `=` are
+  operators.
+- **`0d` reads Bits as a number** (#727). `0d 0xf` is `15`. With digits it is
+  binary-coded decimal, so `0d 15` is `0d15`, which has the bits of `0x15`.
+- **A Count applied to Bits is written in as many digits as it needs** (#727).
+  `0x 27` is `0x1b` and `0b 3` is `0b11`. Both were `$!.bit-domain`, unless the
+  Count fitted in one digit. A Count applied to `\0\` is a byte, and was one
+  bit.
+
 ## v0.97.5 2026-12-30
 
 - **The Hotel settles the four-square and eight-square identities.** Section 9.5

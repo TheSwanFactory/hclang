@@ -341,6 +341,9 @@ the three operators answer for a piece is a piece, so a list of them folds to a
 row too. Grain 5, spelled `0v`, sets two limits: a claim about two of its rows
 takes 1057 graphs (`MAX_GRAPHS`), and its 32 pieces are all among the examples
 (`MAX_VALUES`) ([a29/07](../../spec/a29-frame-bits/07-Claude-grain-five.md)).
+Grain 6, spelled `0s`, is past both, so a claim about two of its rows is not
+settled where the pieces are taken pair by pair. `0d` has no such row, since not
+every piece of its grain is a digit (`hasDigits`).
 
 **Counts** (spec a35/11, a35/11c, `claim-count.ts`). `.#` of a list with no
 length is a `StandInCount`, and holds a `Count`: a sum of products of
@@ -1296,21 +1299,23 @@ integers; allocating a constructed blob is bounded by the size budget, as
 repetition is. `FrameBits` hands out pieces of its own grain, first piece first,
 retaining leading zeros, while structural `asArray()` continues to treat it as
 one atom. All element consumers use those pieces: map, reduce, structural
-Flop/Cart/Zip, and raw Denumeration, whose loads are the widths of the pieces.
-Joining two values takes the greatest common divisor of their grains, so the
-result depends on the types alone and its print is exact. Applied to any other
-value, `FrameBits.apply` takes in what has bits (#663): text as one byte for
-each character, a list as each element applied in turn, and a nonnegative
-integer as one piece at the receiver's grain, which must fit in a piece. A sigil
-alone spells the empty Bits of its grain (`0c`), and a piece joins them at that
-grain; a byte has no digit, so a piece is one bit on the empty bytes `\0\`. What
-has no bits is refused with `$!.bit-domain`, where the receiver once answered
-itself and dropped the argument. `orderAgainst` orders two Bits bit by bit over
-their shared width, the shorter first, so the grain does not count (a32/01,
-4.1); the ordering operators ask it of any left operand, and `Frame` answers
-that it has no order. `=` compares bits and width; the grain is part of
-`valueType()`, so `==` compares it too
-([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
+Flop/Cart/Zip, and raw Denumeration, whose loads are the widths of the pieces. A
+value's base is how it is cut and written: a grain, a prefix, its digits, and
+where it fills. Two bases may share a grain, as `0x` and `0d` do. A join
+converts the right side to the receiver's base and fills its last piece with
+zeros, on the left in every base but `0s` (a29/08). `0d` alone answers a Count
+instead. The bitwise operators have no receiver, so they take the greatest
+common divisor of the two grains, at the base whose every piece is a value.
+Applied to any other value, `FrameBits.apply` takes in what has bits (#663):
+text as one byte for each character, a list as each element applied in turn, and
+a nonnegative integer in as many digits of the receiver's base as it needs. A
+sigil alone spells the empty Bits of its base (`0c`). What has no bits is
+refused with `$!.bit-domain`, where the receiver once answered itself and
+dropped the argument. `orderAgainst` orders two Bits bit by bit over their
+shared width, the shorter first, so the grain does not count (a32/01, 4.1); the
+ordering operators ask it of any left operand, and `Frame` answers that it has
+no order. `=` compares bits and width; the base is `valueType()`, so `==`
+compares it too ([a29](../../spec/a29-frame-bits/02-HCL-design.md)).
 
 Every bit layout has one whole match, `matchWhole`: the blob, start to end,
 against the layout. A layout applied alone, an option of a choice and a field
