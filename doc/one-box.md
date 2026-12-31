@@ -285,4 +285,5 @@ sphere.
 | Both readings | The diagonal of the table.                      |
 
 The moves that mix the one axis with the three, and keep the 3+1 reading, are
-not products of this kind. They are the next thing to look for.
+not products of this kind. For them, let `i * i` be 1 instead.
+[Two boosts](two-boosts.md) goes on from there.

@@ -13,6 +13,9 @@
   `<>`.
 - **Geometry from one box.** `doc/one-box.md` is a short page that gets the
   plane and 3+1 from XOR and one rule about signs.
+- **Two boosts.** `doc/two-boosts.md` goes on to space and time. It asks when
+  two Lorentz boosts are one move: always in a Clifford algebra, and never in
+  the split octonions.
 
 ## v0.97.4 2026-12-30
 
