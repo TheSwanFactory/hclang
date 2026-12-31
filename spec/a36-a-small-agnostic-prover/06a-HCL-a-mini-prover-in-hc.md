@@ -9,8 +9,8 @@ or built.
 
 ## 1. The answer
 
-**Yes. It is three definitions, it runs today, and it already settles claims
-that the prover we have cannot.**
+**Yes. It is two definitions, it runs today, and it already settles claims that
+the prover we have cannot.**
 
 ## 2. The mini prover
 
