@@ -85,3 +85,17 @@ export const lastResultText = (...lines: string[]): string =>
 /** A Denum's loads, which are its own elements, as an array to print. */
 export const loadsOf = (denum: Frame): FrameArray =>
   new FrameArray([...denum.referent().elements()]);
+
+/** The error of a claim that is not settled. */
+export const OPEN = "$!.unsettled";
+/** So of some values and not of others, with an example of each. */
+export const SOME = "$!.sometimes";
+/** What has an opposite that is not itself, stated as two laws. */
+export const FLIP = ".Flip <.?+ {_ = (_.!).!}; .?- {_ = _.!};>;";
+/** Types that claims are asked of, each with its laws. */
+export const SIDE =
+  ".Side <.?+ [{_ = (_.!).!}, {_.! ~ Side}, (.a, .b)^{(a - b) = ((a = b) ? 0b0 : 0b1)}]; .?- {_ = _.!};>;";
+export const ROOM = `${SIDE} .Room <.?+ {(_ & {_ ~ Side}) = (_ & {<>})};>;`;
+export const BIT =
+  ".Bit <.?+ [{_ = (_.!).!}, {_.! ~ Bit}, (.a, .b)^{(a +^ b) ~ Bit}, {(0b0 +^ _) = _}, (.a, .b)^{(a +^ b) = (b +^ a)}, (.a, .b)^{(a.! +^ b) = (a +^ b).!}, {(_ +^ _) = 0b0}]; 0b0, 0b1>;";
+export const STRIP = `${BIT} .Strip <.?+ {(_ & {_ ~ Bit}) = (_ & {<>})};>;`;

@@ -196,6 +196,11 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+      # Slow and seeded, so a release runs them and a pull request does not. A
+      # failure here fails this job, which every publish step needs.
+      - name: Ask the random claims before a release
+        if: steps.version.outputs.changed == 'true'
+        run: deno task test:sweep
       - name: Detect extension release
         id: extension
         env:

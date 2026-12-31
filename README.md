@@ -166,10 +166,11 @@ The root `deno.json` provides several tasks:
 | `deno task hc`                | Launch the HC REPL                                                  |
 | `deno task setup`             | Install the git hooks (deno-hooks)                                  |
 | `deno task test`              | Check formatting and lint, then run all tests                       |
-| `deno task test:all`          | Run every package's tests, without fmt and lint                     |
+| `deno task test:all`          | Run every package's tests but the sweeps, without fmt and lint      |
 | `deno task fix`               | Format sources and apply lint fixes                                 |
 | `deno task test:cli`          | Test CLI package                                                    |
 | `deno task test:lib`          | Test library package                                                |
+| `deno task test:sweep`        | Ask random claims and check each answer, as a release build does    |
 | `deno task test:maml`         | Test MAML (`lib/maml/`) alone; `test:lib` also runs it              |
 | `deno task test:web`          | Test web package                                                    |
 | `deno task test:scripts`      | Test the build and release scripts                                  |

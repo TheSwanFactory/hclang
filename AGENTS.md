@@ -16,6 +16,7 @@ deno task test              # Run all tests
 deno task test:cli          # Test CLI package
 deno task test:lib          # Test library package
 deno task test:web          # Test web package
+deno task test:sweep        # Random claims; run after changing how `?~` settles
 deno task test:compiled     # Build the CLI binary and run it from an empty dir
 ```
 
