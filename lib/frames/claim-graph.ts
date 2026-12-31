@@ -14,6 +14,7 @@
  *
  * @module
  */
+import { APART } from "./claim-count.ts";
 import type { Frame } from "./frame.ts";
 import {
   isAnswer,
@@ -183,6 +184,7 @@ export class ClaimGraph {
       term.op === "source" ||
       // Lists that are `=` need not have the same elements.
       term.op === "occurs" ||
+      term.op === APART ||
       term.op.startsWith("elem:");
   }
 

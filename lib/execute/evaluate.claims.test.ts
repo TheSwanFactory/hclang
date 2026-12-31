@@ -878,6 +878,21 @@ describe("evaluate: a claim about a count (spec a35/11, a35/11c)", () => {
     ]);
   });
 
+  // #729: a Denum is resolved before it is multiplied, and not after.
+  it("multiplies integers many times over", () => {
+    const four = ".as <B>, .bs <B>, .cs <B>, .ds <B>";
+    const given =
+      ".s ((value (as + bs)) + (value (cs + ds))); .t ((s * s) * s);";
+    asked(COUNTS, four, [
+      [`${given} (t * t) = ((s * t) * (s * s))`, "<>"],
+      [`${given} (t * t) = ((s * t) * (s * t))`, SOME],
+      [`${given} ((t * t) + 1) = (t * t)`, "()"],
+      // Even, and so never 1.
+      [`${given} ((t * 2) + 1) = 0`, "()"],
+      [`${given} ((s * s) + 1) = 0`, OPEN],
+    ]);
+  });
+
   it("does not depend on an order, where the order is not known", () => {
     asked(COUNTS, THREE, [
       [
@@ -2044,6 +2059,61 @@ describe("evaluate: a claim never says what a call denies", () => {
     expect(rows.settled).toBeGreaterThan(200);
     expect(rows.examples).toBeGreaterThan(300);
     expect(lists.settled).toBeGreaterThan(80);
+  });
+
+  // #729: a row is an integer by its difference, and a length by its sum.
+  it("of sums and products of the integers and lengths of rows", () => {
+    // A stream of its own, so the sweeps after it ask what they asked.
+    const resumed = seed;
+    seed = 729;
+    const GIVEN = `.B (0b0.<>); .tally (.xs, .x)^{(xs |& {_ = x}).#};
+.value {(tally [_, 0b0]) - (tally [_, 0b1])};`;
+    const ROWS = "0b 0b0 0b1 0b01 0b00 0b11 0b011 0b001 0b0011".split(" ");
+    const some = (depth: number): string => {
+      const name = pick(["p", "q"]);
+      if (depth === 0) {
+        return pick([
+          `(value ${name})`,
+          `(value ${name})`,
+          `(value (${name}.!))`,
+          `(${name}.#)`,
+          `(tally [${name}, ${pick(["0b0", "0b1"])}])`,
+          pick(["1", "2", "3"]),
+        ]);
+      }
+      return `(${some(depth - 1)} ${pick(["+", "-", "*", "*"])} ${
+        some(depth - 1)
+      })`;
+    };
+    const claim = (): string => {
+      const [a, b, c] = [some(pick([0, 1])), some(pick([0, 1, 2])), some(0)];
+      return pick([
+        () => `(${a} * (${b} + ${c})) = ((${c} * ${a}) + (${b} * ${a}))`,
+        () =>
+          `(${a} * (${b} - ${c})) = ((${b} * ${a}) - (${a} * ${pick([c, b])}))`,
+        () =>
+          `((${a} + ${b}) * (${a} - ${b})) = ((${a} * ${a}) ${
+            pick(["-", "-", "+"])
+          } (${b} * ${b}))`,
+        () => `(${a} + ${b}) = ${pick(["0", "1", "2"])}`,
+        () => `((${a} * ${a}) + ${pick(["1", "2"])}) = 0`,
+        () => `((2 * ${b}) + 1) = (2 * ${a})`,
+        () => `((value p) + (p.#)) = ${pick(["1", "(2 * (tally [p, 0b0]))"])}`,
+        () => `${b} = ${some(1)}`,
+      ])();
+    };
+    const { settled, examples, wrong } = sweep(
+      500,
+      ["<B>"],
+      ROWS,
+      ["p", "q"],
+      claim,
+      GIVEN,
+    );
+    seed = resumed;
+    expect(wrong).toEqual([]);
+    expect(settled).toBeGreaterThan(150);
+    expect(examples).toBeGreaterThan(100);
   });
 
   // Spec a35/06: what is gathered into a row need only be shown to be a piece.
