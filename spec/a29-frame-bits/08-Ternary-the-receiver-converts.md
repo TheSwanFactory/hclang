@@ -15,7 +15,9 @@ the greatest common divisor of the two grains.
 2. **Bits that do not fill a piece are filled with zeros, on the left.** So the
    value is kept, and `0c 0b011` is `0c03`.
 3. **`0s` keeps the convention of base 64, and fills on the right.** `0s \1\A`
-   is `0sQQ`, which any encoder writes as `QQ==`.
+   is `0sQQ`, which any encoder writes as `QQ==`. A base that takes bits from
+   `0s` drops those at the end that do not fill a piece, so `\0\ 0sQQ` is
+   `\1\A`.
 4. **A fold is built on simple application.** `0b0011 | 0c` is `0c0011`: four
    conversions of one bit each.
 5. **`0d` applied to Bits answers the number they spell,** so `0d 0xf` is `15`.
@@ -33,6 +35,10 @@ the greatest common divisor of the two grains.
   `=` compares bits, so `0d27 = 0x27`, and `==` tells them apart.
 - **`0d` answers a number only while it is empty.** `0d1 0xf` is `0d115`. So a
   fold into `0d` does not read a row, and `0d xs` does.
+- **Every row of bytes comes back from `0s`,** since its fill is at most 4 bits
+  and a byte is 8. Other bases need not: `0x (0s 0x41)` is `0x410`. Bits that
+  are dropped may not be zeros, as in `0x 0sB`, though an encoder writes zeros
+  there. `0sQUJD | \0\` is `\0\`, since each piece is dropped on its own.
 - **The bitwise operators never answer `0d`,** since the opposite of a decimal
   digit need not be one. Neither side receives the other, so they keep the
   greatest common divisor.

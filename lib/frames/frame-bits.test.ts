@@ -214,7 +214,6 @@ describe("FrameBits", () => {
       [bits("0x"), bits("0b11011"), "0x1b"],
       [bits("0o7"), bits("0xf"), "0o717"],
       [bytes("H"), bits("0x5"), "\\2\\H\u0005"],
-      [bits("0x"), bits("0sQ"), "0x10"],
       // Nothing is taken in from Bits that have none.
       [bits("0x5"), bits("0b"), "0x5"],
       [bits("0x"), bits("0b"), "0x"],
@@ -233,6 +232,29 @@ describe("FrameBits", () => {
       );
     }
     expect(bits("0sQ").call(bits("0b011")).toString()).toEqual("0sQY");
+  });
+
+  it("drops the fill of base 64, so bytes come back (#717)", () => {
+    for (const text of ["", "A", "AB", "ABC", "Hi there", "\u0000\u00ff"]) {
+      const written = bits("0s").call(bytes(text));
+      expect(bytes("").call(written).toString()).toEqual(
+        bytes(text).toString(),
+      );
+    }
+    const cases: [string, string, string][] = [
+      ["0x", "0sQUJD", "0x414243"],
+      ["0x", "0sQ", "0x4"],
+      ["0x5", "0sQ", "0x54"],
+      // What fills no piece is dropped, whatever it holds.
+      ["0x", "0sB", "0x0"],
+      // Four bits of fill are a whole piece of hexadecimal.
+      ["0x", "0sQQ", "0x410"],
+      ["0b", "0sQQ", "0b010000010000"],
+      ["0sQ", "0sQ", "0sQQ"],
+    ];
+    for (const [left, right, answer] of cases) {
+      expect(bits(left).call(bits(right)).toString()).toEqual(answer);
+    }
   });
 
   it("reads Bits as a number with `0d`, which is binary-coded (#727)", () => {

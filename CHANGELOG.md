@@ -15,8 +15,9 @@
   several grains must start from `0b`, where `\0\` used to do**. A cast such as
   `0b011 (0c.<>)` still refuses to fill.
 - **`0s` spells Bits of grain 6, in the digits of base 64** (#717). `0sQUJD` is
-  `\3\ABC`, and `0s \3\ABC` is `0sQUJD`. It fills on the right, as base 64 does.
-  Its digits are the URL-safe ones, with `-` and `_`, since `+`, `/` and `=` are
+  `\3\ABC`, and `0s \3\ABC` is `0sQUJD`. It fills on the right, as base 64 does,
+  and bytes drop that fill when they read it back: `\0\ 0sQQ` is `\1\A`. Its
+  digits are the URL-safe ones, with `-` and `_`, since `+`, `/` and `=` are
   operators.
 - **`0d` reads Bits as a number** (#727). `0d 0xf` is `15`. With digits it is
   binary-coded decimal, so `0d 15` is `0d15`, which has the bits of `0x15`.

@@ -507,8 +507,19 @@ except in `0s`, which fills at the end as base 64 does.
 # [0c03, 0b0011, 0c03, 0x1b]
 ; [0s \3\ABC, 0s \2\AB, 0s \1\A, 0x 0sQUJD]
 # [0sQUJD, 0sQUI, 0sQQ, 0x414243]
+; [\0\ 0sQUJD, \0\ 0sQUI, \0\ 0sQQ]
+# [\3\ABC, \2\AB, \1\A]
 ; [“x” 0b10, “x” + 0b10]
 # [“x0b10”, “x0b10b0”]
+```
+
+Another base that takes bits from `0s` drops those at the end that do not fill a
+piece, so bytes written in `0s` are read back. It drops them whatever they hold,
+and four bits of fill are a whole digit of `0x`:
+
+```hc
+; [0x 0sB, 0x (0s 0x41)]
+# [0x0, 0x410]
 ```
 
 A fold applies its receiver to each piece in turn, so it converts and fills each
@@ -522,6 +533,9 @@ together as they are.
 # <>
 ```
 
+So read base 64 with `\0\ xs` and not with a fold: one piece of `0s` is too
+small to make a byte, and `0sQUJD | \0\` is `\0\`.
+
 `0d` is how Bits are read as a number. Applied to Bits, it answers the number
 they spell and not a row, so arithmetic can use it. Once it has digits, it is
 given the digits of that number.
@@ -532,6 +546,9 @@ given the digits of that number.
 ; [0d2 0d7, 0d1 0xf, 0x 0d27, 0x (0d 0x1b)]
 # [0d27, 0d115, 0x27, 0x1b]
 ```
+
+A fold into `0d` still answers, but does not read the row, since the first piece
+is already a number: `0x1b | 0d` is `0xb`. Write `0d xs`.
 
 Bits applied to a value take in what has bits (#663). Bits are joined, as above.
 Text gives one byte for each character, and a list gives each of its elements in

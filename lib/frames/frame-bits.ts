@@ -34,7 +34,8 @@ interface Base {
   readonly decimal?: boolean;
   /**
    * Whether bits that do not fill a piece get their zeros at the end. Base 64
-   * does that (RFC 4648), and every other base keeps the value (#717).
+   * does that (RFC 4648), and every other base keeps the value (#717). Another
+   * base that takes its bits drops the ones at the end that fill no piece.
    */
   readonly fillsEnd?: boolean;
 }
@@ -355,6 +356,8 @@ export class FrameBits extends FrameAtom {
   /**
    * These bits followed by `right`'s, converted to this type (#717). They are
    * cut at this grain, and zeros fill the last piece: `0c 0b011` is `0c03`.
+   * Bits from a base that fills at the end are the exception: what is left over
+   * there is its fill, so it is dropped, and `\0\ 0sQQ` is `\1\A`.
    *
    * Decimal digits are not a cut of other bits, so they are written from the
    * number those spell. `0d` alone answers that number itself, which is how
@@ -366,6 +369,10 @@ export class FrameBits extends FrameAtom {
       if (!right.base.decimal && right.width > 0) {
         return this.withNumber(right.value);
       }
+    }
+    if (right.base.fillsEnd && !this.base.fillsEnd) {
+      const spare = right.width % this.grain;
+      return this.followedBy(right.value >> BigInt(spare), right.width - spare);
     }
     const width = filledWidth(right.width, this.grain);
     const missing = this.base.fillsEnd ? width - right.width : 0;
