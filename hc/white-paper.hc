@@ -784,7 +784,7 @@ since it needs a root binding this document is not granted.
 
 ### Conditionals
 
-Homoiconic C's sole conditionals are a pair of binary operators analogous to C's ternary operator,
+Homoiconic C's conditionals are `?` and `:`, a pair of binary operators analogous to C's ternary operator,
 albeit with slightly different semantics. These are described in Table [#sec-table-cond].
 
 ~ TableFigure { #sec-table-cond; caption: "Conditional Operators" }
@@ -792,7 +792,8 @@ albeit with slightly different semantics. These are described in Table [#sec-tab
 +-------+--------+-------+--------+
 | Operator   | Name| On Frame | On Nil |
 +-------+--------+-------+--------+
-| ?     | _if_   | Call with `()` | Return `()` |
+| ?     | _if_   | Call with `()`, and return `[]` for `()` | Return `()` |
+| ??    | _and then_ | Call with `()` | Return `()` |
 | :     | _else_ |Return the frame | Call with `()` |
 +-------+--------+-------+--------+
 { tbody-tr-odd-background-color:Gainsboro; \
@@ -814,9 +815,12 @@ and the opposite on regular frames. `:` reads as "or else": a frame answers itse
 ```
 Chaining applies those binary rules using HC's ordinary left-to-right
 evaluation. The result returned by `?` becomes the left operand of `:`, so
-`c ? t : e` answers `t` or `e`. A taken branch that answers nil falls through
-to `e`, the price of composing two binary operators:
+`c ? t : e` answers `t` or `e`. A taken branch that answers nil answers `[]`,
+so that `e` does not run as well. `??` answers the nil itself, for asking one
+test after another:
 ```
+; [1 ? {()} : 10, 1 ?? {()} : 10]
+# [[], 10]
 ; 1.> 5 ? (2 * 50) : 10
 # 10
 ; 5.> 1 ? (2 * 50) : 10

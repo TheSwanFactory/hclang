@@ -182,9 +182,9 @@ describe("evaluate: numbers", () => {
         }
       })();
 
-      expect(frame.FrameInt.for("1").get("?").call(returnsNil)).toBe(
-        frame.Frame.nil,
-      );
+      const one = frame.FrameInt.for("1");
+      expect(one.get("??").call(returnsNil)).toBe(frame.Frame.nil);
+      expect(one.get("?").call(returnsNil).toString()).toEqual("[]");
       expect(frame.Frame.nil.get(":").call(returnsNil)).toBe(frame.Frame.nil);
     });
 
@@ -209,8 +209,9 @@ describe("evaluate: numbers", () => {
       );
     });
 
-    it("evaluates else when a true then call returns nil", () => {
-      expect(evaluate("5.> 1 ? {()} : {10}").toString()).toEqual("[10]");
+    it("evaluates else when a true then call returns nil, after ?? alone", () => {
+      expect(evaluate("5.> 1 ?? {()} : {10}").toString()).toEqual("[10]");
+      expect(evaluate("5.> 1 ? {()} : {10}").toString()).toEqual("[[]]");
     });
   });
 

@@ -3,7 +3,7 @@ import { describe, it } from "@std/testing/bdd";
 
 import { Frame, FrameArray, FrameNumber, FrameString } from "../frames.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
-import { IfElse, IfThen } from "./conditionals.ts";
+import { AndThen, IfElse, IfThen } from "./conditionals.ts";
 
 class CapturingBlock extends Frame {
   public calls = 0;
@@ -33,6 +33,20 @@ describe("conditionals", () => {
     expect(IfThen(Frame.all, selected, receiverState)).toBe(Frame.all);
     expect(selected.seen).toBe(receiverState);
     expect(IfThen(Frame.nil, skipped, receiverState)).toBe(Frame.nil);
+    expect(skipped.calls).toEqual(0);
+  });
+
+  it("says by `[]` that a branch ran and answered nil, and `??` does not", () => {
+    const empty = IfThen(Frame.all, Frame.nil, receiverState);
+    expect(empty).not.toBe(Frame.nil);
+    expect(empty.denies()).toBe(true);
+    expect(AndThen(Frame.all, Frame.nil, receiverState)).toBe(Frame.nil);
+
+    const selected = new CapturingBlock();
+    expect(AndThen(Frame.all, selected, receiverState)).toBe(Frame.all);
+    expect(selected.seen).toBe(receiverState);
+    const skipped = new CapturingBlock();
+    expect(AndThen(Frame.nil, skipped, receiverState)).toBe(Frame.nil);
     expect(skipped.calls).toEqual(0);
   });
 

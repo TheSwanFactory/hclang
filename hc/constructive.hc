@@ -36,7 +36,7 @@ F <- './hc/refinement.hc';
 .Less R.Less;
 .is-count {_ ~ (0.<>)};
 .tally {Denum [.*% 1; _, 0]};
-.Crossed {.w _; ((w .2) .> (w .0)) ? {(w .3) .>= (w .1)}};
+.Crossed {.w _; ((w .2) .> (w .0)) ?? {(w .3) .>= (w .1)}};
 .product-from {.a _; .n (a .0); .mode (a .1); .j (a .2); .w (a .3); .base (a .4); .factor (a .5); .previous (a .6);
   .done ((mode = 0) ? {(j = n) ? {1} : {0}} : {(Crossed w) ? {1} : {0}});
   (done = 1) ? {[n, j, w, base, previous]} : {

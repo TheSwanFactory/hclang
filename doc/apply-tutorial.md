@@ -85,11 +85,14 @@ way
 ```
 
 `?` answers its branch unless the left side is `()` or `[]`, the two nos, and
-`:` answers its branch only when the left side is `()`. So `:` tests whatever
-`?` answered, and a then-branch that answers nil falls through
+`:` answers its branch only when the left side is `()`. A then-branch that
+answers nil answers `[]`, so the else-branch does not run as well. `??` answers
+the nil itself, and falls through
 
 ```hc
 ; 5 ? {()} : {1}
+# []
+; 5 ?? {()} : {1}
 # 1
 ```
 
