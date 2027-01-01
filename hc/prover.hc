@@ -5,7 +5,8 @@
 `mini` asks a claim of every value that the types of its names list. It runs
 each case, so it names no operation and has no rule that could be wrong. It is
 the first part of a prover in HC (spec a36/06a, 06b). `folds` asks a claim of
-rows of any length, where the rows are folded (spec a36/07a, 07b).
+rows of any length, where the rows are folded (spec a36/07a, 07b). `laws` does
+the same where rows are first made from rows, and is not yet final.
 
 It answers as `?~` does: `<>` when the claim is always so, `()` when it never
 is, and otherwise one case of each. This file asks each claim both ways.
@@ -266,6 +267,80 @@ these kinds (spec a36/07d).
 .renamed (.law, .r)^{.e (Stepper r); (law [e, e]) = 0b1};
 ; [fits [{given [cayley, xs]}, (.xs)], fits [{renamed [cayley, xs]}, (.xs)]]
 # [(), ()]
+```
+## Rows made from rows: the laws
+
+The laws of `hc/hotel.hc` make rows from rows before they fold them: a map, a
+bit on the end, the halves of a zip. Each is still a fold of few states. A `Seq`
+stands for such a row. It keeps how one place is made from the places of the
+claim's rows, and what is put on the end, and it answers `&`, `+`, `|&|`, `|`
+and `=` itself. `laws` is `folds` for these. A fold that is first met in a later
+state is added, and the reach begun again (spec a36/07e).
+
+**Its answer is not final.** Nothing checks that a claim uses its rows only in
+these five ways, and an object answers any other operator as if it were a list.
+`fits` cannot read these claims, since a law is handed over as a value.
+```
+.at (.p, .i)^{(i = 0) ? {p .0} : {p .1}};
+.val (.e, .p)^{((e .0) = 0) ? {at [p, e .1]} : {((e .0) = 1) ? {(e .2) (val [e .1, p])} : {[val [e .1, p], val [e .2, p]]}}};
+.Same {[.so 0b1; .apply_ (.a, .b)^{@so ((a = b) ? so : 0b0);}]};
+.Seq (.h, .e0, .s0, .k0)^{[.e e0; .suf s0; .ks k0;
+  .& {Seq [h, [1, e0, _], s0 & _, k0]};
+  .+ {Seq [h, e0, s0 + _, k0]};
+  .|&| {Seq [h, [2, e0, _ .e], s0 |&| (_ .suf), k0 + (_ .ks)]};
+  .| {(_ = 0b) ? {Seq [h, e0, s0, k0]} : {h [_, e0, s0, k0]}};
+  .= {((s0.#) = ((_ .suf).#)) ? {((h [Same (), [2, e0, _ .e], s0 |&| (_ .suf), k0 + (_ .ks)]) .so) = 0b1} : {()}};
+  0]};
+.bases (.h, .n)^{(n = 1) ? {Seq [h, [0, 0], [], [0]]} : {[Seq [h, [0, 0], [], [0]], Seq [h, [0, 1], [], [1]]]}};
+.solve (.f, .ts, .found)^{.n (ts.#); .cap_ [];
+  .read {.ms _; f (bases [{.s _; .hit ((found |&| ms) |& (.a, .b)^{a = s}); ((hit.#) .> 0) ? {(s .2) | ((hit .0) .1)} : {@cap_ (cap_ + [s]); (s .2) | (s .0)}}, n])};
+  .step (.ms, .p)^{(found |&| ms) & (.a, .m)^{[val [a .1, p]] | m}};
+  .next {(_ &|& (ways ts)) & (.ms, .p)^{step [ms, p]}};
+  .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {reach more}};
+  .all (reach [found & {_ .0}]); .no (all |& {(read _).!});
+  .new ((cap_ | (Seen [])) .all);
+  ((new.#) = 0) ? {((no.#) = 0) ? {<>} : {no .0}} : {solve [f, ts, found + new]}};
+.laws (.claim, .sig, .ts)^{solve [sig ^ claim, ts, []]};
+```
+These are from `hc/hotel.hc`, copied.
+```
+.identity {_ & {0b0} | 0b};
+.older {(_ & {_}) + [0b0] | 0b};
+.newer {(_ & {_}) + [0b1] | 0b};
+.still (.p, .q)^{0b0};
+.with-identity (.law, .r)^{[law [identity r, r], law [r, identity r]] = [0b0, 0b0]};
+.alone (.law, .r)^{.e (newer (identity r)); (law [e, e]) = 0b1};
+.with-one (.law, .r)^{.e (newer (identity r)); .x (older r);
+  ((law [e, x]) = (law [x, e])) = (r = (identity r))
+};
+.lefts {_ & {_ .0} | 0b};
+.rights {_ & {_ .1} | 0b};
+.heredity (.law, .ps)^{.p (lefts ps); .q (rights ps);
+  (law [older p, older q]) = (law [p, q])
+};
+; [laws [{with-identity [cayley, r]}, (.r), [Bit]], {with-identity [cayley, r]} ?~ (.r Bits)]
+# [<>, <>]
+; [laws [{alone [cayley, r]}, (.r), [Bit]], {alone [cayley, r]} ?~ (.r Bits)]
+# [<>, <>]
+; [laws [{with-one [cayley, r]}, (.r), [Bit]], {with-one [cayley, r]} ?~ (.r Bits)]
+# [<>, <>]
+; [laws [{heredity [cayley, xs |&| ys]}, xy, bb], {heredity [cayley, xs |&| ys]} ?~ (.xs Bits, .ys Bits)]
+# [<>, <>]
+; [laws [{((cayley [r, r]) = 0b0) = (r = (identity r))}, (.r), [Bit]], {((cayley [r, r]) = 0b0) = (r = (identity r))} ?~ (.r Bits)]
+# [<>, <>]
+```
+Two that are not so. `still` is a law that never turns, and `marked` does not
+meet `with-one`.
+```
+; [(laws [{alone [still, r]}, (.r), [Bit]]) = <>, (laws [{with-one [marked, r]}, (.r), [Bit]]) = <>]
+# [(), ()]
+; {with-one [marked, r]} ?~ (.r Bits)
+# $!.sometimes...
+```
+`laws` takes what `folds` takes.
+```
+; [laws [is-walk, xy, bb], (laws [commutes, xy, bb]) = <>]
+# [<>, ()]
 ```
 ## What it does not do yet
 
