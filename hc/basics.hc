@@ -10,14 +10,13 @@ Import them with `Basics <- './hc/basics.hc'` and read `Basics.from` and
   members aside. It is a filter, so a key at or past the end answers `[]`, as zip stops at the shorter
   array, and the answer holds the same elements, not copies (a28/04a §5).
 - **`either [c, yes, no]`** runs `yes` where it stands unless `c` is nil or `[]`,
-  and `no` otherwise. `c ? yes : no` is "and then" followed by "or else", so `no`
-  also runs when `yes` answers nil; `either` takes both branches at once, so it
-  does not (a28/05). A branch that is a closure is folded where it was written,
-  as a conditional's branch is, so `_` in it reads what it reads there (a28/08
-  §1).
+  and `no` otherwise. `c ? yes : no` runs one branch too, but answers `[]` where
+  that branch answers nil. `either` answers the nil itself (a28/05). A branch
+  that is a closure is folded where it was written, as a conditional's branch
+  is, so `_` in it reads what it reads there (a28/08 §1).
 ```
 .from (.xs, .n)^{((xs & {_}) && {((_ .0) .>= (.0 + n)) ? {[_ .1]}}) &| {_}};
-.either (.c, .yes, .no)^{((c ? {[<> ? yes]}) : {[<> ? no]}) .0};
+.either (.c, .yes, .no)^{((c ? {[<> ?? yes]}) : {[<> ?? no]}) .0};
 ```
 ## from
 
@@ -49,10 +48,10 @@ Two branches, one runs
 ; [either [1 = 1, {“yes”}, {“no”}], either [1 = 2, {“yes”}, {“no”}]]
 # [“yes”, “no”]
 ```
-A branch that answers nil does not fall through, unlike `? :`
+A branch that answers nil answers nil. `? :` answers `[]`, and `?? :` goes on
 ```
-; [either [1 = 1, {()}, {“no”}], (1 = 1) ? {()} : {“no”}]
-# [(), “no”]
+; [either [1 = 1, {()}, {“no”}], (1 = 1) ? {()} : {“no”}, (1 = 1) ?? {()} : {“no”}]
+# [(), [], “no”]
 ```
 A then-branch written for its effect runs alone
 ```

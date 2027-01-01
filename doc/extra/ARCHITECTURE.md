@@ -736,12 +736,16 @@ each answer their own. There are two nos
 nil, which a list drops, and the empty list `[]`, which a list holds. `<>.!` is
 `[]`, built by `Frame.no()`, and both nos answer `<>`. `Frame.denies()` is the
 one test for a no, true of nil and of a list with no element, no member and no
-declared parent; `?`, `|&`, a schema's test, `-` between answers and the claim
-engine ask it. `:` asks for nil alone, so a branch that answers `[]` has
-answered. An aggregate answers the member `!` found on it or along its `.^`, run
-with no argument when it is a closure, as a declared size is. A value with none
-is asked for a member of that name, which is how an observation's `$#.!` stays
-its original error. A statement starts from nil, which is no receiver there, so
+declared parent; `?`, `??`, `|&`, a schema's test, `-` between answers and the
+claim engine ask it. `:` asks for nil alone, so a branch that answers `[]` has
+answered. `?` relies on that: it answers `[]` for a branch that answers nil, so
+nil from `?` means only that the condition was a no, and `c ? t : e` runs one
+branch with no memory passed between the two operators. What is lost is which no
+the branch answered. `??` keeps it, and was the meaning of `?` before v0.101.0.
+An aggregate answers the member `!` found on it or along its `.^`, run with no
+argument when it is a closure, as a declared size is. A value with none is asked
+for a member of that name, which is how an observation's `$#.!` stays its
+original error. A statement starts from nil, which is no receiver there, so
 `asksReceiver` keeps a leading `.!` an address, as it keeps a leading size
 (#411). Before this, nil answered it: `[.! {7}; 3]` declared nothing and said
 nothing.

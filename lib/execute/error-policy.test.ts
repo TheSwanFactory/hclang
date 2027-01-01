@@ -120,6 +120,7 @@ Deno.test("source operators and conditionals cannot discard diagnostic failures"
       "([].nope) ? {$$.tick ()} : {$$.tick ()}",
       "(1 .> ([].nope)) ? {$$.tick ()} : {$$.tick ()}",
       "(1 + ([].nope)) ? {$$.tick ()} : {$$.tick ()}",
+      "([].nope) ?? {$$.tick ()} : {$$.tick ()}",
       "([].nope) : {$$.tick ()}",
       "([].nope) = ($$.tick ())",
       "{([].nope); $$.tick ()} ()",
@@ -134,7 +135,7 @@ Deno.test("source operators and conditionals cannot discard diagnostic failures"
     const source of [
       "() : {$$.tick ()}",
       "<> ? {$$.tick ()}",
-      "<> ? {()} : {$$.tick ()}",
+      "<> ?? {()} : {$$.tick ()}",
     ]
   ) {
     const tick = new Counter();

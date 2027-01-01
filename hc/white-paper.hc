@@ -814,8 +814,8 @@ and the opposite on regular frames. `:` reads as "or else": a frame answers itse
 ```
 Chaining applies those binary rules using HC's ordinary left-to-right
 evaluation. The result returned by `?` becomes the left operand of `:`, so
-`c ? t : e` answers `t` or `e`. A taken branch that answers nil falls through
-to `e`, the price of composing two binary operators:
+`c ? t : e` answers `t` or `e`. A taken branch that answers nil answers `[]`,
+so that `e` does not run as well:
 ```
 ; 1.> 5 ? (2 * 50) : 10
 # 10

@@ -1,6 +1,6 @@
 import { BitAnd, BitOr } from "./ops/bits.ts";
 import { Contrast } from "./ops/contrast.ts";
-import { IfElse, IfThen } from "./ops/conditionals.ts";
+import { AndThen, IfElse, IfThen } from "./ops/conditionals.ts";
 import { CartElements, ZipElements } from "./ops/pairings.ts";
 import { FrameOps } from "./ops/frame-ops.ts";
 import {
@@ -45,6 +45,7 @@ export const Ops = new FrameOps({
   "|&|": ZipElements,
   ":": IfElse,
   "?": IfThen,
+  "??": AndThen,
   "?~": Judge,
   "|": ReduceElements,
   "||": ReduceMembers,

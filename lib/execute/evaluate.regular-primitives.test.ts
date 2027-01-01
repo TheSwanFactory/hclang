@@ -56,8 +56,18 @@ describe("evaluate: regular primitives (spec a28)", () => {
       expect(answer(".k {.f _; (1 = 1) ? f};", "k {7}")).toBe("7");
     });
 
-    it("still falls through to `:` when the then-branch answers nil", () => {
-      expect(answer("5 ? {()} : {1}")).toBe("1");
+    it("runs one branch, where `??` falls through on a nil", () => {
+      expect(answer("[5 ? {()} : {1}, 5 ?? {()} : {1}]")).toBe("[[], 1]");
+      const writes = (op: string) =>
+        answer(`.o_ [.n 1;]; 5 ${op} {.o_.n 2;} : {.o_.n 3;};`, "o_.n");
+      expect([writes("?"), writes("??")]).toEqual(["2", "3"]);
+    });
+
+    it("answers nil for a no, and a second test as it is after `??`", () => {
+      expect(answer("[() ? {1}, [] ? {1}, () ?? {1}, [] ?? {1}]"))
+        .toBe("[(), (), (), ()]");
+      expect(answer("[5 ? {1 = 2}, 5 ?? {1 = 2}]")).toBe("[[], ()]");
+      expect(answer("[5 ? {1 = 1}, 5 ?? {1 = 1}]")).toBe("[<>, <>]");
     });
   });
 

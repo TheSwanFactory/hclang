@@ -1543,12 +1543,23 @@ That works because each operator applies its right operand to nil. Nil calls a
 closure and has no effect on any other value, except a declaration awaiting its
 value, which it binds.
 
-`:` sees only what `?` answered, so the pair matches the ternary operator only
-while the then-branch does not answer nil. One that does falls through:
+`:` sees only what `?` answered. So that the two match the ternary operator, `?`
+answers `[]` when its branch answers nil. `??` answers exactly what the branch
+does, so a nil falls through:
 
 ```hc
 ; 5 ? {()} : {1}
+# []
+; 5 ?? {()} : {1}
 # 1
+```
+
+Both nos are no to the next `?`, but they print differently. Write `??` between
+two tests, to answer what the second one says:
+
+```hc
+; [5 ? {1 = 2}, 5 ?? {1 = 2}]
+# [[], ()]
 ```
 
 ### Iterators

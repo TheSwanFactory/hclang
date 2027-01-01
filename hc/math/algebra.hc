@@ -158,8 +158,8 @@ HC's `?` and `:` nil fall-through.
   }};
 .Member {.a _; .s (a .0); .x (a .1); .kind (s .0);
   (kind = “all”) ? {<>} : {
-    (kind = “below”) ? {Less [x,s .1]} : {
-      (kind = “above”) ? {Less [s .1,x]} : {()}
+    (kind = “below”) ?? {Less [x,s .1]} : {
+      (kind = “above”) ?? {Less [s .1,x]} : {()}
     }
   }};
 ; .s (HalfLine [Whole 2,Whole 1,Whole 8]);
@@ -171,7 +171,7 @@ HC's `?` and `:` nil fall-through.
 ; [Member [HalfLine [Whole 0,Whole 1,Whole 2],Whole 100],Member [HalfLine [Whole 0,Whole 2,Whole 1],Whole 0]]
 # [<>, ()]
 .NonStrictMember {.a _; .s (a .0); .x (a .1);
-  ((((s .0) = “none”) ? {0} : {1}) = 1) ? {(Member a) ? {<>} : {Equal [s .1,x]}} : {()}};
+  ((((s .0) = “none”) ? {0} : {1}) = 1) ?? {(Member a) ? {<>} : {Equal [s .1,x]}} : {()}};
 ; .s (HalfLine [Whole 2,Whole 1,Whole 8]);
 ; [NonStrictMember [s,Whole 3],NonStrictMember [s,Ratio [7,0,2,0]],NonStrictMember [s,Whole 4]]
 # [<>, <>, ()]
@@ -368,7 +368,7 @@ a finite list of observed examples.
   [p,amount (s .1),((amount (s .1)) = 0),((amount x) = (amount y))]};
 .ResidueTable { (point [0,1]) &|& (point [0,1]) };
 .SuccessorRow {.r _; .s (PairDecompose (amount (add [tally r, tally 1])));
-  [r,amount (s .1),((r = 0) ? {((amount (s .1)) = 0)} : {()})]};
+  [r,amount (s .1),((r = 0) ?? {((amount (s .1)) = 0)} : {()})]};
 .DeduceParity {.a _; .x (PairDecompose (a .0)); .y (PairDecompose (a .1));
   .sum (PairDecompose (amount (add [tally (a .0), tally (a .1)])));
   [((amount (x .1)) = (amount (y .1))),((amount (sum .1)) = 0),x .2,y .2,sum .2,x .3,y .3,sum .3]};

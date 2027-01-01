@@ -262,8 +262,8 @@ than reporting smaller angles as reflex interior angles.
   }};
 .convex {.edges _; .v (vertices-from [edges, 0, Plane [0, 0, 0, 0]]);
   .turn (G.Cross [edges .0, edges .1]);
-  ((turn .0) .> (turn .1)) ? {(convex-faults [edges, v, 0, 1]) = 0} : {
-    ((turn .0) .< (turn .1)) ? {(convex-faults [edges, v, 0, 0]) = 0} : {()}
+  ((turn .0) .> (turn .1)) ?? {(convex-faults [edges, v, 0, 1]) = 0} : {
+    ((turn .0) .< (turn .1)) ?? {(convex-faults [edges, v, 0, 0]) = 0} : {()}
   }};
 .interior-from {.a _; .xs (a .0); .i (a .1);
   (i = xs.#) ? {[]} : {
