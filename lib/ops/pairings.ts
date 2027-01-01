@@ -20,7 +20,7 @@ export const FlopElements = (left: Frame, right: Frame): Frame => {
   const b = right.referent();
   if (a.observationError()) return a;
   if (b.observationError()) return b;
-  return Frame.reduceInto(denumLoads(b) ?? b.operands(), a.collectingCopy());
+  return a.gather(denumLoads(b) ?? b.operands());
 };
 
 /**

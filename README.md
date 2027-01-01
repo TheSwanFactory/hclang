@@ -193,6 +193,14 @@ without a claim, with a claim outside an `hc` fence, or with an error answered
 outside a claim. Unchecked notes live in `doc/extra/`. `test:bs` remains a
 convenient focused command for BitScheme alone.
 
+### The prover
+
+[hc/prover.hc](hc/prover.hc) is a prover written in HC, which names no operation
+and has no rule for one. `mini` asks a claim of every value that its types list.
+`rows` asks a claim of rows of any length, by stepping the claim and asking what
+is left of every state that the rows can reach. `settle` chooses between them.
+Import it with `Prover <- './hc/prover.hc'`; the file is its own testdoc.
+
 ### BitScheme
 
 [BitScheme](hc/BitScheme.hc) is a specialized scripting language for

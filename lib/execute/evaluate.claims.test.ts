@@ -588,7 +588,8 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
   describe("what has no rule", () => {
     it("is not settled, whatever is asked of the name", () => {
       asked(`${FLIP} ${SIDE}`, ".a Side, .k Flip", [
-        ["a + 1 = a", SOME],
+        // `+` into what is true lists a type (a36/09c), so no case is found.
+        ["a + 1 = a", OPEN],
         ["a .# = 1", SOME],
         ["(a $! 5) = a", OPEN],
         ["[1] a = [1, a]", OPEN],

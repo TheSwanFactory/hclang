@@ -5,6 +5,52 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.102.0 2027-01-01
+
+- **A prover written in HC** (#738). Import it with
+  `Prover <- './hc/prover.hc'`. It runs the claim itself and has no rules for
+  particular operations.
+  - `mini [claim, names, types]` asks a claim of every value that the types
+    list.
+  - `rows [claim, names, types]` steps through one or two rows of single bits of
+    any length, and answers `$!.unsettled` where it cannot follow the claim or
+    reaches more than 64 states, as with a fold that counts. It does not follow
+    a claim that writes with `@`, or a zip of two rows with bits put on the end
+    of one.
+  - `settle [claim, names, types]` chooses between them.
+  - All three answer `$!.unsettled` for a claim that answers something other
+    than true or false.
+  - `stepped [closure, value, watcher]` calls a closure one step at a time and
+    shows each step to the watcher before making it.
+- **A walked word's type is its kind.** The `.<>` of a word that `&` hands out
+  from a closure now distinguishes names (`.a`), lookups (`a`), operators (`+`)
+  and ends (`;`, `,`). `=` still compares spellings; `==` now holds only within
+  a kind. A fold resumes each word by the kind recorded from the source.
+- **A curry walks as what it holds.** `(1 +) & {_}` was `[(1 +)]` and is
+  `[1, +]`; folding those pieces into `()` gives the curry again. A curry is
+  still one value when counted or joined. `(1 +) | {_}` was `(1 +)` and is now
+  `$!.repetition-domain`.
+- **A closure is walked under its signature's defaults.** A piece of
+  `(.r 5) ^ {r + 1}` now reads `r` as 5, so folding the pieces of a closure
+  whose names all have values answers what calling it answers.
+- **A name in hand declares in a fold.** At the head of a statement, a name such
+  as those from `(f.^) && {_ .1}`, followed by a value and `;`, now declares
+  that value within the fold, so it can supply arguments to the closure that
+  follows. Before, the name was applied as a value. After a receiver, a name
+  still selects a member.
+- **`{}` groups walked pieces.** Given a list that holds walked code, `{}` now
+  answers one group, which walks back to those pieces and runs only when folded:
+  `{} ({10 + x} & {_})` is `(10 + x)`. Edited pieces can thus be put back as one
+  term. A list of plain values is codified as before.
+- **`+` makes a type from values.** A type on the left of `+` now lists what is
+  on the right as members, where it used to cast them: `<> + [1, 2, 3]` is
+  `<1, 2, 3>`, and `<0> + [1, 2]` is `<0, 1, 2>`. Since `<>` is also true,
+  `(1 = 1) + [2]` was `<>` and is `<2>`, and some claims of `?~` that relied on
+  the old answer are now `$!.unsettled`. Adding to a bit layout now gives
+  `$!.unsupported-schema-match`. `<>` applied directly to a value is still `<>`.
+  On the right of `+`, `<>` is one value, as it is where a type is written:
+  `<1> + <>` is `<1, <>>`, the type of 1 and of true.
+
 ## v0.101.0 2026-12-31
 
 - **`c ? {x} : {y}` runs one branch.** When `x` answered nil, or ended in `;`,

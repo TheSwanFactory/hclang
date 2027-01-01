@@ -172,15 +172,17 @@ sequencing, imports and conditionals propagate them like other errors.
 
 Denum pairs dispatch `+`, `-` and `*` to `hc/denum.hc`. Otherwise, when the
 operands are not a numeric pair, three of them have a structural meaning
-(`lib/ops/math.ts`): `+` Flops, `*` repeats the right immediate children of
-ordinary array pairs, and `/` by a positive count deals an array or group into a
-`RotorRouter`. Other nonnumeric products refuse unless a declared operator
-handles them. Any other pair is an error (#361): `-` answers `$!.flop-domain -`,
-`/` answers `$!.division-domain /`, and `%%`, `**` and ordering answer
-`$!.numeric-domain <op> <left> <right>`, except that two strings order by code
-point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child Zip and `&|&`
-child Cart, and `&&&` and `|||` map and reduce terminal occurrences.
-[FRAME-DENUM](FRAME-DENUM.md),
+(`lib/ops/math.ts`): `+` Flops (the left operand's `gather` says how it takes
+the right one's children in: a list holds them, a closure is called with them,
+and a type lists them as members, spec a36/09c), `*` repeats the right immediate
+children of ordinary array pairs, and `/` by a positive count deals an array or
+group into a `RotorRouter`. Other nonnumeric products refuse unless a declared
+operator handles them. Any other pair is an error (#361): `-` answers
+`$!.flop-domain -`, `/` answers `$!.division-domain /`, and `%%`, `**` and
+ordering answer `$!.numeric-domain <op> <left> <right>`, except that two strings
+order by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child
+Zip and `&|&` child Cart, and `&&&` and `|||` map and reduce terminal
+occurrences. [FRAME-DENUM](FRAME-DENUM.md),
 [native Cart and Zip](../../spec/a23-criss-cross/02-Ernie-native-cart-zip.md)
 and [FOIST 19a](../../spec/foist-19a/README.md) describe them.
 
@@ -646,6 +648,42 @@ body and evaluates it: the evaluator's own fold, from the receiver. `reread.ts`
 is its own module because it needs `FrameArg`, a subclass of `FrameSymbol`, and
 `frame-symbol.ts` imports `frame-lazy.ts`. Before v0.25.0 the walk yielded
 parsed terms, dropped statements and declarations, and `.#` called the closure.
+
+What waits for a call shows what it holds when it is walked
+([a36/09](../../spec/a36-a-small-agnostic-prover/09-Executive-step-the-claim-and-the-language-allows-both.md)).
+A curry, the answer of `1 +`, walks as its left operand and its operator
+(`FrameCurry.elements`): `(1 +) & {_}` is `[1, +]`, the operator a word that
+resumes where it was written, so a fold of the two is the curry again. It still
+counts and joins as the one value it is. A closure under a scope is walked under
+it (`FrameLazy.walkedScope`): the names its signature gives a value are read
+first, as a call reads them, so a piece of `(.r 5) ^ {r + 1}` resumes with `r`
+as 5, and the walk of a closure whose every name is given folds to what its call
+answers. A fold also resumes a name in hand as the word that spells it
+(`heldName` in `reread.ts`,
+[a36/09a](../../spec/a36-a-small-agnostic-prover/09a-Ed-what-was-built-from-09.md)):
+the names that `&&` reads from a signature, `(f.^) && {_ .1}`, each followed by
+a value and a `;`, declare those values in the fold's own frame, and the
+closure's atoms after them fold as a call does. After a receiver such a name
+selects a member, as the word does.
+
+Pieces are made into one piece by the empty closure
+([a36/09b](../../spec/a36-a-small-agnostic-prover/09b-Ed-pieces-into-one-piece.md)).
+`{}` has always codified its argument: a list becomes an expression that waits.
+When the list holds walked code, a word or a held term, `FrameLazy.join` answers
+a `FrameJoined` instead (`reread.ts`): the group that the parser holds for
+`(…)`, built from the pieces as they are, so it prints, compares, counts and
+says its kind as a walked group does, and walks as the pieces it was made from.
+It is a `FrameScoped` with no one scope. When a fold takes it, it assembles the
+group again with each piece resumed where that piece was walked (`assemble`,
+which `foldAtoms` shares), so pieces of two closures can be made into one.
+Applied to a value it answers as a walked group does, and runs nothing.
+
+A word says its kind (a36/09). The walk records what each word was in the
+source: a name, `.a`; a word that is looked up, `a`; an operator, `+`; or an
+end, `;` or `,`. `FrameWord.valueType` answers a token for the kind, so `.<>` of
+a word is the type of its kind, `~` asks it, and `==` holds only within a kind,
+while `=` still compares the spelling alone. A fold resumes an operator by the
+kind that the walk recorded, and no longer by its first character.
 
 A word is a name (v0.26.0): `=` compares spellings with any other name, the
 address `.x` included, and `===` compares the declaration each walked word

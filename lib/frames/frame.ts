@@ -938,7 +938,19 @@ export class Frame extends MetaFrame {
     override opposite(): Frame {
       return Frame.no();
     }
+
+    override gather(values: readonly Frame[]): Frame {
+      return values.length === 0 ? this : Frame.typeOf(values);
+    }
   })();
+
+  /**
+   * Makes the type that lists these values. `frame-schema.ts` installs it,
+   * since the total type is defined here and a type with terms is not.
+   *
+   * @ignore
+   */
+  public static typeOf: (values: readonly Frame[]) => Frame = () => Frame.all;
 
   /**
    * missing is the singleton Frame '()' that represents undefined values.
@@ -1843,6 +1855,17 @@ export class Frame extends MetaFrame {
    */
   public collectingCopy(): Frame {
     return this;
+  }
+
+  /**
+   * What `+` answers with this frame on its left: the values taken in, in
+   * order, by a fresh copy of it. A list holds each, and a closure is called
+   * with each. A type lists each (spec a36/09c), since a type is what lists
+   * its members, and the total type `<>` with members listed is the type of
+   * those members.
+   */
+  public gather(values: readonly Frame[]): Frame {
+    return Frame.reduceInto(values, this.collectingCopy());
   }
 
   /**

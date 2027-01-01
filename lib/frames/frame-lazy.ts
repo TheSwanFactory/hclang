@@ -72,6 +72,13 @@ export class FrameLazy extends FrameExpr {
   public static ask: (claim: Frame, names: Frame) => Frame = () =>
     Frame.error("$!.claim-solver-unavailable");
 
+  /**
+   * Makes one piece of a list that holds walked code, for the empty closure
+   * (spec a36/09b), or answers nothing for a list that holds none.
+   * `reread.ts` installs it, since it needs the classes a word resumes as.
+   */
+  public static join?: (argument: Frame) => Frame | undefined;
+
   /** The names a call of this closure must give, and their types. */
   public openNames(): { readonly key: string; readonly schema?: Frame }[] {
     return this.signature()?.open() ?? [];
@@ -307,7 +314,20 @@ export class FrameLazy extends FrameExpr {
    * run (spec a17). A template no evaluation has bound holds none.
    */
   public override elements(): Frame[] {
-    return atomsOf(this.data, sitesAround(this.data), capturedScopes.get(this));
+    return atomsOf(this.data, sitesAround(this.data), this.walkedScope());
+  }
+
+  /**
+   * The scope a walk holds each atom with. A closure under a scope is walked
+   * under it (spec a36/09): the names its signature gives a value are read
+   * first, as a call reads them, and then the scope this copy was bound in.
+   * So a piece of `(.r 5) ^ {r + 1}` resumes with `r` as 5.
+   */
+  private walkedScope(): EvaluationScope | undefined {
+    const captured = capturedScopes.get(this);
+    const given = captured &&
+      this.signature()?.given((key) => this.member(key));
+    return given ? captured.withOwnLayer(given) : captured;
   }
 
   /** Counting needs the atoms only, so it skips the scope wrappers. */
@@ -439,6 +459,9 @@ export class FrameLazy extends FrameExpr {
     if (local?.is.error) return local;
 
     if (this.data.length === 0) {
+      // Pieces of a walk are made into one piece, as a walk holds a group.
+      const joined = FrameLazy.join?.(argument);
+      if (joined) return joined;
       // Codify the value, not the caller's captured evaluation context.
       const codified = new FrameExpr(argument.asArray(), argument.meta_copy());
       codified.up = this;

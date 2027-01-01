@@ -3,7 +3,9 @@
 // live on FrameLazy without loading the subclass before its base.
 import { type AtomFold, Frame } from "./frame.ts";
 import { FrameArg } from "./frame-arg.ts";
-import { FrameExpr, resumeAt } from "./frame-expr.ts";
+import { FrameExpr, FrameScoped, resumeAt } from "./frame-expr.ts";
+import { FrameGroup } from "./frame-group.ts";
+import { FrameLazy } from "./frame-lazy.ts";
 import { FrameName } from "./frame-name.ts";
 import { FrameOperator, FrameSymbol } from "./frame-symbol.ts";
 import { FrameWord } from "./frame-word.ts";
@@ -31,6 +33,40 @@ export function foldAtoms(
   site?: EvaluationScope,
   receiverState?: ReceiverState,
 ): Frame {
+  // Statements stay statements, as the parser holds them, so a statement's
+  // own forms, such as `x .<^>`, resume as they run.
+  const { statements, sequence } = assemble(atoms, site, true);
+  const scope = (site ?? EvaluationScope.from([])).foldedIn(
+    new Frame(),
+    new Frame(),
+    receiverState,
+  );
+  try {
+    return FrameExpr.evaluateBody(statements, scope, sequence, receiver);
+  } catch (error) {
+    if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
+    throw error;
+  }
+}
+
+/** The statements a row of atoms spells, and whether a `;` ended one. */
+type Assembled = {
+  readonly statements: FrameExpr[];
+  readonly sequence: boolean;
+};
+
+/**
+ * Reads `atoms` into the statements they spell. A `;` word ends a statement
+ * and a `,` word a term, as in source. With `resume`, every other atom puts
+ * itself into the fold, so a word becomes the term it spells, resumed past
+ * `site`. Without it, each atom is kept as it is held, so the statements can
+ * be printed, compared and walked, and nothing in them can run.
+ */
+function assemble(
+  atoms: readonly Frame[],
+  site: EvaluationScope | undefined,
+  resume: boolean,
+): Assembled {
   const statements: FrameExpr[] = [];
   let terms: Frame[] = [];
   let sequence = false;
@@ -50,28 +86,83 @@ export function foldAtoms(
     endElement: () => close(false),
     push: (term) => terms.push(term),
   };
-  for (const atom of atoms) atom.foldInto(fold);
+  for (const atom of atoms) {
+    const name = resume ? heldName(atom) : undefined;
+    if (name) fold.push(name);
+    else if (resume || atom.endsStatement()) atom.foldInto(fold);
+    else fold.push(atom);
+  }
   close(false);
-  // Statements stay statements, as the parser holds them, so a statement's
-  // own forms, such as `x .<^>`, resume as they run.
-  const scope = (site ?? EvaluationScope.from([])).foldedIn(
-    new Frame(),
-    new Frame(),
-    receiverState,
-  );
-  try {
-    return FrameExpr.evaluateBody(statements, scope, sequence, receiver);
-  } catch (error) {
-    if (isStackOverflow(error)) return Frame.error("$!.recursion-limit");
-    throw error;
+  return { statements, sequence };
+}
+
+/** The group that holds statements, as the parser holds a written `(…)`. */
+const grouped = ({ statements }: Assembled): FrameGroup => {
+  const group = new FrameGroup(statements);
+  group.is.source = true;
+  return group;
+};
+
+/**
+ * Pieces made into one piece (spec a36/09b): what the empty closure answers
+ * for a list that holds walked code, `{} pieces`. It is the group that a walk
+ * would hold had the pieces been written in parentheses. So it prints,
+ * compares, counts and says its kind as that group does, and it walks as the
+ * pieces it was made from. To walk and to make are each other's undoing.
+ *
+ * It is data, as a walked group is: applied to a value it answers the value,
+ * and nothing in it runs. A fold runs it. Then each piece resumes where it was
+ * walked, as it would alone, so pieces of two closures can be made into one.
+ */
+export class FrameJoined extends FrameScoped {
+  constructor(private readonly pieces: readonly Frame[]) {
+    super(
+      grouped(assemble(pieces, undefined, false)),
+      EvaluationScope.from([]),
+    );
+  }
+
+  /** The group, with each piece resumed in its own scope, past the fold's. */
+  public override foldInto(fold: AtomFold): void {
+    fold.push(grouped(assemble(this.pieces, fold.site, true)));
+  }
+
+  /** The pieces it was made from. */
+  public override elements(): Frame[] {
+    return [...this.pieces];
   }
 }
+
+/**
+ * `{} pieces` makes one piece of a list that holds walked code. A list of
+ * plain values holds none, and is codified as it always was.
+ */
+FrameLazy.join = (argument: Frame): Frame | undefined => {
+  const pieces = argument.referent().asArray();
+  return pieces.some((piece) => piece.resumes())
+    ? new FrameJoined(pieces)
+    : undefined;
+};
+
+/**
+ * The name a fold resumes for a name in hand, as it does for the word `.x`
+ * (spec a36/09a). A word is a name, and the two are `=`, so they fold alike:
+ * at the head of a statement the name declares, into the fold's own frame,
+ * and after a receiver it selects a member. Before this a name that `&&`
+ * handed over was applied as a value, and declared nothing.
+ */
+const heldName = (atom: Frame): FrameName | undefined => {
+  const held = atom.referent();
+  return held instanceof FrameSymbol && held.is.address === true
+    ? new FrameName(held.spelling())
+    : undefined;
+};
 
 /** The atom a walked word spells, resumed where its closure was bound. */
 FrameWord.resume = (word: FrameWord, site?: EvaluationScope): Frame => {
   const spelling = word.spelling();
   if (word.isAddress()) return new FrameName(spelling);
-  if (FrameOperator.Accepts(spelling[0])) return new FrameOperator(spelling);
+  if (word.isOperator()) return new FrameOperator(spelling);
   // A fresh term, never an interned one, so the resumption it is marked for
   // belongs to this body alone.
   const term = /^_+$/.test(spelling)

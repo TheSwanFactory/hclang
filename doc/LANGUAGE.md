@@ -922,6 +922,22 @@ selectors and bit splitters; `<>` is total and `()` matches nothing. This
 matcher interpretation applies only to `~`. `~~` and `~~~` compare immediate
 schema terms literally and do not invoke the schema matcher.
 
+`+` makes a type from a list of values. A type takes them in as members, as a
+list takes them in as elements, and `<>` with members listed is the type of
+those members. `<>` given a value is still `<>`.
+
+```hc
+; .vs [1, 2, 3]; [<> + vs, <0> + vs, [0] + vs]
+# [<1, 2, 3>, <0, 1, 2, 3>, [0, 1, 2, 3]]
+; [(<> + vs) = <1, 2, 3>, 2 ~ (<> + vs), 9 ~ (<> + vs), <> 1]
+# [<>, <>, (), <>]
+; (<> + vs) 9
+# $!.type-error <1, 2, 3> 9
+```
+
+A name that is given a type it did not write takes it as the type of its value,
+so `.T (<> + vs) 2` is a 2 that must be one of `vs`.
+
 A closure inside a schema is a predicate candidate. The schema calls it with the
 value and admits the value unless the closure answers a no, which is nil or
 `[]`, or an error: `5 ~ <{_.< 10}>` is `<>` and `50 ~ <{_.< 10}>` is nil. When
@@ -1341,16 +1357,16 @@ immediate child's Size, so `[3, 1].###` is `Denum [3, 1]`, whose children are
 its loads and whose Count, 2, is their number. Rank-zero Denums concatenate and
 tensor loads; equal positive ranks merge and use BSP-routed multiplication,
 answering one load per address. Otherwise non-numeric `x + y` Flops, applying
-y's children to x in order. `x &|& y` is child Cart; `x |&| y` is truncating
-child Zip. Outside Denum pairs, non-numeric `x * y` on ordinary arrays
-constructs ordered joint encounters (Shtuka 002.11): one record per pair of
-immediate children, retaining both participants and their paths. A record is an
-observation, not an operand: an operand that declares Size or carries encounter
-provenance refuses, so Star does not take its own output back in. Other domains,
-scalars included, refuse. Numeric pairs keep ordinary arithmetic. Leaf map `&&&`
-and leaf reduce `|||` visit the same weighted terminals as the Size walk,
-passing the actual terminal values. Leaf Cross and Criss are derived by
-enumerating leaves before Cart and Zip.
+y's children to x in order; a type lists them as its members. `x &|& y` is child
+Cart; `x |&| y` is truncating child Zip. Outside Denum pairs, non-numeric
+`x * y` on ordinary arrays constructs ordered joint encounters (Shtuka 002.11):
+one record per pair of immediate children, retaining both participants and their
+paths. A record is an observation, not an operand: an operand that declares Size
+or carries encounter provenance refuses, so Star does not take its own output
+back in. Other domains, scalars included, refuse. Numeric pairs keep ordinary
+arithmetic. Leaf map `&&&` and leaf reduce `|||` visit the same weighted
+terminals as the Size walk, passing the actual terminal values. Leaf Cross and
+Criss are derived by enumerating leaves before Cart and Zip.
 
 ```hc
 ; ([3, 1].###) & {_}
@@ -1634,6 +1650,79 @@ Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of
 values: the visible properties in declaration order, then the elements by index.
 See `doc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`
 were assigned the other way around.)
+
+### Walking Code
+
+`&` over a closure hands out its source, one piece at a time, and runs none of
+it. A fold of the pieces runs them:
+
+```hc
+; {4 + 5} & {_}
+# [4, +, 5]
+; ({4 + 5} & {_}) | ()
+# 9
+```
+
+A piece that is a word says its kind by its type. It is a name, `.a`; a word
+that is looked up, `a`; an operator, `+`; or an end, `;` or `,`. A kind is made
+from a piece, and asked as any type is:
+
+```hc
+.Name ((({.a} & {_}) .0).<>); .Look ((({a} & {_}) .0).<>);
+.Op ((({a + b} & {_}) .1).<>); .End ((({a; b} & {_}) .1).<>);
+; ({.a b + 1;} & {_}) & {[_ ~ Name, _ ~ Look, _ ~ Op, _ ~ End]}
+# [[<>, (), (), ()], [(), <>, (), ()], [(), (), <>, ()], [(), (), (), ()], [(), (), (), <>]]
+```
+
+What waits for a call shows what it holds when it is walked. A curry, which is
+an operator with its left side, walks as the two, and a fold of them is the
+curry again:
+
+```hc
+; [(1 +) & {_}, ((1 +) & {_}) | (), (((1 +) & {_}) | ()) 2]
+# [[1, +], (1 +), 3]
+```
+
+A closure whose signature gives a name a value is walked under that value, so
+its pieces fold to what its call answers:
+
+```hc
+.held ((.r 5) ^ {r + 1});
+; [held (), (held & {_}) | ()]
+# [6, 6]
+```
+
+The names of a signature, each with a value and a `;`, declare those values in a
+fold. A closure's pieces after them fold as a call with those values:
+
+```hc
+.f (.law, .r)^{law + r};
+.semi (({a; b} & {_}) .1);
+.given ((((f.^) && {_ .1}) |&| [3, 4]) &| {[_ .0, _ .1, semi]});
+; [given, (given + (f & {_})) | ()]
+# [[.law, 3, ;, .r, 4, ;], 7]
+```
+
+The empty closure makes pieces into one piece. Given a list of pieces, `{}`
+answers the group that holds them, and runs none of it. It is what a walk would
+hold had they been written in parentheses, so it walks back to the pieces. A
+group that was walked and written again can then stand as one term:
+
+```hc
+.m ({(1 + x) * 3} & {_});
+.in (((m .0) & {_}) && {((_ .0) = .0) ? {10} : {_ .1}});
+.semi (({a; b} & {_}) .1);
+; [{} in, ({} in) & {_}, ({} ((m .0) & {_})) = (m .0)]
+# [(10 + x), [10, +, x], <>]
+; ([.x, 5, semi] + [{} in, m .1, m .2]) | ()
+# 45
+```
+
+A list that holds no code is made into an expression, as it always was:
+`{} [1, 2]` is `(1 2)`.
+
+`hc/prover.hc` is written with these. Its `stepped` calls a closure one step at
+a time, and its `rows` asks a claim of rows of any length by stepping it.
 
 ## Appendices
 
