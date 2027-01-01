@@ -161,6 +161,21 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     return result.matched ? result.evidence : result.error;
   }
 
+  /**
+   * A type takes values in as more members: `<0> + [1, 2]` is `<0, 1, 2>`, as
+   * `[0] + [1, 2]` is `[0, 1, 2]` (spec a36/09c). The terms are in place as if
+   * they had been written, so it answers what a repetition of them answers.
+   */
+  public override gather(values: readonly Frame[]): Frame {
+    if (values.length === 0) return this;
+    const result = this.copy();
+    result.adoptData([
+      ...this.data,
+      ...values.map((value) => value.asTypeTerm()),
+    ]);
+    return result.finishRepetition();
+  }
+
   /** Reduce a bit layout to its ordered constructor captures. */
   public override reduce(
     receiver: Frame,
@@ -266,3 +281,6 @@ export class FrameSchema extends FrameList implements FrameMatcher {
     return this.match(value).matched;
   }
 }
+
+Frame.typeOf = (values: readonly Frame[]): Frame =>
+  new FrameSchema([]).gather(values);

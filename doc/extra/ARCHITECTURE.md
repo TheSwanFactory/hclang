@@ -172,15 +172,17 @@ sequencing, imports and conditionals propagate them like other errors.
 
 Denum pairs dispatch `+`, `-` and `*` to `hc/denum.hc`. Otherwise, when the
 operands are not a numeric pair, three of them have a structural meaning
-(`lib/ops/math.ts`): `+` Flops, `*` repeats the right immediate children of
-ordinary array pairs, and `/` by a positive count deals an array or group into a
-`RotorRouter`. Other nonnumeric products refuse unless a declared operator
-handles them. Any other pair is an error (#361): `-` answers `$!.flop-domain -`,
-`/` answers `$!.division-domain /`, and `%%`, `**` and ordering answer
-`$!.numeric-domain <op> <left> <right>`, except that two strings order by code
-point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child Zip and `&|&`
-child Cart, and `&&&` and `|||` map and reduce terminal occurrences.
-[FRAME-DENUM](FRAME-DENUM.md),
+(`lib/ops/math.ts`): `+` Flops (the left operand's `gather` says how it takes
+the right one's children in: a list holds them, a closure is called with them,
+and a type lists them as members, spec a36/09c), `*` repeats the right immediate
+children of ordinary array pairs, and `/` by a positive count deals an array or
+group into a `RotorRouter`. Other nonnumeric products refuse unless a declared
+operator handles them. Any other pair is an error (#361): `-` answers
+`$!.flop-domain -`, `/` answers `$!.division-domain /`, and `%%`, `**` and
+ordering answer `$!.numeric-domain <op> <left> <right>`, except that two strings
+order by code point (#568). In the `Ops` table (`lib/ops.ts`), `|&|` is child
+Zip and `&|&` child Cart, and `&&&` and `|||` map and reduce terminal
+occurrences. [FRAME-DENUM](FRAME-DENUM.md),
 [native Cart and Zip](../../spec/a23-criss-cross/02-Ernie-native-cart-zip.md)
 and [FOIST 19a](../../spec/foist-19a/README.md) describe them.
 

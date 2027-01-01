@@ -2,6 +2,7 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import { Frame, FrameArray, FrameInt } from "../frames.ts";
+import { lastText } from "../test-helpers.test.ts";
 import { CartElements, FlopElements, ZipElements } from "./pairings.ts";
 import { SIZE_BUDGET } from "../frames/size-budget.ts";
 
@@ -57,6 +58,42 @@ describe("native Flop", () => {
     expect(FlopElements(ints(1), right)).toBe(right);
     expect(FlopElements(left, right)).toBe(left);
     expect(FlopElements(ints(1), ints(2, 3)).toString()).toEqual("[1, 2, 3]");
+  });
+
+  describe("into a type (a36/09c)", () => {
+    const answer = lastText;
+
+    it("lists a list's values as the members of the total type", () => {
+      expect(answer(".vs [1, 2, 3]; <> + vs")).toEqual("<1, 2, 3>");
+      expect(answer("(<> + [1, 2, 3]) = <1, 2, 3>")).toEqual("<>");
+      expect(answer("<> + 0b101")).toEqual("<0b1, 0b0, 0b1>");
+    });
+
+    it("adds members to a type that has some, as a list takes elements", () => {
+      expect(answer("[<0> + [1, 2], [0] + [1, 2]]"))
+        .toEqual("[<0, 1, 2>, [0, 1, 2]]");
+      expect(answer("[<1> + <2>, <> + 1]")).toEqual("[<1, 2>, <1>]");
+    });
+
+    it("answers the type it was given when there is nothing to take in", () => {
+      expect(answer("[<> + [], <1> + []]")).toEqual("[<>, <1>]");
+    });
+
+    it("makes a type that admits its members and refuses the rest", () => {
+      expect(answer(".T {<> + [1, 2, 3]}; [2 ~ (T ()), 9 ~ (T ()), (T ()) 2]"))
+        .toEqual("[<>, (), 2]");
+      expect(answer("(<> + [1, 2, 3]) 9"))
+        .toEqual("$!.type-error <1, 2, 3> 9");
+    });
+
+    it("leaves the total type applied to a value as it was", () => {
+      expect(answer("[<> 1, <> ()]")).toEqual("[<>, <>]");
+    });
+
+    it("is the type of a name's value when the name is given it", () => {
+      expect(answer(".T (<> + [1, 2, 3]) 2; [T, T.<^>]"))
+        .toEqual("[2, <1, 2, 3>]");
+    });
   });
 });
 describe("native Zip |&|", () => {

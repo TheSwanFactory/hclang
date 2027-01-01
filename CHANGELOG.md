@@ -39,6 +39,12 @@
   `{} ({10 + x} & {_})` is the piece `(10 + x)`. It walks back to the pieces,
   and a fold runs it. Before, a group that was walked and written again could
   not be put back as one term.
+- **`+` makes a type from a list of values.** A type takes what is on the right
+  of `+` in as members, as a list takes it in as elements: `<> + [1, 2, 3]` is
+  `<1, 2, 3>`, and `<0> + [1, 2]` is `<0, 1, 2>`. Before, `+` gave each value to
+  the type in turn, which cast it, and `<> + [1, 2, 3]` was `<>`. `<>` is also
+  what is true, so `(1 = 1) + [2]` was `<>` and is now `<2>`. `<>` given a value
+  is still `<>`.
 - **A name in hand declares in a fold.** `(f.^) && {_ .1}` gives the names of a
   signature. Each, followed by a value and a `;`, now declares that value in a
   fold, as the word `.x` does, so the pieces of `f` after them fold as a call.
