@@ -443,7 +443,11 @@ Deno.test("the effect arrow -> is one operator scope (006.17)", () => {
   }
 });
 
-/** The token that starts first in `source`; the earlier rule wins a tie. */
+/**
+ * The token that starts first in `source`; the earlier rule wins a tie. Only
+ * `match` rules are read. A `begin` rule (comments and strings) is passed over,
+ * which is safe only because none begins with an operator's character.
+ */
 const firstToken = (source: string): { name: string; text: string } => {
   const repository: Record<
     string,
@@ -464,11 +468,9 @@ const firstToken = (source: string): { name: string; text: string } => {
 Deno.test("every operator is one operator token (#740)", () => {
   // `^` and `^^` also name the parents, and keep that scope.
   const binders = ["^", "^^"];
-  const names = Object.keys(Ops["OpsDict"]).filter((name) =>
-    !binders.includes(name)
-  );
-  expect(names).toContain("|&|");
-  for (const name of [...names, "??"]) {
+  const names = Ops.operatorNames().filter((name) => !binders.includes(name));
+  expect(names).toContain("??");
+  for (const name of names) {
     const token = firstToken(` ${name} `);
     expect(token.text, name).toEqual(name);
     expect(token.name, name).toMatch(/^keyword\.operator\./);
@@ -478,4 +480,12 @@ Deno.test("every operator is one operator token (#740)", () => {
 Deno.test("two modulo operators are not a time literal", () => {
   expect(firstToken(" %% 3 + 7 %% 2").text).toEqual("%%");
   expect(firstToken(" %2025-01-01%").text).toEqual("%2025-01-01%");
+});
+
+Deno.test("the brackets of a nested type are not << or >>", () => {
+  const nested = firstToken("<<>, []>");
+  expect(nested.text).toEqual("<");
+  expect(firstToken("<>, []>").name).toEqual("constant.language.all.hclang");
+  expect(firstToken("<<0b0, 0b1>, 5>").text).toEqual("<");
+  expect(firstToken(">>]").text).toEqual(">");
 });

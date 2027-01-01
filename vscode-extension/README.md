@@ -20,7 +20,7 @@ for code and data.
   - Scope anchors: `$` (current file/module) and `$$` (host namespace)
   - Effect typing: `CONST`, `variable`, `mutable_`, `method_`
   - Access modifiers: `public`, `_protected`, `__private`
-  - Operators, each highlighted as one token:
+  - Operators, each highlighted as one token when written between values:
     - Arithmetic: `+`, `-`, `*`, `/`, `%%` (modulo), `**` (power)
     - Bits: `+&` (and), `+|` (or); and `+^`, the contrast of any two values
     - Comparison: `=`, `==`, `===`, `<`, `<<`, `<=`, `>`, `>>`, `>=`
