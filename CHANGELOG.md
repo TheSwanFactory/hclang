@@ -5,6 +5,39 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v1.0.0 2027-01-01
+
+- **A prover written in HC** (#738). `hc/prover.hc` is a module like any other:
+  `Prover <- './hc/prover.hc'`. It names no operation and has no rule for one.
+  It runs the claim, so a definition is used by calling it. Each of these
+  answers as `?~` does: `<>`, `()`, or one case of each.
+  - `mini [claim, names, types]` asks a claim of every value that the types
+    list.
+  - `rows [claim, names, types]` asks a claim of rows of any length. It steps
+    the claim, keeps each fold as the state it starts from and what one place
+    does to it, and asks what is left of every state that the rows can reach. A
+    row that is used in any other way is refused, and the claim is
+    `$!.unsettled`.
+  - `settle [claim, names, types]` chooses between them.
+  - `stepped [closure, value, watcher]` calls a closure one step at a time, and
+    shows each step to the watcher before it is made.
+- **A word says its kind.** `&` over a closure hands out its source in pieces.
+  The type of a piece that is a word, `.<>`, is now its kind: a name, `.a`; a
+  word that is looked up, `a`; an operator, `+`; or an end, `;` or `,`. So
+  `((({a + b} & {_}) .1) .<>)` is the type of every operator. `=` between two
+  words still compares the spelling. `==` now holds only within a kind.
+- **A curry walks as what it holds.** `(1 +) & {_}` was `[(1 +)]`, and is
+  `[1, +]`. A fold of the two is the curry again: `((1 +) & {_}) | ()` is
+  `(1 +)`. It is still one value where it is counted or joined. `(1 +) | {_}`
+  was `(1 +)`, and is now `$!.repetition-domain`.
+- **A closure is walked under the values that its signature gives.** A piece of
+  `(.r 5) ^ {r + 1}` now reads `r` as 5, so the pieces of a closure whose every
+  name has a value fold to what its call answers.
+- **A name in hand declares in a fold.** `(f.^) && {_ .1}` gives the names of a
+  signature. Each, followed by a value and a `;`, now declares that value in a
+  fold, as the word `.x` does, so the pieces of `f` after them fold as a call.
+  After a receiver a name still selects a member.
+
 ## v0.101.0 2026-12-31
 
 - **`c ? {x} : {y}` runs one branch.** When `x` answered nil, or ended in `;`,
