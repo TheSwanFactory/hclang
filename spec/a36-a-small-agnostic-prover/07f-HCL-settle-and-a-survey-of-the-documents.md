@@ -82,10 +82,10 @@ a claim. I have not found which seven differ.
 
 | Why `settle` does not answer                                                                                                   | Claims |
 | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| Rows of bits, and the claim does not fit: a law handed over, joining, products, numbers, or an operator of Bits on a whole row | 88     |
-| Lists, as `Room`, `Strip` and `Flips` are                                                                                      | 13     |
+| Rows of bits, and the claim does not fit: a law handed over, joining, products, numbers, or an operator of Bits on a whole row | 82     |
+| Lists, as `Room`, `Strip` and `Flips` are                                                                                      | 18     |
 | What a constructor makes, `<^C>`                                                                                               | 6      |
-| Other types                                                                                                                    | 3      |
+| Other types: `Notices`, `Even`, `Sized`                                                                                        | 4      |
 
 Three things would each move many of them, and none is mine to do alone:
 
@@ -106,8 +106,8 @@ call here.
 
 - Where several claims are on one line the document's answer for each was not
   read. Those are counted as answered or not, and not as agreeing.
-- The kinds of section 4 are by the names of the types, and for rows by 07d and
-  07e.
+- The kinds of section 4 are counted by the names of the types. What is in the
+  first row is from 07d and 07e, and is not counted apart.
 - The names of the prover that a document also uses were given other names in
   the copy, by a pattern.
 - `settle` takes rows of bits only, and of grain 1.
