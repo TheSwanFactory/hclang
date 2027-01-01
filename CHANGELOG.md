@@ -33,6 +33,12 @@
 - **A closure is walked under the values that its signature gives.** A piece of
   `(.r 5) ^ {r + 1}` now reads `r` as 5, so the pieces of a closure whose every
   name has a value fold to what its call answers.
+- **`{}` makes pieces into one piece.** The empty closure has always made a list
+  into an expression that waits: `{} [1, 2]` is `(1 2)`. Given pieces of a walk,
+  it now answers the group that a walk would hold for them, so
+  `{} ({10 + x} & {_})` is the piece `(10 + x)`. It walks back to the pieces,
+  and a fold runs it. Before, a group that was walked and written again could
+  not be put back as one term.
 - **A name in hand declares in a fold.** `(f.^) && {_ .1}` gives the names of a
   signature. Each, followed by a value and a `;`, now declares that value in a
   fold, as the word `.x` does, so the pieces of `f` after them fold as a call.

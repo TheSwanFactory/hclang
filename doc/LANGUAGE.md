@@ -1687,6 +1687,24 @@ fold. A closure's pieces after them fold as a call with those values:
 # [[.law, 3, ;, .r, 4, ;], 7]
 ```
 
+The empty closure makes pieces into one piece. Given a list of pieces, `{}`
+answers the group that holds them, and runs none of it. It is what a walk would
+hold had they been written in parentheses, so it walks back to the pieces. A
+group that was walked and written again can then stand as one term:
+
+```hc
+.m ({(1 + x) * 3} & {_});
+.in (((m .0) & {_}) && {((_ .0) = .0) ? {10} : {_ .1}});
+.semi (({a; b} & {_}) .1);
+; [{} in, ({} in) & {_}, ({} ((m .0) & {_})) = (m .0)]
+# [(10 + x), [10, +, x], <>]
+; ([.x, 5, semi] + [{} in, m .1, m .2]) | ()
+# 45
+```
+
+A list that holds no code is made into an expression, as it always was:
+`{} [1, 2]` is `(1 2)`.
+
 `hc/prover.hc` is written with these. Its `stepped` calls a closure one step at
 a time, and its `rows` asks a claim of rows of any length by stepping it.
 

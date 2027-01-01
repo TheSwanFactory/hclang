@@ -664,6 +664,18 @@ a value and a `;`, declare those values in the fold's own frame, and the
 closure's atoms after them fold as a call does. After a receiver such a name
 selects a member, as the word does.
 
+Pieces are made into one piece by the empty closure
+([a36/09b](../../spec/a36-a-small-agnostic-prover/09b-Ed-pieces-into-one-piece.md)).
+`{}` has always codified its argument: a list becomes an expression that waits.
+When the list holds walked code, a word or a held term, `FrameLazy.join` answers
+a `FrameJoined` instead (`reread.ts`): the group that the parser holds for
+`(…)`, built from the pieces as they are, so it prints, compares, counts and
+says its kind as a walked group does, and walks as the pieces it was made from.
+It is a `FrameScoped` with no one scope. When a fold takes it, it assembles the
+group again with each piece resumed where that piece was walked (`assemble`,
+which `foldAtoms` shares), so pieces of two closures can be made into one.
+Applied to a value it answers as a walked group does, and runs nothing.
+
 A word says its kind (a36/09). The walk records what each word was in the
 source: a name, `.a`; a word that is looked up, `a`; an operator, `+`; or an
 end, `;` or `,`. `FrameWord.valueType` answers a token for the kind, so `.<>` of

@@ -428,6 +428,54 @@ describe("walking a closure (#429)", () => {
     });
   });
 
+  describe("pieces made into one piece (a36/09b)", () => {
+    const group = ".Group ((({(a b) c} & {_}) .0).<>)";
+    const semi = ".semi (({a; b} & {_}) .1)";
+
+    it("makes the group a walk would hold, which walks back to them", () => {
+      expect(answer(".ps ({10 + x} & {_}); [{} ps, ({} ps) & {_}, ({} ps).#]"))
+        .toEqual("[(10 + x), [10, +, x], 3]");
+      expect(answer(`${group}; ({} ({10 + x} & {_})) ~ Group`)).toEqual("<>");
+    });
+
+    it("equals the group it was walked from", () => {
+      const walked = ".w ({(1 + x) * 3} & {_})";
+      expect(answer(`${walked}; ({} ((w .0) & {_})) = (w .0)`)).toEqual("<>");
+      expect(answer(".w ({(.a 1; a + 2) * 3} & {_}); {} ((w .0) & {_})"))
+        .toEqual("(.a 1; a + 2)");
+      expect(answer(".w ({(1, 2) 3} & {_}); {} ((w .0) & {_})"))
+        .toEqual("(1, 2)");
+    });
+
+    it("stands as one term where a group was rewritten (08c, section 4)", () => {
+      const rewritten = `${semi}; .m ({(1 + x) * 3} & {_}); ` +
+        ".in (((m .0) & {_}) && {((_ .0) = .0) ? {10} : {_ .1}})";
+      expect(
+        answer(`${rewritten}; ([.x, 5, semi] + [{} in, m .1, m .2]) | ()`),
+      ).toEqual("45");
+    });
+
+    it("runs nothing until it is folded", () => {
+      expect(answer(".y 7; .one ({} ({y + 1} & {_})); [one (), one 5]"))
+        .toEqual("[(y + 1), 5]");
+      expect(answer(".y 7; .one ({} ({y + 1} & {_})); [one | (), [one] | ()]"))
+        .toEqual("[8, 8]");
+    });
+
+    it("resumes each piece where it was walked", () => {
+      expect(
+        answer(
+          ".p {.x 2; {x + 1} & {_}}; .q {.x 5; {x * 2} & {_}}; " +
+            ".star (({a * b} & {_}) .1); [{} (p ()), star, {} (q ())] | ()",
+        ),
+      ).toEqual("30");
+    });
+
+    it("still codifies a list that holds no walked code", () => {
+      expect(answer("[{} [1, 2], {} 7]")).toEqual("[(1 2), (7)]");
+    });
+  });
+
   describe("a name in hand, folded (a36/09a)", () => {
     const names = ".f (.law, .r)^{law + r}; .names ((f.^) && {_ .1})";
     const semi = ".semi (({a; b} & {_}) .1)";

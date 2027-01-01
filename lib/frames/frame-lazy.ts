@@ -72,6 +72,13 @@ export class FrameLazy extends FrameExpr {
   public static ask: (claim: Frame, names: Frame) => Frame = () =>
     Frame.error("$!.claim-solver-unavailable");
 
+  /**
+   * Makes one piece of a list that holds walked code, for the empty closure
+   * (spec a36/09b), or answers nothing for a list that holds none.
+   * `reread.ts` installs it, since it needs the classes a word resumes as.
+   */
+  public static join?: (argument: Frame) => Frame | undefined;
+
   /** The names a call of this closure must give, and their types. */
   public openNames(): { readonly key: string; readonly schema?: Frame }[] {
     return this.signature()?.open() ?? [];
@@ -452,6 +459,9 @@ export class FrameLazy extends FrameExpr {
     if (local?.is.error) return local;
 
     if (this.data.length === 0) {
+      // Pieces of a walk are made into one piece, as a walk holds a group.
+      const joined = FrameLazy.join?.(argument);
+      if (joined) return joined;
       // Codify the value, not the caller's captured evaluation context.
       const codified = new FrameExpr(argument.asArray(), argument.meta_copy());
       codified.up = this;
