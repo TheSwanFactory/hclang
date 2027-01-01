@@ -24,7 +24,7 @@ are built. Two are not, and section 4 says why.
 
 ## 2. What was run
 
-At this branch, with the version set to 1.0.0.
+At this branch, for the release now numbered 0.102.0.
 
 - **The module, as its own testdoc: 71 of 71.** It takes 11 s. Before it took 3
   s, with 53 claims.
@@ -153,8 +153,7 @@ that is written as a name walks as that name: `(1 .<) & {_}` is `[1, .<]`.
 
 ### 3.6 The version
 
-1.0.0, as the Executive asked. `deno task bump` has no flag for it, so the four
-manifests and `lib/version.ts` were set by hand.
+0.102.0. The four manifests and `lib/version.ts` were set by hand.
 
 ## 4. What was not built
 
