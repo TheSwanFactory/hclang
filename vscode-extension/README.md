@@ -20,7 +20,16 @@ for code and data.
   - Scope anchors: `$` (current file/module) and `$$` (host namespace)
   - Effect typing: `CONST`, `variable`, `mutable_`, `method_`
   - Access modifiers: `public`, `_protected`, `__private`
-  - Operators: `+`, `-`, `*`, `/`, `=`, `<`, `>`, `~`, `!`, `?`, `:`, `|`, `&`
+  - Operators, each highlighted as one token:
+    - Arithmetic: `+`, `-`, `*`, `/`, `%%` (modulo), `**` (power)
+    - Bits: `+&` (and), `+|` (or); and `+^`, the contrast of any two values
+    - Comparison: `=`, `==`, `===`, `<`, `<<`, `<=`, `>`, `>>`, `>=`
+    - Membership: `~`, `~~`, `~~~`
+    - Conditional: `?` (then), `??` (then, keeping a nil), `:` (else)
+    - Claim: `?~`
+    - Iteration: `&`, `&&`, `&&&` (map), `|`, `||`, `|||` (reduce), `|&` (keep),
+      `&|` (splice), `|&|` (zip), `&|&` (every pairing)
+    - Effects and errors: `->`, `$!` (catch)
   - Size operators: `.#`, `.##` and `.###`, highlighted as names
   - Frame delimiters: `{}` (lazy), `[]` (array), `()` (expr)
 
