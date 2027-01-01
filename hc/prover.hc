@@ -124,12 +124,10 @@ new. What is so of each state reached is so of every row (spec a36/07a).
 A row of any length is stood for by a `Row`, an object that answers `|&|` and
 `|` itself. The claim is called on such rows as it is written, so what it names
 is unfolded by calling it. The first call keeps what each fold starts from. Each
-later call gives each fold a state, and the claim answers for it. A `Row` keeps
-a foul for any other operator that is asked of it.
+later call gives each fold a state, and the claim answers for it.
 ```
 .Zip (.h, .ks)^{[.| {h [_, ks]}; 0]};
-.Row (.h, .i)^{.foul {h [0, []]}; [.tag i; .|&| {Zip [h, [i, _ .tag]]}; .| {h [_, [i]]};
-  .= foul; .+^ foul; .+& foul; .+| foul; .+ foul; .- foul; .* foul; .& foul; .|& foul; .&|& foul; .~ foul; .! foul; .# foul; .## foul; 0]};
+.Row (.h, .i)^{[.tag i; .|&| {Zip [h, [i, _ .tag]]}; .| {h [_, [i]]}; 0]};
 .rows (.h, .n)^{(n = 1) ? {Row [h, 0]} : {[Row [h, 0], Row [h, 1]]}};
 .seeds (.f, .n)^{.cap_ []; f (rows [{@cap_ (cap_ + [_]); _ .0}, n]); cap_};
 .pick (.found, .ms, .s)^{(((found |&| ms) |& (.a, .b)^{a = s}) .0) .1};
@@ -142,7 +140,6 @@ a foul for any other operator that is asked of it.
   .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {reach more}};
   .all (reach [found & {_ .0}]); .no (all |& {(read _).!});
   ((no.#) = 0) ? {<>} : {no .0}};
-.fits (.claim, .sig, .ts)^{.found (seeds [sig ^ claim, ts.#]); ((found.#) .> 0) ? {((found |& {((_ .1) .#) = 0}) .#) = 0}};
 ```
 These are two folds of `hc/hotel.hc`, copied: `Stepper`, with the settings of
 `cayley` and of `marked`, and `Walk` and `Clifford`, which are the same two with
@@ -201,15 +198,65 @@ A claim may hold any number of folds, and a fold may be of one row.
 ```
 ## When `folds` may be asked
 
-Only of a claim that uses its rows by zip and fold alone. `fits` asks that: the
-claim has a fold, and no `Row` kept a foul.
-```
-; [fits [is-walk, xy, bb], fits [{xs = ys}, xy, bb], fits [{(xs +^ ys) = 0b1}, xy, bb], fits [{((cayley [xs, ys]) = 0b0) = ((xs.#) = 0)}, xy, bb]]
-# [<>, (), (), ()]
-```
-An object is not asked when it is on the right of an operator, so a `Row` there
-keeps no foul, and `fits` does not see it (spec a36/06, section 2.1).
+Only of a claim that uses its rows by zip and fold alone. `fits` asks that of
+the claim by reading it, and runs none of it. `&` over an expression gives its
+pieces, so the first object of each is seen, and what it is given. A row may be
+the first object of a zip or of a fold, and may be given to a zip. A row that is
+given to a closure by name is followed into the closure. Any other place is
+refused, as is a row that is the answer.
 
+`kind` answers 0 for what is refused, 2 for what is a row, and 1 for the rest.
+```
+.Num <0.<>>;
+.leaf .t^{.k (t & {_}); ((t ~ Num) ? {1} : {k.#}) = 0 ? {<>} : {(t ~ Num) ? {<>} : {((k.#) = 1) ? {(k .0) = t} : {()}}}};
+.among (.t, .ns)^{(((ns && {(_ .1) = t}) |& {_}) .#) .> 0};
+.leaves .t^{(leaf t) ? {[t]} : {(t & {_}) &| {leaves _}}};
+.uses (.t, .ns)^{(((leaves t) |& {among [_, ns]}) .#) .> 0};
+.marks ({p |&| q | z} & {_}); .zip (marks .1); .fold (marks .3);
+.comma (((({[a, b]} & {_}) .0) & {_}) .1);
+.base (.t, .ns)^{(leaf t) ? {(among [t, ns]) ? {2} : {1}} : {kind [t, ns]}};
+.call (.c, .t, .ns)^{.g ([c] | ()); .names ((g.^) && {_ .1}); .n (names.#);
+  .as ((n = 1) ? {[t]} : {((t & {_}) |& {(_ = comma).!})});
+  ((g.^) ? {(as.#) = n} : {()}) ? {.ks (as & {base [_, ns]});
+    (((ks |& {_ = 0}) .#) = 0) ? {kind [g, ((names |&| ks) |& (.nm, .k)^{k = 2}) & {_ .0}]} : {0}} : {0}};
+.advance (.st, .t, .ns)^{.k (st .0); .p (st .1); .h (st .2); .at (st .3);
+  (k = 0) ? {st} : {
+  (k = 3) ? {[base [t, ns], 0, (leaf t) ? {t} : {0}, 1]} : {
+  (p = 1) ? {[((base [t, ns]) = 2) ? {2} : {0}, 0, 0, at + 1]} : {
+  (p = 2) ? {[((base [t, ns]) = 1) ? {1} : {0}, 0, 0, at + 1]} : {
+  (k = 2) ? {(t = zip) ? {[2, 1, 0, at + 1]} : {(t = fold) ? {[2, 2, 0, at + 1]} : {[0, 0, 0, at]}}} : {
+  (leaf t) ? {(among [t, ns]) ? {((at = 1) ? {(h = 0).!} : {()}) ? {[call [h, t, ns], 0, 0, at + 1]} : {[0, 0, 0, at]}} : {[1, 0, 0, at + 1]}} : {
+  (((at = 1) ? {(h = 0).!} : {()}) ? {uses [t, ns]} : {()}) ? {[call [h, t, ns], 0, 0, at + 1]} : {[((kind [t, ns]) = 1) ? {1} : {0}, 0, 0, at + 1]}}}}}}}};
+.kind (.e, .ns)^{.st_ [3, 0, 0, 0]; (e & {_}) & {@st_ (advance [st_, _, ns]); 0};
+  (((st_ .1) = 0).!) ? {0} : {((st_ .0) = 3) ? {1} : {st_ .0}}};
+.fits (.claim, .sig)^{(kind [claim, sig && {_ .1}]) = 1};
+.draws .ks^{[(((ks |& {_ = 0}) .#) .> 0) ? 1 : 0, (((ks |& {_ = 1}) .#) .> 0) ? 1 : 0]};
+.level (.claim, .sig, .ts)^{.found (seeds [sig ^ claim, ts.#]); .a (draws ((found .0) .1));
+  ((found.#) .> 0) ? {((found |& {((draws (_ .1)) = a).!}) .#) = 0}};
+; [fits [is-walk, xy], fits [is-clifford, xy], fits [commutes, xy], fits [four, xy]]
+# [<>, <>, <>, <>]
+; [fits [{xs = ys}, xy], fits [{(xs +^ ys) = 0b1}, xy], fits [{((cayley [xs, ys]) = 0b0) = ((xs.#) = 0)}, xy]]
+# [(), (), ()]
+```
+`level` asks one thing more, by calling: that every fold of the claim draws on
+the same rows. A zip stops at the shorter row, so a fold of `xs` alone may see
+more places than a fold of `xs` zipped with `ys`.
+```
+.First {[.seen 0b0; .apply_ (.i, .j)^{@seen (seen +| i);}]};
+.lone {((xs | (Odd ())) .odd) = (((xs |&| ys) | (First ())) .seen)};
+; [level [is-walk, xy, bb], level [four, xy, bb], fits [lone, xy], level [lone, xy, bb]]
+# [<>, <>, <>, ()]
+```
+A row on the right of an operator is seen, since the expression is what is
+asked, and not the row.
+```
+; [fits [{(cayley [xs, ys]) = (0b0 = ys)}, xy], fits [{[xs, ys] = 0}, xy], fits [{cayley [xs, 0b1]}, xy]]
+# [(), (), ()]
+.sneak (.x, .y)^{((x |&| y) | (Walk ())) .turns +^ (0b0 = y)};
+.whole (.p)^{p};
+; [fits [{(sneak [xs, ys]) = 0b0}, xy], fits [{(whole xs) = (whole xs)}, xy], fits [{({_ .#} xs) = 0}, xy]]
+# [(), (), ()]
+```
 ## What it does not do yet
 
 `mini` cannot be asked of a row or a list of any length, and `folds` only of
