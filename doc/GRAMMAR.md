@@ -566,7 +566,7 @@ In the first line the first handler declines, and in the second it fails.
 An observation matches a schema of error kinds by namespace and reason, so
 `<$!.bounds-exceeded>` matches an interpreter bounds error and `<$!!.zero>`
 matches the user error `$!!.zero`. To recover to nil only on a match, put nil in
-the else branch, because `:` tests the then-branch's answer:
+the else branch, because `?` answers `[]` for a then-branch that answers nil:
 
 ```hc
 ; (1 / 0) $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
@@ -1094,7 +1094,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 - Bits: `+&`, `+|` (and, or)
 - Contrast: `+^` (of any two values; of Bits, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
-- Logic: `.!` for the opposite, `?`, `:`, and `{claim} ?~ (names)`
+- Logic: `.!` for the opposite, `?`, `??`, `:`, and `{claim} ?~ (names)`
 - Functional: `&`, `|`, `&|`, `|&`, `&&`, `||`
 
 ### Identifiers by Category

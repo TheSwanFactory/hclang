@@ -420,9 +420,9 @@ is of that type is `<>` though one of the type's laws cannot be read; a
 signature and `~` ask that one question, `membership` (a32/01, 9.4). A list with
 nothing appended is the list it was. And what `&`, `|&|` or `&|&` answers, a
 list made longer, and a list written with elements are each a list, which is
-never nil: the graph answers `()` for one compared with `()`, so `?`, `:` and
-whatever else asks whether a value is nil are settled for it (a32/01, 9.5). `?`
-and `:` ask that one question of whatever is on their left, an answer included
+never nil: the graph answers `()` for one compared with `()`, so `?`, `??`, `:`
+and whatever else asks whether a value is nil are settled for it (a32/01, 9.5).
+They ask that one question of whatever is on their left, an answer included
 (a32/01, 9.7).
 
 **Folds** (spec a31/09). Folding a list with no length into an object answers

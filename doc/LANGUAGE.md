@@ -1501,7 +1501,7 @@ object, and overridden by nil (or more precisely, vice-versa).
 
 Most objects evaluate the argument of `?` and answer themselves for `:`. Nil
 does the reverse: it answers nil for `?` and evaluates the argument of `:`. So
-`?` reads as "and then", and `:` as "or else".
+`?` reads as "then", and `:` as "or else".
 
 There are two nos. Nil is what a test answers, and `[]` is the opposite of `<>`.
 `?` and `|&` read both as no. `:` runs only for nil, so a branch may answer an
