@@ -8,7 +8,8 @@ Rank 3 is magnitude + unit quaternion (four signed fractions).
 The principal argument is a derived reading, not the stored form.
 
 This is a minimal sketch: construction from a signed residual pair,
-normalisation, and argument extraction via a simple atan2 stand-in.
+normalisation, argument extraction via a simple atan2 stand-in,
+and opposite (negation of every fraction).
 Full arithmetic and higher-rank cases are left open.
 ```
 
@@ -23,6 +24,7 @@ positive Count. The magnitude is kept separate.
 .unit-of {.w _;
   .n (norm2 w);
   (n = 0) ? {w} : {w & {(_ * 1000) / n}}};
+.negate-dir {.w _; w & {(0 - _)}};
 
 ```
 Minimal atan2 stand-in for demonstration: returns a Count standing for the
@@ -40,6 +42,9 @@ quadrant-aware argument in units of π/4. Not a real floating-point atan2.
     .## {.d _^; d .magnitude};
     .argument {.d _^; .dir (d .direction);
       (dir.# .< 2) ? {0} : {arg-of [dir .0, dir .1]}};
+    .opposite {.d _^;
+      .o_ [.magnitude (d .magnitude); .direction (negate-dir (d .direction));];
+      .o_.^ anum-class; o_};
     .toText {.d _^;
       “Anum ” [d .magnitude, d .direction]};
   ];
@@ -48,10 +53,13 @@ quadrant-aware argument in units of π/4. Not a real floating-point atan2.
   (is-array a) ? {
     .mag (a .0);
     .dir (a .1);
-    .u (unit-of dir);
-    .d_ [.magnitude mag; .direction u;];
-    .d_.^ anum-class;
-    d_
+    .n (norm2 dir);
+    (n = 0) ? {$!!.invalid-anum} : {
+      .u (unit-of dir);
+      .d_ [.magnitude mag; .direction u;];
+      .d_.^ anum-class;
+      d_
+    }
   } : {$!!.invalid-anum}};
 
 ```
@@ -72,3 +80,9 @@ Construction and readings.
 ; .d (Anum [1, [-1, 0]]);
 ; d.argument ()
 # 4
+
+; “” (a.opposite ())
+# “Anum [5, [-600, -800]]”
+
+; Anum [1, [0, 0]]
+# $!!.invalid-anum
