@@ -30,9 +30,9 @@ list of types is folded into it, one type at a time.
 
 `mini` is given the claim, its names, and their types. `^` gives the claim its
 names, as `?~` does. A claim of one name is called on the value, and not on a
-list of one. The value is chosen before the call: a call that answers nil inside
-`?` would go on to `:`. A claim is not about a case for which it errors, so
-those are set aside. If every case errors, the first error is the answer.
+list of one. The value is chosen before the call: `?` answers `[]` for a call
+that answers nil. A claim is not about a case for which it errors, so those are
+set aside. If every case errors, the first error is the answer.
 ```
 .mini (.claim, .sig, .ts)^{.f (sig ^ claim);
   .ask {f (((ts.#) = 1) ? {_ .0} : {_})};
@@ -106,7 +106,7 @@ test (spec a36/06c). A value given nothing answers itself, and a test does not.
 `sure` asks it of all the types of a claim.
 ```
 .listed {.t [_]; .vs ((t .0) & {_});
-  ((vs.#) .> 0) ? {((vs |& {((_ ~ (t .0)) ? {((_ ()) $! {0b}) = _} : {()}).!}) .#) = 0}};
+  ((vs.#) .> 0) ?? {((vs |& {((_ ~ (t .0)) ? {((_ ()) $! {0b}) = _} : {()}).!}) .#) = 0}};
 .sure {((_ |& {(listed _).!}) .#) = 0};
 ; [Contrast, Loose, <0b0, 0b1>] & {listed _}
 # [<>, <>, <>]
@@ -245,7 +245,7 @@ refused, as is a row that is the answer.
 .fits (.claim, .sig)^{((kind [claim, sig && {_ .1}]) $! {0}) = 1};
 .draws .ks^{[(((ks |& {_ = 0}) .#) .> 0) ? 1 : 0, (((ks |& {_ = 1}) .#) .> 0) ? 1 : 0]};
 .level (.claim, .sig, .ts)^{.found (seeds [sig ^ claim, ts.#]); .a (draws ((found .0) .1));
-  ((found.#) .> 0) ? {((found |& {((draws (_ .1)) = a).!}) .#) = 0}};
+  ((found.#) .> 0) ?? {((found |& {((draws (_ .1)) = a).!}) .#) = 0}};
 ; [fits [is-walk, xy], fits [is-clifford, xy], fits [commutes, xy], fits [four, xy]]
 # [<>, <>, <>, <>]
 ; [fits [{xs = ys}, xy], fits [{(xs +^ ys) = 0b1}, xy], fits [{((cayley [xs, ys]) = 0b0) = ((xs.#) = 0)}, xy]]
@@ -301,7 +301,7 @@ these five ways, and an object answers any other operator as if it were a list.
   .+ {Seq [h, e0, s0 + _, k0]};
   .|&| {Seq [h, [2, e0, _ .e], s0 |&| (_ .suf), k0 + (_ .ks)]};
   .| {(_ = 0b) ? {Seq [h, e0, s0, k0]} : {h [_, e0, s0, k0]}};
-  .= {((s0.#) = ((_ .suf).#)) ? {((h [Same (), [2, e0, _ .e], s0 |&| (_ .suf), k0 + (_ .ks)]) .so) = 0b1} : {()}};
+  .= {((s0.#) = ((_ .suf).#)) ?? {((h [Same (), [2, e0, _ .e], s0 |&| (_ .suf), k0 + (_ .ks)]) .so) = 0b1} : {()}};
   0]};
 .bases (.h, .n)^{(n = 1) ? {Seq [h, [0, 0], [], [0]]} : {[Seq [h, [0, 0], [], [0]], Seq [h, [0, 1], [], [1]]]}};
 .solve (.f, .ts, .found)^{.n (ts.#); .cap_ [];
@@ -312,7 +312,7 @@ these five ways, and an object answers any other operator as if it were a list.
   .all (reach [found & {_ .0}]); .no (all |& {(read _).!});
   .new ((cap_ | (Seen [])) .all);
   .yes (all |& {read _});
-  ((new.#) .> 0) ? {solve [f, ts, found + new]} : {((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[yes .0, no .0]} : {()}}}};
+  (((new.#) .> 0) ? {[solve [f, ts, found + new]]} : {[((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[yes .0, no .0]} : {()}}]}) .0};
 .laws (.claim, .sig, .ts)^{solve [sig ^ claim, ts, []]};
 ```
 These are from `hc/hotel.hc`, copied.
@@ -354,6 +354,9 @@ meet `with-one`.
 ```
 ; [laws [is-walk, xy, bb], (laws [commutes, xy, bb]) = <>]
 # [<>, ()]
+.contrary {((cayley [r, r]) = 0b0) = ((cayley [r, r]) = 0b1)};
+; [laws [contrary, (.r), [Bit]], contrary ?~ (.r Bits)]
+# [(), ()]
 ```
 ## One thing to ask
 
@@ -362,8 +365,8 @@ type lists all its values, it asks `mini`. Where every name is a row of bits,
 and the claim `fits` and is `level`, it asks `folds`. Otherwise it answers
 `$!.unsettled`, as `?~` does. It does not ask `laws`, whose answer is not final.
 
-Each branch answers in a list, which is opened at the end, since an answer of
-nil inside `?` would go on to `:`.
+Each branch answers in a list, which is opened at the end, since `?` answers
+`[]` for a branch that answers nil. `solve` does the same.
 ```
 .settle (.claim, .sig, .ts)^{((sure ts) ? {[mini [claim, sig, ts]]} : {
   ((((ts |& {(_ = <0b0.<>>).!}) .#) = 0) ? {.es (ts & {<0b0, 0b1>});
