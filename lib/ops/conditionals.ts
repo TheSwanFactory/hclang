@@ -1,6 +1,7 @@
 // Direct, not ../frames.ts, whose ../ops.ts needs this module loaded first.
 import { Frame } from "../frames/frame.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
+import { inquiry } from "../frames/inquiry.ts";
 
 /**
  * `??` is "and then": a source that is not a no answers its right operand run
@@ -22,6 +23,8 @@ export const AndThen = (
  * `?` is `??` that says whether its branch ran: a branch that answers nil
  * answers `[]`, so nil means only that the source was a no. A `:` after it
  * therefore runs for a no and for nothing else, and `c ? t : e` runs one branch.
+ * In a claim the branch may answer what stands for nil and for other values, so
+ * the claim is asked what is caught.
  */
 export const IfThen = (
   source: Frame,
@@ -30,7 +33,8 @@ export const IfThen = (
 ): Frame => {
   if (source.denies()) return Frame.nil;
   const answer = block.runHere(receiverState);
-  return answer === Frame.nil ? Frame.no() : answer;
+  if (answer === Frame.nil) return Frame.no();
+  return inquiry()?.caught(answer) ?? answer;
 };
 
 /**

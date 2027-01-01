@@ -2020,8 +2020,7 @@ class Asked implements Inquiry, Knowledge {
     return this.choice(isNil, Frame.nil, this.choice(isEmpty, Frame.nil, run));
   }
 
-  /** What `?` answers for a branch that answered `ran`: `[]` where that is nil. */
-  private caught(ran: Frame): Frame {
+  public caught(ran: Frame): Frame {
     if (!this.mayBeNil(ran)) return ran;
     if (!this.standsIn(ran)) return Frame.no();
     const isNil = this.terms.of("=", this.termOf(ran), this.no);

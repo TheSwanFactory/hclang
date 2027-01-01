@@ -36,6 +36,8 @@ export interface Inquiry {
   isOpen(value: Frame): boolean;
   /** Whether `value` itself stands for a value, which may be nil. */
   standsIn(value: Frame): boolean;
+  /** What `?` answers for a branch that answered `ran`: `[]` where it is nil. */
+  caught(ran: Frame): Frame;
 }
 
 /**

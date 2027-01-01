@@ -171,6 +171,22 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       ]);
     });
 
+    it("catches a nil whatever is on the left of `?` (#740)", () => {
+      const other = "((a = <>) ? {<>} : {7})";
+      asked(`${SIDE} .MayNil <(), 1>;`, ".a Side, .n MayNil", [
+        ["(<> ? {a = <>}) = (a = <>)", SOME],
+        [`(<> ? {a = <>} : {7}) = ${other}`, SOME],
+        ["(<> ? n : 7) = (n : 7)", SOME],
+        [`([a] ? {a = <>} : {7}) = ${other}`, SOME],
+        ["(<> ? {<> ?? {a = <>}}) = (a = <>)", SOME],
+        // `??` catches nothing, and the two nos have one opposite.
+        ["(<> ?? {a = <>}) = (a = <>)", "<>"],
+        ["(<> ?? n : 7) = (n : 7)", "<>"],
+        ["(<> ? {a = <>}).! = (a = <>).!", "<>"],
+        ["(<> ? {a = <>} : {7}) = ((a = <>) ? {<>} : {[]})", "<>"],
+      ]);
+    });
+
     it("tells a branch that answered nil from one that did not run", () => {
       asked(SIDE, ".a Side, .b Side", [
         ["((a = b) ? {()} : {7}) = ((a = b) ? {[]} : {7})", "<>"],
