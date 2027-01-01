@@ -192,8 +192,8 @@ Not HC that runs today. It is the shape, to show the size.
     go on: [so-far, name, given] | ();   open it: call [so-far, given, w];   else: said}};
 ```
 
-Three definitions where 08 has thirty. The watcher of 08, its 29 lines for rows,
-is unchanged: it is already small, and it is the part that is the prover.
+Three definitions where 08 has 44. The watcher of 08, its 29 lines for rows, is
+unchanged: it is already small, and it is the part that is the prover.
 
 ## 7. What 08 has that my first flute missed
 
