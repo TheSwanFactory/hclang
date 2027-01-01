@@ -652,13 +652,24 @@ What waits for a call shows what it holds when it is walked
 A curry, the answer of `1 +`, walks as its left operand and its operator
 (`FrameCurry.elements`): `(1 +) & {_}` is `[1, +]`, the operator a word that
 resumes where it was written, so a fold of the two is the curry again. It still
-counts and joins as the one value it is. A fold also resumes a name in hand as
-the word that spells it (`heldName` in `reread.ts`,
+counts and joins as the one value it is. A closure under a scope is walked under
+it (`FrameLazy.walkedScope`): the names its signature gives a value are read
+first, as a call reads them, so a piece of `(.r 5) ^ {r + 1}` resumes with `r`
+as 5, and the walk of a closure whose every name is given folds to what its call
+answers. A fold also resumes a name in hand as the word that spells it
+(`heldName` in `reread.ts`,
 [a36/09a](../../spec/a36-a-small-agnostic-prover/09a-Ed-what-was-built-from-09.md)):
 the names that `&&` reads from a signature, `(f.^) && {_ .1}`, each followed by
 a value and a `;`, declare those values in the fold's own frame, and the
 closure's atoms after them fold as a call does. After a receiver such a name
 selects a member, as the word does.
+
+A word says its kind (a36/09). The walk records what each word was in the
+source: a name, `.a`; a word that is looked up, `a`; an operator, `+`; or an
+end, `;` or `,`. `FrameWord.valueType` answers a token for the kind, so `.<>` of
+a word is the type of its kind, `~` asks it, and `==` holds only within a kind,
+while `=` still compares the spelling alone. A fold resumes an operator by the
+kind that the walk recorded, and no longer by its first character.
 
 A word is a name (v0.26.0): `=` compares spellings with any other name, the
 address `.x` included, and `===` compares the declaration each walked word

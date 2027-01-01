@@ -356,6 +356,78 @@ describe("walking a closure (#429)", () => {
     });
   });
 
+  describe("a word says its kind (a36/09)", () => {
+    const kinds = ".Name ((({.a} & {_}) .0).<>); " +
+      ".Look ((({a} & {_}) .0).<>); " +
+      ".Op ((({a + b} & {_}) .1).<>); " +
+      ".End ((({a; b} & {_}) .1).<>)";
+    const asked = "{[_ ~ Name, _ ~ Look, _ ~ Op, _ ~ End]}";
+
+    it("tells a name, a lookup, an operator and an end apart by type", () => {
+      expect(answer(`${kinds}; ({.a b + 1; c, d} & {_}) & ${asked}`)).toEqual(
+        "[[<>, (), (), ()], [(), <>, (), ()], [(), (), <>, ()], " +
+          "[(), (), (), ()], [(), (), (), <>], [(), <>, (), ()], " +
+          "[(), (), (), <>], [(), <>, (), ()]]",
+      );
+    });
+
+    it("takes the kind from the source, never from the spelling", () => {
+      // `_` is looked up, and `.<` is written as a name.
+      expect(answer(`${kinds}; ({_ .< b ^ c} & {_}) & ${asked}`)).toEqual(
+        "[[(), <>, (), ()], [<>, (), (), ()], [(), <>, (), ()], " +
+          "[(), (), <>, ()], [(), <>, (), ()]]",
+      );
+    });
+
+    it("keeps `=` for the spelling, and `==` within a kind", () => {
+      expect(
+        answer(".ps ({.a a} & {_}); [(ps .0) = (ps .1), (ps .0) == (ps .1)]"),
+      )
+        .toEqual("[<>, ()]");
+      expect(answer(".ps ({a a} & {_}); (ps .0) == (ps .1)")).toEqual("<>");
+    });
+
+    it("gives a walked curry's operator the kind of an operator", () => {
+      expect(answer(`${kinds}; ((1 +) & {_}) & {_ ~ Op}`)).toEqual("[(), <>]");
+    });
+
+    it("resumes each kind as it was written", () => {
+      expect(answer("({.a 3; a + 4} & {_}) | ()")).toEqual("7");
+    });
+  });
+
+  describe("a closure under a scope, walked under it (a36/09)", () => {
+    const held = ".plus (.x, .y)^{x + y}; " +
+      ".sums (.law, .r)^{.e (r + 1); (law [e, e]) = 12}; " +
+      ".held ((.law plus, .r 5) ^ sums)";
+
+    it("reads a piece under the values the signature gives", () => {
+      expect(answer(".g (.r 5)^{r + 1}; (g & {_}) & {[_] | ()}"))
+        .toEqual("[5, (() +), 1]");
+      expect(answer(`${held}; [(held & {_}) .1] | ()`)).toEqual("6");
+    });
+
+    it("folds a held call's walk to what the call answers", () => {
+      expect(answer(`${held}; [held (), (held & {_}) | ()]`))
+        .toEqual("[<>, <>]");
+    });
+
+    it("reads a value the fold declares before the signature's", () => {
+      expect(answer(".g (.r 5)^{r + 1}; (({.r 7;} & {_}) + (g & {_})) | ()"))
+        .toEqual("8");
+    });
+
+    it("reads the signature's value before the scope it was bound in", () => {
+      expect(answer(".r 100; .g (.r 5)^{r + 1}; [(g & {_}) | (), r]"))
+        .toEqual("[6, 100]");
+    });
+
+    it("leaves a name the signature gives no value as it was", () => {
+      expect(answer(".h (.a, .b 2)^{a + b}; (h & {_}) & {([_] | ()) $! {0}}"))
+        .toEqual("[0, (() +), 2]");
+    });
+  });
+
   describe("a name in hand, folded (a36/09a)", () => {
     const names = ".f (.law, .r)^{law + r}; .names ((f.^) && {_ .1})";
     const semi = ".semi (({a; b} & {_}) .1)";

@@ -307,7 +307,20 @@ export class FrameLazy extends FrameExpr {
    * run (spec a17). A template no evaluation has bound holds none.
    */
   public override elements(): Frame[] {
-    return atomsOf(this.data, sitesAround(this.data), capturedScopes.get(this));
+    return atomsOf(this.data, sitesAround(this.data), this.walkedScope());
+  }
+
+  /**
+   * The scope a walk holds each atom with. A closure under a scope is walked
+   * under it (spec a36/09): the names its signature gives a value are read
+   * first, as a call reads them, and then the scope this copy was bound in.
+   * So a piece of `(.r 5) ^ {r + 1}` resumes with `r` as 5.
+   */
+  private walkedScope(): EvaluationScope | undefined {
+    const captured = capturedScopes.get(this);
+    const given = captured &&
+      this.signature()?.given((key) => this.member(key));
+    return given ? captured.withOwnLayer(given) : captured;
   }
 
   /** Counting needs the atoms only, so it skips the scope wrappers. */

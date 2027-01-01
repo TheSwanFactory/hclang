@@ -50,7 +50,7 @@ export class FrameCurry extends Frame {
   public override elements(): Frame[] {
     // An operator that is written as a name, `.<`, walks as that name.
     const operator = FrameOperator.written(this.key) === this.key
-      ? FrameWord.word(this.key, undefined, this.site)
+      ? FrameWord.word(this.key, undefined, this.site, true)
       : FrameWord.address(this.key);
     return [this.Source, operator];
   }

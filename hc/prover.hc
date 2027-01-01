@@ -144,26 +144,25 @@ Any other use of a row is refused, and the claim is unsettled.
 ## The pieces of a call
 
 `&` over a closure gives its pieces, and a fold of pieces runs them. These are
-the types of the pieces, each made from a piece, and three pieces that are
-looked for.
+three pieces that are looked for, and the types of the pieces, each made from a
+piece.
 ```
-.Word ((({zz} & {_}) .0).<>); .Code ({_}.<>); .Many ([].<>); .Group ((({(a b) c} & {_}) .0).<>);
-.Num <0.<>>; .Bits <0b0.<>>; .Text <“”.<>>; .Alias ((({@a} & {_}) .0).<>);
 .semi (({a; b} & {_}) .1); .caret (({(.a)^{a}} & {_}) .1); .comma (((({[a, b]} & {_}) .0) & {_}) .1);
-; [semi, caret, comma, ({a + 1} & {_}) & {[_ ~ Word, _ ~ Num]}]
-# [;, ^, ,, [[<>, ()], [<>, ()], [(), <>]]]
+.Code ({_}.<>); .Many ([].<>); .Group ((({(a b) c} & {_}) .0).<>);
+.Num <0.<>>; .Bits <0b0.<>>; .Text <“”.<>>; .Alias ((({@a} & {_}) .0).<>);
+; [semi, caret, comma, ({a + 1} & {_}) & {[_ ~ Code, _ ~ Num]}]
+# [;, ^, ,, [[(), ()], [(), ()], [(), <>]]]
 ```
-A word is a name, `.a`, or is looked up, `a`, or is an operator. The three are
-told apart by the first letter.
+A word says its kind. It is a name, `.a`, or is looked up, `a`, or is an
+operator, `+`, or is an end, `;` or `,`. Each kind is a type, so no word is read
+by its letters.
 ```
-.letters “abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_”;
-.head .t^{((“” + t) |& {_}) .0};
-.is-name .t^{(t ~ Word) ?? {(head t) = “.”}};
-.is-look .t^{(t ~ Word) ?? {((letters |& {_ = (head t)}) .#) .> 0}};
-.is-op .t^{(t ~ Word) ?? {((is-name t) ? {<>} : {is-look t}).!}};
+.Name ((({.a} & {_}) .0).<>); .Look ((({a} & {_}) .0).<>); .Op (caret.<>); .End (semi.<>);
+.Word <Name, Look, Op, End>;
+.is-name {_ ~ Name}; .is-look {_ ~ Look}; .is-op {(_ ~ Op) ? {<>} : {_ ~ End}};
 .plain .t^{(t ~ Num) ? {<>} : {(t ~ Bits) ? {<>} : {t ~ Text}}};
-; ({.a b + 1} & {_}) & {[is-name _, is-look _, is-op _, plain _]}
-# [[<>, (), [], ()], [(), <>, [], ()], [(), (), <>, ()], [(), (), (), <>]]
+; ({.a b + 1;} & {_}) & {[_ ~ Name, _ ~ Look, _ ~ Op, _ ~ End, _ ~ Word, plain _]}
+# [[<>, (), (), (), <>, ()], [(), <>, (), (), <>, ()], [(), (), <>, (), <>, ()], [(), (), (), (), (), <>], [(), (), (), <>, <>, ()]]
 ```
 ## What a step answers
 

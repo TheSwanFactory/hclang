@@ -529,7 +529,14 @@ export function atomsOf(
       );
     } else if (term.isSymbol()) {
       const spelling = term.spelling();
-      atoms.push(FrameWord.word(spelling, scope.get(spelling), resume));
+      atoms.push(
+        FrameWord.word(
+          spelling,
+          scope.get(spelling),
+          resume,
+          term.is.operator === true,
+        ),
+      );
     } else if (isClosure(term)) {
       const first = term.asArray()[0];
       if (first) enclosingSites.set(first, scope);
@@ -585,7 +592,14 @@ function sizeAtomsOf(terms: readonly Frame[]): Frame[] | Frame {
     } else if (term.isName()) {
       atoms.push(FrameWord.address(term.source));
     } else if (term.isSymbol()) {
-      atoms.push(FrameWord.word(term.spelling()));
+      atoms.push(
+        FrameWord.word(
+          term.spelling(),
+          undefined,
+          undefined,
+          term.is.operator === true,
+        ),
+      );
     } else {
       atoms.push(term);
     }

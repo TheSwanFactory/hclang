@@ -89,7 +89,7 @@ const heldName = (atom: Frame): FrameName | undefined => {
 FrameWord.resume = (word: FrameWord, site?: EvaluationScope): Frame => {
   const spelling = word.spelling();
   if (word.isAddress()) return new FrameName(spelling);
-  if (FrameOperator.Accepts(spelling[0])) return new FrameOperator(spelling);
+  if (word.isOperator()) return new FrameOperator(spelling);
   // A fresh term, never an interned one, so the resumption it is marked for
   // belongs to this body alone.
   const term = /^_+$/.test(spelling)
