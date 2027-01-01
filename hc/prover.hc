@@ -229,7 +229,7 @@ refused, as is a row that is the answer.
   (((at = 1) ? {(h = 0).!} : {()}) ? {uses [t, ns]} : {()}) ? {[call [h, t, ns], 0, 0, at + 1]} : {[((kind [t, ns]) = 1) ? {1} : {0}, 0, 0, at + 1]}}}}}}}};
 .kind (.e, .ns)^{.st_ [3, 0, 0, 0]; (e & {_}) & {@st_ (advance [st_, _, ns]); 0};
   (((st_ .1) = 0).!) ? {0} : {((st_ .0) = 3) ? {1} : {st_ .0}}};
-.fits (.claim, .sig)^{(kind [claim, sig && {_ .1}]) = 1};
+.fits (.claim, .sig)^{((kind [claim, sig && {_ .1}]) $! {0}) = 1};
 .draws .ks^{[(((ks |& {_ = 0}) .#) .> 0) ? 1 : 0, (((ks |& {_ = 1}) .#) .> 0) ? 1 : 0]};
 .level (.claim, .sig, .ts)^{.found (seeds [sig ^ claim, ts.#]); .a (draws ((found .0) .1));
   ((found.#) .> 0) ? {((found |& {((draws (_ .1)) = a).!}) .#) = 0}};
@@ -256,6 +256,16 @@ asked, and not the row.
 .whole (.p)^{p};
 ; [fits [{(sneak [xs, ys]) = 0b0}, xy], fits [{(whole xs) = (whole xs)}, xy], fits [{({_ .#} xs) = 0}, xy]]
 # [(), (), ()]
+```
+What `fits` cannot read, it refuses. A closure that is handed over and called
+by the name it was given cannot be found by reading, and neither can a row that
+a closure first gives a name of its own. Most claims of `hc/hotel.hc` are of
+these kinds (spec a36/07d).
+```
+.given (.law, .r)^{(law [r, r]) = 0b0};
+.renamed (.law, .r)^{.e (Stepper r); (law [e, e]) = 0b1};
+; [fits [{given [cayley, xs]}, (.xs)], fits [{renamed [cayley, xs]}, (.xs)]]
+# [(), ()]
 ```
 ## What it does not do yet
 
