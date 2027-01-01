@@ -44,6 +44,8 @@
   `(1 = 1) + [2]` was `<>` and is `<2>`, and some claims of `?~` that relied on
   the old answer are now `$!.unsettled`. Adding to a bit layout now gives
   `$!.unsupported-schema-match`. `<>` applied directly to a value is still `<>`.
+  On the right of `+`, `<>` is one value, as it is where a type is written:
+  `<1> + <>` is `<1, <>>`, the type of 1 and of true.
 
 ## v0.101.0 2026-12-31
 

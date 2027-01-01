@@ -178,7 +178,7 @@ called. A later is `[ltok, closure]`: an answer that waits for the states.
 one that no state will open. `forced` opens the laters in a value, for one list
 of states.
 ```
-.tok {“row”}; .bad {“refused”}; .ctok {“held”}; .ltok {“later”};
+.tok {0}; .bad {1}; .ctok {2}; .ltok {3};
 .is-held {((_ .0) === ctok) $! {()}};
 .is-mark {((_ .0) === tok) $! {()}};
 .is-late {((_ .0) === ltok) $! {()}};
@@ -617,8 +617,8 @@ Each branch answers in a list, which is opened at the end, since `?` answers
 ## What it does not do yet
 
 `mini` cannot be asked of a row or a list of any length. `rows` takes one row or
-two, of single bits, and does not stop where the states have no end, as in a
-fold that counts. What a fold answers cannot be used with a row. What a
+two, of single bits, and refuses a claim whose states have no end, as in a fold
+that counts. What a fold answers cannot be used with a row. What a
 constructor makes, `<^C>`, is not taken: a signature does not hand over the
 types of its names.
 
