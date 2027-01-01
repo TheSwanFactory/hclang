@@ -17,7 +17,8 @@
     the claim, keeps each fold as the state it starts from and what one place
     does to it, and asks what is left of every state that the rows can reach. A
     row that is used in any other way is refused, and the claim is
-    `$!.unsettled`.
+    `$!.unsettled`. So is a claim that reaches more than 64 states, as a fold
+    that counts the places does.
   - `settle [claim, names, types]` chooses between them.
   - `stepped [closure, value, watcher]` calls a closure one step at a time, and
     shows each step to the watcher before it is made.
