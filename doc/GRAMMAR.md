@@ -362,17 +362,20 @@ not key arithmetic. A key moves only by a count: `.1 + .2`, `.0 + (0 - 1)` and
 ### Logical Operators
 
 - **Not**: `!`
-- **Conditional (and then)**: `?` evaluates its right operand when the left is
-  neither nil nor `[]`, and answers nil otherwise
+- **Conditional (if)**: `?` evaluates its right operand when the left is neither
+  nil nor `[]`, and answers nil otherwise. Where the right operand answers nil,
+  `?` answers `[]`
+- **And then**: `??` is `?`, but answers exactly what its right operand answers,
+  nil included
 - **Else (or else)**: `:` evaluates its right operand when the left is nil, and
   answers the left otherwise
 
-Both are ordinary operators, not special forms, and each runs its right operand
-where it stands (spec a28/08). A closure folds its body from nil, as `{…} | ()`
-does, and any other value answers itself, so a branch may be a closure or a
-plain value: `5 ? 3 : 1` and `5 ? {3} : {1}` both answer `3`. A fold binds no
-argument, so `_`, `__` and the carets mean in a branch what they mean around it,
-and a named closure folds where it was written:
+All three are ordinary operators, not special forms, and each runs its right
+operand where it stands (spec a28/08). A closure folds its body from nil, as
+`{…} | ()` does, and any other value answers itself, so a branch may be a
+closure or a plain value: `5 ? 3 : 1` and `5 ? {3} : {1}` both answer `3`. A
+fold binds no argument, so `_`, `__` and the carets mean in a branch what they
+mean around it, and a named closure folds where it was written:
 
 ```hc
 ; {(_ = 2) ? {[_]} : {“no”}} 2
@@ -381,17 +384,26 @@ and a named closure folds where it was written:
 # [[7], [()], [7]]
 ```
 
-`?` is "and then" and `:` is "or else", each regular on its own. Read as a pair,
-`c ? {x} : {y}` is the two operators in a row, so `:` tests what `?` answered,
-not `c`: when `x` answers nil, `y` runs as well, and a then-branch that ends in
-`;` answers nothing. For a two-way choice use `either [c, {x}, {y}]` from
-`hc/basics.hc` (spec a28/05):
+`c ? {x} : {y}` is two operators in a row, and `:` tests what `?` answered, not
+`c`. Since `?` answers nil only when `c` is a no, one branch runs, even when `x`
+answers nil or ends in `;`. After `??`, `y` runs as well in both cases:
 
 ```hc
-; 5 ? {()} : {1}
-# 1
+; [5 ? {()} : {1}, 5 ?? {()} : {1}]
+# [[], 1]
 ; .o_ [.n 1;]; (1 = 1) ? {.o_.n 2;} : {.o_.n 3;}; o_.n
+# 2
+; .o_ [.n 1;]; (1 = 1) ?? {.o_.n 2;} : {.o_.n 3;}; o_.n
 # 3
+```
+
+Use `??` to ask one test after another, where the answer should be that of the
+second test. Use `either [c, {x}, {y}]` from `hc/basics.hc` for one branch of
+two that keeps its nil (spec a28/05):
+
+```hc
+; [5 ? {1 = 2}, 5 ?? {1 = 2}]
+# [[], ()]
 ```
 
 ### Functional Operators
@@ -554,7 +566,7 @@ In the first line the first handler declines, and in the second it fails.
 An observation matches a schema of error kinds by namespace and reason, so
 `<$!.bounds-exceeded>` matches an interpreter bounds error and `<$!!.zero>`
 matches the user error `$!!.zero`. To recover to nil only on a match, put nil in
-the else branch, because `:` tests the then-branch's answer:
+the else branch, because `?` answers `[]` for a then-branch that answers nil:
 
 ```hc
 ; (1 / 0) $!{(($# ~ <$!.division-by-zero>) .!) ? {$#.!} : {()}}
@@ -1082,7 +1094,7 @@ A single name with a schema is written tight, like `.n^{…}`, because
 - Bits: `+&`, `+|` (and, or)
 - Contrast: `+^` (of any two values; of Bits, exclusive or)
 - Comparison: `=`, `>`, `<`, `~`
-- Logic: `.!` for the opposite, `?`, `:`, and `{claim} ?~ (names)`
+- Logic: `.!` for the opposite, `?`, `??`, `:`, and `{claim} ?~ (names)`
 - Functional: `&`, `|`, `&|`, `|&`, `&&`, `||`
 
 ### Identifiers by Category

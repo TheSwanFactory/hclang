@@ -115,8 +115,8 @@ tested value instead would be applied to a plain branch
 ; 5 ? [7] : 1
 # [7]
 ```
-`:` tests whatever `?` answered, so a then-branch that answers nil falls
-through (spec a21/06). A branch written as a closure has its own underscore,
+`:` tests whatever `?` answered, and `?` answers `[]` for a then-branch that
+answers nil, so one branch runs. `??` answers the nil itself, and falls through. A branch written as a closure has its own underscore,
 which is that nil, and the enclosing argument is one underscore further out.
 The tutorial, `doc/apply-tutorial.md`, runs the examples.
 

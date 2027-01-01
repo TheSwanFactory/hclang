@@ -165,8 +165,10 @@ Conditionals
 ; () : {2 + 2}
 # 4
 ```## The selected callable may itself return nil```
-; 1 ? {()}
+; 1 ?? {()}
 # ()
+; 1 ? {()}
+# []
 ; () : {()}
 # ()
 ```## Dotted comparisons produce Frame.all or Frame.nil predicates```
@@ -183,8 +185,10 @@ Conditionals
 # 10
 ; 5.> 1 ? (2 * 50) : 10
 # 100
-```## A taken branch that answers nil falls through to the else branch```
+```## A taken branch that answers nil falls through to the else branch after `??` alone```
 ; 5.> 1 ? {()} : {10}
+# []
+; 5.> 1 ?? {()} : {10}
 # 10
 ```
 Figures: construct with optional children, observe with Figure answers
