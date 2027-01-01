@@ -38,6 +38,15 @@ A Denum applied to a type is cast to it
 when it has that type, and any other type answers `$!.cast-domain`. `uprank` is
 no cast.
 
+## Zenums
+
+A Zenum is a Denum with the two ends of each axis cancelled, one Integer for
+each axis ([zenum.hc](../../hc/zenum.hc),
+[a14](../../spec/a14-zenum/06-Ternary-zenum-ruled-and-built.md)). `Zenum x`
+holds what `(Denum x).####` answers. Each operation runs the Denum's own on the
+smallest Denum with that reading, so the sign rule is not repeated. A Zenum has
+no Apply, because the address of a next child is part of what it forgets.
+
 ## Receiving state
 
 A Denum is a child of its class (#623, F-023): `Denum x` answers the array x,

@@ -5,6 +5,13 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.102.0 2027-01-01
+
+- **`hc/zenum.hc` adds the Zenum**, a Denum with its balanced pairs cancelled:
+  one Integer for each axis. `Zenum [.*% 2; 3, -4]` is the complex number 3 -
+  4i. It has `+`, `-`, `*`, `.negate`, `.conjugate` and `.uprank`, and
+  `.denum ()` turns it back into a Denum. `Zenum d` holds what `d.####` answers.
+
 ## v0.101.0 2026-12-31
 
 - **`c ? {x} : {y}` runs one branch.** When `x` answered nil, or ended in `;`,
