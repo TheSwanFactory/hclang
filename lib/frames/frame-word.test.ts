@@ -356,6 +356,35 @@ describe("walking a closure (#429)", () => {
     });
   });
 
+  describe("a name in hand, folded (a36/09a)", () => {
+    const names = ".f (.law, .r)^{law + r}; .names ((f.^) && {_ .1})";
+    const semi = ".semi (({a; b} & {_}) .1)";
+
+    it("declares at the head of a statement, as the word `.x` does", () => {
+      expect(answer(`${semi}; ([.a] + [7, semi] + ({a + 1} & {_})) | ()`))
+        .toEqual("8");
+      expect(answer(`${semi}; @k .q; ([k, 9, semi] + ({q * 2} & {_})) | ()`))
+        .toEqual("18");
+    });
+
+    it("gives a signature's names values, so its body folds as a call", () => {
+      const declared =
+        `${names}; ${semi}; .decl ((names |&| [3, 4]) &| {[_ .0, _ .1, semi]})`;
+      expect(answer(`${declared}; decl`)).toEqual("[.law, 3, ;, .r, 4, ;]");
+      expect(answer(`${declared}; (decl + (f & {_})) | ()`)).toEqual("7");
+    });
+
+    it("declares into the fold's own frame, never the site", () => {
+      expect(answer(`${semi}; ([.a] + [7, semi]) | (); a`))
+        .toContain("$!.name-missing");
+    });
+
+    it("selects a member after a receiver, as before", () => {
+      expect(answer(".o [.a 4; .b 5]; [o, .a] | ()")).toEqual("4");
+      expect(answer(".o [.a 4; .b 5]; @k .b; [o, k] | ()")).toEqual("5");
+    });
+  });
+
   describe("a method read through its receiver", () => {
     const method = ".o [.m {_^.n + _}; .n 1]";
 

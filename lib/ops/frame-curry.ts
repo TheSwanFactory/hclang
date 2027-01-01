@@ -2,6 +2,7 @@ import { Frame } from "../frames/frame.ts";
 import { inquiry } from "../frames/inquiry.ts";
 import { FrameLazy } from "../frames/frame-lazy.ts";
 import { FrameOperator } from "../frames/frame-symbol.ts";
+import { FrameWord } from "../frames/frame-word.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import type { EvaluationScope } from "../frames/evaluation-scope.ts";
 
@@ -39,6 +40,24 @@ export class FrameCurry extends Frame {
   public override atSite(site: EvaluationScope): this {
     this.site = site;
     return this;
+  }
+
+  /**
+   * A curry walks as what it holds: its left operand, then its operator as a
+   * word, which resumes where the operator was written (spec a36/09). So
+   * `(1 +) & {_}` is `[1, +]`, and a fold of those two is the curry again.
+   */
+  public override elements(): Frame[] {
+    // An operator that is written as a name, `.<`, walks as that name.
+    const operator = FrameOperator.written(this.key) === this.key
+      ? FrameWord.word(this.key, undefined, this.site)
+      : FrameWord.address(this.key);
+    return [this.Source, operator];
+  }
+
+  /** A curry joins whole, as the one value it is. */
+  public override operands(): Frame[] {
+    return [this];
   }
 
   /** An operation with its left operand waits for its right one. */

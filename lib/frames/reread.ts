@@ -50,7 +50,11 @@ export function foldAtoms(
     endElement: () => close(false),
     push: (term) => terms.push(term),
   };
-  for (const atom of atoms) atom.foldInto(fold);
+  for (const atom of atoms) {
+    const name = heldName(atom);
+    if (name) fold.push(name);
+    else atom.foldInto(fold);
+  }
   close(false);
   // Statements stay statements, as the parser holds them, so a statement's
   // own forms, such as `x .<^>`, resume as they run.
@@ -66,6 +70,20 @@ export function foldAtoms(
     throw error;
   }
 }
+
+/**
+ * The name a fold resumes for a name in hand, as it does for the word `.x`
+ * (spec a36/09a). A word is a name, and the two are `=`, so they fold alike:
+ * at the head of a statement the name declares, into the fold's own frame,
+ * and after a receiver it selects a member. Before this a name that `&&`
+ * handed over was applied as a value, and declared nothing.
+ */
+const heldName = (atom: Frame): FrameName | undefined => {
+  const held = atom.referent();
+  return held instanceof FrameSymbol && held.is.address === true
+    ? new FrameName(held.spelling())
+    : undefined;
+};
 
 /** The atom a walked word spells, resumed where its closure was bound. */
 FrameWord.resume = (word: FrameWord, site?: EvaluationScope): Frame => {

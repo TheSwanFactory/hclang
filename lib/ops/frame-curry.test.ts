@@ -2,6 +2,7 @@ import { expect } from "@std/expect";
 import { describe, it } from "@std/testing/bdd";
 
 import { Frame, FrameLazy } from "../frames.ts";
+import { evaluate } from "../execute/evaluate.ts";
 import type { ReceiverState } from "../frames/bound-method.ts";
 import { FrameCurry } from "./frame-curry.ts";
 
@@ -75,5 +76,30 @@ describe("FrameCurry", () => {
     curry.call(callback);
 
     expect(seen).toBeUndefined();
+  });
+});
+
+describe("a curry, walked (a36/09)", () => {
+  const answer = (source: string): string => evaluate(source).at(-1).toString();
+
+  it("walks as its left operand and its operator", () => {
+    expect(answer("(1 +) & {_}")).toEqual("[1, +]");
+    expect(answer("(1 +) && {_}")).toEqual("[[.0, 1], [.1, +]]");
+    expect(answer("((1 +) & {_}) & {“” _}")).toEqual("[“1”, “+”]");
+  });
+
+  it("folds back into the curry it was", () => {
+    expect(answer("((1 +) & {_}) | ()")).toEqual("(1 +)");
+    expect(answer("(((1 +) & {_}) | ()) 2")).toEqual("3");
+  });
+
+  it("walks an operator that is written as a name as that name", () => {
+    expect(answer("(1 .<) & {_}")).toEqual("[1, .<]");
+    expect(answer("(((1 .<) & {_}) | ()) 2")).toEqual("<>");
+  });
+
+  it("stays one value where it is counted or joined", () => {
+    expect(answer("(1 +).#")).toEqual("1");
+    expect(answer("[5, 6] + (1 +)")).toEqual("[5, 6, (1 +)]");
   });
 });
