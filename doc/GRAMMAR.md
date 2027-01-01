@@ -885,7 +885,8 @@ handler can still catch it:
 ```
 
 Walking a closure's source is a walk of syntax, not of values, so it keeps `;`
-as a word: `{3;} & {_}` is `[3, ;]`.
+as a word: `{3;} & {_}` is `[3, ;]`. Each word says its kind by its type
+([Walking Code](LANGUAGE.md#walking-code)).
 
 ### Declaration Scope in a Call
 

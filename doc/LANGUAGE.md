@@ -1635,6 +1635,61 @@ values: the visible properties in declaration order, then the elements by index.
 See `doc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`
 were assigned the other way around.)
 
+### Walking Code
+
+`&` over a closure hands out its source, one piece at a time, and runs none of
+it. A fold of the pieces runs them:
+
+```hc
+; {4 + 5} & {_}
+# [4, +, 5]
+; ({4 + 5} & {_}) | ()
+# 9
+```
+
+A piece that is a word says its kind by its type. It is a name, `.a`; a word
+that is looked up, `a`; an operator, `+`; or an end, `;` or `,`. A kind is made
+from a piece, and asked as any type is:
+
+```hc
+.Name ((({.a} & {_}) .0).<>); .Look ((({a} & {_}) .0).<>);
+.Op ((({a + b} & {_}) .1).<>); .End ((({a; b} & {_}) .1).<>);
+; ({.a b + 1;} & {_}) & {[_ ~ Name, _ ~ Look, _ ~ Op, _ ~ End]}
+# [[<>, (), (), ()], [(), <>, (), ()], [(), (), <>, ()], [(), (), (), ()], [(), (), (), <>]]
+```
+
+What waits for a call shows what it holds when it is walked. A curry, which is
+an operator with its left side, walks as the two, and a fold of them is the
+curry again:
+
+```hc
+; [(1 +) & {_}, ((1 +) & {_}) | (), (((1 +) & {_}) | ()) 2]
+# [[1, +], (1 +), 3]
+```
+
+A closure whose signature gives a name a value is walked under that value, so
+its pieces fold to what its call answers:
+
+```hc
+.held ((.r 5) ^ {r + 1});
+; [held (), (held & {_}) | ()]
+# [6, 6]
+```
+
+The names of a signature, each with a value and a `;`, declare those values in a
+fold. A closure's pieces after them fold as a call with those values:
+
+```hc
+.f (.law, .r)^{law + r};
+.semi (({a; b} & {_}) .1);
+.given ((((f.^) && {_ .1}) |&| [3, 4]) &| {[_ .0, _ .1, semi]});
+; [given, (given + (f & {_})) | ()]
+# [[.law, 3, ;, .r, 4, ;], 7]
+```
+
+`hc/prover.hc` is written with these. Its `stepped` calls a closure one step at
+a time, and its `rows` asks a claim of rows of any length by stepping it.
+
 ## Appendices
 
 ### Appendix I: On Turing Completeness

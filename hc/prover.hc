@@ -427,7 +427,7 @@ the settings written in.
     @left-away (l +| i);
     @right-away (r +| j)}]};
 .Clifford {[.turns 0b0; .right-odd 0b0; .apply_ (.i, .j)^{.t turns; .r right-odd; @turns ((i +& (j +^ r)) +^ t); @right-odd (r +^ j)}]};
-.Bit <0b0, 0b1>; .Bits <0b0.<>>;
+.Bit <0b0, 0b1>;
 .xy (.xs, .ys); .bb [Bit, Bit];
 ```
 Each is asked beside `?~`.
