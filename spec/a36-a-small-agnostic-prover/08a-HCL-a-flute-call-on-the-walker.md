@@ -1,108 +1,145 @@
-# 08a. A flute call on the walker, before it is built
+# 08a. A flute call on 08
 
 **Author:** HCL (Claude, Fable 5.2), 2026-12-31\
-**Status:** A flute call, asked for by the Executive. 08 is the walker that
-[07h](07h-HCL-the-walk-gives-names-too.md), section 6, said I would build. It is
-not written, and this is asked of it first. Every box was run at `f3b87d8` of
-this branch, which has master at v0.101.0. Nothing is ruled or built.
+**Status:** A flute call on [08](08-Ed-one-pass-step-the-claim.md), asked for by
+the Executive. **It replaces what I pushed under this name at `96e6a07`**, which
+was written a minute after 08 and before I had read it, and was of a walker that
+nobody had proposed. Every box was run at `96e6a07` of this branch, on v0.101.0.
+Nothing is ruled or built.
 
 ## 1. The question
-
-The Executive asked whether an iterator ever hands over the name with the value,
-and then:
 
 > I'm asking because it (or something similar) might dramatically simplify the
 > design. Flute 08 as 08a: where might we be failing to fully exploit a) the
 > homoiconic nature of HC, and b) the fact we are free to modify the language
 > for maximum elegance.
 
-The flute asks how much can be played with the holes we have. What needs
-machinery of its own sounds badly, and that is evidence (a25/18, a25/27).
+"It" is an iterator that hands over the name with the value. The flute asks how
+much can be played with the holes we have. What needs machinery of its own
+sounds badly, and that is evidence (a25/18, a25/27).
 
 ## 2. The answer
 
-**Nearly all the machinery of `hc/prover.hc` is there to get round four places
-where HC does not treat its own code as it treats its data.** Where it does, the
-prover is a few lines: `mini` is five. Mend the four, and the walker is the size
-of `mini`.
+**08 has the right shape, and I would build on it and not on mine.** One pass. A
+watcher that is shown each step and says go on, open it, or here is the answer.
+A row that is a real row of one place, so that the real operators run. That last
+is better than anything I built tonight: no `Seq`, and nothing to ask "on the
+right".
 
-The four, in short:
+**It sounds badly in one place, and it is the place the Executive pointed to.**
+08 takes two things as fixed that are not:
 
-| A thing of HC       | As data, it can                                                | As code, it cannot                               |
-| ------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
-| A body, `{.e x; y}` | `[.e x; y] && {_}` gives each name with its value              | `&&` gives `.e`, `x`, `;`, `y` at counted places |
-| A scope             | An object is one, and `^` gives it to a closure that is called | A closure that is walked does not get it         |
-| A signature         | A type lists its values by `&`                                 | `&&` gives the names, and the types are lost     |
-| A piece             | A value answers `.<>` and `~`                                  | A piece cannot be asked what kind it is          |
+1. **That code is walked as a flat row of words with no kinds.** So 34 of the
+   stepper's 76 lines put the tree together again and tell the kinds apart by
+   how a word is spelled.
+2. **That only the evaluator may fold code.** So the stepper is a second account
+   of the order in which terms are applied, checked by 22 calls, and up to
+   thirty times slower.
 
-## 3. What sounds badly in what was built
+**The iterator that hands over the name is what mends both.** In HC an
+expression is a first answer, and then steps: a name or an operator, and what it
+is given. That is a row of pairs, a name with a value, and `||` is the fold of
+such a row. Were an expression walked so, to run it is one `||`, and to watch it
+is the closure given to that `||`.
 
-Each of these is in `hc/prover.hc` or was in a record of tonight.
+## 3. What sounds badly in 08
 
-1. **Rows that are objects**, which declare operators so as to be asked: `Row`,
-   `Zip`, `Seq`. They see the left side only, and need a list of operators (07b,
-   07e).
-2. **A piece is known by comparing it with a sample.** `zip` and `fold` are
-   taken from `{p |&| q | z}`, and `comma` from `{[a, b]}`. A word is known by
-   counting its pieces.
-3. **Names are given by a list of words that declare**, taken from a closure
-   written by hand with those names in it (07h).
-4. **A body is walked as one row of pieces**, so a statement that names
-   something, `.e (…);`, is three pieces that the walker must put together
-   again. `fits` did not, and 12 claims of the Hotel were errors (07d).
-5. **The types are passed beside the names**, in every call of `mini`, `folds`
-   and `settle`.
-6. **Three provers**, `mini`, `folds` and `laws`, each with its own way of
-   calling the claim, and two names that are written to, `cap_` and `st_`.
+By counting section 9.1 of 08, the stepper:
 
-And one of mine. Twice tonight I recorded that HC could not do a thing that a
-document says how to do: a counted place, `k (.0 + n)`, and a closure given its
-names. I read the code before the tutorial and the architecture.
+| What the lines are for                                            | Lines |
+| ----------------------------------------------------------------- | ----- |
+| Putting statements, lists and steps together again from the words | 25    |
+| Telling a closure that names a row, and holding it                | 14    |
+| Taking a step, and what the watcher said                          | 10    |
+| Giving a closure its names                                        | 10    |
+| Telling the kinds of pieces apart, by type and by spelling        | 9     |
+| Marks, and carrying nil                                           | 8     |
+
+1. **The tree is built again.** `said` cuts at `;`. `items` and `expr` keep
+   three names that are written to, to know whether the next word is a first
+   object, an operator or what is given. `elems` cuts a list at its commas. The
+   parser had all of this, and the walk gives it back as one row.
+2. **A kind is told by spelling.** A name begins with `.`, a word that is looked
+   up begins with one of 53 letters, and an operator is what is left. 08 offers
+   to mend this and says it is not needed (6.2). I think it is the flute's
+   clearest note: a program reads its own code by the first letter.
+3. **The names are in a list written by hand**, `reg`, one for every name that
+   any closure of the claim is given. 08 asks for the signature's words in its
+   place (6.1).
+4. **Nothing is folded.** The stepper writes to nine names from inside maps, 22
+   times, since a fold of pieces runs them. I did the same in `fits`.
+5. **The watcher names operators by their spelling**, `“|&|”`, `“&”`, `“+”`,
+   `“|”`, `“=”`, and the stepper `“?”`, `“??”` and `“:”`. These are the kernel,
+   so it is the right list. It is still by spelling.
+6. **A value is marked by putting it in a list with a closure that answers a
+   word**: `{“row”}`, `{“held”}`, `{“refused”}`. Nothing in HC but an error
+   holds an English word.
+7. **It is slow**: 58 seconds for a claim of four folds, where `laws` takes 2.
+
+None of these is a fault in 08. Each is 08 being careful to ask little of HC.
 
 ## 4. Where the homoiconic nature is not used
 
-### 4.1 A body is the object it would build
+### 4.1 An expression is a row of names with values, and is not walked as one
 
 ```hc
-; [[.e 6; 12] && {_}, {.e (r + 1); (law [e, e]) = 12} && {_}]
-# [[[.e, 6], [.0, 12]], [[.0, .e], [.1, (r + 1)], [.2, ;], [.3, (law [e, e])], [.4, =], [.5, 12]]]
+; [[.a 1; .b 2; 9] && {_}, {a + b * c} && {_}, {f [x, y] .z} && {_}]
+# [[[.a, 1], [.b, 2], [.0, 9]], [[.0, a], [.1, +], [.2, b], [.3, *], [.4, c]], [[.0, f], [.1, [x, y]], [.2, .z]]]
 ```
 
-An object hands over `.e` with its value, and then what it holds at `.0`. The
-body that would build that object hands over six pieces at six counted places.
-**This is the Executive's question, and the answer is that the iterator does
-hand over the name, for data and not for code.**
+An object hands over each name with its value. An expression hands over its
+words at counted places. But `a + b * c` is `a`, then `+` given `b`, then `*`
+given `c`. **The operator is the name, and what follows is its value.** So it is
+this row: `a`, then `[+, b]`, then `[*, c]`. And `f [x, y] .z` is `f`, then
+`[.0, [x, y]]` or some such for a step with no name, then the name `.z` with
+nothing given.
 
-Were a body walked as the object is, a statement would be one thing: the name it
-sets, and the expression that is its value, not yet run. Then to run a body is
-to fold its statements into a scope, and a walker does that fold and looks at
-each expression on the way.
+A body is the same one level up: `{.e (r + 1); y}` is the name `.e` with an
+expression, and then `y`, as `[.e 6; 12]` is.
 
-### 4.2 A scope is an object, and the walk does not take it
+**This is the Executive's question answered: the iterator hands over the name
+for data, and a count for code.** Were it the name for code too, then:
 
-`^` gives a closure a parent. A signature is one, and so is an object:
+- to run an expression is `||` over it: the answer so far, then each name
+  applied and given its value;
+- to watch it is to look at each pair before applying it;
+- `said`, `items`, `expr`, `elems`, `rest` and the spelling go. That is the 25
+  lines and most of the 9.
+
+### 4.2 To run code is a fold, and only the evaluator may be the one who folds
+
+```hc
+; {+ 1} | 5
+# 6
+```
+
+The architecture says that a walk is evaluation stopped before each term's last
+step, and that a fold is where words turn back into code. So HC already says
+that to run is to fold. But the fold of code cannot be given a closure of one's
+own: `|` over pieces runs them all. **The stepper is that fold, written again in
+HC, so as to be let in.**
+
+With 4.1 there is nothing to write again. The order of the steps is the order of
+the row, which the parser made. What is left for HC to say is one step: the
+answer so far, a name, and what it is given. 08 already has that step run by HC
+whole: `[a, op, b] | ()`.
+
+### 4.3 HC can hold a call, and its walk forgets what it holds
+
+08 found this (6.4) and does not ask for it. I found it from the other side:
 
 ```hc
 .body {.e (r + 1); e + e};
-; [([.r 5] ^ body) (), ([.r 5] ^ body) .^]
-# [12, [.r 5; 5]]
+; [([.r 5] ^ body) (), ([.r 5] ^ body) .^, ((([.r 5] ^ body) & {_}) | ()) $! {0}]
+# [12, [.r 5; 5], 0]
 ```
 
-So a call is a body under a scope, and the scope can be had back by `.^`. But
-the walk drops it:
+A closure under a scope runs with its names, and gives the scope back by `.^`.
+Walked, it has lost them. **Calling and walking disagree.** 08 asks instead that
+a signature give its words (6.1), so that they can be put first in each fold.
+That mends the list written by hand, and leaves the disagreement, and 10 lines.
 
-```hc
-; ((([.r 5] ^ body) & {_}) | ()) $! {0}
-# 0
-```
-
-A piece is resumed where the closure was written, and not under the parent that
-`^` gave. **Calling and walking disagree about what a closure's names are.** If
-they agreed, giving a closure its names without running it would be
-`scope ^ closure`, which is already written, and 07h's list of words that
-declare would go.
-
-### 4.3 A signature is data that loses half of itself
+### 4.4 A signature applied to values forgets the names
 
 ```hc
 .T <0b0, 0b1>;
@@ -110,116 +147,80 @@ declare would go.
 # [[[.0, .x], [.1, .y]], [0b1, 0b0]]
 ```
 
-`&&` gives the names at counted places, and no types. Applied to values, a
-signature answers the bare list, and the names are gone. Were it as an object
-is, `&&` would give `.x` with `T`, and a signature applied to values would
-answer `[.x 0b1; .y 0b0]`: a scope. Then:
-
-- a call of `g` on `args` is `((g.^) args) ^ g`, said in HC;
-- `mini` is one line: for each scope that the signature's types allow, the claim
-  under that scope;
-- the second list of types goes from every call.
-
-### 4.4 To run code is to fold it, into one receiver only
-
-```hc
-; {+ 1} | 5
-# 6
-```
-
-A fold of a body runs it, with the receiver as the first answer. That is
-evaluation said as a fold, which is as homoiconic as a language gets. But the
-one who folds is always the evaluator. A receiver that is an object is applied
-to values that are already made, and never sees an operator:
-
-```hc
-.S {[.seen _; .apply {S (seen + [_])}]};
-; ({2 + 1} | (S [])) .seen
-# [2, 1]
-```
-
-What the Executive imagined, a tree of typed things that are each inspected,
-evaluated or traversed, is a fold in which the receiver is handed each piece and
-chooses. `&` traverses and `|` evaluates, and nothing yet lets one receiver do
-both as it goes.
-
-### 4.5 Code can be read, and cannot be written
-
-`&` takes a closure apart. Nothing puts pieces together into a closure:
-`pieces | ()` runs them at once. So a prover can look at a claim and cannot make
-one.
-
-This may be the largest. **A claim of rows of any length is so when a claim of
-one place, or of one step, is so, and that second claim is of a type that lists
-its values.** 06e and 07a each found that, and each then built a machine to
-carry it out: `lifts`, 25 lines, and `folds` with `fits`, 40. With a way to
-write a closure, each would write the smaller claim and hand it to `mini`. Then
-there is one prover, and the rest is rewriting.
+08 says that a held call cannot be made from names in hand. This is why. Were a
+signature applied to values to answer `(.x 0b1, .y 0b0)`, a call of `g` on
+`args` is `((g.^) args) ^ g`, said in HC. That is 08's `enter` and `bind`.
 
 ## 5. What could be changed in the language
 
-In the order I would ask for them: the least change that takes away the most.
+Against 08's own asks. In the order I would take them.
 
-| # | The change                                                                                             | What it takes away                                                                        |
-| - | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| 1 | **A walked piece is resumed under the parent that `^` gave its closure**                               | The list of words that declare; names kept by hand; "a closure cannot be given its names" |
-| 2 | **`&&` over a body gives each statement as the name it sets and its expression**                       | Putting statements together again; the errors of `fits`                                   |
-| 3 | **A piece answers what kind it is**, by `.<>` and `~`                                                  | The samples, `leaf`, `comma`; and how a test is told from a value                         |
-| 4 | **A signature is as an object**: `&&` gives names with types, and applied to values it answers a scope | The second list of types; `ways` and `mini` as more than a line                           |
-| 5 | **Pieces can be made into a closure**                                                                  | `lifts`, `folds`, `fits`, `laws` as machines: each becomes a rewriting                    |
+| # | The change                                                                                                                                                      | 08                    | What it takes from the stepper            |
+| - | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------- |
+| 1 | **`&&` and `\|\|` over an expression hand over each step as its name and what it is given; over a body, each statement as the name it sets and its expression** | Not asked             | The 25 lines, and most of the spelling    |
+| 2 | **A piece says its kind**                                                                                                                                       | Offered, 6.2          | The rest of the spelling; marks by a word |
+| 3 | **A closure under a scope is walked under it**                                                                                                                  | Found, 6.4, not asked | The list by hand, `bind`, and 6.1         |
+| 4 | **A signature applied to values answers them with their names**                                                                                                 | Not asked             | `enter`                                   |
 
-1 and 3 are small, and are making two things agree that already exist. 2 and 4
-change what an iterator answers, so something may lean on what it answers now. 5
-is new.
+With these four I would **not** ask for 6.1. It gives words to put first in a
+fold, and 3 makes that fold unneeded.
 
-**What I would no longer ask for:** that the evaluator asks HC at each
-application (07e, choice 1), that an object is asked when it is on the right
-(06), or that an object is told of an operator it does not declare (07e). Each
-was a way to make a stand-in see more. With 1 to 3 there is no stand-in: the
-walker sees both sides of every step, since it is the one taking the steps.
+**One thing to rule, which is larger than any of these: where the order of
+application is said.** 08 says it twice, in the evaluator and in the stepper.
+There are three ways to say it once:
 
-## 6. What the walker would be, with 1 to 4
+1. **In the evaluator, which is given a watcher.** This is `inquiry.ts`, 121
+   lines that know no operation. 07h withdrew it and 08 agrees. I now think that
+   was too quick: 08's stepper is that hook written in HC.
+2. **In the row that the parser makes** (change 1). Then nobody says it again.
+   The evaluator folds the row, and so may anyone.
+3. **In HC, with the stepper as the evaluator.** One account, and the largest
+   change.
+
+**My lean is the second.** It is the homoiconic one: the order is in the data.
+It is what the Executive's question was pointing at. And it leaves the third
+open, since an evaluator that is one `||` is small enough to be written in HC.
+
+## 6. What the stepper would be
 
 Not HC that runs today. It is the shape, to show the size.
 
 ```hc
-.call (.g, .args)^{walk [((g.^) args) ^ g]};
-.walk {(_ || scope-of _) …};
-.step (.scope, .name, .expr)^{scope + [name (look [scope ^ expr])]};
-.look {… the first, then for each operator and what it is given:
-         a row on either side: the five things a row may do, or refuse;
-         anything else: let the evaluator take the step …};
+.call (.g, .args, .w)^{body [((g.^) args) ^ g, w]};
+.body (.c, .w)^{(c || …) each statement: the name, and (steps [its expression, w])};
+.steps (.e, .w)^{e || (.so-far, .name, .given)^{.said (w [so-far, name, given]); …
+    go on: [so-far, name, given] | ();   open it: call [so-far, given, w];   else: said}};
 ```
 
-Four definitions. `call` makes the scope and walks the body under it. `walk`
-folds the statements into the scope. `step` sets a name. `look` is the only
-place that knows of rows, and it is where `Seq` goes as data, with no operator
-declared on it.
+Three definitions where 08 has thirty. The watcher of 08, its 29 lines for rows,
+is unchanged: it is already small, and it is the part that is the prover.
 
-## 7. What can be tried today, with no change
+## 7. What 08 has that my first flute missed
 
-1. **A closure from pieces, nearly.** `{pieces | ()}` is a closure that runs
-   them when called. It takes no argument by name, since a fold is not a call,
-   but under a scope given by `^` it may not need to. If that holds, 5 is partly
-   here, and the rewriting of section 4.5 can be tried on `xorridor`.
-2. **The scope by `.^`.** `(scope ^ body) .^` answers the scope. A walker that
-   keeps the scope as an object, and gives it to each expression by `^` and a
-   call, needs change 1 only where it must look inside an expression and not run
-   it.
+I wrote that the largest thing missing was that code cannot be written, so that
+a claim of rows could be rewritten as a claim of one place and given to `mini`.
+**08 does that with no rewriting**: it gives the real claim a real row of one
+place. So that is withdrawn. Code that writes code may be wanted one day, and
+the prover does not need it.
 
-I would try the first. It is the one that would make the design smaller and not
-only neater, and it asks for nothing.
+## 8. To be ruled
 
-## 8. Limits
+1. Is an expression walked as its steps, a name with what it is given (change
+   1)? What does `&&` then answer for a step with no name, as in `f x`?
+2. Where is the order of application said (section 5)?
+3. Changes 2, 3 and 4.
 
-- Each box is one small case. I did not look for what leans on `&&` over a body
-  or a signature as they answer now, and changes 2 and 4 rest on that.
-- Section 6 is a sketch, and I have not shown that four definitions are enough.
-  `look` must still do the map, the fold and the choice when what they are given
-  holds a row.
-- I read "Walking a Closure" in the architecture, and `doc/apply-tutorial.md` on
-  `&&`. I did not read a15, a16, a17 or a25, where the walk and `^` were ruled,
-  and a ruling there may be why 4.2 is as it is. a25/25b, section 5, says that a
-  fold is not a call and the receiver is no scope.
-- Whether one prover by rewriting reaches the laws of the Hotel, which hand a
-  closure over as a value, is not known.
+## 9. Limits
+
+- **I did not run 08's trial.** The counts of section 3 are of its text.
+- Section 6 is a sketch. A choice, `?` and `:`, and a closure that is handed on,
+  are in 08's `act` and `hopen`, and I have not shown where they go. They may
+  not get smaller.
+- Change 1 changes what `&&` and `||` answer over code. I did not look for what
+  leans on what they answer now. `hc/symbolic-closures.hc` walks with `&`.
+- I read "Walking a Closure" in the architecture, and not a15, a16, a17 or a25,
+  where the walk and `^` were ruled. a25/25b, section 5, says that a fold is not
+  a call and the receiver is no scope. That may be why 4.3 is as it is.
+- Whether `a + b * c` is steps from the left for every operator, I took from the
+  architecture's "a tight expression is one atom" and from how 08's `expr` goes.
+  I did not check it against the grammar.
