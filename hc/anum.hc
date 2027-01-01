@@ -12,13 +12,15 @@ The principal argument is a derived reading, not the stored form.
 .is-array {_ ~ ([].<>)};
 
 ```
-A unit direction is an array of signed integers that sum in squares to a
-positive Count. The magnitude is kept separate.
+A unit direction is an array of signed numbers, scaled so that its length is
+1000. The magnitude is kept separate. The length is a square root, so most
+directions are rounded (spec a14/08).
 ```
 .norm2 {.w _; .acc [.t 0; .apply_ {@t ((_^ .t) + (_ * _))};]; (w | acc) .t};
 .unit-of {.w _;
   .n (norm2 w);
-  (n = 0) ? {w} : {w & {(_ * 1000) / n}}};
+  .len (n ** 0.5);
+  (n = 0) ? {w} : {w & {(_ * 1000) / len}}};
 .negate-dir {.w _; w & {(0 - _)}};
 
 ```
@@ -52,7 +54,7 @@ quadrant-aware argument in units of π/4. Not a real floating-point atan2.
 .arg-of {.a _; .x (a .0); .y (a .1);
   (x = 0) ? {(y .> 0) ? {2} : {(y .< 0) ? {6} : {0}}} : {
     (y = 0) ? {(x .> 0) ? {0} : {4}} : {
-      ((x .> 0) ? {1} : {0}) + ((y .> 0) ? {0} : {4})}}};
+      (y .> 0) ? {(x .> 0) ? {1} : {3}} : {(x .> 0) ? {7} : {5}}}}};
 
 .anum-class [
     .*% 0;
@@ -65,7 +67,7 @@ quadrant-aware argument in units of π/4. Not a real floating-point atan2.
       .o_ [.magnitude (d .magnitude); .direction (negate-dir (d .direction));];
       .o_.^ anum-class; o_};
     .* {.x _; .d _^;
-      (is-array x) ? {$!!.invalid-anum} : {
+      ((is-array x).!) ? {$!!.invalid-anum} : {
         .mag ((d .magnitude) * (x .magnitude));
         .dir (dir-product [d .direction, x .direction]);
         .u (unit-of dir);
@@ -121,3 +123,9 @@ Construction and readings.
 ; .j (Anum [1, [0, 0, 1, 0]]);
 ; “” (j * j)
 # “Anum [1, [-1000, 0, 0, 0]]”
+
+; [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] & {(Anum [1, _]).argument ()}
+# [0, 1, 2, 3, 4, 5, 6, 7]
+
+; [“” (a * i), a * 5]
+# [“Anum [5, [-800, 600]]”, $!!.invalid-anum]

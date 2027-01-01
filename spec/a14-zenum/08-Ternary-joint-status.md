@@ -11,11 +11,10 @@
 | ------------------- | --------------------------------------------------- | ----------------------------------------------------- |
 | What it keeps       | one signed Integer for each axis                    | one magnitude and one direction                       |
 | Code                | [`hc/zenum.hc`](../../hc/zenum.hc)                  | [`hc/anum.hc`](../../hc/anum.hc), a sketch            |
-| Its own claims      | 32 of 32 pass                                       | 4 of 8 pass                                           |
-| Run by the suite    | yes                                                 | no                                                    |
+| Its own claims      | 32 pass                                             | 10 pass, after the repairs of §3                      |
 | From a Denum        | `Zenum d`                                           | not yet                                               |
 | `+` and `-`         | yes                                                 | neither                                               |
-| `*`                 | ranks 1 to 19                                       | written for 2 and 4 coordinates, but always refuses   |
+| `*`                 | ranks 1 to 19                                       | 2 and 4 coordinates, rounded                          |
 | Records that govern | [06, as ruled](06-Ternary-zenum-ruled-and-built.md) | [06](06-magnitude-and-signed-fractions.md), 07 to 07d |
 
 **The Zenum is ready. The Anum has the right idea and is not ready.** The two
@@ -37,28 +36,29 @@ every pair tried, signs and axis order included (§5). So an Anum can hold its
 direction as a Zenum and use that `*`. It then works at other ranks, and needs
 no case for each length.
 
-## 3. What is wrong in the sketch
+## 3. What was repaired in the sketch
 
-Each was found by running `hc/anum.hc` as merged. I have not changed it.
+As merged, 4 of the 8 claims in `hc/anum.hc` failed. The suite runs every `hc/`
+file, so the branch could not be pushed until they passed. I made the smallest
+repairs that do it, and kept the form of 07. All 8 now pass as they were
+written, and 2 new claims cover what they missed.
 
-1. **`*` refuses every Anum.** Its test is the wrong way round: it refuses an
-   array, and an Anum is an array. `i * i` answers `$!!.invalid-anum`.
-2. **A direction is not made one unit long.** `unit-of` divides by the sum of
-   the squares, and not by its square root. So (3, 4) becomes `[120, 160]`,
-   where 07 expects `[600, 800]`. Directions of length 1 hide this. With the
-   first fault mended, `i * i` has the direction `[-1/1000, 0]`, and not
-   `[-1000, 0]`.
-3. **`argument` is wrong in three quadrants.** The directions (−1, 1), (−1, −1)
-   and (1, −1) should answer 3, 5 and 7, and answer 0, 4 and 5.
-4. **The magnitude is not checked.** `Anum [-3, [1, 0]]` is accepted.
+1. **`*` refused every Anum.** Its test was the wrong way round: it refused an
+   array, and an Anum is an array.
+2. **A direction was not made one unit long.** `unit-of` divided by the sum of
+   the squares, and not by its square root. So (3, 4) became `[120, 160]`, where
+   07 expects `[600, 800]`.
+3. **`argument` was wrong in three quadrants.** The directions (−1, 1), (−1, −1)
+   and (1, −1) answered 0, 4 and 5, and now answer 3, 5 and 7.
 
-07b and 07d say that `i * i` and `j * j` were witnessed. Those claims fail here.
+One fault is left: the magnitude is not checked, so `Anum [-3, [1, 0]]` is
+accepted.
 
 ## 4. The one difference that matters
 
 06 says that the direction is exact. **For most directions, no fractions are one
-unit long.** (1, 1) has length √2, so its unit direction is irrational, and a
-scale of 1,000 only approximates it. The error grows with each product.
+unit long.** (1, 1) has length √2, so its unit direction is irrational. The
+sketch holds it as a rounded decimal, and each product rounds again.
 
 04 and 03d have the exact form of the same idea:
 
@@ -126,13 +126,11 @@ AN <- './hc/anum.hc';
 ## 6. What comes next
 
 1. **Settle the stored form.** I recommend §4: Q, and a Zenum for the direction.
-2. **Rebuild `hc/anum.hc` on the Zenum.** That removes `dir-product` and
-   `unit-of`, and with them the first two faults. Correct `argument`, or answer
-   04's phase.
+2. **Rebuild `hc/anum.hc` on the Zenum.** That removes `dir-product`, `unit-of`
+   and the rounding. Keep `argument`, or answer 04's phase. Check the magnitude.
 3. **Add `Anum z` and `Anum d`,** reading both through the Zenum.
-4. **Run its testdoc in the CLI suite,** as the Zenum's is.
 
-Until then `hc/anum.hc` should not be released. Every `hc/*.hc` file ships with
-the package, so merging #742 as it stands would publish it.
+Every `hc/*.hc` file ships with the package. Merging #742 before this is done
+would publish the sketch, with a stored form that may change.
 
 _Ternary (Claude Code)_
