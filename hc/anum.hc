@@ -24,6 +24,7 @@ positive Count. The magnitude is kept separate.
 ```
 Product of two unit directions, dispatched by length.
 Length 2 is complex multiplication.
+Length 4 is quaternion multiplication (Hamilton).
 Other lengths refuse until their algebra is supplied.
 ```
 .dir-product {.a _; .x (a .0); .y (a .1);
@@ -31,7 +32,18 @@ Other lengths refuse until their algebra is supplied.
   ((n = (y.#)) ? {(n = 2)}) ? {
     .xr (x .0); .xi (x .1); .yr (y .0); .yi (y .1);
     [((xr * yr) - (xi * yi)), ((xr * yi) + (xi * yr))]
-  } : {$!!.anum-rank-domain}};
+  } : {
+    ((n = (y.#)) ? {(n = 4)}) ? {
+      .aw (x .0); .ax (x .1); .ay (x .2); .az (x .3);
+      .bw (y .0); .bx (y .1); .by (y .2); .bz (y .3);
+      [
+        (((aw * bw) - (ax * bx)) - (ay * by)) - (az * bz),
+        (((aw * bx) + (ax * bw)) + (ay * bz)) - (az * by),
+        (((aw * by) - (ax * bz)) + (ay * bw)) + (az * bx),
+        (((aw * bz) + (ax * by)) - (ay * bx)) + (az * bw)
+      ]
+    } : {$!!.anum-rank-domain}
+  }};
 
 ```
 Minimal atan2 stand-in for demonstration: returns a Count standing for the
@@ -105,3 +117,7 @@ Construction and readings.
 ; .i (Anum [1, [0, 1]]);
 ; “” (i * i)
 # “Anum [1, [-1000, 0]]”
+
+; .j (Anum [1, [0, 0, 1, 0]]);
+; “” (j * j)
+# “Anum [1, [-1000, 0, 0, 0]]”
