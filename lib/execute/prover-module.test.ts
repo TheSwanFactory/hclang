@@ -101,6 +101,37 @@ describe("hc/prover.hc, imported", () => {
       .toEqual("<>");
   });
 
+  it("refuses a third row, and does not read its name outside the claim", () => {
+    const named = "{zs = 1}, (.xs, .ys, .zs)";
+    const three = (type: string): string => `[${type}, ${type}, ${type}]`;
+    const bits = three("<0b0, 0b1>");
+    const rows = three("<0b0.<>>");
+    expect(answer(
+      `.zs 1; [(Prover.rows [${named}, ${bits}]) $! {0}, (Prover.settle [${named}, ${rows}]) $! {0}]`,
+    )).toEqual("[0, 0]");
+  });
+
+  it("makes nil [] when `?` chooses an answer that waits for the states", () => {
+    const even = "{((r | (Odd ())).odd = 0b0)}";
+    const asked = (otherwise: string, same: string): string =>
+      `Prover.rows [{(<> ? ${even} : {${otherwise}}) = ${same}}, (.r), [<0b0, 0b1>]]`;
+    expect(answer(`${odd}; [(${asked("<>", "<>")}) .#, ${asked("5", "5")}]`))
+      .toEqual("[2, ()]");
+  });
+
+  it("sets aside a case whose error nothing uses", () => {
+    const one = ".One {[.n 0; .apply_ {@n ((_ = 0b1) ? {1} : {0});}]}";
+    const last = "(r | (One ())).n";
+    expect(answer(
+      `${one}; Prover.rows [{.y (1 / (${last})); (${last}) = 1}, (.r), [<0b0, 0b1>]]`,
+    )).toEqual("<>");
+  });
+
+  it("refuses a claim that answers no test", () => {
+    expect(answer("(Prover.mini [{b}, (.b), [<0b0, 0b1>]]) $! {0}"))
+      .toEqual("0");
+  });
+
   it("calls the importer's closure a step at a time", () => {
     const stepped = "Prover.stepped [double, 3, Prover.every]";
     expect(answer(`.double {(_ + 1) * 2}; [${stepped}, double 3]`))

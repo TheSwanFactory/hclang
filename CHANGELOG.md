@@ -18,6 +18,8 @@
     a claim that writes with `@`, or a zip of two rows with bits put on the end
     of one.
   - `settle [claim, names, types]` chooses between them.
+  - All three answer `$!.unsettled` for a claim that answers something other
+    than true or false.
   - `stepped [closure, value, watcher]` calls a closure one step at a time and
     shows each step to the watcher before making it.
 - **A walked word's type is its kind.** The `.<>` of a word that `&` hands out
