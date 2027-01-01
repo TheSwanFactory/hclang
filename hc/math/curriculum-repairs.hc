@@ -354,7 +354,7 @@ for endpoint inclusion and native interval width for absolute error.
     } : {(mode = “truncate”) ? {F.Interval [x,Add [x,unit]]} : {$!!.invalid-mode}}
   } : {$!!.measurement-domain}};
 .InHalfOpen {.a _; .i (a .0); .x (a .1);
-  (((Less [x,i .0]) ? {0} : {1}) = 1) ? {Less [x,i .1]}};
+  (((Less [x,i .0]) ? {0} : {1}) = 1) ?? {Less [x,i .1]}};
 ; .r (MeasurementBounds [Whole 23,Whole 1,“round”]); .t (MeasurementBounds [Whole 23,Whole 1,“truncate”]);
 ; [F.Bounds r,F.Bounds t,InHalfOpen [r,fraction [45,2]],InHalfOpen [r,fraction [47,2]],InHalfOpen [t,Whole 23],InHalfOpen [t,Whole 24]]
 # [[45/2, 47/2], [23, 24], <>, (), <>, ()]

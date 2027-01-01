@@ -1260,7 +1260,7 @@ class Asked implements Inquiry, Knowledge {
     if (!this.isOpen(left) && !this.isOpen(right)) return undefined;
     if (left.isError()) return left;
     if (right.isError()) return right;
-    if (key === "?" || key === ":") {
+    if (key === "?" || key === "??" || key === ":") {
       return left instanceof StandIn
         ? this.branch(key, left, right, receiverState)
         : undefined;
@@ -1983,7 +1983,7 @@ class Asked implements Inquiry, Knowledge {
     );
   }
 
-  /** `?` and `:`, which run their right side for one answer and not the other. */
+  /** `?`, `??` and `:`, which run their right side for one answer and not the other. */
   private branch(
     key: string,
     left: StandIn,
@@ -1995,18 +1995,19 @@ class Asked implements Inquiry, Knowledge {
     );
     if (each) return each;
     // What is run may not be, so it may not write what is there without it.
-    const run = onlyWritingWhatItMakes(() => right.runHere(receiverState));
+    const ran = onlyWritingWhatItMakes(() => right.runHere(receiverState));
+    const run = key === "?" ? this.caught(ran) : ran;
     // A row of Bits is neither nil nor a list, and a list with a known
     // element holds something, so neither is a no.
     if (
       left instanceof StandInRow || left instanceof StandInCount ||
       holdsSome(left.asList())
     ) {
-      return key === "?" ? run : left;
+      return key === ":" ? left : run;
     }
     // Only nil is `=` to `()`, so that is what `:` asks, of an answer as of
-    // anything else (spec a32/01, 9.7). `?` asks whether it is a no, and `[]`
-    // is one too (spec a35/04).
+    // anything else (spec a32/01, 9.7). `?` and `??` ask whether it is a no, and
+    // `[]` is one too (spec a35/04).
     const isNil = this.terms.of("=", left.term, this.no);
     if (key === ":") return this.choice(isNil, run, left);
     const { term } = left;
@@ -2017,6 +2018,13 @@ class Asked implements Inquiry, Knowledge {
     if (isAnswer(term)) return this.choice(isNil, Frame.nil, run);
     const isEmpty = this.terms.of("=", term, this.empty);
     return this.choice(isNil, Frame.nil, this.choice(isEmpty, Frame.nil, run));
+  }
+
+  public caught(ran: Frame): Frame {
+    if (!this.mayBeNil(ran)) return ran;
+    if (!this.standsIn(ran)) return Frame.no();
+    const isNil = this.terms.of("=", this.termOf(ran), this.no);
+    return this.choice(isNil, Frame.no(), ran);
   }
 
   private member(value: Frame, type: Frame): Frame {

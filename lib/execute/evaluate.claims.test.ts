@@ -171,9 +171,38 @@ describe("evaluate: a claim, asked with ?~ (spec a31/08, a31/18)", () => {
       ]);
     });
 
+    it("catches a nil whatever is on the left of `?` (#740)", () => {
+      const other = "((a = <>) ? {<>} : {7})";
+      asked(`${SIDE} .MayNil <(), 1>;`, ".a Side, .n MayNil", [
+        ["(<> ? {a = <>}) = (a = <>)", SOME],
+        [`(<> ? {a = <>} : {7}) = ${other}`, SOME],
+        ["(<> ? n : 7) = (n : 7)", SOME],
+        [`([a] ? {a = <>} : {7}) = ${other}`, SOME],
+        ["(<> ? {<> ?? {a = <>}}) = (a = <>)", SOME],
+        // `??` catches nothing, and the two nos have one opposite.
+        ["(<> ?? {a = <>}) = (a = <>)", "<>"],
+        ["(<> ?? n : 7) = (n : 7)", "<>"],
+        ["(<> ? {a = <>}).! = (a = <>).!", "<>"],
+        ["(<> ? {a = <>} : {7}) = ((a = <>) ? {<>} : {[]})", "<>"],
+      ]);
+    });
+
+    it("tells a branch that answered nil from one that did not run", () => {
+      asked(SIDE, ".a Side, .b Side", [
+        ["((a = b) ? {()} : {7}) = ((a = b) ? {[]} : {7})", "<>"],
+        ["((a = b) ?? {()} : {7}) = 7", "<>"],
+        ["((a = b) ? {()} : {7}) = 7", SOME],
+        ["((a = b) ? {a = <>} : {[]}) = ((a = b) ? {a = <>} : {7})", SOME],
+        ["((a = b) ? {a = b}) = ((a = b) ?? {a = b})", "<>"],
+        // The two differ where the second test is a no, and both are a no.
+        ["((a = b) ? {a = a.!}) = ((a = b) ?? {a = a.!})", SOME],
+        ["((a = b) ? {a = a.!}).! = ((a = b) ?? {a = a.!}).!", "<>"],
+      ]);
+    });
+
     it("may be chosen between, and each way is taken", () => {
       asked(FLIP, ".a Flip, .b Flip", [
-        // The first way may be nil, and then the second is run: the same here.
+        // Where `a = b`, the two ways answer the same.
         ["((a = b) ? {a.!} : {b.!}) = b.!", "<>"],
         ["((a = b) ? {a.!} : {b}) = b", SOME],
         ["((a = b) ? 1 : 1) = 1", "<>"],
@@ -1249,7 +1278,7 @@ describe("evaluate: a claim about a row of Bits (spec a35/02, a35/02b)", () => {
       ["(xs + 0b01) = (ys + 0b10)", "()"],
       ["((xs + ys) = (xs + zs)) = (ys = zs)", "<>"],
       ["((ys + xs) = (zs + xs)) = (ys = zs)", "<>"],
-      ["((xs + ys) = 0b) = ((xs = 0b) ? {ys = 0b} : {()})", "<>"],
+      ["((xs + ys) = 0b) = ((xs = 0b) ?? {ys = 0b} : {()})", "<>"],
       ["(xs + ys) = (ys + xs)", SOME],
       ["(xs + ys) = xs", SOME],
     ]);

@@ -5,6 +5,16 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.101.0 2026-12-31
+
+- **`c ? {x} : {y}` runs one branch.** When `x` answered nil, or ended in `;`,
+  `y` ran as well. Now `?` answers `[]` for a branch that answers nil, so `:`
+  runs only when `c` is a no: `5 ? {()} : {1}` was `1`, and is `[]`.
+- **`??` is what `?` was.** It answers exactly what its branch answers, and a
+  nil goes on to `:`. Write it between two tests, where the answer should be
+  that of the second: `5 ?? {1 = 2}` is `()`, and `5 ? {1 = 2}` is now `[]`.
+  Both are a no to `?`, `??` and `|&`, but they are not `=`.
+
 ## v0.100.0 2026-12-31
 
 - **`+^` contrasts any two values** (#733). It is `0b0` when they are equal and

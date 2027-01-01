@@ -15,7 +15,7 @@ or phase. Each sweep is deliberately limited to 1 <= N <= 256.
   .r (w .0); .u (w .1); .l (w .2); .d (w .3);
   [(n * r) + d, (n * u) + r, (n * l) + u, (n * d) + l]
 };
-.crossed {.w _; ((w .2) .> (w .0)) ? {(w .3) .>= (w .1)}};
+.crossed {.w _; ((w .2) .> (w .0)) ?? {(w .3) .>= (w .1)}};
 .stop {.n _;
   (((n ~ (0.<>)) ? {n .> 0}) ? {n .<= 256}) ? {
     .runner [.resolution n; .k 0; .previous [1,0,0,0]; .w [1,0,0,0];

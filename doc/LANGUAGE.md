@@ -1501,7 +1501,7 @@ object, and overridden by nil (or more precisely, vice-versa).
 
 Most objects evaluate the argument of `?` and answer themselves for `:`. Nil
 does the reverse: it answers nil for `?` and evaluates the argument of `:`. So
-`?` reads as "and then", and `:` as "or else".
+`?` reads as "then", and `:` as "or else".
 
 There are two nos. Nil is what a test answers, and `[]` is the opposite of `<>`.
 `?` and `|&` read both as no. `:` runs only for nil, so a branch may answer an
@@ -1543,12 +1543,23 @@ That works because each operator applies its right operand to nil. Nil calls a
 closure and has no effect on any other value, except a declaration awaiting its
 value, which it binds.
 
-`:` sees only what `?` answered, so the pair matches the ternary operator only
-while the then-branch does not answer nil. One that does falls through:
+`:` sees only what `?` answered. So that the two match the ternary operator, `?`
+answers `[]` when its branch answers nil. `??` answers exactly what the branch
+does, so a nil falls through:
 
 ```hc
 ; 5 ? {()} : {1}
+# []
+; 5 ?? {()} : {1}
 # 1
+```
+
+Both nos are no to the next `?`, but they print differently. Write `??` between
+two tests, to answer what the second one says:
+
+```hc
+; [5 ? {1 = 2}, 5 ?? {1 = 2}]
+# [[], ()]
 ```
 
 ### Iterators
