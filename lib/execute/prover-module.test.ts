@@ -132,6 +132,34 @@ describe("hc/prover.hc, imported", () => {
       .toEqual("0");
   });
 
+  it("does not take an answer that looks like nil for false, or for an error", () => {
+    for (const odd of ["0b", "“”", "[()]", "[.a 1;]"]) {
+      const claim = `{(s = <>) ? {<>} : {${odd}}}`;
+      expect(answer(`(Prover.mini [${claim}, (.s), [<<>, []>]]) $! {0}`))
+        .toEqual("0");
+    }
+  });
+
+  it("raises the error of a last line that ends in a semicolon", () => {
+    const fold = "((r | (Odd ())).odd)";
+    const claim = `{((1 / 0) = ${fold});}`;
+    const waits = `{(1 / ((${fold} = 0b0) ? {0} : {0}));}`;
+    for (const asked of [claim, waits]) {
+      expect(
+        answer(`${odd}; (Prover.rows [${asked}, (.r), [<0b0, 0b1>]]) $! {9}`),
+      ).toEqual("9");
+    }
+  });
+
+  it("refuses a chosen closure that reads a row as `_`", () => {
+    const counts = "{({<> ? {_ .#} : {1}} r) = 3}";
+    const named = "{.f {_ .#}; ({<> ? f} r) = 3}";
+    for (const claim of [counts, named]) {
+      expect(answer(`(Prover.rows [${claim}, (.r), [<0b0, 0b1>]]) $! {0}`))
+        .toEqual("0");
+    }
+  });
+
   it("calls the importer's closure a step at a time", () => {
     const stepped = "Prover.stepped [double, 3, Prover.every]";
     expect(answer(`.double {(_ + 1) * 2}; [${stepped}, double 3]`))
