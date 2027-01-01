@@ -160,6 +160,25 @@ describe("hc/prover.hc, imported", () => {
     }
   });
 
+  it("refuses code that counts the calls or the scopes around it", () => {
+    for (const word of ["___ .#", "_^ .#", "__ .#"]) {
+      const claim = `{({{{${word}} 0} 0} r) = 3}`;
+      expect(answer(`(Prover.rows [${claim}, (.r), [<0b0, 0b1>]]) $! {0}`))
+        .toEqual("0");
+    }
+  });
+
+  it("refuses a held closure whose argument has a field it may read", () => {
+    const fold = "((r | (Odd ())).odd)";
+    const given = (value: string): string => `{({(${fold}); k} ${value}) = 7}`;
+    const asked = (value: string): string =>
+      `(Prover.rows [${given(value)}, (.r), [<0b0, 0b1>]]) $! {0}`;
+    const waits = `((${fold} = 0b0) ? {[.k 1;]} : {2})`;
+    expect(answer(
+      `${odd}; .k 7; [${asked("[.k 1;]")}, ${asked(waits)}, ${asked("3")}]`,
+    )).toEqual("[0, 0, <>]");
+  });
+
   it("calls the importer's closure a step at a time", () => {
     const stepped = "Prover.stepped [double, 3, Prover.every]";
     expect(answer(`.double {(_ + 1) * 2}; [${stepped}, double 3]`))
