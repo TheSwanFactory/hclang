@@ -14,7 +14,9 @@
     list.
   - `rows [claim, names, types]` steps through one or two rows of single bits of
     any length, and answers `$!.unsettled` where it cannot follow the claim or
-    reaches more than 64 states, as with a fold that counts.
+    reaches more than 64 states, as with a fold that counts. It does not follow
+    a claim that writes with `@`, or a zip of two rows with bits put on the end
+    of one.
   - `settle [claim, names, types]` chooses between them.
   - `stepped [closure, value, watcher]` calls a closure one step at a time and
     shows each step to the watcher before making it.

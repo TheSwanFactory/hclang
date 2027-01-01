@@ -64,6 +64,43 @@ describe("hc/prover.hc, imported", () => {
       .toEqual("0");
   });
 
+  it("refuses a zip of two rows that may end at different places", () => {
+    const ended = "{((xs + 0b0) |&| ys) = (xs |&| (ys + 0b0))}";
+    const bit = "<0b0, 0b1>";
+    const row = "<0b0.<>>";
+    expect(answer(
+      `[(Prover.rows [${ended}, (.xs, .ys), [${bit}, ${bit}]]) $! {0}, (Prover.settle [${ended}, (.xs, .ys), [${row}, ${row}]]) $! {0}]`,
+    )).toEqual("[0, 0]");
+  });
+
+  it("refuses rows whose places are not as wide as each other", () => {
+    const wide =
+      "{((r & {(_ = 0b0) ? {0b0} : {0b00}} | 0b) = (r & {(_ = 0b0) ? {0b00} : {0b0}} | 0b)) = (r = (r & {0b} | 0b))}";
+    expect(answer(`(Prover.rows [${wide}, (.r), [<0b0, 0b1>]]) $! {0}`))
+      .toEqual("0");
+  });
+
+  it("keeps a curry, so a false claim that uses one is never so", () => {
+    const claim = (sum: number): string =>
+      `{.n ((xs | (Odd ())).odd); ((10 -) 2) = ${sum}}`;
+    const asked = (sum: number): string =>
+      `Prover.rows [${claim(sum)}, (.xs), [<0b0, 0b1>]]`;
+    expect(answer(`${odd}; [${asked(20)}, ${asked(8)}]`)).toEqual("[(), <>]");
+  });
+
+  it("refuses a claim that writes", () => {
+    const writes = "{.a_ 0b0; @a_ 0b1; (r = r) = (a_ = 0b0)}";
+    expect(answer(`(Prover.rows [${writes}, (.r), [<0b0, 0b1>]]) $! {0}`))
+      .toEqual("0");
+  });
+
+  it("asks a claim of nil when a type lists it", () => {
+    expect(answer("Prover.mini [{s = ()}, (.s), [<(), 1>]]"))
+      .toEqual("[[()], [1]]");
+    expect(answer("Prover.mini [{[s, t].# = 2}, (.s, .t), [<(), 1>, <(), 1>]]"))
+      .toEqual("<>");
+  });
+
   it("calls the importer's closure a step at a time", () => {
     const stepped = "Prover.stepped [double, 3, Prover.every]";
     expect(answer(`.double {(_ + 1) * 2}; [${stepped}, double 3]`))
