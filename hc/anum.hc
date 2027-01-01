@@ -7,10 +7,9 @@ Rank 2 is magnitude + unit complex (two signed fractions).
 Rank 3 is magnitude + unit quaternion (four signed fractions).
 The principal argument is a derived reading, not the stored form.
 
-This is a minimal sketch: construction from a signed residual pair,
-normalisation, argument extraction via a simple atan2 stand-in,
-and opposite (negation of every fraction).
-Full arithmetic and higher-rank cases are left open.
+This sketch supports construction, normalisation, argument, opposite,
+and rank-2 composition (complex multiplication of the unit directions,
+product of the magnitudes).
 ```
 
 .is-count {_ ~ (0.<>)};
@@ -25,6 +24,14 @@ positive Count. The magnitude is kept separate.
   .n (norm2 w);
   (n = 0) ? {w} : {w & {(_ * 1000) / n}}};
 .negate-dir {.w _; w & {(0 - _)}};
+
+```
+Complex multiplication of two unit directions (rank 2).
+(a+bi)(c+di) = (ac-bd) + (ad+bc)i
+```
+.complex-mul {.a _; .x (a .0); .y (a .1);
+  .xr (x .0); .xi (x .1); .yr (y .0); .yi (y .1);
+  [((xr * yr) - (xi * yi)), ((xr * yi) + (xi * yr))]};
 
 ```
 Minimal atan2 stand-in for demonstration: returns a Count standing for the
@@ -45,6 +52,14 @@ quadrant-aware argument in units of π/4. Not a real floating-point atan2.
     .opposite {.d _^;
       .o_ [.magnitude (d .magnitude); .direction (negate-dir (d .direction));];
       .o_.^ anum-class; o_};
+    .* {.x _; .d _^;
+      (is-array x) ? {$!!.invalid-anum} : {
+        .mag ((d .magnitude) * (x .magnitude));
+        .dir (complex-mul [d .direction, x .direction]);
+        .u (unit-of dir);
+        .p_ [.magnitude mag; .direction u;];
+        .p_.^ anum-class; p_
+      }};
     .toText {.d _^;
       “Anum ” [d .magnitude, d .direction]};
   ];
@@ -86,3 +101,7 @@ Construction and readings.
 
 ; Anum [1, [0, 0]]
 # $!!.invalid-anum
+
+; .i (Anum [1, [0, 1]]);
+; “” (i * i)
+# “Anum [1, [-1000, 0]]”
