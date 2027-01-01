@@ -9,6 +9,7 @@ import { FrameGroup } from "../lib/frames/frame-group.ts";
 import { FrameString } from "../lib/frames/frame-string.ts";
 import { LexPipe } from "../lib/execute/lex-pipe.ts";
 import { ParsePipe } from "../lib/execute/parse-pipe.ts";
+import { Ops } from "../lib/ops.ts";
 
 import grammar from "../vscode-extension/syntaxes/hc.tmLanguage.json" with {
   type: "json",
@@ -440,4 +441,51 @@ Deno.test("the effect arrow -> is one operator scope (006.17)", () => {
   for (const other of ["a - b", "a > b", "a --> b"]) {
     expect(first(other), other).toBeUndefined();
   }
+});
+
+/**
+ * The token that starts first in `source`; the earlier rule wins a tie. Only
+ * `match` rules are read. A `begin` rule (comments and strings) is passed over,
+ * which is safe only because none begins with an operator's character.
+ */
+const firstToken = (source: string): { name: string; text: string } => {
+  const repository: Record<
+    string,
+    { patterns: ReadonlyArray<{ name?: string; match?: string }> }
+  > = grammar.repository;
+  let best = { name: "", text: "", index: Infinity };
+  for (const { include } of grammar.patterns) {
+    for (const { name, match } of repository[include.slice(1)].patterns) {
+      const found = match ? new RegExp(match).exec(source) : null;
+      if (found && found.index < best.index) {
+        best = { name: name ?? "", text: found[0], index: found.index };
+      }
+    }
+  }
+  return { name: best.name, text: best.text };
+};
+
+Deno.test("every operator is one operator token (#740)", () => {
+  // `^` and `^^` also name the parents, and keep that scope.
+  const binders = ["^", "^^"];
+  const names = Ops.operatorNames().filter((name) => !binders.includes(name));
+  expect(names).toContain("??");
+  for (const name of names) {
+    const token = firstToken(` ${name} `);
+    expect(token.text, name).toEqual(name);
+    expect(token.name, name).toMatch(/^keyword\.operator\./);
+  }
+});
+
+Deno.test("two modulo operators are not a time literal", () => {
+  expect(firstToken(" %% 3 + 7 %% 2").text).toEqual("%%");
+  expect(firstToken(" %2025-01-01%").text).toEqual("%2025-01-01%");
+});
+
+Deno.test("the brackets of a nested type are not << or >>", () => {
+  const nested = firstToken("<<>, []>");
+  expect(nested.text).toEqual("<");
+  expect(firstToken("<>, []>").name).toEqual("constant.language.all.hclang");
+  expect(firstToken("<<0b0, 0b1>, 5>").text).toEqual("<");
+  expect(firstToken(">>]").text).toEqual(">");
 });
