@@ -31,6 +31,11 @@ export class FrameOps extends Frame {
     return func != null ? this.curry(func, origin, key) : Frame.missing;
   }
 
+  /** The spelling of every built-in operation, in the order of the table. */
+  public operatorNames(): string[] {
+    return Object.keys(this.OpsDict);
+  }
+
   public override toString(): string {
     return this.OpsDict.toString();
   }
