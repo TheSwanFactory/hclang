@@ -396,14 +396,19 @@ It answers `[X, T]`: X is the claim for a list of states `m`, and T lists every
 `m` that is reached. `rows` asks `mini` the one of the other, and answers
 `$!.unsettled` where `parts` refused.
 
+A fold that counts reaches a new state at every place, so `reach` would never
+end. It stops when more than `Most` lists of states are reached, and the claim
+is refused. The claims of `hc/hotel.hc` that `rows` settles reach 16 at most.
+
 It is given the claim and its names as `?~` is, and the types of one place of
 each row.
 ```
+.Most 64;
 .parts (.claim, .sig, .ts)^{.f (sig ^ claim); .bad_ 0; .z (ts & {0b0});
   .E (stage [f, z, 1]); .Ps ((ways ts) & {stage [f, _, 0]}); .n ((E .1) .#);
   .fit ((([E] + Ps) |& {((_ .3) = 1) ?? {(((_ .2) .#) = n) ?? {(_ .1) = (E .1)}}}) .#);
   .next {(_ &|& Ps) & (.m, .P)^{.new ((P .2) &| {_ m}); (((new.#) = n).!) ? {@bad_ 1; 0} : {0}; new}};
-  .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {reach more}};
+  .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {((more.#) .> Most) ? {@bad_ 1; more} : {reach more}}};
   (fit = ((Ps.#) + 1)) ? {.T (reach [E .1]); (bad_ = 1) ? {[]} : {[{un (fw [E .0, m])}, T]}} : {[]}};
 .rows (.claim, .sig, .ts)^{.p (parts [claim, sig, ts]); (((p.#) = 2) ? {[mini [p .0, (.m), [p .1]]]} : {[$!.unsettled]}) .0};
 ```
@@ -467,6 +472,12 @@ A claim may hold any number of folds, and a fold may be of one row.
 # <>
 ; [rows [{((xs | (Odd ())) .odd) = ((xs | (Odd ())) .odd)}, (.xs), [Bit]], (rows [{((xs | (Odd ())) .odd) = 0b0}, (.xs), [Bit]]) = <>]
 # [<>, ()]
+```
+A fold that counts the places has no last state, so its claim is refused.
+```
+.Len {[.n 0; .apply_ {@n (n + 1);}]};
+; rows [{((xs | (Len ())) .n) .< 3}, (.xs), [Bit]]
+# $!!.unsettled
 ```
 ## Rows made from rows: the laws
 

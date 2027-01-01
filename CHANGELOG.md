@@ -13,7 +13,8 @@
   - `mini [claim, names, types]` asks a claim of every value that the types
     list.
   - `rows [claim, names, types]` steps through one or two rows of single bits of
-    any length, and answers `$!.unsettled` where it cannot follow the claim.
+    any length, and answers `$!.unsettled` where it cannot follow the claim or
+    reaches more than 64 states, as with a fold that counts.
   - `settle [claim, names, types]` chooses between them.
   - `stepped [closure, value, watcher]` calls a closure one step at a time and
     shows each step to the watcher before making it.

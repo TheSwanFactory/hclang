@@ -55,6 +55,15 @@ describe("hc/prover.hc, imported", () => {
       .toEqual("0");
   });
 
+  it("refuses a fold that counts, which reaches a new state at every place", () => {
+    const len = ".Len {[.n 0; .apply_ {@n (n + 1);}]}";
+    const short = "{((xs | (Len ())) .n) .< 3}";
+    expect(
+      answer(`${len}; (Prover.rows [${short}, (.xs), [<0b0, 0b1>]]) $! {0}`),
+    )
+      .toEqual("0");
+  });
+
   it("calls the importer's closure a step at a time", () => {
     const stepped = "Prover.stepped [double, 3, Prover.every]";
     expect(answer(`.double {(_ + 1) * 2}; [${stepped}, double 3]`))
