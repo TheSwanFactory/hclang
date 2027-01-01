@@ -9,8 +9,8 @@ follows [07d](07d-HCL-a-survey-of-the-hotel.md). Nothing is ruled.
 ## 1. The answer
 
 1. **The laws of the Hotel settle in HC.** `laws` was asked 20 claims of
-   `hc/hotel.hc` that hand a law to a closure. It answered all 20 as the Hotel
-   does: 15 that are so, and 5 that are not.
+   `hc/hotel.hc` about its laws, 19 of which hand a law to a closure. It
+   answered all 20 as the Hotel does: 15 that are so, and 5 that are not.
 2. **Its answer cannot be made final in HC as HC is.** Nothing can check that a
    claim used its rows only in ways that `laws` knows. On 20 other claims of the
    Hotel it answered `<>` six times for no good reason.
