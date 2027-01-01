@@ -20,6 +20,7 @@ list of types is folded into it, one type at a time.
 .ways {(_ | (Ways [[]])) .all};
 .Contrast <<>, []>;
 .Loose <1, 2, 3>;
+.Bit0 <0b0, 0b1>;
 ; ways [Contrast, Loose]
 # [[<>, 1], [<>, 2], [<>, 3], [[], 1], [[], 2], [[], 3]]
 ; [(ways [Contrast, Contrast, Contrast]).#, ways []]
@@ -30,12 +31,14 @@ list of types is folded into it, one type at a time.
 `mini` is given the claim, its names, and their types. `^` gives the claim its
 names, as `?~` does. A claim of one name is called on the value, and not on a
 list of one. The value is chosen before the call: a call that answers nil inside
-`?` would go on to `:`.
+`?` would go on to `:`. A claim is not about a case for which it errors, so
+those are set aside. If every case errors, the first error is the answer.
 ```
 .mini (.claim, .sig, .ts)^{.f (sig ^ claim);
   .ask {f (((ts.#) = 1) ? {_ .0} : {_})};
-  .all (ways ts); .yes (all |& {ask _}); .no (all |& {(ask _).!});
-  ((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[yes .0, no .0]} : {()}}};
+  .all (ways ts); .run (all |& {(((ask _) $! {0b}) = 0b).!});
+  .yes (run |& {ask _}); .no (run |& {(ask _).!});
+  ((run.#) = 0) ? {ask (all .0)} : {((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[yes .0, no .0]} : {()}}}};
 ; mini [{s = s.!.!}, (.s Contrast), [Contrast]]
 # <>
 ; mini [{s = s.!}, (.s Contrast), [Contrast]]
@@ -98,10 +101,12 @@ there (spec a36/05a). `mini` adds.
 ## When its answer is the whole truth
 
 Only when every type lists all its values. `listed` asks that of one type: it
-lists something, and admits each thing that it lists (spec a36/06c). `sure`
-asks it of all the types of a claim.
+lists something, it admits each thing that it lists, and each is a value and no
+test (spec a36/06c). A value given nothing answers itself, and a test does not.
+`sure` asks it of all the types of a claim.
 ```
-.listed .T^{.vs (T & {_}); ((vs.#) .> 0) ? {((vs |& {(_ ~ T).!}) .#) = 0}};
+.listed {.t [_]; .vs ((t .0) & {_});
+  ((vs.#) .> 0) ? {((vs |& {((_ ~ (t .0)) ? {((_ ()) $! {0b}) = _} : {()}).!}) .#) = 0}};
 .sure {((_ |& {(listed _).!}) .#) = 0};
 ; [Contrast, Loose, <0b0, 0b1>] & {listed _}
 # [<>, <>, <>]
@@ -110,11 +115,16 @@ asks it of all the types of a claim.
 ; [sure [Contrast, Loose], sure [Contrast, <[Contrast]>]]
 # [<>, ()]
 ```
-Every claim above is of types for which `sure` is so. Two kinds of type are not
-caught yet, and `mini` is wrong of them: a type with a law and no values, of
-which no case is run, so that nothing says no; and a type with a test that
-admits itself, which `listed` takes for a value.
-
+Every claim above is of types for which `sure` is so. A type with a law and no
+values lists nothing, and a type with a test in it does not list all that it
+admits. Neither is `listed`, and of such a type `mini` would be wrong.
+```
+.Law <.?+ {_ = _.!.!};>; .Any <{<>}>; .Big <1, {_ .> 5}>;
+; [Law, Any, Big] & {listed _}
+# [(), (), ()]
+; mini [{1 = 2}, (.a Law, .b Bit0), [Law, Bit0]]
+# $!.name-missing...
+```
 ## Rows of any length: a fold that carries a state
 
 A fold over a row is a state and a step, and the step knows only the state and
@@ -139,8 +149,8 @@ later call gives each fold a state, and the claim answers for it.
   .step (.ms, .p)^{(found |&| ms) & (.a, .m)^{[part [p, a .1]] | m}};
   .next {(_ &|& (ways ts)) & (.ms, .p)^{step [ms, p]}};
   .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {reach more}};
-  .all (reach [found & {_ .0}]); .no (all |& {(read _).!});
-  ((no.#) = 0) ? {<>} : {no .0}};
+  .all (reach [found & {_ .0}]); .yes (all |& {read _}); .no (all |& {(read _).!});
+  ((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[yes .0, no .0]} : {()}}};
 ```
 These are two folds of `hc/hotel.hc`, copied: `Stepper`, with the settings of
 `cayley` and of `marked`, and `Walk` and `Clifford`, which are the same two with
@@ -166,7 +176,9 @@ the settings written in.
 .xy (.xs, .ys); .bb [Bit, Bit];
 ```
 `folds` is given the claim as `?~` is, and the types of one place of each row.
-It answers `<>`, or the first states of which the claim is not so.
+It answers as `mini` does: `<>`, or `()` when the claim is so of no state that
+is reached, or states of which it is so and of which it is not. The first state
+is that of rows with no places, so "never" is never for every row.
 ```
 .is-walk {(cayley [xs, ys]) = ((xs |&| ys) | (Walk ())).turns};
 .is-clifford {(marked [xs, ys]) = ((xs |&| ys) | (Clifford ())).turns};
@@ -183,8 +195,8 @@ is not `marked`'s fold, and it does not commute. `?~` shows rows for each.
 .commutes {(cayley [xs, ys]) = (cayley [ys, xs])};
 ; [exchanged, mixed, commutes] & {(folds [_, xy, bb]) = <>}
 # [(), (), ()]
-; (folds [commutes, xy, bb]) & {_ .state}
-# [[0b1, 0b0, 0b1, 0b1], [0b0, 0b1, 0b1, 0b1]]
+; (folds [commutes, xy, bb]) & {_ & {_ .state}}
+# [[[0b0, 0b0, 0b0, 0b0], [0b0, 0b0, 0b0, 0b0]], [[0b1, 0b0, 0b1, 0b1], [0b0, 0b1, 0b1, 0b1]]]
 ; commutes ?~ (.xs Bits, .ys Bits)
 # $!.sometimes...
 ```
@@ -299,7 +311,8 @@ these five ways, and an object answers any other operator as if it were a list.
   .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {reach more}};
   .all (reach [found & {_ .0}]); .no (all |& {(read _).!});
   .new ((cap_ | (Seen [])) .all);
-  ((new.#) = 0) ? {((no.#) = 0) ? {<>} : {no .0}} : {solve [f, ts, found + new]}};
+  .yes (all |& {read _});
+  ((new.#) .> 0) ? {solve [f, ts, found + new]} : {((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[yes .0, no .0]} : {()}}}};
 .laws (.claim, .sig, .ts)^{solve [sig ^ claim, ts, []]};
 ```
 These are from `hc/hotel.hc`, copied.
@@ -342,11 +355,42 @@ meet `with-one`.
 ; [laws [is-walk, xy, bb], (laws [commutes, xy, bb]) = <>]
 # [<>, ()]
 ```
+## One thing to ask
+
+`settle` is given a claim, its names, and their types, and chooses. Where every
+type lists all its values, it asks `mini`. Where every name is a row of bits,
+and the claim `fits` and is `level`, it asks `folds`. Otherwise it answers
+`$!.unsettled`, as `?~` does. It does not ask `laws`, whose answer is not final.
+
+Each branch answers in a list, which is opened at the end, since an answer of
+nil inside `?` would go on to `:`.
+```
+.settle (.claim, .sig, .ts)^{((sure ts) ? {[mini [claim, sig, ts]]} : {
+  ((((ts |& {(_ = <0b0.<>>).!}) .#) = 0) ? {.es (ts & {<0b0, 0b1>});
+    ((fits [claim, sig]) ? {level [claim, sig, es]} : {()}) ? {[folds [claim, sig, es]]} : {[$!.unsettled]}} : {[$!.unsettled]})}) .0};
+.bs [Bits, Bits];
+; [settle [{s = s.!.!}, (.s), [Contrast]], settle [{s = s.!}, (.s), [Contrast]], settle [{(k + l) = (l + k)}, (.k, .l), [Loose, Loose]]]
+# [<>, (), <>]
+; [settle [{b = b.!.!}, (.b), [Bit0]], {b = b.!.!} ?~ (.b Bit0), settle [{b = b.!}, (.b), [Bit0]], {b = b.!} ?~ (.b Bit0)]
+# [<>, <>, (), ()]
+; [settle [{a = b}, (.a, .b), [Bit0, Bit0]], ({a = b} ?~ (.a Bit0, .b Bit0)) $! {0b}]
+# [[[0b0, 0b0], [0b0, 0b1]], 0b]
+; [settle [is-walk, xy, bs], settle [is-clifford, xy, bs], (settle [commutes, xy, bs]) .#]
+# [<>, <>, 2]
+; [settle [{xs = ys}, xy, bs], settle [{alone [cayley, r]}, (.r), [Bits]], settle [{s = 1}, (.s, .r), [Contrast, Bits]], settle [{1 = 2}, (.a), [Law]]] & {(_ = 0) $! {0b}}
+# [0b, 0b, 0b, 0b]
+```
 ## What it does not do yet
 
 `mini` cannot be asked of a row or a list of any length, and `folds` only of
 folds. `folds` does not stop where the states have no end, as in a fold that
-counts. An error in one case is the answer.
+counts. What a constructor makes, `<^C>`, is not taken: a signature does not
+hand over the types of its names.
+
+A case that errors is set aside, so this is "never", of the six cases that do
+not divide by zero. `?~` does not settle it.
 ```
 ; mini [{(1 / (k - l)) = 0}, (.k Loose, .l Loose), [Loose, Loose]]
+# ()
+; mini [{(1 / (k - k)) = 0}, (.k Loose), [Loose]]
 # $!.division-by-zero...
