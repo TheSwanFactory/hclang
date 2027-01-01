@@ -4,7 +4,8 @@
 
 `mini` asks a claim of every value that the types of its names list. It runs
 each case, so it names no operation and has no rule that could be wrong. It is
-the first part of a prover in HC (spec a36/06a, 06b).
+the first part of a prover in HC (spec a36/06a, 06b). `folds` asks a claim of
+rows of any length, where the rows are folded (spec a36/07a, 07b).
 
 It answers as `?~` does: `<>` when the claim is always so, `()` when it never
 is, and otherwise one case of each. This file asks each claim both ways.
@@ -113,10 +114,107 @@ caught yet, and `mini` is wrong of them: a type with a law and no values, of
 which no case is run, so that nothing says no; and a type with a test that
 admits itself, which `listed` takes for a value.
 
+## Rows of any length: a fold that carries a state
+
+A fold over a row is a state and a step, and the step knows only the state and
+one element. So a claim of a fold can be asked of every row at once: take every
+step from every state that was reached, for every element, until no state is
+new. What is so of each state reached is so of every row (spec a36/07a).
+
+A row of any length is stood for by a `Row`, an object that answers `|&|` and
+`|` itself. The claim is called on such rows as it is written, so what it names
+is unfolded by calling it. The first call keeps what each fold starts from. Each
+later call gives each fold a state, and the claim answers for it. A `Row` keeps
+a foul for any other operator that is asked of it.
+```
+.Zip (.h, .ks)^{[.| {h [_, ks]}; 0]};
+.Row (.h, .i)^{.foul {h [0, []]}; [.tag i; .|&| {Zip [h, [i, _ .tag]]}; .| {h [_, [i]]};
+  .= foul; .+^ foul; .+& foul; .+| foul; .+ foul; .- foul; .* foul; .& foul; .|& foul; .&|& foul; .~ foul; .! foul; .# foul; .## foul; 0]};
+.rows (.h, .n)^{(n = 1) ? {Row [h, 0]} : {[Row [h, 0], Row [h, 1]]}};
+.seeds (.f, .n)^{.cap_ []; f (rows [{@cap_ (cap_ + [_]); _ .0}, n]); cap_};
+.pick (.found, .ms, .s)^{(((found |&| ms) |& (.a, .b)^{a = s}) .0) .1};
+.part (.p, .ks)^{((ks.#) = 1) ? {((ks .0) = 0) ? {p .0} : {p .1}} : {[((ks .0) = 0) ? {p .0} : {p .1}, ((ks .1) = 0) ? {p .0} : {p .1}]}};
+.Seen {[.all _; .apply {.s _; (((all |& {_ = s}) .#) = 0) ? {Seen (all + [s])}}]};
+.folds (.claim, .sig, .ts)^{.f (sig ^ claim); .n (ts.#); .found (seeds [f, n]);
+  .read {.ms _; f (rows [{pick [found, ms, _]}, n])};
+  .step (.ms, .p)^{(found |&| ms) & (.a, .m)^{[part [p, a .1]] | m}};
+  .next {(_ &|& (ways ts)) & (.ms, .p)^{step [ms, p]}};
+  .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {reach more}};
+  .all (reach [found & {_ .0}]); .no (all |& {(read _).!});
+  ((no.#) = 0) ? {<>} : {no .0}};
+.fits (.claim, .sig, .ts)^{.found (seeds [sig ^ claim, ts.#]); ((found.#) .> 0) ? {((found |& {((_ .1) .#) = 0}) .#) = 0}};
+```
+These are two folds of `hc/hotel.hc`, copied: `Stepper`, with the settings of
+`cayley` and of `marked`, and `Walk` and `Clifford`, which are the same two with
+the settings written in.
+```
+.step (.swapped, .here, .there, .right, .i, .j, .mark)^{((swapped = 0b1) ? {there} : {here}) +^ (i +& (right +^ (j +& mark)))};
+.Stepper {[.swap (_ .0); .gather (_ .1); .mark (_ .2); .state [0b0, 0b0, 0b0, 0b0]; .apply_ (.i, .j)^{
+  .h (state .0); .t (state .1); .l (state .2); .r (state .3);
+  @state [(step [swap [i, j], h, t, r, i, j, mark]), (step [swap [j, i], t, h, l, j, i, mark]), (gather [l, i]), (gather [r, j])];
+}]};
+.turn (.swap, .gather, .mark, .x, .y)^{((x |&| y) | (Stepper [swap, gather, mark])).state .0};
+.at-right (.i, .j)^{j}; .any (.x, .y)^{x +| y}; .never (.i, .j)^{0b0}; .odd (.x, .y)^{x +^ y};
+.cayley (.x, .y)^{turn [at-right, any, 0b1, x, y]};
+.marked (.x, .y)^{turn [never, odd, 0b1, x, y]};
+.Walk {[.turns 0b0; .swapped 0b0; .left-away 0b0; .right-away 0b0;
+  .apply_ (.i, .j)^{.t turns; .s swapped; .l left-away; .r right-away;
+    @turns ((i +& (j +^ r)) +^ ((j = 0b1) ? s : t));
+    @swapped ((j +& (i +^ l)) +^ ((i = 0b1) ? t : s));
+    @left-away (l +| i);
+    @right-away (r +| j)}]};
+.Clifford {[.turns 0b0; .right-odd 0b0; .apply_ (.i, .j)^{.t turns; .r right-odd; @turns ((i +& (j +^ r)) +^ t); @right-odd (r +^ j)}]};
+.Bit <0b0, 0b1>; .Bits <0b0.<>>;
+.xy (.xs, .ys); .bb [Bit, Bit];
+```
+`folds` is given the claim as `?~` is, and the types of one place of each row.
+It answers `<>`, or the first states of which the claim is not so.
+```
+.is-walk {(cayley [xs, ys]) = ((xs |&| ys) | (Walk ())).turns};
+.is-clifford {(marked [xs, ys]) = ((xs |&| ys) | (Clifford ())).turns};
+; [folds [is-walk, xy, bb], is-walk ?~ (.xs Bits, .ys Bits)]
+# [<>, <>]
+; [folds [is-clifford, xy, bb], is-clifford ?~ (.xs Bits, .ys Bits)]
+# [<>, <>]
+```
+Three claims that are not so. `cayley` is not `Walk` with the rows exchanged, it
+is not `marked`'s fold, and it does not commute. `?~` shows rows for each.
+```
+.exchanged {(cayley [xs, ys]) = ((ys |&| xs) | (Walk ())).turns};
+.mixed {(marked [xs, ys]) = ((xs |&| ys) | (Walk ())).turns};
+.commutes {(cayley [xs, ys]) = (cayley [ys, xs])};
+; [exchanged, mixed, commutes] & {(folds [_, xy, bb]) = <>}
+# [(), (), ()]
+; (folds [commutes, xy, bb]) & {_ .state}
+# [[0b1, 0b0, 0b1, 0b1], [0b0, 0b1, 0b1, 0b1]]
+; commutes ?~ (.xs Bits, .ys Bits)
+# $!.sometimes...
+```
+A claim may hold any number of folds, and a fold may be of one row.
+```
+.four {((cayley [xs, ys]) +^ (marked [xs, ys])) = (((xs |&| ys) | (Walk ())).turns +^ ((xs |&| ys) | (Clifford ())).turns)};
+; folds [four, xy, bb]
+# <>
+.Odd {[.odd 0b0; .apply_ {@odd (odd +^ _);}]};
+; [folds [{((xs | (Odd ())) .odd) = ((xs | (Odd ())) .odd)}, (.xs), [Bit]], (folds [{((xs | (Odd ())) .odd) = 0b0}, (.xs), [Bit]]) = <>]
+# [<>, ()]
+```
+## When `folds` may be asked
+
+Only of a claim that uses its rows by zip and fold alone. `fits` asks that: the
+claim has a fold, and no `Row` kept a foul.
+```
+; [fits [is-walk, xy, bb], fits [{xs = ys}, xy, bb], fits [{(xs +^ ys) = 0b1}, xy, bb], fits [{((cayley [xs, ys]) = 0b0) = ((xs.#) = 0)}, xy, bb]]
+# [<>, (), (), ()]
+```
+An object is not asked when it is on the right of an operator, so a `Row` there
+keeps no foul, and `fits` does not see it (spec a36/06, section 2.1).
+
 ## What it does not do yet
 
-`mini` cannot be asked of a row or a list of any length. An error in one case
-is the answer.
+`mini` cannot be asked of a row or a list of any length, and `folds` only of
+folds. `folds` does not stop where the states have no end, as in a fold that
+counts. An error in one case is the answer.
 ```
 ; mini [{(1 / (k - l)) = 0}, (.k Loose, .l Loose), [Loose, Loose]]
 # $!.division-by-zero...
