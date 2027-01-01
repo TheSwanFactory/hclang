@@ -3,13 +3,9 @@
 An Anum is one magnitude plus a unit direction given by signed fractions.
 It is the lossy projection described in spec/a14-zenum/06.
 
-Rank 2 is magnitude + unit complex (two signed fractions).
-Rank 3 is magnitude + unit quaternion (four signed fractions).
+The direction array length selects the algebra (2 = complex, 4 = quaternion, …).
+No arithmetic is special-cased by rank; the product walks the length.
 The principal argument is a derived reading, not the stored form.
-
-This sketch supports construction, normalisation, argument, opposite,
-and rank-2 composition (complex multiplication of the unit directions,
-product of the magnitudes).
 ```
 
 .is-count {_ ~ (0.<>)};
@@ -26,12 +22,16 @@ positive Count. The magnitude is kept separate.
 .negate-dir {.w _; w & {(0 - _)}};
 
 ```
-Complex multiplication of two unit directions (rank 2).
-(a+bi)(c+di) = (ac-bd) + (ad+bc)i
+Product of two unit directions, dispatched by length.
+Length 2 is complex multiplication.
+Other lengths refuse until their algebra is supplied.
 ```
-.complex-mul {.a _; .x (a .0); .y (a .1);
-  .xr (x .0); .xi (x .1); .yr (y .0); .yi (y .1);
-  [((xr * yr) - (xi * yi)), ((xr * yi) + (xi * yr))]};
+.dir-product {.a _; .x (a .0); .y (a .1);
+  .n (x.#);
+  ((n = (y.#)) ? {(n = 2)}) ? {
+    .xr (x .0); .xi (x .1); .yr (y .0); .yi (y .1);
+    [((xr * yr) - (xi * yi)), ((xr * yi) + (xi * yr))]
+  } : {$!!.anum-rank-domain}};
 
 ```
 Minimal atan2 stand-in for demonstration: returns a Count standing for the
@@ -55,7 +55,7 @@ quadrant-aware argument in units of π/4. Not a real floating-point atan2.
     .* {.x _; .d _^;
       (is-array x) ? {$!!.invalid-anum} : {
         .mag ((d .magnitude) * (x .magnitude));
-        .dir (complex-mul [d .direction, x .direction]);
+        .dir (dir-product [d .direction, x .direction]);
         .u (unit-of dir);
         .p_ [.magnitude mag; .direction u;];
         .p_.^ anum-class; p_
