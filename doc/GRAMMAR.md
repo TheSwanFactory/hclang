@@ -119,10 +119,11 @@ Reading the current instant is a grant rather than a literal. It is spelled
   `0c13`, `0o755`, `0xDEADBEEF`, `0d27`, `0v012v`, `0sQUJD`. A base sigil with
   no digit after it is the empty Bits of that grain: `0b`, `0c`, `0o`, `0x`,
   `0d`, `0v`, `0s`, beside `\0\` for bytes
-- **Scalar numeric converters**: `0n` (Count), `0z` (Int), `0f` (Decimal), `0q`
-  (Rational), `0r` (inexact Number). Bare sigils only: attached digits, letters,
-  or underscores (`0n1`, `0q1`) are lexical errors. Any other letter right after
-  a leading `0` is reserved (`0p1`, `0X5`)
+- **Typed zeroes (acting as scalar numeric converters)**: `0n` (Count), `0z`
+  (Int), `0f` (Decimal), `0q` (Rational), `0r` (inexact Number), beside the BCD
+  typed zero `0d`. The five scalar typed zeroes are bare sigils only: attached
+  digits, letters, or underscores (`0n1`, `0q1`) are lexical errors. Any other
+  letter right after a leading `0` is reserved (`0p1`, `0X5`)
 - **Base 64**: the digits are the URL-safe ones of RFC 4648, so `-` and `_` are
   digits and case matters. `+`, `/` and `=` are operators, as after any number
 - **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits,
