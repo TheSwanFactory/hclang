@@ -1347,10 +1347,16 @@ promotes up the ladder and comes down through `castRatio` and the rung's
 exact value of a finite host number, which arithmetic never asks for;
 `FrameBits.castFrom` keeps the bits and takes the grain. An answer of `null` is
 `$!.cast-domain`, and `undefined` leaves the application to what it was, so no
-receiver asks what kind its argument is. An aggregate that declares its own
-application, such as a Denum, asks `castOfDeclared` in place of `castOf`: there
-a type answers the value when it has that type and `$!.cast-domain` otherwise,
-so the declared rule never receives a type
+receiver asks what kind its argument is. `FrameTypedZero` exposes the five bare
+scalar typed zeroes (`0n`, `0z`, `0f`, `0q`, `0r`, #746) acting as converters,
+routed from `FrameBits.SYNTAX`: each holds the canonical `FrameType` for its
+rung, decodes Bits through the shared `Frame.decodedNumber()` protocol (also
+used by `0d` when encoding non-decimal Bits), and delegates to
+`FrameType.castOf`, refusing any non-numeric or unrepresentable value with
+`$!.cast-domain`. An aggregate that declares its own application, such as a
+Denum, asks `castOfDeclared` in place of `castOf`: there a type answers the
+value when it has that type and `$!.cast-domain` otherwise, so the declared rule
+never receives a type
 ([a33/12d](../../spec/a33-shannons-hotel/12d-Ternary-the-denum-fixed.md)). The
 same record has the one exception to the floor of a declared Size: a receiver
 that states a positive rank, `.*%`, may have the Size 0. A count is also what
@@ -1389,16 +1395,17 @@ Flop/Cart/Zip, and raw Denumeration, whose loads are the widths of the pieces. A
 value's base is how it is cut and written: a grain, a prefix, its digits, and
 where it fills. Two bases may share a grain, as `0x` and `0d` do. A join
 converts the right side to the receiver's base and fills its last piece with
-zeros, on the left in every base but `0s` (a29/08). `0d` alone answers a Count
-instead. The bitwise operators have no receiver, so they take the greatest
-common divisor of the two grains, at the base whose every piece is a value. `+^`
-is not one of them: it answers in the base of its left side, filled as a join
-fills (#733). Applied to any other value, `FrameBits.apply` takes in what has
-bits (#663): text as one byte for each character, a list as each element applied
-in turn, and a nonnegative integer in as many digits of the receiver's base as
-it needs. A sigil alone spells the empty Bits of its base (`0c`). What has no
-bits is refused with `$!.bit-domain`, where the receiver once answered itself
-and dropped the argument. `orderAgainst` orders two Bits bit by bit over their
+zeros, on the left in every base but `0s` (a29/08). `0d` is a pure BCD receiver
+(`0d 0x1b` is `0d27`), and reading Bits as a Count belongs to `0n`. The bitwise
+operators have no receiver, so they take the greatest common divisor of the two
+grains, at the base whose every piece is a value. `+^` is not one of them: it
+answers in the base of its left side, filled as a join fills (#733). Applied to
+any other value, `FrameBits.apply` takes in what has bits (#663): text as one
+byte for each character, a list as each element applied in turn, and a
+nonnegative integer in as many digits of the receiver's base as it needs. A
+sigil alone spells the empty Bits of its base (`0c`). What has no bits is
+refused with `$!.bit-domain`, where the receiver once answered itself and
+dropped the argument. `orderAgainst` orders two Bits bit by bit over their
 shared width, the shorter first, so the grain does not count (a32/01, 4.1); the
 ordering operators ask it of any left operand, and `Frame` answers that it has
 no order. `=` compares bits and width; the base is `valueType()`, so `==`

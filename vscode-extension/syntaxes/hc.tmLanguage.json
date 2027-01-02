@@ -288,6 +288,11 @@
           "comment": "Binary-coded decimal: 0d27"
         },
         {
+          "name": "constant.numeric.typed-zero.hclang",
+          "match": "\\b0[nzfqr]\\b",
+          "comment": "Typed zeroes acting as scalar numeric converters: 0n (Count), 0z (Int), 0f (Decimal), 0q (Rational), 0r (Number)"
+        },
+        {
           "name": "constant.numeric.integer.decimal.hclang",
           "match": "\\b\\d+\\b",
           "comment": "Decimal: 123"

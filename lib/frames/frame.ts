@@ -1646,6 +1646,17 @@ export class Frame extends MetaFrame {
   }
 
   /**
+   * The nonnegative integer these bits spell, when this frame is Bits (tens
+   * for BCD, unsigned bits for every other base; #746). Undefined for anything
+   * else.
+   *
+   * @ignore
+   */
+  public decodedNumber(): bigint | undefined {
+    return undefined;
+  }
+
+  /**
    * The rank at which values of this frame's type are read, which its type
    * answers as `.*%` (#730). Undefined when the type has none: only Bits have,
    * and theirs is the grain.

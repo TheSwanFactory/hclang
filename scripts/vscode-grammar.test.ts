@@ -74,8 +74,29 @@ Deno.test("each base's digits are one number, and no other digit is (#705)", () 
   expect(first("0o")).toEqual(`${integer}.octal.hclang`);
   expect(first("0x")).toEqual(`${integer}.hexadecimal.hclang`);
   expect(first("0v")).toEqual(`${integer}.base32.hclang`);
+  for (const sigil of ["0n", "0z", "0f", "0q", "0r"]) {
+    expect(first(sigil)).toEqual("constant.numeric.typed-zero.hclang");
+  }
   for (
-    const source of ["0c4", "0c14", "0X5", "0vw", "0V1", "0d2a", "0D2", "0S"]
+    const source of [
+      "0c4",
+      "0c14",
+      "0X5",
+      "0vw",
+      "0V1",
+      "0d2a",
+      "0D2",
+      "0S",
+      "0n1",
+      "0z2",
+      "0f0",
+      "0q1",
+      "0r3",
+      "0na",
+      "0n_",
+      "0N",
+      "0Q",
+    ]
   ) {
     expect(first(source)).toBeUndefined();
   }

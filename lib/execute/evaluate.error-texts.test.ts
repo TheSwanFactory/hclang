@@ -198,6 +198,7 @@ describe("execute: error texts (spec a32/01, section 1)", () => {
         "$!!",
         "name$x",
         "0t1",
+        "0n1",
         "'unterminated",
         "''",
         "'a<b'",

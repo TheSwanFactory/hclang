@@ -1,5 +1,6 @@
 import { FrameInt } from "./frame-int.ts";
 import { FrameCount } from "./frame-count.ts";
+import { FrameTypedZero } from "./frame-typed-zero.ts";
 import { Frame } from "./frame.ts";
 import { FrameAtom } from "./frame-atom.ts";
 import { hasCharacterContent } from "./frame-text.ts";
@@ -144,11 +145,19 @@ export class FrameBits extends FrameAtom {
   ] as const satisfies readonly SigilStart[];
 
   /**
-   * What a leading zero reserves: any letter right after it names a base, so
-   * one that spells no grain is a lexical error. Read as zero times a name, as
-   * it once was, a mistyped base such as `0B1` could answer `0`.
+   * What a leading zero reserves: any letter right after it names a base or a
+   * scalar numeric converter, so one that spells neither is a lexical error.
+   * Read as zero times a name, as it once was, a mistyped base such as `0B1`
+   * could answer `0`.
    */
   private static readonly BASE_LETTER = /^\p{L}$/u;
+
+  /**
+   * Characters forbidden right after a bare typed zero (`0n`,
+   * `0z`, `0f`, `0q`, `0r`): attached digits, letters, or underscores are
+   * refused explicitly rather than introducing five literal grammars (#746).
+   */
+  private static readonly TYPED_ZERO_ATTACHED = /^[\p{L}\d_]$/u;
 
   /** The digit spellings; `FrameBytePayload.SYNTAX` reads the byte spelling. */
   public static readonly SYNTAX: AtomSyntax = {
@@ -159,13 +168,26 @@ export class FrameBits extends FrameAtom {
       // The leading zero is part of the lexeme, so it is also the character an
       // adjacent anchor would abut when the body is still empty.
       const lexeme = `${FrameBits.BITS_START}${source}`;
-      // The leading zero admits a base sigil or a decimal digit.
+      // The leading zero admits a base sigil, a typed zero, or a digit.
       if (source === "") {
         const isBase = Object.hasOwn(DIGIT_BASES, char);
-        if (!isBase && FrameBits.BASE_LETTER.test(char)) {
+        const isTypedZero = FrameTypedZero.hasSigil(char);
+        if (!isBase && !isTypedZero && FrameBits.BASE_LETTER.test(char)) {
           return lexFailure("blob-base", `${lexeme}${char}`);
         }
-        return includeOrReserve(char, isBase || /\d/.test(char), lexeme);
+        return includeOrReserve(
+          char,
+          isBase || isTypedZero || /\d/.test(char),
+          lexeme,
+        );
+      }
+
+      // Scalar typed zeroes are bare sigils only; refuse attached digits/words.
+      if (FrameTypedZero.hasSigil(source)) {
+        if (FrameBits.TYPED_ZERO_ATTACHED.test(char)) {
+          return lexFailure("typed-zero-form", `${lexeme}${char}`);
+        }
+        return includeOrReserve(char, false, lexeme);
       }
 
       // A base sigil with no digit is complete: the empty Bits of that grain.
@@ -175,6 +197,9 @@ export class FrameBits extends FrameAtom {
     },
     finish: (): ScanResult => completeAtEnd(),
     fromSource: (source: string): Frame => {
+      if (FrameTypedZero.hasSigil(source)) {
+        return FrameTypedZero.for(source);
+      }
       const lexeme = `${FrameBits.BITS_START}${source}`;
       return /^\d+$/.test(lexeme)
         ? FrameCount.for(lexeme)
@@ -364,16 +389,14 @@ export class FrameBits extends FrameAtom {
    * Bits from a base that fills at the end are the exception: what is left over
    * there is its fill, so it is dropped, and `\0\ 0sQQ` is `\1\A`.
    *
-   * Decimal digits are not a cut of other bits, so they are written from the
-   * number those spell. `0d` alone answers that number itself, which is how
-   * Bits are read as one: `0d 0xf` is `15` (#727).
+   * Decimal digits are not a cut of other bits, so non-decimal Bits are
+   * written from the number they spell (#727, #746): `0d 0x1b` is `0d27`, and
+   * `0d 0d27` keeps its decimal digits. Reading Bits as a Count belongs to
+   * `0n`.
    */
   private join(right: FrameBits): Frame {
-    if (this.base.decimal) {
-      if (this.width === 0) return Frame.count(right.number());
-      if (!right.base.decimal && right.width > 0) {
-        return this.withNumber(right.value);
-      }
+    if (this.base.decimal && !right.base.decimal && right.width > 0) {
+      return this.withNumber(right.decodedNumber());
     }
     if (right.base.fillsEnd && !this.base.fillsEnd) {
       const spare = right.width % this.grain;
@@ -394,7 +417,7 @@ export class FrameBits extends FrameAtom {
   }
 
   /** The number these bits spell, which decimal digits spell in tens. */
-  private number(): bigint {
+  public override decodedNumber(): bigint {
     return this.base.decimal ? BigInt(this.nibbles() || "0") : this.value;
   }
 

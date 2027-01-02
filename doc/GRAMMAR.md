@@ -116,10 +116,13 @@ Reading the current instant is a grant rather than a literal. It is spelled
 
 - **Raw bytes**: `\5\Bytes` (backslash prefix)
 - **Binary, quaternary, octal, hex, decimal, base 32 and base 64**: `0b101`,
-  `0c13`, `0o755`, `0xDEADBEEF`, `0d27`, `0v012v`, `0sQUJD`. Any other letter
-  right after a leading `0` is reserved for a base, so it is a lexical error
-  (`0q1`, `0X5`). A sigil with no digit after it is the empty Bits of that
-  grain: `0b`, `0c`, `0o`, `0x`, `0d`, `0v`, `0s`, beside `\0\` for bytes
+  `0c13`, `0o755`, `0xDEADBEEF`, `0d27`, `0v012v`, `0sQUJD`. A base sigil with
+  no digit after it is the empty Bits of that grain: `0b`, `0c`, `0o`, `0x`,
+  `0d`, `0v`, `0s`, beside `\0\` for bytes
+- **Scalar numeric converters**: `0n` (Count), `0z` (Int), `0f` (Decimal), `0q`
+  (Rational), `0r` (inexact Number). Bare sigils only: attached digits, letters,
+  or underscores (`0n1`, `0q1`) are lexical errors. Any other letter right after
+  a leading `0` is reserved (`0p1`, `0X5`)
 - **Base 64**: the digits are the URL-safe ones of RFC 4648, so `-` and `_` are
   digits and case matters. `+`, `/` and `=` are operators, as after any number
 - **Grain**: the pieces `&` hands out are bytes, bits, two bits, three bits,
@@ -1090,7 +1093,9 @@ A single name with a schema is written tight, like `.n^{…}`, because
 - `\...\` - Raw bytes
 - `0b...`, `0c...`, `0o...`, `0x...`, `0d...`, `0v...`, `0s...` - Explicit-base
   blobs
-- `0` and any other letter - Reserved for a base, and a lexical error
+- `0n`, `0z`, `0f`, `0q`, `0r` - Bare scalar typed zeroes acting as converters
+  (no attached digits)
+- `0` and any other letter - Reserved, and a lexical error
 
 ### Operators
 

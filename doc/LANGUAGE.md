@@ -371,6 +371,24 @@ compares there, and a cast down from it reads the number's exact value:
 # [9007199254740992, 2, 0.5]
 ```
 
+Each scalar rung also has a bare first-class converter sigil: `0n` (Count), `0z`
+(Int), `0f` (Decimal), `0q` (Rational) and `0r` (inexact Number). Applied to a
+number, a converter delegates to the rung's cast; applied to Bits, it reads the
+bits as a nonnegative integer (tens for `0d`, unsigned bits for every other
+base) and casts that Count to the requested rung. These are bare sigils, not
+additional literal bases, so attached digits such as `0n1` are lexical errors.
+
+```hc
+; [0n 0xff, 0z 27, 0f (1 / 8), 0q 0.125, 0r (1 / 3)]
+# [255, 27, 0.125, 1/8, 0.3333333333333333]
+; [(0z 27) == (28 - 1), (0z 27) == 27, 0q 2, (0q 2) == (2 ((1 / 3).<>))]
+# [<>, (), 2/1, <>]
+; [0n 0d27, 0n 0x27, 0n (0x 27), 0n (0d 27)]
+# [27, 39, 27, 27]
+; [0n (-2), 0n 2.5, 0f (1 / 3)]
+# [$!.cast-domain -2 (0).<>, $!.cast-domain 2.5 (0).<>, $!.cast-domain 1/3 (0.0).<>]
+```
+
 ```hc
 ; 1 / 3
 # 1/3
@@ -456,10 +474,11 @@ human-readable document.
 - `\5\Bytes`
 - `0b101`, `0c13`, `0o755`, `0xDEADBEEF`, `0d27`, `0v012v`, `0sQUJD`
 
-Any other letter right after a leading `0` is reserved for a base HC does not
-have yet, so `0q1` and `0X5` are lexical errors. A sigil with no digit after it,
-such as `0x`, is the empty Bits of its grain. A space keeps the product: `0 q1`
-is zero times `q1`.
+`0n`, `0z`, `0f`, `0q` and `0r` are bare scalar typed zeroes acting as
+converters (no attached digits: `0q1` is `$!.lex-typed-zero-form 0q1`). Any
+other letter right after a leading `0` is reserved, so `0p1` and `0X5` are
+lexical errors. A base sigil with no digit after it, such as `0x`, is the empty
+Bits of its grain. A space keeps the product: `0 q1` is zero times `q1`.
 
 ```hc
 ; \5\Bytes
@@ -540,19 +559,18 @@ together as they are.
 So read base 64 with `\0\ xs` and not with a fold: one piece of `0s` is too
 small to make a byte, and `0sQUJD | \0\` is `\0\`.
 
-`0d` is how Bits are read as a number. Applied to Bits, it answers the number
-they spell and not a row, so arithmetic can use it. Once it has digits, it is
-given the digits of that number.
+`0n` is the Count typed zero that reads Bits as a Count (alongside `0z`, `0f`,
+`0q`, `0r` for the other scalar rungs). `0d` is the BCD typed zero and acts as a
+pure binary-coded decimal receiver, empty or not: applied to non-decimal Bits it
+writes the number they spell as decimal digits, and applied to `0d` Bits it
+joins their digits.
 
 ```hc
-; [0d 0xf, 0d 0b0011, (0d 0xf) + 1, 0d 0d27]
+; [0n 0xf, 0n 0b0011, (0n 0xf) + 1, 0n 0d27]
 # [15, 3, 16, 27]
-; [0d2 0d7, 0d1 0xf, 0x 0d27, 0x (0d 0x1b)]
-# [0d27, 0d115, 0x27, 0x1b]
+; [0d 0x1b, 0d 0xf, 0d 0d27, 0d2 0d7, 0d1 0xf, 0x 0d27, 0x (0n 0x1b)]
+# [0d27, 0d15, 0d27, 0d27, 0d115, 0x27, 0x1b]
 ```
-
-A fold into `0d` still answers, but does not read the row, since the first piece
-is already a number: `0x1b | 0d` is `0xb`. Write `0d xs`.
 
 Bits applied to a value take in what has bits (#663). Bits are joined, as above.
 Text gives one byte for each character, and a list gives each of its elements in
@@ -1479,309 +1497,3 @@ without descending into their candidate graphs.
 **complete** Size as a load. A Denum stores no Count; its Count is its number of
 loads. The loads are never padded by observation. A ranked Denum,
 `Denum [.*% r; …]`, wraps its loads onto 2 ** r addresses. Two Denums of
-different positive ranks combine at the higher rank, and rank zero never
-converts. The canonical empty Denum, like an ordinary empty Frame, has Count 0
-and unit terminal Size 1. Denum Size is the numerical load total. See
-[FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits.
-
-Three names read a frame as a number with a rank, and answer a value of an HC
-class. `.#+` answers a Denum, which keeps every load. `.#-` answers a Zenum,
-where the two ends of each axis have cancelled. `.#=` answers an Anum, which
-holds the square of the length, and the share of it on each axis. They read a
-row of bits at its grain, and an array at the rank it states.
-
-```hc
-.kinds (0c0113.#+);
-; [kinds & {_}, (kinds.#-) & {_}, (kinds.#=) & {_}, (kinds.#=).squared]
-# [[1, 2, 0, 1], [1, 1], [1/2, 1/2], 2]
-```
-
-A Zenum and an Anum keep what they were read from, and `=` does not compare it.
-`.#+` and `.#-` answer it. Where a Zenum was read from no Denum, or was written
-over since, `.#+` answers the smallest one that reads as it.
-
-```hc
-; “” ((kinds.#=).#+)
-# “Denum [.*% 2; 1, 2, 0, 1]”
-; ([.*% 2; 1, 1].#-) = (kinds.#-)
-# <>
-; “” (([.*% 2; 1, 1].#-).#+)
-# “Denum [.*% 2; 1, 1, 0, 0]”
-```
-
-All three multiply under a sign rule, `.*-`, as they all have a rank, `.*%`. The
-default makes rank 2 the complex numbers. A rule is a Zenum with a 1 or a -1 for
-each pair of axes, and `.with-rule` supplies one.
-
-```hc
-.z ([.*% 2; 1, 1].#-);
-.s (z.with-rule [.*% 3; 1, 1, 1, 1]);
-; [(z.*-) & {_}, (z * z) & {_}, (s * s) & {_}, z * s]
-# [[1, 1, 1, -1], [0, 2], [2, 2], $!!.sign-rule-mismatch]
-```
-
-A Size of zero comes about in two ways, and in no other. Each is decided by what
-a frame states, and never by what kind of frame it is.
-
-- **A declared Size of zero, on a frame that states a positive rank.** A frame
-  with `.*% 1` or more counts entries, and may have none. So a ranked Denum of
-  zero has Size 0. On any other frame a declared Size of zero is answered as 1,
-  whether it is a value or a closure, inherited or reached through `..`.
-- **A list whose children all have Size 0.** Size adds, so the total is 0.
-
-An empty frame is neither: it declares nothing and has no children, and its Size
-is 1.
-
-```hc
-; [[.*% 1; .## 0].##, [.*% 1; .## {0}].##, [.## 0].##, [.*% 0; .## 0].##]
-# [0, 0, 1, 1]
-; [[[.*% 1; .## 0]].##, [[.*% 1; .## 0], [.*% 1; .## 0]].##, [].##, [[]].##]
-# [0, 0, 1, 1]
-```
-
-A failed observation of the host or of a child propagates unchanged. No closure
-execution, resource read, stream consumption or schema match is needed for these
-observations. `.#` keeps its nil/all application behavior, and a leading
-receiverless `.##` is an address. A runtime error short-circuits evaluation as
-usual, although its stored atom has Size 1.
-
-## Predefined Operators
-
-### Conditionals
-
-The ternary operator can be broken into two binary operators (with slightly
-different semantics).
-
-In Homoiconic C, these are not special forms, but simply pre-defined on the root
-object, and overridden by nil (or more precisely, vice-versa).
-
-Most objects evaluate the argument of `?` and answer themselves for `:`. Nil
-does the reverse: it answers nil for `?` and evaluates the argument of `:`. So
-`?` reads as "then", and `:` as "or else".
-
-There are two nos. Nil is what a test answers, and `[]` is the opposite of `<>`.
-`?` and `|&` read both as no. `:` runs only for nil, so a branch may answer an
-empty list: `c ? {[]} : {e}` is `[]` when `c` is so. The two nos are not `=`,
-because no list is nil. So compare two answers by their opposites, as
-`x.! = y.!`: the opposite of either no is `<>`.
-
-```hc
-; [[] ? 1 : 2, () ? 1 : 2, [0] ? 1 : 2, <> ? {[]} : {7}, [] : 7]
-# [2, 2, 1, [], []]
-; [(1 = 2) = (1 = 1).!, (1 = 2).! = (1 = 1).!.!]
-# [(), <>]
-```
-
-```hc
-; 1 ? {2 + 2}
-# 4
-; 1 : {2 + 2}
-# 1
-```
-
-```hc
-; () ? {2 + 2}
-# ()
-; () : {2 + 2}
-# 4
-```
-
-Together they act like the ternary operator. A branch need not be a closure:
-
-```hc
-; ( 1 .> 5 ) ? 100 : 10
-# 10
-; 5 ? 3 : 1
-# 3
-```
-
-That works because each operator applies its right operand to nil. Nil calls a
-closure and has no effect on any other value, except a declaration awaiting its
-value, which it binds.
-
-`:` sees only what `?` answered. So that the two match the ternary operator, `?`
-answers `[]` when its branch answers nil. `??` answers exactly what the branch
-does, so a nil falls through:
-
-```hc
-; 5 ? {()} : {1}
-# []
-; 5 ?? {()} : {1}
-# 1
-```
-
-Both nos are no to the next `?`, but they print differently. Write `??` between
-two tests, to answer what the second one says:
-
-```hc
-; [5 ? {1 = 2}, 5 ?? {1 = 2}]
-# [[], ()]
-```
-
-### Iterators
-
-Iteration is application, twice. Both operators apply each element of the left
-operand to the right operand, and differ only in what becomes of each answer.
-
-We use `&` for map: it keeps the answers apart, one per element.
-
-```hc
-; [1, 2, 3] & { _ + 1 }
-# [2, 3, 4]
-```
-
-We use `|` for reduce, in homage to the UNIX pipeline: each answer becomes the
-receiver for the next element. No operator carries a combining rule of its own;
-what the reduce starts from supplies it. An aggregate collects, text joins, and
-a number multiplies:
-
-```hc
-; [1, 2, 3] | []
-# [1, 2, 3]
-; [1, 2, 3] | “”
-# “123”
-; [1, 2, 4] | 1
-# 8
-```
-
-A frame supplies any other rule by declaring `apply` (`apply_` when it writes
-the frame):
-
-```hc
-; .Summer {[.total _; .apply_ {@total (total + _);}]};
-; ([1, 2, 4] | (Summer 0)) .total
-# 7
-```
-
-`&|` maps and then splices each answer's elements into one fresh array, so it
-concatenates:
-
-```hc
-; [1, 2, 3] &| { [_, _] }
-# [1, 1, 2, 2, 3, 3]
-```
-
-`|&` filters. It keeps each element for which the test does not answer a no, nil
-or `[]`, and keeps it whole. `.!` after the test keeps the others, and the Count
-of what is kept is how many passed:
-
-```hc
-; [1, 2, 3, 4] |& {_ .> 2}
-# [3, 4]
-; [1, 2, 3, 4] |& {(_ .> 2).!}
-# [1, 2]
-; ([1, 2, 3, 4] |& {_ .> 1}) .#
-# 3
-```
-
-A test that errors has said neither yes nor no, so which elements belong is not
-known. `|&` then answers the error, where `&` and `&|` would list it. So the
-Count of what `|&` answers never takes a broken test for one that passed. Inside
-`&|` the error is listed once for each time the filter ran, and is counted:
-
-```hc
-; ([1, 2, “a”] |& {_ .> 1}) .#
-# $!.numeric-domain...
-; ([1, 2] &| {[1, 2, “a”] |& {_ .> 1}}) .#
-# 2
-```
-
-Doubling either operator (`&&`, `||`) streams `[key, value]` tuples instead of
-values: the visible properties in declaration order, then the elements by index.
-See `doc/apply-tutorial.md` for the full treatment. (Before v0.15.0, `|` and `&`
-were assigned the other way around.)
-
-### Walking Code
-
-`&` over a closure hands out its source, one piece at a time, and runs none of
-it. A fold of the pieces runs them:
-
-```hc
-; {4 + 5} & {_}
-# [4, +, 5]
-; ({4 + 5} & {_}) | ()
-# 9
-```
-
-A piece that is a word says its kind by its type. It is a name, `.a`; a word
-that is looked up, `a`; an operator, `+`; or an end, `;` or `,`. A kind is made
-from a piece, and asked as any type is:
-
-```hc
-.Name ((({.a} & {_}) .0).<>); .Look ((({a} & {_}) .0).<>);
-.Op ((({a + b} & {_}) .1).<>); .End ((({a; b} & {_}) .1).<>);
-; ({.a b + 1;} & {_}) & {[_ ~ Name, _ ~ Look, _ ~ Op, _ ~ End]}
-# [[<>, (), (), ()], [(), <>, (), ()], [(), (), <>, ()], [(), (), (), ()], [(), (), (), <>]]
-```
-
-What waits for a call shows what it holds when it is walked. A curry, which is
-an operator with its left side, walks as the two, and a fold of them is the
-curry again:
-
-```hc
-; [(1 +) & {_}, ((1 +) & {_}) | (), (((1 +) & {_}) | ()) 2]
-# [[1, +], (1 +), 3]
-```
-
-A closure whose signature gives a name a value is walked under that value, so
-its pieces fold to what its call answers:
-
-```hc
-.held ((.r 5) ^ {r + 1});
-; [held (), (held & {_}) | ()]
-# [6, 6]
-```
-
-The names of a signature, each with a value and a `;`, declare those values in a
-fold. A closure's pieces after them fold as a call with those values:
-
-```hc
-.f (.law, .r)^{law + r};
-.semi (({a; b} & {_}) .1);
-.given ((((f.^) && {_ .1}) |&| [3, 4]) &| {[_ .0, _ .1, semi]});
-; [given, (given + (f & {_})) | ()]
-# [[.law, 3, ;, .r, 4, ;], 7]
-```
-
-The empty closure makes pieces into one piece. Given a list of pieces, `{}`
-answers the group that holds them, and runs none of it. It is what a walk would
-hold had they been written in parentheses, so it walks back to the pieces. A
-group that was walked and written again can then stand as one term:
-
-```hc
-.m ({(1 + x) * 3} & {_});
-.in (((m .0) & {_}) && {((_ .0) = .0) ? {10} : {_ .1}});
-.semi (({a; b} & {_}) .1);
-; [{} in, ({} in) & {_}, ({} ((m .0) & {_})) = (m .0)]
-# [(10 + x), [10, +, x], <>]
-; ([.x, 5, semi] + [{} in, m .1, m .2]) | ()
-# 45
-```
-
-A list that holds no code is made into an expression, as it always was:
-`{} [1, 2]` is `(1 2)`.
-
-`hc/prover.hc` is written with these. Its `stepped` calls a closure one step at
-a time, and its `rows` asks a claim of rows of any length by stepping it.
-
-## Appendices
-
-### Appendix I: On Turing Completeness
-
-Turing undecidability, like Godelian incompleteness, starts by assuming "basic
-arithmetic" (add, substract, multiply, divide) -- i.e. the Peano Axioms.
-However, this glosses over the fact that division is a "type violation", and
-can't be fully represented using the same data structures as for addition and
-substraction.
-
-We believe that a better starting point for modeling computation are the
-Presburger Axioms. These give up multiplication and division as first-class
-operations (though you can emulate them to some extent using repeated addition
-and subtraction, respectively). The big win, though, is that Presburger
-arithmetic is both consistent **and** complete. This eliminates the halting
-problem, and massively simplifies analyses (though it may restrict what is
-possible).
-
-Instead of Turing completeness, we prefer to focus on "Circuit Universality" (a
-la Scott Aaronson): the ability to represent the effect of any Boolean circuit,
-including multiple levels of abstraction above them.

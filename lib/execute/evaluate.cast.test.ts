@@ -206,3 +206,102 @@ describe("execute: a value applied to a type is cast to it (spec a34)", () => {
     ]);
   });
 });
+
+describe("execute: typed zeroes 0n, 0z, 0f, 0q, 0r acting as scalar converters (#746)", () => {
+  it("evaluates all acceptance examples with exact target rung types", () => {
+    expectRows([
+      ["0n 0xff", "255"],
+      ["(0n 0xff) == 255", "<>"],
+      ["0z 27", "27"],
+      ["(0z 27) == (28 - 1)", "<>"],
+      ["(0z 27) == 27", ""],
+      ["0f (1 / 8)", "0.125"],
+      ["(0f (1 / 8)) == 0.125", "<>"],
+      ["0q 0.125", "1/8"],
+      ["(0q 0.125) == (1 / 8)", "<>"],
+      ["0r (1 / 3)", "0.3333333333333333"],
+      ["(0r (1 / 3)) == (1 / 3.0)", "<>"],
+      ["0n 0d27", "27"],
+      ["0n 0x27", "39"],
+      ["0n (0x 27)", "27"],
+      ["0n (0d 27)", "27"],
+      ["0q 2", "2/1"],
+      ["(0q 2) == (2 ((1 / 3).<>))", "<>"],
+      ["(0q 2) == 2", ""],
+    ]);
+  });
+
+  it("distinguishes raw bit equality from equality of numerical readings", () => {
+    expectRows([
+      ["0d27 = 0x27", "<>"],
+      ["(0n 0d27) = (0n 0x27)", ""],
+      ["0n 0d0027", "27"],
+      ["0n 0x0027", "39"],
+      ["[0n 0b, 0n 0x, 0n 0d, 0n \\0\\]", "[0, 0, 0, 0]"],
+      ["0n \\1\\A", "65"],
+      ["0n 0sB", "1"],
+      ["(0n 0sB) == 1", "<>"],
+      ["0d 0sB", "0d1"],
+      ["(0n (0d 0sB)) == 1", "<>"],
+      ["(0z 0b11) == (5 - 2)", "<>"],
+      ["(0z 0b11) == 3", ""],
+      ["(0f 0x10) == 16.0", "<>"],
+      ["(0q 0d27) == (27 ((1 / 3).<>))", "<>"],
+      ["(0r 0xff) == (255 / 1.0)", "<>"],
+    ]);
+  });
+
+  it("refuses unrepresentable exact casts and preserves a34 inexact rounding", () => {
+    expectRows([
+      ["0n (-2)", "$!.cast-domain -2 (0).<>"],
+      ["0n 2.5", "$!.cast-domain 2.5 (0).<>"],
+      ["0f (1 / 3)", "$!.cast-domain 1/3 (0.0).<>"],
+      ["0z 2.5", "$!.cast-domain 2.5 (-1).<>"],
+      ["0n (1 / 3.0)", "$!.cast-domain 0.3333333333333333 (0).<>"],
+      ["0r 9007199254740993", "9007199254740992"],
+      ["0r (2 ** 2000)", "Infinity"],
+      ["0q (0r (2 ** 2000))", "$!.cast-domain Infinity (0/1).<>"],
+      ["0n (2.0)", "2"],
+      ["(0n (2.0)) == 2", "<>"],
+    ]);
+  });
+
+  it("treats typed zeroes as ordinary first-class applicable values", () => {
+    expectRows([
+      ["[0n, 0z, 0f, 0q, 0r]", "[0n, 0z, 0f, 0q, 0r]"],
+      [
+        "[0n = 0n, 0n = 0z, 0n == 0n, 0n == 0z, 0z ~ <0n.<>>]",
+        "[<>, (), <>, (), <>]",
+      ],
+      ["[0n.#, 0n & {_}]", "[1, [0n]]"],
+      [".c 0q; c 2", "2/1"],
+      ["[1, 2] & 0q", "[1/1, 2/1]"],
+      ["[0n, 0z, 0f, 0q, 0r] & {_ 0xff}", "[255, 255, 255.0, 255/1, 255]"],
+      ["0n ()", "0n"],
+      ["0n “27”", "$!.cast-domain “27” (0).<>"],
+      ["0n [1, 2]", "$!.cast-domain [1, 2] (0).<>"],
+      ["0n $!!.boom", "$!!.boom"],
+    ]);
+  });
+
+  it("rejects unsupported attached forms and treats 0d as a pure BCD receiver", () => {
+    expectRows([
+      ["0n1", "$!.lex-typed-zero-form 0n1"],
+      ["0z27", "$!.lex-typed-zero-form 0z2"],
+      ["0f0", "$!.lex-typed-zero-form 0f0"],
+      ["0q1", "$!.lex-typed-zero-form 0q1"],
+      ["0r3", "$!.lex-typed-zero-form 0r3"],
+      ["0na", "$!.lex-typed-zero-form 0na"],
+      ["0n_", "$!.lex-typed-zero-form 0n_"],
+      ["0n$", "$!.lex-dollar-form 0n$"],
+      ["0N", "$!.lex-blob-base 0N"],
+      ["0d 0x1b", "0d27"],
+      ["0d 0d27", "0d27"],
+      ["0d 0x", "0d"],
+      ["0n (0d 0x1b)", "27"],
+      ["0d (0n 0x1b)", "0d27"],
+      ["0d 27", "0d27"],
+      ["0x 0d27", "0x27"],
+    ]);
+  });
+});

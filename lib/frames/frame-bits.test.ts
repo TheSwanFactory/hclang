@@ -22,11 +22,55 @@ const bytes = (text: string): FrameBits =>
 const shown = (frames: Frame[]): string[] => frames.map((f) => f.toString());
 
 describe("FrameBits syntax", () => {
-  it("reserves every letter that spells no base (#705)", () => {
-    for (const char of ["t", "q", "w", "B", "X", "V", "S", "D", "é"]) {
+  it("reserves every letter that spells no base or typed zero (#705, #746)", () => {
+    for (
+      const char of [
+        "t",
+        "p",
+        "w",
+        "B",
+        "X",
+        "V",
+        "S",
+        "D",
+        "N",
+        "Z",
+        "F",
+        "Q",
+        "R",
+        "é",
+      ]
+    ) {
       expect(scan(char, "")).toEqual({
         disposition: ScanDisposition.Error,
         message: `$!.lex-blob-base 0${char}`,
+      });
+    }
+  });
+
+  it("recognizes bare typed zeroes and refuses attached forms (#746)", () => {
+    for (const sigil of ["n", "z", "f", "q", "r"]) {
+      expect(scan(sigil, "").disposition).toEqual(ScanDisposition.Consume);
+      for (const boundary of [" ", ".", "(", ")", ",", ";", "+", "-"]) {
+        expect(scan(boundary, sigil).disposition).toEqual(
+          ScanDisposition.CompleteRedispatch,
+        );
+      }
+      expect(FrameBits.SYNTAX.finish(sigil).disposition).toEqual(
+        ScanDisposition.CompleteRedispatch,
+      );
+      expect(FrameBits.SYNTAX.fromSource!(sigil).toString()).toEqual(
+        `0${sigil}`,
+      );
+      for (const attached of ["0", "1", "a", "Z", "_", "é"]) {
+        expect(scan(attached, sigil)).toEqual({
+          disposition: ScanDisposition.Error,
+          message: `$!.lex-typed-zero-form 0${sigil}${attached}`,
+        });
+      }
+      expect(scan("$", sigil)).toEqual({
+        disposition: ScanDisposition.Error,
+        message: `$!.lex-dollar-form 0${sigil}$`,
       });
     }
   });
@@ -257,15 +301,16 @@ describe("FrameBits", () => {
     }
   });
 
-  it("reads Bits as a number with `0d`, which is binary-coded (#727)", () => {
+  it("keeps `0d` as a pure BCD receiver and shares `decodedNumber` (#727, #746)", () => {
     const cases: [string, string, string][] = [
-      ["0d", "0xf", "15"],
-      ["0d", "0b0011", "3"],
-      ["0d", "0sb", "27"],
-      ["0d", "0x27", "39"],
-      ["0d", "0d0027", "27"],
-      ["0d", "0b", "0"],
-      ["0d", "0d", "0"],
+      ["0d", "0x1b", "0d27"],
+      ["0d", "0xf", "0d15"],
+      ["0d", "0b0011", "0d3"],
+      ["0d", "0sb", "0d27"],
+      ["0d", "0x27", "0d39"],
+      ["0d", "0d0027", "0d0027"],
+      ["0d", "0b", "0d"],
+      ["0d", "0d", "0d"],
       // One with digits is given more of them.
       ["0d2", "0d7", "0d27"],
       ["0d2", "0d07", "0d207"],
@@ -278,7 +323,11 @@ describe("FrameBits", () => {
     for (const [left, right, answer] of cases) {
       expect(bits(left).call(bits(right)).toString()).toEqual(answer);
     }
-    expect(bits("0d").call(bits("0xf"))).toBeInstanceOf(FrameCount);
+    expect(bits("0d").call(bits("0xf"))).toBeInstanceOf(FrameBits);
+    expect(bits("0xf").decodedNumber()).toEqual(15n);
+    expect(bits("0x27").decodedNumber()).toEqual(39n);
+    expect(bits("0d0027").decodedNumber()).toEqual(27n);
+    expect(bits("0d").decodedNumber()).toEqual(0n);
   });
 
   it("answers a bitwise operator on decimal digits in hexadecimal", () => {

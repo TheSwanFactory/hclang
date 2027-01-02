@@ -34,6 +34,10 @@ export { FrameNote } from "./frames/frame-note.ts";
 export { FrameScopeAnchor } from "./frames/frame-scope-anchor.ts";
 export { FrameObservation } from "./frames/frame-observation.ts";
 export { FrameNumeric, NUMERIC_RANK } from "./frames/frame-numeric.ts";
+export {
+  FrameTypedZero,
+  type TypedZeroLetter,
+} from "./frames/frame-typed-zero.ts";
 export { FrameInt } from "./frames/frame-int.ts";
 export { FrameCount } from "./frames/frame-count.ts";
 export {
