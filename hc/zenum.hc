@@ -213,13 +213,18 @@ the answer of an operation. Those answer the smallest Denum, as `.denum ()` does
 A write under a name may change a Zenum. Then the Denum that it was read from no
 longer reads as it, and `.#+` answers the smallest one that does. So `(z.#+).#-` is
 always z. What is no Zenum after a write is refused by everything that reads it.
+Its rank is a constant, so it cannot be written over.
 
 ```
 ; .v_ z; .v_.0 8; [“” (v_.#+), ((v_.#+).#-) = v_, “” (z.#+)]
 # [“Denum [.*% 2; 8, 4, 0, 0]”, <>, “Denum [.*% 2; 4, 4, 1, 0]”]
-; .h_ z; .h_.0 (1/2); .t_ z; .t_.*% 3;
-; [h_.#+, h_ * z, z + h_, h_.negate (), Zenum h_, h_.#=, t_.#+]
-# [$!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum]
+; .h_ z; .h_.0 (1/2);
+; [h_.#+, h_ * z, z + h_, h_.negate (), Zenum h_, h_.#=]
+# [$!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum]
+; .t_ z; [.t_.*% 0]
+# [$!.is-constant .*%]
+; [t_ = z, 1 + t_]
+# [<>, $!.denum-rank-domain]
 ; [([.*% 20; 1].#+).#-, ([.*% 20; 1].#+).#=]
 # [$!.size-budget 1048576, $!.size-budget 1048576]
 ```

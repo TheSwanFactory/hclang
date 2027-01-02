@@ -117,9 +117,10 @@ constant mutable name still writes its members. A constant member refuses.`
 # [1, 2]
 
 `An aggregate answers its own Count or Size by declaring a member named # or ##.
-The member may hold a value or a method, and a method advances a held Count in
-place through the receiver's path. The elements are untouched either way.`
-; .lap_ [.# 0; .tick_ {. .# ((_^ .#) + 1);}; 10, 20, 30];
+The member may hold a value or a method. An operator name is bound once, so a
+Count that changes is kept under another name, which # reads. The elements are
+untouched either way.`
+; .lap_ [.n 0; .# {n}; .tick_ {@n (n + 1);}; 10, 20, 30];
 ; lap_.#
 # 0
 ; lap_.tick_ (); lap_.tick_ ();

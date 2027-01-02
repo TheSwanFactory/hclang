@@ -36,9 +36,14 @@ describe("a size member that holds a value (spec a21/20)", () => {
     expect(last(".x [.# 2; 10, 20, 30]; x & {_}")).toEqual("[10, 20, 30]");
   });
 
-  it("is advanced in place by a method, through the receiver's path", () => {
+  it("is bound once, so a method cannot advance it (spec a37)", () => {
     expect(last(
-      ".c_ [.# 0; .tick_ {. .# ((_^ .#) + 1);}]; c_.tick_ (); c_.tick_ (); c_.#",
+      ".c_ [.# 0; .tick_ {. .# ((_^ .#) + 1)}]; c_.tick_ ()",
+    )).toEqual("$!.is-constant .#");
+  });
+  it("answers a number a method advances under another name", () => {
+    expect(last(
+      ".c_ [.n 0; .# {n}; .tick_ {@n (n + 1);}]; c_.tick_ (); c_.tick_ (); c_.#",
     )).toEqual("2");
   });
 });

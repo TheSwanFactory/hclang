@@ -5,6 +5,15 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.105.0 2027-01-01
+
+- **An operator name is a constant.** A frame binds a name such as `.+`, `.#` or
+  `.*%` once, as it does a capitalized one. `[.+ 1; .+ 2;]` kept the second, and
+  now keeps the first and answers `$!.is-constant .+`. A child may still bind
+  its own, and `.^` may still be set again.
+- **A method can no longer advance its frame's own `.#`.** Keep the number under
+  another name, and let `#` read it: `[.n 0; .# {n}; .tick_ {@n (n + 1);}]`.
+
 ## v0.104.0 2027-01-01
 
 - **Three new readings answer numbers with a rank.** `.#+` answers a Denum,

@@ -969,7 +969,8 @@ restrict side effects for safety.
 * `variable`
   : Does not begin with an uppercase letter. Can be reassigned.
 * `CONSTANT`
-  : Begins with uppercase letter. Can **not** be reassigned.
+  : Begins with uppercase letter. Can **not** be reassigned. An operator name,
+  such as `.+`, is a constant too.
 * `immutable`
   : Has no suffix. Can not be modified in place.
 * `mutable_`

@@ -189,15 +189,20 @@ points along it.
 ```
 
 A write under a name may change an Anum. A new size over the same ray is an Anum.
-A new share or a new rank is not, and neither is the size 0 over a ray, so those
-are refused by everything that reads the Anum.
+A new share is not, and neither is the size 0 over a ray, so those are refused
+by everything that reads the Anum. Its rank is a constant, so it cannot be
+written over.
 
 ```
 ; .l_ (Anum [.*% 2; 3, 4]); .l_.squared 100; [“” l_, “” (l_.#-)]
 # [“Anum [.*% 2; .squared 100; 3, 4]”, “Zenum [.*% 2; 6, 8]”]
-; .p_ (Anum [.*% 2; 3, 4]); .p_.0 1; .o_ (Anum [.*% 2; 3, 4]); .o_.squared 0; .r_ (Anum [.*% 2; 3, 4]); .r_.*% 3;
-; [p_, o_, r_] & {[_ * _, _.#-, _.direction (), _.negate ()]}
-# [[$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum], [$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum], [$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum]]
+; .p_ (Anum [.*% 2; 3, 4]); .p_.0 1; .o_ (Anum [.*% 2; 3, 4]); .o_.squared 0;
+; [p_, o_] & {[_ * _, _.#-, _.direction (), _.negate ()]}
+# [[$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum], [$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum]]
+; .r_ (Anum [.*% 2; 3, 4]); [.r_.*% 0]
+# [$!.is-constant .*%]
+; 1 + r_
+# $!.denum-rank-domain
 ```
 
 ## Multiplication

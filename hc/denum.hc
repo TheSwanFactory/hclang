@@ -751,19 +751,29 @@ rule that is not one is refused by every operation, and any rule is at rank zero
 # [$!!.denum-rank-domain, $!!.denum-rank-domain]
 ```
 
-A load or a rank that is written over the Denum is checked in the same way. What
+A load that is written over the Denum, or a rank that is given to a value with
+none, is checked in the same way. What
 is no Denum after the write is refused by everything that reads it, on either
 side of an operation. Its text still shows what was written. To `.###` it is an
 ordinary Frame.
 
 ```
-; .neg_ c; .neg_.0 (0 - 1); .half_ c; .half_.1 (1/2); .low_ c; .low_.*% (0 - 1); .nat_ (Denum [1, 2]); .nat_.0 (0 - 1);
+; .neg_ c; .neg_.0 (0 - 1); .half_ c; .half_.1 (1/2); .low_ (Denum [1, 1]); .low_.*% (0 - 1); .nat_ (Denum [1, 2]); .nat_.0 (0 - 1);
 ; [neg_, half_, low_, nat_] & {.v _; [v + v, v * v, v / 2, v.##, v.#+, Denum v, v.*-] |& {(_ $! {“no”}) = “no”}} & {_.#}
 # [7, 7, 7, 7]
 ; [neg_ + c, c + neg_, c * half_, neg_ .conjugate (), half_ .uprank 3, opposite low_, neg_ .with-rule split, nat_ - 1, nat_ + [1]]
 # [$!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum]
 ; [“” neg_, “” (neg_ .###)]
 # [“Denum [.*% 2; -1, 1]”, “Denum [1, 1]”]
+```
+
+A rank that is stated is a constant, as every operator name is.
+
+```
+; .k_ c; [.k_.*% 0]
+# [$!.is-constant .*%]
+; k_ = c
+# <>
 ```
 
 ## The reading `.#+`

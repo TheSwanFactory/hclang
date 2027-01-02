@@ -84,6 +84,7 @@ that problem. In particular, we believe effect is so fundamental we bake it into
 our identifiers:
 
 - `CONST` # begins with uppercase letter
+- `.+` # an operator name is a constant too
 - `variable` # does not
 - `mutable_` # trailing underscore
 - `immutable` # default
