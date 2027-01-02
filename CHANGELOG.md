@@ -5,6 +5,26 @@
 > contains nothing else; then describe it and say that nothing user-facing
 > changed.
 
+## v0.103.0 2027-01-01
+
+- **`?~` asks the prover written in HC first.** Where `settle` of `hc/prover.hc`
+  answers `<>` or `()`, that is the answer, and other claims are judged as they
+  were. So a claim whose types list all their values is settled when each of
+  them answers, whatever operators it uses: `{(n + 1) = (1 + n)} ?~ (.n <0, 1>)`
+  was `$!.unsettled` and is `<>`. A claim about rows of Bits may take a second
+  or two longer.
+- **`settle` refuses a large claim** with `$!.unsettled`: one of more than 1024
+  cases, or of more than 8 folds. `mini` and `rows` may still be asked, and
+  `rows` now refuses one of more than 64 folds.
+- **The prover in HC is quicker.** `mini` runs each case once and not three
+  times, and `rows` no longer takes the same step twice.
+- **Four wrong answers of `hc/prover.hc` are fixed.** `rows` could answer `<>`
+  or `()` wrongly for a claim with a closure that counts its calls, in two ways,
+  and now refuses it. `mini` gave `_` a wrong value in a claim about nil.
+  `listed` took a closure that answers itself, as `.f {f}` does, for a value. It
+  now takes only plain data: a Contrast, a number, bits, text, nil, and lists of
+  those.
+
 ## v0.102.0 2027-01-01
 
 - **A prover written in HC** (#738). Import it with

@@ -1,8 +1,9 @@
 /**
- * Loads an HC class that a native module needs, from the compiled-in bundle.
+ * Loads HC that a native module needs, from the compiled-in bundle.
  *
  * The Denum (`denum-prologue.ts`) and the RotorRouter (`router-prologue.ts`)
- * are HC classes that native observers and operators construct. Each is read
+ * are HC classes that native observers and operators construct. The prover
+ * (`prover-prologue.ts`) is HC code that an operator asks. Each is read
  * from the bundle, not through a resource root, so it works in a bare
  * `evaluate`, which has no root and imports nothing. The file is evaluated the
  * first time it is needed, once per process, the way an import evaluates a

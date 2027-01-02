@@ -102,6 +102,32 @@ export function asExample<T>(work: () => T): T {
   }
 }
 
+/** Whether a prover written in HC is asking a claim (spec a36/10). */
+let stepping = false;
+
+/**
+ * Runs `work`, in which HC code asks a claim. It calls the claim as an example
+ * is called, and it may also walk the claim's closures and run their pieces.
+ */
+export function asStepped<T>(work: () => T): T {
+  const outer = stepping;
+  stepping = true;
+  try {
+    return asExample(work);
+  } finally {
+    stepping = outer;
+  }
+}
+
+/**
+ * Leaves a claim unsettled where HC code that asks it walks a closure with a
+ * return contract. A walk hands out the body and not the contract, so its
+ * pieces may answer what a call refuses.
+ */
+export function guardContract(): void {
+  if (stepping) throw new Unsettled("a return contract");
+}
+
 /** Leaves a claim unsettled where an example of it would use a resource. */
 export function guardResource(): void {
   if (example) throw new Unsettled("a resource");

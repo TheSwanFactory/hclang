@@ -10,6 +10,8 @@ import {
 import "./denum-prologue.ts";
 // Installs the RotorRouter class that list division answers (007.27c).
 import "./router-prologue.ts";
+// Installs the prover in HC that `?~` asks first (a36/10).
+import "./prover-prologue.ts";
 import { EvalPipe, makeSourcePipe } from "./eval-pipe.ts";
 import { LexPipe } from "./lex-pipe.ts";
 import { evaluateResourceSource } from "./resource-import.ts";

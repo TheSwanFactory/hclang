@@ -17,6 +17,7 @@ import { isFrameMatcher } from "./frame-match.ts";
 import type { SigilStart } from "../scan.ts";
 import { isStackOverflow } from "./stack-overflow.ts";
 import { subjectOf } from "./error-subject.ts";
+import { guardContract } from "./inquiry.ts";
 
 export { isStackOverflow } from "./stack-overflow.ts";
 
@@ -314,6 +315,7 @@ export class FrameLazy extends FrameExpr {
    * run (spec a17). A template no evaluation has bound holds none.
    */
   public override elements(): Frame[] {
+    if (this.returnContract) guardContract();
     return atomsOf(this.data, sitesAround(this.data), this.walkedScope());
   }
 

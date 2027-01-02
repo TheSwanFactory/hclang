@@ -1507,7 +1507,14 @@ describe("evaluate: a claim that is so of some values only (spec a31/19)", () =>
   });
 
   it("is never taken from values that agree", () => {
-    asked("", ".x <0, 1>", [["(x + 1) = (1 + x)", OPEN], ["x + 1 = 7", OPEN]]);
+    asked("", ".x <0.<>>", [["(x + 1) = (1 + x)", OPEN], [
+      "x + 1 = 7",
+      OPEN,
+    ]]);
+  });
+
+  it("is not so of a type that lists every value, as each is asked", () => {
+    asked("", ".x <0, 1>", [["(x + 1) = (1 + x)", "<>"], ["x + 1 = 7", "()"]]);
   });
 
   it("is what a list of errors is, which is a list (spec a31/20)", () => {
@@ -1615,7 +1622,8 @@ describe("evaluate: claims that the sweeps found", () => {
     const one = "(((a = 0b1) ? {0b1} : {b}).!)";
     asked(given, ".a Four, .b Not", [[`${one} = ${one}`, "<>"]]);
     asked(given, ".a Two, .b Bit", [
-      ["(((a = 0b1).!) ? {[a, b] .1} : {a +& ()}) ~ Bit", OPEN],
+      // Where `a` is 0b1 it errors, so the claim is about the other two ways.
+      ["(((a = 0b1).!) ? {[a, b] .1} : {a +& ()}) ~ Bit", "<>"],
     ]);
   });
 

@@ -61,6 +61,7 @@ import { Induction, type OpenFold } from "./claim-induction.ts";
 import { everyWay, FaultError, Faults, type Outcome } from "./claim-faults.ts";
 import { ClosureSignature } from "./closure-signature.ts";
 import { type Examples, examplesOf } from "./claim-examples.ts";
+import { settledInHC } from "./claim-settler.ts";
 import { subjectOf } from "./error-subject.ts";
 import { RepetitionBitLayout } from "./schema-bit-layout.ts";
 import { isPlainList, isPlainValue, ObjectState } from "./claim-state.ts";
@@ -2783,6 +2784,9 @@ function sameType(left: Frame, right: Frame): boolean {
  * What `claim ?~ names` answers: `<>` when it is always so, `()` when it is
  * never so, or the error it answered. Otherwise it is `$!.sometimes`, the claim
  * and two examples of it, or `$!.unsettled` and the claim (spec a31/19).
+ *
+ * The prover written in HC is asked first, and its `<>` and `()` stand. What it
+ * does not settle is asked of stand-ins here (spec a36/10).
  */
 function ask(claim: Frame, names: Frame): Frame {
   // A claim asked inside a claim would be about the outer one's stand-ins.
@@ -2793,6 +2797,8 @@ function ask(claim: Frame, names: Frame): Frame {
   if (!closure) return Frame.error(`$!.claim-missing ${subjectOf(claim)}`);
   const signed = withNames(closure, names);
   if (signed.isError()) return signed;
+  const inHC = settledInHC(closure, signed);
+  if (inHC) return inHC;
   try {
     return settled(signed, claimText(closure));
   } catch (error) {
