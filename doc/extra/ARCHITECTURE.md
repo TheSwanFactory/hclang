@@ -265,7 +265,7 @@ readings: a Denum checks a sign rule by reading it with `.#-`, when a rule is
 supplied and not while its file loads. What a frame declares for a reading is
 read by the same constructor, so the answer is of the class or a refusal. HC has
 no hook on a write, so each class checks a value that may have been written over
-before it reads one (a14/10f).
+before it reads one (a14/10f, 10g).
 
 **Invariants** (spec a31/06, `lib/frames/invariants.ts`) are two ordinary
 properties, `.?+` and `.?-`, that any object may hold. `FrameSchema.match` and

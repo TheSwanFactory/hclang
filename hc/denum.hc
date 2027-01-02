@@ -192,15 +192,18 @@ Denum with the default written out equals one that states nothing. The default h
 `n * (n - 1) / 2` signs of -1. They are counted first, since comparing each is
 slow.
 
-A rule may also be written over a name, `.d_.*- S`, and then nothing has checked
-it. So `ruled` checks the rule of a Denum before an operation uses it, and every
-answer states its rule as `ruling` gives it. Until then `d_` is equal only to what
-is written the same way.
+A load, a rank or a rule may also be written over a name, as `.d_.0 (1/2)` and
+`.d_.*- S` are, and then nothing has checked it. So `sound` asks whether the rank
+and every load of a Denum is a Count, and `ruled` asks that and checks the rule.
+Everything that reads a Denum asks one of them first. Every answer states its
+rule as `ruling` gives it. Until then `d_` is equal only to what is written the
+same way.
 ```
 .ruling (.s, .r)^{.w (signs-of [s, r]); (is-array w) ? {
   .n (2 ** ((r - 1).#)); .same (((w |& {_ = -1}).# * 2) = (n * (n - 1)));
   (same ? {extends [[], r, w, r]}) ? {[]} : {[(w | [.*% (((2 * r) - 1).#);]).#-]}} : {w}};
-.ruled {.d _; .p (stated d); (p.# = 0) ? {p} : {ruling [p .0, d .*%]}};
+.sound {.d _; (is-count (d .*%)) ? {all-counts (d & {_})}};
+.ruled {.d _; (sound d) ? {.p (stated d); (p.# = 0) ? {p} : {ruling [p .0, d .*%]}} : {$!!.invalid-denum}};
 .under (.d, .p)^{(p.# = 0) ? {d} : {
   .e_ ((d & {_}) | [.*% (d .*%); .*- (p .0);]); .e_.^ denum-class; e_}};
 .keeping (.d, .act)^{.p (ruled d); (is-array p) ? {under [act d, p]} : {p}};
@@ -215,12 +218,12 @@ neither rule is preferred.
 ```
 .table {.a _; .p (a .0); (p.# = 0) ? {[]} : {signs-of [p .0, a .1]}};
 .joint (.d, .x)^{.p (stated d); .q (stated x); .r (d .*%); .s (x .*%);
-  ((p.# + (q.#)) = 0) ? {[]} : {
+  ((sound d) ? {sound x}).! ? {$!!.invalid-denum} : {((p.# + (q.#)) = 0) ? {[]} : {
     .v (table [p, r]); .w (table [q, s]);
     (is-array v) ? {(is-array w) ? {
       ((r .>= s) ? {extends [v, r, w, s]} : {extends [w, s, v, r]}) ? {
         (r .>= s) ? {ruled d} : {ruled x}} : {$!!.sign-rule-mismatch}
-    } : {w}} : {v}}};
+    } : {w}} : {v}}}};
 .combined (.d, .x, .act)^{.j (joint [d, x]); (is-array j) ? {
   .s (higher [(d .*%), (x .*%)]);
   under [act [(raised [d, s]), (raised [x, s]), (j.# = 0) ? {[]} : {(j .0) & {_}}], j]} : {j}};
@@ -256,7 +259,7 @@ kind: the load at an address is the number of entries whose bits spell it.
 that states a rank or a sign rule. Any other Frame answers its third hash.
 ```
 .is-ranked {.x _; (is-array x) ? {(((x && {_}) |& {((_ .0) = .*%) : ((_ .0) = .*-)}).#) .> 0}};
-.denum-of {.x _; (((grain-of x) .> 0) ? {<>} : {is-ranked x}) ? {Denum x} : {x.###}};
+.denum-of {.x _; (((grain-of x) .> 0) ? {<>} : {(is-denum x) ? {<>} : {is-ranked x}}) ? {Denum x} : {x.###}};
 
 ```
 The class supplies rank zero. Represented Size is the numerical sum of the
@@ -265,7 +268,7 @@ at one. At a positive rank it is the number of entries, and zero has none.
 ```
 .denum-class [
     .*% 0;
-    .## {.s (load_sum (_^ & {_})); ((s + (_^ .*%)) = 0) ? {1} : {s}};
+    .## {.d _^; (sound d) ? {.s (load_sum (d & {_})); ((s + (d .*%)) = 0) ? {1} : {s}} : {$!!.invalid-denum}};
     # Applying a Frame appends its Size as the next child. The rank routes it
     # to its address. A Size that is not a Count is answered as it is.
     .apply_ {.s (_.##); .k ((_^ & {_}).#);
@@ -273,38 +276,38 @@ at one. At a positive rank it is the number of entries, and zero has none.
     # / ways spreads the load total over ways children; an empty Denum
     # spreads zero, not its unit Size. The native [] / ways refuses a bad
     # arity, so its refusal is answered as it is.
-    ./ {.ways _; .t (_^ .*%); .size (load_sum (_^ & {_})); .refusal ([] / ways);
-      (t = 0) ? {(is-array refusal) ? {natural (spread [size, ways])} : {refusal}} : {$!!.denum-rank-domain}};
+    ./ {.ways _; .d _^; .refusal ([] / ways); (sound d).! ? {$!!.invalid-denum} : {
+      ((d .*%) = 0) ? {(is-array refusal) ? {natural (spread [load_sum (d & {_}), ways])} : {refusal}} : {$!!.denum-rank-domain}}};
     # Natural arithmetic on raw-shadow-shaped Denum pairs.
     # Two positive ranks: uprank the lower to the higher, then combine.
     .+ {.x _; .d _^; (is-denum x) ? {
       (((d .*%) + (x .*%)) = 0) ? {unruled [d, x, occurrence_add]} : {
         (((d .*%) * (x .*%)) = 0) ? {$!!.denum-rank-domain} : {combined [d, x, ranked_add]}}
-    } : {((d .*%) = 0) ? {mixed_flop [d, x]} : {$!!.denum-rank-domain}}};
+    } : {(sound d).! ? {$!!.invalid-denum} : {((d .*%) = 0) ? {mixed_flop [d, x]} : {$!!.denum-rank-domain}}}};
     .* {.x _; .d _^; (is-denum x) ? {
       (((d .*%) + (x .*%)) = 0) ? {unruled [d, x, occurrence_multiply]} : {
         (((d .*%) * (x .*%)) = 0) ? {$!!.denum-rank-domain} : {combined [d, x, ranked_star]}}
     } : {$!!.occurrence-product-domain}};
-    .- {.x _; .d _^; ((d .*%) = 0) ? {
+    .- {.x _; .d _^; (sound d).! ? {$!!.invalid-denum} : {((d .*%) = 0) ? {
       (is-denum x) ? {$!!.occurrence-denum-domain} : {(d & {_}) - x}
-    } : {$!!.denum-rank-domain}};
-    .uprank {.s _; .d _^;
+    } : {$!!.denum-rank-domain}}};
+    .uprank {.s _; .d _^; (sound d).! ? {$!!.invalid-denum} : {
       ((is-count s) ? {((d .*%) .> 0) ? {s .>= (d .*%)}}) ? {
         .p (ruled d); (is-array p) ? {
           ((p.# = 0) ? {<>} : {s = (d .*%)}) ? {under [lifted [d, s], p]} : {$!!.sign-rule-uprank}} : {p}
-      } : {$!!.denum-rank-domain}};
+      } : {$!!.denum-rank-domain}}};
     .conjugate {.d _^; ((d .*%) = 0) ? {$!!.occurrence-denum-domain} : {keeping [d, {conjugate-of [(loads-of _), (_ .*%)]}]}};
     # The rule this Denum multiplies under. A value may state its own.
-    .*- {default-rule (_^ .*%)};
-    .with-rule {.s _; .d _^; .p (ruling [s, d .*%]); (is-array p) ? {under [ranked [d .*%, d & {_}], p]} : {p}};
+    .*- {.d _^; (sound d) ? {default-rule (d .*%)} : {$!!.invalid-denum}};
+    .with-rule {.s _; .d _^; .p ((sound d) ? {ruling [s, d .*%]} : {$!!.invalid-denum}); (is-array p) ? {under [ranked [d .*%, d & {_}], p]} : {p}};
     # A rule cannot be upranked, so the one for the higher rank is supplied.
-    .uprank-with-rule {.a _; .d _^; .s (a .0); .r (d .*%);
+    .uprank-with-rule {.a _; .d _^; .s (a .0); .r (d .*%); (sound d).! ? {$!!.invalid-denum} : {
       ((is-count s) ? {(r .> 0) ? {s .>= r}}) ? {
         .p (ruling [a .1, s]); .v (table [stated d, r]);
         (is-array p) ? {(is-array v) ? {
           (extends [table [p, s], s, v, r]) ? {under [lifted [d, s], p]} : {$!!.sign-rule-mismatch}
         } : {v}} : {p}
-      } : {$!!.denum-rank-domain}};
+      } : {$!!.denum-rank-domain}}};
     # The text is the constructor applied to the Denum as written, its
     # children and, when ranked, its rank, as a plain array.
     .toText {.d _^; .t (d .*%); .p (stated d);
@@ -746,6 +749,21 @@ rule that is not one is refused by every operation, and any rule is at rank zero
 # [$!!.sign-rule-domain, $!!.sign-rule-domain, $!!.sign-rule-domain, $!!.sign-rule-domain, $!!.sign-rule-domain]
 ; .n_ (Denum [1, 1]); .n_.*- [.*% 1; -1]; [n_ * n_, n_ + (Denum [1])]
 # [$!!.denum-rank-domain, $!!.denum-rank-domain]
+```
+
+A load or a rank that is written over the Denum is checked in the same way. What
+is no Denum after the write is refused by everything that reads it, on either
+side of an operation. Its text still shows what was written. To `.###` it is an
+ordinary Frame.
+
+```
+; .neg_ c; .neg_.0 (0 - 1); .half_ c; .half_.1 (1/2); .low_ c; .low_.*% (0 - 1); .nat_ (Denum [1, 2]); .nat_.0 (0 - 1);
+; [neg_, half_, low_, nat_] & {.v _; [v + v, v * v, v / 2, v.##, v.#+, Denum v, v.*-] |& {(_ $! {“no”}) = “no”}} & {_.#}
+# [7, 7, 7, 7]
+; [neg_ + c, c + neg_, c * half_, neg_ .conjugate (), half_ .uprank 3, opposite low_, neg_ .with-rule split, nat_ - 1, nat_ + [1]]
+# [$!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum, $!!.invalid-denum]
+; [“” neg_, “” (neg_ .###)]
+# [“Denum [.*% 2; -1, 1]”, “Denum [1, 1]”]
 ```
 
 ## The reading `.#+`

@@ -21,11 +21,11 @@
 - **`hc/anum.hc` adds the Anum**, the square of a length and an exact direction.
   `Anum [.*% 2; 3, -4]` has `.squared` 25 and the children 9/25 and -16/25. It
   multiplies without rounding, at any rank and under any sign rule.
-- **A value that was written over is checked before it is used.** A child that
-  is no Integer, or a rule that is none, answers `$!!.invalid-zenum`,
-  `$!!.invalid-anum` or the rule's own error, and is not rounded or carried on.
-  A declared `.#+`, `.#-` or `.#=` is read by its class, so it answers a value
-  of that class or an error.
+- **A value that was written over is checked before it is used.** A child or a
+  rank that the class does not take answers `$!!.invalid-denum`,
+  `$!!.invalid-zenum` or `$!!.invalid-anum`, and a rule that is none answers the
+  rule's own error. None is rounded or carried on. A declared `.#+`, `.#-` or
+  `.#=` is read by its class, so it answers a value of that class or an error.
 
 ## v0.103.0 2027-01-01
 

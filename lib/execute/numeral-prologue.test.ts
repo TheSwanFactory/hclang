@@ -47,6 +47,15 @@ describe("the numerical readings (spec a14/09)", () => {
     expect(answer("[.#- {nope};].#-")).toEqual("$!.name-missing .nope");
   });
 
+  it("refuse a Denum whose load was written over with no Count", () => {
+    for (const load of ["(0 - 1)", "(1/2)", "“x”", "()"]) {
+      const written = `.d_ ([.*% 2; 1, 2, 0, 0].#+); .d_.0 ${load}; `;
+      for (const reading of ["d_.#+", "d_.#-", "d_.#=", "d_ * d_"]) {
+        expect(results(written, reading)).toEqual("$!!.invalid-denum");
+      }
+    }
+  });
+
   it("leave a size operator's own contract alone", () => {
     expect(answer("[.# {“x”}; 1].#")).toEqual("$!.declared-observation .#");
     expect(Frame.SIZE_OPERATORS).toEqual(["#", "##", "###"]);

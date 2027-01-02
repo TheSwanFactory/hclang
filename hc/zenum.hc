@@ -62,9 +62,7 @@ and everything that reads a Zenum begins with it.
         .p (ruled [r, stated a]);
         (is-array p) ? {zenum-at [reading [r, w], r, p, []]} : {p}}}
   } : {$!!.invalid-zenum}};
-.from-denum {.d _; .p (ruled [d .*%, stated d]); (is-array p) ? {
-  ((stated d) = p) ? {read-from [d, [d]]} : {
-    .e (denum-at [d & {_}, d .*%, p]); read-from [e, [e]]}} : {p}};
+.from-denum {.d (_.#+); (is-denum d) ? {read-from [d, [d]]} : {d}};
 ```
 The result of an operation was read from no Denum that anyone wrote, so it keeps
 none. `smallest` is the Denum that an operation runs on.
