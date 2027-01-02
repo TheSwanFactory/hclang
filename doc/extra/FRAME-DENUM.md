@@ -38,6 +38,50 @@ A Denum applied to a type is cast to it
 when it has that type, and any other type answers `$!.cast-domain`. `uprank` is
 no cast.
 
+## Zenums
+
+A Zenum is a Denum with the two ends of each axis cancelled, one Integer for
+each axis ([zenum.hc](../../hc/zenum.hc),
+[a14](../../spec/a14-zenum/06-Ternary-zenum-ruled-and-built.md)). `Zenum x`
+holds what `(Denum x).####` answers, and `.#-` is the same reading of any frame.
+Each operation runs the Denum's own on the smallest Denum with that reading, so
+there is one product. A Zenum has no Apply, because the address of a next child
+is part of what it forgets.
+
+A Zenum read from a Denum holds that Denum in a private field, and `.#+` answers
+it
+([a14/10b](../../spec/a14-zenum/10b-State-immutable-backing-and-specialized-observations.md)).
+`=` skips private fields, so what a Zenum was read from is no part of its value.
+Binding a value never copies it and a write never shows through another binding,
+so the Denum stays as it was read. An operation's answer holds none, so no
+history builds up, and its `.#+` is the smallest Denum that reads as it. So
+`.#+` answers for every Zenum, and `(z.#+).#-` is z.
+
+## Anums
+
+An Anum is the square of a length and a direction ([anum.hc](../../hc/anum.hc)).
+Its children are its shares, `±x²/Σx²` for each axis, which are exact and do not
+change with the length of the ray. `.squared` is the size. The ray is a private
+Zenum. Shares alone could not multiply, since the cross terms need the
+coordinates, so `*` multiplies the rays as Zenums and then corrects the size:
+`QR × Σw² / (Σu² × Σv²)` for rays u and v with product w. That holds under every
+sign rule and at every rank. An Anum has no `+` and no division.
+
+## The sign rule
+
+`.*-` is a table of 1 and -1, one for each pair of axes, held as a Zenum of rank
+2r - 1 for a number of rank r
+([a14/09](../../spec/a14-zenum/09-State-numerical-observers-and-sign-rules.md)).
+The sparse product asks it which end each pair of loads lands on. A value that
+states none multiplies under the Cayley–Dickson rule, which is walked for each
+pair that is used, so no table is built unless `.*-` is read. Reading it is slow
+at high ranks: the table has `4 ** (r - 1)` signs.
+
+The rule is a visible property, so `=` compares it. A constructor and
+`.with-rule` drop a rule that says what the default says, so the two spellings
+of the default are equal. Two values under different rules do not combine. Where
+the ranks differ, the higher rule must extend the lower.
+
 ## Receiving state
 
 A Denum is a child of its class (#623, F-023): `Denum x` answers the array x,

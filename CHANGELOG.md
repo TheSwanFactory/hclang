@@ -14,6 +14,31 @@
 - **A method can no longer advance its frame's own `.#`.** Keep the number under
   another name, and let `#` read it: `[.n 0; .# {n}; .tick_ {@n (n + 1);}]`.
 
+## v0.104.0 2027-01-01
+
+- **Three new readings answer numbers with a rank.** `.#+` answers a Denum,
+  `.#-` a Zenum and `.#=` an Anum: `0c0113.#-` is `Zenum [.*% 2; 1, 1]`. They
+  need no import. `.###` and `.####` are unchanged.
+- **A Denum's sign rule can be supplied.** `.*-` answers the rule that `*` uses,
+  and `.with-rule` replaces it. Without one, a product is what it was. Two
+  values under different rules do not combine.
+- **`hc/zenum.hc` adds the Zenum**, a Denum with its balanced pairs cancelled:
+  one Integer for each axis. `Zenum [.*% 2; 3, -4]` is the complex number 3 -
+  4i. It has `+`, `-`, `*`, `.negate`, `.conjugate` and `.uprank`, and
+  `.denum ()` answers the smallest Denum that reads as it. `Zenum d` holds what
+  `d.####` answers, and its `.#+` answers `d`.
+- **`hc/anum.hc` adds the Anum**, the square of a length and an exact direction.
+  `Anum [.*% 2; 3, -4]` has `.squared` 25 and the children 9/25 and -16/25. It
+  multiplies without rounding, at any rank and under any sign rule.
+- **`+` refuses a Zenum or an Anum on its right** unless the left is a Zenum
+  too: `1 + z` is `$!.denum-rank-domain`, as it is for a Denum of a positive
+  rank.
+- **A value that was written over is checked before it is used.** A child or a
+  rank that the class does not take answers `$!!.invalid-denum`,
+  `$!!.invalid-zenum` or `$!!.invalid-anum`, and a rule that is none answers the
+  rule's own error. None is rounded or carried on. A declared `.#+`, `.#-` or
+  `.#=` is read by its class, so it answers a value of that class or an error.
+
 ## v0.103.0 2027-01-01
 
 - **`?~` asks the prover written in HC first.** Where `settle` of `hc/prover.hc`

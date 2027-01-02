@@ -1485,6 +1485,42 @@ converts. The canonical empty Denum, like an ordinary empty Frame, has Count 0
 and unit terminal Size 1. Denum Size is the numerical load total. See
 [FRAME-DENUM](extra/FRAME-DENUM.md) for arithmetic and limits.
 
+Three names read a frame as a number with a rank, and answer a value of an HC
+class. `.#+` answers a Denum, which keeps every load. `.#-` answers a Zenum,
+where the two ends of each axis have cancelled. `.#=` answers an Anum, which
+holds the square of the length, and the share of it on each axis. They read a
+row of bits at its grain, and an array at the rank it states.
+
+```hc
+.kinds (0c0113.#+);
+; [kinds & {_}, (kinds.#-) & {_}, (kinds.#=) & {_}, (kinds.#=).squared]
+# [[1, 2, 0, 1], [1, 1], [1/2, 1/2], 2]
+```
+
+A Zenum and an Anum keep what they were read from, and `=` does not compare it.
+`.#+` and `.#-` answer it. Where a Zenum was read from no Denum, or was written
+over since, `.#+` answers the smallest one that reads as it.
+
+```hc
+; “” ((kinds.#=).#+)
+# “Denum [.*% 2; 1, 2, 0, 1]”
+; ([.*% 2; 1, 1].#-) = (kinds.#-)
+# <>
+; “” (([.*% 2; 1, 1].#-).#+)
+# “Denum [.*% 2; 1, 1, 0, 0]”
+```
+
+All three multiply under a sign rule, `.*-`, as they all have a rank, `.*%`. The
+default makes rank 2 the complex numbers. A rule is a Zenum with a 1 or a -1 for
+each pair of axes, and `.with-rule` supplies one.
+
+```hc
+.z ([.*% 2; 1, 1].#-);
+.s (z.with-rule [.*% 3; 1, 1, 1, 1]);
+; [(z.*-) & {_}, (z * z) & {_}, (s * s) & {_}, z * s]
+# [[1, 1, 1, -1], [0, 2], [2, 2], $!!.sign-rule-mismatch]
+```
+
 A Size of zero comes about in two ways, and in no other. Each is decided by what
 a frame states, and never by what kind of frame it is.
 

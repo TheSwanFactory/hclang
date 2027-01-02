@@ -898,6 +898,19 @@ export class Frame extends MetaFrame {
     Frame.kRAW_DENUM,
   ];
   /**
+   * The numerical readings (spec a14/09): `.#+` a Denum, `.#-` a Zenum and
+   * `.#=` an Anum. Each answers a value of an HC class, where a size operator
+   * counts. They are read as the size operators are, through `sizeFor`.
+   */
+  public static readonly NUMERALS: readonly string[] = ["#+", "#-", "#="];
+  /** Every name that `sizeFor` answers for its receiver. */
+  public static readonly OBSERVERS: readonly string[] = [
+    ...Frame.SIZE_OPERATORS,
+    ...Frame.NUMERALS,
+  ];
+  /** `.*-`, the sign rule of a numerical value's product (spec a14/09). */
+  public static readonly kSIGN_RULE = "*-";
+  /**
    * BEGIN_EXPR is the symbol for the beginning of an expression.
    */
   public static readonly BEGIN_EXPR = "(";
@@ -1487,6 +1500,15 @@ export class Frame extends MetaFrame {
 
   /** Installed by `fourth-hash.ts`, avoiding a base-to-subclass import cycle. */
   public static denum: (source: Frame) => Frame;
+
+  /**
+   * Answers a numerical reading, one of `NUMERALS`, of a frame that declares
+   * none of its own. The classes are HC, so the evaluator installs this
+   * (`lib/execute/numeral-prologue.ts`).
+   */
+  public static numeral: (key: string, source: Frame) => Frame = (key) =>
+    Frame.error(`$!.numeral-unavailable .${key}`);
+
   /**
    * A fresh empty list, the no that `<>.!` answers. A list can hold it, where
    * it cannot hold nil. Installed by the module that defines lists.
@@ -1518,14 +1540,15 @@ export class Frame extends MetaFrame {
   }
 
   /**
-   * Native `.#` Count, `.##` Size and `.###` raw Denum.
+   * Native `.#` Count, `.##` Size and `.###` raw Denum, and the numerical
+   * readings `.#+`, `.#-` and `.#=`.
    * Missing Count falls back to Size; special Frame kinds
    * (lists, schemas, Denum, all) can supply their own Count/Size rules
    * (011.18k, 011.18m).
    * Nil has no Count or Denum observation.
    */
   public sizeFor(key: string): Frame {
-    if (!Frame.SIZE_OPERATORS.includes(key)) return Frame.nil;
+    if (!Frame.OBSERVERS.includes(key)) return Frame.nil;
     const failure = this.observationError();
     if (failure) return failure;
     // The internal lookup sentinel is never a value: observing it is the
@@ -1542,8 +1565,20 @@ export class Frame extends MetaFrame {
       case Frame.kRAW_DENUM:
         return Frame.denum(this);
       default:
-        return Frame.nil;
+        // Nil has no numerical reading, as it has no Denum.
+        return this.is.void ? Frame.nil : Frame.numeral(key, this);
     }
+  }
+
+  /**
+   * What this frame declares under a name that is read with no value after it,
+   * such as `.*-` on a numerical class, or undefined when it declares no
+   * closure there. Only an aggregate declares one.
+   *
+   * @ignore
+   */
+  public declaredReading(_key: string): Frame | undefined {
+    return undefined;
   }
 
   /**

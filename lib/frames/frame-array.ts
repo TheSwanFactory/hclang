@@ -23,6 +23,7 @@ import {
   observationDeclaredBy,
   operatorDeclaredBy,
   oppositeDeclaredBy,
+  signRuleDeclaredBy,
   textDeclaredBy,
 } from "./declared-protocol.ts";
 
@@ -327,12 +328,22 @@ export class FrameArray extends FrameList {
   /** A declared Count or Size first; the list's own rule otherwise. */
   public override sizeFor(key: string): Frame {
     const failure = this.observationError();
-    if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
+    if (failure && Frame.OBSERVERS.includes(key)) return failure;
     if (key === "####") {
       const ranked = Frame.diaphoric?.(this);
       if (ranked !== undefined) return ranked;
     }
     return observationDeclaredBy(this, key) ?? super.sizeFor(key);
+  }
+
+  /**
+   * The answer of a closure this aggregate declares under `.*-`
+   * (`signRuleDeclaredBy`).
+   *
+   * @ignore
+   */
+  public override declaredReading(key: string): Frame | undefined {
+    return key === Frame.kSIGN_RULE ? signRuleDeclaredBy(this) : undefined;
   }
 
   /** The list's own rule, past a size this aggregate declares (#685). */
