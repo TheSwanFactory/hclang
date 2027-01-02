@@ -1493,8 +1493,8 @@ row of bits at its grain, and an array at the rank it states.
 ```
 
 A Zenum and an Anum keep what they were read from, and `=` does not compare it.
-`.#+` and `.#-` answer it. Where a Zenum was read from no Denum, `.#+` answers
-the smallest one that reads as it.
+`.#+` and `.#-` answer it. Where a Zenum was read from no Denum, or was written
+over since, `.#+` answers the smallest one that reads as it.
 
 ```hc
 ; “” ((kinds.#=).#+)

@@ -41,7 +41,11 @@ smallest whole coordinates on the ray.
 .descend (.n, .x)^{.y (floor [x + (floor [n, x]), 2]); (y .>= x) ? {x} : {descend [n, y]}};
 .root {.n _; (n .< 2) ? {n} : {descend [n, n]}};
 ```
-`anum-at` builds the value. The ray is private, as a Zenum's Denum is: two Anums
+`anum-at` builds the value from a size and a ray, and the shares are read from the
+ray. A write can change an Anum under a name, and nothing checks it then. So
+`sound` asks whether its rank, its size and its shares still agree with its ray. A
+new size over the same ray is an Anum. A new share or rank is not: nothing says
+which ray it means. The ray is private, as a Zenum's Denum is: two Anums
 are equal when their rank, rule, size and shares are. Zero has no direction, so it
 has no shares. `whole` writes a fraction that is a Count as
 that Count.
@@ -49,33 +53,36 @@ that Count.
 .sized (.r, .p, .q)^{(p.# = 0) ? {[.*% r; .squared q;]} : {[.*% r; .*- (p .0); .squared q;]}};
 .whole {.q _; ((q %% 1) = 0) ? {q (0.<>)} : {q}};
 .share (.x, .s)^{(x .< 0) ? {(0 - (x * x)) / s} : {(x * x) / s}};
-.anum-at (.q, .z)^{.s (squares z);
-  .a_ (((s = 0) ? {[]} : {(z & {_}) & {share [_, s]}}) | (sized [z .*%, rule-of z, whole q]));
+.anum-at (.q, .z)^{.a_ ((shares z) | (sized [z .*%, rule-of z, whole q]));
   .a_.^ anum-class; .a_._along z; a_};
+.shares {.z _; .s (squares z); (s = 0) ? {[]} : {(z & {_}) & {share [_, s]}}};
+.fits (.q, .z)^{((is-rational q) ? {q .>= 0}) ? {(q = 0) = ((squares z) = 0)}};
+.sound (.a, .z)^{(((a .*%) = (z .*%)) ? {fits [a .squared, z]}) ? {(a & {_}) = (shares z)}};
 .along-at (.q, .z)^{(is-zenum z) ? {anum-at [q, z]} : {z}};
 ```
 The product of the sizes is right only when the rule preserves length, so it is
 corrected by what the rays themselves did (spec a14/09 §4). A product that
 vanishes is zero.
 ```
-.product (.a, .b)^{.u (a.ray ()); .v (b.ray ()); .w (u * v); (is-zenum w) ? {.s (squares w);
+.product (.a, .b)^{.u (a.ray ()); .v (b.ray ()); .w ((is-zenum u) ? {(is-zenum v) ? {u * v} : {v}} : {u}); (is-zenum w) ? {.s (squares w);
   anum-at [(s = 0) ? {0} : {(((a .squared) * (b .squared)) * s) / ((squares u) * (squares v))}, w]} : {w}};
-.plane (.a, .act)^{((a .*%) = 2) ? {((a .squared) = 0) ? {$!!.anum-direction} : {
-  .w ((a.ray ()) & {_}); act [w .0, w .1]}} : {$!!.anum-rank-domain}};
+.along-with (.a, .act)^{.z (a.ray ()); (is-zenum z) ? {act z} : {z}};
+.plane (.a, .act)^{along-with [a, {.z _; ((z .*%) = 2) ? {((a .squared) = 0) ? {$!!.anum-direction} : {
+  .w (z & {_}); act [w .0, w .1]}} : {$!!.anum-rank-domain}}]};
 .anum-class [
     .*% 0;
     .apply_ {$!!.anum-apply};
     # The Zenum this was read from, or any Zenum along it, under its own rule.
-    .ray {.a _^; .z along; .p (rule-of a); ((rule-of z) = p) ? {z} : {
-      (p.# = 0) ? {zenum-at [z & {_}, z .*%, []]} : {z.with-rule (p .0)}}};
+    .ray {.a _^; .z along; .p (rule-of a); (sound [a, z]) ? {((rule-of z) = p) ? {z} : {
+      (p.# = 0) ? {zenum-at [z & {_}, z .*%, []]} : {z.with-rule (p .0)}}} : {$!!.invalid-anum}};
     # The Zenum with the smallest whole coordinates along it.
-    .direction {.a _^; .z (a.ray ()); ((a .squared) = 0) ? {$!!.anum-direction} : {
-      zenum-at [smallest (z & {_}), z .*%, rule-of z]}};
+    .direction {.a _^; along-with [a, {.z _; ((a .squared) = 0) ? {$!!.anum-direction} : {
+      zenum-at [smallest (z & {_}), z .*%, rule-of z]}}]};
     # The Zenum that this is the reading of, if its coordinates are whole.
-    .#- {.a _^; .z (a.ray ()); ((squares z) = (a .squared)) ? {z} : {
+    .#- {.a _^; along-with [a, {.z _; ((squares z) = (a .squared)) ? {z} : {
       .u (smallest (z & {_})); .k (whole ((a .squared) / (squares u)));
       .m ((is-count k) ? {root k} : {0});
-      ((m * m) = k) ? {zenum-at [u & {_ * m}, z .*%, rule-of z]} : {$!!.anum-coordinates}}};
+      ((m * m) = k) ? {zenum-at [u & {_ * m}, z .*%, rule-of z]} : {$!!.anum-coordinates}}}]};
     .#+ {(_^ .#-).#+};
     .*- {((_^ .ray ()).*-)};
     .* {.x _; (is-anum x) ? {product [_^, x]} : {$!!.anum-domain}};
@@ -92,7 +99,7 @@ vanishes is zero.
     .phase {plane [_^, (.x, .y)^{.l ((size-of x) + (size-of y));
       (y .< 0) ? {(x .< 0) ? {2 - (y / l)} : {3 + (x / l)}} : {(x .< 0) ? {1 - (x / l)} : {
         (x = 0) ? {1} : {y / l}}}}]};
-    .toText {.a _^; “Anum ” ((smallest ((a.ray ()) & {_})) | (sized [a .*%, rule-of a, a .squared]))};
+    .toText {.a _^; along-with [a, {.z _; “Anum ” ((smallest (z & {_})) | (sized [z .*%, rule-of z, a .squared]))}]};
   ];
 ```
 `Anum x` reads whatever `Zenum x` reads, and takes `.squared` from it. An array that
@@ -100,8 +107,9 @@ states `.squared` gives the size and the direction separately, and its coordinat
 may then be fractions.
 ```
 .Scaled (.q, .z)^{(is-zenum z) ? {
-  (((is-rational q) ? {q .>= 0}) ? {(q = 0) = ((squares z) = 0)}) ? {anum-at [q, z]} : {$!!.invalid-anum}} : {z}};
-.Anum {.a _; (is-anum a) ? {a} : {
+  (fits [q, z]) ? {anum-at [q, z]} : {$!!.invalid-anum}} : {z}};
+.Anum {.a _; (is-anum a) ? {
+  along-with [a, {((rule-of a) = (rule-of _)) ? {a} : {anum-at [a .squared, _]}}]} : {
   .q ((is-array a) ? {stated [a, .squared]} : {[]});
   (q.# = 0) ? {.z (a.#-); (is-zenum z) ? {anum-at [squares z, z]} : {z}} : {
     .w (a & {_});
@@ -178,6 +186,18 @@ points along it.
 # [“Anum [.*% 2; .squared 1; 0, 1]”, “Zenum [.*% 2; 0, 1]”]
 ; “” ((Anum [.*% 2; .squared 100; 3, 4]).#-)
 # “Zenum [.*% 2; 6, 8]”
+```
+
+A write under a name may change an Anum. A new size over the same ray is an Anum.
+A new share or a new rank is not, and neither is the size 0 over a ray, so those
+are refused by everything that reads the Anum.
+
+```
+; .l_ (Anum [.*% 2; 3, 4]); .l_.squared 100; [“” l_, “” (l_.#-)]
+# [“Anum [.*% 2; .squared 100; 3, 4]”, “Zenum [.*% 2; 6, 8]”]
+; .p_ (Anum [.*% 2; 3, 4]); .p_.0 1; .o_ (Anum [.*% 2; 3, 4]); .o_.squared 0; .r_ (Anum [.*% 2; 3, 4]); .r_.*% 3;
+; [p_, o_, r_] & {[_ * _, _.#-, _.direction (), _.negate ()]}
+# [[$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum], [$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum], [$!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum, $!!.invalid-anum]]
 ```
 
 ## Multiplication

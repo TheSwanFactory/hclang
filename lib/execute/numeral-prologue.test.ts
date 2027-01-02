@@ -32,10 +32,19 @@ describe("the numerical readings (spec a14/09)", () => {
   });
 
   it("are declared by a class, and are a name at the start of a statement", () => {
-    expect(answer("[.#- {7}; 1].#-")).toEqual("7");
-    expect(answer("[.#= “mine”; 1].#=")).toEqual("“mine”");
+    expect(text("[.#- {[.*% 1; 7]}; 1].#-")).toEqual("“Zenum [.*% 1; 7]”");
+    expect(text("[.#= ([.*% 1; 7].#-); 1].#="))
+      .toEqual("“Anum [.*% 1; .squared 49; 1]”");
+    expect(text("[.#+ 42;].#+")).toEqual(text("42.#+"));
     expect(answer("[.#+ {_^ .#+}; 1].#+"))
       .toEqual("$!.cyclic-observation .#+");
+  });
+
+  it("answer their class or a refusal, whatever was declared", () => {
+    expect(answer("[.#- 42;].#-")).toEqual("$!!.invalid-zenum");
+    expect(answer("[.#- 42;].#=")).toEqual("$!!.invalid-zenum");
+    expect(answer("[.#= “mine”;].#=")).toEqual("$!!.invalid-zenum");
+    expect(answer("[.#- {nope};].#-")).toEqual("$!.name-missing .nope");
   });
 
   it("leave a size operator's own contract alone", () => {

@@ -207,8 +207,10 @@ export function observationDeclaredBy(
   receiver: FrameArray,
   key: string,
 ): Frame | undefined {
-  // A numerical reading answers a value of its class, not a count.
-  if (Frame.NUMERALS.includes(key)) return declaredAnswer(receiver, key);
+  if (Frame.NUMERALS.includes(key)) {
+    const reading = declaredAnswer(receiver, key);
+    return reading && numeralOrRefusal(reading, key);
+  }
   if (!OBSERVATION_KEYS.includes(key)) return undefined;
   const answer = declaredAnswer(receiver, key);
   return answer && countOrRefusal(answer, key, receiver);
@@ -280,6 +282,17 @@ export function countOrRefusal(
   const floored = key === Frame.kLEAVES && count === 0n &&
     !statesPositiveRank(receiver);
   return Frame.count(floored ? 1n : count);
+}
+
+/**
+ * A declared numerical reading's answer, which must be a value of the class
+ * that `key` names (spec a14/09). The class reads it, which answers a value of
+ * its own as it is, so any other answer is read as that class or refused.
+ */
+function numeralOrRefusal(answer: Frame, key: string): Frame {
+  const failure = answer.observationError();
+  if (failure) return failure;
+  return answer.is.void ? Frame.nil : Frame.numeral(key, answer);
 }
 
 /**

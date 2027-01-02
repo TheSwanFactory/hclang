@@ -39,29 +39,58 @@ first. Each answer is an Integer, whatever was written.
 .reading (.r, .w)^{
   .plus (denum-at [w & {positive _}, r, []]); .minus (denum-at [w & {negative _}, r, []]);
   ((plus.####) |&| (minus.####)) & {(_ .0) - (_ .1)}};
+```
+A write can change a Zenum under a name, and nothing checks it then. So `sound`
+asks whether a Zenum is still one: an Integer for each axis. `ruled` checks a rule,
+as the Denum does, and answers it as the Denum states it. `.checked ()` asks both,
+and everything that reads a Zenum begins with it.
+```
+.sound {.z _; .w (z & {_}); .r (z .*%); ((is-count r) ? {r .> 0}) ? {
+  (w.# = (2 ** ((r - 1).#))) ? {((w |& {(is-int _).!}).#) = 0}}};
+.ruled (.r, .p)^{(p.# = 0) ? {p} : {
+  .d ((denum-at [[], r, []]).with-rule (p .0)); (is-denum d) ? {stated d} : {d}}};
 .zenum-at (.w, .r, .p, .from)^{.z_ (w | (properties [r, p])); .z_.^ zenum-class;
   (from.# = 0) ? {z_} : {.z_._source (from .0); z_}};
 .signed {(_.####) & {_ - 0}};
 .read-from (.d, .from)^{(is-denum d) ? {
-  ((d .*%) = 0) ? {$!!.zenum-rank-domain} : {zenum-at [signed d, d .*%, stated d, from]}} : {d}};
+  .r (d .*%); (r = 0) ? {$!!.zenum-rank-domain} : {
+    ((2 ** r) .> 1000000) ? {(2 ** r) [0]} : {zenum-at [signed d, r, stated d, from]}}} : {d}};
+.from-array {.a _; .w (a & {_}); .r ((a .*%) $! {0});
+  (((w |& {(is-int _).!}).# = 0) ? {is-count r}) ? {
+    (r = 0) ? {$!!.zenum-rank-domain} : {
+      ((2 ** r) .> 1000000) ? {(2 ** r) [0]} : {
+        .p (ruled [r, stated a]);
+        (is-array p) ? {zenum-at [reading [r, w], r, p, []]} : {p}}}
+  } : {$!!.invalid-zenum}};
+.from-denum {.d _; .p (ruled [d .*%, stated d]); (is-array p) ? {
+  ((stated d) = p) ? {read-from [d, [d]]} : {
+    .e (denum-at [d & {_}, d .*%, p]); read-from [e, [e]]}} : {p}};
 ```
 The result of an operation was read from no Denum that anyone wrote, so it keeps
-none.
+none. `smallest` is the Denum that an operation runs on.
 ```
+.smallest {.z (_.checked ()); (is-zenum z) ? {.w (z & {_});
+  denum-at [(w & {positive _}) + (w & {negative _}), z .*%, stated z]} : {z}};
 .both (.x, .y, .act)^{(is-zenum y) ? {read-from [act [x.denum (), y.denum ()], []]} : {$!!.zenum-domain}};
 .zenum-class [
     .*% 0;
     .## {(_^ .denum ()).##};
     .apply_ {$!!.zenum-apply};
-    .denum {.z _^; .w (z & {_}); denum-at [(w & {positive _}) + (w & {negative _}), z .*%, stated z]};
+    .denum {smallest _^};
+    # This, with its rule as the Denum states it, or why it is no Zenum.
+    .checked {.z _^; .d (source $! {()}); (sound z).! ? {$!!.invalid-zenum} : {
+      .p (ruled [z .*%, stated z]); (is-array p).! ? {p} : {
+        (p = (stated z)) ? {z} : {zenum-at [z & {_}, z .*%, p, (is-denum d) ? {[d]} : {[]}]}}}};
     # The Denum this was read from, under the rule this now has. Without one, the
-    # smallest Denum that reads as this.
-    .#+ {.z _^; .d (source $! {()}); (is-denum d).! ? {z.denum ()} : {
-      ((stated d) = (stated z)) ? {d} : {denum-at [d & {_}, d .*%, stated z]}}};
+    # smallest Denum that reads as this. So too if a write has changed this, and
+    # that Denum no longer reads as it.
+    .#+ {.z _^; .e (z.denum ()); .d (source $! {()}); ((is-denum e) ? {is-denum d}).! ? {e} : {
+      (((d .*%) = (z .*%)) ? {(signed d) = (z & {_})}).! ? {e} : {
+        ((stated d) = (stated e)) ? {d} : {denum-at [d & {_}, d .*%, stated e]}}}};
     .+ {both [_^, _, (.a, .b)^{a + b}]};
     .- {.y _; (is-zenum y) ? {_^ + (y.negate ())} : {$!!.zenum-domain}};
     .* {both [_^, _, (.a, .b)^{a * b}]};
-    .negate {.z _^; zenum-at [(z & {_}) & {0 - _}, z .*%, stated z, []]};
+    .negate {.d (_^ .denum ()); (is-denum d) ? {zenum-at [(signed d) & {0 - _}, d .*%, stated d, []]} : {d}};
     .conjugate {read-from [(_^ .denum ()).conjugate (), []]};
     .uprank {read-from [(_^ .denum ()).uprank _, []]};
     # The rule this multiplies under, and the two ways to supply one.
@@ -72,19 +101,10 @@ none.
   ];
 ```
 `Zenum x` reads a row of bits or a Denum, and keeps the Denum. It also takes an
-array of Integers that states a rank. A Denum with the same rank and rule, and no
-loads, checks those two.
+array of Integers that states a rank.
 ```
-.Zenum {.a _; (is-zenum a) ? {a} : {(is-denum a) ? {read-from [a, [a]]} : {
-  (rows-bits a) ? {.d (a.#+); read-from [d, [d]]} : {(is-array a) ? {
-    .w (a & {_}); .r ((a .*%) $! {0});
-    (((w |& {(is-int _).!}).# = 0) ? {is-count r}) ? {
-      (r = 0) ? {$!!.zenum-rank-domain} : {
-        ((2 ** r) .> 1000000) ? {(2 ** r) [0]} : {
-          .d (([] | (properties [r, stated a])).#+);
-          (is-denum d) ? {zenum-at [reading [r, w], r, stated d, []]} : {d}}}
-    } : {$!!.invalid-zenum}
-  } : {$!!.invalid-zenum}}}}};
+.Zenum {.a _; (is-zenum a) ? {a.checked ()} : {(is-denum a) ? {from-denum a} : {
+  (rows-bits a) ? {from-denum (a.#+)} : {(is-array a) ? {from-array a} : {$!!.invalid-zenum}}}}};
 
 ```
 ## Construction
@@ -190,6 +210,20 @@ the answer of an operation. Those answer the smallest Denum, as `.denum ()` does
 # [“Denum [.*% 2; 3, 4, 0, 0]”, “Denum [.*% 2; 6, 8, 0, 0]”, “Denum [.*% 2; 0, 0, 3, 4]”]
 ; [z, z + z, z * z, z.with-rule [.*% 3; 1, 1, 1, 1]] & {((_.#+).#-) = _}
 # [<>, <>, <>, <>]
+```
+
+A write under a name may change a Zenum. Then the Denum that it was read from no
+longer reads as it, and `.#+` answers the smallest one that does. So `(z.#+).#-` is
+always z. What is no Zenum after a write is refused by everything that reads it.
+
+```
+; .v_ z; .v_.0 8; [“” (v_.#+), ((v_.#+).#-) = v_, “” (z.#+)]
+# [“Denum [.*% 2; 8, 4, 0, 0]”, <>, “Denum [.*% 2; 4, 4, 1, 0]”]
+; .h_ z; .h_.0 (1/2); .t_ z; .t_.*% 3;
+; [h_.#+, h_ * z, z + h_, h_.negate (), Zenum h_, h_.#=, t_.#+]
+# [$!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum, $!!.invalid-zenum]
+; [([.*% 20; 1].#+).#-, ([.*% 20; 1].#+).#=]
+# [$!.size-budget 1048576, $!.size-budget 1048576]
 ```
 
 ## Another sign rule
