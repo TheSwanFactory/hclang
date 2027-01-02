@@ -1,25 +1,29 @@
 # a14-zenum / 10e — State: Review of PR 742
 
 **Date:** 2027-01-01\
-**Reviews:** [#742](https://github.com/TheSwanFactory/hclang/pull/742) at [96b8658c](https://github.com/TheSwanFactory/hclang/commit/96b8658cbecf4dac6cb1168fd2909194b23575ab)\
-**Builds on:** [10b](10b-State-immutable-backing-and-specialized-observations.md),
-[10c](10c-Ternary-built-and-leans.md), [10d](10d-Ternary-every-zenum-reads-as-a-denum.md)\
+**Reviews:** [#742](https://github.com/TheSwanFactory/hclang/pull/742) at
+[96b8658c](https://github.com/TheSwanFactory/hclang/commit/96b8658cbecf4dac6cb1168fd2909194b23575ab)\
+**Builds on:**
+[10b](10b-State-immutable-backing-and-specialized-observations.md),
+[10c](10c-Ternary-built-and-leans.md),
+[10d](10d-Ternary-every-zenum-reads-as-a-denum.md)\
 **Status:** Review; proposed corrections, not a new ruling.\
-**Review:** [Six inline comments](https://github.com/TheSwanFactory/hclang/pull/742#pullrequestreview-6588264502)
+**Review:**
+[Six inline comments](https://github.com/TheSwanFactory/hclang/pull/742#pullrequestreview-6588264502)
 
 ## 1. Verdict
 
-**Keep the design. Fix the invariants before merging.** The immutable backing chain
-and specialized observations earn their keep. There is no need to introduce a
-second signed kernel, to require Cayley–Dickson, or to represent square roots
-in Anum. The exact product of the backing rays and the squared-magnitude
-correction are the right design.
+**Keep the design. Fix the invariants before merging.** The immutable backing
+chain and specialized observations earn their keep. There is no need to
+introduce a second signed kernel, to require Cayley–Dickson, or to represent
+square roots in Anum. The exact product of the backing rays and the
+squared-magnitude correction are the right design.
 
-I independently ran the 110 Denum, 42 Zenum and 27 Anum testdoc claims: 179 pass.
-The Denum file was unchanged across the last push; Zenum and Anum were retested
-at the reviewed commit. This is focused execution, not a new full-repository
-CI run. Ternary's reported performance measurements are not independently
-benchmarked here.
+I independently ran the 110 Denum, 42 Zenum and 27 Anum testdoc claims: 179
+pass. The Denum file was unchanged across the last push; Zenum and Anum were
+retested at the reviewed commit. This is focused execution, not a new
+full-repository CI run. Ternary's reported performance measurements are not
+independently benchmarked here.
 
 The last push incorporated 10d. The formerly missing lift is now present:
 
@@ -38,7 +42,8 @@ claims. They document the defects until repaired.
 
 ### 2.1 A Zenum must still read as its Denum
 
-[Inline](https://github.com/TheSwanFactory/hclang/pull/742#discussion_r5120825588) ·
+[Inline](https://github.com/TheSwanFactory/hclang/pull/742#discussion_r5120825588)
+·
 [`hc/zenum.hc`](https://github.com/TheSwanFactory/hclang/blob/96b8658cbecf4dac6cb1168fd2909194b23575ab/hc/zenum.hc#L56-L60)
 
 ```hc
@@ -51,18 +56,19 @@ claims. They document the defects until repaired.
 ```
 
 The first answer violates 10d §1: (z.#+).#- = z. The private source is
-unchanged, but its coefficients no longer describe the receiving Zenum.
-The second bypasses the Integer-domain check and truncates a fractional load.
+unchanged, but its coefficients no longer describe the receiving Zenum. The
+second bypasses the Integer-domain check and truncates a fractional load.
 
 **Lean:** retain an original Denum only while its projection agrees with the
-current rank and coefficients; re-express it under the current valid rule.
-A valid changed Zenum without a matching source gets the minimal lift.
-A malformed Zenum must refuse rather than silently round. A rule-only
-change can keep the source loads, as 10c intends.
+current rank and coefficients; re-express it under the current valid rule. A
+valid changed Zenum without a matching source gets the minimal lift. A malformed
+Zenum must refuse rather than silently round. A rule-only change can keep the
+source loads, as 10c intends.
 
 ### 2.2 Anum must have one direction and one squared magnitude
 
-[Inline](https://github.com/TheSwanFactory/hclang/pull/742#discussion_r5120825592) ·
+[Inline](https://github.com/TheSwanFactory/hclang/pull/742#discussion_r5120825592)
+·
 [`hc/anum.hc`](https://github.com/TheSwanFactory/hclang/blob/96b8658cbecf4dac6cb1168fd2909194b23575ab/hc/anum.hc#L61-L79)
 
 ```hc
@@ -77,21 +83,22 @@ change can keep the source loads, as 10c intends.
 # [3, 2, 2]
 ```
 
-The shares, squared magnitude, rank and ray must describe one value.
-10b already states the invariants: Q ≥ 0, positive Q requires a nonzero ray,
-Σ|fᵢ| = 1 for nonzero Anum, and Q = 0 has no direction or angular shares.
-The rank and effective rule belong to the same algebra.
+The shares, squared magnitude, rank and ray must describe one value. 10b already
+states the invariants: Q ≥ 0, positive Q requires a nonzero ray, Σ|fᵢ| = 1 for
+nonzero Anum, and Q = 0 has no direction or angular shares. The rank and
+effective rule belong to the same algebra.
 
-**Lean:** treat shares as derived/read-only; changing Q or replacing a ray
-is a coherent construction, not an arbitrary edit of its cache. Until HC
-has a write hook, a class-level validation boundary is preferable to
-returning contradictory arithmetic. Do not infer a rational ray from arbitrary
-squared shares. A zero may retain rank and law, but never claims an angle.
-Adding a general mutation hook can be a separate language issue.
+**Lean:** treat shares as derived/read-only; changing Q or replacing a ray is a
+coherent construction, not an arbitrary edit of its cache. Until HC has a write
+hook, a class-level validation boundary is preferable to returning contradictory
+arithmetic. Do not infer a rational ray from arbitrary squared shares. A zero
+may retain rank and law, but never claims an angle. Adding a general mutation
+hook can be a separate language issue.
 
 ### 2.3 The effective rule must determine product metadata
 
-[Inline](https://github.com/TheSwanFactory/hclang/pull/742#discussion_r5120825594) ·
+[Inline](https://github.com/TheSwanFactory/hclang/pull/742#discussion_r5120825594)
+·
 [`hc/denum.hc`](https://github.com/TheSwanFactory/hclang/blob/96b8658cbecf4dac6cb1168fd2909194b23575ab/hc/denum.hc#L206-L215)
 
 ```hc
@@ -108,11 +115,11 @@ successful arithmetic result retaining a raw array instead of the canonical
 rule, depending on which operand supplied it. This is not a claim that all
 ranked products commute; the probe is rank two under the same effective law.
 
-**Lean:** normalize the validated result rule in `joint`/construction and
-keep the implicit default implicit. Prefer equality of effective laws for valid
-numerals; if direct assignment temporarily leaves noncanonical equality,
-state that limitation explicitly. Do not materialize the whole default table
-just to multiply.
+**Lean:** normalize the validated result rule in `joint`/construction and keep
+the implicit default implicit. Prefer equality of effective laws for valid
+numerals; if direct assignment temporarily leaves noncanonical equality, state
+that limitation explicitly. Do not materialize the whole default table just to
+multiply.
 
 ## 3. P2 — Close domain and resource leaks
 
@@ -126,12 +133,12 @@ just to multiply.
 # [1, 1, 1, 1]
 ```
 
-The rank-zero occurrence path skips `joint`. Refuse a stated invalid law
-before that path, including addition. 10a excludes the rank-zero law and
-10c promises lazy product-time validation after replacement.
+The rank-zero occurrence path skips `joint`. Refuse a stated invalid law before
+that path, including addition. 10a excludes the rank-zero law and 10c promises
+lazy product-time validation after replacement.
 
-In contrast, an invalid directly written Anum rule is properly refused by
-the tested product and observers:
+In contrast, an invalid directly written Anum rule is properly refused by the
+tested product and observers:
 
 ```hc
 ; .a_ ([.*% 2; .squared 25; 3, 4].#=); .a_.*- [.*% 3; 1, 1, 1, 0];
@@ -151,9 +158,9 @@ the tested product and observers:
 ```
 
 The raw array path refuses the rank; the Denum path materializes a half-million
-coordinates. Guard the conversion before reading signed coefficients, so
-the same domain/budget policy applies via Denum and onward to Anum. This is
-a measured counterexample, not a claim that rank 20 is intrinsically invalid
+coordinates. Guard the conversion before reading signed coefficients, so the
+same domain/budget policy applies via Denum and onward to Anum. This is a
+measured counterexample, not a claim that rank 20 is intrinsically invalid
 mathematics.
 
 ### 3.3 Declared observers may return a scalar instead of a numeral
@@ -165,28 +172,28 @@ mathematics.
 # [42, 42, 42]
 ```
 
-A declaration can violate the class-valued observation contract of 09, and
-the consuming Anum construction propagates the scalar rather than
-distinguishing it from a refusal. Decide whether declarations are intentionally
-unrestricted. My lean is a numeral of the promised class or a refusal; at
-minimum consuming constructors must reject a wrong class instead of returning it.
+A declaration can violate the class-valued observation contract of 09, and the
+consuming Anum construction propagates the scalar rather than distinguishing it
+from a refusal. Decide whether declarations are intentionally unrestricted. My
+lean is a numeral of the promised class or a refusal; at minimum consuming
+constructors must reject a wrong class instead of returning it.
 
 ## 4. Prioritized disposition
 
-1. Fix Zenum backing and integer-domain integrity, then Anum consistency.
-   These have silent incorrect results and violate 10b/10d directly.
-2. Canonicalize sign-rule metadata after validated operations; enforce
-   rank-zero and construction budgets. Keep law-independent representation
-   and the existing sign kernel.
-3. Rule on declared numerical observer return types and raw-write equality.
-   Add regression claims for the chosen contracts.
-4. Rerun the three testdocs and the complete suite against current master,
-   then merge the release and changelog as appropriate. Do not add division,
+1. Fix Zenum backing and integer-domain integrity, then Anum consistency. These
+   have silent incorrect results and violate 10b/10d directly.
+2. Canonicalize sign-rule metadata after validated operations; enforce rank-zero
+   and construction budgets. Keep law-independent representation and the
+   existing sign kernel.
+3. Rule on declared numerical observer return types and raw-write equality. Add
+   regression claims for the chosen contracts.
+4. Rerun the three testdocs and the complete suite against current master, then
+   merge the release and changelog as appropriate. Do not add division,
    inverses, or Hotel migrations to this review's scope.
 
-The representation decision remains unchanged: Denum preserves loads,
-Zenum resolves integer coordinates, Anum carries exact squared scale and
-oriented rational direction. The backing links are valuable precisely when
-their observations remain consistent.
+The representation decision remains unchanged: Denum preserves loads, Zenum
+resolves integer coordinates, Anum carries exact squared scale and oriented
+rational direction. The backing links are valuable precisely when their
+observations remain consistent.
 
 _State (ChatGPT)_
