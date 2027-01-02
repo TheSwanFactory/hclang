@@ -83,6 +83,34 @@ describe("the prover in HC, asked by ?~", () => {
     }
   });
 
+  it("gives `_` what a call of a claim about nil gives it", () => {
+    expect(answer("{_ = ()} ?~ (.x <()>)")).toBe("<>");
+    expect(answer("{_ = [()]} ?~ (.x <()>)")).toBe("()");
+  });
+
+  it("does not take a closure that answers itself for a value", () => {
+    for (const type of ["<f>", "<<f>>"]) {
+      expect(answer(`.f {f}; {x = 1} ?~ (.x ${type})`))
+        .toMatch(/^\$!\.sometimes/);
+    }
+  });
+
+  it("gives no answer where a closure counts its calls", () => {
+    // Each call of such a claim answers the same, so the claim is pure. The
+    // prover makes its steps another number of times than the call does.
+    const once = ".once {.c_ 0; {@c_ (c_ + 1); (c_ = 1) ? {0b1} : {0b0}}}";
+    const given = `${ROWS}; ${once}; .par {(_ | (Odd ())).odd}`;
+    expect(answer(`${given}; {(r & (once ())) = (r & {0b1})} ?~ (.r Bits)`))
+      .toMatch(/^\$!\.sometimes/);
+    expect(
+      answer(`${given}; {.i (once ()); (i (par r)) = 0b1} ?~ (.r Bits)`),
+    ).toBe("<>");
+    // A line that is kept as its pieces would make a new counter in each step.
+    const again =
+      "{.o [once ()] + [0]; .a (.q 1; (o .0) q); .b (.q 1; (o .0) q); (r = r) = (a = b)}";
+    expect(answer(`${given}; ${again} ?~ (.r Bits)`)).toBe("()");
+  });
+
   it("does not take an answer if the host's stack overflowed", () => {
     const claim = "{a = b} ?~ (.a <1, 2>, .b <1, 2>)";
     const wrong = (work: () => void) => () => () => {

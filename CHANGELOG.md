@@ -18,6 +18,10 @@
   `rows` now refuses one of more than 64 folds.
 - **The prover in HC is quicker.** `mini` runs each case once and not three
   times, and `rows` no longer takes the same step twice.
+- **Four wrong answers of `hc/prover.hc` are fixed.** `rows` could answer `<>`
+  or `()` wrongly for a claim with a closure that counts its calls, in two ways,
+  and now refuses it. `mini` gave `_` a wrong value in a claim about nil.
+  `listed` took a closure that answers itself, as `.f {f}` does, for a value.
 
 ## v0.102.0 2027-01-01
 

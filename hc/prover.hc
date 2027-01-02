@@ -33,13 +33,13 @@ names, as `?~` does. A claim of one name is called on the value, and not on a
 list of one. The value is chosen before the call: `?` answers `[]` for a call
 that answers nil. A claim is not about a case for which it errors, so those are
 set aside. If every case errors, the first error is the answer. Nil given to a
-claim of one name gives it nothing, so there the name is declared as nil. A
-claim is a test: where it answers anything but `<>`, `[]` or nil, it is
-unsettled. `?~` calls that a type error.
+claim of one name gives it nothing, so there the name is declared as nil, and
+`_` is nil too. A claim is a test: where it answers anything but `<>`, `[]` or
+nil, it is unsettled. `?~` calls that a type error.
 ```
 .mini (.claim, .sig, .ts)^{.f (sig ^ claim);
   .one {((_.#) = 1) ?? {(([] + _) .#) = 0}};
-  .ask {(one _) ? {[((f.^) && {_ .1}) + [nilp, semi] + (claim & {_}) | ()]} : {[f (((ts.#) = 1) ? {_ .0} : {_})]} .0};
+  .ask {(one _) ? {.l (((f.^) && {_ .1}) + [nilp, semi] + (claim & {_})); [{(l | ())} ()]} : {[f (((ts.#) = 1) ? {_ .0} : {_})]} .0};
   .kind {.r [ask _]; ((({r .0; 0} ()) $! {1}) = 1) ? {0} : {((r .0) === <>) ? {1} : {(r .0) ? {3} : {2}}}};
   .all (ways ts); .run ((all & {[kind _, _]}) |& {((_ .0) = 0).!});
   .yes (run |& {(_ .0) = 1}); .no (run |& {(_ .0) = 2});
@@ -112,15 +112,19 @@ these were unsettled until it asked this prover. `mini` adds.
 Only when every type lists all its values. `listed` asks that of one type: it
 lists something, it admits each thing that it lists, and each is a value and no
 test (spec a36/06c). A value given nothing answers itself, and a test does not.
-`sure` asks it of all the types of a claim.
+But a closure may answer itself and be a test, so `coded` refuses whatever has a
+closure in it (spec a36/10a). `sure` asks `listed` of all the types of a claim.
 ```
+.coded {(_ ~ ({_}.<>)) ? {<>} : {.k ([_] &| {_ & {_}}); (((k.#) = 1) ? {(k .0) = _} : {()}) ? {()} : {((k |& {coded _}) .#) .> 0}}};
 .listed {.t [_]; .vs ((t .0) & {_});
-  ((vs.#) .> 0) ?? {((vs |& {((_ ~ (t .0)) ? {((_ ()) $! {0b}) = _} : {()}).!}) .#) = 0}};
+  ((vs.#) .> 0) ?? {((vs |& {((_ ~ (t .0)) ? {((coded _) $! {<>}) ? {()} : {((_ ()) $! {0b}) = _}} : {()}).!}) .#) = 0}};
 .sure {((_ |& {(listed _).!}) .#) = 0};
 ; [Contrast, Loose, <0b0, 0b1>] & {listed _}
 # [<>, <>, <>]
 ; [<.?+ {_ = 0b0}; 0b0, 0b1>, <Contrast, 5>, <0b0.<>>, <[Contrast]>] & {listed _}
 # [(), (), (), ()]
+.self {self}; ; [1 ~ <self>, listed <self>, listed <<self>>, listed <(), 1>]
+# [<>, (), (), <>]
 ; [sure [Contrast, Loose], sure [Contrast, <[Contrast]>]]
 # [<>, ()]
 ```
@@ -189,6 +193,12 @@ of states. `spoilt` asks whether any part was refused, `fails` whether the
 answer is an error, and `settable` answers 0 for a value that a name can be
 given: a type that is given to a name declares it, and is not its value.
 
+Every step is made by `ran`, and may write only what that step makes. A step is
+made here once for each place or for each state, and not as often as the call
+makes it, nor always in its order. So a closure that counts its calls would be
+given the wrong count. `keeps` makes the step first as a law of a type, where
+such a write is refused, and `ran` answers `bad` for it (spec a36/10a).
+
 What a later is, is not known when the call is stepped, so four things wait with
 it. `filled` makes nil `[]`, as `?` does. `after` raises the error of a later
 that nothing uses. `owed` errs for nil that is given to a closure of one name.
@@ -208,6 +218,8 @@ argument, now or when the states are known.
 .holds {(((is-mark _) ? {<>} : {is-held _}) ? {<>} : {is-late _}) ? {<>} : {(_ === bad) ? {<>} : {(_ ~ Many) ?? {((_ |& {holds _}) .#) .> 0}}}};
 .un {(((_.#) = 0) ? {[()]} : {_}) .0};
 .ev (.l, .it)^{{(l | ())} (un it)};
+.keeps .s^{1 ~ <{((ev s) $! {0}); <>}>};
+.ran .s^{(keeps s) ? {[ev s]} : {[bad]}};
 .nilp (({f ()} & {_}) .1);
 .pad {((([] + _) .#) = 0) ? {[nilp]} : {_}};
 .rowy {(((is-mark _) ? {<>} : {is-held _}) ? {<>} : {_ === bad}) ? {<>} : {(is-late _) ? {()} : {(_ ~ Many) ?? {((_ |& {rowy _}) .#) .> 0}}}};
@@ -251,7 +263,9 @@ unless a word in it names something that holds a row. `words` lists what a piece
 looks up, and `caught` asks each of the scope. A closure that caught a row is
 held, and is stepped when it is called. A closure that writes with `@` and
 anything else that caught a row are refused. `solid` is the same for a run of
-pieces: it is made whole, or refused.
+pieces: it is made whole, or refused. A declaration that is solid is kept as its
+pieces, and is made again in each step that follows. So `remade` asks whether it
+has a closure or an object in it, which may keep a state, and it is refused.
 
 Some words count the calls or the scopes around them: `__`, `_^`, and what is
 longer, and `..`. A step is a call too, so the count would be wrong. `climbs`
@@ -268,9 +282,10 @@ asks whether code has such a word. Code that has one is not stepped.
 .writes .t^{(t ~ Alias) ? {<>} : {((t ~ Word) ? {<>} : {plain t}) ? {()} : {.k (t & {_});
   (((k.#) = 1) ? {(k .0) = t} : {()}) ? {()} : {((k |& {writes _}) .#) .> 0}}}};
 .whole (.t, .g, .it)^{(t ~ Code) ? {(writes t) ? {[bad]} : {(caught [t, g, it]) ? {[[ctok, t, g, it, []]]} : {[ev [g + [t], it]]}}} : {
-  (caught [t, g, it]) ? {[bad]} : {[ev [g + [t], it]]}}};
+  (caught [t, g, it]) ? {[bad]} : {ran [g + [t], it]}}};
+.remade (.t, .g, .it)^{((coded t) $! {<>}) ? {<>} : {(((words t) |& {(coded (ev [g + [_], it])) $! {<>}}) .#) .> 0}};
 .solid (.s, .g, .it)^{((is-op (s .0)) ? {<>} : {(is-name (s .0)) ?? {(s.#) = 1}}) ? {[bad]} : {
-  (((s |& {(writes _) ? {<>} : {(caught [_, g, it]) ? {<>} : {((_ ~ Code) ?? {holds it}) ?? {unders _}}}}) .#) .> 0) ? {[bad]} : {[ev [g + s, it]]}}};
+  (((s |& {(writes _) ? {<>} : {(caught [_, g, it]) ? {<>} : {((_ ~ Code) ?? {holds it}) ?? {unders _}}}}) .#) .> 0) ? {[bad]} : {ran [g + s, it]}}};
 ; [words (({{(a + b.c) * [d, 1]}} & {_}) .0), writes (({{@a 1}} & {_}) .0), whole [({{_ + 1}} & {_}) .0, [], []] & {_ 1}]
 # [[a, b, d], <>, [2]]
 ```
@@ -301,7 +316,7 @@ or that begins with a sign, is refused.
 .items (.ps, .g, .it)^{.out_ []; .hold_ []; .sig_ [];
   ps & {.t _;
     (t = caret) ? {@sig_ [(hold_ .0) .1]; @hold_ []; 0} : {
-    ((sig_.#) .> 0) ? {@hold_ [[1, (writes t) ? {bad} : {(caught [t, g, it]) ? {[ctok, t, g, it, sig_]} : {ev [g + sig_ + [caret] + [t], it]}}]]; @sig_ []; 0} : {
+    ((sig_.#) .> 0) ? {@hold_ [[1, (writes t) ? {bad} : {(caught [t, g, it]) ? {[ctok, t, g, it, sig_]} : {un (ran [g + sig_ + [caret] + [t], it])}}]]; @sig_ []; 0} : {
     @out_ (out_ + hold_); @hold_ [[0, t]]; 0}}};
   out_ + hold_};
 .elems (.ks, .g, .it, .w)^{(split [ks, comma]) & {.e ((expr [_, g, it, w]) $! {[bad]}); ((fails e) ? {<>} : {spoilt e}) ? {bad} : {un e}}};
@@ -340,6 +355,7 @@ or an answer of its own.
   ((((ds |& {(is-name _).!}) .#) = 0) ?? {fit-args [as, n]}) ? {vetted [as, w]; after [owed [v, n], run [t & {_}, g + (bind [ds, as]), v, w]]} : {[bad]}}}};
 .picked (.op, .i, .g, .it, .w)^{((((i .0) = 0) ?? {(i .1) ~ Code}) ?? {(chooses op) ?? {(unders (i .1)) ?? {(writes (i .1)).!}}}) ? {[[ctok, i .1, g, it, []]]} : {val [i, g, it, w]}};
 .by-name (.op, .b)^{((chooses op) ?? {(b .0) ~ Code}) ?? {unders (b .0)}};
+.go (.a, .op, .b)^{ran [(pad a) + op + ((((op.#) = 1) ? {is-name (op .0)} : {()}) ? {[]} : {pad b}), []]};
 .act (.a, .op, .b, .w)^{(fails a) ? {a} : {(fails b) ? {b} : {((spoilt a) ? {<>} : {(spoilt b) ? {<>} : {by-name [op, b]}}) ? {[bad]} : {.r (make [a, op, b, w]); (fails r) ? {r} : {(is-name (un r)) ? {[bad]} : {r}}}}}};
 .make (.a, .op, .b, .w)^{.s (((op.#) = 1) ? {“” + (op .0)} : {“”});
   .ha ((((a.#) = 1) ?? {is-held (a .0)}) ? 1 : 0); .hb ((((b.#) = 1) ?? {is-held (b .0)}) ? 1 : 0);
@@ -351,7 +367,7 @@ or an answer of its own.
     (s = “??”) ? {(la = 1) ? {.r (hopen [h, [], h .3, w]); (rowy r) ? {[bad]} : {[[ltok, .m^{(un (fw [a, m])) ? {fw [r, m]} : {[]}}]]}} : {(un a) ? {hopen [h, [], h .3, w]} : {[]}}} : {
     (s = “:”) ? {(la = 1) ? {.r (hopen [h, [], h .3, w]); (rowy r) ? {[bad]} : {[[ltok, .m^{.x (fw [a, m]); ((([] + x) .#) = 0) ? {fw [r, m]} : {x}}]]}} : {((([] + a) .#) = 0) ? {hopen [h, [], h .3, w]} : {a}}} : {[bad]}}}}}} : {
   .r (w [a, op, b]);
-  (r = 0) ? {[ev [(pad a) + op + ((((op.#) = 1) ? {is-name (op .0)} : {()}) ? {[]} : {pad b}), []]]} : {(r = 1) ? {enter [a .0, b, w]} : {r}}}}};
+  (r = 0) ? {go [a, op, b]} : {(r = 1) ? {enter [a .0, b, w]} : {r}}}}};
 ```
 ## A call, stepped
 
@@ -376,7 +392,7 @@ and answers as the call does, or `bad` where it writes with `@`.
   ((s.#) = 0) ? {stmts [rest ss, shut, g, it, w]} : {.h (s .0);
   .dn (((is-name h) ?? {((s.#) .> 1) ?? {((s .1) = caret).!}}) ? 1 : 0);
   .lone (((dn = 1) ?? {single (rest s)}) ? 1 : 0);
-  .o ((lone = 1) ? {expr [rest s, g, it, w]} : {(dn = 1) ? {solid [s, g, it]} : {expr [s, g, it, w]}});
+  .o ((lone = 1) ? {expr [rest s, g, it, w]} : {(dn = 1) ? {(((s |& {remade [_, g, it]}) .#) .> 0) ? {[bad]} : {solid [s, g, it]}} : {expr [s, g, it, w]}});
   (fails o) ? {o} : {
   ((spoilt o) ? {<>} : {(lone = 1) ?? {((settable (un o)) = 0).!}}) ? {[bad]} : {
   ((ss.#) = 1) ? {(shut = 1) ? {after [o, []]} : {o}} : {
@@ -387,7 +403,7 @@ and answers as the call does, or `bad` where it writes with `@`.
 .bare (.f, .ns)^{((ns.#) = 1) ? {(f.^) = (ns .0)} : {(f.^) = ({} (rest (woven ns)))}};
 .enter (.f, .v, .w)^{.ns (names f); .n (ns.#); (climbs f) ? {[bad]} : {
   (n = 0) ? {run [f & {_}, [], v, w]} : {.as (args [v, n]);
-  ((bare [f, ns]) ?? {fit-args [as, n]}) ? {vetted [as, w]; run [f & {_}, bind [ns, as], v, w]} : {(rowy v) ? {[bad]} : {(holds v) ? {[bad]} : {[ev [[f] + (pad v), []]]}}}}}};
+  ((bare [f, ns]) ?? {fit-args [as, n]}) ? {vetted [as, w]; run [f & {_}, bind [ns, as], v, w]} : {(rowy v) ? {[bad]} : {(holds v) ? {[bad]} : {ran [[f] + (pad v), []]}}}}}};
 .stepped (.f, .v, .w)^{un (enter [f, [v], w])};
 .every (.a, .op, .b)^{(((op.#) = 0) ? {(a .0) ~ Code} : {()}) ? {1} : {0}};
 .none (.a, .op, .b)^{0};
@@ -471,12 +487,11 @@ in the answer, and every site draws on the same rows.
 .Seen {[.all _; .new []; .apply_ {.s _; (((all |& {_ = s}) .#) = 0) ? {@all (all + [s]); @new (new + [s])}}]};
 .nth (.xs, .i)^{[xs (.0 + i)]};
 .mk {((_.#) .> 0) ?? {is-mark (_ .0)}};
-.go (.a, .op, .b)^{[ev [(pad a) + op + ((((op.#) = 1) ? {is-name (op .0)} : {()}) ? {[]} : {pad b}), []]]};
 .stage (.f, .ps, .end, .most)^{.k_ 0; .ins_ []; .outs_ []; .dr_ []; .vets_ [];
   .site (.first, .fn, .d)^{@ins_ (ins_ + first); @outs_ (outs_ + [fn]); @dr_ (dr_ + [d]); @k_ (k_ + 1); 0};
   .w (.a, .op, .b)^{(((op.#) = 1) ?? {(op .0) === vet}) ? {@vets_ (vets_ + [a]); 0} : {.s (((op.#) .> 0) ? {“” + (op .0)} : {“”}); .A ((mk a) ? 1 : 0); .B ((mk b) ? 1 : 0);
     ((holds a) ? {<>} : {holds b}).! ? {0} : {(k_ .> most) ? {[bad]} : {
-    ((rowy a) ? {<>} : {rowy b}).! ? {.l [[ltok, .m^{.x (fw [a, m]); .y (fw [b, m]); un x; un y; go [x, op, y]}]]; @vets_ (vets_ + [[[ltok, .m^{.x (fw [l, m]); (is-name (un x)) ? {[<5>]} : {[0]}}]]]); l} : {
+    ((rowy a) ? {<>} : {rowy b}).! ? {.l [[ltok, .m^{.x (fw [a, m]); .y (fw [b, m]); un x; un y; go [x, op, y]}]]; @vets_ (vets_ + [[[ltok, .m^{.x (fw [l, m]); ((is-name (un x)) ? {<>} : {(un x) === bad}) ? {[<5>]} : {[0]}}]]]); l} : {
     (s = “”) ? {((A = 0) ? {(a .0) ~ Code} : {()}) ? {1} : {[bad]}} : {
     (A = 0) ? {[bad]} : {.av ((a .0) .1); .d ((a .0) .2);
     (B = 1) ? {.bv ((b .0) .1); .e ((b .0) .2);
@@ -485,10 +500,10 @@ in the answer, and every site draws on the same rows.
         .fn .m^{[((((nth [m, k]) .0) = 1) ?? {eq = 1}) ? 1 : 0]};
         site [[1], fn, d]; [[ltok, .m^{[((fn m) .0) = 1]}]]} : {[bad]}}} : {
     (holds b) ? {[bad]} : {
-    (s = “&”) ? {(((b .0) ~ Code) ?? {(writes (b .0)).!}) ? {[[tok, ev [[av] + op + b, []], d]]} : {[bad]}} : {
+    (s = “&”) ? {(((b .0) ~ Code) ?? {(writes (b .0)).!}) ? {.r (ran [[av] + op + b, []]); (spoilt r) ? {[bad]} : {[[tok, un r, d]]}} : {[bad]}} : {
     (s = “+”) ? {(((b .0) ~ Many) ? {<>} : {(b .0) ~ Bits}) ? {(end = 1) ? {[[tok, ev [[av] + op + b, []], d]]} : {a}} : {[bad]}} : {
     (s = “|”) ? {((b .0) = 0b) ? {[[tok, ev [[av] + op + b, []], d]]} : {((b .0) ~ Many) ? {.k k_;
-        .fn .m^{[ev [[av] + op + (nth [m, k]), []]]};
+        .fn .m^{ran [[av] + op + (nth [m, k]), []]};
         site [b, fn, d]; [[ltok, fn]]} : {[bad]}}} : {[bad]}}}}}}}}}}}};
   .marks ((ps |&| [1, 2]) & (.p, .i)^{[tok, (end = 1) ? {0b} : {p}, i]});
   .ns (names f); .out ((((ns.#) = (ps.#)) ?? {((ps.#) .< 3) ?? {(climbs f).!}}) ? {run [f & {_}, bind [ns, marks], [marks], w]} : {[bad]});
@@ -518,7 +533,7 @@ each row.
   ((E .3) = 1) ? {reached [E, (ways ts) & {stage [f, _, 0, most]}]} : {[]}};
 .reached (.E, .Ps)^{.bad_ 0; .n ((E .1) .#);
   .fit ((Ps |& {((_ .3) = 1) ?? {(((_ .2) .#) = n) ?? {(_ .1) = (E .1)}}}) .#);
-  .next {(_ &|& Ps) & (.m, .P)^{.new ((P .2) &| {_ m}); (((new.#) = n).!) ? {@bad_ 1; 0} : {0}; new}};
+  .next {(_ &|& Ps) & (.m, .P)^{.new ((P .2) &| {_ m}); (((new.#) = n) ? {((new |& {_ === bad}) .#) .> 0} : {<>}) ? {@bad_ 1; 0} : {0}; new}};
   .reach (.met, .last)^{.more ((next last) | (Seen met)); (((more.new) .#) = 0) ? {met} : {(((more.all) .#) .> Most) ? {@bad_ 1; met} : {reach [more.all, more.new]}}};
   (fit = (Ps.#)) ? {.T (reach [[E .1], [E .1]]); ((bad_ = 1) ? {<>} : {((T |& {.m _; (((E .4) |& {(typed (fw [_, m])) $! {()}}) .#) .> 0}) .#) .> 0}) ? {[]} : {[{un (fw [E .0, m])}, T]}} : {[]}};
 .parts (.claim, .sig, .ts)^{parted [claim, sig, ts, Most]};
@@ -746,6 +761,19 @@ state, and a claim that writes, are refused, and the last line is the claim.
 ; [rows [{(r = r);}, (.r), [Bit]], rows [{.n ((r | (Odd ())).odd); ((10 -) 2) = 20}, (.r), [Bit]], rows [{.n ((r | (Odd ())).odd); ((10 -) 2) = 8}, (.r), [Bit]]]
 # [(), (), <>]
 ```
+A closure may count its calls though the claim makes it, and then the claim is
+the same each time that it is called. Here `once` makes one that answers `0b1`
+the first time, and then `0b0`. It is used in a map, on a fold's answer, in a
+fold, and by a line that is made again. All are refused.
+```
+.once {.c_ 0; {@c_ (c_ + 1); (c_ = 1) ? {0b1} : {0b0}}};
+.Told {.f _; [.s 0b0; .apply_ {@s (f _);}]};
+.counting [{(r & (once ())) = (r & {0b1})}, {.i (once ()); (i (even r)) = 0b1}, {((r | (Told (once ()))).s) = ((r | (Told {0b1})).s)}, {.o [once ()] + [0]; .a (.q 1; (o .0) q); .b (.q 1; (o .0) q); (r = r) = (a = b)}];
+; counting & {rows [_, (.r), [Bit]]}
+# [$!!.unsettled, $!!.unsettled, $!!.unsettled, $!!.unsettled]
+; counting & {((.r) ^ _) 0b00}
+# [(), <>, (), ()]
+```
 What a fold answers cannot be used with a row. In `leak`, a fold's answer `e` is
 used in a map of the same rows. The claim is so of some rows and not of others,
 and `rows` refuses it (spec a36/08d, section 5).
@@ -814,6 +842,8 @@ Nil is a value that a type may list.
 .Maybe <(), 1>;
 ; [settle [{s = ()}, (.s), [Maybe]], settle [{[s, t].# = 2}, (.s, .t), [Maybe, Maybe]], settle [{s = t}, (.s, .t), [Maybe, Maybe]]]
 # [[[()], [1]], <>, [[(), ()], [(), 1]]]
+; [mini [{_ = ()}, (.x), [<()>]], mini [{_ = [()]}, (.x), [<()>]]]
+# [<>, ()]
 ; [{s = ()} ?~ (.s Maybe), {[s, t].# = 2} ?~ (.s Maybe, .t Maybe)]
 # [$!.sometimes { s = () } <> (.s ()) () (.s 1), <>]
 ```
