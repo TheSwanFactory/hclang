@@ -9,6 +9,14 @@
  * "Stack overflow".
  */
 
+let met = 0;
+
+/**
+ * How many overflows have been met. Work that is asked about what it ran, and
+ * not about how deep it was asked, compares this before and after.
+ */
+export const overflowsMet = (): number => met;
+
 /**
  * Whether `error` is the host running out of stack.
  *
@@ -20,7 +28,10 @@ export function isStackOverflow(error: unknown): boolean {
   // regular expression compiled there overflows too.
   if (!(error instanceof Error)) return false;
   const message = error.message;
-  return (error instanceof RangeError && message.includes("call stack")) ||
+  const overflowed =
+    (error instanceof RangeError && message.includes("call stack")) ||
     (error instanceof SyntaxError && message.endsWith(": Stack overflow")) ||
     (error.name === "InternalError" && message.includes("recursion"));
+  if (overflowed) met++;
+  return overflowed;
 }

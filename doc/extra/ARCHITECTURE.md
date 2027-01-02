@@ -244,17 +244,17 @@ installs itself as `FrameLazy.quote`, which `ReduceElements` calls when a
 resource is folded into the empty closure, since `lib/frames` and `lib/ops`
 cannot import the parser.
 
-**Denum and RotorRouter** (`denum-prologue.ts`, 011.20, and
-`router-prologue.ts`, 007.27) are the two bundled files the evaluator reads
-without a root, both through `class-prologue.ts`. `.###` derives its Count and
-loads natively in `lib/frames/fourth-hash.ts` and constructs a `Denum` from
-`hc/denum.hc`, which implements all signed load arithmetic. List division
-constructs a `RotorRouter` from `hc/rotor-router.hc`. `hc-eval.ts` imports both
-modules, which install the constructors; the first construction of each
-evaluates its file once per process through `evaluateSourceText`, the import
-front end with example lines dropped, in an isolated namespace with no host
-bindings and no root, and keeps the result, failure included. So neither file's
-own code may import anything.
+**Denum, RotorRouter and the prover** (`denum-prologue.ts`, 011.20,
+`router-prologue.ts`, 007.27, and `prover-prologue.ts`, a36/10) are the three
+bundled files the evaluator reads without a root, all through
+`class-prologue.ts`. `.###` derives its Count and loads natively in
+`lib/frames/fourth-hash.ts` and constructs a `Denum` from `hc/denum.hc`, which
+implements all signed load arithmetic. List division constructs a `RotorRouter`
+from `hc/rotor-router.hc`. `hc-eval.ts` imports the three modules, which install
+them; the first use of each evaluates its file once per process through
+`evaluateSourceText`, the import front end with example lines dropped, in an
+isolated namespace with no host bindings and no root, and keeps the result,
+failure included. So none of the three may import anything.
 
 **Denum, Zenum and Anum** (`numeral-prologue.ts`, spec a14) are what `.#+`,
 `.#-` and `.#=` answer. `Frame.sizeFor` takes the three names with the size
@@ -284,7 +284,22 @@ called with the one value for each. A law may name its own type, as in
 
 `{…} ?~ (names)` judges a claim (spec a31/18). `?~` is an ordinary operator in
 the global table. The names become the signature of a copy of the closure, as
-`^` would make them, and `claim.ts` calls it. There is no second evaluator: the
+`^` would make them.
+
+**The prover in HC is asked first** (spec a36/10). `settle`, in `hc/prover.hc`,
+calls the claim on every value its types list, or steps it over rows of bits of
+any length, and has no rule for any operation. `prover-prologue.ts` reads it
+from the bundle as the Denum's class is read, and installs it in
+`claim-settler.ts`. Its `<>` and `()` are the answer of `?~`. Anything else it
+answers is dropped, and the claim goes on to `claim.ts`, which also finds the
+two examples of a claim that is sometimes so. `settle` runs the claim many
+times, so it runs under the guards of an example: a claim that reads a resource,
+asks a claim or writes what it did not make is left to `claim.ts`. So is one
+that walks a closure with a `^^` contract, which a walk does not hand out, and
+one that overflowed the host's stack, since `settle` calls the claim from deeper
+in it.
+
+What `settle` leaves, `claim.ts` calls. There is no second evaluator: the
 ordinary one runs the body, on **stand-ins**, frames that stand for any value of
 a type. An `Inquiry` (`inquiry.ts`) is in force while it runs, and the evaluator
 asks it at two places: where an operator is applied (`FrameCurry.call`), and

@@ -119,15 +119,14 @@ describe("evaluate: `xs |& f` keeps the elements `f` does not deny (#655)", () =
     ]);
   });
 
-  it("and settles no claim that turns on a name with no value (a31/08)", () => {
+  it("and settles a claim of it as each value of the name does (a36/10)", () => {
     const claim = (body: string): string =>
       answer(`.Bit <0b0, 0b1>; {${body}} ?~ (.a Bit)`);
 
     // Whichever `a` is, one of the two is dropped.
-    expect(claim("([0b1, 0b0] |& {_ = a}) = [0b1, 0b0]"))
-      .toMatch(/^\$!\.unsettled/);
-    expect(claim("([0b1, 0b0] |& {a}) = [0b1, 0b0]"))
-      .toMatch(/^\$!\.unsettled/);
+    expect(claim("([0b1, 0b0] |& {_ = a}) = [0b1, 0b0]")).toBe("()");
+    // No bit is a no, so neither is dropped.
+    expect(claim("([0b1, 0b0] |& {a}) = [0b1, 0b0]")).toBe("<>");
     // This does not turn on `a`: whatever it is, it is kept (spec a35/11c).
     expect(claim("([a] |& {<>}) = [a]")).toBe("<>");
     expect(claim("([a] |& {_ = 0b0}) = [a]")).toMatch(/^\$!\.sometimes/);

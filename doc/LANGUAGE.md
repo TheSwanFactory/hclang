@@ -1051,12 +1051,14 @@ is so of some values and not of others, it is `$!.sometimes`, the claim, and two
 examples (spec a31/19): after `<>`, values for which it is so, and after `()`,
 values for which it is not. When HC cannot tell, it is `$!.unsettled` and the
 claim. HC does not guess, and never takes a claim to be so because values that
-were tried agree. A claim is about the values for which every step in it
-answers, so one that errors on some value is not made false by it. A step that
-errors for an element of a list is no error of the claim: `&` answers a list
-with the error in it. It must answer `<>` or `()`: anything else is
-`$!.type-error`. An empty closure, `{}`, hands back what it is given and claims
-nothing, so it is `$!.unsettled`.
+were tried agree. Where every type lists all its values, as `<0, 1>` does, it
+asks the claim of each, so any claim that answers is settled. It asks up to 1024
+ways to take them together (spec a36/10). A claim is about the values for which
+every step in it answers, so one that errors on some value is not made false by
+it. A step that errors for an element of a list is no error of the claim: `&`
+answers a list with the error in it. It must answer `<>` or `()`: anything else
+is `$!.type-error`. An empty closure, `{}`, hands back what it is given and
+claims nothing, so it is `$!.unsettled`.
 
 A name of schema `<^C>` stands for what `C` makes, whatever its arguments are,
 and not for all that passes the parent test. So a claim that is `<>` says
@@ -1121,7 +1123,9 @@ settled as a fold into the object is, and the name holds what it held.
 # [<>, ()]
 ; {a = b} ?~ (.a Flip, .b Flip)
 # $!.sometimes { a = b } <> (.a 0b0, .b 0b0) () (.a 0b0, .b 0b1)
-; {(n + 1) = (1 + n)} ?~ (.n <0, 1>)
+; [{(n + 1) = (1 + n)} ?~ (.n <0, 1>), {n + 1 = 7} ?~ (.n <0, 1>)]
+# [<>, ()]
+; {(n + 1) = (1 + n)} ?~ (.n <0.<>>)
 # $!.unsettled { (n + 1) = (1 + n) }
 ; .Penny (.face <0b0, 0b1>)^{[.^ Penny; .! {Penny (face.!)}; face]};
 ; {p.!.! = p} ?~ (.p <^Penny>)
