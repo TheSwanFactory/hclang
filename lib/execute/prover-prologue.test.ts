@@ -117,9 +117,13 @@ describe("the prover in HC, asked by ?~", () => {
     const again =
       "{.o [once ()] + [0]; .a (.q 1; (o .0) q); .b (.q 1; (o .0) q); (r = r) = (a = b)}";
     expect(answer(`${given}; ${again} ?~ (.r Bits)`)).toBe("()");
-    // The closure may be in a field, or in a field of a field.
-    const made = ".fac [.mk once;]; .box [.g fac;]";
-    for (const maker of ["fac.mk ()", "(box.g).mk ()"]) {
+    // The closure may be in a field, in a field of a field, or in a parent,
+    // and a number, bits and text may have a parent too.
+    const made = ".fac [.mk once;]; .box [.g fac;]; .ch (fac ^ []); " +
+      ".g2 (ch ^ []); .n (fac ^ 5); .b (fac ^ 0b01); .t (fac ^ “a”)";
+    const makers = ["fac.mk ()", "(box.g).mk ()", "ch.mk ()", "g2.mk ()"];
+    makers.push("(ch.^).mk ()", "n.mk ()", "b.mk ()", "t.mk ()");
+    for (const maker of makers) {
       const kept = again.replace("once ()", maker);
       expect(answer(`${given}; ${made}; ${kept} ?~ (.r Bits)`)).toBe("()");
     }

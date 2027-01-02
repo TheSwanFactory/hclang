@@ -112,18 +112,21 @@ these were unsettled until it asked this prover. `mini` adds.
 Only when every type lists all its values. `listed` asks that of one type: it
 lists something, it admits each thing that it lists, and each is plain `data`
 (spec a36/06c, 10b). `data` names what it takes: a Contrast, a number, bits,
-text, nil, and a list of those that has no named field and no parent. Nothing
-else is taken, since a closure may be held in many ways: in a field, by a
+text, nil, and a list of those that has no named field. None may have a parent,
+since `held ^ 5` is a number that has the fields of `held`. Nothing else is
+taken, since a closure may be held in many ways: in a field, by a
 parent, or as the method of an object. `sure` asks `listed` of all the types of
 a claim.
 ```
-.Flat <<>, [], 0.<>, (0 - 1).<>, (1/2).<>, 1.5.<>, 0b0.<>, “”.<>>;
-.data {((_ ~ Flat) ? {<>} : {_ === ()}) ? {<>} : {
-  (((_ ~ ([].<>)) ?? {(_.^) === ()}) ?? {((_ && {1}) .#) = (_.#)}) ?? {((_ |& {(data _).!}) .#) = 0}}};
+.Flat <0.<>, (0 - 1).<>, (1/2).<>, 1.5.<>, 0b0.<>, “”.<>>;
+.data {(_ === <>) ? {<>} : {((_.^) === ()) ?? {((_ ~ Flat) ? {<>} : {_ === ()}) ? {<>} : {
+  ((_ ~ ([].<>)) ?? {((_ && {1}) .#) = (_.#)}) ?? {((_ |& {(data _).!}) .#) = 0}}}}};
 .held [.m {held.m}; .mk {.c_ 0; {c_}};];
 ; [1, 0 - 3, 1/2, 1.5, 0b01, “ab”, <>, [], [1, [2, [<>, 0b]]]] & {(data _) ? 1 : 0}
 # [1, 1, 1, 1, 1, 1, 1, 1, 1]
 ; [held, held.m, held.mk, held.mk (), [held.m], held ^ [1], <5>, 0b0.<>] & {(data _) ? 1 : 0}
+# [0, 0, 0, 0, 0, 0, 0, 0]
+; [held ^ [], held ^ (held ^ []), held ^ 5, held ^ 1.5, held ^ 0b01, held ^ 0b, held ^ “a”, held ^ “”] & {(data _) ? 1 : 0}
 # [0, 0, 0, 0, 0, 0, 0, 0]
 .listed {.t [_]; .vs ((t .0) & {_});
   ((vs.#) .> 0) ?? {((vs |& {((_ ~ (t .0)) ?? {data _}).!}) .#) = 0}};
