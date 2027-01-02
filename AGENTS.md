@@ -37,7 +37,7 @@ re-staged passes while its staged copy stays unformatted. Stage what you fix;
 CI's `format` job catches the rest. The pre-push hook runs `deno task test:all`,
 unless every file the push changes is under `spec/`, is an `AGENTS.md`, or is
 `CHANGELOG.md`, which nothing executes, or the push only deletes branches or
-tags; CI's `build` job skips text-only changes the same way
+tags; CI's `build` and `testdocs` jobs skip text-only changes the same way
 (`scripts/text-only.ts`). Formatting is still checked for them. Rerun
 `deno task setup` after changing `deno-hooks.yml`, since the installed hook is
 generated from it. The top-level `exclude` in `deno.json` lists `.agents/` and
@@ -49,16 +49,17 @@ never fail fmt, lint or check.
 `deno task test` runs `deno fmt --check` before the suite. For a pull request
 from a branch in this repository, the `format` job runs `deno fmt` and, when
 files change, commits `style: deno fmt` and pushes it to that branch. When that
-push happens, the `build` job formats its checkout before the suite, so the
-tests run on formatted sources. Pull the format commit before the next local
+push happens, the `build` and `testdocs` jobs format their checkouts first, so
+the tests run on formatted sources. Pull the format commit before the next local
 `deno task test`.
 
 Pushes to the default branch, fork pull requests, manual dispatches, and a
 branch whose tip is already that format commit run `deno fmt --check` and fail
 on drift. The last of those is the loop guard: a token that does start workflows
 must not format its own commit again. The workflow token does not start a run
-for the commit it pushes. The `build` job records `format` and `build` checks on
-that commit, linked to the run that tested the formatted tree.
+for the commit it pushes. The `record` job records `format`, `build` and
+`testdocs` checks on that commit, linked to the run that tested the formatted
+tree.
 
 ### Merging pull requests
 
@@ -150,8 +151,9 @@ such file's code may import.
   the coverage report shows covering it.
 - Use `@std/expect` for assertions
 - Keep each package at or above its line and branch coverage floors, which CI
-  checks while testing with `deno task test:all:coverage`. Use
-  `deno task coverage:check` to run just the coverage suites.
+  checks while testing. CI runs the testdocs in the `testdocs` job and
+  everything else in `build`; `deno task test:all:coverage` runs both at once.
+  Use `deno task coverage:check` to run just the coverage suites.
 
 ### Documentation
 
@@ -267,8 +269,8 @@ deno task vscode:install    # Install locally
 The extension versions independently of the runtime packages, in
 `vscode-extension/package.json`. GitHub Actions publishes it the same way it
 publishes to JSR: when a merge to `master` changes that version, the workflow
-runs `deno task vscode:publish` after the full test suite passes. Merges that
-leave the version alone do not publish.
+runs `deno task vscode:publish` after the full test suite passes, testdocs
+included. Merges that leave the version alone do not publish.
 
 The three tasks pin `@vscode/vsce` to an exact version rather than resolving npm
 `latest`, because the publish task runs with a Marketplace credential: an

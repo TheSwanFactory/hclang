@@ -3,7 +3,6 @@ import { describe, it } from "@std/testing/bdd";
 import {
   branchTotals,
   failures,
-  fullSuite,
   lineTotals,
   measure,
   nothingToReport,
@@ -12,7 +11,9 @@ import {
   percent,
   runStep,
   type Step,
+  type SuiteItem,
   suitePlan,
+  suiteScope,
 } from "./coverage-floor.ts";
 
 const row = (name: string, floor: number, branchFloor = 0): Package => ({
@@ -268,17 +269,18 @@ describe("PACKAGES", () => {
 
 describe("full coverage suite", () => {
   it("keeps standalone coverage and rejects unknown flags", () => {
-    expect(fullSuite([])).toBe(false);
-    expect(fullSuite(["--all"])).toBe(true);
-    expect(() => fullSuite(["--al"])).toThrow("Usage:");
-    expect(() => fullSuite(["--all", "--all"])).toThrow("Usage:");
-    expect(suitePlan(false)).toEqual(
+    expect(suiteScope([])).toBe("floors");
+    expect(suiteScope(["--all"])).toBe("all");
+    expect(suiteScope(["--all-but-doc"])).toBe("all-but-doc");
+    expect(() => suiteScope(["--al"])).toThrow("Usage:");
+    expect(() => suiteScope(["--all", "--all"])).toThrow("Usage:");
+    expect(suitePlan("floors")).toEqual(
       PACKAGES.map((row) => ({ kind: "coverage", row })),
     );
   });
 
   it("runs every covered suite once with unchanged filters and floors", () => {
-    const plan = suitePlan(true);
+    const plan = suitePlan("all");
     const rows = plan.flatMap((item) =>
       item.kind === "coverage" ? [item.row] : []
     );
@@ -297,10 +299,19 @@ describe("full coverage suite", () => {
     ]);
   });
 
+  it("leaves out only the testdocs when another job runs them", () => {
+    const doc = (item: SuiteItem) =>
+      item.kind === "test" && item.step.args.includes("test:doc");
+    expect(suitePlan("all").filter(doc)).toHaveLength(1);
+    expect(suitePlan("all-but-doc")).toEqual(
+      suitePlan("all").filter((item) => !doc(item)),
+    );
+  });
+
   it("builds the web consumer only after the web row's report", () => {
     // The consumer's Vite build invalidates the sources `deno coverage`
     // reads, so run between the web steps it empties the web report.
-    const plan = suitePlan(true);
+    const plan = suitePlan("all");
     const web = plan.findIndex((item) =>
       item.kind === "coverage" && item.row.name === "web"
     );

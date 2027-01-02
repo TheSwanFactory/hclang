@@ -27,7 +27,7 @@ jobs:
   # scripts/ci-format.ts is the policy. A format commit whose tip is already
   # that bot commit is checked rather than pushed, so a token that does
   # retrigger workflows cannot loop. The workflow token does not retrigger, so
-  # the build job records the checks on the commit this job pushes.
+  # the record job records the checks on the commit this job pushes.
   format:
     permissions:
       contents: write
@@ -63,7 +63,7 @@ jobs:
 
   # Whether the change touches only files nothing executes: spec/ records and
   # AGENTS.md files (scripts/text-only.ts). The format job has already checked
-  # them, so the build job is skipped. A manual dispatch, a first push and
+  # them, so the build and testdocs jobs are skipped. A manual dispatch, a first push and
   # anything git cannot compare run in full.
   scope:
     runs-on: ubuntu-latest
@@ -99,13 +99,12 @@ jobs:
     if: needs.scope.outputs.text-only != 'true'
     permissions:
       contents: read
-      # Record this run on the format commit. The token push does not start one.
-      checks: write
 
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.version.outputs.changed }}
       version: ${{ steps.version.outputs.version }}
+      extension: ${{ steps.extension.outputs.changed }}
 
     steps:
       - name: Checkout
@@ -132,8 +131,9 @@ jobs:
       - run: deno task build
       - run: deno lint
       - run: deno task check
-      - name: Run all tests and check coverage floors
-        run: deno task test:all:coverage
+      # Every test but the testdocs, which the testdocs job runs.
+      - name: Run the tests and check coverage floors
+        run: deno task coverage:check --all-but-doc
       - name: Upload candidate web artifact
         uses: actions/upload-artifact@v7
         with:
@@ -233,36 +233,65 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Use Node 22 for the extension publisher
-        if: steps.extension.outputs.changed == 'true'
-        uses: actions/setup-node@v7
+
+  # Every hc/ testdoc and doc/ marktest. They take longer than the rest of the
+  # suite together, so they run beside it. Whatever publishes needs both jobs.
+  testdocs:
+    needs: [format, scope]
+    if: needs.scope.outputs.text-only != 'true'
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Use the pinned Deno
+        uses: denoland/setup-deno@v2
         with:
-          node-version: 22
-      - name: Publish the VS Code extension
-        if: steps.extension.outputs.changed == 'true'
-        run: deno task vscode:publish
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          deno-version-file: .dvmrc
+      # As in the build job: test the tree the format job pushed.
+      - name: Format the checkout before testing
+        if: needs.format.outputs.pushed == 'true'
+        run: deno fmt
+      - name: Generate HC source bundle before dependency resolution
+        run: deno task bundle:embed
+      - run: deno ci
+      - name: Run the testdocs
+        run: deno task test:doc
+
+  # The token push of the format commit does not start a run, so record this
+  # one's results on that commit, once both test jobs have finished.
+  record:
+    needs: [format, build, testdocs]
+    if: always() && needs.format.outputs.pushed == 'true' && needs.build.result != 'skipped'
+    permissions:
+      checks: write
+
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Record this run on the format commit
-        if: always() && needs.format.outputs.pushed == 'true'
         env:
           FORMAT_SHA: ${{ needs.format.outputs.sha }}
-          JOB_STATUS: ${{ job.status }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          TESTDOCS_RESULT: ${{ needs.testdocs.result }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          case "$JOB_STATUS" in
-            success) conclusion=success ;;
-            cancelled) conclusion=cancelled ;;
-            *) conclusion=failure ;;
-          esac
           details="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           summary="The format job pushed this commit with the workflow token. That push does not start another workflow run, so this run formatted the pull request checkout with deno fmt and recorded the result here."
           post_check() {
+            case "$2" in
+              success) conclusion=success ;;
+              cancelled) conclusion=cancelled ;;
+              *) conclusion=failure ;;
+            esac
             jq -n \
               --arg name "$1" \
               --arg sha "$FORMAT_SHA" \
-              --arg conclusion "$2" \
+              --arg conclusion "$conclusion" \
               --arg details "$details" \
               --arg title "$3" \
               --arg summary "$summary" \
@@ -270,11 +299,38 @@ jobs:
               gh api --method POST "/repos/${GITHUB_REPOSITORY}/check-runs" --input -
           }
           post_check format success "Formatting pushed"
-          post_check build "$conclusion" "Tested the formatted tree"
+          post_check build "$BUILD_RESULT" "Tested the formatted tree"
+          post_check testdocs "$TESTDOCS_RESULT" "Ran the testdocs on the formatted tree"
+
+  extension:
+    name: Publish the VS Code extension
+    needs: [build, testdocs]
+    if: needs.build.outputs.extension == 'true'
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout trusted release source
+        uses: actions/checkout@v7
+      - name: Use the pinned Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version-file: .dvmrc
+      - name: Use Node 22 for the extension publisher
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Publish the VS Code extension
+        run: deno task vscode:publish
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
 
   release:
     name: Publish release
-    needs: build
+    needs: [build, testdocs]
     if: needs.build.outputs.release == 'true'
     environment: npm-publish
     permissions:

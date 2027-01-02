@@ -8,9 +8,10 @@
  * row fails when its tests fail, when `deno coverage` fails, when its report is
  * empty, or when it is below either floor. Every row is
  * measured and printed before the check exits, so one failing row does not
- * hide the others. `deno task coverage:check` runs only these rows. CI instead uses
- * `deno task test:all:coverage`, which runs the same rows and the remaining
- * distribution tests once, rather than repeating the ordinary suite.
+ * hide the others. `deno task coverage:check` runs only these rows.
+ * `deno task test:all:coverage` passes `--all`, which runs the same rows and the
+ * remaining tests once, rather than repeating the ordinary suite. CI's build job
+ * passes `--all-but-doc`, since its testdocs job runs `test:doc` beside it.
  * Local `deno task test` remains uninstrumented.
  *
  * The filters follow the audit's coverage findings (spec/a19-code-quality,
@@ -116,26 +117,31 @@ export const PACKAGES: readonly Package[] = [
   },
 ];
 
+/** Which tests to run: the coverage rows alone, or with the other suites. */
+export type Scope = "floors" | "all" | "all-but-doc";
+
 /** A full-suite item is either a coverage row or an ordinary test task. */
 export type SuiteItem =
   | { readonly kind: "coverage"; readonly row: Package }
   | { readonly kind: "test"; readonly step: Step };
 
 /**
- * The rows of PACKAGES, unchanged, and with `--all` the rest of `test:all`
- * around them. MAML's isolated measurement intentionally overlaps test:lib;
- * changing the library or MAML coverage corpus would change the established
- * baseline. The web consumer build runs after the web row's report: its Vite
- * build invalidates the emitted sources `deno coverage` reads, so run any
- * earlier, it empties the report.
+ * The rows of PACKAGES, unchanged, and for "all" the rest of `test:all` around
+ * them, which "all-but-doc" runs without the testdocs. MAML's isolated
+ * measurement intentionally overlaps test:lib; changing the library or MAML
+ * coverage corpus would change the established baseline. The web consumer build
+ * runs after the web row's report: its Vite build invalidates the emitted
+ * sources `deno coverage` reads, so run any earlier, it empties the report.
  */
-export const suitePlan = (full: boolean): SuiteItem[] =>
+export const suitePlan = (scope: Scope): SuiteItem[] =>
   PACKAGES.flatMap((row): SuiteItem[] => {
-    if (full && row.name === "web") {
+    if (scope !== "floors" && row.name === "web") {
       return [
         { kind: "coverage", row },
         { kind: "test", step: task("test:consumer", "web") },
-        { kind: "test", step: task("test:doc") },
+        ...(scope === "all"
+          ? [{ kind: "test", step: task("test:doc") } as const]
+          : []),
         { kind: "test", step: task("test:npm") },
         { kind: "test", step: task("test:compiled") },
       ];
@@ -143,11 +149,12 @@ export const suitePlan = (full: boolean): SuiteItem[] =>
     return [{ kind: "coverage", row }];
   });
 
-/** Accept only the optional full-suite flag; a typo must not omit tests. */
-export const fullSuite = (args: readonly string[]): boolean => {
-  if (args.length === 0) return false;
-  if (args.length === 1 && args[0] === "--all") return true;
-  throw new Error("Usage: coverage-floor.ts [--all]");
+/** Accept only one of the known flags; a typo must not omit tests. */
+export const suiteScope = (args: readonly string[]): Scope => {
+  if (args.length === 0) return "floors";
+  if (args.length === 1 && args[0] === "--all") return "all";
+  if (args.length === 1 && args[0] === "--all-but-doc") return "all-but-doc";
+  throw new Error("Usage: coverage-floor.ts [--all | --all-but-doc]");
 };
 
 /** Test files, with the dot, so a module named `hc-test.ts` still counts. */
@@ -366,10 +373,10 @@ const main = async (): Promise<void> => {
   // unresolved root would match no file.
   const root = Deno.realPathSync(fromFileUrl(new URL("..", import.meta.url)))
     .replace(/\/$/, "");
-  const full = fullSuite(Deno.args);
+  const scope = suiteScope(Deno.args);
   const results: Result[] = [];
   const extraFailures: string[] = [];
-  for (const item of suitePlan(full)) {
+  for (const item of suitePlan(scope)) {
     if (item.kind === "test") {
       const code = await runStep(root, item.step, undefined, true);
       if (code !== 0) {
@@ -381,7 +388,7 @@ const main = async (): Promise<void> => {
     }
     const row = item.row;
     const started = performance.now();
-    const result = await measure(root, row, full);
+    const result = await measure(root, row, scope !== "floors");
     results.push(result);
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     console.log(
