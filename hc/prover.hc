@@ -40,9 +40,10 @@ unsettled. `?~` calls that a type error.
 .mini (.claim, .sig, .ts)^{.f (sig ^ claim);
   .one {((_.#) = 1) ?? {(([] + _) .#) = 0}};
   .ask {(one _) ? {[((f.^) && {_ .1}) + [nilp, semi] + (claim & {_}) | ()]} : {[f (((ts.#) = 1) ? {_ .0} : {_})]} .0};
-  .all (ways ts); .run (all |& {.c _; (({ask c; 0} ()) $! {1}) = 0});
-  .yes (run |& {(ask _) === <>}); .no (run |& {(ask _) ? {()} : {<>}});
-  ((((all |& {one _}) .#) .> 0) ?? {climbs claim}) ? {$!.unsettled} : {((run.#) = 0) ? {ask (all .0)} : {(((yes.#) + (no.#)) .< (run.#)) ? {$!.unsettled} : {((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[yes .0, no .0]} : {()}}}}}};
+  .kind {.r [ask _]; ((({r .0; 0} ()) $! {1}) = 1) ? {0} : {((r .0) === <>) ? {1} : {(r .0) ? {3} : {2}}}};
+  .all (ways ts); .run ((all & {[kind _, _]}) |& {((_ .0) = 0).!});
+  .yes (run |& {(_ .0) = 1}); .no (run |& {(_ .0) = 2});
+  ((((all |& {one _}) .#) .> 0) ?? {climbs claim}) ? {$!.unsettled} : {((run.#) = 0) ? {ask (all .0)} : {(((yes.#) + (no.#)) .< (run.#)) ? {$!.unsettled} : {((no.#) = 0) ? {<>} : {((yes.#) .> 0) ? {[(yes .0) .1, (no .0) .1]} : {()}}}}}};
 ; mini [{s = s.!.!}, (.s Contrast), [Contrast]]
 # <>
 ; mini [{s = s.!}, (.s Contrast), [Contrast]]
@@ -98,13 +99,13 @@ each. They are the same two.
 ```
 ## Where `mini` settles more
 
-`?~` has no rule for the arithmetic of two numbers, so these are unsettled
-there (spec a36/05a). `mini` adds.
+The rules of `?~` do not reach the arithmetic of two numbers (spec a36/05a), so
+these were unsettled until it asked this prover. `mini` adds.
 ```
 ; [mini [{(k + l) = (l + k)}, (.k Loose, .l Loose), [Loose, Loose]], mini [{((k + l) + m) = (k + (l + m))}, (.k Loose, .l Loose, .m Loose), [Loose, Loose, Loose]]]
 # [<>, <>]
 ; {(k + l) = (l + k)} ?~ (.k Loose, .l Loose)
-# $!.unsettled...
+# <>
 ```
 ## When its answer is the whole truth
 
@@ -467,14 +468,14 @@ what is put on its end is left out. It answers the claim's answer, the first
 states, the closures that step them, and whether the call is fit: no row is left
 in the answer, and every site draws on the same rows.
 ```
-.Seen {[.all _; .apply {.s _; (((all |& {_ = s}) .#) = 0) ? {Seen (all + [s])}}]};
-.nth (.xs, .i)^{.j_ 0; .out_ []; xs & {(j_ = i) ? {@out_ [_]; 0} : {0}; @j_ (j_ + 1); 0}; out_};
+.Seen {[.all _; .new []; .apply_ {.s _; (((all |& {_ = s}) .#) = 0) ? {@all (all + [s]); @new (new + [s])}}]};
+.nth (.xs, .i)^{[xs (.0 + i)]};
 .mk {((_.#) .> 0) ?? {is-mark (_ .0)}};
 .go (.a, .op, .b)^{[ev [(pad a) + op + ((((op.#) = 1) ? {is-name (op .0)} : {()}) ? {[]} : {pad b}), []]]};
-.stage (.f, .ps, .end)^{.k_ 0; .ins_ []; .outs_ []; .dr_ []; .vets_ [];
+.stage (.f, .ps, .end, .most)^{.k_ 0; .ins_ []; .outs_ []; .dr_ []; .vets_ [];
   .site (.first, .fn, .d)^{@ins_ (ins_ + first); @outs_ (outs_ + [fn]); @dr_ (dr_ + [d]); @k_ (k_ + 1); 0};
   .w (.a, .op, .b)^{(((op.#) = 1) ?? {(op .0) === vet}) ? {@vets_ (vets_ + [a]); 0} : {.s (((op.#) .> 0) ? {“” + (op .0)} : {“”}); .A ((mk a) ? 1 : 0); .B ((mk b) ? 1 : 0);
-    ((holds a) ? {<>} : {holds b}).! ? {0} : {
+    ((holds a) ? {<>} : {holds b}).! ? {0} : {(k_ .> most) ? {[bad]} : {
     ((rowy a) ? {<>} : {rowy b}).! ? {.l [[ltok, .m^{.x (fw [a, m]); .y (fw [b, m]); un x; un y; go [x, op, y]}]]; @vets_ (vets_ + [[[ltok, .m^{.x (fw [l, m]); (is-name (un x)) ? {[<5>]} : {[0]}}]]]); l} : {
     (s = “”) ? {((A = 0) ? {(a .0) ~ Code} : {()}) ? {1} : {[bad]}} : {
     (A = 0) ? {[bad]} : {.av ((a .0) .1); .d ((a .0) .2);
@@ -488,7 +489,7 @@ in the answer, and every site draws on the same rows.
     (s = “+”) ? {(((b .0) ~ Many) ? {<>} : {(b .0) ~ Bits}) ? {(end = 1) ? {[[tok, ev [[av] + op + b, []], d]]} : {a}} : {[bad]}} : {
     (s = “|”) ? {((b .0) = 0b) ? {[[tok, ev [[av] + op + b, []], d]]} : {((b .0) ~ Many) ? {.k k_;
         .fn .m^{[ev [[av] + op + (nth [m, k]), []]]};
-        site [b, fn, d]; [[ltok, fn]]} : {[bad]}}} : {[bad]}}}}}}}}}}};
+        site [b, fn, d]; [[ltok, fn]]} : {[bad]}}} : {[bad]}}}}}}}}}}}};
   .marks ((ps |&| [1, 2]) & (.p, .i)^{[tok, (end = 1) ? {0b} : {p}, i]});
   .ns (names f); .out ((((ns.#) = (ps.#)) ?? {((ps.#) .< 3) ?? {(climbs f).!}}) ? {run [f & {_}, bind [ns, marks], [marks], w]} : {[bad]});
   [out, ins_, outs_, (((rowy out) ? {<>} : {((dr_ |& {(_ = (dr_ .0)).!}) .#) .> 0}) ? 0 : 1), vets_]};
@@ -496,8 +497,8 @@ in the answer, and every site draws on the same rows.
 ```
 ## `rows`
 
-`parts` calls `stage` for the end and for each way that a place can be. Every
-call must be fit and must meet the same sites, or the claim is refused. `reach`
+`parts` calls `stage` for the end, and then for each way that a place can be.
+Every call must be fit and must meet the same sites, or the claim is refused. `reach`
 takes every step from every list of states that was reached, until none is new.
 It answers `[X, T]`: X is the claim for a list of states `m`, and T lists every
 `m` that is reached. `rows` asks `mini` the one of the other, and answers
@@ -505,19 +506,24 @@ It answers `[X, T]`: X is the claim for a list of states `m`, and T lists every
 
 A fold that counts reaches a new state at every place, so `reach` would never
 end. It stops when more than `Most` lists of states are reached, and the claim
-is refused. The claims of `hc/hotel.hc` that `rows` settles reach 16 at most.
+is refused. The claims of `hc/hotel.hc` that `rows` settles reach 16 at most. A
+claim is refused too when one call makes more folds than it may, which is `Most`
+unless `settle` asks.
 
 It is given the claim and its names as `?~` is, and the types of one place of
 each row.
 ```
 .Most 64;
-.parts (.claim, .sig, .ts)^{.f (sig ^ claim); .bad_ 0; .z (ts & {0b0});
-  .E (stage [f, z, 1]); .Ps ((ways ts) & {stage [f, _, 0]}); .n ((E .1) .#);
-  .fit ((([E] + Ps) |& {((_ .3) = 1) ?? {(((_ .2) .#) = n) ?? {(_ .1) = (E .1)}}}) .#);
+.parted (.claim, .sig, .ts, .most)^{.f (sig ^ claim); .E (stage [f, ts & {0b0}, 1, most]);
+  ((E .3) = 1) ? {reached [E, (ways ts) & {stage [f, _, 0, most]}]} : {[]}};
+.reached (.E, .Ps)^{.bad_ 0; .n ((E .1) .#);
+  .fit ((Ps |& {((_ .3) = 1) ?? {(((_ .2) .#) = n) ?? {(_ .1) = (E .1)}}}) .#);
   .next {(_ &|& Ps) & (.m, .P)^{.new ((P .2) &| {_ m}); (((new.#) = n).!) ? {@bad_ 1; 0} : {0}; new}};
-  .reach {.more (((next _) | (Seen _)) .all); ((more.#) = (_.#)) ? {_} : {((more.#) .> Most) ? {@bad_ 1; more} : {reach more}}};
-  (fit = ((Ps.#) + 1)) ? {.T (reach [E .1]); ((bad_ = 1) ? {<>} : {((T |& {.m _; (((E .4) |& {(typed (fw [_, m])) $! {()}}) .#) .> 0}) .#) .> 0}) ? {[]} : {[{un (fw [E .0, m])}, T]}} : {[]}};
-.rows (.claim, .sig, .ts)^{.p (parts [claim, sig, ts]); (((p.#) = 2) ? {[mini [p .0, (.m), [p .1]]]} : {[$!.unsettled]}) .0};
+  .reach (.met, .last)^{.more ((next last) | (Seen met)); (((more.new) .#) = 0) ? {met} : {(((more.all) .#) .> Most) ? {@bad_ 1; met} : {reach [more.all, more.new]}}};
+  (fit = (Ps.#)) ? {.T (reach [[E .1], [E .1]]); ((bad_ = 1) ? {<>} : {((T |& {.m _; (((E .4) |& {(typed (fw [_, m])) $! {()}}) .#) .> 0}) .#) .> 0}) ? {[]} : {[{un (fw [E .0, m])}, T]}} : {[]}};
+.parts (.claim, .sig, .ts)^{parted [claim, sig, ts, Most]};
+.rows-of (.claim, .sig, .ts, .most)^{.p (((ts.#) .< 3) ? {parted [claim, sig, ts, most]} : {[]}); (((p.#) = 2) ? {[mini [p .0, (.m), [p .1]]]} : {[$!.unsettled]}) .0};
+.rows (.claim, .sig, .ts)^{rows-of [claim, sig, ts, Most]};
 ```
 These are two folds of `hc/hotel.hc`, copied: `Stepper`, with the settings of
 `cayley` and of `marked`, and `Walk` and `Clifford`, which are the same two with
@@ -554,8 +560,7 @@ Each is asked beside `?~`.
 `parts` shows what `rows` asks. `is-walk` has two sites, so a state is a list of
 two objects, and six such lists are reached.
 ```
-.shown (parts [is-walk, xy, bb]);
-; [shown.#, (shown .1).#, (shown .1) & {_ .#}, (shown .1) & {((.m) ^ (shown .0)) _}]
+; .shown (parts [is-walk, xy, bb]); [shown.#, (shown .1).#, (shown .1) & {_ .#}, (shown .1) & {((.m) ^ (shown .0)) _}]
 # [2, 6, [2, 2, 2, 2, 2, 2], [<>, <>, <>, <>, <>, <>]]
 ```
 Three claims that are not so. `cayley` is not `Walk` with the rows exchanged, it
@@ -762,14 +767,21 @@ handed on. A map to more than one bit is followed too.
 ## One thing to ask
 
 `settle` is given a claim, its names, and their types, and chooses. Where every
-type lists all its values, it asks `mini`. Where every name is a row of bits, it
-asks `rows`. Otherwise it answers `$!.unsettled`, as `?~` does.
+type lists all its values, it asks `mini`, unless they may be taken together in
+more than `Cases` ways. Where every name is a row of bits, it asks `rows`, unless
+the claim makes more than `Folds` folds. `rows` takes some seconds for those.
+Otherwise it answers `$!.unsettled`, as `?~` does.
+
+`?~` asks `settle` before anything else (spec a36/10). Where `settle` answers
+`<>` or `()`, that is the answer of `?~`. So the two agree above wherever
+`settle` has an answer, and where it has none `?~` goes on to ask its own rules.
 
 Each branch answers in a list, which is opened at the end, since `?` answers
 `[]` for a branch that answers nil.
 ```
-.settle (.claim, .sig, .ts)^{((sure ts) ? {[mini [claim, sig, ts]]} : {
-  ((((ts |& {(_ = Bits).!}) .#) = 0) ? {[rows [claim, sig, ts & {Bit}]]} : {[$!.unsettled]})}) .0};
+.Cases 1024; .Folds 8; .cases .ts^{(ts & {.t [_]; ((t .0) & {_}).#}) | 1};
+.settle (.claim, .sig, .ts)^{((sure ts) ? {((cases ts) .> Cases) ? {[$!.unsettled]} : {[mini [claim, sig, ts]]}} : {
+  ((((ts |& {(_ = Bits).!}) .#) = 0) ? {[rows-of [claim, sig, ts & {Bit}, Folds]]} : {[$!.unsettled]})}) .0};
 .bs [Bits, Bits];
 ; [settle [{s = s.!.!}, (.s), [Contrast]], settle [{s = s.!}, (.s), [Contrast]], settle [{(k + l) = (l + k)}, (.k, .l), [Loose, Loose]]]
 # [<>, (), <>]
@@ -781,6 +793,21 @@ Each branch answers in a list, which is opened at the end, since `?` answers
 # [<>, <>, 2, <>]
 ; [settle [{xs = ys}, xy, bs], settle [{s = 1}, (.s, .r), [Contrast, Bits]], settle [{1 = 2}, (.a), [Law]]] & {(_ = 0) $! {0b}}
 # [0b, 0b, 0b]
+```
+Four names of six values each may be taken in 1296 ways, which is more than
+`settle` asks, and `mini` may still be asked.
+```
+.Die <1, 2, 3, 4, 5, 6>; .dice [Die, Die, Die, Die]; .pips (.a, .b, .c, .d);
+; [cases two, cases dice, settle [{(a + b) = (b + a)}, pips, dice], mini [{(a + b) = (b + a)}, pips, dice]]
+# [4, 1296, $!!.unsettled, <>]
+```
+A claim of eight folds is asked, and one of ten is not. `rows` may still be asked.
+```
+.parity-of {(_ | (Odd ())).odd};
+.even-folds {((parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r)) = 0b0};
+.more-folds {((parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r) +^ (parity-of r)) = 0b0};
+; [settle [even-folds, (.r), [Bits]], settle [more-folds, (.r), [Bits]], rows [more-folds, (.r), [Bit]]]
+# [<>, $!!.unsettled, <>]
 ```
 Nil is a value that a type may list.
 ```
@@ -798,6 +825,16 @@ that counts. What a fold answers cannot be used with a row. What a
 constructor makes, `<^C>`, is not taken: a signature does not hand over the
 types of its names.
 
+A walk of a closure does not hand out its return contract, `^^`, so a step does
+not check it and `rows` may say that a claim is so where a call is refused. `?~`
+does not take its answer there.
+```
+.bound ((.r)^{r = r}^^<5>);
+; [rows [bound, (.r), [Bit]], (bound 0b1) $! {“refused”}]
+# [<>, “refused”]
+; bound ?~ (.r Bits)
+# $!.unsettled...
+```
 A case that errors is set aside, so this is "never", of the six cases that do
 not divide by zero. `?~` does not settle it.
 ```

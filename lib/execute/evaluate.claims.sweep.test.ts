@@ -6,11 +6,14 @@
  * seeded, so a run asks what the last one asked: run them when a rule of claims
  * changes. CI runs them before it publishes a release.
  *
+ * They ask the rules of `claim.ts` alone. `?~` asks the prover in HC first (spec
+ * a36/10), and it would answer most of these by calling them on every value.
+ *
  * @module
  */
 import { expect } from "@std/expect";
-import { describe, it } from "@std/testing/bdd";
-import type { Frame } from "../frames.ts";
+import { afterAll, beforeAll, describe, it } from "@std/testing/bdd";
+import { type Frame, installClaimSettler } from "../frames.ts";
 import {
   answerOfLast,
   BIT,
@@ -25,6 +28,14 @@ import {
 const answer = (source: string): string => answerOfLast(source).toString();
 
 describe("evaluate: a claim never says what a call denies", () => {
+  let prover: ReturnType<typeof installClaimSettler>;
+  beforeAll(() => {
+    prover = installClaimSettler(undefined);
+  });
+  afterAll(() => {
+    installClaimSettler(prover);
+  });
+
   /** Values for a name, and lists for a name. */
   const VALUES =
     "0b0 0b1 <> () 1 -1 0 2 1.0 0b01 0x0 0b0000 -1.5 [1] [] [0b1] “a”".split(
