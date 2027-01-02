@@ -1493,15 +1493,16 @@ row of bits at its grain, and an array at the rank it states.
 ```
 
 A Zenum and an Anum keep what they were read from, and `=` does not compare it.
-`.#+` and `.#-` answer it, or refuse when there is nothing to answer.
+`.#+` and `.#-` answer it. Where a Zenum was read from no Denum, `.#+` answers
+the smallest one that reads as it.
 
 ```hc
 ; “” ((kinds.#=).#+)
 # “Denum [.*% 2; 1, 2, 0, 1]”
 ; ([.*% 2; 1, 1].#-) = (kinds.#-)
 # <>
-; ([.*% 2; 1, 1].#-).#+
-# $!!.zenum-source
+; “” (([.*% 2; 1, 1].#-).#+)
+# “Denum [.*% 2; 1, 1, 0, 0]”
 ```
 
 All three multiply under a sign rule, `.*-`, as they all have a rank, `.*%`. The

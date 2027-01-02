@@ -54,7 +54,8 @@ it
 `=` skips private fields, so what a Zenum was read from is no part of its value.
 Binding a value never copies it and a write never shows through another binding,
 so the Denum stays as it was read. An operation's answer holds none, so no
-history builds up.
+history builds up, and its `.#+` is the smallest Denum that reads as it. So
+`.#+` answers for every Zenum, and `(z.#+).#-` is z.
 
 ## Anums
 

@@ -153,7 +153,8 @@ Zero has the size 0 and no direction, and no other Anum has either.
 
 `.#-` answers the Zenum that an Anum is the reading of, and `.#+` the Denum that
 the Zenum was read from. Below, two Denums hold different counts. They cancel to
-one Zenum and one Anum, which are equal, and each still answers its own Denum.
+one Zenum and one Anum, which are equal, and each still answers its own Denum. An
+Anum that was read from neither answers the smallest Denum.
 
 ```
 ; .d ([.*% 2; 4, 4, 1, 0].#+); .e ([.*% 2; 3, 4].#+);
@@ -161,8 +162,8 @@ one Zenum and one Anum, which are equal, and each still answers its own Denum.
 # [9, 7, (), <>, <>]
 ; [“” ((d.#=).#-), “” ((d.#=).#+), “” ((e.#=).#+)]
 # [“Zenum [.*% 2; 3, 4]”, “Denum [.*% 2; 4, 4, 1, 0]”, “Denum [.*% 2; 3, 4]”]
-; (Anum [.*% 2; 3, 4]).#+
-# $!!.zenum-source
+; “” ((Anum [.*% 2; 3, 4]).#+)
+# “Denum [.*% 2; 3, 4, 0, 0]”
 ```
 
 The size and the direction may be given separately, so the coordinates need not be
@@ -171,8 +172,8 @@ points along it.
 
 ```
 ; .u (Anum [.*% 2; .squared 1; 1, 1]);
-; [u.#-, “” (u.direction ())]
-# [$!!.anum-coordinates, “Zenum [.*% 2; 1, 1]”]
+; [u.#-, u.#+, “” (u.direction ())]
+# [$!!.anum-coordinates, $!!.anum-coordinates, “Zenum [.*% 2; 1, 1]”]
 ; [“” (u * u), “” ((u * u).#-)]
 # [“Anum [.*% 2; .squared 1; 0, 1]”, “Zenum [.*% 2; 0, 1]”]
 ; “” ((Anum [.*% 2; .squared 100; 3, 4]).#-)

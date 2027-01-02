@@ -54,8 +54,9 @@ none.
     .## {(_^ .denum ()).##};
     .apply_ {$!!.zenum-apply};
     .denum {.z _^; .w (z & {_}); denum-at [(w & {positive _}) + (w & {negative _}), z .*%, stated z]};
-    # The Denum this was read from, under the rule this now has.
-    .#+ {.z _^; .d (source $! {()}); (is-denum d).! ? {$!!.zenum-source} : {
+    # The Denum this was read from, under the rule this now has. Without one, the
+    # smallest Denum that reads as this.
+    .#+ {.z _^; .d (source $! {()}); (is-denum d).! ? {z.denum ()} : {
       ((stated d) = (stated z)) ? {d} : {denum-at [d & {_}, d .*%, stated z]}}};
     .+ {both [_^, _, (.a, .b)^{a + b}]};
     .- {.y _; (is-zenum y) ? {_^ + (y.negate ())} : {$!!.zenum-domain}};
@@ -180,13 +181,15 @@ not the smallest Denum, which `.denum ()` answers.
 
 It answers that Denum as it was then. A later write to the name that held it does
 not show here. A Zenum written as an array was read from no Denum, and neither was
-the answer of an operation, so those refuse.
+the answer of an operation. Those answer the smallest Denum, as `.denum ()` does.
 
 ```
 ; .w_ d; .y (w_.#-); w_ 100; [“” w_, “” (y.#+)]
 # [“Denum [.*% 2; 4, 4, 1, 0, 100]”, “Denum [.*% 2; 4, 4, 1, 0]”]
-; [(Zenum [.*% 2; 3, 4]).#+, (z + z).#+, (z.negate ()).#+]
-# [$!!.zenum-source, $!!.zenum-source, $!!.zenum-source]
+; [(Zenum [.*% 2; 3, 4]).#+, (z + z).#+, (z.negate ()).#+] & {“” _}
+# [“Denum [.*% 2; 3, 4, 0, 0]”, “Denum [.*% 2; 6, 8, 0, 0]”, “Denum [.*% 2; 0, 0, 3, 4]”]
+; [z, z + z, z * z, z.with-rule [.*% 3; 1, 1, 1, 1]] & {((_.#+).#-) = _}
+# [<>, <>, <>, <>]
 ```
 
 ## Another sign rule
