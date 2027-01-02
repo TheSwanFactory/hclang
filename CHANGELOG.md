@@ -21,7 +21,9 @@
 - **Four wrong answers of `hc/prover.hc` are fixed.** `rows` could answer `<>`
   or `()` wrongly for a claim with a closure that counts its calls, in two ways,
   and now refuses it. `mini` gave `_` a wrong value in a claim about nil.
-  `listed` took a closure that answers itself, as `.f {f}` does, for a value.
+  `listed` took a closure that answers itself, as `.f {f}` does, for a value. It
+  now takes only plain data: a Contrast, a number, bits, text, nil, and lists of
+  those.
 
 ## v0.102.0 2027-01-01
 

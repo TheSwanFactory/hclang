@@ -95,6 +95,14 @@ describe("the prover in HC, asked by ?~", () => {
     }
   });
 
+  it("does not take a method that answers itself for a value", () => {
+    const object = ".o [.m {o.m};]";
+    for (const type of ["<o.m>", "<o.m, 1>", "<1, [o.m]>"]) {
+      expect(answer(`${object}; {x = 1} ?~ (.x ${type})`))
+        .not.toMatch(/^(<>|\(\))$/);
+    }
+  });
+
   it("gives no answer where a closure counts its calls", () => {
     // Each call of such a claim answers the same, so the claim is pure. The
     // prover makes its steps another number of times than the call does.
@@ -109,6 +117,12 @@ describe("the prover in HC, asked by ?~", () => {
     const again =
       "{.o [once ()] + [0]; .a (.q 1; (o .0) q); .b (.q 1; (o .0) q); (r = r) = (a = b)}";
     expect(answer(`${given}; ${again} ?~ (.r Bits)`)).toBe("()");
+    // The closure may be in a field, or in a field of a field.
+    const made = ".fac [.mk once;]; .box [.g fac;]";
+    for (const maker of ["fac.mk ()", "(box.g).mk ()"]) {
+      const kept = again.replace("once ()", maker);
+      expect(answer(`${given}; ${made}; ${kept} ?~ (.r Bits)`)).toBe("()");
+    }
   });
 
   it("does not take an answer if the host's stack overflowed", () => {

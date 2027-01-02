@@ -110,14 +110,23 @@ these were unsettled until it asked this prover. `mini` adds.
 ## When its answer is the whole truth
 
 Only when every type lists all its values. `listed` asks that of one type: it
-lists something, it admits each thing that it lists, and each is a value and no
-test (spec a36/06c). A value given nothing answers itself, and a test does not.
-But a closure may answer itself and be a test, so `coded` refuses whatever has a
-closure in it (spec a36/10a). `sure` asks `listed` of all the types of a claim.
+lists something, it admits each thing that it lists, and each is plain `data`
+(spec a36/06c, 10b). `data` names what it takes: a Contrast, a number, bits,
+text, nil, and a list of those that has no named field and no parent. Nothing
+else is taken, since a closure may be held in many ways: in a field, by a
+parent, or as the method of an object. `sure` asks `listed` of all the types of
+a claim.
 ```
-.coded {(_ ~ ({_}.<>)) ? {<>} : {.k ([_] &| {_ & {_}}); (((k.#) = 1) ? {(k .0) = _} : {()}) ? {()} : {((k |& {coded _}) .#) .> 0}}};
+.Flat <<>, [], 0.<>, (0 - 1).<>, (1/2).<>, 1.5.<>, 0b0.<>, “”.<>>;
+.data {((_ ~ Flat) ? {<>} : {_ === ()}) ? {<>} : {
+  (((_ ~ ([].<>)) ?? {(_.^) === ()}) ?? {((_ && {1}) .#) = (_.#)}) ?? {((_ |& {(data _).!}) .#) = 0}}};
+.held [.m {held.m}; .mk {.c_ 0; {c_}};];
+; [1, 0 - 3, 1/2, 1.5, 0b01, “ab”, <>, [], [1, [2, [<>, 0b]]]] & {(data _) ? 1 : 0}
+# [1, 1, 1, 1, 1, 1, 1, 1, 1]
+; [held, held.m, held.mk, held.mk (), [held.m], held ^ [1], <5>, 0b0.<>] & {(data _) ? 1 : 0}
+# [0, 0, 0, 0, 0, 0, 0, 0]
 .listed {.t [_]; .vs ((t .0) & {_});
-  ((vs.#) .> 0) ?? {((vs |& {((_ ~ (t .0)) ? {((coded _) $! {<>}) ? {()} : {((_ ()) $! {0b}) = _}} : {()}).!}) .#) = 0}};
+  ((vs.#) .> 0) ?? {((vs |& {((_ ~ (t .0)) ?? {data _}).!}) .#) = 0}};
 .sure {((_ |& {(listed _).!}) .#) = 0};
 ; [Contrast, Loose, <0b0, 0b1>] & {listed _}
 # [<>, <>, <>]
@@ -265,7 +274,8 @@ held, and is stepped when it is called. A closure that writes with `@` and
 anything else that caught a row are refused. `solid` is the same for a run of
 pieces: it is made whole, or refused. A declaration that is solid is kept as its
 pieces, and is made again in each step that follows. So `remade` asks whether it
-has a closure or an object in it, which may keep a state, and it is refused.
+may keep a state, and it is refused if it may: if it has a closure written in
+it, or looks up anything that is not plain `data`.
 
 Some words count the calls or the scopes around them: `__`, `_^`, and what is
 longer, and `..`. A step is a call too, so the count would be wrong. `climbs`
@@ -283,7 +293,8 @@ asks whether code has such a word. Code that has one is not stepped.
   (((k.#) = 1) ? {(k .0) = t} : {()}) ? {()} : {((k |& {writes _}) .#) .> 0}}}};
 .whole (.t, .g, .it)^{(t ~ Code) ? {(writes t) ? {[bad]} : {(caught [t, g, it]) ? {[[ctok, t, g, it, []]]} : {[ev [g + [t], it]]}}} : {
   (caught [t, g, it]) ? {[bad]} : {ran [g + [t], it]}}};
-.remade (.t, .g, .it)^{((coded t) $! {<>}) ? {<>} : {(((words t) |& {(coded (ev [g + [_], it])) $! {<>}}) .#) .> 0}};
+.coded {(_ ~ Code) ? {<>} : {.k ([_] &| {_ & {_}}); (((k.#) = 1) ? {(k .0) = _} : {()}) ? {()} : {((k |& {coded _}) .#) .> 0}}};
+.remade (.t, .g, .it)^{((coded t) $! {<>}) ? {<>} : {(((words t) |& {((data (ev [g + [_], it])) $! {()}).!}) .#) .> 0}};
 .solid (.s, .g, .it)^{((is-op (s .0)) ? {<>} : {(is-name (s .0)) ?? {(s.#) = 1}}) ? {[bad]} : {
   (((s |& {(writes _) ? {<>} : {(caught [_, g, it]) ? {<>} : {((_ ~ Code) ?? {holds it}) ?? {unders _}}}}) .#) .> 0) ? {[bad]} : {ran [g + s, it]}}};
 ; [words (({{(a + b.c) * [d, 1]}} & {_}) .0), writes (({{@a 1}} & {_}) .0), whole [({{_ + 1}} & {_}) .0, [], []] & {_ 1}]
