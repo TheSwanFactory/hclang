@@ -1032,6 +1032,11 @@ before v0.11.0 is a marked closure now. Leading underscores are a separate axis,
 graded by `resolve_here` for visibility, so `.__secret_` is a private mutable
 binding.
 
+Constancy is a third axis, about the name and not its value. A frame binds a
+capitalized name once, and an operator name too, since `+` has no case to say
+otherwise ([a37](../../spec/a37-operator-names-are-constants.md)).
+`FrameSymbol.isConstant` reads it from the spelling.
+
 ## Handles
 
 A handle is a name's effect-qualified reference to a value, and nothing more.

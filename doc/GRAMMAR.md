@@ -171,7 +171,8 @@ binding itself is `$$.root`.
 
 ### Effect Typing (by case/suffix)
 
-- **CONST**: `UPPERCASE` (begins with uppercase letter)
+- **CONST**: `UPPERCASE` (begins with uppercase letter), or an operator name
+  such as `.+` or `.*%`. A frame binds it once; a child may bind its own
 - **variable**: `lowercase` (does not begin with uppercase)
 - **mutable**: `mutable_` (trailing underscore)
 - **immutable**: `immutable` (default, no trailing underscore)

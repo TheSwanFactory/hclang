@@ -73,6 +73,39 @@ describe("evaluate: schemas", () => {
     expect(result.meta.Constant.toString()).toEqual("21");
   });
 
+  it("binds an operator name once in a frame (spec a37)", () => {
+    expect(evaluate("[.+ 1; .+ 2;]").toString())
+      .toContain("[.+ 1; ($!.is-constant .+);]");
+    expect(evaluate("[.+ <1>; .+ <2>;]").toString())
+      .toContain("$!.is-constant .+");
+    expect(evaluate(".p_ [.*% 1; 5]; .p_.*% 2; p_").at(-1).toString())
+      .toEqual("(($!.is-constant .*%); [.*% 1; 5])");
+  });
+
+  it("binds an operator name that a frame does not hold yet", () => {
+    expect(evaluate(".p_ [5]; .p_.*% 2; p_").at(-1).toString())
+      .toEqual("[.*% 2; 5]");
+  });
+
+  it("lets a child bind an operator name its parent holds", () => {
+    expect(
+      evaluate(".P [.+ {1}; 5]; .c [.^ P; .+ {2}; 5]; [P + 0, c + 0]")
+        .at(-1).toString(),
+    ).toEqual("[1, 2]");
+  });
+
+  it("writes the contents of an operator name, which rebinds nothing", () => {
+    expect(
+      evaluate(".p_ [.*- [1, 2]; 5]; .p_.*-.0 9; p_").at(-1).toString(),
+    ).toEqual("[.*- [9, 2]; 5]");
+  });
+
+  it("keeps a name of digits a variable, and lets `.^` be set again", () => {
+    expect(evaluate("[._1 5; ._1 6;]").toString()).toContain("[._1 6;]");
+    expect(evaluate(".p_ [5]; .p_.^ [9]; .p_.^ [8]; p_.^").at(-1).toString())
+      .toEqual("[8]");
+  });
+
   it("allows multiple valid assignments", () => {
     const result = evaluate(".x <1,2> 1; @x 2; @x 1");
     expect(result.toString()).not.toContain("$!.type-error");

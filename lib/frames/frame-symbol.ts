@@ -994,8 +994,14 @@ export class FrameSymbol extends FrameAtom {
     return !isFrameMatcher(schema) || schema.match(value).matched;
   }
 
+  /**
+   * Whether `key` is bound once in a frame: a name that begins with an
+   * uppercase letter, or an operator name such as `+` or `.*%`, which has no
+   * case to say so (spec a37). Leading underscores grade visibility only, and
+   * a digit is not an operator, so `._1` is a variable.
+   */
   private isConstant(key = this.data): boolean {
-    return /^_*\p{Lu}/u.test(key);
+    return /^_*(?:\p{Lu}|[^\p{L}\p{N}_])/u.test(key);
   }
 }
 
