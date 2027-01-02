@@ -834,6 +834,10 @@ export class FrameSymbol extends FrameAtom {
     // name up, so the scope a value was read from never answers for it (#411).
     const sizeKey = this.sizeOperatorKey();
     if (sizeKey !== undefined) return context.referent().sizeFor(sizeKey);
+    if (this.is.address === true) {
+      const reading = context.referent().declaredReading(this.data);
+      if (reading !== undefined) return reading;
+    }
     if (this.is.address === true && this.data === "####") {
       const ranked = Frame.diaphoric?.(context.referent());
       if (ranked !== undefined) return ranked;
@@ -879,12 +883,12 @@ export class FrameSymbol extends FrameAtom {
   }
 
   /**
-   * The size operator this symbol is, `#` through `####` (#411), or
-   * undefined when it is none. Only an address is one, since the lexer looks
+   * The size operator or numerical reading this symbol is, `#` through `###`
+   * (#411) or `#+`, `#-` and `#=`, or undefined when it is none. Only an address is one, since the lexer looks
    * a bare `#` up as the comment.
    */
   public sizeOperatorKey(): string | undefined {
-    return this.is.address === true && Frame.SIZE_OPERATORS.includes(this.data)
+    return this.is.address === true && Frame.OBSERVERS.includes(this.data)
       ? this.data
       : undefined;
   }

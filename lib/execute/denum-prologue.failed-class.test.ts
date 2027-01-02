@@ -11,10 +11,11 @@ import { answerOfLast } from "../test-helpers.test.ts";
  */
 (HC_SOURCES as Map<string, string>).set(
   "hc/denum.hc",
-  ".Denum [$!.unbuilt];",
+  ".Denum [$!.unbuilt]; .denum-of Denum;",
 );
 Deno.test("a failed constructor is what constructing a Denum answers", () => {
   const built = constructDenum([new FrameCount(3n)]);
   expect(built.toString()).toEqual("[$!!.unbuilt]");
   expect(answerOfLast("[5, 3, 7].###").toString()).toEqual("[$!!.unbuilt]");
+  expect(answerOfLast("[5, 3, 7].#+").toString()).toEqual("[$!!.unbuilt]");
 });

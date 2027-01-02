@@ -10,7 +10,6 @@ import { FrameSymbol } from "../frames/frame-symbol.ts";
 import { exceedsBudget, overBudget } from "../frames/size-budget.ts";
 import { FlopElements } from "./pairings.ts";
 import { jointProduct } from "../frames/joint-interaction.ts";
-import { tryDenumState } from "../frames/fourth-hash.ts";
 import { subjectOf } from "../frames/error-subject.ts";
 
 type NumericOperation = (left: FrameNumeric, right: FrameNumeric) => Frame;
@@ -157,6 +156,21 @@ const keyMinus = (source: Frame, block: Frame): Frame | undefined => {
     : keyOf(source)!.keyAt(position - offset);
 };
 
+/**
+ * Whether a classed array has a rank `.*%`, its own or its class's, that is not
+ * zero. Its children are then loads or coordinates, each at an address, and not
+ * elements to apply. The rank decides, so a Denum, a Zenum and an Anum are
+ * refused alike, and so is one that a write has left invalid (a14/10h).
+ */
+const isRanked = (operand: Frame): boolean => {
+  // kind test: only an array has elements that a Flop would apply.
+  if (!(operand instanceof FrameArray) || !operand.hasDeclaredParent()) {
+    return false;
+  }
+  const rank = operand.declaredOperator("*%");
+  return rank !== undefined && rank.referent().countValue() !== 0n;
+};
+
 /** Exact numeric arithmetic survives for the core scalar ladder. */
 export const Add = (source: Frame, block: Frame): Frame =>
   keyPlus(source, block) ??
@@ -164,19 +178,10 @@ export const Add = (source: Frame, block: Frame): Frame =>
       source,
       block,
       (left, right) => left.add(right),
-      // Only a classed array can be a ranked Denum; recognizing one builds a
-      // candidate Denum, so plain operands skip it.
-      (a, b) => {
-        const right = b.referent();
-        // kind test: only a classed array can be a ranked Denum.
-        const state = right instanceof FrameArray &&
-            right.hasDeclaredParent()
-          ? tryDenumState(right)
-          : undefined;
-        return state && "rank" in state
+      (a, b) =>
+        isRanked(b.referent())
           ? Frame.error("$!.denum-rank-domain")
-          : FlopElements(a, b);
-      },
+          : FlopElements(a, b),
     );
 
 /**

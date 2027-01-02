@@ -42,10 +42,10 @@ import {
 /** The bundled file that defines the class. */
 export const DENUM_SOURCE = "hc/denum.hc";
 
-/** The file, the constructor's name and the error prefix (`class-prologue.ts`). */
+/** The file, the constructor's and the reader's names, and the error prefix (`class-prologue.ts`). */
 const DENUM_PROLOGUE: ClassPrologue = {
   file: DENUM_SOURCE,
-  names: ["Denum"],
+  names: ["Denum", "denum-of"],
   prefix: "denum-prologue",
 };
 
@@ -81,6 +81,16 @@ export function loadDenumClass(source: string | undefined): Frame {
  */
 export function denumClass(): Frame {
   return constructorOf(denumOnce());
+}
+
+/**
+ * The closure that reads any frame as a Denum, for `.#+` (spec a14/09).
+ *
+ * @returns The closure, or the error that loading the file answered.
+ */
+export function denumReader(): Frame {
+  const loaded = denumOnce();
+  return Array.isArray(loaded) ? loaded[1] : loaded;
 }
 
 /**
