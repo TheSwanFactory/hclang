@@ -5,47 +5,85 @@ written `Zenum [.*% r; x, y]` (spec a14). A Denum of rank r keeps both ends of
 each axis, and so holds `2 ** r` Counts. A Zenum of rank r keeps only the
 difference, and so holds `2 ** (r - 1)` Integers: one at rank 1, two at rank 2.
 
-Every operation is the Denum's own. `.denum ()` answers the smallest Denum that
+`+`, `-` and `*` are the Denum's own. `.denum ()` answers the smallest Denum that
 reads as the Zenum, the Denum operation runs on that, and its reading is the
-answer. So a Zenum has no sign rule of its own.
-```
-KD <- './hc/denum.hc';
-.Denum KD.Denum;
+answer. So a Zenum has no second product, and it multiplies under whatever sign
+rule its Denum does.
 
+A Zenum that was read from a Denum keeps that Denum, and `.#+` answers it. So the
+pairs it cancelled are not lost. The Denum is private, and it is no part of the
+Zenum's value: two Zenums with equal children, rank and rule are equal, wherever
+they were read from.
+```
+.denum-class ((0b.#+) .^);
+.is-count {_ ~ (0.<>)};
+.is-array {_ ~ ([].<>)};
 .is-int {_ ~ ((0 - 1).<>)};
-.all-ints {((_ |& {is-int _}).#) = (_.#)};
+.is-denum {.x _; (is-array x) ? {(x .^) == denum-class}};
+.rows-bits {.g (((_.<>).*%) $! {0}); (is-count g) ? {g .> 0}};
+.is-zenum {.x _; (is-array x) ? {(x .^) == zenum-class}};
 .positive {.x _; (x .> 0) ? {x.#} : {0}};
 .negative {.x _; (x .< 0) ? {(0 - x).#} : {0}};
 ```
-A Denum holds only Counts. So the children are read as two Denums, the positive
-ones and the negative ones, and the second reading is taken from the first.
+`stated` answers a value's own sign rule in a list, which is empty for the
+default. `denum-at` builds a Denum from loads, a rank and such a list.
+```
+.stated {((_ && {_}) |& {(_ .0) = .*-}) & {_ .1}};
+.properties (.r, .p)^{(p.# = 0) ? {[.*% r;]} : {[.*% r; .*- (p .0);]}};
+.denum-at (.w, .r, .p)^{.d_ (w | (properties [r, p])); .d_.^ denum-class; d_};
+```
+A Denum holds only Counts. So signed children are read as two Denums, the
+positive ones and the negative ones, and the second reading is taken from the
+first. Each answer is an Integer, whatever was written.
 ```
 .reading (.r, .w)^{
-  .plus (KD.ranked [r, w & {positive _}]); .minus (KD.ranked [r, w & {negative _}]);
+  .plus (denum-at [w & {positive _}, r, []]); .minus (denum-at [w & {negative _}, r, []]);
   ((plus.####) |&| (minus.####)) & {(_ .0) - (_ .1)}};
-.resolved (.r, .w)^{.z_ ((reading [r, w]) | [.*% r;]); .z_.^ zenum-class; z_};
-.is-zenum {.x _; (KD.is-array x) ? {(x .^) == zenum-class}};
-.both (.x, .y, .act)^{(is-zenum y) ? {Zenum (act [x.denum (), y.denum ()])} : {$!!.zenum-domain}};
+.zenum-at (.w, .r, .p, .from)^{.z_ (w | (properties [r, p])); .z_.^ zenum-class;
+  (from.# = 0) ? {z_} : {.z_._source (from .0); z_}};
+.signed {(_.####) & {_ - 0}};
+.read-from (.d, .from)^{(is-denum d) ? {
+  ((d .*%) = 0) ? {$!!.zenum-rank-domain} : {zenum-at [signed d, d .*%, stated d, from]}} : {d}};
+```
+The result of an operation was read from no Denum that anyone wrote, so it keeps
+none.
+```
+.both (.x, .y, .act)^{(is-zenum y) ? {read-from [act [x.denum (), y.denum ()], []]} : {$!!.zenum-domain}};
 .zenum-class [
     .*% 0;
     .## {(_^ .denum ()).##};
     .apply_ {$!!.zenum-apply};
-    .denum {.z _^; .w (z & {_}); KD.ranked [z .*%, (w & {positive _}) + (w & {negative _})]};
+    .denum {.z _^; .w (z & {_}); denum-at [(w & {positive _}) + (w & {negative _}), z .*%, stated z]};
+    # The Denum this was read from, under the rule this now has.
+    .#+ {.z _^; .d (source $! {()}); (is-denum d).! ? {$!!.zenum-source} : {
+      ((stated d) = (stated z)) ? {d} : {denum-at [d & {_}, d .*%, stated z]}}};
     .+ {both [_^, _, (.a, .b)^{a + b}]};
-    .- {both [_^, _, (.a, .b)^{a + (KD.opposite b)}]};
+    .- {.y _; (is-zenum y) ? {_^ + (y.negate ())} : {$!!.zenum-domain}};
     .* {both [_^, _, (.a, .b)^{a * b}]};
-    .negate {Zenum (KD.opposite (_^ .denum ()))};
-    .conjugate {Zenum ((_^ .denum ()).conjugate ())};
-    .uprank {.s _; .d ((_^ .denum ()).uprank s); (KD.is-denum d) ? {Zenum d} : {d}};
-    .toText {.z _^; “Zenum ” ((z & {_}) | [.*% (z .*%);])};
+    .negate {.z _^; zenum-at [(z & {_}) & {0 - _}, z .*%, stated z, []]};
+    .conjugate {read-from [(_^ .denum ()).conjugate (), []]};
+    .uprank {read-from [(_^ .denum ()).uprank _, []]};
+    # The rule this multiplies under, and the two ways to supply one.
+    .*- {(_^ .denum ()).*-};
+    .with-rule {.t _; .z _^; .d (source $! {()}); read-from [(z.denum ()).with-rule t, (is-denum d) ? {[d]} : {[]}]};
+    .uprank-with-rule {read-from [(_^ .denum ()).uprank-with-rule _, []]};
+    .toText {.z _^; “Zenum ” ((z & {_}) | (properties [z .*%, stated z]))};
   ];
-.Zenum {.a _; ((KD.grain-of a) .> 0) ? {Zenum (Denum a)} : {(KD.is-array a) ? {
-  .w (a & {_}); .r ((a .*%) $! {0});
-  ((all-ints w) ? {KD.is-count r}) ? {
-    (r = 0) ? {$!!.zenum-rank-domain} : {
-      ((2 ** r) .> 1000000) ? {(2 ** r) [0]} : {resolved [r, w]}}
-  } : {$!!.invalid-zenum}
-  } : {$!!.invalid-zenum}}};
+```
+`Zenum x` reads a row of bits or a Denum, and keeps the Denum. It also takes an
+array of Integers that states a rank. A Denum with the same rank and rule, and no
+loads, checks those two.
+```
+.Zenum {.a _; (is-zenum a) ? {a} : {(is-denum a) ? {read-from [a, [a]]} : {
+  (rows-bits a) ? {.d (a.#+); read-from [d, [d]]} : {(is-array a) ? {
+    .w (a & {_}); .r ((a .*%) $! {0});
+    (((w |& {(is-int _).!}).# = 0) ? {is-count r}) ? {
+      (r = 0) ? {$!!.zenum-rank-domain} : {
+        ((2 ** r) .> 1000000) ? {(2 ** r) [0]} : {
+          .d (([] | (properties [r, stated a])).#+);
+          (is-denum d) ? {zenum-at [reading [r, w], r, stated d, []]} : {d}}}
+    } : {$!!.invalid-zenum}
+  } : {$!!.invalid-zenum}}}}};
 
 ```
 ## Construction
@@ -56,6 +94,7 @@ the addresses are the positive ends and the second half are the negative ends,
 so a third child at rank 2 is taken from the first.
 
 ```
+; KD <- './hc/denum.hc'; .Denum KD.Denum;
 ; “” (Zenum [.*% 2; 3, -4])
 # “Zenum [.*% 2; 3, -4]”
 ; “” (Zenum [.*% 2; 1, 2, 3])
@@ -89,10 +128,10 @@ Below, every row of up to six loads of 0, 1 or 2 is read both ways, at ranks 1, 
 and 3, and none differ.
 
 ```
-.pairs ([0, 1, 2] &|& [0, 1, 2]);
-.fours ((pairs &|& pairs) & {(_ .0) + (_ .1)});
-.sixes (((pairs |& {(_ .0) .> (_ .1)}) &|& fours) & {(_ .0) + (_ .1)});
-.differ (.r, .ws)^{(ws |& {.x (_ | [.*% r;]); (((Zenum x) & {_}) = (Denum x).####).!}).#};
+; .pairs ([0, 1, 2] &|& [0, 1, 2]);
+; .fours ((pairs &|& pairs) & {(_ .0) + (_ .1)});
+; .sixes (((pairs |& {(_ .0) .> (_ .1)}) &|& fours) & {(_ .0) + (_ .1)});
+; .differ (.r, .ws)^{(ws |& {.x (_ | [.*% r;]); (((Zenum x) & {_}) = (Denum x).####).!}).#};
 ; [pairs.#, fours.#, sixes.#]
 # [9, 81, 243]
 ; [1, 2, 3] & {[differ [_, pairs], differ [_, fours], differ [_, sixes]]}
@@ -112,13 +151,68 @@ Zenum's Size, the sum of the children with their signs dropped.
 # [2, 7, 7, <>]
 ```
 
-Two Zenums are equal when their children are. There is nothing else to compare.
+Two Zenums are equal when their rank, rule and children are, wherever they were
+read from.
 
 ```
 ; (Zenum [.*% 1; 5, 3]) = (Zenum [.*% 1; 2])
 # <>
 ; (Zenum [.*% 1; 2]) = (Zenum [.*% 2; 2])
 # ()
+```
+
+## The Denum it was read from
+
+`.#-` reads any Frame as a Zenum, as `Zenum` does. `.#+` goes back: it answers the
+Denum that the Zenum was read from, with every pair that was cancelled. That is
+not the smallest Denum, which `.denum ()` answers.
+
+```
+; .d (Denum [.*% 2; 4, 4, 1, 0]); .z (d.#-);
+; [“” z, “” (z.#+), “” (z.denum ())]
+# [“Zenum [.*% 2; 3, 4]”, “Denum [.*% 2; 4, 4, 1, 0]”, “Denum [.*% 2; 3, 4, 0, 0]”]
+; .e (Denum [.*% 2; 3, 4]);
+; [(d.#-) = (e.#-), d = e, d.##, e.##, (d.#-).##, ((d.#-).#+) = ((e.#-).#+)]
+# [<>, (), 9, 7, 7, ()]
+; “” (0c0113.#-.#+)
+# “Denum [.*% 2; 1, 2, 0, 1]”
+```
+
+It answers that Denum as it was then. A later write to the name that held it does
+not show here. A Zenum written as an array was read from no Denum, and neither was
+the answer of an operation, so those refuse.
+
+```
+; .w_ d; .y (w_.#-); w_ 100; [“” w_, “” (y.#+)]
+# [“Denum [.*% 2; 4, 4, 1, 0, 100]”, “Denum [.*% 2; 4, 4, 1, 0]”]
+; [(Zenum [.*% 2; 3, 4]).#+, (z + z).#+, (z.negate ()).#+]
+# [$!!.zenum-source, $!!.zenum-source, $!!.zenum-source]
+```
+
+## Another sign rule
+
+A Zenum has a sign rule, `.*-`, as its Denum has. The default makes rank 2 the
+complex numbers, where the square of (0, 1) is (-1, 0). With `split` it is (1, 0).
+
+```
+; .split (Zenum [.*% 3; 1, 1, 1, 1]); .s (z.with-rule split);
+; [z.*-, s.*-, s, s.#+, z.#+] & {“” _}
+# [“Zenum [.*% 3; 1, 1, 1, -1]”, “Zenum [.*% 3; 1, 1, 1, 1]”, “Zenum [.*% 2; .*- [.*% 3; 1, 1, 1, 1]; 3, 4]”, “Denum [.*% 2; .*- [.*% 3; 1, 1, 1, 1]; 4, 4, 1, 0]”, “Denum [.*% 2; 4, 4, 1, 0]”]
+; [(z * z) & {_}, (s * s) & {_}, z = s, z * s, (s.with-rule (z.*-)) = z]
+# [[-7, 24], [25, 24], (), $!!.sign-rule-mismatch, <>]
+; [s.uprank 3, “” (s * (Zenum [.*% 1; -2])), (Zenum [.*% 2; .*- split; 3, 4]) = s]
+# [$!!.sign-rule-uprank, “Zenum [.*% 2; .*- [.*% 3; 1, 1, 1, 1]; -6, -8]”, <>]
+```
+
+The rule decides what a Zenum times its conjugate is. Under `split` it is a
+difference of squares. Under `space`, at rank 3, it is the square of the first
+coordinate less the squares of the other three.
+
+```
+; .space (Zenum [.*% 5; 1, 1, 1, 1, 1, 1, 1, -1, 1, -1, 1, 1, 1, 1, -1, 1]);
+; .four (Zenum [.*% 3; 7, 2, 3, 5]);
+; [s, four, four.with-rule space] & {(_ * (_.conjugate ())) & {_}}
+# [[-7, 0], [87, 0, 0, 0], [11, 0, 0, 0]]
 ```
 
 ## Arithmetic
@@ -151,20 +245,22 @@ at the end. `+`, `-` and `*` uprank the lower of two ranks first, as a Denum doe
 **Cancelling before or after makes no difference.** The sum, the difference and
 the product of two Denums read as those of their Zenums, whatever pairs the
 Denums still hold. All 256 pairs of rank-2 Denums with loads of 0 or 1 agree, and
-so do all 256 products of two rank-4 units with a balanced pair added to each.
+so do their products under `split`. So do all 256 products of two rank-4 units with
+a balanced pair added to each.
 
 ```
-.bits ([0, 1] &|& [0, 1]);
-.ds ((bits &|& bits) & {Denum (((_ .0) + (_ .1)) | [.*% 2;])});
-.agree (.x, .y, .act)^{(Zenum (act [x, y])) = (act [Zenum x, Zenum y])};
-.fails (.xs, .act)^{((xs &|& xs) |& (.x, .y)^{(agree [x, y, act]).!}).#};
-; [(ds &|& ds).#, fails [ds, (.x, .y)^{x + y}], fails [ds, (.x, .y)^{x * y}]]
-# [256, 0, 0]
+; .bits ([0, 1] &|& [0, 1]);
+; .ds ((bits &|& bits) & {Denum (((_ .0) + (_ .1)) | [.*% 2;])});
+; .agree (.x, .y, .act)^{(Zenum (act [x, y])) = (act [Zenum x, Zenum y])};
+; .fails (.xs, .act)^{((xs &|& xs) |& (.x, .y)^{(agree [x, y, act]).!}).#};
+; .ss (ds & {_.with-rule split});
+; [(ds &|& ds).#, fails [ds, (.x, .y)^{x + y}], fails [ds, (.x, .y)^{x * y}], fails [ss, (.x, .y)^{x * y}]]
+# [256, 0, 0, 0]
 ; ((ds &|& ds) |& (.x, .y)^{((Zenum (x + (KD.opposite y))) = ((Zenum x) - (Zenum y))).!}).#
 # 0
-.extra (Denum [.*% 4; 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]);
-.upto {.n _; (n = 0) ? {[]} : {(upto ((n - 1).#)) + [(n - 1).#]}};
-.us ((upto 16) & {(Denum (((_ [0]) + [1]) | [.*% 4;])) + extra});
+; .extra (Denum [.*% 4; 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]);
+; .upto {.n _; (n = 0) ? {[]} : {(upto ((n - 1).#)) + [(n - 1).#]}};
+; .us ((upto 16) & {(Denum (((_ [0]) + [1]) | [.*% 4;])) + extra});
 ; [(us &|& us).#, fails [us, (.x, .y)^{x * y}]]
 # [256, 0]
 ```
@@ -177,7 +273,7 @@ be zero when neither factor is (spec a14/01b).
 ; .q (Zenum [.*% 3; 1, -2, 3, -4]);
 ; “” (q * (q.conjugate ()))
 # “Zenum [.*% 3; 30, 0, 0, 0]”
-.squares {KD.load_sum (_ & {_ * _})};
+; .squares {KD.load_sum (_ & {_ * _})};
 ; .x (Zenum [.*% 4; 1, -2, 0, 3, 1, 0, -1, 2]); .y (Zenum [.*% 4; 2, 1, -1, 0, 3, -2, 1, 1]);
 ; [(squares x) * (squares y), squares (x * y)]
 # [420, 420]

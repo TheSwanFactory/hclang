@@ -256,6 +256,14 @@ front end with example lines dropped, in an isolated namespace with no host
 bindings and no root, and keeps the result, failure included. So neither file's
 own code may import anything.
 
+**Denum, Zenum and Anum** (`numeral-prologue.ts`, spec a14) are what `.#+`,
+`.#-` and `.#=` answer. `Frame.sizeFor` takes the three names with the size
+operators, asks the receiver for a declared reading first, and otherwise calls
+the constructor in `hc/denum.hc`, `hc/zenum.hc` or `hc/anum.hc`, which load the
+same way. Since none of them can import, each reaches the others through these
+readings: a Denum checks a sign rule by reading it with `.#-`, when a rule is
+supplied and not while its file loads.
+
 **Invariants** (spec a31/06, `lib/frames/invariants.ts`) are two ordinary
 properties, `.?+` and `.?-`, that any object may hold. `FrameSchema.match` and
 `~` check them after what the schema lists has matched, so every place that
@@ -1112,15 +1120,17 @@ closure is run immutably
 Every declared answer must be a Count, else `$!.declared-observation`; a closure
 that observes its own receiver and key already being observed is
 `$!.cyclic-observation`, and nesting past `OBSERVATION_DEPTH_LIMIT` (32) is
-`$!.observation-depth`. The closure runs on every observation and cannot write
-its receiver, but may act on other state it reaches. `.###` is the raw Denum,
-built from each element's Size. Declared Size supplies a terminal weight. Raw
-Denumeration is native; `.##*`, `.##^` and `.####` are no longer native
-observers. A constructed Denum has the `Denum` of `hc/denum.hc` as its `.^`: an
-array of Counts, its loads, that may state a rank,
-`[.^ denum-class; .*% r; w0,
-…]`, and stores no Count, so its Count is its
-number of children
+`$!.observation-depth`. A closure declared under `#+`, `#-`, `#=` or `*-` is run
+the same way, and answers a value of any kind: a Zenum declares `#+` to answer
+the Denum it was read from, and each class declares `*-` to compute the default
+sign rule. The closure runs on every observation and cannot write its receiver,
+but may act on other state it reaches. `.###` is the raw Denum, built from each
+element's Size. Declared Size supplies a terminal weight. Raw Denumeration is
+native; `.##*`, `.##^` and `.####` are no longer native observers. A constructed
+Denum has the `Denum` of `hc/denum.hc` as its `.^`: an array of Counts, its
+loads, that may state a rank, `[.^ denum-class; .*% r; w0,
+…]`, and stores no
+Count, so its Count is its number of children
 ([`a21/23`](../../spec/a21-hc-ergonomics/23-Claude-denum-child-of-its-class.md)).
 A ranked Denum's child at position i adds to address i mod 2 ** r. Denum
 arithmetic acts on the loads only in HC; `fourth-hash.ts` recognizes a Denum by

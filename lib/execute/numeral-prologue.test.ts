@@ -1,0 +1,62 @@
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
+import { Frame } from "../frames.ts";
+import {
+  answerOfLast,
+  lastResultText as results,
+} from "../test-helpers.test.ts";
+
+const answer = (source: string): string => answerOfLast(source).toString();
+const text = (source: string): string => answer(`“” (${source})`);
+
+describe("the numerical readings (spec a14/09)", () => {
+  it("are read in a bare evaluator, which can import nothing", () => {
+    expect(text("0c0113.#+")).toEqual("“Denum [.*% 2; 1, 2, 0, 1]”");
+    expect(text("0c0113.#-")).toEqual("“Zenum [.*% 2; 1, 1]”");
+    expect(text("0c0113.#=")).toEqual("“Anum [.*% 2; .squared 2; 1, 1]”");
+  });
+
+  it("answer the third hash for a frame that states no rank", () => {
+    expect(text("[3, 1].#+")).toEqual(text("[3, 1].###"));
+    expect(text("5.#+")).toEqual(text("5.###"));
+    expect(answer("[3, 1].#-")).toEqual("$!!.zenum-rank-domain");
+    expect(answer("5.#=")).toEqual("$!!.invalid-zenum");
+  });
+
+  it("answer a failure unchanged, and nothing for nil", () => {
+    for (const key of Frame.NUMERALS) {
+      expect(answer(`nope.${key}`)).toEqual("$!.name-missing .nope");
+      expect(answer(`().${key}`)).toEqual("()");
+      expect(Frame.missing.sizeFor(key).toString()).toEqual("$!.name-missing");
+    }
+  });
+
+  it("are declared by a class, and are a name at the start of a statement", () => {
+    expect(answer("[.#- {7}; 1].#-")).toEqual("7");
+    expect(answer("[.#= “mine”; 1].#=")).toEqual("“mine”");
+    expect(answer("[.#+ {_^ .#+}; 1].#+"))
+      .toEqual("$!.cyclic-observation .#+");
+  });
+
+  it("leave a size operator's own contract alone", () => {
+    expect(answer("[.# {“x”}; 1].#")).toEqual("$!.declared-observation .#");
+    expect(Frame.SIZE_OPERATORS).toEqual(["#", "##", "###"]);
+  });
+});
+
+describe("the sign rule `.*-` (spec a14/09)", () => {
+  it("is computed by a class, and stored when it is stated", () => {
+    expect(text("(0c01.#+).*-")).toEqual("“Zenum [.*% 3; 1, 1, 1, -1]”");
+    expect(answer("[.*- 5; 1].*-")).toEqual("5");
+    expect(answer("[.*% 2; 1].*-")).toEqual("$!.name-missing .*-");
+  });
+
+  it("is written by name without touching the value it was copied from", () => {
+    expect(results(
+      ".z ([.*% 2; 1, 1].#-);",
+      ".w_ z;",
+      ".w_.*- [.*% 3; 1, 1, 1, 1];",
+      "[(w_ * w_) & {_}, (z * z) & {_}]",
+    )).toEqual("[[2, 2], [0, 2]]");
+  });
+});

@@ -247,7 +247,7 @@ export class FrameList extends Frame {
    */
   public override sizeFor(key: string): Frame {
     const failure = this.observationError();
-    if (failure && Frame.SIZE_OPERATORS.includes(key)) return failure;
+    if (failure && Frame.OBSERVERS.includes(key)) return failure;
     if (key === Frame.kCOUNT) {
       const elements = this.sizeElements();
       return elements instanceof Frame

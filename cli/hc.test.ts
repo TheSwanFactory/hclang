@@ -449,6 +449,11 @@ describe("main", () => {
   );
 
   passesTestdoc(
+    "keeps the Anum testdoc green (spec a14)",
+    "anum.hc",
+  );
+
+  passesTestdoc(
     "keeps the Contrast testdoc green (spec a31)",
     "contrast.hc",
   );

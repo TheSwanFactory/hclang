@@ -8,6 +8,8 @@ import {
 } from "../frames.ts";
 // Installs the Denum class that `.###` constructs (011.20).
 import "./denum-prologue.ts";
+// Installs the classes that `.#+`, `.#-` and `.#=` answer (spec a14/09).
+import "./numeral-prologue.ts";
 // Installs the RotorRouter class that list division answers (007.27c).
 import "./router-prologue.ts";
 import { EvalPipe, makeSourcePipe } from "./eval-pipe.ts";

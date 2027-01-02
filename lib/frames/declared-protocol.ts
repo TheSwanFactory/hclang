@@ -207,14 +207,39 @@ export function observationDeclaredBy(
   receiver: FrameArray,
   key: string,
 ): Frame | undefined {
+  // A numerical reading answers a value of its class, not a count.
+  if (Frame.NUMERALS.includes(key)) return declaredAnswer(receiver, key);
   if (!OBSERVATION_KEYS.includes(key)) return undefined;
+  const answer = declaredAnswer(receiver, key);
+  return answer && countOrRefusal(answer, key, receiver);
+}
+
+/**
+ * The sign rule a class computes when its value states none (spec a14/09). A
+ * value's own `.*-` is found as any member is; a closure declared there, as the
+ * numerical classes declare one for the default rule, is run.
+ *
+ * @param receiver The aggregate asked for its rule.
+ * @returns The computed rule, or undefined when no closure is declared there.
+ */
+export function signRuleDeclaredBy(receiver: FrameArray): Frame | undefined {
+  return methodDeclaredBy(receiver, Frame.kSIGN_RULE) &&
+    declaredAnswer(receiver, Frame.kSIGN_RULE);
+}
+
+/**
+ * What `receiver` or its declared parents hold under `key`: the value, or the
+ * answer of the method there, which runs with the cycle and depth guards.
+ */
+function declaredAnswer(
+  receiver: FrameArray,
+  key: string,
+): Frame | undefined {
   const declared = memberDeclaredBy(receiver, key);
   if (!declared) return undefined;
   // A member holding a value is the answer itself (spec a21/20). What a
   // member holds does not decide whether it is found.
-  if (!declared.value.isClass("FrameLazy")) {
-    return countOrRefusal(declared.value.referent(), key, receiver);
-  }
+  if (!declared.value.isClass("FrameLazy")) return declared.value.referent();
   const active = observing.get(receiver) ?? new Set<string>();
   if (active.has(key)) return Frame.error(`$!.cyclic-observation .${key}`);
   if (observationDepth >= OBSERVATION_DEPTH_LIMIT) {
@@ -223,15 +248,13 @@ export function observationDeclaredBy(
   active.add(key);
   observing.set(receiver, active);
   observationDepth++;
-  let answer: Frame;
   try {
-    answer = boundTo(receiver, key, declared).call(Frame.nil).referent();
+    return boundTo(receiver, key, declared).call(Frame.nil).referent();
   } finally {
     observationDepth--;
     active.delete(key);
     if (active.size === 0) observing.delete(receiver);
   }
-  return countOrRefusal(answer, key, receiver);
 }
 
 /**
