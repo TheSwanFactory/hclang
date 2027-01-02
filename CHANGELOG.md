@@ -21,6 +21,9 @@
 - **`hc/anum.hc` adds the Anum**, the square of a length and an exact direction.
   `Anum [.*% 2; 3, -4]` has `.squared` 25 and the children 9/25 and -16/25. It
   multiplies without rounding, at any rank and under any sign rule.
+- **`+` refuses a Zenum or an Anum on its right** unless the left is a Zenum
+  too: `1 + z` is `$!.denum-rank-domain`, as it is for a Denum of a positive
+  rank.
 - **A value that was written over is checked before it is used.** A child or a
   rank that the class does not take answers `$!!.invalid-denum`,
   `$!!.invalid-zenum` or `$!!.invalid-anum`, and a rule that is none answers the

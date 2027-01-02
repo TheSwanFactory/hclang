@@ -56,6 +56,21 @@ describe("the numerical readings (spec a14/09)", () => {
     }
   });
 
+  it("have no elements to apply, valid or not", () => {
+    const write = { "#+": "0 (0 - 1)", "#-": "0 (1/2)", "#=": "squared 0" };
+    for (const [key, change] of Object.entries(write)) {
+      const made = `.n_ ([.*% 2; 1, 2].${key}); `;
+      for (const given of [made, `${made}.n_.${change}; `]) {
+        for (const left of ["1", "[1]", "“x”"]) {
+          expect(results(given, `${left} + n_`))
+            .toEqual("$!.denum-rank-domain");
+        }
+      }
+    }
+    // At rank zero the children are a plain list, and are applied in order.
+    expect(results("1 + ([1, 2].#+)")).toEqual(results("1 + [1, 2]"));
+  });
+
   it("leave a size operator's own contract alone", () => {
     expect(answer("[.# {“x”}; 1].#")).toEqual("$!.declared-observation .#");
     expect(Frame.SIZE_OPERATORS).toEqual(["#", "##", "###"]);
