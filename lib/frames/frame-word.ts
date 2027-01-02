@@ -30,6 +30,18 @@ import type { EvaluationScope } from "./evaluation-scope.ts";
  * where its closure would have, so `{x + 1} | (.x 5)` is `6` (spec a17).
  */
 export class FrameWord extends FrameAtom {
+  /**
+   * The four kinds of word (spec a36/09): a name, `.a`; a word that is looked
+   * up, `a`; an operator, `+`; and an end, `;` or `,`. The source fixes the
+   * kind, and the walk records it, so a word's type, `.<>`, says it.
+   */
+  private static readonly KINDS = {
+    name: { kind: "name" },
+    lookup: { kind: "lookup" },
+    operator: { kind: "operator" },
+    end: { kind: "end" },
+  } as const;
+
   constructor(
     protected data: string,
     private readonly dotted: boolean,
@@ -37,17 +49,19 @@ export class FrameWord extends FrameAtom {
     /** The scope the word's closure was bound in, where it resumes (a17). */
     public readonly scope?: EvaluationScope,
     meta = NilContext,
+    private readonly operator = false,
   ) {
     super(meta);
   }
 
-  /** The word for a lookup, `a`, or an operator, `+`. */
+  /** The word for a lookup, `a`, or, when `operator` is set, `+`. */
   public static word(
     spelling: string,
     site?: Frame,
     scope?: EvaluationScope,
+    operator = false,
   ): FrameWord {
-    return new FrameWord(spelling, false, site, scope);
+    return new FrameWord(spelling, false, site, scope, NilContext, operator);
   }
 
   /** The word for a declaration or address, `.a`. */
@@ -84,6 +98,21 @@ export class FrameWord extends FrameAtom {
   /** Whether this word was written with a dot, as a declaration or address. */
   public isAddress(): boolean {
     return this.dotted;
+  }
+
+  /** Whether this word was an operator where it was written. */
+  public isOperator(): boolean {
+    return this.operator;
+  }
+
+  /**
+   * A word compares as its kind, so `.<>` of one tells a name, a lookup, an
+   * operator and an end apart, and `==` holds only within a kind.
+   */
+  public override valueType(): unknown {
+    if (this.dotted) return FrameWord.KINDS.name;
+    if (this.operator) return FrameWord.KINDS.operator;
+    return this.endsStatement() ? FrameWord.KINDS.end : FrameWord.KINDS.lookup;
   }
 
   public override string_prefix(): string {

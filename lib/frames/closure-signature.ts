@@ -186,6 +186,27 @@ export class ClosureSignature {
   }
 
   /**
+   * The names this signature gives a value, in a frame of their own, or
+   * nothing when it gives none (spec a36/09). They are what a call would bind
+   * for a name the caller left open: the closure's member, then the
+   * signature's own. A closure is walked under them.
+   */
+  public given(
+    lookup: (key: string) => Frame = () => Frame.missing,
+  ): Frame | undefined {
+    const local = new Frame();
+    let any = false;
+    for (const name of this.names.filter((name) => name.fallback)) {
+      const found = lookup(name.key);
+      const value = found.is.missing ? name.holder.getOwn(name.key) : found;
+      if (value.is.missing) continue;
+      local.set(name.key, value);
+      any = true;
+    }
+    return any ? local : undefined;
+  }
+
+  /**
    * The names this signature supplies for a call, declared in a fresh frame
    * that becomes the call's own, or the refusal that lists what the call left
    * missing or passed beyond the names.

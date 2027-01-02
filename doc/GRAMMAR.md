@@ -245,7 +245,8 @@ All mathematical operators can use optional `.` prefix:
 - Addition: `+` or `.+`. Two numbers add. Otherwise `x + y` applies each
   immediate element of `y` to `x` in order (Flop): `[1, 2] + [3, 4]` is
   `[1, 2, 3, 4]`. A number is one operand: `[1, 2] + 3` is `[1, 2, 3]`, though
-  `3 & {_}` is `[2, 1, 0]`.
+  `3 & {_}` is `[2, 1, 0]`. A type takes the elements in as members, so
+  `<> + [1, 2]` is `<1, 2>` and `<0> + [1, 2]` is `<0, 1, 2>`.
 - Subtraction: `-` or `.-`. Two numbers subtract. Any other pair, apart from two
   Denums and key arithmetic below, is `$!.flop-domain -`.
 - Multiplication: `*` or `.*`. Two numbers multiply. Two ordinary arrays repeat
@@ -885,7 +886,8 @@ handler can still catch it:
 ```
 
 Walking a closure's source is a walk of syntax, not of values, so it keeps `;`
-as a word: `{3;} & {_}` is `[3, ;]`.
+as a word: `{3;} & {_}` is `[3, ;]`. Each word says its kind by its type
+([Walking Code](LANGUAGE.md#walking-code)).
 
 ### Declaration Scope in a Call
 
